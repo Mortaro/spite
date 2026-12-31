@@ -4,8 +4,7 @@ var writing = Writing(state)
 var declarations = Declarations(state)
 var fingerprints = Fingerprints(state)
 var attribute_slots = AttributeSlots()
-var slot_indexes = Dictionary<String, Integer>()
-var reach_piece_size = 32
+var reach_lists = ReachLists(state)
 
 func Wrappers(starting_state: ReflectionState) {
     state = starting_state
@@ -13,6 +12,7 @@ func Wrappers(starting_state: ReflectionState) {
     writing = Writing(starting_state)
     declarations = Declarations(starting_state)
     fingerprints = Fingerprints(starting_state)
+    reach_lists = ReachLists(starting_state)
 }
 
 func function_object_in_place(declared: Model.FunctionModel, receiver: Compiler.Value): Compiler.Value {
@@ -782,16 +782,24 @@ func add_the_reach(
     var writes = writing.collection_of(function_model, "_writes")
     made_given["reads"] = reads
     made_given["writes"] = writes
+    fill_a_reach("reads", declared, reads)
+    fill_a_reach("written", declared, writes)
     var key = declared.key
-    if not state.context.reach_candidates.contains("u|{key}") {
-        state.context.reach_asked.append(declared)
-        state.context.reach_candidates["u|{key}"] = List<String>()
-        state.context.need_to_describe(declared)
-    }
-    var read_slots = listed_slots_of("r|{key}")
-    var written_slots = listed_slots_of("w|{key}")
-    fill_a_reach(reads, declared, "reads", read_slots, declaration_type)
-    fill_a_reach(writes, declared, "written", written_slots, declaration_type)
+    fallback not state.context.reach_asked_keys.contains(key)
+    state.context.reach_asked_keys[key] = true
+    state.context.reach_asked.append(declared)
+    state.context.need_to_describe(declared)
+}
+
+func fill_a_reach(question: String, declared: Model.FunctionModel, listed: Compiler.Value) {
+    var list_model = state.context.class_of(listed.value_type)
+    var key = declared.key
+    var name = reach_lists.name_of_a_list(question, key)
+    var filler = reach_lists.filler_of_a_list(list_model, name)
+    var called = reach_lists.call_of(filler, listed)
+    reach_lists.note_a_call(name, called)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    state.statements.append(evaluated)
 }
 
 # ../../../documentation/proofs.md#who-calls-whom
@@ -827,7 +835,7 @@ func fill_the_calls(listed: Compiler.Value, declared: Model.FunctionModel, quest
     var list_model = state.context.class_of(listed.value_type)
     var key = declared.key
     var name = "_calls_{question}_{key}"
-    var filler = reach_filler(list_model, name)
+    var filler = reach_lists.filler_named(list_model, name)
     var piece_text = slots.join(",")
     var known_slots = state.context.reach_filler_slots[name]
     crash known_slots != null
@@ -835,8 +843,7 @@ func fill_the_calls(listed: Compiler.Value, declared: Model.FunctionModel, quest
         filler.body = calls_body(list_model, declared, question, slots)
         state.context.reach_filler_slots[name] = piece_text
     }
-    var no_arguments = List<Compiler.Value>()
-    var called = HighIntermediaryRepresentation.Values.Call(filler.function, listed, no_arguments, "", "")
+    var called = reach_lists.call_of(filler, listed)
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
     state.statements.append(evaluated)
 }
@@ -973,76 +980,13 @@ func index_of_a_function_slot(slot: String): Integer {
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
-func fill_a_reach(
-    listed: Compiler.Value,
-    declared: Model.FunctionModel,
-    question: String,
-    slots: List<String>,
-    declaration_type: Model.Type,
-) {
-    var list_model = state.context.class_of(listed.value_type)
-    var key = declared.key
-    var first = 0
-    while first < slots.count {
-        var piece = List<String>()
-        var last = first
-        while last < slots.count and last < first + reach_piece_size {
-            var slot = slots[last]
-            piece.append(slot)
-            last = last + 1
-        }
-        var name = "_reach_{question}_{key}_{first}"
-        var filler = reach_filler(list_model, name)
-        var piece_text = piece.join(",")
-        var known_slots = state.context.reach_filler_slots[name]
-        crash known_slots != null
-        if known_slots != piece_text {
-            filler.body = reach_body(list_model, declared, question, piece, declaration_type)
-            state.context.reach_filler_slots[name] = piece_text
-        }
-        var no_arguments = List<Compiler.Value>()
-        var called = HighIntermediaryRepresentation.Values.Call(filler.function, listed, no_arguments, "", "")
-        var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
-        state.statements.append(evaluated)
-        first = last
-    }
-}
-
-func reach_filler(list_model: Model.ClassModel, name: String): HighIntermediaryRepresentation.HighFunction {
-    var known = state.context.reach_fillers[name]
-    if known and list_model.function_named(name) {
-        return known
-    }
-    var is_synthetic = true
-    var made = Model.FunctionModel(
-        name,
-        list_model.key,
-        null,
-        null,
-        null,
-        null,
-        null,
-        is_synthetic,
-        false,
-        false,
-        false,
-    )
-    list_model.declared_functions.append(made)
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    state.context.synthetic_functions.append(function)
-    state.context.reach_fillers[name] = function
-    state.context.reach_filler_slots[name] = ""
-    return function
-}
-
-func reach_body(
-    list_model: Model.ClassModel,
-    declared: Model.FunctionModel,
-    question: String,
-    slots: List<String>,
-    declaration_type: Model.Type,
-): HighIntermediaryRepresentation.Statements.Block {
+func fill_with_a_slot(slot: String) {
+    var declaration_type = writing.reflection_type("Spite.AttributeDeclaration")
+    var function_type = writing.reflection_type("Spite.FunctionDeclaration")
+    var function_model = state.context.class_of(function_type)
+    var reads = function_model.attribute_named("_reads")
+    crash reads
+    var list_model = state.context.class_of(reads.attribute_type)
     var outer = state.statements
     var outer_declares_in_scope = state.declares_in_scope
     var outer_count = state.local_count
@@ -1050,45 +994,16 @@ func reach_body(
     state.declares_in_scope = false
     var list_type = list_model.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(list_type)
-    var index = 0
-    while index < slots.count {
-        var slot = slots[index]
-        var declaration = reached_declaration(slot, declaration_type)
-        var fact = writing.fact(question, declared, slot)
-        writing.appended_when(fact, own, declaration)
-        index = index + 1
-    }
+    var declaration = reached_declaration(slot, declaration_type)
+    writing.appended(own, declaration)
+    var name = reach_lists.name_of_a_slot(slot)
+    var filler = reach_lists.filler_named(list_model, name)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     body.statements = state.statements
+    filler.body = body
     state.statements = outer
     state.declares_in_scope = outer_declares_in_scope
     state.local_count = outer_count
-    return body
-}
-
-func settled_slots_of(name: String): List<String> {
-    var known = state.context.reach_candidates[name]
-    if known != null {
-        var known_slots = known.join(",")
-        state.context.body_reads.note("reach", name, known_slots)
-        return known
-    }
-    state.context.body_reads.note("reach", name, "")
-    return List<String>()
-}
-
-# ../../../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute
-func listed_slots_of(name: String): List<String> {
-    var settled = settled_slots_of(name)
-    return settled.filter(names_a_listed_attribute)
-}
-
-func names_a_listed_attribute(slot: String): Boolean {
-    var owner_key = attribute_slots.owner_of(slot)
-    var owner = state.context.program.class_named(owner_key)
-    crash owner
-    var name = attribute_slots.name_of(slot)
-    return owner.listed_attribute_named(name) != null
 }
 
 func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.Value {
@@ -1104,8 +1019,9 @@ func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.V
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
-func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
+func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>) {
     fallback not state.context.reach_asked.is_empty
+    fill_again_with_the_slots()
     var studied = built.copy()
     state.context.synthetic_functions.each(studied.append)
     var built_count = studied.count + state.context.fills.count + state.context.comparers_made_again
@@ -1118,78 +1034,24 @@ func settle_the_reaches(built: List<HighIntermediaryRepresentation.HighFunction>
     var facts = Facts(state.context.program, studied, no_exclusions)
     facts.follows_attributes = true
     facts.stored_functions.follow_also(state.context.fills)
-    var asked_keys = List<String>()
-    var asked_index = 0
-    while asked_index < state.context.reach_asked.count {
-        var asked = state.context.reach_asked[asked_index]
-        var asked_key = asked.key
-        asked_keys.append(asked_key)
-        asked_index = asked_index + 1
-    }
+    var asked_keys = state.context.reach_asked.map(reach_lists.key_of)
     facts.study(asked_keys)
-    var changed = false
-    var index = 0
-    while index < state.context.reach_asked.count {
-        var declared = state.context.reach_asked[index]
-        if settle_a_reach(declared, facts) {
-            changed = true
-        }
-        index = index + 1
-    }
-    return changed
+    var listed = facts.program_slots().filter(reach_lists.is_listed)
+    var new_slots = listed.filter(has_no_filler)
+    new_slots.each(fill_with_a_slot)
+    new_slots.each(state.context.reached_slots.append)
 }
 
-func settle_a_reach(declared: Model.FunctionModel, facts: Facts): Boolean {
-    var key = declared.key
-    var found_reads = facts.program_attribute_reach(key, false)
-    var found_writes = facts.program_attribute_reach(key, true)
-    var reads = sorted_slots(found_reads, declared.owner)
-    var writes = sorted_slots(found_writes, declared.owner)
-    var reads_changed = stored("r|{key}", reads)
-    var writes_changed = stored("w|{key}", writes)
-    return reads_changed or writes_changed
+func has_no_filler(slot: String): Boolean {
+    var name = reach_lists.name_of_a_slot(slot)
+    return not state.context.reach_fillers.contains(name)
 }
 
-func stored(name: String, found: List<String>): Boolean {
-    var known = state.context.reach_candidates[name]
-    if known != null {
-        var known_text = known.join(",")
-        var found_text = found.join(",")
-        fallback known_text != found_text
-    }
-    state.context.reach_candidates[name] = found
-    return true
-}
-
-# ../../../../documentation/reflection.md#what-a-function-reads-and-writes
-func sorted_slots(found: List<String>, own: String): List<String> {
-    var owners = List<String>()
-    var by_owner = Dictionary<String, List<String>>()
-    var index = 0
-    while index < found.count {
-        var slot = found[index]
-        var owner = attribute_slots.owner_of(slot)
-        var listed = by_owner[owner]
-        if listed == null {
-            listed = List<String>()
-            by_owner[owner] = listed
-            var place = place_of_an_owner(owners, owner, own)
-            owners.insert(place, owner)
-        }
-        listed.append(slot)
-        index = index + 1
-    }
-    var sorted = List<String>()
-    var owner_index = 0
-    while owner_index < owners.count {
-        var owner = owners[owner_index]
-        var listed = by_owner[owner]
-        crash listed != null
-        var in_order = listed.sort_by(index_of_a_slot)
-        in_order.each(sorted.append)
-        owner_index = owner_index + 1
-    }
-    return sorted
+# ../../../../documentation/reflection.md#where-a-declaration-is-written
+func fill_again_with_the_slots() {
+    fallback state.context.fill_features != state.context.reach_features
+    state.context.reach_features = state.context.fill_features
+    state.context.reached_slots.each(fill_with_a_slot)
 }
 
 func place_of_an_owner(owners: List<String>, owner: String, own: String): Integer {
@@ -1203,20 +1065,6 @@ func place_of_an_owner(owners: List<String>, owner: String, own: String): Intege
         place = place + 1
     }
     return place
-}
-
-func index_of_a_slot(slot: String): Integer {
-    var known = slot_indexes[slot]
-    if known != null {
-        return known
-    }
-    var owner_key = attribute_slots.owner_of(slot)
-    var model = state.context.program.class_named(owner_key)
-    crash model
-    var name = attribute_slots.name_of(slot)
-    var found = model.listed_index_of(name)
-    slot_indexes[slot] = found
-    return found
 }
 
 func arguments_of_a_declaration(

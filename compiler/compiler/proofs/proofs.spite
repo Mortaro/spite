@@ -20,7 +20,14 @@ func register_for_a_typed_line_too(proof: Compiler.HighProof) {
 
 # ../../documentation/proofs.md#every-build-proves-before-the-program-starts
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
-    check_each_of(proofs, high)
+    running = true
+    line_proofs = List<Compiler.HighProof>()
+    while not proofs.is_empty {
+        var proof = proofs.remove_first()
+        crash proof
+        proof.prove(high)
+        awaited.look()
+    }
     return high
 }
 
@@ -32,14 +39,10 @@ func run_after_a_swap(high: HighIntermediaryRepresentation.HighProgram): PausedR
 
 # ../../documentation/hot_reload.md#a-typed-line-is-checked-on-what-it-built
 func run_for_a_typed_line(high: HighIntermediaryRepresentation.HighProgram) {
-    check_each_of(line_proofs, high)
-}
-
-func check_each_of(checked: List<Compiler.HighProof>, high: HighIntermediaryRepresentation.HighProgram) {
     running = true
     var index = 0
-    while index < checked.count {
-        var proof = checked[index]
+    while index < line_proofs.count {
+        var proof = line_proofs[index]
         proof.prove(high)
         awaited.look()
         index = index + 1

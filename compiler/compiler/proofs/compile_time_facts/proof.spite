@@ -6,10 +6,11 @@
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     var context = high.context
-    fallback not context.facts_asked.is_empty
+    fallback context.facts_asked.count + context.reach_asked.count + context.calls_asked.count > 0
     var no_exclusions = List<String>()
     var everything = HighIntermediaryRepresentation.Building.Facts(context.program, high.built_functions, no_exclusions)
     everything.follows_attributes = not context.reach_asked.is_empty or not context.calls_asked.is_empty
+    write_the_reaches(high, context, everything)
     var askers = List<String>()
     var index = 0
     while index < context.facts_asked.count {
@@ -26,12 +27,6 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
         var fact = context.facts_asked[fact_index]
         answer_a_fact(fact, everything, before)
         fact_index = fact_index + 1
-    }
-    var reach_index = 0
-    while reach_index < context.reach_asked.count {
-        var reaching = context.reach_asked[reach_index]
-        check_the_candidates(reaching, context, everything)
-        reach_index = reach_index + 1
     }
     var calls_index = 0
     while calls_index < context.calls_asked.count {
@@ -60,23 +55,23 @@ func check_the_called(
     crash every_caller_was_a_candidate
 }
 
-# ../../../documentation/proofs.md#what-a-function-reads-and-writes
-func check_the_candidates(
-    function: Model.FunctionModel,
+# ../../../documentation/proofs.md#lists-that-share-their-parts
+func write_the_reaches(
+    high: HighIntermediaryRepresentation.HighProgram,
     context: HighIntermediaryRepresentation.Building.Context,
     facts: HighIntermediaryRepresentation.Building.Facts,
 ) {
-    var key = function.key
-    var reads = facts.program_attribute_reach(key, false)
-    var writes = facts.program_attribute_reach(key, true)
-    var read_candidates = context.reach_candidates["r|{key}"]
-    var written_candidates = context.reach_candidates["w|{key}"]
-    crash read_candidates != null
-    crash written_candidates != null
-    var every_read_was_a_candidate = reads.all(read_candidates.contains)
-    crash every_read_was_a_candidate
-    var every_write_was_a_candidate = writes.all(written_candidates.contains)
-    crash every_write_was_a_candidate
+    fallback not context.reaches_are_written
+    context.reaches_are_written = true
+    var state = HighIntermediaryRepresentation.Building.ReflectionState()
+    state.context = context
+    var lists = HighIntermediaryRepresentation.Building.ReachLists(state)
+    lists.write(facts)
+    while context.synthetics_in_the_program < context.synthetic_functions.count {
+        var made = context.synthetic_functions[context.synthetics_in_the_program]
+        high.built_functions.append(made)
+        context.synthetics_in_the_program = context.synthetics_in_the_program + 1
+    }
 }
 
 func answer_a_fact(
@@ -132,15 +127,12 @@ func answer_of(
         crash parameter
         slot = "p:{parameter.name}"
     }
-    if fact.question == "writes" {
-        var writes = facts.writes(function, slot)
-        if writes and fact.parameter_index >= 0 {
-            fact.found_place = place_of_the_write(function, fact.parameter_index, slot, facts)
-        }
-        return writes
+    crash fact.question == "writes"
+    var writes = facts.writes(function, slot)
+    if writes and fact.parameter_index >= 0 {
+        fact.found_place = place_of_the_write(function, fact.parameter_index, slot, facts)
     }
-    var is_a_write = fact.question == "written"
-    return facts.accesses(key, slot, is_a_write)
+    return writes
 }
 
 func place_of_the_write(

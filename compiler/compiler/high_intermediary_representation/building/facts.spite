@@ -17,7 +17,6 @@ var returned = Dictionary<String, List<String>>()
 var stored = Dictionary<String, List<String>>()
 var contents = Dictionary<String, List<String>>()
 var joined = Dictionary<String, String>()
-var read = Dictionary<String, List<String>>()
 var written_through_values = Dictionary<String, Dictionary<String, List<List<String>>>>()
 var changed = false
 var starting = false
@@ -46,7 +45,6 @@ var only_reading = ""
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
-var attribute_reaches = Dictionary<String, List<String>>()
 var stored_functions = StoredFunctions()
 var written_calls = WrittenCalls(program, bodies)
 
@@ -228,34 +226,6 @@ func slots_written_through_values(key: String): List<String> {
     return found
 }
 
-func accesses(key: String, slot: String, is_a_write: Boolean): Boolean {
-    var asked = List<String>()
-    asked.append(key)
-    study(asked)
-    if slot.starts_with("o:") {
-        var reached = attribute_reach(key, is_a_write)
-        return reached.contains(slot)
-    }
-    return lists_an_access(key, slot, is_a_write)
-}
-
-func lists_an_access(key: String, slot: String, is_a_write: Boolean): Boolean {
-    if is_a_write and lists_a_write(key, slot) {
-        return true
-    }
-    var held_slot = held_slot_of(slot)
-    if is_a_write and not held_slot.is_empty and lists_a_write(key, held_slot) {
-        return true
-    }
-    if is_a_write {
-        var through = slots_written_through_values(key)
-        return through.contains(slot)
-    }
-    var slots = read[key]
-    fallback slots != null
-    return slots.contains(slot)
-}
-
 func lists_a_write(key: String, slot: String): Boolean {
     var slots = written[key]
     fallback slots != null
@@ -269,42 +239,26 @@ func lists_a_return(key: String, slot: String): Boolean {
 }
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
-func attribute_reach(key: String, is_a_write: Boolean): List<String> {
+func program_slots(): List<String> {
     crash follows_attributes
-    var asked = List<String>()
-    asked.append(key)
-    study(asked)
-    var kind = "r"
-    var noted = attribute_reads
-    if is_a_write {
-        kind = "w"
-        noted = attribute_writes
-    }
-    var remembered = attribute_reaches["{kind}|{key}"]
-    if remembered != null {
-        return remembered
-    }
-    var found = List<String>()
+    var noted = attribute_reads.values()
+    attribute_writes.values().each(noted.append)
     var seen = Dictionary<String, Boolean>()
-    var waiting = List<String>()
-    waiting.append(key)
-    while not waiting.is_empty {
-        var next = waiting.remove_last()
-        crash next != null
-        if not seen.contains(next) {
-            seen[next] = true
-            add_the_noted(found, noted[next])
-            add_the_callees(waiting, studied_callees[next])
-        }
+    var index = 0
+    while index < noted.count {
+        note_each(seen, noted[index])
+        index = index + 1
     }
-    attribute_reaches["{kind}|{key}"] = found
-    return found
+    return seen.keys().filter(is_a_program_attribute)
 }
 
-# ../../../documentation/proofs.md#what-a-function-reads-and-writes
-func program_attribute_reach(key: String, is_a_write: Boolean): List<String> {
-    var reached = attribute_reach(key, is_a_write)
-    return reached.filter(is_a_program_attribute)
+func note_each(seen: Dictionary<String, Boolean>, slots: List<String>) {
+    var index = 0
+    while index < slots.count {
+        var slot = slots[index]
+        seen[slot] = true
+        index = index + 1
+    }
 }
 
 func is_a_program_attribute(slot: String): Boolean {
@@ -368,11 +322,6 @@ func reaches_one_of(key: String, wanted: Dictionary<String, Boolean>): Boolean {
     return false
 }
 
-func add_the_noted(found: List<String>, noted: List<String>?) {
-    fallback noted != null
-    aliases.add_all(found, noted)
-}
-
 func add_the_callees(waiting: List<String>, called: List<String>?) {
     fallback called != null
     called.each(waiting.append)
@@ -398,7 +347,6 @@ func study(asked: List<String>) {
     var cycles = Model.CallCycles(callers)
     cycles.callees_first(newly_read).each(read_a_cycle)
     read_until_nothing_grows(newly_read)
-    attribute_reaches = Dictionary<String, List<String>>()
 }
 
 # ../../../documentation/proofs.md#whether-a-function-waits
@@ -786,16 +734,6 @@ func attribute_slot(attribute: Model.AttributeModel): List<String> {
     return found
 }
 
-func note_read(slot: String) {
-    if read[current_key] == null {
-        read[current_key] = List<String>()
-    }
-    var noted = read[current_key]
-    crash noted != null
-    fallback not noted.contains(slot)
-    noted.append(slot)
-}
-
 func read_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
     block.statements.each(read_statement)
@@ -951,7 +889,7 @@ func look(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Call: look_a_call(value)
         HighIntermediaryRepresentation.Values.Conversion: look_a_conversion(value)
         HighIntermediaryRepresentation.Values.AttributeRead: look_an_attribute(value)
-        HighIntermediaryRepresentation.Values.LocalRead: note_a_local(value.name)
+        HighIntermediaryRepresentation.Values.LocalRead: return
         HighIntermediaryRepresentation.Values.Class.OfValue: look(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: look(value.tested)
         HighIntermediaryRepresentation.Values.ForeignCall: look_a_foreign_call(value)
@@ -1036,11 +974,6 @@ func add_a_reached_key(key: String) {
         note_a_system_call(key)
     }
     study_later(key)
-}
-
-func note_a_local(name: String) {
-    fallback current_parameters.contains(name)
-    note_read("p:{name}")
 }
 
 func look_an_attribute(attribute_read: HighIntermediaryRepresentation.Values.AttributeRead) {

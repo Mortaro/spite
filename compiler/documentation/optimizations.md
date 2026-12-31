@@ -3318,7 +3318,8 @@ under its name. Such a fill is a table in the executable's data instead of code.
 statement and carries what that statement is handed: a place in the texts of the fill, a number, the slot of a local or
 the function that reads another class object. A text that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data)
 is handed over by its address, so nothing is made or freed for it. Statements that differ only in those share one function, made once for the
-program, and one loop, `_filled_from_a_table`, walks the rows.
+program, and one loop, `_filled_from_a_table`, walks the rows. What puts one attribute on the lists of the functions that
+reach it (`_reach_of_<slot>`) is such a table too.
 
 ```gdscript piece
 uses console = Console()

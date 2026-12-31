@@ -1,0 +1,30 @@
+uses console = Console()
+uses program = Program()
+
+var _most_bytes: Long = 6000000
+
+func WhatManyFunctionsReadTakesLittleRoom() {
+    var chain = Chain()
+    var worked = chain.step_0()
+    console.print(worked)
+    Chain.functions.values().each(show_a_long_one)
+    var path = program.executable_path()
+    crash path != null
+    var executable: Path? = path
+    crash executable
+    var bytes = File(executable).byte_count()
+    crash bytes
+    var is_small = bytes < _most_bytes
+    if not is_small {
+        console.print("the executable has {bytes} bytes")
+    }
+    console.print("small", is_small)
+}
+
+func show_a_long_one(function: FunctionDeclaration) {
+    fallback function.reads.count > 97 and function.writes.count > 97
+    var first = function.reads[0]
+    var last = function.writes.last
+    crash first and last
+    console.print(function.name, function.reads.count, first.name, function.writes.count, last.name)
+}
