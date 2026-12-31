@@ -930,7 +930,7 @@ after a mistake, with a value that stands in for the missing one.
 ### A refused line leaves nothing behind
 
 The server builds a typed line into the program it keeps, so a refused line has to leave it again: its functions, the
-copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheLine` holds them before the
+copies and classes it asked for, the sites it recorded, its walk and its text. `BeforeTheAnswer` holds them before the
 line is built (`hold_the_text` before it is read, `hold_the_functions` and a `Building.Checkpoint` before it is built)
 and `refusal_of_the_typed_line` and every answer `full` put them back, and `drop_the_typed_functions` takes the
 functions the line declared out of the session's class again. What the line recorded is judged before it is
@@ -939,6 +939,17 @@ server doesn't count its functions as code the program runs. The kept program th
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
 builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
 answer does. `tests/reloading/a_refused_line_leaves_nothing_behind`.
+
+### A refused save leaves nothing behind
+
+What a reload compares a save with is what the running program was given last. A save that changes what a function takes while its caller doesn't fit yet is
+refused: the server answers `full`, the full compile finds the mistake, and the program keeps its code. The server lives on, so the program it keeps has to
+be as before too. Otherwise the save that corrects the caller would look as if the function had not changed, and the new caller would call the old body with
+values of another type.
+
+So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes and defaults of each class that is
+read again, what was built and recorded, the walks and the digests of the files. Every answer `full` puts them back. The manifest needs nothing of this, since
+only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`.
 
 ### What a replaced function recorded goes with it
 

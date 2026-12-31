@@ -1,4 +1,4 @@
-# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
 
 var no_model = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -9,7 +9,10 @@ var context = HighIntermediaryRepresentation.Building.Context(no_model, no_resol
 var is_held = false
 var typed_path = ""
 var typed_text = ""
-var typed_walk: AbstractSyntaxTree.Walk? = null
+var walks = List<AbstractSyntaxTree.Walk>()
+var walked_count = 0
+var read_digests = Dictionary<String, String>()
+var classes = List<HeldClass>()
 var built_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var replaced_functions = List<Model.FunctionModel>()
 var declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
@@ -19,6 +22,11 @@ var narrowed_reads = List<HighIntermediaryRepresentation.NarrowedRead>()
 var written_calls = Dictionary<String, List<HighIntermediaryRepresentation.Building.CallDeclarations.Site>>()
 var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
+var getter_sites = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var copied_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var plain_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var handed_on_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var handed_on_needs = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var checkpoint: HighIntermediaryRepresentation.Building.Checkpoint? = null
 
 func let_go() {
@@ -26,27 +34,39 @@ func let_go() {
     checkpoint = null
 }
 
-# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
-func hold_the_text(starting_high: HighIntermediaryRepresentation.HighProgram, starting_typed_path: String) {
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
+func hold(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
-    typed_path = starting_typed_path
+    typed_path = ""
     typed_text = ""
-    typed_walk = null
     checkpoint = null
+    classes = List<HeldClass>()
     is_held = true
     crash high.context
     context = high.context
     var symbols = context.resolver.state.symbols
-    var held_text = symbols.typed_texts[typed_path]
+    walks = symbols.walks.copy()
+    walked_count = symbols.walked_classes.count
+    read_digests = symbols.read_digests.digests.copy()
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func hold_the_text(starting_typed_path: String) {
+    typed_path = starting_typed_path
+    var held_text = context.resolver.state.symbols.typed_texts[typed_path]
     if held_text != null {
         typed_text = held_text
     }
-    typed_walk = symbols.walks.find(is_the_typed_walk)
 }
 
-func is_the_typed_walk(walk: AbstractSyntaxTree.Walk): Boolean {
-    var path = walk.file.path.replace("\\", "/")
-    return path == typed_path
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
+func hold_the_class(
+    model: Model.ClassModel,
+    skeletons: Dictionary<String, String>,
+    kept_defaults: Dictionary<String, String>,
+) {
+    var held = HeldClass(model, skeletons, kept_defaults)
+    classes.append(held)
 }
 
 # ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
@@ -63,6 +83,11 @@ func hold_the_functions(replaced: List<Model.FunctionModel>) {
     called_classes.each(hold_the_calls_of)
     written_call_places = context.written_call_places.copy()
     written_call_count = context.written_call_count
+    getter_sites = context.getter_sites
+    copied_calls = context.copied_calls
+    plain_calls = context.plain_calls
+    handed_on_calls = context.handed_on_calls
+    handed_on_needs = context.handed_on_needs
 }
 
 func hold_a_declaration(function: Model.FunctionModel) {
@@ -81,14 +106,20 @@ func hold_the_program() {
     checkpoint = HighIntermediaryRepresentation.Building.Checkpoint(context, high)
 }
 
-# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
 func put_back() {
     fallback is_held
-    put_back_the_text()
+    put_back_what_was_read()
     var held = checkpoint
     let_go()
-    fallback held
-    held.put_back()
+    if held {
+        held.put_back()
+        put_back_the_functions()
+    }
+    classes.each(put_back_a_class)
+}
+
+func put_back_the_functions() {
     high.built_functions = built_functions
     high.narrowed_reads = narrowed_reads
     context.narrowed_reads = narrowed_reads
@@ -97,26 +128,34 @@ func put_back() {
     context.written_calls = written_calls
     context.written_call_places = written_call_places
     context.written_call_count = written_call_count
+    context.getter_sites = getter_sites
+    context.copied_calls = copied_calls
+    context.plain_calls = plain_calls
+    context.handed_on_calls = handed_on_calls
+    context.handed_on_needs = handed_on_needs
     var index = 0
     while index < replaced_functions.count {
         var function = replaced_functions[index]
         var declaration = declarations[index]
         crash declaration
         function.declaration = declaration
+        context.program.back_references.read_again(function)
         index = index + 1
     }
 }
 
-func put_back_the_text() {
+func put_back_a_class(held: HeldClass) {
+    var attributes_now = held.model.declared_attributes.count
+    held.put_back()
+    fallback attributes_now != held.held_attributes.count and high.layout
+    high.layout.lay_out_to_move(held.model)
+}
+
+func put_back_what_was_read() {
     var symbols = context.resolver.state.symbols
+    symbols.walks = walks
+    symbols.walked_classes.truncate(walked_count)
+    symbols.read_digests.digests = read_digests
+    fallback not typed_path.is_empty
     symbols.typed_texts[typed_path] = typed_text
-    fallback typed_walk
-    var index = 0
-    while index < symbols.walks.count {
-        var walk = symbols.walks[index]
-        if is_the_typed_walk(walk) {
-            symbols.walks[index] = typed_walk
-        }
-        index = index + 1
-    }
 }

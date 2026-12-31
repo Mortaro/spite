@@ -1,0 +1,77 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reloader = HotReload()
+
+var teller = Teller()
+var apple = Apple()
+var pear = Pear()
+var shown = ""
+
+var _most_rounds = 1200
+var _more_rounds = 5
+var _pause = 50
+var _most_waits = 2400
+
+func Changing() {
+    var pause = Duration(_pause, 'milliseconds')
+    var first = ""
+    var told = ""
+    var rounds = 0
+    var after = 0
+    while rounds < _most_rounds and after < _more_rounds {
+        told = "cost {teller.cost_of(apple)}, weight {teller.weighed(9)}, minus {teller.minus(10, 3)}, pear {pear.price} {pear.weight}, apple {apple.weight}"
+        if first.is_empty {
+            first = told
+            console.print("running code:", first)
+            save_the_changes()
+        }
+        if told != first {
+            console.print("running code changed to:", told)
+            first = told
+        }
+        shown = told_by_new_code()
+        if shown.starts_with("new") {
+            after = after + 1
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("new code:", shown)
+    console.print("running code still:", told)
+}
+
+func told_by_new_code(): String {
+    pear.price = 8
+    return "old {pear.price}"
+}
+
+func save_the_changes() {
+    save("teller", "changed_teller")
+    wait_for("cannot be used where")
+    save("changing", "wrong_changing")
+    wait_for("takes 2 arguments")
+    save("changing", "changed_changing")
+}
+
+func wait_for(part: String) {
+    var pause = Duration(_pause, 'milliseconds')
+    var waits = 0
+    while not reloader.last_answer.contains(part) and waits < _most_waits {
+        program.sleep(pause)
+        waits = waits + 1
+    }
+    var was_told = reloader.last_answer.contains(part)
+    console.print("refused:", was_told)
+}
+
+func save(name: String, from: String) {
+    var changed_path: Path? = "{build.program}/{from}.txt"
+    var saved_path: Path? = "{build.program}/{name}.spite"
+    crash changed_path and saved_path
+    var text = File(changed_path).read_as_string()
+    crash text != null
+    var saved = File(saved_path)
+    fallback not saved.write_string(text)
+    console.print("{name} could not be written")
+}

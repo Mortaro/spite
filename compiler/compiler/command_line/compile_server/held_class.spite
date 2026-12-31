@@ -1,0 +1,65 @@
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
+
+var declarations = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
+var defaults = Dictionary<String, String>()
+var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var held_functions: List<Model.FunctionModel>
+var held_attributes: List<Model.AttributeModel>
+var room_size: Integer
+var skeleton: String?
+var model: Model.ClassModel
+var skeletons: Dictionary<String, String>
+var kept_defaults: Dictionary<String, String>
+
+func HeldClass(
+    starting_model: Model.ClassModel,
+    starting_skeletons: Dictionary<String, String>,
+    starting_kept_defaults: Dictionary<String, String>,
+) {
+    model = starting_model
+    skeletons = starting_skeletons
+    kept_defaults = starting_kept_defaults
+    held_functions = model.declared_functions.copy()
+    held_attributes = model.declared_attributes.copy()
+    file = model.file
+    room_size = model.room_size
+    skeleton = skeletons[model.key]
+    held_attributes.each(hold_an_attribute)
+}
+
+func hold_an_attribute(attribute: Model.AttributeModel) {
+    if attribute.declaration {
+        declarations[attribute.name] = attribute.declaration
+    }
+    var key = "{model.key}.{attribute.name}"
+    var written = kept_defaults[key]
+    fallback written != null
+    defaults[attribute.name] = written
+}
+
+func put_back() {
+    model.declared_attributes.each(forget_a_default)
+    model.declared_functions = held_functions
+    model.declared_attributes = held_attributes
+    model.file = file
+    model.room_size = room_size
+    held_attributes.each(put_back_an_attribute)
+    fallback skeleton != null
+    skeletons[model.key] = skeleton
+}
+
+func forget_a_default(attribute: Model.AttributeModel) {
+    var key = "{model.key}.{attribute.name}"
+    kept_defaults.remove_at(key)
+}
+
+func put_back_an_attribute(attribute: Model.AttributeModel) {
+    var declaration = declarations[attribute.name]
+    if declaration {
+        attribute.declaration = declaration
+    }
+    var written = defaults[attribute.name]
+    fallback written != null
+    var key = "{model.key}.{attribute.name}"
+    kept_defaults[key] = written
+}
