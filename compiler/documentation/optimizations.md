@@ -6490,7 +6490,7 @@ What leaves a loop is written into the block before it, so a loop needs one bloc
 loop behind a question often has none. Here the question is answered in three places, and each of them goes straight on to
 the loop:
 
-```gdscript
+```gdscript piece
 var scale = 3
 
 func weighed(limit: Integer, is_known: Boolean): Integer {
