@@ -166,8 +166,9 @@ that teach each part of the language say why.
 
 You say what you want, and the compiler writes the loop:
 
-```gdscript
+```gdscript piece
 var standing = monsters.filter_alive().sum_health()
+console.print(standing)
 ```
 
 Nobody wrote `filter_alive` or `sum_health`. `List` has templates (`filter_`, `map_`, `sum_`, `count_`, `any_`,

@@ -2,12 +2,15 @@
 
 You declare a variable with `var`, and it takes the type of what you give it:
 
-```gdscript
-var count = 3                    # an Integer
-var speed = 2.5                  # a Float
-var name = "Ada"                 # a String
-var target: Monster? = null      # a Monster, or nothing yet
+```gdscript piece
+var count = 3
+var speed = 2.5
+var name = "Ada"
+var target: Monster? = null
+console.print(count, speed, name, target)
 ```
+
+`count` is an `Integer`, `speed` a `Float` and `name` a `String`. `target` is a `Monster`, or nothing yet, and that has to be written.
 
 This page goes through the types of values: numbers, text, values that may be missing, enums, unions and shapes, and how one becomes
 another.
@@ -15,11 +18,13 @@ another.
 A `var` may be written again in the same block, and the new one may have another type. The new value is worked out while the old one is still
 there:
 
-```gdscript
-var content = file.read_as_string()        # a String?
+```gdscript piece
+var content = file.read_as_string()
 fallback content != null
-var content = content.trimmed               # a String
+var content = content.trimmed
 ```
+
+The first `content` is a `String?`, the second a `String`.
 
 In an inner block, a `var` may take the name of a local, a parameter or an attribute until the block ends. It can't take the name of a
 function.
@@ -352,8 +357,12 @@ A loop that itself compares decimals with `==` or `!=` keeps every step in the o
 
 Give a number that means something a name, as a private attribute:
 
-```gdscript
+```gdscript piece
 var _days_in_400_years = 146097
+
+func whole_periods(days: Integer): Integer {
+    return days / _days_in_400_years
+}
 ```
 
 Written directly in a function, a whole number of three or more digits is an error, unless it is a round one such as 1000 or 1024. Where a name

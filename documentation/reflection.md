@@ -59,8 +59,9 @@ write one for ([functions_and_operators.md](functions_and_operators.md#every-att
 built, so a class whose `copy` nobody calls carries none. A list member template works on them like on any list,
 so the names of every attribute are one call:
 
-```gdscript
+```gdscript piece
 var names = Monster.attributes.keys()
+console.print(names)
 ```
 
 None of this costs anything when the program runs. `Monster` is named in the code, so the compiler knows the
@@ -1983,10 +1984,11 @@ argument, which is fine because it is compiled once for each.
 A member template that collects the members' values takes the member in the plural, and a dictionary's member
 templates work over its values:
 
-```gdscript
+```gdscript piece
 var names = Monster.attributes.map_names()
 var counted = Shop.nested_classes.count_is_singleton()
 var written = update_each.writes.map_names()
+console.print(names, counted, written)
 ```
 
 ## Known while compiling

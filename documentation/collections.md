@@ -1,14 +1,15 @@
 # Lists, dictionaries and member templates
 
-```gdscript
-var names = ["ada", "grace"]                    # a List<String>
+```gdscript piece
+var names = ["ada", "grace"]
 names.append("linus")
-var prices = {"rope": 12, "lamp": 30}           # a Dictionary<String, Integer>
+var prices = {"rope": 12, "lamp": 30}
 prices["map"] = 5
-var total = items.sum_price()                   # adds up the price of every item
+var total = items.sum_price()
 ```
 
-A list keeps values in order, and a dictionary finds a value by a key. The last line is a loop you don't have to write. This page is about what the
+`names` is a `List<String>`: a list keeps values in order. `prices` is a `Dictionary<String, Integer>`: a dictionary finds a value by a key. The
+last line adds up the price of every item, a loop you don't have to write. This page is about what the
 language adds to them: how you write them out, and the loops that you don't have to write. All their functions are in the library's pages:
 [`List`](../standard_library/documentation/list.md), [`Dictionary`](../standard_library/documentation/dictionary.md), [`Range`](../standard_library/documentation/range.md) and [`Observer`](../standard_library/documentation/observer.md), which
 tells you when one of them changes.

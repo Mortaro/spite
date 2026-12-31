@@ -188,20 +188,28 @@ func SettingInBounds() {
 
 ### A `.env` file
 
-```gdscript
+```gdscript title=spite/environment.spite
+var verbose = false
+```
+```gdscript title=settings_in_a_file/settings_in_a_file.spite entry
 uses console = Console()
 uses environment = Environment()
 
-func Server() {
+func SettingsInAFile() {
+    load "../spite"
     var loaded = environment.load_from_file(".env")
     if not loaded {
         console.print("no .env here, so the command line, the environment and the defaults decide")
     }
-    console.print(environment.verbose)
+    console.print("verbose", environment.verbose)
 }
 ```
+```output
+no .env here, so the command line, the environment and the defaults decide
+verbose false
+```
 
-It holds lines like `VERBOSE=true`. Blank lines and lines starting with `#` are skipped. A name that is no setting is reported and
+The file holds lines like `VERBOSE=true`. Blank lines and lines starting with `#` are skipped. A name that is no setting is reported and
 skipped.
 
 ### One set of names
@@ -490,7 +498,7 @@ Loading another copy of it is an error that names the flag for that, `--standard
 `preload` puts files into the executable, so a program can be sent as one file. It is written like `load`, with a path relative to the
 file it stands in. The files are read through a `Volume` with the name of their folder:
 
-```gdscript
+```gdscript piece
 uses console = Console()
 uses assets = Volume("assets")
 

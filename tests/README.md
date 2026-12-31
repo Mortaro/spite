@@ -208,7 +208,11 @@ person instead, with the line and both forms, since a page often has that form o
 
 ### Every block is a program or says what it is
 
-A Spite block without a title says after its language what it is: `piece` (not a whole program) or `error` (it shows something wrong). Neither
-shows on GitHub. A `piece` is compiled, not run: its statements are put in a constructor, and any error fails it, except the few that say only
-that the rest of the program is missing. The blocks that still say nothing are counted, and the test `every_block_says_what_it_is` holds their
-number, which only goes down.
+A Spite block without a title says after its language what it is. None of these words shows on GitHub, and a block that says nothing fails the
+test `every_block_says_what_it_is`:
+
+- `piece`: not a whole program. It is compiled, not run: its statements are put in a constructor, or in a function when one of them may leave
+  (`fallback`, `return`), and any error fails it, except the few that say only that the rest of the program is missing.
+- `inside`: what the compiler writes for a program, or a line that only its library may write. It has to fail as a piece, so nothing that a
+  program can say is left unchecked behind this word.
+- `error`: it shows something wrong.

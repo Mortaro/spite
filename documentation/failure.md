@@ -2,11 +2,15 @@
 
 Two things go wrong in a program: something isn't there, or something should never have happened. Spite has one answer for each:
 
-```gdscript
-var player = players["ada"]          # a Player?, since there may be none
-fallback player                      # not there: leave this function, the program goes on
-crash player.health >= 0             # impossible: stop here and show the values
+```gdscript piece
+var player = players["ada"]
+fallback player
+crash player.health >= 0
 ```
+
+- `players["ada"]` is a `Player?`, since there may be none.
+- `fallback player` leaves this function if there is none, and the program goes on.
+- `crash player.health >= 0` says that anything else is impossible. It stops the program there and shows the values.
 
 There are no exceptions and no error values. This page shows how to work with values that may be missing, what `fallback` and `crash` do, and how to
 read the report of a crash.
@@ -454,18 +458,21 @@ A function runs each time it is called, so what one answers is given a name befo
 in a comparison too: `shelf.box().size == 3` with `func box(): Box?` is a compile error. Where nothing there ends the
 function anyway, a `fallback` says so:
 
-```gdscript
-var box = shelf.box()
-fallback box
-return box.size == 3
+```gdscript piece
+func is_three(shelf: Shelf): Boolean {
+    var box = shelf.box()
+    fallback box
+    return box.size == 3
+}
 ```
 
 Everywhere else the comparison says it itself:
 
-```gdscript
+```gdscript piece
 var box = shelf.box()
 var is_three = box and box.size == 3
 var is_another = box == null or box.size != 3
+console.print(is_three, is_another)
 ```
 
 ## Three outcomes, and no others
@@ -917,10 +924,12 @@ func DroppedAnswerError() {
 
 If you don't care, say so. Both are one line:
 
-```gdscript
-fallback file.write_string(text)     # it may fail, and then there is nothing more to do here
-crash file.write_string(text)        # it must not fail
+```gdscript piece
+fallback file.write_string(text)
+crash file.write_string(text)
 ```
+
+The first may fail, and then there is nothing more to do here. The second must not fail.
 
 A walk that drops what it gets is an error too. Use `speeds.map_described()` and not `speeds.each_described()` when `described` returns something.
 

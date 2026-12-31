@@ -294,24 +294,34 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - **Settings are attributes that are already cast; never parse a flag, a variable or a command line yourself.** Chosen when the
   program starts: `Environment`. Chosen when it is compiled: `Build`, and an `if` on it leaves one branch in the executable.
 
-  ```gdscript
-  # repo/spite/environment.spite      game.exe --worker-count=4, or WORKER_COUNT=4
+  `repo/spite/environment.spite`, set with `game.exe --worker-count=4` or `WORKER_COUNT=4`:
+
+  ```gdscript title=spite/environment.spite
   var worker_count = 1
+  ```
 
-  # repo/spite/build.spite            spite --serve=true, or SERVE=true
+  `repo/spite/build.spite`, set with `spite --serve=true` or `SERVE=true`:
+
+  ```gdscript title=spite/build.spite
   var serve = false
+  ```
 
-  # repo/game/game.spite              the folder spite/ is beside game/, never inside it
+  `repo/cast_settings/cast_settings.spite`. The folder `spite/` is beside the program's folder, never inside it:
+
+  ```gdscript title=cast_settings/cast_settings.spite entry build=serve:true vars=worker-count:4
   uses console = Console()
   uses environment = Environment()
   uses build = Build()
 
-  func Game() {
+  func CastSettings() {
       load "../spite"
       if build.serve {
           console.print("threads", environment.worker_count + 1)
       }
   }
+  ```
+  ```output
+  threads 5
   ```
 
   The default gives the type: no `Integer` cast, no `== "true"`, no `command_line().split(...)`. A variable

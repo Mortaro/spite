@@ -65,24 +65,24 @@ The compiler turns tags into the statements that you would write by hand, before
 
 ## What a tag becomes
 
-```gdscript
-func wardrobe(): Theme.Window {
-    return <Theme.Window title="Wardrobe" on_close={close_sidebar}>
+```gdscript piece
+func wardrobe(): Theme.Dialog {
+    return <Theme.Dialog title="Wardrobe" on_close={close_sidebar}>
         <View justify_content='center' padding={24} wrap>
             <Text content="Face" />
             {badge()}
         </View>
-    </Theme.Window>
+    </Theme.Dialog>
 }
 ```
 
 is the same as
 
-```gdscript
-func wardrobe(): Theme.Window {
-    var window_2 = Theme.Window()
-    window_2.title = "Wardrobe"
-    window_2.on_close = close_sidebar
+```gdscript piece
+func wardrobe(): Theme.Dialog {
+    var dialog_2 = Theme.Dialog()
+    dialog_2.title = "Wardrobe"
+    dialog_2.on_close = close_sidebar
     var view_3 = View()
     view_3.justify_content = 'center'
     view_3.padding = 24
@@ -91,12 +91,12 @@ func wardrobe(): Theme.Window {
     text_4.content = "Face"
     var badge_5 = badge()
     view_3.children = [text_4, badge_5]
-    window_2.children = [view_3]
-    return window_2
+    dialog_2.children = [view_3]
+    return dialog_2
 }
 ```
 
-- **The class** is named as in code, `<Theme.Window>`. Its constructor takes no arguments.
+- **The class** is named as in code, `<Theme.Dialog>`. Its constructor takes no arguments.
 - **A prop** is an assignment, so it runs the setter if there is one:
 
 | Written | Assigns |
@@ -307,7 +307,10 @@ intensity 3 zoom 2
   tag gives it some. So is one that declares no `children`.
 - **An object stands in one place.** Two `{children}` are allowed only if never both of them stand, as in the branches of an `if` or the cases of a `switch`:
 
-```gdscript
+```gdscript piece
+var is_wide = true
+var children = List<Stage.Piece>()
+
 func Layout() {
     if is_wide {
         <Row>{children}</Row>
@@ -381,7 +384,7 @@ false
 
 In a constructor, `if`, `while`, `switch` and `var` can stand among the children:
 
-```gdscript
+```gdscript piece
 func Inventory() {
     <Panel title="Inventory">
         var used = items.count
@@ -726,7 +729,7 @@ Objects that no tag takes back are dropped. Give a `key` to entries that can cha
 
 This also holds for tags in functions that a brace calls:
 
-```gdscript
+```gdscript piece
 var names = ["a", "b"]
 
 func Board() {

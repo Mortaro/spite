@@ -126,7 +126,7 @@ writes it into `declarations`.
 A declaration that is written at the top level of the constructor is always there. One that is written elsewhere, for example inside an `if`, may be missing.
 Read it into a variable and check it:
 
-```gdscript
+```gdscript piece
 var declared = library.declarations["length_of"]
 fallback declared
 var call = DynamicLibrary.Call(declared)
@@ -469,11 +469,11 @@ For the first two, give C `.context` as that value. Your function doesn't see it
 **With `'no_context'`, the function has to belong to a singleton**, since nothing says which object is meant. The singleton can tell things apart by what C
 passes, for example the handle of the window:
 
-```gdscript
+```gdscript piece
 singleton
 
 var user32 = DynamicLibrary()
-var windows = Dictionary<Long, Window>()
+var windows = Dictionary<Long, GameWindow>()
 var procedure: ForeignCallback? = null
 
 func WindowProcedures() {
@@ -556,7 +556,7 @@ reaches a file, a wait or the system's linker, and a proof about a list holds ac
 The standard library has a folder `common` for all systems and one for each system, which [reopens](packages.md#monkey-patching-mods) the classes that work
 differently there. `Program` on Windows, for example, gets this function:
 
-```gdscript
+```gdscript piece
 uses kernel = Windows.Kernel32()
 
 func working_directory(): String? {

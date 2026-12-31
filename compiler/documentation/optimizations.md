@@ -221,19 +221,17 @@ singleton, calls it, or uses it only on one side of an `if`.
 **What a program can observe:** fewer allocations. A default left out is not made, so nothing it would have made
 is ever counted, dropped or freed.
 
-```gdscript
-var values = List<Integer>()
-var label = "none"
+```gdscript piece
+var counts = Counts()
 
 func Holder(start: Integer) {
-    values = List<Integer>()
-    values.append(start)
-    label = "made"
+    counts = Counts()
+    counts.add(start)
 }
 ```
 
-`Holder(start)` makes neither the default list nor the default text. Three million holders went from 3.1 s to
-1.5 s.
+`Holder(start)` never makes the default `Counts`. Three million objects with a list and a text as defaults went from
+3.1 s to 1.5 s; such simple defaults are now [taken out of the file itself](fixes.md#a-default-the-constructor-replaces-is-removed).
 
 ```gdscript piece
 var state = State()
@@ -266,7 +264,7 @@ default by what the code after it writes. It asks again on every reload
 
 ## A making that runs to its end on what it makes is quiet
 
-```gdscript
+```gdscript piece
 var no_program = Model.ProgramModel()
 var no_placing = HighIntermediaryRepresentation.Layout.Packed()
 var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
@@ -277,7 +275,6 @@ func Layout(starting_program: Model.ProgramModel, starting_placing: ClassPlacing
     offsets["Spite.FunctionValue.address"] = 16
     program.order.each(note_the_back_references)
     placing.seed_the_class_ids(this)
-    ...
 }
 ```
 
@@ -309,11 +306,11 @@ bounds the lowering checks. No class is named: `List.append` and `Dictionary.set
 **A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
 nothing, so a making may decide by it:
 
-```gdscript
-var settings = Settings()
+```gdscript piece
+var settings = Choices()
 
-var is_quick = false
 var steps = 0
+var is_quick: Boolean
 
 func Plan() {
     is_quick = settings.asks_again and settings.system != "linux"
@@ -1027,12 +1024,14 @@ one line instead, at the place that breaks it or at the entry
 
 ## A text read from a preloaded file is a constant
 
-```gdscript
+```gdscript piece
 uses console = Console()
 uses shaders = Volume("shaders")
 
-func draw() {
+func Drawing() {
+    preload "assets/shaders"
     var source = shaders.file("dissolve.txt").read_as_string()
+    crash source
     console.print(source)
 }
 ```
@@ -2339,11 +2338,11 @@ none of the others can ever be handed (no union or `type` it fills, no test or r
 class word: its first attributes take the object's first 8 bytes, and the object is 8 bytes smaller. Nothing writes
 the class number into it, in the heap, in the frame, in a list's storage or in the data.
 
-```gdscript
+```gdscript piece
 var low: Long
 var high: Long
 var count: Integer
-var is_exact = false
+var is_exact: Boolean
 
 func Sum(starting_low: Long, starting_high: Long, starting_count: Integer) {
     low = starting_low
@@ -2372,10 +2371,15 @@ first 2 bytes, and the 6 after it hold attributes. An attribute of 4 bytes goes 
 to 2 or 3, before any room past the count is taken, so most objects with a word and one small attribute are 8 bytes
 smaller, as if they had none.
 
-```gdscript
+```gdscript piece
+var is_written = false
 var name: String
 var line: Integer
-var is_written = false
+
+func Entry(starting_name: String, starting_line: Integer) {
+    name = starting_name
+    line = starting_line
+}
 ```
 
 An object of this class is its class word, `is_written` and `line` in the first 8 bytes, its count and the pointer to
@@ -2465,7 +2469,7 @@ crashes with; they change only its time and its memory.
 keeps only its taken branch in each specialisation, and the other branch is never built: in `Store<Pet>` the first branch
 below is not made, and so not refused though a `Pet` has no `points`.
 
-```gdscript
+```gdscript piece
 generic $component_type
 
 func describe(): String {
@@ -2775,7 +2779,7 @@ An enum whose numbers are all between 0 and 255 is one byte wherever it is kept:
 slot of a column. It is read as an unsigned byte and compared, switched on and passed as the number it always was, in
 a register of its own. Most enums count their values from 0, so most enums are one byte.
 
-```gdscript
+```gdscript piece
 enum Phase {
     'idle'
     'running'
@@ -2785,6 +2789,10 @@ enum Phase {
 var phase: Phase = 'idle'
 var visible = true
 var health = 100
+
+func described(): String {
+    return "{phase} {visible} {health}"
+}
 ```
 
 Packed, `health` takes 4 bytes and `phase` and `visible` one each, where `phase` took 8 before. A `List<Phase>` of a
@@ -3123,12 +3131,14 @@ object, so a test that a value is one is false: `value.class == LootRoll` and th
 member are answered `false`, the branch they guard goes, and so does the rest of a block past a `crash` that now
 always halts. What only that code called is left out with it:
 
-```gdscript
+```gdscript piece
 func checked_roll(piece: Piece): Integer {
-    crash piece.class == LootRoll    # nothing makes a LootRoll in this build: it always halts
-    return rolled_twice()            # dropped, and rolled_twice with it
+    crash piece.class == LootRoll
+    return rolled_twice()
 }
 ```
+
+Nothing makes a `LootRoll` in this build, so the `crash` always halts. The `return` is dropped, and `rolled_twice` with it.
 
 **When it applies:** in builds that are neither held nor swapped (a development or hot-reload build may make the
 class later), to a program class (not the standard library's, not a singleton, and not one the compiler writes
@@ -3150,20 +3160,22 @@ In a release build, a program class nothing makes (the same classes as [above](#
 has no object, so no call through a `type` or a list of a `type` can reach it: its arm is not written, and each of
 its functions that nothing names outright is left out, with what only it called:
 
-```gdscript
-var held: LootRoll? = null      # nothing makes a LootRoll in this build
+```gdscript piece
+var held: LootRoll? = null
 
 func started(pieces: List<Piece>): Integer {
     var total = 0
     var index = 0
     while index < pieces.count {
         var piece = pieces[index]
-        total = total + piece.start()    # no LootRoll.start in the executable
+        total = total + piece.start()
         index = index + 1
     }
     return total
 }
 ```
+
+Nothing makes a `LootRoll` in this build, so the executable holds no `LootRoll.start`.
 
 **When it applies:** the same builds and classes as the test above. A function a call names outright (on a value of
 that class, a function value, `Class.functions`) is kept: such a value can only be missing, but the call is still
@@ -3922,7 +3934,7 @@ it. So `Buffer(0)`, and `Buffer(n)` with `n` written as a number over 47, are ma
 bytes take a block of their own; `Buffer(n)` with `n` from 1 to 47 carries it as before. When `n` is a local, the
 making asks it when it runs (two comparisons beside the allocation): a dictionary's new table, a `slice`.
 
-```gdscript
+```gdscript inside
 var bytes = Buffer(0)
 
 func Note() { }
@@ -4646,21 +4658,21 @@ compared once per item, and a list that holds an item the compiler did not list 
 Inside a copy, a call that hands the item to a function typed by it is compiled once for that argument, as a walk
 over attributes is.
 
-```gdscript
+```gdscript piece
 func ReflectionWalks() {
     var walked = Runner.functions.filter(walks_each)
     walked.each(run)
 }
 
-func run(function: Spite.Function) {
-    function.arguments.each(describe_taken)
+func run(function: Function) {
+    function.declaration.arguments.each(describe_taken)
 }
 
-func describe_taken(argument: Spite.Argument) {
+func describe_taken(argument: Argument) {
     var fresh = made(argument)
 }
 
-func made(argument: Spite.Argument): argument.class {
+func made(argument: Argument): argument.class {
     return argument.class()
 }
 ```
@@ -5937,14 +5949,13 @@ functions is appended to.
 
 ## A placeholder default is no comparer candidate
 
-```gdscript
+```gdscript inside
 var _called: Spite.Function<Nothing> = _not_made
 
 func Function(starting_name: String, starting_declaration: Spite.FunctionDeclaration, starting_called: Spite.Function<Nothing>, starting_value: Spite.Function<Nothing>) {
     _name = starting_name
     _declaration = starting_declaration
     _called = starting_called
-    ...
 }
 ```
 
@@ -6284,13 +6295,11 @@ signed and an unsigned load; a 32-bit store only when `v` is known to fit what t
 32-bit addition or subtraction of that signedness, a 32-bit load of that signedness, a constant in range, or (for
 an unsigned load, which gives back the same 32 bits with nothing above them) a `Float` that decimal maths made.
 
-```gdscript
+```gdscript piece
 var running = 0
 
-func add_attribute(attribute: Spite.Attribute) {
-    if attribute.class == Integer {
-        running = running + attribute.value
-    }
+func add_attribute(attribute: Attribute<Integer>) {
+    running = running + attribute.value
 }
 ```
 
@@ -6620,12 +6629,12 @@ and writes the register saves weigh more than the moves (each weighed as 32 to t
 at most 4, a move by the shallower of its two blocks). A loop whose rare path grows a buffer or a list then keeps its
 counter and its bounds in registers on the path it takes every time, and stores them only on the way into the call:
 
-```gdscript
+```gdscript piece
 func count_digits(text: String): Integer {
-    var digits = Buffer(0)
+    var digits = Buffer()
     var index = 0
     var counted = 0
-    while index < text.length() {
+    while index < text.length {
         var code = text.byte_at(index)
         if code >= 48 and code <= 57 {
             digits.append(code)
@@ -7067,7 +7076,7 @@ code in front of the loop can move it there. So in a release build the code that
 64-byte line: the head, or for [a loop that tests at the bottom](#a-loop-tests-its-condition-at-the-bottom) the block
 after it, which the copied test jumps back to.
 
-```gdscript
+```gdscript piece
 var total = 0
 var value = 1
 var round = 0
@@ -7819,7 +7828,7 @@ class number and a count that never reaches zero. A read of it is the address of
 test that it is made, no making function, no allocation and nothing let go at exit. Its functions are called on
 that object as on any other, and a test of its class reads the class number as before.
 
-```gdscript
+```gdscript piece
 singleton
 
 func doubled(value: Integer): Integer {
@@ -7917,10 +7926,10 @@ the whole program before any call is followed, so the order the functions are re
 cannot follow the value, the call is followed into every function taken as a value with its shape, and into every
 function taken as a value when none is taken with it.
 
-```gdscript
+```gdscript piece
 var ledger = Ledger()
 
-func run(steps: List<func(): Integer>): Integer {
+func run(steps: List<Function<Integer>>): Integer {
     var total = 0
     var index = 0
     while index < steps.count {
@@ -8158,7 +8167,7 @@ go before its first statement runs, and its body then uses what it read. Reachin
 can make. So the lock is held for a few loads instead of the whole call, and callbacks a C library makes on many threads
 run at once, even when the function itself calls back into the library and waits there.
 
-```gdscript
+```gdscript piece
 singleton
 
 var meeting: Long = 0
@@ -8336,10 +8345,10 @@ positions, and everything about it, the proof, the weight and the code that star
 parallel form to write: the program writes `each_advance()`, and when the compiler cannot prove the passes, the call
 stays as written.
 
-```gdscript
+```gdscript piece
 var angle = 0.0
-var speed = 0.0
 var turns = 0
+var speed: Float
 
 func Orbit(seed: Integer) {
     speed = seed % 17 + 1
@@ -9064,8 +9073,9 @@ hands it to the pass alone, `BodyCopy` copies it, and the merged function goes t
 ranges). A crash in it shows the place and the function of the last step a program wrote, or of the last step when the library has
 them all.
 
-```gdscript
+```gdscript piece
 var total = lamps.filter_is_lit().sum_brightness()
+console.print(total)
 ```
 
 calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/bytes/list_chain_order`), and allocates no
@@ -9115,8 +9125,9 @@ wrote, so it may join only when a changed order cannot be noticed, and there is 
 [runs in bands](#a-walk-given-a-named-function-runs-in-bands) when `kept` is long and `mixed` is heavy enough. So where the
 map would run in bands, the program holds both and asks the length of the first list each time:
 
-```gdscript
+```gdscript piece
 var answers = numbers.filter(is_prime).map(mixed)
+console.print(answers.count)
 ```
 
 is built as if this were written, with 134 worked out by the compiler:
@@ -9173,7 +9184,7 @@ A function every call of which hands a parameter the same constant runs as if th
 and so does an attribute every write of which is one of a few constants: an `if` the constant decides runs only
 its branch, and a function only the other branch called is not compiled (D4930, mortaro/spite#930).
 
-```gdscript
+```gdscript piece
 func load_file(path: String): Boolean {
     _close_library(handle)
     handle = _open_library(path)
@@ -9185,7 +9196,7 @@ func _open_library(path: String): Long {
         return _kernel_handle
     }
     var located = _located(path)
-    ...
+    return located
 }
 ```
 
@@ -9352,9 +9363,10 @@ allocations under `--debug-memory`, and time.
 
 ## An object that outlives the function is not counted in it
 
-```gdscript
+```gdscript piece
 func fill_position(row: $row_type, rows: List<Integer>) {
-    row.position = Column<Position>().values[rows[1]]
+    var at = rows[1]
+    row.position = Column<Position>().values[at]
 }
 ```
 
@@ -9599,7 +9611,7 @@ nothing and lets nothing go, and its test of the index could not fail.
 
 ## An attribute that only holds an item of its holder's list is not counted
 
-```gdscript
+```gdscript piece
 singleton
 
 var pages = List<Page>()
@@ -9652,9 +9664,9 @@ removes and replaces the item, or puts another list in its place, and each attri
 
 ## An object only its holder holds lives inside it
 
-```gdscript
-var price = 0
-var owner = Owner(0)
+```gdscript piece
+var price: Integer
+var owner: Owner
 
 func Item(new_price: Integer, new_owner: Owner) {
     price = new_price
@@ -10127,14 +10139,18 @@ a missing function stops the program naming it from the same constant text.
 **When it applies:** every foreign library a program opens, in every build. **What a moron can observe:** nothing
 but the time (`tests/foreign/foreign_names`).
 
-```gdscript
+```gdscript piece
 uses console = Console()
-var kernel = DynamicLibrary("kernel32.dll", 'identity', "")
+
+var kernel = DynamicLibrary()
 
 func ForeignNames() {
-    var tick = kernel.GetTickCount64()
-    var running = kernel.GetCurrentProcessId()
-    console.print("asked", tick > 0, running > 0)
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["running"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcessId", [], Integer)
+    var asking = DynamicLibrary.Call(kernel.declarations["running"])
+    var running = asking.call()
+    console.print("asked", running > 0)
 }
 ```
 
@@ -10219,9 +10235,9 @@ call gets the same value, and a text is not copied or counted a second time.
 that the statements between leave alone. **What a moron can observe:** nothing but the allocation counts of
 `--debug-memory` (`tests/memory/memory_debug_memory_fill`, 40 allocations).
 
-```gdscript
+```gdscript piece
 func write(stream: Integer, text: String, length: Integer) {
-    var call = DynamicLibrary.Call(library.functions["write"])
+    var call = DynamicLibrary.Call(library.declarations["write"])
     call.arguments["stream"] = stream
     call.arguments["text"] = text
     call.arguments["length"] = length

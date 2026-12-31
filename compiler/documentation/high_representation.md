@@ -142,13 +142,13 @@ short site names of `--optimized`, the `--trace-fallbacks` flag a fallback hands
 
 ### A fallback is an if that notes and returns
 
-```gdscript
+```gdscript piece
 fallback count > 0
 ```
 
 in a function that answers a `T?` is built as
 
-```gdscript
+```gdscript inside
 if not count > 0 {
     Spite.Asserts().failed("...", false)
     return null
@@ -170,13 +170,13 @@ the call to `Spite.Asserts.failed`.
 
 ### A fallback of several parts is an if per part
 
-```gdscript
+```gdscript piece
 fallback index >= 0 and index < names.count
 ```
 
 in a function that answers nothing is built as
 
-```gdscript
+```gdscript inside
 if not index >= 0 {
     Spite.Asserts().failed("...", false)
     return
@@ -275,7 +275,7 @@ When a value meets a `Json` and its class declares no cast constructor for it, t
 that a program really converts, with one line or two for each public attribute. It is Spite text, signature and all, and the type it converts is called `Converted`
 in it, as a list form calls its type `Answer`. For a class with a `name` and a `score` it is:
 
-```gdscript
+```gdscript inside
 func Json(from: Converted): Json {
     var members = Dictionary<String, Json>()
     var name_json = json_holding(from.attributes["name"].value)
@@ -303,7 +303,7 @@ so the cast constructors of the classes inside don't walk them again.
 
 Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json/reading.spite` writes it:
 
-```gdscript
+```gdscript inside
 func Player(from: Spite.Json): Converted? {
     var spite_members = from._members_or_null()
     fallback spite_members.class != Null
@@ -327,7 +327,7 @@ a file that might know it under another name. The function on the class names th
 
 Bytes are written and read by functions on `Buffer`, one for each type that is met (`desugaring/bytes_writing.spite`, `desugaring/bytes_reading.spite`):
 
-```gdscript
+```gdscript inside
 func append_form_of_Player(from: Converted) {
     _append_text(from.attributes["name"].value)
     append_integer_little_endian(from.attributes["score"].value)

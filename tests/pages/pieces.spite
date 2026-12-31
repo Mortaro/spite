@@ -1,5 +1,6 @@
-var _declaring = ["func ", "enum ", "union ", "type ", "load ", "uses "]
-var _plain = ["var ", "func ", "enum ", "union ", "type ", "load ", "uses ", "#", "}", ")", "]"]
+var _one_line = ["singleton", "generic ", "load ", "uses "]
+var _declaring = ["singleton", "generic ", "func ", "enum ", "union ", "type ", "load ", "uses "]
+var _plain = ["singleton", "generic ", "var ", "func ", "enum ", "union ", "type ", "load ", "uses ", "#", "}", ")", "]"]
 var _missing_rest = [
     "error: 'X' is not a local, an attribute or a function of 'X'"
     "error: unknown type 'X'"
@@ -9,6 +10,11 @@ var _missing_rest = [
     "error: the attribute 'X' is never read: remove it"
     "error: 'X' is never read: remove it"
     "error: the folder 'X' does not exist"
+    "error: the file or folder 'X' does not exist"
+    "error: 'X' names the repository 'X', and there is no folder 'X'"
+    "error: this comment links to 'X', which does not exist"
+    "error: 'X' holds children, and the 'X' of 'X' is no list"
+    "error: 'X' is the entry class and declares 'X', but a generic class has no one object"
 ]
 
 # ../README.md#every-block-is-a-program-or-says-what-it-is
@@ -39,28 +45,34 @@ func wrapped(text: String, name: String): String {
     var above = outside.join("\n")
     var below = inside.join("\n")
     var constructor = constructor_of(name)
+    if inside.any(may_leave) {
+        constructor = "shown"
+    }
     return "{above}\nfunc {constructor}() \{\n{below}\n\}\n"
 }
 
 func is_a_statement(line: String): Boolean {
     fallback not line.is_empty and not line.starts_with(" ")
-    var index = 0
-    while index < _plain.count {
-        var start = _plain[index]
-        fallback not line.starts_with(start)
-        index = index + 1
-    }
-    return true
+    return not starts_with_one_of(line, _plain)
+}
+
+func may_leave(line: String): Boolean {
+    var statement = line.trimmed
+    return statement == "return" or statement.starts_with("fallback ")
 }
 
 func is_one_line(line: String): Boolean {
-    return line.starts_with("load ") or line.starts_with("uses ")
+    return starts_with_one_of(line, _one_line)
 }
 
 func starts_a_declaration(line: String): Boolean {
+    return starts_with_one_of(line, _declaring)
+}
+
+func starts_with_one_of(line: String, starts: List<String>): Boolean {
     var index = 0
-    while index < _declaring.count {
-        var start = _declaring[index]
+    while index < starts.count {
+        var start = starts[index]
         if line.starts_with(start) {
             return true
         }
@@ -149,7 +161,7 @@ func unexpected(printed: String, exit_code: Integer): String {
         }
         if line.contains("error: ") {
             var shape = shape_of(line)
-            if not _missing_rest.contains(shape) {
+            if not starts_with_one_of(shape, _missing_rest) {
                 return line
             }
             errors = errors + 1

@@ -1,14 +1,17 @@
 # Time
 
-```gdscript
+```gdscript piece
 uses clock = Clock()
-var now = clock.now()                       # an exact moment
-var meeting = now + Duration(90, 'minutes')
 uses zones = TimeZones()
+
+var now = clock.now()
+var meeting = now + Duration(90, 'minutes')
 var zone = zones.find("America/New_York")
 crash zone
-console.print("{meeting.to_string_in(zone)}")   # what a clock in New York shows then
+console.print("{meeting.to_string_in(zone)}")
 ```
+
+The last line writes what a clock in New York shows at that moment.
 
 An exact moment is an `Instant`. It is the same everywhere. What a clock on the wall shows depends on where the wall is, so that needs a time zone. Spite
 keeps the two apart, and you can't mix them up by accident.

@@ -64,7 +64,7 @@ An object can never be false, so there the bare name asks only whether it is the
 
 **A call can't be proven**, since the next call may answer something else. Put its result in a `var` and check that:
 
-```gdscript
+```gdscript piece
 var found = find(name)
 fallback found
 ```
@@ -81,8 +81,9 @@ A `not` in front of brackets reads as its plain form: `not (not first or not sec
 
 After an `if` whose block always returns or crashes, the opposite of its condition is true:
 
-```gdscript
+```gdscript piece
 if monster == null or monster.weapon == null {
+    console.print("no weapon")
     return
 }
 console.print(monster.weapon.name)

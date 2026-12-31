@@ -60,12 +60,12 @@ An `if` that does nothing but leave the function without an answer is written as
 A condition doesn't have to be a `Boolean`. These count as false: `null`, `0`, and anything empty, such as `""` or a list without
 items. Everything else is true:
 
-```gdscript
-if name { }       # name has at least one letter
-if items { }      # there is at least one item
-if count { }      # count isn't 0
-if target { }     # target isn't null
-```
+| Condition | True when |
+|---|---|
+| `if name { }` | the text `name` has at least one letter |
+| `if items { }` | the list `items` has at least one item |
+| `if count { }` | the number `count` isn't 0 |
+| `if target { }` | `target` isn't `null` |
 
 To ask only whether a value is there, whatever it is, [compare it with `null`](#presence-is-asked-with-null).
 
@@ -79,14 +79,18 @@ A value of a union is asked the way a value of the member it holds would be: `0`
 `String`, and so does `null` in a `Mixed?`. A member that can never be false, an ordinary object, counts as true. A union whose
 members can never be false only asks whether the value is there, and costs nothing more.
 
-```gdscript
+```gdscript piece
 union Mixed {
     Integer
     String
 }
 
+uses console = Console()
+
 func show(value: Mixed?) {
-    if value { }  # false for null, 0 and ""
+    if value {
+        console.print("neither null, 0 nor an empty text")
+    }
 }
 ```
 
@@ -758,12 +762,12 @@ So neither a `type` nor a union is asked for with `value.class == Named`, and a 
 
 The value is worked out before the place it goes to:
 
-```gdscript
+```gdscript piece
 var position = 0
 var items = [0, 0, 0]
 
 func store() {
-    items[position] = moved()     # items is [0, 7, 0]: moved() ran before position was read
+    items[position] = moved()
 }
 
 func moved(): Integer {
@@ -772,7 +776,7 @@ func moved(): Integer {
 }
 ```
 
-So if a call might replace the object you write to, name the object first: `var target = keeper.target`, then `target.body = made()`.
+After `store()`, `items` is `[0, 7, 0]`, since `moved()` ran before `position` was read. So if a call might replace the object you write to, name the object first: `var target = keeper.target`, then `target.body = made()`.
 
 ## Nothing after a `return`
 
