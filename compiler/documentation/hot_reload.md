@@ -943,6 +943,12 @@ program's next check point, and the new code runs on until you fix it. When a ne
 
 Some mistakes can't wait. Code that can't be built at all is refused at once.
 
+### A message is taken only while nobody writes it
+
+What the server tells a running program goes through `<program>.compile_server_says`. The server holds `<program>.compile_server_says.lock` while it appends. The program,
+when it finds the file at a check point, leaves it for the next one while the lock is held, and otherwise holds the lock while it reads and removes it, so it never takes
+half a message and never waits for a writer that is at work (mortaro/spite#1864). A file it couldn't read stays. The system lets the lock go when its process ends.
+
 ### A proof follows what the pieces read now
 
 In these builds a setter reaches its pieces through `_live_run`, which can call every piece of the class. To a proof it would look as if each setter could

@@ -323,10 +323,15 @@ func still_writes_the_start(): Boolean {
     return is_a_file(ready_path) and not is_a_file(kept_path) and not is_a_file(ended_path)
 }
 
-# ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
+# ../../../documentation/hot_reload.md#a-message-is-taken-only-while-nobody-writes-it
 func tell_the_console(text: String) {
     var said = command_line.beside_the_executable("compile_server_says")
+    var lock_path = command_line.beside_the_executable("compile_server_says.lock")
+    var lock_file = File(lock_path)
+    var held = lock_file.lock()
     append_a_line(said, text)
+    fallback held != null
+    held.unlock()
 }
 
 # ../../../documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
