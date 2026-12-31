@@ -52,6 +52,9 @@ unit kept for another program needs (#869).
 
 So the result does not depend on the order in which functions were lowered.
 
+The functions are lowered and joined a thousand at a time (mortaro/spite#684). A unit holds its own copy of every text
+until it is joined, so lowering all functions first kept millions of equal texts at the moment a build holds the most.
+
 ## Equal texts are one text
 
 An instruction carries texts: the attribute a load reads (`Order.total`), the function a call names, the place a check

@@ -2513,7 +2513,8 @@ an unreached holder and a value handed uncounted to its keeper). A function `unr
 `identical_functions` folds into another keeps its own sites on the program's `left_out_functions`, so a constructor
 inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--low-ir` prints each as `| site: ...` and each proven
 one as `proven, no drop written: ...`; `--optimization-report` lists those of the program's own files under "Drop
-places". The sites are read only by those printers: no pass decides anything from them, so the program built is the
+places". A site keeps what each step said about it apart (`reason`, `counting`, `ending`), and only its `text` or
+`whole_reason` joins them, so a build that prints neither makes no text for a drop. The sites are read only by those printers: no pass decides anything from them, so the program built is the
 same with or without them.
 
 ### The list let go at exit

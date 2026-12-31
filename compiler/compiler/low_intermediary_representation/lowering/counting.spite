@@ -128,8 +128,7 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = holds_no_suspect(of_type)
     released.freed_class = state.layout.known_class_of(of_type)
-    var counted = count_clause(released.frees_no_suspect)
-    site.reason = "{site.reason}{counted}"
+    site.counting = count_clause(released.frees_no_suspect)
     released.dropping = site
     lowering.emit(released)
     close_the_skip(after)
@@ -420,8 +419,9 @@ func release_because(register: Integer, reason: String) {
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = is_marked(register, _free_of_suspects)
     released.freed_class = freed_class_of(register)
-    var counted = count_clause(released.frees_no_suspect)
-    released.dropping = drop_site(register, null, "{reason}{counted}")
+    var site = drop_site(register, null, reason)
+    site.counting = count_clause(released.frees_no_suspect)
+    released.dropping = site
     lowering.emit(released)
     close_the_skip(after)
 }
@@ -658,7 +658,7 @@ func name_of(register: Integer, of_type: Model.Type?): String {
 func count_clause(frees_no_suspect: Boolean): String {
     fallback state.program.collects_cycles
     if frees_no_suspect {
-        return "; nothing it reaches can close a cycle, so its count alone frees it"
+        return "nothing it reaches can close a cycle, so its count alone frees it"
     }
-    return "; a count left above zero hands it to the cycle collector as a suspect"
+    return "a count left above zero hands it to the cycle collector as a suspect"
 }

@@ -2,6 +2,8 @@
 
 var owner = ""
 var line = 0
+var counting = ""
+var ending = ""
 var name: String
 var reason: String
 
@@ -13,19 +15,38 @@ func DropSite(starting_name: String, starting_reason: String) {
 func because(other_reason: String): DropSite {
     var made = copy()
     made.reason = other_reason
+    made.counting = ""
+    made.ending = ""
     return made
 }
 
 func and_then(more: String): DropSite {
-    if reason.is_empty {
+    if reason.is_empty and counting.is_empty {
         return because(more)
     }
-    return because("{reason}; {more}")
+    var made = copy()
+    made.ending = more
+    if not ending.is_empty {
+        made.ending = "{ending}; {more}"
+    }
+    return made
+}
+
+func get_whole_reason(): String {
+    var said = reason
+    if not counting.is_empty {
+        said = "{said}; {counting}"
+    }
+    if not ending.is_empty {
+        said = "{said}; {ending}"
+    }
+    return said
 }
 
 func get_text(): String {
+    var why = whole_reason
     if line <= 0 {
-        return "{name}: {reason}"
+        return "{name}: {why}"
     }
-    return "{name} at line {line}: {reason}"
+    return "{name} at line {line}: {why}"
 }
