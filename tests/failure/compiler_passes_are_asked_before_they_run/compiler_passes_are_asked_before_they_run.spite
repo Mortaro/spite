@@ -29,9 +29,8 @@ func _read_a_stage(name: String) {
     var runner = File(runner_path)
     var text = runner.read_as_string()
     crash text != null
-    if not _asks_before_it_runs(text) {
-        _broken.append("{runner_path}: a pass runs without being asked")
-    }
+    fallback not _asks_before_it_runs(text)
+    _broken.append("{runner_path}: a pass runs without being asked")
 }
 
 func _read_a_folder(folder: Directory) {
@@ -54,9 +53,8 @@ func _read_a_file(file: File) {
     crash text != null
     fallback text.contains("func optimized(")
     _passes = _passes + 1
-    if not _answers_whether_it_runs(text) {
-        _broken.append("{file.path}: a pass doesn't say whether it runs")
-    }
+    fallback not _answers_whether_it_runs(text)
+    _broken.append("{file.path}: a pass doesn't say whether it runs")
 }
 
 func _answers_whether_it_runs(text: String): Boolean {
