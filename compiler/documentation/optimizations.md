@@ -9610,8 +9610,10 @@ list, which nothing else holds, so the order stays the language's
 (`tests/lists/a_chain_over_a_list_its_member_appends_to`, `..._removes_from`, `..._writes_an_item_of`). The call is
 marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
 
-Whether a chain is one loop never depends on a proof (mortaro/spite#1714): a proof that can't be made costs a copy, and the
-order is the same. The optimisation report lists such a chain under "Chains that walk a copy". `_copy_to_walk` is a function
+What a step writes never decides whether a chain is one loop (mortaro/spite#1714): a proof that can't be made costs a copy, and the
+order is the same. One question still decides it, for a function a program adds to `List`:
+[whether what it starts with has an effect](proofs.md#what-a-step-starts-with-has-no-effect).
+The optimisation report lists a chain over a copy under "Chains that walk a copy". `_copy_to_walk` is a function
 of its own, so a program that replaces `List.copy` changes neither the order nor the items a chain visits
 (`tests/lists/.programs/a_chain_walks_every_item_beside_an_own_copy`). The copy is made before the arguments, which change
 nothing, since the compiler refuses a call or a getter that does something there; the proof reads by class, so it may still
