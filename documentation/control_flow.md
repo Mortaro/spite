@@ -776,7 +776,8 @@ func moved(): Integer {
 }
 ```
 
-After `store()`, `items` is `[0, 7, 0]`, since `moved()` ran before `position` was read. So if a call might replace the object you write to, name the object first: `var target = keeper.target`, then `target.body = made()`.
+After `store()`, `items` is `[0, 7, 0]`, since `moved()` ran before `position` was read. So if a call might replace the object you write to, name the
+object first: `var target = keeper.target`, then `target.body = made()`.
 
 ## Nothing after a `return`
 
