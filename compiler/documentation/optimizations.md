@@ -4989,9 +4989,7 @@ a second function, and a small function is inlined anyway, which decides it.
 
 ```gdscript piece
 func summed(from: Integer, is_squared: Boolean): Integer {
-    if from <= 0 {
-        return 0
-    }
+    fallback from > 0
     var added = from
     if is_squared {
         added = from * from % 1000
