@@ -366,8 +366,10 @@ A full compile takes seconds or more, and a game should go on drawing meanwhile.
 goes on. Each later check point looks whether the answer is there, without waiting for it. No thread is added for this, since a second thread would make counting
 references slower everywhere.
 
-- **A newer save makes the answer old.** The program lets the old answer come in, drops it, and asks again. So it never swaps in code that is older than the last save. Of
-  ten quick saves, at most one is being answered and one waits, for the newest files.
+- **A newer save is asked after the answer.** Of ten quick saves, at most one is being answered and one waits, for the newest files.
+- **Finished code is taken, even if a newer save waits.** The server counts the code it handed out as running. If the program dropped it, the server would know another program than the one that
+  runs, and would have to build everything for the newer save (mortaro/spite#1924). So the program swaps it in and asks again at once.
+- **An answer without finished code is dropped** when a newer save waits: errors that may be corrected already, or a full compile, after which the next server starts from what runs.
 - **What the compiler repaired is no newer save.** A full compile may write a repaired source file back, and the program sees that like a save. The answer then holds it already:
   [the content decides](#the-content-decides-whether-a-save-is-newer).
 - **An answer is made for one address.** If a typed line took that room meanwhile, the program asks again for the next one.

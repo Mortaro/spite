@@ -1,0 +1,57 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var greeter = Greeter()
+
+var _most_rounds = 9000
+
+func Saving() {
+    var ten_milliseconds = Duration(10, 'milliseconds')
+    var rounds = 0
+    while not exists("compile_server") and rounds < _most_rounds {
+        program.sleep(ten_milliseconds)
+        rounds = rounds + 1
+    }
+    write_greeter("second")
+    while not exists("compile_server_answering") and greeter.greeting == "first" and rounds < _most_rounds {
+        program.sleep(ten_milliseconds)
+        rounds = rounds + 1
+    }
+    write_greeter("third")
+    while greeter.greeting != "third" and rounds < _most_rounds {
+        program.sleep(ten_milliseconds)
+        rounds = rounds + 1
+    }
+    console.print("it says {greeter.greeting}")
+    console.print("whole builds {whole_builds()}")
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/saving.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func whole_builds(): Integer {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    var parts = text.split("compiled by the server's own compiler")
+    return parts.count - 1
+}
+
+func write_greeter(word: String) {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = "func get_greeting(): String \{\n    return \"{word}\"\n}\n"
+    crash file.write_string(text)
+}
