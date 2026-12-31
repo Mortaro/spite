@@ -107,10 +107,12 @@ func keep_what_the_log_holds(objects: List<Boolean>) {
     while index < objects.count {
         if objects[index] {
             var argument = index + 1
+            var present = opened_when_present(argument)
             var passing = opened_when_counted(argument)
             var kept = LowIntermediaryRepresentation.Instructions.Retain(argument, true)
             machine.writing.emit(kept)
             machine.closed(passing)
+            machine.closed(present)
         }
         index = index + 1
     }
@@ -122,13 +124,20 @@ func let_go_of_what_the_log_held(objects: List<Boolean>, passed: List<Integer>) 
         if objects[index] {
             var argument = passed[index + 1]
             crash argument != null
+            var present = opened_when_present(argument)
             var passing = opened_when_counted(argument)
             var released = machine.one_listed(argument)
             machine.called_for_nothing("_release", released)
             machine.closed(passing)
+            machine.closed(present)
         }
         index = index + 1
     }
+}
+
+func opened_when_present(object: Integer): Integer {
+    var is_missing = machine.is_zero(object)
+    return machine.opened_unless(is_missing)
 }
 
 func opened_when_counted(object: Integer): Integer {

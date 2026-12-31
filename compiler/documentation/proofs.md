@@ -5416,7 +5416,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
   made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most
-  eight) is a text, a whole number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
+  eight) is a text, a number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
   what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
   alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
   there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
@@ -5441,8 +5441,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
-- **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
-  lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Missing**: calls from overlapped work (they keep the lock); arguments that are
+  lists, dictionaries, numbers that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Costs**: whether a singleton keeps a list to itself is asked of the functions that touch the list, found through one
   reading of the program (`high_intermediary_representation/touching_functions.spite`), not of every function for each list.
 - **Falls back**: the band refuses the pass, which runs in order.
@@ -5462,7 +5462,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   object may change between the call and the join, so the loop runs in order when the function reads an attribute,
   or the items of a list class, that a pass writes: on what the pass owns, or on an object the pass made, after it was made. What
   a constructor and the defaults give their own object is not such a write, and an object is not handed on while it is
-  being made. An object is a plain one of the program's own classes, whose end runs no `drop`.
+  being made. An object is a plain one of the program's own classes, whose end runs no `drop`. A text or an
+  object may also be missing (`String?`): then the log holds nothing for it.
   A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
   no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
   order, and what it prints is there when a later pass crashes.
@@ -5470,6 +5471,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
   `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
 - **Checked by**: tests/optimizing/a_held_back_call_takes_texts_objects_and_more_arguments,
+  tests/optimizing/a_held_back_call_takes_decimals_and_missing_texts,
   tests/optimizing/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/constructors/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
 
 ### A call that meets the passes does not wait for the join

@@ -1,0 +1,36 @@
+# ../../../../compiler/documentation/proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was
+uses console = Console()
+uses build = Build()
+uses journal = Journal()
+
+var _many = 20000
+
+func AHeldBackCallTakesDecimalsAndMissingTexts() {
+    var sales = List<Sale>()
+    var index = 0
+    while index < _many {
+        var sale = Sale(index)
+        sales.append(sale)
+        index = index + 1
+    }
+    sales.each_weigh()
+    journal.report("decimals")
+    sales.each_tell_a_name()
+    journal.report("a text that may be missing")
+    sales.each_hand_a_shop()
+    journal.report("an object that may be missing")
+    print_report()
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var in_order = report.split("\n").filter(tells_a_loop_in_order)
+    console.print("loops in order: {in_order.count}")
+}
+
+func tells_a_loop_in_order(line: String): Boolean {
+    return line.contains(" runs in order: ") and line.contains("each_")
+}
