@@ -559,8 +559,10 @@ differently there. `Program` on Windows, for example, gets this function:
 ```gdscript piece
 uses kernel = Windows.Kernel32()
 
+var _usual_path_length = 260
+
 func working_directory(): String? {
-    var size = 260
+    var size = _usual_path_length
     var room = DynamicLibrary.CWideBuffer(size)
     var answered = kernel.current_directory(size, room)
     while answered >= size {
