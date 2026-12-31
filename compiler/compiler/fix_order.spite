@@ -26,7 +26,6 @@ func first_ready(parts: List<Class>, waits: List<List<Class>>, done: List<Class>
     while index < parts.count {
         var part = parts[index]
         var earlier = waits[index]
-        crash part
         crash earlier
         if not done.contains(part) and has_all(earlier, parts, done) {
             return index
@@ -40,10 +39,7 @@ func has_all(earlier: List<Class>, parts: List<Class>, done: List<Class>): Boole
     var index = 0
     while index < earlier.count {
         var before = earlier[index]
-        crash before
-        if parts.contains(before) and not done.contains(before) {
-            return false
-        }
+        fallback not parts.contains(before) or done.contains(before)
         index = index + 1
     }
     return true
@@ -54,7 +50,6 @@ func not_placed(parts: List<Class>, done: List<Class>): String {
     var index = 0
     while index < parts.count {
         var part = parts[index]
-        crash part
         if not done.contains(part) {
             names.append(part.name_with_outer_classes)
         }
