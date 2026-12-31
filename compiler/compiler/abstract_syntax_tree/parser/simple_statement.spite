@@ -39,30 +39,40 @@ func before_the_target(line: Integer): Compiler.WrittenStatement {
         unread.line = line
         return unread
     }
-    var end = parser.position
     parser.read_signs.append(sign)
     parser.read_signs.append(second)
-    return stepped(line, start, end, sign, target)
+    return stepped(line, start, sign, target)
 }
 
 # ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
 func after_the_target(line: Integer, start: Integer, target: Compiler.Expression): Compiler.WrittenStatement {
-    var end = parser.position
     var sign = parser.advance()
     var second = parser.advance()
+    if second.kind == 'equals' and has_no_value(start, second) {
+        var unread = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(target)
+        unread.line = line
+        return unread
+    }
     parser.read_signs.append(sign)
     parser.read_signs.append(second)
     if second.kind == 'equals' {
         var value = parser.expression()
-        return changed(line, start, end, sign, "{sign.lexeme}=", target, value)
+        return changed(line, start, sign, "{sign.lexeme}=", target, value)
     }
-    return stepped(line, start, end, sign, target)
+    return stepped(line, start, sign, target)
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func has_no_value(start: Integer, sign: AbstractSyntaxTree.Tokens.Token): Boolean {
+    var first = parser.tokens[start]
+    crash first
+    var following = parser.current
+    return following.line > sign.line and following.column <= first.column
 }
 
 func stepped(
     line: Integer,
     start: Integer,
-    end: Integer,
     sign: AbstractSyntaxTree.Tokens.Token,
     target: Compiler.Expression,
 ): Compiler.WrittenStatement {
@@ -70,13 +80,12 @@ func stepped(
     one.written = "1"
     one.line = sign.line
     one.column = sign.column
-    return changed(line, start, end, sign, "{sign.lexeme}{sign.lexeme}", target, one)
+    return changed(line, start, sign, "{sign.lexeme}{sign.lexeme}", target, one)
 }
 
 func changed(
     line: Integer,
     start: Integer,
-    end: Integer,
     sign: AbstractSyntaxTree.Tokens.Token,
     operator: String,
     target: Compiler.Expression,
@@ -88,7 +97,6 @@ func changed(
     var written = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, computed)
     written.line = line
     written.written_operator = operator
-    written.written_target = words_between(start, end)
     return written
 }
 
@@ -98,19 +106,8 @@ func read_again(start: Integer): Compiler.Expression {
     again.position = start
     again.use_line = parser.use_line
     crash parser.bit_marks
-    again.bit_marks = parser.bit_marks.for_another_reading()
+    var marks = parser.bit_marks.for_another_reading()
+    marks.tells_the_signs = false
+    again.bit_marks = marks
     return again.postfix_expression()
-}
-
-func words_between(start: Integer, end: Integer): String {
-    var words = List<String>()
-    var index = start
-    while index < end {
-        var token = parser.tokens[index]
-        crash token
-        var word = token.as_written
-        words.append(word)
-        index = index + 1
-    }
-    return words.join(" ")
 }

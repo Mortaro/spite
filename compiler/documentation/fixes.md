@@ -254,7 +254,8 @@ is parsed before its spelling is judged, and a sign the parser had no place for 
 `ages[0] += 5` becomes `ages[0] = ages[0] + 5`, `++total` becomes `total = total + 1`, and `answer *= 3 + 1` becomes `answer = answer * (3 + 1)`.
 
 It is an error instead where no statement stands, as in a condition, an attribute's default or `{ }` in a tag, and when the target holds a call,
-as in `pick().count += 1`, since writing the target twice would call it twice.
+as in `pick().count += 1`, since writing the target twice would call it twice: the call goes on a line of its own first. So is a `+=` whose next line is
+indented no deeper, since it has no value.
 
 ### One call gets one fix
 
