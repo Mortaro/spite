@@ -22,9 +22,9 @@ with it. Each section has the same parts:
 Two kinds of proof run at two places (D1086, D1072). A proof that decides whether code is **accepted** runs on the
 high representation once it is built and before any optimisation pass, so what a program may say never depends on
 how well it is optimised. A proof that only makes code **cheaper** runs where its facts exist (after inlining, for
-placing objects in the frame) and records its fact; the optimisation passes read those facts rather than proving
-anything themselves. A proof on the low representation is a `LowProof`, in its own folder of `proofs/` like every
-proof, registered among the low passes right before the pass that reads its facts. `architecture.md` lists the
+placing objects in the frame) and records its fact; the optimisation pass that acts on it asks the proof in its
+`should_run` rather than proving anything itself ([architecture.md](architecture.md#a-pass-says-whether-it-runs)). A proof on the high representation is a `HighProof`
+and one on the low representation a `LowProof`, each in its own folder of `proofs/`. `architecture.md` lists the
 order.
 
 Of the 92 proofs the old compiler made, 41 are built, 31 are partly built and 20 are missing (audit of

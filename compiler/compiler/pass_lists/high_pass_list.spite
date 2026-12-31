@@ -25,10 +25,7 @@ func HighPassList() {
         var preloaded_texts = HighOptimizationPasses.PreloadedTexts.Pass()
         passes.register(preloaded_texts)
     }
-    var fixpoint_loops = Proofs.FixpointLoops.Proof(whole)
-    var proving_fixpoint_loops = HighOptimizationPasses.Proving(fixpoint_loops)
-    passes.register(proving_fixpoint_loops)
-    var fixpoint_worklists = HighOptimizationPasses.FixpointWorklists.Pass()
+    var fixpoint_worklists = HighOptimizationPasses.FixpointWorklists.Pass(whole)
     passes.register(fixpoint_worklists)
     register_the_observers()
     if whole {
@@ -85,7 +82,7 @@ func HighPassList() {
         passes.register(renewed_slots)
         register_what_needs_the_whole_program()
     }
-    var class_object_reads = HighOptimizationPasses.ClassObjectReads.Pass()
+    var class_object_reads = HighOptimizationPasses.ClassObjectReads.Pass(whole)
     passes.register(class_object_reads)
     if whole {
         register_what_leaves_out_the_unread()
@@ -194,16 +191,10 @@ func register_the_observers() {
 }
 
 func register_what_needs_the_whole_program() {
-    var independent_work = Proofs.IndependentWork.Proof()
-    var proving_independent_work = HighOptimizationPasses.Proving(independent_work)
-    passes.register(proving_independent_work)
     var overlapped_work = HighOptimizationPasses.OverlappedWork.Pass()
     passes.register(overlapped_work)
     var folded_dictionaries = HighOptimizationPasses.FoldedDictionaries.Pass()
     passes.register(folded_dictionaries)
-    var steady_class_objects = Proofs.SteadyClassObjects.Proof()
-    var proving_steady_class_objects = HighOptimizationPasses.Proving(steady_class_objects)
-    passes.register(proving_steady_class_objects)
 }
 
 func register_what_leaves_out_the_unread() {

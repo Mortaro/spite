@@ -1,0 +1,69 @@
+# ../../../compiler/documentation/architecture.md#a-pass-says-whether-it-runs
+
+var _broken = List<String>()
+var _passes = 0
+
+# ../../../compiler/documentation/architecture.md#a-pass-says-whether-it-runs
+func test_compiler_passes_are_asked_before_they_run() {
+    _read_a_stage("high_optimization_passes")
+    _read_a_stage("low_optimization_passes")
+    crash _broken.is_empty
+    crash _passes > 0
+}
+
+# ../../../compiler/documentation/architecture.md#a-pass-says-whether-it-runs
+func test_a_pass_nobody_asks_is_found() {
+    crash _answers_whether_it_runs("func should_run(_low: Low): Boolean \{\nfunc optimized(low: Low) \{")
+    crash not _answers_whether_it_runs("func optimized(low: Low) \{")
+    crash _asks_before_it_runs("if pass.should_run(low) \{\n    pass.optimized(low)\n}")
+    crash not _asks_before_it_runs("pass.optimized(low)\nawaited.look()")
+}
+
+func _read_a_stage(name: String) {
+    var root: Path? = "../compiler/compiler/{name}"
+    crash root
+    var folder = Directory(root)
+    _read_a_folder(folder)
+    var runner_path: Path? = "{root}/{name}.spite"
+    crash runner_path
+    var runner = File(runner_path)
+    var text = runner.read_as_string()
+    crash text != null
+    fallback not _asks_before_it_runs(text)
+    _broken.append("{runner_path}: a pass runs without being asked")
+}
+
+func _read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: _read_a_folder(entry)
+            File: _read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_file(file: File) {
+    fallback file.file_name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    fallback text.contains("func optimized(")
+    _passes = _passes + 1
+    fallback not _answers_whether_it_runs(text)
+    _broken.append("{file.path}: a pass doesn't say whether it runs")
+}
+
+func _answers_whether_it_runs(text: String): Boolean {
+    return text.contains("func should_run(")
+}
+
+func _asks_before_it_runs(text: String): Boolean {
+    var before_the_run = text.split("pass.optimized(")
+    fallback before_the_run.count == 2 and before_the_run[0]
+    var asked = before_the_run[0].trimmed
+    return asked.ends_with("\{") and asked.contains("if pass.should_run(")
+}

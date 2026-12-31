@@ -1,6 +1,7 @@
 # ../../documentation/architecture.md#passes
 
 type LowOptimizationPass {
+    should_run: Function<LowIntermediaryRepresentation.LoweredProgram, Boolean>
     optimized: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
@@ -24,7 +25,9 @@ func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepr
     var index = 0
     while index < passes.count {
         var pass = passes[index]
-        pass.optimized(low)
+        if pass.should_run(low) {
+            pass.optimized(low)
+        }
         awaited.look()
         index = index + 1
     }

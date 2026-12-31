@@ -21,8 +21,12 @@ var left_out = 0
 var emptied = List<HighIntermediaryRepresentation.HighFunction>()
 
 # ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return high.is_optimized
+}
+
+# ../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized
     crash high.context
     var subscribers = HeldSubscribers(high)
     subscribers.hold_the_owners_back()
@@ -52,7 +56,9 @@ func leave_out_what_only_the_emptied_reached() {
     if program.is_optimized {
         emptied.each(note_a_replaced)
         var unreached = HighOptimizationPasses.UnreachedFunctions.Pass()
-        unreached.optimized(program)
+        if unreached.should_run(program) {
+            unreached.optimized(program)
+        }
     }
     emptied.each(empty)
 }

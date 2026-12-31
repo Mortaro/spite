@@ -8,9 +8,13 @@ var library = Mapping.LibraryFile()
 var language_names = Model.LanguageNames()
 
 # ../../../documentation/optimizations.md#a-number-written-back-to-the-slot-it-came-from-is-not-written
-func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
     var repeated_calls = HighOptimizationPasses.RepeatedCalls.Pass()
-    fallback starting_high.is_optimized and not repeated_calls.lets_others_in(starting_high)
+    return repeated_calls.should_run(starting_high)
+}
+
+# ../../../documentation/optimizations.md#a-number-written-back-to-the-slot-it-came-from-is-not-written
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
     reaches = null
     same = HighOptimizationPasses.RepeatedCalls.SameValues(high.model)
