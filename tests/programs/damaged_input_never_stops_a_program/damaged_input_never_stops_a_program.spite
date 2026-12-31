@@ -241,6 +241,136 @@ func test_damaged_packed_bytes() {
     crash stated > 0 and stated < _rounds * 3
 }
 
+func test_damaged_ip_address() {
+    var big_seeds = ["0.999999999991", "99999999999999999999", "fe80::1%9999999999"]
+    var big_round = 0
+    while big_round < big_seeds.count {
+        var big_text = big_seeds[big_round]
+        var big: IpAddress? = big_text
+        crash big == null
+        big_round = big_round + 1
+    }
+    var seeds = ["192.168.0.1", "::1", "2001:0:0:0:0:0:0:1", "1.2.3.4%1"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_digits_one_of(seeds, round)
+        var read: IpAddress? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_rune() {
+    var seeds = ["x", "7"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Rune? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_short() {
+    var seeds = ["-32768", "+123"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Short? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_tiny() {
+    var seeds = ["-128", "127"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: Tiny? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_unsigned_short() {
+    var seeds = ["65535"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: UnsignedShort? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_unsigned_integer() {
+    var seeds = ["4294967295"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: UnsignedInteger? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func test_damaged_git_path() {
+    var seeds = ["shop@abcdef1", "./shop@abcdef12/src/main.spite"]
+    var round = 0
+    while round < _rounds {
+        var text = damaged_one_of(seeds, round)
+        var read: GitPath? = text
+        if read {
+            look_at(read)
+        }
+        round = round + 1
+    }
+    crash stated > 0
+}
+
+func damaged_digits_one_of(seeds: List<String>, round: Integer): String {
+    var seed = seeds[round % seeds.count]
+    crash seed != null
+    return garbled_digits(seed)
+}
+
+func garbled_digits(seed: String): String {
+    var text = seed
+    var changes = garbler.next(4)
+    while changes > 0 {
+        var length = text.length
+        var at = garbler.next(length + 1)
+        var before = text.slice(0, at)
+        var after = text.slice(at, length)
+        crash before != null and after != null
+        var place = garbler.next(15)
+        var taken = "0123456789.:+-%".slice(place, place + 1)
+        crash taken != null
+        text = "{before}{taken}{after}"
+        changes = changes - 1
+    }
+    return text
+}
+
 func damaged_one_of(seeds: List<String>, round: Integer): String {
     var seed = seeds[round % seeds.count]
     crash seed != null
