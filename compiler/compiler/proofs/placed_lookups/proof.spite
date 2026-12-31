@@ -353,7 +353,13 @@ func note_whether_it_copies(built: HighIntermediaryRepresentation.HighFunction) 
 
 func is_a_made_copy(built: HighIntermediaryRepresentation.HighFunction): Boolean {
     var function = built.function
-    var helpers = ["_copy_of_this", "_deep_copy_of_this", "_deep_copy_in", "_deep_copy_through_a_table", "_settle_back_in"]
+    var helpers = [
+        "_copy_of_this"
+        "_deep_copy_of_this"
+        "_deep_copy_in"
+        "_deep_copy_through_a_table"
+        "_settle_back_in"
+    ]
     if helpers.contains(function.name) and not built.is_from_the_source {
         return true
     }
@@ -394,12 +400,7 @@ func follow_a_reached_function(
 ) {
     var made = copies.made_in[key]
     if made != null {
-        var index = 0
-        while index < made.count {
-            var made_class = made[index]
-            note_made_by_code(made_class)
-            index = index + 1
-        }
+        made.each(note_made_by_code)
     }
     var node_class = copies.node_copies[key]
     if node_class != null {
