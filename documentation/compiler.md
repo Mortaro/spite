@@ -533,6 +533,12 @@ The path of a line starts at the folder where you ran `spite`, so you can open i
 whole path. The class and the function aren't named, since the file and the line say it. Only the copy of a class or a function
 for one type is: `(in Shelf<Book>.add)`, because the same line can be right for another type.
 
+### An error names no file the compiler wrote
+
+The compiler writes some code itself, in `.spite/build/spite/`: what starts your tests, or takes the lines typed into a
+running program. An error there isn't in a file you can edit, so it names none:
+`in the compiler's own code for this program: error: ...`.
+
 ### A check ends with the count of errors left
 
 The last line says how many errors are left, `3 errors`. When a file changed and the program was read again, an error that was
