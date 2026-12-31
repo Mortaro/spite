@@ -869,23 +869,23 @@ func ranged_reason(
     type_words: String,
 ): String {
     var anything = "can be any value {type_words} holds, and nothing proves a smaller range for it"
-    if not operation.is_left_ranged {
+    if operation.left_range == null {
         return "'{written.left}' {anything}"
     }
-    if not operation.is_right_ranged {
+    if operation.right_range == null {
         return "'{written.right}' {anything}"
     }
     var described = List<String>()
-    describe_operand(written.left, operation.left_lowest, operation.left_highest, described)
-    describe_operand(written.right, operation.right_lowest, operation.right_highest, described)
+    describe_operand(written.left, operation.left_range, described)
+    describe_operand(written.right, operation.right_range, described)
     var operands = described.join(" and ")
     return "{operands}, so the answer may not fit in {type_words}"
 }
 
-func describe_operand(written: String, lowest: Long, highest: Long, described: List<String>) {
-    var value: String = lowest
-    if lowest != highest {
-        described.append("'{written}' runs from {lowest} to {highest}")
+func describe_operand(written: String, range: Proofs.Ranges.NumberRange, described: List<String>) {
+    var value: String = range.lowest
+    if not range.holds_one_value {
+        described.append("'{written}' runs from {range.lowest} to {range.highest}")
     } else if written != value {
         described.append("'{written}' is {value}")
     }

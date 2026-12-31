@@ -1638,15 +1638,21 @@ func keep_what_both_visits_prove(
 ) {
     kept.is_proven_to_fit = kept.is_proven_to_fit and again.is_proven_to_fit
     kept.is_divisor_proven = kept.is_divisor_proven and again.is_divisor_proven
-    var same_number = kept.folded_number == again.folded_number
-    kept.is_folded = kept.is_folded and again.is_folded and same_number
+    if not are_folded_alike(kept, again) {
+        kept.folded = null
+    }
     kept.are_ranges_studied = kept.are_ranges_studied and again.are_ranges_studied
-    kept.is_left_ranged = kept.is_left_ranged and again.is_left_ranged
-    kept.left_lowest = range_arithmetic.smaller(kept.left_lowest, again.left_lowest)
-    kept.left_highest = range_arithmetic.larger(kept.left_highest, again.left_highest)
-    kept.is_right_ranged = kept.is_right_ranged and again.is_right_ranged
-    kept.right_lowest = range_arithmetic.smaller(kept.right_lowest, again.right_lowest)
-    kept.right_highest = range_arithmetic.larger(kept.right_highest, again.right_highest)
+    kept.left_range = range_arithmetic.range_of_either(kept.left_range, again.left_range)
+    kept.right_range = range_arithmetic.range_of_either(kept.right_range, again.right_range)
+}
+
+func are_folded_alike(
+    kept: HighIntermediaryRepresentation.Values.MachineOperation,
+    again: HighIntermediaryRepresentation.Values.MachineOperation,
+): Boolean {
+    fallback kept.folded
+    fallback again.folded
+    return kept.folded.number == again.folded.number
 }
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
@@ -1661,16 +1667,8 @@ func prove_after_both(
     }
     fallback is_checked_arithmetic(operation)
     operation.are_ranges_studied = true
-    if left {
-        operation.is_left_ranged = true
-        operation.left_lowest = left.lowest
-        operation.left_highest = left.highest
-    }
-    if right {
-        operation.is_right_ranged = true
-        operation.right_lowest = right.lowest
-        operation.right_highest = right.highest
-    }
+    operation.left_range = left
+    operation.right_range = right
     if left == null or right == null {
         var read_name = local_name_of(operation.left)
         operation.is_proven_to_fit = room_beside.holds_the_step(ranges, read_name, operation)
@@ -1682,8 +1680,7 @@ func prove_after_both(
     fallback operation.is_proven_to_fit and answer.holds_one_value
     var both_plain = is_plain(operation.left) and is_plain(operation.right)
     fallback both_plain
-    operation.is_folded = true
-    operation.folded_number = answer.lowest
+    operation.folded = HighIntermediaryRepresentation.Values.WholeNumber(operation.value_type, answer.lowest, false)
 }
 
 func prove_the_divisor(
