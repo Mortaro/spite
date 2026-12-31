@@ -795,9 +795,11 @@ func fill_a_reach(question: String, declared: Model.FunctionModel, listed: Compi
     var list_model = state.context.class_of(listed.value_type)
     var key = declared.key
     var name = reach_lists.name_of_a_list(question, key)
-    var filler = reach_lists.filler_named(list_model, name)
+    var filler = reach_lists.filler_of_a_list(list_model, name)
     var called = reach_lists.call_of(filler, listed)
-    state.statements.append(called)
+    reach_lists.note_a_call(name, called)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    state.statements.append(evaluated)
 }
 
 # ../../../documentation/proofs.md#who-calls-whom
@@ -842,7 +844,8 @@ func fill_the_calls(listed: Compiler.Value, declared: Model.FunctionModel, quest
         state.context.reach_filler_slots[name] = piece_text
     }
     var called = reach_lists.call_of(filler, listed)
-    state.statements.append(called)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    state.statements.append(evaluated)
 }
 
 func calls_body(

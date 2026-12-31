@@ -2287,10 +2287,10 @@ every build.
   however deep. At each quiet point of the build the builder studies every function whose declaration carries
   `.reads` (`Wrappers.settle_the_reaches`, one study for all of them) and writes one function for each attribute
   found there, which puts the attribute's declaration on a list (`_reach_of_<slot>`). A comparer of function values whose
-  body was made again counts as something new to study, as a new function does. A class's fill calls one function for
-  each of the two lists of a function (`_reach_reads_<function>`, `_reach_written_<function>`). The proof
-  writes their bodies on the finished program, and halts the compiler if it finds an attribute the builder had no
-  function for. What many functions reach is written once ([below](#lists-that-share-their-parts)).
+  body was made again counts as something new to study, as a new function does. A class's fill calls a function
+  for each of the two lists of a function, at first one that adds nothing (`_reach_nothing`). The proof
+  hands each call the function that fills its list on the finished program (`Context.reach_calls`), and halts the compiler
+  if it finds an attribute the builder had no function for. What many functions reach is written once ([below](#lists-that-share-their-parts)).
   A stored function value is followed by the one flow over what is built so far (`building/stored_functions.spite`
   keeps it, made at the first stored value a study meets, so a program without one pays nothing); the functions that
   took such a value on an attribute's object are studied too, since only there is it known which attribute that was.
@@ -2320,6 +2320,7 @@ every build.
   The sets are worked out along the calls, callees first, one for each circle
   (`building/attribute_reaches.spite`). A part that a list needs becomes one function (`_reach_part_<number>`) that calls
   the functions of its parts. A list starts with its own class's attributes, so it is two parts: those, and the others.
+  Functions that reach the same lists call the same function for them (`_reach_list_<own part>_<others>`).
 - **Costs**: for each function the parts on the way from its own attributes to the whole, one for every factor of eight. Sets
   that have nothing to do with each other share nothing.
 - **Lives in**: `building/slot_sets.spite`, `building/attribute_reaches.spite`, `building/reach_lists.spite`.

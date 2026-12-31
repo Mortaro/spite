@@ -3,6 +3,7 @@
 var attribute_slots = AttributeSlots()
 var state = ReflectionState()
 
+var _empty_list = "_reach_nothing"
 var _no_slots = List<String>()
 var _sets = SlotSets(_no_slots)
 var _part_fillers = Dictionary<Integer, HighIntermediaryRepresentation.HighFunction>()
@@ -15,6 +16,18 @@ func ReachLists(starting_state: ReflectionState) {
 
 func name_of_a_list(question: String, key: String): String {
     return "_reach_{question}_{key}"
+}
+
+# ../../../documentation/proofs.md#lists-that-share-their-parts
+func filler_of_a_list(list_model: Model.ClassModel, name: String): HighIntermediaryRepresentation.HighFunction {
+    var answered = state.context.reach_answers[name]
+    if answered {
+        return answered
+    }
+    if state.context.reaches_are_written {
+        return filler_named(list_model, name)
+    }
+    return filler_named(list_model, _empty_list)
 }
 
 func name_of_a_slot(slot: String): String {
@@ -67,10 +80,19 @@ func new_filler(list_model: Model.ClassModel, name: String): HighIntermediaryRep
 func call_of(
     filler: HighIntermediaryRepresentation.HighFunction,
     listed: Compiler.Value,
-): HighIntermediaryRepresentation.Statements.Evaluate {
+): HighIntermediaryRepresentation.Values.Call {
     var no_arguments = List<Compiler.Value>()
-    var called = HighIntermediaryRepresentation.Values.Call(filler.function, listed, no_arguments, "", "")
-    return HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    return HighIntermediaryRepresentation.Values.Call(filler.function, listed, no_arguments, "", "")
+}
+
+func note_a_call(name: String, call: HighIntermediaryRepresentation.Values.Call) {
+    fallback not state.context.reaches_are_written
+    var noted = state.context.reach_calls[name]
+    if noted == null {
+        noted = List<HighIntermediaryRepresentation.Values.Call>()
+        state.context.reach_calls[name] = noted
+    }
+    noted.append(call)
 }
 
 # ../../../documentation/proofs.md#lists-that-share-their-parts
@@ -88,8 +110,8 @@ func write(facts: Facts) {
     while index < state.context.reach_asked.count {
         var function = state.context.reach_asked[index]
         var key = function.key
-        write_a_list("reads", function, reaches.read_sets[key])
-        write_a_list("written", function, reaches.written_sets[key])
+        answer_a_list("reads", function, reaches.read_sets[key])
+        answer_a_list("written", function, reaches.written_sets[key])
         index = index + 1
     }
 }
@@ -114,11 +136,9 @@ func note_an_own_slot(slot: String) {
 }
 
 # ../../../../documentation/reflection.md#what-a-function-reads-and-writes
-func write_a_list(question: String, function: Model.FunctionModel, reached: Integer?) {
+func answer_a_list(question: String, function: Model.FunctionModel, reached: Integer?) {
     var key = function.key
     var name = name_of_a_list(question, key)
-    var filler = state.context.reach_fillers[name]
-    crash filler
     var set = 0
     if reached != null {
         set = reached
@@ -128,12 +148,43 @@ func write_a_list(question: String, function: Model.FunctionModel, reached: Inte
     if known != null {
         own = known
     }
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
     var first = _sets.common(set, own)
     var others = _sets.without(set, own)
-    add_a_part(body, filler, first)
-    add_a_part(body, filler, others)
-    filler.body = body
+    var filler = filler_of_both(first, others)
+    state.context.reach_answers[name] = filler
+    var calls = state.context.reach_calls[name]
+    fallback calls != null
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        call.function = filler.function
+        index = index + 1
+    }
+}
+
+func filler_of_both(first: Integer, others: Integer): HighIntermediaryRepresentation.HighFunction {
+    var empty = state.context.reach_fillers[_empty_list]
+    crash empty
+    var list_model = state.context.program.class_named(empty.function.owner)
+    crash list_model
+    if first == 0 and others == 0 {
+        return empty
+    }
+    if others == 0 {
+        return filler_of(first, list_model)
+    }
+    if first == 0 {
+        return filler_of(others, list_model)
+    }
+    var name = "_reach_list_{first}_{others}"
+    var known = state.context.reach_fillers[name]
+    if known {
+        return known
+    }
+    var made = new_filler(list_model, name)
+    add_a_part(made.body, made, first)
+    add_a_part(made.body, made, others)
+    return made
 }
 
 func add_a_part(
@@ -148,7 +199,8 @@ func add_a_part(
     var own = HighIntermediaryRepresentation.Values.ThisRead(list_type)
     var filler = filler_of(set, list_model)
     var called = call_of(filler, own)
-    body.statements.append(called)
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(called, 0)
+    body.statements.append(evaluated)
 }
 
 func filler_of(set: Integer, list_model: Model.ClassModel): HighIntermediaryRepresentation.HighFunction {
