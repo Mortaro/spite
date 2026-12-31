@@ -63,7 +63,7 @@ var tree_pairs = TreePairs()
 var removed_functions = RemovedFunctions(high)
 var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
-var running_program = RunningProgram()
+var running_code = RunningCode()
 
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
@@ -326,7 +326,7 @@ func answered(address: String): List<String> {
     lay_out_the_new_classes()
     unread_judge.note_the_rebuilt(high, refilled)
     refilled.each(rebuilt.append)
-    var counts_the_memory = running_program.counts_memory or running_program.counts_in_states
+    var counts_the_memory = running_code.counts_memory or running_code.counts_in_states
     if not counts_the_memory and reads_the_live_memory(rebuilt) {
         return full("the new code reads the live allocations, which the running program does not count")
     }
@@ -1299,7 +1299,7 @@ func lower_too(
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_routines(whole: LowIntermediaryRepresentation.LoweredProgram) {
-    running_program.keep(whole)
+    running_code.keep(whole)
     kept_cycles.keep(whole, high.model)
 }
 
@@ -1322,14 +1322,14 @@ func reads_the_live_memory(rebuilt: List<HighIntermediaryRepresentation.HighFunc
 func wrote_the_reload(host: Model.ReloadHost, rebuilt: List<HighIntermediaryRepresentation.HighFunction>): Boolean {
     var lowering_started = clock.now()
     high.studied_functions = 0
-    var lowered = running_program.lowered_alone(high, host, rebuilt)
+    var lowered = running_code.lowered_alone(high, host, rebuilt)
     var unwritten = first_unwritten_call(lowered)
     var called = built_named(high.built_functions, unwritten)
     while called and rebuilt.count < high.built_functions.count {
         mismatch = "the new code calls {unwritten}, which only code nothing reached had asked for"
         fallback not line_reach.kept_aside.contains(unwritten) and not line_reach.left_keys.contains(unwritten)
         rebuilt.append(called)
-        lowered = running_program.lowered_alone(high, host, rebuilt)
+        lowered = running_code.lowered_alone(high, host, rebuilt)
         unwritten = first_unwritten_call(lowered)
         called = built_named(high.built_functions, unwritten)
     }
