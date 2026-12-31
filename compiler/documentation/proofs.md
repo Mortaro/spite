@@ -397,6 +397,8 @@ long chain still reads each left side once, as below. The building itself reads 
   every call is resolved and [what each may assign and read](#a-call-keeps-a-proof-it-cannot-change) is known, and only for the chains the
   [written rule](../../documentation/style.md#the-compiler-fixes-what-has-one-fix) found.
 - **Falls back**: a chain in a function nothing built is told only when its conditions call nothing.
+- **Checked by**: tests/conditions, a_call_after_a_condition_that_changes_something and
+  a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_reads.
 
 ### A call keeps a proof it cannot change
 
@@ -6150,9 +6152,8 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   `proofs/rules_after_building`, reading whether the builder built each declared hole as text:
   `statements.spite`, `note_a_lone_hole`, so `'var shown = label'` is named for any text, an attribute or a call
   included).
-- **A condition runs before its branches**: `if reader.skip(2)` with `reader.read(4)` in both branches is no such case, since a read before the `if` would come
-  before the skip. So a call on something that a condition calls a function of, or hands to one, isn't counted, and none is when a condition calls a function of its own class.
-  A function whose name asks (`is_`, `has_`, `starts_with`, `ends_with`, `contains`) doesn't count as such a call.
+- **A condition runs before its branches**, so a call that a condition changes the answer of
+  [stays where it is](#a-call-in-both-branches-stays-when-the-condition-changes-what-it-reads).
 - **Checked by**: tests/templates/walk_with_function, argument_walk_without_function, repeated_branch_call,
   a_call_after_a_condition_that_changes_something,
   repeated_branch_call_chain, switch_chain, switch_chain_else_if, switch_chain_or, lone_hole and its variants.

@@ -101,6 +101,7 @@ false
 | `Shop.nested_classes` | the classes in its folder |
 | `Pet.source_files`, `Shop.source_directories` | the files and the folders it is written in |
 | `Pet.call_declarations` | every place where your code makes one, as [`CallDeclaration`s](#calldeclaration-calldeclarationargument) |
+| `Class.Visibility` | the enum that says whether a function or an attribute is `'public'` or `'private'`, see [Visibility](#visibility) |
 
 An object has `attributes` and `functions` too. There they belong to that object: an attribute has its value, and a function can be called.
 
