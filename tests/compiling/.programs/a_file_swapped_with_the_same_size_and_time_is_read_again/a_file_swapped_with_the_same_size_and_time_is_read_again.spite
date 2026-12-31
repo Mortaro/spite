@@ -17,26 +17,13 @@ func AFileSwappedWithTheSameSizeAndTimeIsReadAgain() {
     copy_a_text("changed.txt", changed_path)
     var palette_path = child.joined("palette.spite")
     copy_a_text("palette.txt", palette_path)
+    var ps1_path = outside.joined("swap.ps1")
+    copy_a_text("swap.txt", ps1_path)
     var here = program.working_directory()
     crash here != null
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
     var library = "{here}/../../../../standard_library"
-    var running = swapping_on_windows(outside, child, compiler, library)
-    if build.target_operating_system == "linux" {
-        running = swapping_on_linux(outside, child, compiler, library)
-    }
-    var code = running.run()
-    crash code != null
-    var printed = running.read_output_as_string()
-    crash printed != null
-    var lines = printed.split("\n")
-    lines.each(print_a_line)
-}
-
-func swapping_on_windows(outside: Path, child: Path, compiler: String, library: String): Process {
-    var ps1_path = outside.joined("swap.ps1")
-    copy_a_text("swap.txt", ps1_path)
     var script = "{outside}/swap.ps1".replace("/", "\\")
     var child_text: String = child
     var folder = child_text.replace("/", "\\")
@@ -53,14 +40,13 @@ func swapping_on_windows(outside: Path, child: Path, compiler: String, library: 
         "-folder"
         folder
     ]
-    return Process("powershell.exe", arguments)
-}
-
-func swapping_on_linux(outside: Path, child: Path, compiler: String, library: String): Process {
-    var sh_path = outside.joined("swap.sh")
-    copy_a_text("swap_on_linux.txt", sh_path)
-    var arguments: List<String> = [sh_path, compiler, library, child]
-    return Process("sh", arguments)
+    var running = Process("powershell.exe", arguments)
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
 }
 
 func print_a_line(line: String) {
