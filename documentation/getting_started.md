@@ -216,7 +216,7 @@ in its `Environment` ([programs.md](programs.md)). [compiler.md](compiler.md) li
 
 The compiler puts your file in shape, repairs what has only one right answer, and says so ([self_healing.md](self_healing.md)). What
 only you can decide is an error, and it says what to write. That includes things other languages let pass: an attribute with an
-abbreviated name, a result nobody reads, a call written inside another call. There are no warnings, and no flag that silences an error.
+abbreviated name, a value that may be missing, a result nobody reads. There are no warnings, and no flag that silences an error.
 
 ## Build it from its source
 

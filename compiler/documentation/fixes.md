@@ -170,7 +170,7 @@ inside out. Who makes a call, and the calls in its own arguments, go with it.
   `and` or an `or`, where no line stands in front (an attribute's default, a `case`, a tag's children), and after another call of the statement that stays.
 - **What is read before the call** is read after it once the call moved. That is fine when the call has no effect, or when it can't assign any
   attribute that the line reads. An item, a division, or a getter, an operator or a conversion of the program read before it needs a call without an effect.
-  Numbers and texts that become part of a text, as in `console.print("{total} made", following())`, are only read.
+  Numbers and texts that become part of a text, as in `console.print("{total} made", following())`, are only read, and so is the `count` of a list.
   In `ages[place] = value` the value counts as read before the index.
 
 The proof `rules_after_building` runs it, since only a built program says what a call may change and which parameter it fills. `AbstractSyntaxTree.InnerCalls` walks a
