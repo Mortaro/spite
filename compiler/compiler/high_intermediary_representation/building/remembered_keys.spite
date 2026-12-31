@@ -1,0 +1,325 @@
+# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+
+var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var context: Context
+
+func RememberedKeys(starting_context: Context) {
+    context = starting_context
+}
+
+func note_a_declaration(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    internal_name: String,
+    local_type: Model.Type,
+) {
+    var written = statement.value
+    fallback written and is_the_programs_own
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral or written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var value_type = value_type_of(local_type)
+    fallback value_type
+    var function_key = context.current_function.key
+    var kept = KeptDictionary(function_key, statement.name, internal_name)
+    fallback read_the_siblings(statement, kept)
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        kept.is_written_out = true
+        note_the_entries(written, kept, value_type, statement.line)
+    }
+    context.scope.kept_dictionaries.append(kept)
+}
+
+func get_is_the_programs_own(): Boolean {
+    return context.is_in_the_programs_own_file
+}
+
+func value_type_of(local_type: Model.Type): Model.Type? {
+    fallback local_type.kind == 'object' and not local_type.is_nullable
+    var model = context.program.class_named(local_type.name)
+    fallback model and model.file.namespace == "Dictionary" and library.holds(model.file.path)
+    var value_type = model.bound_types["$value_type"]
+    fallback value_type and not value_type.is_nullable
+    return value_type
+}
+
+func read_the_siblings(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    kept: KeptDictionary,
+): Boolean {
+    var siblings = context.block_statements
+    var index = context.block_index
+    var here = siblings[index]
+    fallback here and here.line == statement.line
+    index = index + 1
+    while index < siblings.count and kept.until_line == 0 {
+        var sibling = siblings[index]
+        read_a_sibling(sibling, kept)
+        index = index + 1
+    }
+    return true
+}
+
+func read_a_sibling(sibling: Compiler.WrittenStatement, kept: KeptDictionary) {
+    var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(empty_file)
+    walk.read_statement(sibling)
+    var mentions = 0
+    var kept_to_itself = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        crash found.expression
+        if is_named(found.expression, kept.written_name) {
+            mentions = mentions + 1
+        }
+        if reads_it_in_place(found.expression, kept.written_name) {
+            kept_to_itself = kept_to_itself + 1
+        }
+        index = index + 1
+    }
+    if mentions > kept_to_itself {
+        kept.until_line = sibling.line
+        return
+    }
+    note_the_stores(walk, kept)
+}
+
+func is_named(expression: Compiler.Expression?, name: String): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == name
+}
+
+func reads_it_in_place(expression: Compiler.Expression, name: String): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return is_named(expression.target, name)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback is_named(expression.target, name)
+    return leaves_the_keys(expression.name)
+}
+
+func leaves_the_keys(member: String): Boolean {
+    var harmless = [
+        library_members.list_count
+        library_members.list_is_empty
+        language_names.contains_name
+        library_members.dictionary_listed_keys
+        library_members.dictionary_values
+        language_names.copy_name
+        language_names.deep_copy_name
+        library_members.list_each
+        library_members.list_filter
+        library_members.list_sum_by
+    ]
+    return harmless.contains(member) or harmless.contains("get_{member}")
+}
+
+func note_the_stores(walk: AbstractSyntaxTree.Walk, kept: KeptDictionary) {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        crash found.statement
+        note_a_store_of(found.statement, kept)
+        index = index + 1
+    }
+}
+
+func note_a_store_of(statement: Compiler.WrittenStatement, kept: KeptDictionary) {
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    fallback is_named(target.target, kept.written_name)
+    note_a_key(target.index, kept)
+}
+
+func note_a_key(written: Compiler.Expression?, kept: KeptDictionary) {
+    var key = key_of(written)
+    if key != null {
+        kept.keys.append(key)
+    } else {
+        kept.holds_every_key = false
+    }
+}
+
+func key_of(written: Compiler.Expression?): String? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return text_key_of(written)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'integer_literal'
+    var number: Integer? = written.text
+    fallback number != null
+    var plain: String = number
+    fallback plain == written.text
+    return plain
+}
+
+func text_key_of(written: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String? {
+    fallback written.pieces.count == 1
+    var piece = written.pieces[0]
+    fallback piece and piece.hole == null
+    return "'{piece.value}'"
+}
+
+func note_the_entries(
+    literal: AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral,
+    kept: KeptDictionary,
+    value_type: Model.Type,
+    line: Integer,
+) {
+    var index = 0
+    while index < literal.pairs.count {
+        var pair = literal.pairs[index]
+        if pair.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+            note_an_entry(pair, kept, value_type, line)
+        }
+        index = index + 1
+    }
+}
+
+func note_an_entry(
+    entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral,
+    kept: KeptDictionary,
+    value_type: Model.Type,
+    line: Integer,
+) {
+    note_a_key(entry.key, kept)
+    fallback key_of(entry.key) != null and entry.key
+    var name = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(kept.written_name)
+    var place = AbstractSyntaxTree.Shapes.Expressions.IndexExpression(name, entry.key)
+    var known_true = entry.value and is_never_false(entry.value, value_type)
+    keep_a_path(kept, place, value_type, known_true, line)
+}
+
+func is_never_false(written: Compiler.Expression, value_type: Model.Type): Boolean {
+    if not context.can_count_as_false(value_type) {
+        return true
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return written.pieces.any(is_some_text)
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    if written.kind == 'keyword_true' {
+        return true
+    }
+    fallback written.kind == 'integer_literal'
+    var number: Integer? = written.text
+    return number != null and number != 0
+}
+
+func is_some_text(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
+    return not piece.value.is_empty
+}
+
+func keep_a_path(
+    kept: KeptDictionary,
+    place: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    value_type: Model.Type,
+    known_true: Boolean,
+    line: Integer,
+) {
+    var printer = Printers.Spite.ExpressionPrinter(place)
+    var path = printer.text()
+    context.scope.narrow(path, value_type)
+    context.scope.mark_as_a_written_key(path)
+    kept.paths.append(path)
+    fallback known_true and kept.until_line == 0
+    context.scope.note_the_check(path, "the key written on line {line}")
+}
+
+func note_a_store(
+    target: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    value: Compiler.Value,
+    written: Compiler.Expression?,
+    line: Integer,
+) {
+    var kept = kept_at(target.target, line)
+    fallback kept and written and key_of(target.index) != null and not value.value_type.is_nullable
+    var value_type = value.value_type
+    var known_true = is_never_false(written, value_type)
+    keep_a_path(kept, target, value_type, known_true, line)
+}
+
+func kept_at(target: Compiler.Expression?, line: Integer): KeptDictionary? {
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var internal_name = context.scope.internal_name_of(target.name)
+    fallback internal_name != null
+    var index = context.scope.kept_dictionaries.count - 1
+    while index >= 0 {
+        var kept = context.scope.kept_dictionaries[index]
+        crash kept
+        if kept.internal_name == internal_name and kept.function_key == context.current_function.key and kept.is_kept_at(line) {
+            return kept
+        }
+        index = index - 1
+    }
+    return null
+}
+
+func is_kept_to_itself(receiver: Compiler.Value?, path: String, line: Integer): Boolean {
+    fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < context.scope.kept_dictionaries.count {
+        var kept = context.scope.kept_dictionaries[index]
+        if kept.internal_name == receiver.name and kept.function_key == context.current_function.key and kept.is_kept_at(line) and kept.paths.contains(path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_a_missing_key(
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    read: HighIntermediaryRepresentation.Values.Call,
+) {
+    var kept = kept_at(index.target, index.line)
+    fallback kept and kept.is_written_out and kept.holds_every_key and not kept.keys.is_empty
+    var key = key_of(index.index)
+    fallback key != null and not kept.keys.contains(key)
+    var shown = shown_keys(kept.keys)
+    read.missing_key = "the dictionary written out as '{kept.written_name}' holds no key {key}, only {shown}"
+}
+
+func shown_keys(keys: List<String>): String {
+    var most = 8
+    var shown = List<String>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if not shown.contains(key) {
+            shown.append(key)
+        }
+        index = index + 1
+    }
+    var left = shown.count - most
+    while shown.count > most {
+        crash shown.remove_last() != null
+    }
+    if left > 0 {
+        shown.append("{left} more")
+    }
+    return shown.join(", ")
+}
+
+func let_go_before(line: Integer) {
+    var index = 0
+    while index < context.scope.kept_dictionaries.count {
+        var kept = context.scope.kept_dictionaries[index]
+        if not kept.is_kept_at(line) and kept.function_key == context.current_function.key {
+            let_go(kept)
+        }
+        index = index + 1
+    }
+}
+
+func let_go(kept: KeptDictionary) {
+    var index = 0
+    while index < kept.paths.count {
+        var path = kept.paths[index]
+        if context.scope.is_only_a_written_key(path) {
+            context.scope.forget(path)
+        }
+        index = index + 1
+    }
+    kept.paths.clear()
+}

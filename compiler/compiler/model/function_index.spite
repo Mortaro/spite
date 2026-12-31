@@ -1,0 +1,47 @@
+# ../../documentation/architecture.md#a-class-finds-its-copies-by-their-key
+
+var _by_name = Dictionary<String, FunctionModel>()
+var _by_copy_key = Dictionary<String, FunctionModel>()
+var _count = 0
+var _last: FunctionModel? = null
+
+func holds_the_name(functions: List<FunctionModel>, wanted: String): Boolean {
+    follow(functions)
+    return _by_name.contains(wanted)
+}
+
+func copied_for(functions: List<FunctionModel>, wanted: String): FunctionModel? {
+    follow(functions)
+    return _by_copy_key[wanted]
+}
+
+# ../../documentation/architecture.md#a-class-finds-its-copies-by-their-key
+func follow(functions: List<FunctionModel>) {
+    if not still_fits(functions) {
+        _by_name = Dictionary<String, FunctionModel>()
+        _by_copy_key = Dictionary<String, FunctionModel>()
+        _count = 0
+    }
+    while _count < functions.count {
+        var function = functions[_count]
+        note(function)
+        _last = function
+        _count = _count + 1
+    }
+}
+
+func still_fits(functions: List<FunctionModel>): Boolean {
+    if _count == 0 {
+        return true
+    }
+    fallback _count <= functions.count
+    return functions[_count - 1] === _last
+}
+
+func note(function: FunctionModel) {
+    if not _by_name.contains(function.name) {
+        _by_name[function.name] = function
+    }
+    fallback not function.copy_key.is_empty and not _by_copy_key.contains(function.copy_key)
+    _by_copy_key[function.copy_key] = function
+}

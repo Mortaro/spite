@@ -361,6 +361,24 @@ func test_a_run_of_one_test_keeps_what_other_code_reads() {
     crash program.answers(["pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_made", "1 tests, 1 passed, 0 failed"])
 }
 
+func test_a_run_of_one_test_reads_only_its_classes() {
+    var program = Started("testing", "a_run_of_one_test_reads_only_its_classes")
+    program.flags = ["--test=PriceTests"]
+    crash program.answers(["pass ARunOfOneTestReadsOnlyItsClasses.Prices.PriceTests.test_a_new_price_is_free", "1 tests, 1 passed, 0 failed"])
+}
+
+func test_a_run_of_every_test_reads_every_class() {
+    var program = Compiled("testing", "a_run_of_one_test_reads_only_its_classes")
+    program.copies_in = ".copies/second"
+    program.flags = ["--test"]
+    crash program.is_refused(["orders/order.spite:1: error: unknown type 'Zebra'"])
+}
+
+func test_a_test_run_in_parts_answers_as_one() {
+    var program = Started("testing", "a_test_run_in_parts_answers_as_one")
+    crash program.answers(["counting:", "started", "pass Counting.test_in_the_entry_class", "    started", "pass Counting.Sums.SumTests.test_adds", "    started", "    adding", "fail Counting.Sums.SumTests.test_fails", "    started", "    spite: the program stopped at counting/sums/sum_tests.spite:11 in Counting.Sums.SumTests.test_fails, site 89abf75e (sums.count=2)", "    spite.frame\tcounting/sums/sum_tests.spite:11\tCounting.Sums.SumTests\ttest_fails", "skip Counting.Sums.SumTests.test_of_no_system (sum_tests.spite:15)", "pass Counting.Words.WordTests.test_joins", "    started", "skip Counting.Sums.Shelf.test_a_shelf_is_empty (shelf.spite:5)", "6 tests, 3 passed, 1 failed, 2 skipped", "ended with 1", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "reading:", "shelves/shelf_tests.spite:3: fixed: the attribute 'color' was never read, and making it does nothing; removed it", "pass Reading.test_in_the_entry_class", "pass Reading.Orders.OrderTests.test_an_order_reads_a_shelf", "pass Reading.Shelves.ShelfTests.test_a_shelf_is_wide", "3 tests, 3 passed, 0 failed", "ended with 0", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "writing:", "shelves/shelf_tests.spite:2: error: the attribute 'depth' is never read: remove it", "1 error", "ended with 1", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "healing:", "formatted shared.spite", "first/first_tests.spite:3: fixed: 'spare' was never read, and making it does nothing; removed it", "second/second_tests.spite:3: fixed: 'other' was never read, and making it does nothing; removed it", "pass Healing.test_in_the_entry_class", "pass Healing.First.FirstTests.test_first", "pass Healing.Second.SecondTests.test_second", "3 tests, 3 passed, 0 failed", "ended with 0", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "mistaken:", "first/first_tests.spite:2: error: an Integer cannot be used where a List<String> is needed", "1 error", "ended with 1", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "placing:", "pass Placing.test_in_the_entry_class", "pass Placing.Filling.FillTests.test_a_crate_holds_a_crate", "pass Placing.Watching.WatchTests.test_a_crate_nobody_placed_holds_none", "3 tests, 3 passed, 0 failed", "ended with 0", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "unplaced:", "watching/watch_tests.spite:4: error: an Unplaced.Crate has no attribute or function 'tree_node'", "1 error", "ended with 1", "  in parts it says the same: true", "  and leaves the same sources: true", "  it had several parts: true", "one test of placing:", "pass Placing.Watching.WatchTests.test_a_crate_nobody_placed_holds_none", "1 tests, 1 passed, 0 failed", "ended with 0"])
+}
+
 func test_a_test_run_keeps_what_other_code_reads() {
     var program = Started("testing", "a_test_run_keeps_what_other_code_reads")
     program.copies_in = ".copies/second"

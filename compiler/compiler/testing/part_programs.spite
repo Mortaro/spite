@@ -1,0 +1,55 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+uses part = Part()
+
+var _skipped_ending = "skipped"
+var _folder: Path
+
+func PartPrograms(starting_folder: Path) {
+    _folder = starting_folder
+}
+
+func build_folder(): Path {
+    return _folder.joined(".spite/build")
+}
+
+func get_program_name(): String {
+    var names = Mapping.Names()
+    var segment = names.last_segment(_folder)
+    return "{names.snake_case_of(segment)}_test"
+}
+
+func file_name_of(number: Integer): Path {
+    var generating = Generators.GeneratorOfTheBuild()
+    var path: Path? = "{program_name}{part.ending_of(number)}{generating.executable_ending}"
+    crash path
+    return path
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func skipped_file_name(): Path {
+    var path: Path? = "{program_name}.{_skipped_ending}"
+    crash path
+    return path
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func tests_beside(): String {
+    var skipped_name = skipped_file_name()
+    var lines = ["skipped\\t{skipped_name}"]
+    var number = 0
+    var index = 0
+    while index < part.plan.tests.count {
+        var planned = part.plan.tests[index]
+        if planned.part != number {
+            number = planned.part
+            var file_name = file_name_of(number)
+            lines.append("program\\t{file_name}")
+        }
+        if number > 0 {
+            lines.append(planned.test.name)
+        }
+        index = index + 1
+    }
+    return lines.join("\\n")
+}

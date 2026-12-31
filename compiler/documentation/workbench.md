@@ -212,8 +212,7 @@ stays out of it, since that needs a computer with nothing else to do.
 
 ### The tests of a landing
 
-It runs one topic of `tests/` after the other, each in both builds, in a copy of the commit. One topic takes much less memory than
-[all of them](../../tests/README.md#on-a-small-computer). What is most likely to break comes first: the topics where a test changed since
+It runs one topic of `tests/` after the other, each in both builds, in a copy of the commit. What is most likely to break comes first: the topics where a test changed since
 `--since`, then those that failed in the last landing, then the tests that read optimised code, and then the rest. A folder of `tests/` whose name
 begins with a dot is no topic. It stays beside each of them, since their programs may load it.
 

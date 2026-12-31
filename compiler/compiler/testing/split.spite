@@ -1,0 +1,61 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+uses environment = Environment()
+uses gathering = Diagnostics.Gathering()
+uses program = Program()
+
+var _size_name = "SPITE_TESTS_IN_A_PART"
+var _tests_in_a_part = 200
+var _parts_worth_it = 2
+var _named: NamedTests
+
+func Split(starting_named: NamedTests) {
+    _named = starting_named
+    take_the_size()
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func take_the_size() {
+    var written = program.environment(_size_name)
+    fallback written != null
+    var given: Integer? = written
+    fallback given != null and given > 0
+    _tests_in_a_part = given
+    _parts_worth_it = 1
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func pays(symbols: Symbols.SymbolTable): Boolean {
+    var restarts = Fixes.Restarts()
+    fallback restarts.is_run_by_a_compiler() and not gathering.has_found_something
+    fallback _named.wanted.count > _tests_in_a_part * _parts_worth_it
+    fallback not environment.build and not environment.validate_unreached and environment.executable_path.is_empty
+    fallback not asks_for_a_report
+    return not program_runs_tests_itself(symbols)
+}
+
+func get_asks_for_a_report(): Boolean {
+    var writes_a_form = environment.high_ir or environment.low_ir or environment.machine_code
+    return writes_a_form or not environment.optimization_report.is_empty or not environment.final_classes.is_empty
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func program_runs_tests_itself(symbols: Symbols.SymbolTable): Boolean {
+    var class_file = symbols.find("Spite.{Test.name}", "")
+    fallback class_file
+    return symbols.file_for(class_file.path) != null
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func plan(): Plan {
+    var made = Plan()
+    made.is_of_every_test = _named.is_every_test
+    made.generics = _named.skipped_generics
+    var wanted = _named.wanted
+    var index = 0
+    while index < wanted.count {
+        made.add(wanted[index], index / _tests_in_a_part + 1)
+        index = index + 1
+    }
+    return made
+}

@@ -660,8 +660,7 @@ More to know:
 - While you work, run your tests and those of the code you touched. All of them run once, for the landing.
 - **Leave the cache alone.** All builds share it, so the library is read once. Don't delete it, and give a test a cache of its own
   only when the test is about the cache.
-- **All tests at once need a large computer:** 10 GB of free memory on Windows and more than 14 GB on Linux, until mortaro/spite#1798 is done. With less, run them
-  [one topic after the other](../../../tests/README.md#on-a-small-computer). It's the same proof, and faster too.
+- **All tests at once are one command:** `--test` in `tests/`. The compiler [compiles them in parts](../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts), as many at once as the free memory allows.
 - Each test still writes its program to the disk (mortaro/spite#1691). So don't run a large group again and again to look for one fault: run the one test.
 - **A failure is real until you know its cause.** Run the test alone and with the compiler from before your change. "It fails now and then" is a fault too.
 - Linux runs before the push, not after it. A listing that only Linux reaches once stopped every hot reload there, while Windows passed all tests.

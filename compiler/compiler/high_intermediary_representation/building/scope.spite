@@ -4,6 +4,7 @@ var narrowed = List<Dictionary<String, Model.Type>>()
 var stamps = List<Dictionary<String, Integer>>()
 var stamp = 0
 var checks = List<Dictionary<String, String>>()
+var written_keys_proven = Dictionary<String, Boolean>()
 var used_names = List<String>()
 var hidden_names = List<String>()
 var copied_sources = Dictionary<String, String>()
@@ -28,6 +29,7 @@ var assigned_lines = Dictionary<String, Integer>()
 var fills = Dictionary<String, Boolean>()
 var held_fills = List<Dictionary<String, Boolean>>()
 var asked_for_null = List<List<String>>()
+var kept_dictionaries = List<KeptDictionary>()
 
 var _lowercase_z_code = 122
 
@@ -80,10 +82,12 @@ func clear() {
     open_blocks = List<Integer>()
     names = List<Dictionary<String, String>>()
     types = Dictionary<String, Model.Type>()
+    written_keys_proven = Dictionary<String, Boolean>()
     narrowed = List<Dictionary<String, Model.Type>>()
     stamps = List<Dictionary<String, Integer>>()
     stamp = 0
     checks = List<Dictionary<String, String>>()
+    kept_dictionaries = List<KeptDictionary>()
     used_names = List<String>()
     hidden_names = List<String>()
     copied_sources = Dictionary<String, String>()
@@ -662,6 +666,7 @@ func type_of(internal_name: String): Model.Type? {
 }
 
 func narrow(path: String, narrowed_type: Model.Type) {
+    written_keys_proven.remove_at(path)
     crash narrowed.last != null
     narrowed.last[path] = narrowed_type
     crash stamps.last != null
@@ -694,6 +699,19 @@ func stamp_from(path: String, start: Integer) {
 func note_the_check(path: String, check: String) {
     crash checks.last != null
     checks.last[path] = check
+}
+
+# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func mark_as_a_written_key(path: String) {
+    written_keys_proven[path] = true
+}
+
+func is_only_a_written_key(path: String): Boolean {
+    return written_keys_proven.contains(path)
+}
+
+func let_the_program_own(path: String) {
+    written_keys_proven.remove_at(path)
 }
 
 func check_of(path: String): String? {

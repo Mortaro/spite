@@ -191,6 +191,46 @@ notes then begin with the tests that are not wanted.
 The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
 `Test._start` in the library is the one place that decides how a test is started.
 
+### Which classes a test run reads
+
+To know the names of all tests, `testing/program_tests.spite` parses each file that has the word `test` in it, and looks at the functions it
+declares. A class takes part in the program only when a test of it runs, so `--test=name` reads the classes of those tests and what they
+mention, and `--test` reads every class. A class whose files are several, or that was read already, is asked itself.
+
+Before, every class of the program was read to look for tests. For the 117 tests of one folder that took 95 seconds and 1 GB in this repository, where
+compiling the tests of that folder alone takes 6.
+
+### A large test run is compiled in parts
+
+One program for the 6,000 tests of this repository took 21 minutes and 10 GB to compile, almost all of it in one thread. So a run of more than 400
+tests becomes several programs of 200 tests each, and several of them are compiled at once. The run answers what one program would answer:
+
+- **The first compile only plans.** It finds the tests, writes them with their parts into a folder beside its request file (`testing/plan.spite`) and
+  tells [the compiler that was started](architecture.md#one-compiler-runs-the-restarts) `parts`. That one compiles them (`testing/parts_at_once.spite`): one always, and another
+  beside it while a quarter of the processors stays free and the computer has 1500 MB left. A compile knows its part from
+  `SPITE_TEST_PLAN` and `SPITE_TEST_PART` (`testing/part.spite`).
+- **The first part runs the tests and has none itself.** The run starts when every part is compiled, so a mistake in one of them is told before any test runs, as
+  always. The program of the first part is `<program>_test`, the others are `<program>_test_2` and so on. It runs the constructor of the
+  entry once, and it knows the tests of the other parts by name: for each it starts the program that holds it, with `SPITE_TEST` as ever. So the
+  order, the count and the exit code are those of one program. Which tests a part [skips](../../documentation/testing.md#every-way-through-a-test-reaches-a-crash) is known when it is built,
+  and the first one reads it in `<program>_test.skipped`.
+- **The first part also reads every class**, so a mistake in a class no test uses is told, and a rule about several classes, such as a type two of
+  them declare, sees all of them. The others read what their tests need. A test that walks every class makes a copy for each, so it would cost much more there.
+- **Only one compile at a time changes a source.** A part that found something to heal writes nothing: it tells `alone` and ends. The other parts are
+  stopped, and that part is compiled again by itself and may write. The parts that were ready before are compiled again after it, since they were built from
+  the older source. A renamed function is corrected in the tests of the part that found it. The other parts correct a call that is now a read by themselves,
+  and tell a read that needs its `()` as an error.
+- **A part that ran out of memory beside others** is compiled again later, with fewer beside it. Only when it had the computer for itself, its error is told.
+- **What the parts tell is told once**, each line where it came first, and the errors are counted together. One program stops at the first stage that
+  found a mistake, and each part stops at its own, so parts can tell more mistakes at once.
+
+A run stays one program when its parts could differ from it: when the program runs tests itself with `Test`, with `--build`, `--validate-unreached` or an own
+place for the executable, and when a report of the build is asked for. `SPITE_TESTS_IN_A_PART` gives another size, so a test of the compiler
+needs only a few tests to have several parts.
+
+Two runs in one folder write the same executables, as before. A test process that finds no test of its name fails with `no test ran`, so a run
+whose programs were replaced by another run can't count such a test as passed.
+
 ### A loaded folder may reopen the test program
 
 A loaded folder named like the program [adds to it](../../documentation/packages.md#monkey-patching-mods), so in a program `tests` that loads
@@ -222,7 +262,7 @@ compile fails.
 
 Older test hooks have process variables of their own and could move here: `SPITE_WATCHES_THE_COUNTS`
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
-`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`) and `SPITE_MOVE_BEFORE_READING`
+`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
 
 ## Where to look

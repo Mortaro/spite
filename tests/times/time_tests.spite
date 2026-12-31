@@ -1,0 +1,59 @@
+func test_clock_benchmark_method() {
+    var program = Compiled("times", "clock_benchmark_method")
+    crash program.is_refused(["clock_benchmark_method.spite:5: error: a Clock has no attribute or function 'benchmark' (in ClockBenchmarkMethod.ClockBenchmarkMethod)"])
+}
+
+func test_datetime_to_instant_without_zone() {
+    var program = Compiled("times", "datetime_to_instant_without_zone")
+    crash program.is_refused(["datetime_to_instant_without_zone.spite:4: fixed: 'Date(2024, 1, 1)' was constructed inside an argument of 'DateTime', and a constructor call is never an argument; made it first on a line of its own, 'var date = Date(2024, 1, 1)', and passed 'date' (in DatetimeToInstantWithoutZone.DatetimeToInstantWithoutZone)", "datetime_to_instant_without_zone.spite:4: fixed: 'Time(9, 30, 0, 0)' was constructed inside an argument of 'DateTime', and a constructor call is never an argument; made it first on a line of its own, 'var time = Time(9, 30, 0, 0)', and passed 'time' (in DatetimeToInstantWithoutZone.DatetimeToInstantWithoutZone)", "datetime_to_instant_without_zone.spite:7: error: a DateTime has no attribute or function 'to_instant' (in DatetimeToInstantWithoutZone.DatetimeToInstantWithoutZone)"])
+}
+
+func test_instant_plus_period() {
+    var program = Compiled("times", "instant_plus_period")
+    crash program.is_refused(["instant_plus_period.spite:4: fixed: 'Duration(0, 'seconds')' was constructed inside an argument of 'Instant', and a constructor call is never an argument; made it first on a line of its own, 'var duration = Duration(0, 'seconds')', and passed 'duration' (in InstantPlusPeriod.InstantPlusPeriod)", "instant_plus_period.spite:6: error: a Period cannot be used where a Duration is needed: a value is cast to the class a place wants through that class's cast constructor, and Duration declares no 'Duration(from: Period)' (in InstantPlusPeriod.InstantPlusPeriod)"])
+}
+
+func test_literal_conversion_date() {
+    var program = Compiled("times", "literal_conversion_date")
+    crash program.is_refused(["literal_conversion_date.spite:4: error: the literal \"2026-13-40\" does not convert: 'Date(from: String)' answers null for it (in LiteralConversionDate.LiteralConversionDate)"])
+}
+
+func test_literal_conversion_duration() {
+    var program = Compiled("times", "literal_conversion_duration")
+    crash program.is_refused(["literal_conversion_duration.spite:4: error: the literal \"soon\" does not convert: 'Duration(from: String)' answers null for it (in LiteralConversionDuration.LiteralConversionDuration)"])
+}
+
+func test_period_hours_unit() {
+    var program = Compiled("times", "period_hours_unit")
+    crash program.is_refused(["period_hours_unit.spite:4: error: 'hours' is not a value of the enum 'Unit', whose values are 'days', 'weeks', 'months', 'years' (in PeriodHoursUnit.PeriodHoursUnit)"])
+}
+
+func test_time_duration_days() {
+    var program = Compiled("times", "time_duration_days")
+    crash program.is_refused(["time_duration_days.spite:4: error: 'days' is not a value of the enum 'Unit', whose values are 'nanoseconds', 'microseconds', 'milliseconds', 'seconds', 'minutes', 'hours' (in TimeDurationDays.TimeDurationDays)"])
+}
+
+func test_time_instant_against_local() {
+    var program = Compiled("times", "time_instant_against_local")
+    crash program.is_refused(["time_instant_against_local.spite:11: error: a DateTime cannot be used where an Instant is needed: a value is cast to the class a place wants through that class's cast constructor, and Instant declares no 'Instant(from: DateTime)' (in TimeInstantAgainstLocal.TimeInstantAgainstLocal)"])
+}
+
+func test_time_period_comparison() {
+    var program = Compiled("times", "time_period_comparison")
+    crash program.is_refused(["time_period_comparison.spite:6: error: this operator on a 'Period' needs it to define 'less_than(other)' (in TimePeriodComparison.TimePeriodComparison)"])
+}
+
+func test_time_reading_is_not_instant() {
+    var program = Compiled("times", "time_reading_is_not_instant")
+    crash program.is_refused(["time_reading_is_not_instant.spite:12: error: an Instant cannot be used where a DateTime is needed: a value is cast to the class a place wants through that class's cast constructor, and DateTime declares no 'DateTime(from: Instant)' (in TimeReadingIsNotInstant.TimeReadingIsNotInstant)"])
+}
+
+func test_time_impossible_date() {
+    var program = Started("times", "time_impossible_date")
+    crash program.stops(["spite: ...", "spite.frame\ttime_impossible_date/time_impossible_date.spite:6\tTimeImpossibleDate\tTimeImpossibleDate"])
+}
+
+func test_time_zone_offset_limit() {
+    var program = Started("times", "time_zone_offset_limit")
+    crash program.stops(["just under a day east 1970-01-01T23:59:59+23:59:59 west 1969-12-31T00:00:01-23:59:59", "spite: the program stopped at standard_library://common/spite/time_zone.spite:... in TimeZone.TimeZone, site 8456cd9e (seconds=86400, _seconds_per_day=86400, identifier=Tomorrow)", "spite.frame\ttime_zone_offset_limit/time_zone_offset_limit.spite:16\tTimeZoneOffsetLimit\tTimeZoneOffsetLimit"])
+}

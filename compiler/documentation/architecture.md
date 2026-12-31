@@ -467,10 +467,18 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
-The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
-class in it, and a walk over `Class.instances` reads it (`tests/classes/a_held_class_is_made_after_a_late_question`,
+The list of the program's classes (`Context.program_classes`) goes with the models: a walk over `Class.instances` reads it
+(`tests/classes/a_held_class_is_made_after_a_late_question`,
 `tests/constructors/a_held_class_is_made_in_a_check_of_every_function`, `tests/templates/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
 `tests/templates/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
+
+### A held class is one the program describes
+
+`var made = kind()` compares the class it holds with one class after the other and runs that one's constructor (`Making.making_body`). A `Class` value only comes
+from a class the program names, lists or asks an object for, and each of these goes through `ClassObjects.make_a_class_object`, which notes it in
+`Context.reflected`. So those are the only classes compared. When something built later describes another one, the function is made again
+(`Making.remake_the_making`). It used to have every class of the program, and one such call in a suite of 6,000 tests compiled the constructors of all of them.
+Checked by tests/reflection/a_held_class_makes_only_what_the_program_names.
 
 ### A read through a union or a type asks each class
 
@@ -869,7 +877,7 @@ makes one of them faster makes all of them faster.
 
 A standard library file
 parsed by `tree_to_ask_about` is not parsed again when it is read (`parsed_once`). A reflection walk reads its classes late, through
-`Instances.read_later_class`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
+`Instances.read_later_classes`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
 position, `first()` and `is_empty()` over `nested_classes` or `Spite.Class.instances` from as few files as settle it,
 and `CopiesWritten` reads the whole program for written copies only when the walked file is a generic class.
 A late read checks the unions of a generic class it brings in once the resolver's own pass has run, and runs what
@@ -881,6 +889,19 @@ without hot reload (`--repl --hot-reload=false`) still reads every program file,
 the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
 save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
 names who declares an unknown name.
+
+### Many classes are read in one go
+
+After a late read, every file read so far is asked again which trees it places and what its tags watch (`Watches.watch_the_paths`), and the
+classes that grew are resolved again. For 4,000 classes read one at a time that is 4,000 walks over a growing list, 45 seconds in the tests of
+this repository. Whoever knows several classes to read gives `Instances.read_classes_named` all of them: it reads the files first and asks once.
+
+### A class finds its copies by their key
+
+A walk or a template gives its class a copy of a function for each thing it reaches. Before it makes one, it asks whether the class has it already, and which name is
+still free. A class that walks every class of a large program gets thousands of copies, so `Model.FunctionIndex` holds them by name and by key. It reads
+only the functions added since the last question, and starts anew when the list became shorter or ends with another function, which is what
+a checkpoint or a removed function leaves.
 
 ### A tree's type is read with the class that names it
 
@@ -1086,6 +1107,14 @@ only the defaults built for the attributes the class has at the end.
 
 A class read while the build runs may tag one that is filled already, and that one's file grows (`Live.Watches.grown`). The files stay as they were read when a
 checkpoint is put back, so what they grew by is filled into the models again (`TreeStanding.grown_by_reading`, `Instances.fill_the_growth_again`).
+
+### A tree read is judged by every test
+
+`crate.tree_node` is an error when nothing in the program places a `Crate` in a tree (`Builder.judge_the_tree_reads`). In a test run the placement may stand in
+another test than the read. So a run of some tests (`--test=name`) judges no such read, as it judges
+[no attribute](proofs.md#a-test-run-builds-only-what-its-tests-call). When a large run [is compiled in parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts), each part writes
+down the classes it placed and the reads it couldn't judge. A class no part placed is judged by the part with the read, which is compiled once more by itself
+and tells the error. Checked by tests/testing/a_test_run_in_parts_answers_as_one (`placing` and `unplaced`).
 
 ### A note is told once a build
 
@@ -2291,6 +2320,8 @@ the file yet. Every other fix starts the compile over, as a new process with not
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.
+- **A large test run has several children at once** ([parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts)). The first child tells `parts`, and each compile after it has a
+  request file of its own. Such a compile can also tell `alone`, when it has something to heal, or `crowded`, when the memory ran out.
 - **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
   fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
   (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed

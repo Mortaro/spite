@@ -77,6 +77,7 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         return value
     }
     if is_zeroed_on_its_own_line(given, wanted) {
+        note_a_key_that_is_never_there(value)
         var present = given.present()
         var zeroed = HighIntermediaryRepresentation.Values.Conversion(present, 'zero_when_null', value, "")
         return fitted(zeroed, wanted)
@@ -1559,6 +1560,12 @@ func is_zeroed_on_its_own_line(given: Model.Type, wanted: Model.Type): Boolean {
     fallback is_on_its_own_line and given.is_nullable and not wanted.is_nullable
     var given_present = given.present()
     return context.is_a_number(given_present) and context.is_a_number(wanted)
+}
+
+# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func note_a_key_that_is_never_there(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty
+    values.note_a_maybe_null('value', value, "", value.value_type)
 }
 
 func widened_into(value: Compiler.Value, wanted: Model.Type): Compiler.Value {

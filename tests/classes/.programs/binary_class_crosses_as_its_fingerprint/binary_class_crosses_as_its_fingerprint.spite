@@ -1,0 +1,41 @@
+var _fingerprint_of_no_class: Long = 12345
+var _told = List<String>()
+
+func BinaryClassCrossesAsItsFingerprint() {
+    var wardrobe = Wardrobe()
+    wardrobe.worn.append(Look.Hair)
+    wardrobe.worn.append(Look.Boots)
+    wardrobe.buff = Look.Hair
+    var bytes: Buffer = wardrobe
+    var size = bytes.filled_bytes
+    var first_worn = bytes.read_long_little_endian_at(1)
+    crash first_worn != null
+    var is_hair = first_worn == Look.Hair.fingerprint
+    crash size == 26
+    crash is_hair
+    var read: Wardrobe? = bytes
+    crash read
+    read.worn.each(show)
+    crash _told == ["worn Hair \{ color: \"red\" }", "worn Boots \{ size: 41 }"]
+    var buff_name = read.buff.name
+    var no_favourite = read.favourite == null
+    crash buff_name == "Hair"
+    crash no_favourite
+    var unknown = Buffer()
+    unknown.append_long_little_endian(_fingerprint_of_no_class)
+    var unknown_read: Class? = unknown
+    var unknown_fails = unknown_read == null
+    var library = Buffer()
+    library.append_long_little_endian(String.fingerprint)
+    var library_read: Class? = library
+    var library_fails = library_read == null
+    crash unknown_fails
+    crash library_fails
+}
+
+func show(part: Class) {
+    var made = part()
+    var shown_description = Console.Description()
+    var shown = shown_description.of(made)
+    _told.append("worn {shown}")
+}

@@ -1,0 +1,147 @@
+# ../../../../documentation/programs.md#preloaded-files
+
+var library = Mapping.LibraryFile()
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var known_values = HighIntermediaryRepresentation.Closed.KnownValues(program)
+var rule = Validators.HighIntermediaryRepresentation.PreloadedName.Validator()
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var no_body = HighIntermediaryRepresentation.Statements.Block(0)
+var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
+var line = 0
+var found_answers = List<Validators.Answer>()
+var found_functions = List<HighIntermediaryRepresentation.HighFunction>()
+
+func prove(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    fallback high.preloads.holds_a_volume
+    program = high
+    known_values = HighIntermediaryRepresentation.Closed.KnownValues(high)
+    found_answers = List<Validators.Answer>()
+    found_functions = List<HighIntermediaryRepresentation.HighFunction>()
+    high.built_functions.each(look_at_a_function)
+    fallback not found_answers.is_empty
+    var folded = Proofs.FoldedCrashes.Proof()
+    folded.context = high.context
+    var reach = Proofs.FoldedCrashes.Reach(high, folded)
+    var index = 0
+    while index < found_answers.count {
+        var function = found_functions[index]
+        var answer = found_answers[index]
+        crash function
+        if reach.reaches(function) {
+            high.context.tell(answer)
+        }
+        index = index + 1
+    }
+}
+
+func look_at_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    crash program.context
+    var owner = program.context.program.class_named(function.function.owner)
+    fallback owner and not library.holds(owner.file.path)
+    program.context.current_class = owner
+    program.context.current_function = function.function
+    current = function
+    known_values.enter(function)
+    look_at_a_block(function.body)
+}
+
+func look_at_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    line = statement.line
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        look_at_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        look_at_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        look_at_a_value(statement.condition)
+        look_at_a_block(statement.body)
+    } else {
+        look_inside(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_at_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var taken = link
+        line = taken.line
+        look_at_a_value(taken.condition)
+        look_at_a_block(taken.then_branch)
+        link = taken.else_if
+        if link == null {
+            look_at_a_block(taken.else_branch)
+        }
+    }
+}
+
+func look_at_a_value(value: Compiler.Value?) {
+    fallback value
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, line)
+    look_inside(evaluated)
+}
+
+func look_inside(statement: Compiler.Statement) {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(statement)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner == "Volume" {
+        check_a_call(value)
+    }
+    return value
+}
+
+func check_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    var kind = kind_asked(call.function.name)
+    fallback not kind.is_empty and call.arguments.count == 1 and call.receiver
+    var asked = call.arguments[0]
+    var volume = volume_of(call.receiver)
+    fallback volume != null
+    var name = known_text(asked)
+    fallback name != null
+    crash program.context
+    var answer = rule.check_a_name(program.context, volume, name, kind, line)
+    fallback answer.is_a_mistake
+    found_answers.append(answer)
+    found_functions.append(current)
+}
+
+func kind_asked(function_name: String): String {
+    var library_members = Symbols.LibraryMembers()
+    if function_name == library_members.volume_file {
+        return "file"
+    }
+    if function_name == library_members.volume_directory {
+        return "folder"
+    }
+    return ""
+}
+
+func volume_of(receiver: Compiler.Value): String? {
+    known_values.know_the_locals_in(receiver)
+    var held = known_values.worked_out(receiver)
+    fallback held.object
+    var name = held.object.held_values["name"]
+    fallback name and name.object
+    return known_values.held_texts.text_of(name.object)
+}
+
+func known_text(value: Compiler.Value): String? {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return value.text
+    }
+    known_values.know_the_locals_in(value)
+    var names = known_values.names_in(value)
+    fallback names.all(known_values.is_known)
+    var held = known_values.worked_out(value)
+    fallback held.object
+    return known_values.held_texts.text_of(held.object)
+}

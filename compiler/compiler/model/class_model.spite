@@ -9,6 +9,7 @@ var shapes = List<ShapeModel>()
 var is_singleton = false
 var made_under_a_test = ""
 var room_size = 0
+var function_index = FunctionIndex()
 var key: String
 var shown: String
 var is_an_object_literal: Boolean
@@ -120,16 +121,16 @@ func getter_of(name: String): FunctionModel? {
     return getter
 }
 
-# ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
+# ../../documentation/architecture.md#a-class-finds-its-copies-by-their-key
 func function_copied_for(wanted: String): FunctionModel? {
-    return declared_functions.find_by_copy_key(wanted)
+    return function_index.copied_for(declared_functions, wanted)
 }
 
 # ../../../documentation/metaprogramming.md#templates-and-walks-side-by-side
 func unused_function_name(wanted: String): String {
     var name = wanted
     var count = 1
-    while function_named(name) {
+    while function_index.holds_the_name(declared_functions, name) {
         count = count + 1
         name = "{wanted}_{count}"
     }

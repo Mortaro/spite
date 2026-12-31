@@ -1923,7 +1923,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
-- **Checked by**: tests/lists/proven_ranges, tests/time/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
+- **Checked by**: tests/lists/proven_ranges, tests/times/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
   tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A round looks only where something was learned
@@ -2010,6 +2010,55 @@ The names and places of all skipped tests are written into the text that `Spite.
   condition of a `fallback` as written.
 - **Checked by**: tests/dictionaries/dictionary_literal_missing_key, dictionary_literal_missing_key_asked,
   dictionary_literal_that_may_change.
+
+### A loop that waits for something nothing changes is an error
+
+- **Status**: built (mortaro/spite#1919, D5678).
+- **Rule**: a loop whose condition reads only locals and attributes, that waits (a sleep, a read, a connection) and has no other way out, is refused when
+  no line of the whole program changes what the condition asks: `nothing ever sets 'running' to false`.
+- **What counts as a change**: a write of the attribute in any function (the walk of a class's attributes, `Json` and bytes included, since those are
+  written by functions the compiler makes), except the value it starts with, the copy of an object, and writing the value that keeps the loop going
+  (`running = true` in `while running`). A local is changed only by the loop itself.
+- **What counts as a way out**: a `return`, a `crash`, ending the program, a call into C of the program's own, and work on another thread that may do
+  one of these. A program that hands a function to C is not judged.
+- **Hot reload and the REPL**: an attribute may be set from the prompt or by a saved line while the loop runs, so there a loop over an attribute is
+  allowed, as the loop that never waits is. A loop over a local is refused everywhere, since the running loop keeps its local.
+- **Cost**: the functions of the program are read once more, only when a loop waits and has no way out.
+- **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`) and `ways_out`.
+- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing and loops_that_wait_for_what_changes.
+
+### A name a preloaded folder doesn't have is refused
+
+- **Status**: built (mortaro/spite#1917, D5677).
+- **Rule**: a call of `file` or `directory` on a `Volume`, in a function of the program that is reached, whose name the
+  compiler can work out, names something the volume holds. So does a path written as a literal that begins with a
+  volume. The error names the nearest name there is.
+- **How**: the names are the ones embedded in the executable (`Symbols.VolumeTable`).
+- **Cost**: the folders of the volumes are listed once, and only the calls of `Volume` are worked out.
+- **Lives in**: the proof `proofs/names_no_preload_holds`, `validators/high_intermediary_representation/preloaded_name`
+  and, for a literal path, `literal_conversion`.
+- **Checked by**: tests/compiling/.programs/a_name_no_preload_holds and a_name_a_preload_holds.
+
+### A key written in the same scope needs no check
+
+- **Status**: built (mortaro/spite#1916, D5676).
+- **Rule**: a local dictionary made by a literal or by `Dictionary<K, V>()` whose values cannot be `null` is kept to
+  itself while every mention of it is an entry (`points["gold"]`, read or written) or a member that takes no key out
+  (`count`, `is_empty`, `contains`, `keys()`, `values()`, `copy()`, `deep_copy()`, `each`, `filter`, `sum_by`). While it
+  is, a key written as a literal, in the dictionary literal or by a later `points["bronze"] = 1`, is narrowed like after
+  a `crash`, without one. The first following statement of its block that mentions it any other way ends this, a loop or
+  a branch from its first line.
+- **Why it says the same in every build**: it is decided by the builder from the text of one function, never by a late
+  pass or by what a call does.
+- **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
+  itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
+- **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
+  value is used, naming the first eight keys. A number that would only [become 0 on its own
+  line](../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line) is refused too: it would always be 0.
+- **Cost**: one walk of the statements after each such declaration, only in the program's own files.
+- **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
+- **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
+  a_check_on_a_written_key and a_key_that_was_never_written.
 
 ## Compile-time questions
 
@@ -3343,7 +3392,8 @@ every build.
   knows, so they are noted where they are assigned (`judge_an_assignment`, `judge_what_is_not_placed`).
 - **Who the callers are**: a function that asks its callers must have no others. When one call can't be followed, or
   the function is taken as a value, the link counts. A constructor is asked by its parameter: a call that isn't
-  followed may give `null` there and nothing else.
+  followed may give `null` there and nothing else. These stores are kept by the attribute they write, since every pair of classes asks about its
+  link again: one list of all of them took five minutes for 200 tests that read all 6,000 classes of this repository's tests.
 - **An object made here** is answered only by a list or a dictionary, not by an attribute that holds one object, since
   that attribute is itself the back reference of the pair.
 - **A default** that isn't `null` counts, and so does every link of a class the program calls `copy()` on: the copy names
@@ -6172,6 +6222,19 @@ reads every attribute it fills, in every class it reaches. What only that functi
 - **Buys**: a run of one test never removes an attribute that another test or the program itself reads.
 - **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`note_what_a_test_run_reaches`), `proofs/every_preload_is_read`.
 - **Checked by**: tests/testing/a_test_run_keeps_what_other_code_reads, tests/testing/a_test_run_leaves_the_reader_of_a_preload_out.
+
+### An attribute only another part reads
+
+- **Status**: built, for mortaro/spite#1798.
+- **Rule**: a large test run [is compiled in parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts), and an attribute of a class with tests may be read only by a
+  test of another part. So a part judges no attribute. For each class that holds tests, its own or another part's, it writes down which attributes something it
+  built reads and which nothing reads. An attribute is unread when every part that knows its class says so, which is what one program of all
+  tests would have found.
+- **Then**: the part that tests the class is compiled once more by itself, reads every class, and judges those attributes alone. So the
+  error or the fix has the same words, and a write in a class of another part is seen before anything is removed.
+- **Falls back**: when a function left out on this system may read the attribute, the part counts it as read.
+- **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`check_an_attribute`), `testing/parts_at_once.spite` (`finds_an_unread_attribute`).
+- **Checked by**: tests/testing/a_test_run_in_parts_answers_as_one (`reading` and `writing`).
 
 ### A constructed object must be kept and used
 
