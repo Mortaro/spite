@@ -63,8 +63,9 @@ A test works on a copy, so the program itself is never changed.
 
 ## A test that runs a program
 
-Most tests ask from inside. Some can't: the program has to stop, reads the console, takes flags, reloads itself, or is asked about its own optimised code. Such a program stands in
-`.programs/` too, and its test starts it:
+Most tests ask from inside. Some can't: the program has to stop, reads the console, takes flags, reloads itself, or is asked about its own optimised code. A test that
+meets every class of the program, with `Class.instances` or a `Class` read from bytes, belongs there too: among the other tests it would compile
+something for each of their classes. Such a program stands in `.programs/`, and its test starts it:
 
 ```gdscript piece
 func test_a_basket_takes_no_negative_count() {
