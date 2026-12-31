@@ -630,6 +630,7 @@ func test_a_correction_beside_another_systems_code_is_written() {
         "a_correction_beside_another_systems_code_is_written.spite:24: fixed: 'system_name()' gives a value that is already there, so it is the getter 'get_system_name': renamed it (in ACorrectionBesideAnotherSystemsCodeIsWritten.system_name)"
         "a_correction_beside_another_systems_code_is_written.spite:9: fixed: 'settings_place()' calls what ACorrectionBesideAnotherSystemsCodeIsWritten answers as an attribute; wrote 'settings_place' (in ACorrectionBesideAnotherSystemsCodeIsWritten.ACorrectionBesideAnotherSystemsCodeIsWritten)"
         "a_correction_beside_another_systems_code_is_written.spite:10: fixed: 'system_name()' calls what ACorrectionBesideAnotherSystemsCodeIsWritten answers as an attribute; wrote 'system_name' (in ACorrectionBesideAnotherSystemsCodeIsWritten.ACorrectionBesideAnotherSystemsCodeIsWritten)"
+        "sign.spite:2: fixed: the attribute 'width' was never read, and making it does nothing; removed it"
         "a_correction_beside_another_systems_code_is_written.spite:20: fixed: this value cannot be null here (it is a Path), so 'crash' on it proved nothing; removed the check (in ACorrectionBesideAnotherSystemsCodeIsWritten.get_settings_place)"
     ]
     var for_windows = Compiled("settings", "a_correction_beside_another_systems_code_is_written")
@@ -638,4 +639,16 @@ func test_a_correction_beside_another_systems_code_is_written() {
     var for_linux = Compiled("settings", "a_correction_beside_another_systems_code_is_written")
     for_linux.flags = ["--target-operating-system=linux"]
     crash for_linux.is_healed(wanted)
+}
+
+func test_what_one_system_hands_on_whole_keeps_its_attributes() {
+    var for_windows = Compiled("settings", "what_one_system_hands_on_whole_keeps_its_attributes")
+    for_windows.flags = ["--target-operating-system=windows"]
+    crash for_windows.is_built()
+    var checked_for_windows = Compiled("settings", "what_one_system_hands_on_whole_keeps_its_attributes")
+    checked_for_windows.flags = ["--target-operating-system=windows", "--validate-unreached"]
+    crash checked_for_windows.is_built()
+    var for_linux = Compiled("settings", "what_one_system_hands_on_whole_keeps_its_attributes")
+    for_linux.flags = ["--target-operating-system=linux"]
+    crash for_linux.is_built()
 }

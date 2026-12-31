@@ -32,6 +32,7 @@ var starts_a_session = false
 var any_class_lister = ""
 var tested_classes = Dictionary<String, Boolean>()
 var leaves_out_readers = false
+var left_out = LeftOutReaders()
 var test_names = Testing.TestNames()
 
 # ../../../documentation/proofs.md#unused-is-an-error
@@ -196,6 +197,8 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
     var map = context.resolver.state.symbols.map
     var entry = context.program.class_named(context.program.entry)
     crash entry
+    left_out = LeftOutReaders()
+    left_out.high = high
     var index = 0
     while index < context.program.order.count {
         var model = context.program.order[index]
@@ -1050,6 +1053,7 @@ func check_an_attribute(
     rule.holds_a_singleton = binds_a_singleton(attribute)
     rule.lister = lister_of(namespace, attribute)
     rule.may_fix = not in_a_session and rule.lister.is_empty
+    rule.is_read_on_another_system = left_out.may_read_all_of(namespace)
     var answer = rule.check(table, attribute.declaration, path, owner)
     if in_a_session and not is_private {
         answer.mistakes.each(wait_for_a_reader)

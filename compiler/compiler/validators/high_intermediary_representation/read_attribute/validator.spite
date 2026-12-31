@@ -3,6 +3,7 @@ var write_blocks = List<List<Compiler.WrittenStatement>>()
 var write_lines = List<Integer>()
 var holds_a_singleton = false
 var may_fix = true
+var is_read_on_another_system = false
 var lister = ""
 var written_type: AbstractSyntaxTree.Shapes.Types.NamedType? = null
 
@@ -20,6 +21,9 @@ func check(
         reading.knows_the_classes(table, tree.namespace)
     }
     var answer = Validators.Answer()
+    if is_read_on_another_system {
+        return answer
+    }
     if may_fix and may_go(table, declaration, path) {
         answer.fix = "remove the attribute '{declaration.name}'"
         return answer
