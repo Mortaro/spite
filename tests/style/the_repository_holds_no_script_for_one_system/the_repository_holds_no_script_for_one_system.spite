@@ -2,7 +2,7 @@
 
 uses console = Console()
 
-var scripts = List<String>()
+var found = List<String>()
 
 var _endings = [".sh", ".ps1", ".bat", ".cmd", ".py"]
 var _programs_of_the_tests = ".programs"
@@ -11,13 +11,27 @@ var _programs_of_the_tests = ".programs"
 func test_the_repository_holds_no_script_for_one_system() {
     var root = repository_above("..")
     var top = Directory(root)
-    find_scripts(top)
-    scripts.each(tell)
-    crash scripts.is_empty
+    find(top, is_a_script)
+    found.each(tell_a_script)
+    crash found.is_empty
 }
 
-func tell(script: String) {
+# ../../README.md#a-test-of-the-language-or-the-library
+func test_no_test_compares_a_text_file() {
+    var root = repository_above("..")
+    var tests_folder = root.joined("tests")
+    var tests = Directory(tests_folder)
+    find(tests, is_an_expected_text)
+    found.each(tell_an_expected_text)
+    crash found.is_empty
+}
+
+func tell_a_script(script: String) {
     console.print("{script} runs on one system only: write it in Spite")
+}
+
+func tell_an_expected_text(text: String) {
+    console.print("{text} holds what a test expects: write it into the test's crash")
 }
 
 # ../../README.md#no-script-of-one-system
@@ -30,17 +44,17 @@ func repository_above(folder: Path): Path {
     return repository_above(above)
 }
 
-func find_scripts(folder: Directory) {
+func find(folder: Directory, is_refused: Function<String, Boolean>) {
     var entries = folder.entries()
     crash entries != null
     var index = 0
     while index < entries.count {
         var entry = entries[index]
         if entry.class == Directory and is_part_of_the_repository(entry.folder_name) {
-            find_scripts(entry)
+            find(entry, is_refused)
         }
-        if entry.class == File and is_a_script(entry.file_name) {
-            scripts.append(entry.path)
+        if entry.class == File and is_refused(entry.file_name) {
+            found.append(entry.path)
         }
         index = index + 1
     }
@@ -60,4 +74,8 @@ func is_a_script(name: String): Boolean {
         index = index + 1
     }
     return false
+}
+
+func is_an_expected_text(name: String): Boolean {
+    return name.starts_with("expected_") and name.ends_with(".txt")
 }
