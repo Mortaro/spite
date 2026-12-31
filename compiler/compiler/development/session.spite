@@ -126,13 +126,8 @@ func write_a_session_file(path: Path, text: String) {
 func typed_session(): String {
     var executable = settings.executable_path
     fallback continues_a_session and not executable.is_empty
-    var stem = executable
-    if executable.ends_with(".exe") {
-        var length = executable.length
-        var sliced_stem = executable.slice(0, length - 4)
-        crash sliced_stem != null
-        stem = sliced_stem
-    }
+    var systems = Generators.Systems()
+    var stem = systems.without_the_ending(executable)
     var session_path: Path? = "{stem}.reload_session"
     crash session_path
     var file = File(session_path)

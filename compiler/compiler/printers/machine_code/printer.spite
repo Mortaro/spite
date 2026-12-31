@@ -1,7 +1,7 @@
 # ../../../documentation/executable.md#how-the-machine-code-is-printed
 
 var lines = List<String>()
-var digits = "0123456789abcdef"
+var hexadecimal = Cache.Hexadecimal()
 var marks: Generators.X64.CodeMarks
 var code: Buffer
 var function_index: Integer
@@ -20,7 +20,7 @@ func text(): String {
     var name = marks.names[function_index]
     crash function and name != null
     crash start != null and end != null
-    var at = hexadecimal_of(start)
+    var at = hexadecimal.digits_of(start, 8)
     lines.append("function {name}: {end - start} bytes at {at}")
     var mark = marks.first_marks[function_index]
     crash mark != null
@@ -74,37 +74,17 @@ func print_a_mark(
 
 func print_the_bytes(start: Integer, end: Integer, what: String) {
     fallback end > start
-    var at = hexadecimal_of(start)
+    var at = hexadecimal.digits_of(start, 8)
     var bytes = List<String>()
     var index = start
     while index < end {
         var byte = code[index]
         crash byte != null
         var number: Integer = byte
-        var high = digit_of(number / 16)
-        var low = digit_of(number % 16)
-        bytes.append("{high}{low}")
+        var written = hexadecimal.digits_of(number, 2)
+        bytes.append(written)
         index = index + 1
     }
     var joined = bytes.join(" ")
     lines.append("    {at}: {joined} | {what}")
-}
-
-func digit_of(number: Integer): String {
-    var digit = digits.slice(number, number + 1)
-    crash digit != null
-    return digit
-}
-
-func hexadecimal_of(value: Integer): String {
-    var shown = ""
-    var rest = value
-    var place = 0
-    while place < 8 {
-        var digit = digit_of(rest % 16)
-        shown = "{digit}{shown}"
-        rest = rest / 16
-        place = place + 1
-    }
-    return shown
 }

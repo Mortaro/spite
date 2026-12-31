@@ -223,7 +223,6 @@ The compiler rewrites an old spelling where it reads one, in the tests too, and 
 a landing isn't proven: at the end it names each file that the tests corrected in the copy, with the file that holds the difference. Take it over
 with `git apply <file>` and commit it.
 
-A test run corrects old spellings in the tests, like every build. Those files belong into the commit, so it names them, each with the change to take over.
 A folder whose name begins with a dot, like `tests/.shared/`, is no topic: programs of many topics load it.
 
 ### Started again after a stop

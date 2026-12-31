@@ -154,13 +154,7 @@ func _served_by_another_run(port: Integer): Boolean {
 func _served_port_file(): File? {
     var executable = program.executable_path()
     fallback executable != null
-    var stem = executable
-    if executable.ends_with(".exe") {
-        var length = executable.length
-        var cut = executable.slice(0, length - 4)
-        crash cut != null
-        stem = cut
-    }
+    var stem = reloader._without_exe(executable)
     var path: Path? = "{stem}.repl_port"
     fallback path
     return File(path)
@@ -334,12 +328,12 @@ func _holds_a_control_byte(text: String): Boolean {
 }
 
 func answer_remotely() {
-    var escaped = json_escaped(answer)
+    var written = answer._json_text()
     if answered_well {
-        var class_escaped = json_escaped(answered_class)
-        write_remotely("\{\"ok\":true,\"value\":\"{escaped}\",\"type\":\"{class_escaped}\"}")
+        var written_class = answered_class._json_text()
+        write_remotely("\{\"ok\":true,\"value\":{written},\"type\":{written_class}}")
     } else {
-        write_remotely("\{\"ok\":false,\"error\":\"{escaped}\"}")
+        write_remotely("\{\"ok\":false,\"error\":{written}}")
     }
 }
 
@@ -614,44 +608,6 @@ func _take_a_refusal(told: String) {
     if not kept_written {
         console.error("spite: the session could not be put back as it was before this line")
     }
-}
-
-func json_escaped(text: String): String {
-    var written = ""
-    var digits = "0123456789abcdef"
-    var copied_from = 0
-    var index = 0
-    while index < text.length {
-        var code = text.byte_at(index)
-        var escape = ""
-        if code == _quote {
-            escape = "\\\""
-        } else if code == _backslash {
-            escape = "\\\\"
-        } else if code == _newline {
-            escape = "\\n"
-        } else if code == _carriage_return {
-            escape = "\\r"
-        } else if code == _tab {
-            escape = "\\t"
-        } else if code < _space {
-            var high = digits.slice(code / 16, code / 16 + 1)
-            var low = digits.slice(code % 16, code % 16 + 1)
-            crash high != null and low != null
-            escape = "\\u00{high}{low}"
-        }
-        if not escape.is_empty {
-            var kept = text.slice(copied_from, index)
-            crash kept != null
-            written = "{written}{kept}{escape}"
-            copied_from = index + 1
-        }
-        index = index + 1
-    }
-    var length = text.length
-    var rest = text.slice(copied_from, length)
-    crash rest != null
-    return "{written}{rest}"
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
