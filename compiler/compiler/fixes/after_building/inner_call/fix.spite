@@ -19,7 +19,7 @@ func fixed(
     walked = walk
     class_name = starting_class_name
     var holding = rule.statements_with_an_inner_call(walk)
-    var moving = Validators.AbstractSyntaxTree.CallArgument.InnerCalls(rule, walk, judge)
+    var moving = AbstractSyntaxTree.InnerCalls(rule, walk, judge)
     var index = 0
     while index < holding.count {
         var statement_found = holding[index]
@@ -45,7 +45,7 @@ func reads_as_written(statement_found: AbstractSyntaxTree.Walk.Found.Statement):
 
 func move_the_calls(
     statement_found: AbstractSyntaxTree.Walk.Found.Statement,
-    inner_calls: List<Validators.AbstractSyntaxTree.CallArgument.InnerCall>,
+    inner_calls: List<AbstractSyntaxTree.InnerCalls.InnerCall>,
 ) {
     crash statement_found.statement
     function_name = statement_found.function_name
@@ -60,10 +60,7 @@ func move_the_calls(
     }
 }
 
-func move(
-    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
-    inner: Validators.AbstractSyntaxTree.CallArgument.InnerCall,
-) {
+func move(statement_found: AbstractSyntaxTree.Walk.Found.Statement, inner: AbstractSyntaxTree.InnerCalls.InnerCall) {
     crash statement_found.statement and statement_found.holder
     var printer = Printers.Spite.ExpressionPrinter(inner.call)
     var written = printer.text()
@@ -86,7 +83,7 @@ func move(
     found.append(problem)
 }
 
-func said(inner: Validators.AbstractSyntaxTree.CallArgument.InnerCall, written: String): String {
+func said(inner: AbstractSyntaxTree.InnerCalls.InnerCall, written: String): String {
     var line_written = "'var {inner.name} = {written}'"
     if inner.place.indexed {
         var target_printer = Printers.Spite.ExpressionPrinter(inner.place.indexed.target)
@@ -148,7 +145,7 @@ func insert_above(
     }
 }
 
-func put_the_name(inner: Validators.AbstractSyntaxTree.CallArgument.InnerCall, named: Compiler.Expression) {
+func put_the_name(inner: AbstractSyntaxTree.InnerCalls.InnerCall, named: Compiler.Expression) {
     if inner.place.indexed {
         crash inner.place.indexed.index
         inner.place.indexed.index = with_the_name(inner.place.indexed.index, inner.call, named)

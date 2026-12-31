@@ -9,9 +9,9 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var gathered = Validators.Answer()
 var proposed = List<String>()
 var proposed_in = ""
-var moving: InnerCalls? = null
+var moving: AbstractSyntaxTree.InnerCalls? = null
 var decided_place = -1
-var decided_calls = List<InnerCall>()
+var decided_calls = List<AbstractSyntaxTree.InnerCalls.InnerCall>()
 
 func check(
     walk: AbstractSyntaxTree.Walk,
@@ -24,7 +24,7 @@ func check(
     path = walk.file.path
     class_name = starting_class_name
     read_the_templates(walk)
-    var inner_calls = InnerCalls(this, walk, judge)
+    var inner_calls = AbstractSyntaxTree.InnerCalls(this, walk, judge)
     inner_calls.keeps_every_name = true
     moving = inner_calls
     decided_place = -1
@@ -105,10 +105,10 @@ func check_an_index(
 func decision_about(
     found: AbstractSyntaxTree.Walk.Found.Expression,
     inner: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-): InnerCall? {
+): AbstractSyntaxTree.InnerCalls.InnerCall? {
     if found.statement_place != decided_place {
         decided_place = found.statement_place
-        decided_calls = List<InnerCall>()
+        decided_calls = List<AbstractSyntaxTree.InnerCalls.InnerCall>()
         var statement = walked.statement_at(decided_place)
         if statement and moving {
             decided_calls = moving.read(statement)
@@ -126,7 +126,12 @@ func decision_about(
 }
 
 # ../../../../../documentation/style.md#one-call-per-line
-func said_with_the_name(inner_text: String, place: String, use: String, decided: InnerCall?): String {
+func said_with_the_name(
+    inner_text: String,
+    place: String,
+    use: String,
+    decided: AbstractSyntaxTree.InnerCalls.InnerCall?,
+): String {
     var said = "'{inner_text}' is called inside {place}"
     if decided == null or decided.name.is_empty {
         return "{said}: compute it first into a named 'var' and {use} the name"
@@ -146,7 +151,12 @@ func said_with_the_name(inner_text: String, place: String, use: String, decided:
     }
 }
 
-func said_about_a_choice(said: String, line: String, used: String, decided: InnerCall): String {
+func said_about_a_choice(
+    said: String,
+    line: String,
+    used: String,
+    decided: AbstractSyntaxTree.InnerCalls.InnerCall,
+): String {
     crash decided.choice
     var printer = Printers.Spite.ExpressionPrinter(decided.choice.left)
     var asked_first = printer.text()

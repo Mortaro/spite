@@ -46,7 +46,7 @@ func ending_in_a_call(called: String, index: Integer): String {
     while place < called_keys.count {
         var key = called_keys[place]
         var built = study.bodies[key]
-        if built and built.function.name_as_asked == called and built.function.declaration {
+        if built and asked_name_of(built) == called and built.function.declaration {
             var ending = built.function.declaration.ending_of_an_argument(index)
             if not ending.is_empty {
                 return ending
@@ -190,15 +190,35 @@ func name_of(key: String): String {
     var study = the_study()
     var built = study.bodies[key]
     fallback built
+    return asked_name_of(built)
+}
+
+func asked_name_of(built: HighFunction): String {
+    if built.function.typed_copy {
+        return built.function.written_name
+    }
     return built.function.name_as_asked
 }
 
 # ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
 func is_the_places_own(key: String, name: String, reads_an_item: Boolean): Boolean {
-    if key.starts_with("List<") and (name == "append" or name == "List") {
+    if key.starts_with("List_of_") and (name == "append" or name == "List") or is_a_text_of_values(key) {
         return true
     }
     return not reads_an_item and (name == language_names.get_at_name or name == language_names.set_at_name)
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func is_a_text_of_values(key: String): Boolean {
+    var study = the_study()
+    var built = study.bodies[key]
+    fallback built and built.function.owner == "String" and not study.may_have_an_effect(key)
+    return built.function.parameters.all(takes_a_value)
+}
+
+func takes_a_value(parameter: Model.ParameterModel): Boolean {
+    var taken = parameter.parameter_type
+    return taken.kind == 'scalar' or taken.kind == 'enumeration' or taken.name == "String"
 }
 
 func the_study(): Assignments {
