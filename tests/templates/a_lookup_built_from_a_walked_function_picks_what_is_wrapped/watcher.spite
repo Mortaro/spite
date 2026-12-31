@@ -1,8 +1,7 @@
 singleton
 
-uses console = Console()
-
 var crossings = 0
+var told = List<String>()
 
 func Watcher() {
     Class.instances.each(bind)
@@ -13,16 +12,12 @@ func bind(part: Class) {
 }
 
 func wrap(function: FunctionDeclaration) {
-    fallback function.name == "_spark"
+    fallback function.owner_class.functions["authorize_{function.name}"]
     function.wrappers.append(cross)
 }
 
 func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
     crossings = crossings + 1
-    wrapped(passed_argument(call))
-}
-
-func passed_<argument: Argument>(call: Call<Console.Shown>): argument.class {
-    console.print("passing", argument.name)
-    return call.arguments[argument.name]
+    told.append("crossing {wrapped.name}")
+    call.call()
 }
