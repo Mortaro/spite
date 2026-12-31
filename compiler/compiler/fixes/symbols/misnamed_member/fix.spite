@@ -14,15 +14,16 @@ func fixed(starting_table: Symbols.SymbolTable) {
     table = starting_table
     waiting.is_open = false
     var index = 0
-    while index < waiting.old_names.count {
-        fix_or_refuse(index)
+    while index < waiting.renames.count {
+        var rename = waiting.renames[index]
+        fix_or_refuse(rename)
         index = index + 1
     }
 }
 
-func fix_or_refuse(index: Integer) {
-    var problem = waiting.problem_at(index)
-    var answer = rule.check_a_rename(table, index)
+func fix_or_refuse(rename: Rename) {
+    var problem = rename.problem
+    var answer = rule.check_a_rename(table, rename)
     if not answer.is_fixable {
         if answer.mistakes.is_empty {
             answer.mistakes.append(problem)
@@ -30,21 +31,14 @@ func fix_or_refuse(index: Integer) {
         answer.tell()
         return
     }
-    var old = waiting.old_names[index]
-    var written_new_name = waiting.new_names[index]
-    crash old != null and written_new_name != null
-    old_name = old
-    new_name = written_new_name
+    old_name = rename.old_name
+    new_name = rename.new_name
     table.walks.each(rename_in_a_walk)
     var tree = table.files[problem.file_path]
     crash tree
     var shown = problem.text.split(":").first
     crash shown != null
-    var renaming = Diagnostics.Problem(
-        problem.file_path,
-        problem.line,
-        "{shown}; renamed it '{written_new_name}' everywhere",
-    )
+    var renaming = Diagnostics.Problem(problem.file_path, problem.line, "{shown}; renamed it '{new_name}' everywhere")
     renaming.class_name = problem.class_name
     renaming.function_name = problem.function_name
     renaming.is_fix = true

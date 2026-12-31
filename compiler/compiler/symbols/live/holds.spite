@@ -78,13 +78,12 @@ func run_on_every_write(
     lines.append("}")
     var index = 0
     while index < reader.live_attributes.count {
-        var name = reader.live_attributes[index]
-        var written = reader.live_attribute_types[index]
-        crash written != null
+        var watched = reader.live_attributes[index]
+        var name = watched.name
         var setter = generated.setter_of(name)
         if not watches.call_at_the_end(reader, generated, setter, call) {
             lines.append("")
-            lines.append("func {setter}(value: {written}) \{")
+            lines.append("func {setter}(value: {watched.type_text}) \{")
             lines.append("    attributes[\"{name}\"].value = value")
             lines.append("    {call}")
             lines.append("}")
