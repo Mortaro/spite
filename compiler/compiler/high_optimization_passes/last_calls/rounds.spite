@@ -1,0 +1,309 @@
+# ../../../documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+
+uses scalars = Model.Scalars()
+
+var endings = HighIntermediaryRepresentation.Building.Endings()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var framed_names = List<String>()
+var handed_count = 0
+var rounds_made = 0
+var function: HighIntermediaryRepresentation.HighFunction
+var drops: Drops
+var key: String
+var answers_nothing: Boolean
+
+func Rounds(starting_function: HighIntermediaryRepresentation.HighFunction, starting_drops: Drops) {
+    function = starting_function
+    drops = starting_drops
+    key = starting_function.function.key
+    answers_nothing = starting_function.function.answer == null
+}
+
+func go_round() {
+    fallback function.defaults == null and function.placed_as == null
+    fallback calls_itself_last_in(function.body)
+    fallback lets_go_without_a_word(function.body)
+    var body = function.body.statements
+    var round = round_of(body)
+    fallback rounds_made > 0
+    var made = HighIntermediaryRepresentation.Statements.Block(function.body.line)
+    var way_out = way_out_of(round)
+    if way_out {
+        crash round.remove_first()
+        var opposite = opposite_of(way_out.condition)
+        var loop = loop_while(opposite, round, way_out.line)
+        made.statements.append(loop)
+        way_out.then_branch.statements.each(made.statements.append)
+    } else {
+        var boolean = Model.Type('scalar', "Boolean")
+        var always = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 1, false)
+        var loop = loop_while(always, round, function.body.line)
+        made.statements.append(loop)
+    }
+    function.take_a_new_body(made)
+}
+
+func way_out_of(round: List<Compiler.Statement>): HighIntermediaryRepresentation.Statements.If? {
+    fallback round.first
+    fallback round.first.class == HighIntermediaryRepresentation.Statements.If
+    fallback round.first.else_branch == null and round.first.crashes_unless.is_empty
+    fallback endings.always_leaves(round.first.then_branch)
+    return round.first
+}
+
+func opposite_of(condition: Compiler.Value?): Compiler.Value {
+    crash condition
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        crash condition.negated
+        return condition.negated
+    }
+    if condition.class == HighIntermediaryRepresentation.Values.MachineOperation and compares_whole_numbers(condition) {
+        var turned = condition.copy()
+        turned.operator = opposite_comparison(condition.operator)
+        return turned
+    }
+    return HighIntermediaryRepresentation.Values.Negation(condition)
+}
+
+# ../../../documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+func compares_whole_numbers(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    fallback opposite_comparison(operation.operator) != operation.operator
+    crash operation.left
+    var compared = operation.left.value_type
+    fallback compared.kind == 'scalar'
+    var scalar = scalars.of(compared.name)
+    fallback scalar
+    return not scalar.is_decimal
+}
+
+# ../../../documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+func opposite_comparison(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+): HighIntermediaryRepresentation.Values.MachineOperation.Operator {
+    switch operator {
+        'equal': return 'not_equal'
+        'not_equal': return 'equal'
+        'less': return 'greater_or_equal'
+        'less_or_equal': return 'greater'
+        'greater': return 'less_or_equal'
+        'greater_or_equal': return 'less'
+        'add': return operator
+        'subtract': return operator
+        'multiply': return operator
+        'divide': return operator
+        'remainder': return operator
+        'and': return operator
+        'or': return operator
+    }
+}
+
+func loop_while(
+    condition: Compiler.Value,
+    round: List<Compiler.Statement>,
+    line: Integer,
+): HighIntermediaryRepresentation.Statements.While {
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    body.statements = round
+    return HighIntermediaryRepresentation.Statements.While(condition, body, line)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func calls_itself_last_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    var waiting = [block]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next
+        var index = 0
+        while index < next.statements.count {
+            var statement = next.statements[index]
+            if call_that_ends(statement) {
+                return true
+            }
+            if statement.class == HighIntermediaryRepresentation.Statements.If {
+                waiting.append(statement.then_branch)
+                if statement.else_branch {
+                    waiting.append(statement.else_branch)
+                }
+            } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+                waiting.append(statement)
+            }
+            index = index + 1
+        }
+    }
+    return false
+}
+
+func call_that_ends(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
+    if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        return call_to_itself(statement.value)
+    }
+    fallback answers_nothing and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.waited == null
+    return call_to_itself(statement.value)
+}
+
+func call_to_itself(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.key == key and value.arguments.count == function.function.parameters.count
+    fallback value.receiver == null or value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    return value
+}
+
+# ../../../documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+func lets_go_without_a_word(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var statements = walk.statements_in(body)
+    framed_names = List<String>()
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            fallback not drops.may_run_for(statement.declared_type)
+            if statement.frame_items > 0 or statement.is_a_whole_list {
+                framed_names.append(statement.name)
+            }
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func round_of(statements: List<Compiler.Statement>): List<Compiler.Statement> {
+    var made = List<Compiler.Statement>()
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        var call = call_that_ends(statement)
+        if call and ends_there(statements, index) and can_go_round(call) {
+            hand_on(made, call, statement.line)
+            return made
+        }
+        var joined = joined_with_the_rest(statement, statements, index)
+        if joined {
+            made.append(joined)
+            return made
+        }
+        made.append(statement)
+        index = index + 1
+    }
+    if answers_nothing {
+        var ending = HighIntermediaryRepresentation.Statements.Return(null, 0)
+        made.append(ending)
+    }
+    return made
+}
+
+func ends_there(statements: List<Compiler.Statement>, index: Integer): Boolean {
+    var next = statements[index + 1]
+    return next == null or next.class == HighIntermediaryRepresentation.Statements.Return
+}
+
+func can_go_round(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var index = 0
+    while index < call.arguments.count {
+        var parameter = function.function.parameters[index]
+        var argument = call.arguments[index]
+        crash parameter
+        fallback is_the_same(parameter, argument) or can_be_handed_on(parameter, argument)
+        index = index + 1
+    }
+    return true
+}
+
+func is_the_same(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
+    fallback argument.class == HighIntermediaryRepresentation.Values.LocalRead
+    return argument.name == parameter.name
+}
+
+func can_be_handed_on(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
+    fallback not drops.may_run_for(parameter.parameter_type)
+    if parameter.parameter_type.kind != 'object' {
+        return true
+    }
+    var read = List<Compiler.Value>()
+    walk.add_deep(read, argument)
+    return not read.any(reads_a_list_of_the_frame)
+}
+
+func reads_a_list_of_the_frame(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return framed_names.contains(value.name)
+}
+
+func hand_on(made: List<Compiler.Statement>, call: HighIntermediaryRepresentation.Values.Call, line: Integer) {
+    var given = List<Compiler.Statement>()
+    var index = 0
+    while index < call.arguments.count {
+        var parameter = function.function.parameters[index]
+        var argument = call.arguments[index]
+        crash parameter
+        if not is_the_same(parameter, argument) {
+            handed_count = handed_count + 1
+            var name = "handed$on{handed_count}"
+            var handed = HighIntermediaryRepresentation.Statements.Declare(
+                name,
+                parameter.parameter_type,
+                argument,
+                line,
+                "",
+            )
+            made.append(handed)
+            var read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, name)
+            var assigned = HighIntermediaryRepresentation.Statements.Assign(parameter.name, read, line)
+            given.append(assigned)
+        }
+        index = index + 1
+    }
+    given.each(made.append)
+    rounds_made = rounds_made + 1
+}
+
+func joined_with_the_rest(
+    statement: Compiler.Statement,
+    statements: List<Compiler.Statement>,
+    index: Integer,
+): Compiler.Statement? {
+    var rest = List<Compiler.Statement>()
+    var position = index + 1
+    while position < statements.count {
+        var next = statements[position]
+        rest.append(next)
+        position = position + 1
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        fallback calls_itself_last_in(statement)
+        fallback rest.is_empty or endings.always_leaves(statement)
+        return round_block_of(statement, rest)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    return joined_branch_of(statement, rest)
+}
+
+func joined_branch_of(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    rest: List<Compiler.Statement>,
+): HighIntermediaryRepresentation.Statements.If? {
+    fallback calls_itself_last_in(branch.then_branch) or calls_itself_last_in(branch.else_branch)
+    var other = HighIntermediaryRepresentation.Statements.Block(branch.line)
+    if branch.else_branch {
+        other = branch.else_branch
+    }
+    fallback rest.is_empty or endings.always_leaves(branch.then_branch) or endings.always_leaves(other)
+    var made = branch.copy()
+    made.then_branch = round_block_of(branch.then_branch, rest)
+    made.else_branch = round_block_of(other, rest)
+    return made
+}
+
+func round_block_of(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    rest: List<Compiler.Statement>,
+): HighIntermediaryRepresentation.Statements.Block {
+    var statements = block.statements.copy()
+    if not endings.always_leaves(block) {
+        rest.each(statements.append)
+    }
+    var made = block.copy()
+    made.statements = round_of(statements)
+    return made
+}
