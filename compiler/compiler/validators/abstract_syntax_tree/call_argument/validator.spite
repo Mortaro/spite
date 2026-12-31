@@ -159,12 +159,46 @@ func refuse(
         var named = untaken_name(walked, found.function_name, plain_name, proposed)
         proposed.append(named)
         text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
+        var choice = choice_over(inner)
+        if choice {
+            text = guarded_text(choice, inner_text, outer_text, named)
+        }
     }
     var problem = Diagnostics.Problem(path, found.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name
     problem.is_among_the_attributes = found.function_name.is_empty
     gathered.mistakes.append(problem)
+}
+
+# ../../../../../documentation/style.md#one-call-per-line
+func choice_over(
+    inner: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walked.expressions.count {
+        var found = walked.expressions[index]
+        if found.expression === inner {
+            return found.choice
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func guarded_text(
+    choice: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    inner_text: String,
+    outer_text: String,
+    named: String,
+): String {
+    var printer = Printers.Spite.ExpressionPrinter(choice.left)
+    var asked_first = printer.text()
+    var word = "and"
+    if choice.operator == 'or' {
+        word = "or"
+    }
+    return "'{inner_text}' is constructed inside an argument of '{outer_text}', on the right of '{word}', so it is made only after '{asked_first}' is asked: a constructor call is never an argument, and on a line of its own it would be made before that. Write a guard that asks '{asked_first}' in front of this line, then 'var {named} = {inner_text}' on a line of its own, and pass '{named}'"
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

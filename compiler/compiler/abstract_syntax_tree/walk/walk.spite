@@ -263,12 +263,27 @@ func read_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
 func read_the_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, place_of_the_left: Integer) {
     var place_of_the_right = expressions.count
     read_expression(binary.right)
+    note_what_is_asked_only_sometimes(binary, place_of_the_right)
     fallback is_in_a_crash and is_a_comparison(binary.operator)
     if binary.left {
         mark_compared(place_of_the_left)
     }
     fallback binary.right
     mark_compared(place_of_the_right)
+}
+
+# ../../../../documentation/style.md#one-call-per-line
+func note_what_is_asked_only_sometimes(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, first: Integer) {
+    fallback binary.operator == 'and' or binary.operator == 'or'
+    var place = first
+    while place < expressions.count {
+        var found = expressions[place]
+        crash found
+        if found.choice == null {
+            found.choice = binary
+        }
+        place = place + 1
+    }
 }
 
 func mark_compared(place: Integer) {
