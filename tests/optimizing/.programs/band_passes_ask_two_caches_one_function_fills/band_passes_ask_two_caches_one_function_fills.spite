@@ -1,0 +1,46 @@
+# ../../../../compiler/documentation/proofs.md#a-remembered-answer-depends-on-its-key-alone
+
+uses console = Console()
+uses build = Build()
+
+var _many = 20000
+
+func BandPassesAskTwoCachesOneFunctionFills() {
+    var items = List<Item>()
+    var index = 0
+    while index < _many {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    items.each_size()
+    show("sizes", items)
+    items.each_pick_a_side()
+    show("sides", items)
+    print_report()
+}
+
+func show(title: String, items: List<Item>) {
+    var total = items.sum_answer()
+    console.print("{title}: {total}")
+}
+
+func print_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" runs in order: ") and line.contains("each_") {
+            var parts = line.split("): an ")
+            crash parts.last != null
+            var words = parts.last.split(" over ")
+            crash words.first != null
+            console.print("{words.first} runs in order")
+        }
+        index = index + 1
+    }
+}
