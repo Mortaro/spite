@@ -377,7 +377,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
   `while running` and set `running = false` where it ends, or `while window.is_open` for a game. A program that runs
   on is written the same way, never as a loop without an end. A `while` whose condition reads only locals the body never
-  changes, with no call, `return`, `fallback` or `crash`, is an error too.
+  changes, with no call, `return`, `fallback` or `crash`, is an error too, and so is a loop that only waits (`program.sleep`, a
+  read, a connection) for a condition no line of the program ever changes (`nothing ever sets 'running' to false`).
 - Use the operator, never its function: `a + b`, not `a.sum(b)`; `person.age`, not `person.get_age()`; `list[0]`,
   not `list.get_at(0)`.
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles

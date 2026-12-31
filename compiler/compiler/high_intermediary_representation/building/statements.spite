@@ -75,6 +75,7 @@ func build_all(written: List<Compiler.WrittenStatement>) {
             var forgotten = ForgottenWrites(state.context)
             forgotten.leave_open(statement)
         } else {
+            let_go_of_keys_before(statement.line)
             build(statement)
             is_whole = several_classes.build_the_rest_per_class(written, index)
         }
@@ -82,6 +83,13 @@ func build_all(written: List<Compiler.WrittenStatement>) {
         index = index + 1
     }
     close_the_statements(opened)
+}
+
+# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func let_go_of_keys_before(line: Integer) {
+    fallback not state.context.scope.kept_dictionaries.is_empty
+    var remembered = RememberedKeys(state.context)
+    remembered.let_go_before(line)
 }
 
 func open_the_statements(written: List<Compiler.WrittenStatement>): OpenedStatements {
@@ -417,6 +425,8 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         state.context.proven_locals.append(name)
     }
     note_an_index_local(name, value)
+    var remembered = RememberedKeys(state.context)
+    remembered.note_a_declaration(statement, name, local_type)
 }
 
 # ../../../../documentation/repl.md#typing-spite-into-a-running-program
@@ -635,6 +645,7 @@ func note_a_proven_read_check(condition: Compiler.Expression?, keyword: String) 
     var site = CheckSite('proven_read', state.context)
     site.written = written
     site.check = state.context.scope.check_of(written)
+    state.context.scope.let_the_program_own(written)
     site.keyword = keyword
     var since = 0
     if state.context.loop_bases.last != null {
@@ -859,6 +870,7 @@ func note_a_proven_check(condition: Compiler.Expression?) {
     var site = CheckSite('proven_check', state.context)
     site.written = written
     site.check = state.context.scope.check_of(fact_path)
+    state.context.scope.let_the_program_own(fact_path)
     state.context.note_a_check_site(site)
     state.context.rechecked_path = fact_path
     state.context.rechecked_site = site

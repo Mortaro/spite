@@ -13,12 +13,16 @@ var others_write_attributes = false
 var calls_that_come_back = List<String>()
 var steady = SteadyCondition()
 var walked: WayToTheEnd? = null
+var only_waits = false
+var turned = ""
+var writes: WritesAnywhere? = null
 
 func prove(checked: HighIntermediaryRepresentation.HighProgram) {
     crash checked.context
     context = checked.context
     high = checked
     assignments = null
+    writes = null
     checked.built_functions.each(look_at)
 }
 
@@ -69,6 +73,9 @@ func judge(loop: HighIntermediaryRepresentation.Statements.While) {
         return
     }
     var answer = rule.check(context, loop.line, steady.names)
+    if only_waits {
+        answer = rule.check_a_loop_that_only_waits(context, loop.line, steady.names, turned)
+    }
     if walked {
         answer = rule.check_a_loop_that_walks_away(context, loop.line, walked)
     }
@@ -78,6 +85,8 @@ func judge(loop: HighIntermediaryRepresentation.Statements.While) {
 func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
     steady = SteadyCondition()
     walked = null
+    only_waits = false
+    turned = ""
     fallback loop.condition and steady.reads_only_what_can_be_followed(loop.condition)
     fallback not others_write_attributes or steady.watched.is_empty
     var study = study_of_the_program()
@@ -89,8 +98,63 @@ func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean 
         fallback way.walks_away(loop.condition)
         walked = way
     }
-    fallback not study.ways_out.may_leave(loop.body.statements, context.current_function.key, study)
-    return study.leaves_alone(loop.body.statements, 0, steady.watched)
+    if not study.ways_out.may_leave(loop.body.statements, context.current_function.key, study) {
+        return study.leaves_alone(loop.body.statements, 0, steady.watched)
+    }
+    fallback not steady.locals.any(assigned.contains)
+    return waits_for_nothing(loop)
+}
+
+# ../../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func waits_for_nothing(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    var study = study_of_the_program()
+    fallback not study.ways_out.may_end(loop.body.statements, context.current_function.key, study)
+    fallback not study.ways_out.started_work_may_end(study) and loop.condition
+    var kept_going_by = going_on_by(loop.condition)
+    var written = writes_of_the_program()
+    var index = 0
+    while index < steady.watched.count {
+        var attribute_key = steady.watched[index]
+        fallback not written.changes(attribute_key, kept_going_by)
+        index = index + 1
+    }
+    only_waits = true
+    if kept_going_by == "true" {
+        turned = "false"
+    } else if kept_going_by == "false" {
+        turned = "true"
+    }
+    return true
+}
+
+func going_on_by(condition: Compiler.Value): String {
+    if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        var negated = going_on_by_itself(condition.negated)
+        if negated {
+            return "false"
+        }
+        return ""
+    }
+    if going_on_by_itself(condition) {
+        return "true"
+    }
+    return ""
+}
+
+func going_on_by_itself(value: Compiler.Value?): Boolean {
+    var is_read = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback is_read and value
+    return value.value_type.name == "Boolean"
+}
+
+func writes_of_the_program(): WritesAnywhere {
+    if writes {
+        return writes
+    }
+    var found = WritesAnywhere()
+    found.read(high.built_functions)
+    writes = found
+    return found
 }
 
 func study_of_the_program(): HighIntermediaryRepresentation.Assignments {

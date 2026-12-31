@@ -218,7 +218,7 @@ What to know about it:
 - **Only a frame is kept running.** Before the loop begins and after it ends there is no frame to hold, so a call waits where it stands: a file loaded before the
   loop is there on the next line.
 - **What stands after the loop sees what the loop started.** A line that needs what a call changes waits until that call is done. Every other line runs at once.
-  A call that can't end, like a server whose flag nothing sets, is never waited for: the line reads what is there now. `server.close()` runs at once, so you can stop a call that waits for it.
+  A call that can't end, like a server whose flag nothing sets once the server is made, is never waited for: the line reads what is there now. `server.close()` runs at once, so you can stop a call that waits for it.
 - **Two calls next to each other run at the same time, unless one changes what the other needs.** `writer.write(letter)` and then
   `reader.read(letter)`: the reader begins when the writer is done, and the frames go on meanwhile. `keeper.keep(letter)` and then `eraser.erase(letter)`: the keeper still
   gets the old text. Two calls that share nothing, or only read the same thing, overlap.

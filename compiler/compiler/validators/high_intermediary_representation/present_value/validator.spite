@@ -14,6 +14,9 @@ func check(
     asks_plainly = is_asked_plainly(context, site.value_type)
     unproven_way = site.unproven_way
     cast_words = words_of_a_cast(site.value)
+    if check_a_missing_key(context, site) {
+        return answer
+    }
     if site.kind == 'boolean' {
         check_a_maybe_boolean(context, site)
     }
@@ -40,6 +43,18 @@ func check(
     }
     note_a_present_value(context, site.value_type)
     return answer
+}
+
+# ../../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+func check_a_missing_key(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.PresenceSite,
+): Boolean {
+    var value = site.value
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty
+    fallback site.kind != 'boolean'
+    add_a_mistake(context, "'{value.index_path}' is never there: {value.missing_key}")
+    return true
 }
 
 # ../../../../documentation/proofs.md#a-cast-literal-is-a-t

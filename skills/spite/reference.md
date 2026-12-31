@@ -194,7 +194,9 @@ its failure (`false`, `null`), and `Process`, its `working_directory` and `FileS
 `Path` knows the form: rooted, `parent` stops at `assets://`, `is_on_a_volume`. Errors: a missing path (load's
 words), two folders making one volume name, a one-letter name or `https`, `http`, `ssh`, `git`, `file` (`rename the
 folder`), `Volume("x")` with nothing preloaded as `x`, a literal `File("x://...")` naming no volume, and a `preload`
-no `Volume` reads. A preloaded folder leaves out names starting with `.`.
+no `Volume` reads, and a name known while compiling (`assets.file("helo.txt")`, `assets.directory(...)`,
+`File("assets://...")`, put together from known texts too) that the preloaded folder doesn't have. A preloaded folder
+leaves out names starting with `.`.
 A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
 exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type, in a call and in an
@@ -535,7 +537,7 @@ its read is the error everywhere.
   `Dictionary<Key, Value>` (insertion order) names its key type, then its value type:
   `Dictionary<String, Integer>()`, `Dictionary<Integer, Monster>()`, `Dictionary<Player, Party>()`; one type
   argument is an error. `dictionary["key"] = value`, `contains(key)`, `remove_at(key)` (nothing happens when the key is absent), `count`, `is_empty`, `clear`, `keys()` (a `List<Key>`),
-  `values()`, `dictionary["key"]` (a `Value?`, through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
+  `values()`, `dictionary["key"]` (a `Value?`, but a `Value` for a literal key the same function wrote above into a local dictionary it has not handed on, `remove_at`ed or `clear`ed since: write no check there; through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
   key). Any number, `Boolean`, `String`, enum or object can be a key: numbers by value (key by the number
   itself, `created_layouts[entity]` in a `Dictionary<Integer, Layout>`, never by text made from it), an object
   by identity (one object, one key; the dictionary holds it), even though `==` compares attributes. A class that declares `equals` cannot be a key
