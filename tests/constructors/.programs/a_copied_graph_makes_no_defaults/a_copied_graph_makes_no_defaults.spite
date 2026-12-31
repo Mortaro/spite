@@ -1,0 +1,26 @@
+uses console = Console()
+uses census = Census()
+
+func ACopiedGraphMakesNoDefaults() {
+    var start = Station(1)
+    var second = Station(2)
+    start.next = second
+    second.next = start
+    start.tags.color = "red"
+    start.on_arrival = null
+    census.tags_made = 0
+    var copied = start.deep_copy()
+    console.print("tags made by a constructor:", census.tags_made)
+    crash copied.next
+    var beside = copied.next
+    crash beside.next
+    beside.next.number = 7
+    var is_a_ring = copied.number == 7 and start.number == 1
+    console.print("the copy is a ring of its own:", is_a_ring)
+    console.print(copied.number, copied.tags.color, beside.number, beside.tags.color)
+    start.tags.color = "blue"
+    console.print("the tags are its own:", copied.tags.color)
+    console.print("the function taken away stays away:", copied.on_arrival == null)
+    crash beside.on_arrival
+    beside.on_arrival()
+}

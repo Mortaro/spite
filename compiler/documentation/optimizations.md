@@ -253,9 +253,9 @@ A compiler split this way (#302) went from 17.5 s to 0.56 s to check `tests/enum
 same compiler before the split, and the compiler as it stands from 0.70 s to 0.52 s, since `Values(context)`, made
 all over its builder, no longer makes another `Context`.
 
-A copy written by the compiler (`copy()` and `deep_copy()` of a class that has none of its own, without a table)
-assigns every attribute itself, so it makes its object with no defaults at all: copying an `Order` whose defaults
-make a `Customer` and a `List<Line>` makes neither
+A copy written by the compiler (`copy()` and `deep_copy()` of a class that has none of its own) assigns every attribute
+itself, so it makes its object with no defaults at all, also when it copies a graph through a table: copying an `Order`
+whose defaults make a `Customer` and a `List<Line>` makes neither
 (`a_deep_copy_is_written_per_class_with_a_table_only_where_a_graph_needs_one`: 37 ms before, 22 ms after).
 
 The trimmed defaults are decided by the high pass `high_optimization_passes/replaced_defaults`, which records them
