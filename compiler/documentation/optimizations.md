@@ -9369,11 +9369,40 @@ run leaves the list cleared, as written.
 that does more than make and append, a list made with arguments or of another class than the items, a list of a
 union or a shape, and a list or items whose class something [subscribes
 to](#an-observer-nothing-subscribes-to-is-never-told), since every change is told, and, when the list, the counter or the
-bound is an attribute, items that may run a `drop()`, which could write it. Not in `--hot-reload`, `--repl` or
+bound is an attribute, items that may run a `drop()`, which could write it. The items may be `Dictionary`s too, unless what they hold may run a `drop()`. Not in `--hot-reload`, `--repl` or
 `--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
 is let go at the same moment as before (the items of each emptied list in order, then the items past `wanted`), so
 every `drop()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
 one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_of_lists_filled_again_tells_its_subscriber`.
+
+## A new list put in a slot keeps the room of the old one
+
+```gdscript piece
+func group() {
+    var index = 0
+    while index < buckets.count {
+        buckets[index] = List<Order>()
+        index = index + 1
+    }
+}
+```
+
+A new empty `List` or `Dictionary` written into a slot of a list is one call, `List._renew_item$made(index)` (the high
+pass `high_optimization_passes/renewed_lists/slots.spite`): when only the slot holds the old item, asked once from its count,
+the old one is emptied in place and stays, with the room it grew to. An item held anywhere else is replaced by a new one, and
+so is every item when the index is outside the list, which stops the program in `set_at` as written. A list that gets a name
+first and is used after it was put in the slot (`var bucket = List<Order>()`, `buckets[index] = bucket`,
+`bucket.append(order)`) takes the same way through `List._renewed_item$made(index)`, which answers the item that is now in the slot.
+[A list of dictionaries that is cleared and filled again](#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room)
+keeps its dictionaries too.
+
+It runs after the loops are split into bands, so a loop whose passes each write their own slot is still a loop of bands.
+
+**When it does not apply:** a list made with arguments or for a room of its own, anything between making the list and
+writing it into the slot, a receiver or an index that calls something, items that may run a `drop()`, and a list or items whose class
+something [subscribes to](#an-observer-nothing-subscribes-to-is-never-told). Not in `--hot-reload`, `--repl` or
+`--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. A list that was once large keeps its room, as it does after
+`clear()`. Tested by `a_new_list_in_a_slot_keeps_the_old_lists_room`.
 
 ## An object let go before anything reads it is never made
 

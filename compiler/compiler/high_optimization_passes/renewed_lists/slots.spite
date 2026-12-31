@@ -1,0 +1,160 @@
+# ../../../documentation/optimizations.md#a-new-list-put-in-a-slot-keeps-the-room-of-the-old-one
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var building = HighOptimizationPasses.FunctionBuilding(program)
+var quiet = QuietCollections(program, context)
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized
+    crash high.context
+    program = high
+    context = high.context
+    values = HighIntermediaryRepresentation.Building.Values(context)
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    quiet = QuietCollections(high, context)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        renew_in_a_block(function.body)
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func renew_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var place = 0
+    while place < block.statements.count {
+        renew_at(block, place)
+        fallback place < block.statements.count
+        var statement = block.statements[place]
+        renew_inside(statement)
+        place = place + 1
+    }
+}
+
+func renew_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        renew_in_a_block(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        renew_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        renew_in_an_if(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func renew_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        renew_in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            renew_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func renew_at(block: HighIntermediaryRepresentation.Statements.Block, place: Integer) {
+    var making = block.statements[place]
+    renew_what_is_made_in_the_slot(making)
+    fallback making and making.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback makes_an_empty_one(making.value)
+    fallback making.value
+    var made_type = making.value.value_type.name
+    var storing = block.statements[place + 1]
+    var setting = stored_in_a_slot(storing, making.name, made_type)
+    fallback setting and storing
+    var is_read_later = block.statements.count > place + 2
+    var renewed = renewed_in_place_of(setting, is_read_later)
+    block.statements.remove_at(place + 1)
+    if is_read_later {
+        making.value = renewed
+        return
+    }
+    block.statements[place] = HighIntermediaryRepresentation.Statements.Evaluate(renewed, storing.line)
+}
+
+func renew_what_is_made_in_the_slot(statement: Compiler.Statement?) {
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var setting = slot_setting_of(statement)
+    fallback setting
+    var given = setting.arguments[1]
+    fallback given and makes_an_empty_one(given) and puts_a_quiet_one(setting, given.value_type.name)
+    fallback is_plain_beside(setting.receiver, "") and is_plain_beside(setting.arguments[0], "")
+    statement.value = renewed_in_place_of(setting, false)
+}
+
+func renewed_in_place_of(
+    setting: HighIntermediaryRepresentation.Values.Call,
+    is_read_later: Boolean,
+): HighIntermediaryRepresentation.Values.Call {
+    var listing = program.model.class_named(setting.function.owner)
+    var slot = setting.arguments[0]
+    crash listing and slot
+    var renewing = Renewing(context, values)
+    var renewer = renewing.renew_item_of(listing, is_read_later)
+    building.need(setting.function)
+    var asked = List<Compiler.Value>()
+    asked.append(slot)
+    return HighIntermediaryRepresentation.Values.Call(renewer, setting.receiver, asked, "", "")
+}
+
+func makes_an_empty_one(value: Compiler.Value?): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return value.arguments.is_empty and value.constructor == null and value.foreign_place.is_empty
+}
+
+func stored_in_a_slot(
+    statement: Compiler.Statement?,
+    made_name: String,
+    made_type: String,
+): HighIntermediaryRepresentation.Values.Call? {
+    var setting = slot_setting_of(statement)
+    fallback setting
+    var given = setting.arguments[1]
+    fallback given and given.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback given.name == made_name and given.value_type.name == made_type
+    fallback is_plain_beside(setting.receiver, made_name) and is_plain_beside(setting.arguments[0], made_name)
+    fallback puts_a_quiet_one(setting, made_type)
+    return setting
+}
+
+func slot_setting_of(statement: Compiler.Statement?): HighIntermediaryRepresentation.Values.Call? {
+    var language_names = Model.LanguageNames()
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.waited == null
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.value.function.name == language_names.set_at_name and statement.value.arguments.count == 2
+    return statement.value
+}
+
+func puts_a_quiet_one(setting: HighIntermediaryRepresentation.Values.Call, made_type: String): Boolean {
+    var listing = program.model.class_named(setting.function.owner)
+    var item_class = quiet.item_class_of(listing)
+    fallback item_class and item_class.key == made_type
+    return not quiet.holds_what_may_drop(item_class)
+}
+
+func is_plain_beside(value: Compiler.Value?, made_name: String): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        fallback is_plain_beside(value.left, made_name)
+        return value.right == null or is_plain_beside(value.right, made_name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_plain_beside(value.object, made_name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name != made_name
+    }
+    return value.class == HighIntermediaryRepresentation.Values.ThisRead or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
