@@ -75,7 +75,8 @@ list" or "nobody else holds this object", and an optimisation asks for them. Wit
 it. The proofs are made again on every build.
 
 **Short forms disappear early.** Tags, a `fallback`, a call with any number of arguments: each is turned into the plain Spite
-it stands for, and every later stage knows only the plain form. [markup.md](markup.md) shows this for tags.
+it stands for, and every later stage knows only the plain form. [markup.md](markup.md) shows this for tags, and
+[desugaring.md](desugaring.md) lists every form, also those that aren't plain yet.
 
 ## When a program is running
 
