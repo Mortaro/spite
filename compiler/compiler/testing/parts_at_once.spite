@@ -1,0 +1,361 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+uses part = Part()
+uses clock = Clock()
+uses program = Program()
+uses gathering = Diagnostics.Gathering()
+uses error_lines = Diagnostics.ErrorLines()
+
+var parts = List<CompiledPart>()
+var plan = Plan()
+
+var _alone: CompiledPart? = null
+var _died: CompiledPart? = null
+var _judges = false
+var _judged = Dictionary<String, Boolean>()
+var _memory_for_one: Long = 1500
+var _most = 1
+var _milliseconds_in_a_day: Long = 86400000
+var _restarts: Fixes.Restarts
+var _folder: Path
+var _program_folder: Path
+
+func PartsAtOnce(
+    starting_restarts: Fixes.Restarts,
+    starting_folder: Path,
+    starting_program_folder: Path,
+    port: Integer,
+) {
+    _restarts = starting_restarts
+    _folder = starting_folder
+    _program_folder = starting_program_folder
+    plan.read(starting_folder)
+    var number = 0
+    while number < plan.count {
+        var made = CompiledPart(number, starting_folder, starting_restarts, port)
+        parts.append(made)
+        number = number + 1
+    }
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func run(): Integer {
+    remove_what_was_left()
+    choose_how_many()
+    compile_what_waits()
+    while finds_an_unread_attribute() {
+        compile_what_waits()
+    }
+    tell_what_they_told()
+    if _died {
+        _restarts.tell_how_it_ended(_died.answered, null)
+    }
+    var answer = 1
+    if parts.all(is_ready) {
+        keep_what_is_skipped()
+        answer = 0
+    }
+    var folder = Directory(_folder)
+    remove_a_folder(folder)
+    return answer
+}
+
+func is_ready(compiled: CompiledPart): Boolean {
+    return compiled.state == 'ready'
+}
+
+func is_unfinished(compiled: CompiledPart): Boolean {
+    return not compiled.is_over
+}
+
+func is_running(compiled: CompiledPart): Boolean {
+    return compiled.is_running
+}
+
+func choose_how_many() {
+    var processors = program.processor_count()
+    _most = processors - processors / 4
+    var free = program.free_megabytes()
+    while _most > 1 and _memory_for_one * _most > free {
+        _most = _most - 1
+    }
+}
+
+func compile_what_waits() {
+    var a_moment = Duration(10, 'milliseconds')
+    while parts.any(is_unfinished) {
+        start_what_has_room()
+        parts.each(collect)
+        program.sleep(a_moment)
+    }
+}
+
+func stop_path(): Path {
+    return _folder.joined("stop.txt")
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func start_what_has_room() {
+    var running = parts.filter(is_running)
+    var stops_at = stop_path()
+    if _alone {
+        fallback running.is_empty
+        var stop_file = File(stops_at)
+        crash not stop_file.exists() or stop_file.remove()
+        _alone.start(true, stops_at)
+        return
+    }
+    var next = next_waiting
+    while next and has_room(running.count) {
+        next.start(false, stops_at)
+        running.append(next)
+        next = next_waiting
+    }
+    fallback running.count > 1
+    running.each(note_its_company)
+}
+
+func has_room(running: Integer): Boolean {
+    return running == 0 or running < _most and program.free_megabytes() > _memory_for_one
+}
+
+func note_its_company(compiled: CompiledPart) {
+    compiled.had_company = true
+}
+
+func get_next_waiting(): CompiledPart? {
+    var older: CompiledPart? = null
+    var index = 0
+    while index < parts.count {
+        var compiled = parts[index]
+        if compiled.state == 'waiting' {
+            if not compiled.is_older {
+                return compiled
+            }
+            if older == null {
+                older = compiled
+            }
+        }
+        index = index + 1
+    }
+    return older
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func collect(compiled: CompiledPart) {
+    fallback compiled.is_running and compiled.has_ended()
+    var request_path = compiled.request_path()
+    var told = _restarts.told_by_the_compile(request_path)
+    if _restarts.asks_again(told) {
+        compiled.compiled_again()
+        var stops_at = stop_path()
+        compiled.start(_alone === compiled, stops_at)
+        return
+    }
+    if _restarts.asks_to_be_alone(told) {
+        compiled.wait()
+        let_it_be_alone(compiled)
+        return
+    }
+    if told == null and _alone and _alone !== compiled {
+        compiled.wait()
+        return
+    }
+    if not _restarts.has_finished(told) and compiled.had_company {
+        _most = parts.filter(is_running).count
+        compiled.wait()
+        compiled.is_older = true
+        return
+    }
+    if told == null {
+        _died = compiled
+    }
+    compiled.state = 'refused'
+    if _restarts.hands_over(told) {
+        compiled.state = 'ready'
+    }
+    fallback _alone === compiled
+    _alone = null
+    fallback compiled.compiles > 0 and not _judges
+    parts.each(compile_it_again)
+}
+
+func let_it_be_alone(compiled: CompiledPart) {
+    fallback _alone == null
+    _alone = compiled
+    var stops_at = stop_path()
+    var written = File(stops_at).write_string("stop")
+    crash written
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func compile_it_again(compiled: CompiledPart) {
+    fallback compiled.is_over and compiled.compiles == 0
+    compiled.wait()
+    compiled.is_older = true
+}
+
+# ../../documentation/proofs.md#an-attribute-only-another-part-reads
+func finds_an_unread_attribute(): Boolean {
+    fallback plan.is_of_every_test and parts.all(is_ready)
+    _judges = true
+    var read = Dictionary<String, Boolean>()
+    var unread = List<String>()
+    var told_by = Dictionary<String, Integer>()
+    var number = 0
+    while number < parts.count {
+        var name = part.judged_name(number)
+        var text = plan.text_in(_folder, name)
+        var lines = text.split("\n")
+        var index = 0
+        while index < lines.count {
+            note_a_judgement(lines[index], number, read, unread, told_by)
+            index = index + 1
+        }
+        number = number + 1
+    }
+    var places = List<String>()
+    var owner = -1
+    var place_index = 0
+    while place_index < unread.count {
+        var place = unread[place_index]
+        if not read.contains(place) and not _judged.contains(place) {
+            var tested_by = part_that_judges(place, told_by)
+            if owner < 0 {
+                owner = tested_by
+            }
+            if tested_by == owner {
+                places.append(place)
+                _judged[place] = true
+            }
+        }
+        place_index = place_index + 1
+    }
+    fallback owner >= 0
+    var written = places.join("\n")
+    var unread_name = part.unread_name(owner)
+    plan.write_a_text(_folder, unread_name, written)
+    var tested = parts[owner]
+    crash tested
+    tested.wait()
+    _alone = tested
+    return true
+}
+
+func part_that_judges(place: String, told_by: Dictionary<String, Integer>): Integer {
+    var number = told_by[place]
+    if number != null {
+        return number
+    }
+    var names = place.split("|")
+    crash names.first != null
+    return plan.part_that_tests(names.first)
+}
+
+func note_a_judgement(
+    line: String,
+    number: Integer,
+    read: Dictionary<String, Boolean>,
+    unread: List<String>,
+    told_by: Dictionary<String, Integer>,
+) {
+    var pieces = line.split("\t")
+    fallback pieces.count == 2
+    var place = pieces[1]
+    if pieces[0] == "read" {
+        read[place] = true
+        return
+    }
+    unread.append(place)
+    fallback pieces[0] == "unplaced"
+    told_by[place] = number
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func tell_what_they_told() {
+    var told = Dictionary<String, Boolean>()
+    var lines = List<String>()
+    var errors = 0
+    var number = 0
+    while number < parts.count {
+        var printed = parts[number].lines()
+        var index = 0
+        while index < printed.count {
+            var line = printed[index]
+            if not line.trimmed.is_empty and not told.contains(line) {
+                told[line] = true
+                lines.append(line)
+                if line.contains(gathering.error_mark) or line.starts_with("error: ") {
+                    errors = errors + 1
+                }
+            }
+            index = index + 1
+        }
+        number = number + 1
+    }
+    fallback not lines.is_empty
+    if errors > 0 {
+        var closing = gathering.closing_line_of(errors)
+        lines.append(closing)
+    }
+    var text = lines.join("\n")
+    error_lines.tell(text)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func keep_what_is_skipped() {
+    var notes = List<String>()
+    var number = 1
+    while number < parts.count {
+        var name = part.skipped_name(number)
+        var text = plan.text_in(_folder, name)
+        if not text.is_empty {
+            notes.append(text)
+        }
+        number = number + 1
+    }
+    var programs = PartPrograms(_program_folder)
+    var written = notes.join("\n")
+    var build_folder = programs.build_folder()
+    var name_of_the_skipped = programs.skipped_file_name()
+    plan.write_a_text(build_folder, name_of_the_skipped, written)
+    remove_a_left_program(programs, number)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func remove_a_left_program(programs: PartPrograms, starting_number: Integer) {
+    var build_folder = programs.build_folder()
+    var number = starting_number
+    var goes_on = true
+    while goes_on {
+        var name = programs.file_name_of(number)
+        var path = build_folder.joined(name)
+        var file = File(path)
+        goes_on = file.exists() and file.remove()
+        number = number + 1
+    }
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func remove_what_was_left() {
+    var holder_path = _folder.parent()
+    var holder = Directory(holder_path)
+    var entries = holder.entries()
+    fallback entries != null
+    var now = clock.now().since_1970.total('milliseconds')
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            var began = _restarts.began_at(entry.folder_name)
+            if began != null and now - began > _milliseconds_in_a_day {
+                remove_a_folder(entry)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func remove_a_folder(folder: Directory) {
+    fallback folder.remove_all()
+}

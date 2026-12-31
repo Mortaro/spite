@@ -11,6 +11,7 @@ uses generated = Diagnostics.GeneratedLines()
 uses replacements = Printers.Spite.Replacements()
 uses error_lines = Diagnostics.ErrorLines()
 uses paths_from_here = Mapping.PathsFromHere()
+uses test_part = Testing.Part()
 var program = Program()
 
 var most_restarts = 8
@@ -736,6 +737,7 @@ func wrote_what_was_found(): Boolean {
     fallback not later_problems.is_empty
     leave_out_the_running_files()
     fallback not later_problems.is_empty
+    wait_to_be_alone()
     var found = later_problems
     later_problems = List<Diagnostics.Problem>()
     remove_the_statements()
@@ -1297,6 +1299,7 @@ func read_back_of(path: String): ReadBack {
 
 # ../../../documentation/compiler.md#formatting
 func save(path: String, text: String) {
+    wait_to_be_alone()
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
@@ -1315,6 +1318,13 @@ func save(path: String, text: String) {
     writable_answer.tell()
     read_texts[path] = text
     before_the_fixes.note_a_later_text(path, text)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func wait_to_be_alone() {
+    fallback test_part.leaves_the_fixes
+    var restarts = Restarts()
+    restarts.ask_to_be_alone()
 }
 
 # ../../documentation/hot_reload.md#a-failing-answer-never-ends-or-restarts-the-server

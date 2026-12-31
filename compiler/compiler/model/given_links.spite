@@ -1,5 +1,5 @@
 var counted_since = Dictionary<String, String>()
-var open_stores = List<OpenStore>()
+var open_stores = Dictionary<String, List<OpenStore>>()
 var followed_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
 var written_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
 var names_taken_as_values = Dictionary<String, Boolean>()
@@ -14,14 +14,19 @@ func count(slot: String, function_key: String) {
 }
 
 func ask_the_callers(store: OpenStore) {
+    var stores = open_stores[store.slot]
+    if not stores {
+        open_stores[store.slot] = [store]
+        return
+    }
     var index = 0
-    while index < open_stores.count {
-        var known = open_stores[index]
-        var is_the_same = known.function_key == store.function_key and known.slot == store.slot
-        fallback not is_the_same or known.constructor_position != store.constructor_position
+    while index < stores.count {
+        var known = stores[index]
+        var is_the_same = known.function_key == store.function_key and known.constructor_position == store.constructor_position
+        fallback not is_the_same
         index = index + 1
     }
-    open_stores.append(store)
+    stores.append(store)
 }
 
 func note_a_followed_call(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
@@ -59,12 +64,22 @@ func reason_to_count(study: BackReferences, attribute: AttributeModel): String {
     if any != null {
         return "`{any}`"
     }
+    var asked = reason_of_an_open_store(study, attribute.key)
+    if not asked.is_empty {
+        return asked
+    }
+    return reason_of_an_open_store(study, unknown)
+}
+
+# ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+func reason_of_an_open_store(study: BackReferences, slot: String): String {
+    var stores = open_stores[slot]
+    fallback stores
     var index = 0
-    while index < open_stores.count {
-        var store = open_stores[index]
-        var is_its_own = store.slot == attribute.key or store.slot == unknown
-        if is_its_own and not every_call_answers(study, store) {
-            count(store.slot, store.function_key)
+    while index < stores.count {
+        var store = stores[index]
+        if not every_call_answers(study, store) {
+            count(slot, store.function_key)
             return "`{store.function_key}`"
         }
         index = index + 1

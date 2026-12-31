@@ -53,6 +53,13 @@ The tree says what was written and where, and nothing else: it decides no error 
 [the content budget](../../documentation/style.md#the-file-content-budget) is told right after parsing, and is read no
 further.
 
+### A long text is taken as it stands
+
+The lexer walks over a text once to find its end, and then takes everything between the quotes in one slice. The parser does the same
+for each piece between two holes. Adding letter after letter to what was read so far would copy the beginning of the text again for every
+letter: the notes a test run writes for [the tests nobody asked for](settings_and_plan.md#a-test-run-starts-the-program-itself) are one text
+of 400 KB, and reading them took twelve seconds that way.
+
 ### What desugaring a tag keeps in mind
 
 A tag becomes ordinary statements ([markup.md](../../documentation/markup.md) shows them), but three things about the

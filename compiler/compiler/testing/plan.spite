@@ -1,0 +1,106 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+var is_of_every_test = false
+var tests = List<PlannedTest>()
+var generics = List<GenericTest>()
+var count = 0
+
+var _file_name: Path = "plan.txt"
+var _every_test = "every test"
+
+func add(test: FoundTest, part: Integer) {
+    var planned = PlannedTest(test, part)
+    tests.append(planned)
+    count = part + 1
+}
+
+func write(folder: Path) {
+    var lines = List<String>()
+    if is_of_every_test {
+        lines.append(_every_test)
+    }
+    tests.map_writtens().each(lines.append)
+    var index = 0
+    while index < generics.count {
+        var skipped = generics[index]
+        lines.append("generic\t{skipped.name}\t{skipped.path}\t{skipped.line}")
+        index = index + 1
+    }
+    var text = lines.join("\n")
+    var holder = Directory(folder)
+    crash holder.exists() or holder.create()
+    write_a_text(folder, _file_name, text)
+}
+
+func read(folder: Path) {
+    var text = text_in(folder, _file_name)
+    crash not text.is_empty
+    text.split("\n").each(read_a_line)
+}
+
+func read_a_line(line: String) {
+    if line == _every_test {
+        is_of_every_test = true
+        return
+    }
+    var pieces = line.split("\t")
+    if pieces.count == 5 {
+        var part: Integer? = pieces[1]
+        crash part != null
+        var name = pieces[2]
+        var namespace = pieces[3]
+        var function_name = pieces[4]
+        var test = FoundTest(name, name, namespace, function_name)
+        add(test, part)
+        return
+    }
+    crash pieces.count == 4
+    var line_number: Integer? = pieces[3]
+    var generic_name = pieces[1]
+    var path = pieces[2]
+    crash line_number != null
+    var skipped = GenericTest(generic_name, path, line_number)
+    generics.append(skipped)
+}
+
+func tests_of(part: Integer): List<FoundTest> {
+    var found = List<FoundTest>()
+    var index = 0
+    while index < tests.count {
+        var planned = tests[index]
+        if planned.part == part {
+            found.append(planned.test)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../documentation/proofs.md#an-attribute-only-another-part-reads
+func part_that_tests(namespace: String): Integer {
+    var index = 0
+    while index < tests.count {
+        var planned = tests[index]
+        if planned.test.namespace == namespace {
+            return planned.part
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func text_in(folder: Path, name: Path): String {
+    var path = folder.joined(name)
+    var text = File(path).read_as_string()
+    fallback text != null
+    return text
+}
+
+func write_a_text(folder: Path, name: Path, text: String) {
+    var path = folder.joined(name)
+    var written = File(path).write_string(text)
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = CommandLine.Attempt(path, written)
+    var writable_answer = writable.check(writing)
+    writable_answer.tell()
+}

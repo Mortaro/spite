@@ -27,24 +27,8 @@ $ ../compiler/compiler/.spite/build/compiler --test --release --standard-library
 
 ### On a small computer
 
-All tests are one program, and compiling it needs 10 GB of free memory on Windows and more than 14 GB on Linux. With less memory, run one topic after
-the other. Commit your work, then make a second folder where the topics can go away, in the folder above `tests`:
-
-```bash
-git worktree add --detach ../one_topic
-mkdir -p ../one_topic/compiler/compiler/.spite/build
-cp compiler/compiler/.spite/build/compiler* ../one_topic/compiler/compiler/.spite/build/
-cd ../one_topic/tests
-for topic in $(git ls-tree -d --name-only HEAD); do
-    git reset -q --hard
-    git rm -rq $(git ls-tree -d --name-only HEAD | grep -vx "$topic")
-    ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null > ../$topic.txt 2>&1
-    echo "$topic: $(grep -c '^pass ' ../$topic.txt) passed, $(grep -c '^fail ' ../$topic.txt) failed, $(grep -c 'error: ' ../$topic.txt) errors"
-done
-```
-
-A topic with 0 passed didn't compile: its text file says why. Do the same with `--release`. Afterwards `git worktree remove --force ../one_topic` takes
-the folder away. This section goes when the compiler does it by itself (mortaro/spite#1798).
+It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
+and the free memory allow, one after the other if it has to. One part needs up to about 1.5 GB.
 
 ## Where things stand
 
@@ -79,8 +63,9 @@ A test works on a copy, so the program itself is never changed.
 
 ## A test that runs a program
 
-Most tests ask from inside. Some can't: the program has to stop, reads the console, takes flags, reloads itself, or is asked about its own optimised code. Such a program stands in
-`.programs/` too, and its test starts it:
+Most tests ask from inside. Some can't: the program has to stop, reads the console, takes flags, reloads itself, or is asked about its own optimised code. A test that
+meets every class of the program, with `Class.instances` or a `Class` read from bytes, belongs there too: among the other tests it would compile
+something for each of their classes. Such a program stands in `.programs/`, and its test starts it:
 
 ```gdscript piece
 func test_a_basket_takes_no_negative_count() {

@@ -2,6 +2,7 @@ uses session = SessionReads()
 uses replacements = Printers.Spite.Replacements()
 uses gathering = Diagnostics.Gathering()
 uses environment = Environment()
+uses test_part = Testing.Part()
 
 var read_counts = Dictionary<String, Integer>()
 var read_paths = Dictionary<String, List<String>>()
@@ -206,6 +207,7 @@ func judge(high: HighIntermediaryRepresentation.HighProgram, sets: ReadSets) {
         check_a_class(map, model, entry.file.path)
         index = index + 1
     }
+    test_part.keep_the_judged()
     unread_attributes.each(tell_an_unread)
 }
 
@@ -215,7 +217,12 @@ func note_what_a_test_run_reaches(high: HighIntermediaryRepresentation.HighProgr
     crash high.context
     leaves_out_readers = environment.runs_the_tests and not environment.validate_unreached
     fallback leaves_out_readers and environment.runs_every_test
+    test_part.plan.tests.each(note_a_planned_class)
     high.built_functions.each(note_a_tested_class)
+}
+
+func note_a_planned_class(planned: Testing.PlannedTest) {
+    tested_classes[planned.test.namespace] = true
 }
 
 func note_a_tested_class(built: HighIntermediaryRepresentation.HighFunction) {
@@ -1044,6 +1051,17 @@ func is_the_programs_own(map: Mapping.FolderMap, path: String): Boolean {
     return true
 }
 
+# ../../../documentation/proofs.md#unused-is-an-error
+func seems_unread(attribute: Model.AttributeModel, namespace: String, loaded_folder: String): Boolean {
+    if loaded_folder.is_empty or attribute.name.starts_with("_") {
+        var is_filled = filled_members.contains("{namespace}|{attribute.name}")
+        fallback not is_read(namespace, attribute, "") and not is_filled
+    } else {
+        fallback binds_a_singleton(attribute) and not is_read(namespace, attribute, loaded_folder)
+    }
+    return attribute.attribute_type.name != "ForeignCallback"
+}
+
 func check_an_attribute(
     model: Model.ClassModel,
     attribute: Model.AttributeModel,
@@ -1056,13 +1074,14 @@ func check_an_attribute(
     var name = attribute.name
     var namespace = model.file.namespace
     var is_private = name.starts_with("_")
-    if loaded_folder.is_empty or is_private {
-        var is_filled = filled_members.contains("{namespace}|{name}")
-        fallback not is_read(namespace, attribute, "") and not is_filled
-    } else {
-        fallback binds_a_singleton(attribute) and not is_read(namespace, attribute, loaded_folder)
+    var is_unread = seems_unread(attribute, namespace, loaded_folder)
+    var place = "{namespace}|{name}"
+    if not test_part.judges(place) {
+        var is_read_elsewhere = is_unread and left_out.may_read_all_of(namespace)
+        test_part.note_an_attribute(place, is_unread and not is_read_elsewhere)
+        return
     }
-    fallback attribute.attribute_type.name != "ForeignCallback"
+    fallback is_unread
     var owner = plain_name(model.shown)
     var rule = Validators.HighIntermediaryRepresentation.ReadAttribute.Validator()
     rule.holds_a_singleton = binds_a_singleton(attribute)
@@ -1079,11 +1098,11 @@ func check_an_attribute(
     var line = attribute.declaration.line
     var in_the_entry = path == entry_path
     var unread = Unread(path, line, in_the_entry, answer)
-    var place = 0
-    while place < unread_attributes.count and not is_earlier(unread, unread_attributes[place]) {
-        place = place + 1
+    var position = 0
+    while position < unread_attributes.count and not is_earlier(unread, unread_attributes[position]) {
+        position = position + 1
     }
-    unread_attributes.insert(place, unread)
+    unread_attributes.insert(position, unread)
 }
 
 # ../../../documentation/hot_reload.md#an-unread-attribute-is-told-while-a-session-runs

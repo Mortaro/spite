@@ -5,6 +5,7 @@ uses error_lines = Diagnostics.ErrorLines()
 uses awaited = Diagnostics.Awaited()
 uses checks = CommandLine.AskedChecks()
 uses environment = Environment()
+uses test_part = Testing.Part()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -188,8 +189,12 @@ func built_once(): HighProgram {
     return program
 }
 
-# ../../../documentation/markup.md#a-tree-the-language-keeps
+# ../../documentation/architecture.md#a-tree-read-is-judged-by-every-test
 func judge_the_tree_reads() {
+    var leaves_tests_out = environment.runs_the_tests and not environment.runs_every_test
+    fallback not leaves_tests_out or environment.validate_unreached
+    var placed = context.program.standing.placed.keys()
+    placed.each(test_part.note_a_placed_class)
     var index = 0
     while index < context.tree_reads.count {
         var class_key = context.tree_reads[index]
@@ -198,7 +203,7 @@ func judge_the_tree_reads() {
         var reading_function = context.tree_read_functions[index]
         crash line != null and reading_class and reading_function
         var owner = context.program.class_named(class_key)
-        if owner and not context.program.standing.stands(class_key) {
+        if owner and not context.program.standing.stands(class_key) and test_part.judges_the_tree_of(class_key) {
             context.current_class = reading_class
             context.current_function = reading_function
             context.line = line

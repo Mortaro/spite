@@ -17,7 +17,7 @@ func Starts(starting_entry: Model.ClassModel, starting_tester: String) {
 }
 
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
-func add(test: FoundTest) {
+func add(test: StartedTest) {
     var answer = _startable.check(test)
     answer.tell()
     fallback answer.is_fine
@@ -41,6 +41,12 @@ func skip(test: GenericTest) {
     calls.append("    var _skipped_{calls.count} = tester.{_library_members.test_is_called}(\"{test.name}\")")
 }
 
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func start_beside(written: String) {
+    fallback not written.is_empty
+    calls.append("    tester.{_library_members.test_take_the_tests_beside}(\"{written}\")")
+}
+
 func begin_a_class() {
     var name = "_tests_{calls.count}"
     if not calls.is_empty {
@@ -56,7 +62,7 @@ func begin_a_class() {
     _functions.append("\nfunc {name}(tester: {_tester}) \{")
 }
 
-func made_object(test: FoundTest): String {
+func made_object(test: StartedTest): String {
     if test.holder.key == _entry.key {
         return "        var tested = started"
     }
@@ -64,7 +70,7 @@ func made_object(test: FoundTest): String {
     return "        var tested = {written_class}()"
 }
 
-func called(test: FoundTest): String {
+func called(test: StartedTest): String {
     if test.function.answer {
         return "        var _answer = tested.{test.function.name}()"
     }

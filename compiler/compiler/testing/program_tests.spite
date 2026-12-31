@@ -5,6 +5,7 @@ var loaded = List<FoundTest>()
 var of_generic_classes = List<GenericTest>()
 
 var _test_names = TestNames()
+var _namespaces = List<String>()
 var _known = Dictionary<String, Boolean>()
 var _context: HighIntermediaryRepresentation.Building.Context
 var _roots: List<Mapping.MappedFolder>
@@ -34,20 +35,53 @@ func namespace_of(nested: Mapping.ClassFile): String {
     return nested.namespace
 }
 
+# ../../documentation/settings_and_plan.md#which-classes-a-test-run-reads
 func gather_a_class_named(namespace: String) {
+    _namespaces.append(namespace)
+    var symbols = _context.resolver.state.symbols
+    var class_files = symbols.map.class_files_of(namespace)
+    if class_files.count == 1 and class_files.first and symbols.is_unread(class_files.first) {
+        gather_an_unread_class(class_files.first)
+        return
+    }
     var tested = _context.resolver.monomorphiser.class_model_named(namespace)
     if tested {
         gather_a_class(tested)
         return
     }
-    var class_files = _context.resolver.state.symbols.map.class_files_of(namespace)
     class_files.each(gather_a_generic_class)
 }
 
-# ../../../documentation/testing.md#each-test-gets-a-new-object
+# ../../documentation/settings_and_plan.md#which-classes-a-test-run-reads
+func gather_an_unread_class(class_file: Mapping.ClassFile) {
+    var symbols = _context.resolver.state.symbols
+    var text = symbols.source_texts.text_of(class_file.path)
+    fallback text != null and text.contains("test")
+    var tree = symbols.tree_to_ask_about(class_file)
+    fallback tree
+    if _context.resolver.monomorphiser.is_a_template(tree) {
+        gather_the_generic_tests(class_file, tree)
+        return
+    }
+    var shown = symbols.map.written_name_of(class_file.namespace)
+    var index = 0
+    while index < tree.declarations.count {
+        var declared = tree.declarations[index]
+        if declared.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and _test_names.names_a_test(declared.name) {
+            gather_a_test(class_file.namespace, shown, declared.name, class_file.path)
+        }
+        index = index + 1
+    }
+}
+
 func gather_a_generic_class(class_file: Mapping.ClassFile) {
     var tree = _context.resolver.state.symbols.files[class_file.path]
     fallback tree
+    gather_the_generic_tests(class_file, tree)
+}
+
+# ../../../documentation/testing.md#each-test-gets-a-new-object
+func gather_the_generic_tests(class_file: Mapping.ClassFile, tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var walk = AbstractSyntaxTree.Walk(tree)
     var index = 0
     while index < walk.function_declarations.count {
@@ -65,33 +99,57 @@ func gather_a_class(tested: Model.ClassModel) {
     var index = 0
     while index < tests.count {
         var function = tests[index]
-        gather_a_test(tested, function)
+        var path = tested.file.path
+        if function.declaration and not function.declaration.path.is_empty {
+            path = function.declaration.path
+        }
+        gather_a_test(tested.key, tested.shown, function.name, path)
         index = index + 1
     }
 }
 
 # ../../documentation/settings_and_plan.md#a-loaded-folder-may-reopen-the-test-program
-func gather_a_test(tested: Model.ClassModel, function: Model.FunctionModel) {
-    var name = "{tested.shown}.{function.name}"
+func gather_a_test(namespace: String, shown: String, function_name: String, path: String) {
+    var name = "{shown}.{function_name}"
     fallback not _known.contains(name)
     _known[name] = true
-    var path = tested.file.path
-    if function.declaration and not function.declaration.path.is_empty {
-        path = function.declaration.path
-    }
     var index = 0
     while index < _roots.count {
         var root = _roots[index]
         if path.starts_with("{root.path}/") {
             var place = place_under(root, path)
-            var test = FoundTest(name, "{place}.{function.name}", tested, function)
+            var test = FoundTest(name, "{place}.{function_name}", namespace, function_name)
             loaded.append(test)
             return
         }
         index = index + 1
     }
-    var own_test = FoundTest(name, name, tested, function)
+    var own_test = FoundTest(name, name, namespace, function_name)
     own.append(own_test)
+}
+
+# ../../documentation/settings_and_plan.md#which-classes-a-test-run-reads
+func started(wanted: List<FoundTest>, reads_every_class: Boolean): List<StartedTest> {
+    var read = _namespaces
+    if not reads_every_class {
+        read = wanted.map_namespaces()
+    }
+    _context.resolver.monomorphiser.read_classes_named(read)
+    var starting = List<StartedTest>()
+    var index = 0
+    while index < wanted.count {
+        var test = wanted[index]
+        var holder = _context.resolver.monomorphiser.class_model_named(test.namespace)
+        if holder {
+            var function = holder.function_named(test.function_name)
+            if function {
+                var made = StartedTest(test.name, holder, function)
+                starting.append(made)
+            }
+        }
+        index = index + 1
+    }
+    return starting
 }
 
 func place_under(root: Mapping.MappedFolder, path: String): String {

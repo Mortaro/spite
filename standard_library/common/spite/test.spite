@@ -12,6 +12,8 @@ var _is_skipped = "skip "
 var _waiting = List<String>()
 var _said = Dictionary<Integer, String>()
 var _running = Dictionary<Integer, Process>()
+var _programs = Dictionary<Integer, String>()
+var _program_beside = ""
 var _next = 0
 var _told = 0
 var _memory_for_one: Long = 1500
@@ -48,6 +50,10 @@ func _leave_out_what_ran() {
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#run-the-tests-of-a-program
 func _run_a_program(without_tests: String) {
     _run_the_waiting()
+    if not _runs_them_all() and not program._a_test_has_run {
+        console.print("no test ran: this program has no test '{_chosen}'")
+        program.exit(1)
+    }
     if not _some_ran() and _runs_them_all() {
         console.print(without_tests)
         program.exit(1)
@@ -162,6 +168,47 @@ func _take_a_note(line: String) {
     notes[named] = parts[1]
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func _take_the_tests_beside(written: String) {
+    fallback _runs_them_all()
+    var lines = written.split("\n")
+    lines.each(_take_a_test_beside)
+}
+
+func _take_a_test_beside(line: String) {
+    var parts = line.split("\t")
+    if parts.count == 2 {
+        var file_name = parts[1]
+        crash file_name != null
+        var beside = _path_beside(file_name)
+        if parts[0] == "program" {
+            _program_beside = beside
+        } else {
+            _take_the_skipped(beside)
+        }
+        return
+    }
+    fallback not _is_left_out(line)
+    _programs[_waiting.count] = _program_beside
+    _waiting.append(line)
+}
+
+func _take_the_skipped(path: Path) {
+    var text = File(path).read_as_string()
+    fallback text != null
+    var lines = text.split("\n")
+    lines.each(_take_a_note)
+}
+
+func _path_beside(file_name: String): Path {
+    var own = program.executable_path()
+    crash own != null
+    var own_path: Path? = own
+    var name: Path? = file_name
+    crash own_path and name
+    return own_path.parent().joined(name)
+}
+
 func _is_a_test_run(): Boolean {
     var notes = _notes()
     return notes != null
@@ -209,6 +256,9 @@ func _start(place: Integer) {
     var named = _waiting[place]
     fallback named != null and named != ""
     var path = program.executable_path()
+    if _programs.contains(place) {
+        path = _programs[place]
+    }
     crash path != null
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)

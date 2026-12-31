@@ -186,19 +186,8 @@ func get_described_class_count(): Integer {
     return count
 }
 
+# ../../../documentation/architecture.md#a-held-class-is-one-the-program-describes
 func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediaryRepresentation.Statements.Block {
-    var listed = classes_of_the_program()
-    var keys = List<String>()
-    var index = 0
-    while index < listed.count {
-        var listed_key = listed[index]
-        var model = state.context.program.class_named(listed_key)
-        crash model
-        if not model.is_singleton {
-            described_names.insert_in_order(keys, model.key)
-        }
-        index = index + 1
-    }
     var plain_names = [
         "Boolean"
         "Tiny"
@@ -213,14 +202,12 @@ func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediar
         "Double"
         "String"
     ]
+    var keys = List<String>()
     var others = List<String>()
     var reflected_index = 0
     while reflected_index < state.context.reflected.count {
         var reflected = state.context.reflected[reflected_index]
-        var other = described_library_class(reflected, keys, plain_names)
-        if other != null {
-            described_names.insert_in_order(others, other)
-        }
+        note_a_held_class(reflected, plain_names, keys, others)
         reflected_index = reflected_index + 1
     }
     state.context.made_anew_classes = described_class_count
@@ -256,20 +243,28 @@ func making_body(class_type: Model.Type, made_type: Model.Type): HighIntermediar
     return body
 }
 
-func described_library_class(reflected: String, keys: List<String>, plain_names: List<String>): String? {
+func note_a_held_class(reflected: String, plain_names: List<String>, keys: List<String>, others: List<String>) {
     var prefix = "Spite.Class:"
     fallback reflected.starts_with(prefix)
     var prefix_length = prefix.length
     var reflected_length = reflected.length
     var key = reflected.slice(prefix_length, reflected_length)
     crash key != null
-    fallback not keys.contains(key) and not plain_names.contains(key)
+    fallback not plain_names.contains(key)
     var model = state.context.program.class_named(key)
-    fallback model
-    var bound = model.bound_types.keys()
-    var is_a_template = state.context.resolver.monomorphiser.is_a_template(model.file)
-    fallback not model.is_singleton and bound.is_empty and not is_a_template
-    return key
+    fallback model and not model.is_singleton
+    var folder_map = state.context.resolver.state.symbols.map
+    if not described_names.is_the_programs(model.file.path, folder_map) {
+        fallback model.bound_types.is_empty and not is_a_template(model)
+        described_names.insert_in_order(others, key)
+        return
+    }
+    fallback not model.is_an_object_literal and not is_a_template(model)
+    described_names.insert_in_order(keys, key)
+}
+
+func is_a_template(model: Model.ClassModel): Boolean {
+    return state.context.resolver.monomorphiser.is_a_template(model.file) and model.bound_types.is_empty
 }
 
 func making_branch(own: Compiler.Value, key: String, made_type: Model.Type): Compiler.Statement {

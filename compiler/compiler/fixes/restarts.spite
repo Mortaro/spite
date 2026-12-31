@@ -4,6 +4,8 @@ uses environment = Environment()
 uses gathering = Diagnostics.Gathering()
 uses clock = Clock()
 uses cache = Cache()
+uses part = Testing.Part()
+uses awaited = Diagnostics.Awaited()
 var program = Program()
 
 var restarts_name = "SPITE_FIX_RESTARTS"
@@ -19,6 +21,11 @@ var _answer_after_asking = 1
 var _asking = "again"
 var _ending = "ended"
 var _running = "run "
+var _in_parts = "parts"
+var _wants_to_be_alone = "alone"
+var _crowded = "crowded"
+var _parts_ending = ".txt.parts"
+var _request_beginning = "restart_"
 
 func start_over() {
     cache.write_what_waits()
@@ -39,7 +46,11 @@ func compiles_in_a_child(): Boolean {
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
 func end_with(answer: Integer) {
     cache.write_what_waits()
-    var told = not is_run_by_a_compiler() or tells_the_first(_ending)
+    var word = _ending
+    if part.is_one and awaited.ran_out {
+        word = _crowded
+    }
+    var told = not is_run_by_a_compiler() or tells_the_first(word)
     crash told
     program.exit(answer)
 }
@@ -50,6 +61,47 @@ func hands_over_the_run(started_id: String): Boolean {
     fallback is_run_by_a_compiler() and tells_the_first("{_running}{started_id}")
     program.exit(0)
     return true
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func leave_it_to_the_parts(plan: Testing.Plan) {
+    cache.write_what_waits()
+    var path = program.environment(request_name)
+    crash path != null
+    var folder: Path? = "{path}.parts"
+    crash folder
+    plan.write(folder)
+    crash tells_the_first(_in_parts)
+    program.exit(0)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func ask_to_be_alone() {
+    cache.write_what_waits()
+    crash tells_the_first(_wants_to_be_alone)
+    program.exit(_answer_after_asking)
+}
+
+func asks_again(told: String?): Boolean {
+    return told == _asking
+}
+
+func asks_to_be_alone(told: String?): Boolean {
+    return told == _wants_to_be_alone
+}
+
+func hands_over(told: String?): Boolean {
+    return told != null and told.starts_with(_running)
+}
+
+func has_finished(told: String?): Boolean {
+    return told == _ending or hands_over(told)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func began_at(folder_name: String): Long? {
+    fallback folder_name.starts_with(_request_beginning) and folder_name.ends_with(_parts_ending)
+    return folder_name.replace(_request_beginning, "").replace(_parts_ending, "")
 }
 
 # ../../documentation/architecture.md#a-compile-nobody-waits-for-ends
@@ -95,6 +147,7 @@ func leave_out_of(starting: Process) {
     starting.environment_variables[stopping_name] = ""
     starting.environment_variables[memory_name] = ""
     starting.environment_variables[run_lock_name] = ""
+    starting.environment_variables[part.folder_variable] = ""
 }
 
 func is_run_by_a_compiler(): Boolean {
@@ -117,7 +170,7 @@ func tells_the_first(text: String): Boolean {
 
 func run_the_compiles(folder: Path, first: Integer): String {
     var since = clock.now().since_1970.total('milliseconds')
-    var request_path: Path? = "{folder}/.spite/restart_{since}.txt"
+    var request_path: Path? = "{folder}/.spite/{_request_beginning}{since}.txt"
     crash request_path
     var restarts = first
     var waiting = Tcp.Server()
@@ -130,17 +183,33 @@ func run_the_compiles(folder: Path, first: Integer): String {
         told = told_by_the_compile(request_path)
         restarts = restarts + 1
     }
+    var is_in_parts = told == _in_parts
+    if is_in_parts {
+        var parts_folder: Path? = "{request_path}.parts"
+        crash parts_folder
+        var parts = Testing.PartsAtOnce(this, parts_folder, folder, port)
+        answered = parts.run()
+    }
     waiting.close()
     memory.let_go()
+    fallback not is_in_parts or answered != 0
+    if is_in_parts {
+        program.exit(answered)
+    }
     if told != null and told.starts_with(_running) {
         return told.replace(_running, "")
     }
+    tell_how_it_ended(answered, told)
+    program.exit(answered)
+    return ""
+}
+
+# ../../documentation/architecture.md#one-compiler-runs-the-restarts
+func tell_how_it_ended(answered: Integer, told: String?) {
     var ended = Validators.CommandLine.CompileInAChild.Validator()
     var told_of_memory = memory.told(answered)
     var ended_answer = ended.check(answered, told, _ending, told_of_memory)
     ended_answer.tell()
-    program.exit(answered)
-    return ""
 }
 
 func told_by_the_compile(request_path: Path): String? {
@@ -152,6 +221,16 @@ func told_by_the_compile(request_path: Path): String? {
 }
 
 func answer_of_a_compile(restarts: Integer, request_path: Path, port: Integer): Integer {
+    var compiling = compile_in_a_child(restarts, request_path, port)
+    var answered = compiling.run_attached()
+    var runnable = Validators.CommandLine.RunnableProgram.Validator()
+    var runnable_answer = runnable.check(compiling.command, answered)
+    runnable_answer.tell()
+    crash answered != null
+    return answered
+}
+
+func compile_in_a_child(restarts: Integer, request_path: Path, port: Integer): Process {
     var path = program.executable_path()
     crash path != null
     var given = environment.given_flags
@@ -163,10 +242,5 @@ func answer_of_a_compile(restarts: Integer, request_path: Path, port: Integer): 
     if not run_lock_path.is_empty {
         compiling.environment_variables[run_lock_name] = run_lock_path
     }
-    var answered = compiling.run_attached()
-    var runnable = Validators.CommandLine.RunnableProgram.Validator()
-    var runnable_answer = runnable.check(path, answered)
-    runnable_answer.tell()
-    crash answered != null
-    return answered
+    return compiling
 }
