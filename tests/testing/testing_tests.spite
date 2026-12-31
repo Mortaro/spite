@@ -361,6 +361,19 @@ func test_a_run_of_one_test_keeps_what_other_code_reads() {
     crash program.answers(["pass ATestRunKeepsWhatOtherCodeReads.test_an_order_is_made", "1 tests, 1 passed, 0 failed"])
 }
 
+func test_a_run_of_one_test_reads_only_its_classes() {
+    var program = Started("testing", "a_run_of_one_test_reads_only_its_classes")
+    program.flags = ["--test=PriceTests"]
+    crash program.answers(["pass ARunOfOneTestReadsOnlyItsClasses.Prices.PriceTests.test_a_new_price_is_free", "1 tests, 1 passed, 0 failed"])
+}
+
+func test_a_run_of_every_test_reads_every_class() {
+    var program = Compiled("testing", "a_run_of_one_test_reads_only_its_classes")
+    program.copies_in = ".copies/second"
+    program.flags = ["--test"]
+    crash program.is_refused(["order.spite:1: error: unknown type 'Zebra'"])
+}
+
 func test_a_test_run_keeps_what_other_code_reads() {
     var program = Started("testing", "a_test_run_keeps_what_other_code_reads")
     program.copies_in = ".copies/second"

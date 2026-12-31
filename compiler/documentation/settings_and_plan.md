@@ -190,6 +190,15 @@ notes then begin with the tests that are not wanted.
 The executable is called `<program>_test`, so a test run takes nothing away from the program that may be running beside it.
 `Test._start` in the library is the one place that decides how a test is started.
 
+### Which classes a test run reads
+
+To know the names of all tests, `testing/program_tests.spite` parses each file that has the word `test` in it, and looks at the functions it
+declares. A class takes part in the program only when a test of it runs, so `--test=name` reads the classes of those tests and what they
+mention, and `--test` reads every class. A class whose files are several, or that was read already, is asked itself.
+
+Before, every class of the program was read to look for tests. For the 117 tests of one folder that took 95 seconds and 1 GB in this repository, where
+compiling the tests of that folder alone takes 6.
+
 ### A loaded folder may reopen the test program
 
 A loaded folder named like the program [adds to it](../../documentation/packages.md#monkey-patching-mods), so in a program `tests` that loads

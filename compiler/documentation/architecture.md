@@ -853,7 +853,7 @@ makes one of them faster makes all of them faster.
 
 A standard library file
 parsed by `tree_to_ask_about` is not parsed again when it is read (`parsed_once`). A reflection walk reads its classes late, through
-`Instances.read_later_class`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
+`Instances.read_later_classes`, which also merges a class of several files; `Folded.NarrowedReads` answers a name, a
 position, `first()` and `is_empty()` over `nested_classes` or `Spite.Class.instances` from as few files as settle it,
 and `CopiesWritten` reads the whole program for written copies only when the walked file is a generic class.
 A late read checks the unions of a generic class it brings in once the resolver's own pass has run, and runs what
@@ -865,6 +865,12 @@ without hot reload (`--repl --hot-reload=false`) still reads every program file,
 the files as the program loaded them; a hot-reload build, a session included, reads as a release build does, and a
 save or a typed line that names an unread class reads it then (D4855, #926). `Types.check_a_class_member` reads them all, packages' too, before it
 names who declares an unknown name.
+
+### Many classes are read in one go
+
+After a late read, every file read so far is asked again which trees it places and what its tags watch (`Watches.watch_the_paths`), and the
+classes that grew are resolved again. For 4,000 classes read one at a time that is 4,000 walks over a growing list, 45 seconds in the tests of
+this repository. Whoever knows several classes to read gives `Instances.read_classes_named` all of them: it reads the files first and asks once.
 
 ### A tree's type is read with the class that names it
 

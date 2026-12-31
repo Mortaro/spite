@@ -239,10 +239,22 @@ func class_model_named(written: String): Model.ClassModel? {
 }
 
 func read_class_named(written: String) {
-    var found = state.symbols.find(written, "")
-    fallback found
-    fallback state.symbols.file_for(found.path) == null
-    read_later_class(found)
+    read_classes_named([written])
+}
+
+# ../../documentation/architecture.md#many-classes-are-read-in-one-go
+func read_classes_named(every_name: List<String>) {
+    var unread = List<Mapping.ClassFile>()
+    var index = 0
+    while index < every_name.count {
+        var found = state.symbols.find(every_name[index], "")
+        if found and state.symbols.file_for(found.path) == null {
+            unread.append(found)
+        }
+        index = index + 1
+    }
+    fallback not unread.is_empty
+    read_later_classes(unread)
     fill_the_waiting()
 }
 
@@ -257,11 +269,21 @@ func read_the_librarys_other_files(found: Mapping.ClassFile) {
 }
 
 func read_later_class(found: Mapping.ClassFile) {
+    read_later_classes([found])
+}
+
+# ../../documentation/architecture.md#many-classes-are-read-in-one-go
+func read_later_classes(every_class: List<Mapping.ClassFile>) {
     var known = state.symbols.read_paths
     var start = known.count
-    state.symbols.read_class(found)
-    state.symbols.merge_a_reopening(found)
-    read_the_librarys_other_files(found)
+    var class_index = 0
+    while class_index < every_class.count {
+        var found = every_class[class_index]
+        state.symbols.read_class(found)
+        state.symbols.merge_a_reopening(found)
+        read_the_librarys_other_files(found)
+        class_index = class_index + 1
+    }
     var tree_declarers = Symbols.TreeDeclarers(state.symbols)
     tree_declarers.read_from(start)
     var read = state.symbols.read_paths

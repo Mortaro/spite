@@ -82,7 +82,8 @@ Name a folder, a class or one test after `--test=`:
 | `spite --test=Shop.Tests` | the tests in the folder `tests` of the loaded program `shop` |
 
 The front of a name can be left out. If what is left fits several places, all of them run and a `note:` names them. If it fits none, that's an error
-that names the closest ones. Once a test passes, run them all again, since a fix can break something else.
+that names the closest ones. Only what these tests use is compiled, so the command is quick in a large program too, but it doesn't tell a mistake in
+any other class. Once a test passes, run them all again, since a fix can break something else.
 
 ## Each test gets a new object
 
