@@ -8,6 +8,9 @@ var rebuilt_raw_texts = Dictionary<String, String>()
 var rebuilt_plain_texts = Dictionary<String, String>()
 var written_lines = List<String>()
 
+var _standing_fill_texts = Dictionary<String, String>()
+var _taken_fill_texts = Dictionary<String, String>()
+
 func keep_a_raw_text(built: HighIntermediaryRepresentation.HighFunction) {
     fallback is_the_programs(built)
     var key = built.function.key
@@ -19,6 +22,39 @@ func keep_a_raw_text(built: HighIntermediaryRepresentation.HighFunction) {
 func keep_a_fill_text(fill: HighIntermediaryRepresentation.HighFunction) {
     var key = fill.function.key
     kept_fill_texts[key] = plain_text(fill)
+}
+
+# ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
+func note_the_standing_fills(fills: List<HighIntermediaryRepresentation.HighFunction>) {
+    _standing_fill_texts = Dictionary<String, String>()
+    _taken_fill_texts = Dictionary<String, String>()
+    fills.each(note_a_standing_fill)
+}
+
+func note_a_standing_fill(fill: HighIntermediaryRepresentation.HighFunction) {
+    var key = fill.function.key
+    _standing_fill_texts[key] = plain_text(fill)
+}
+
+# ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
+func says_something_new(fill: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var key = fill.function.key
+    var now = plain_text(fill)
+    fallback _standing_fill_texts[key] != now and kept_fill_texts[key] != now
+    _taken_fill_texts[key] = now
+    return true
+}
+
+func keep_the_taken_fills() {
+    var keys = _taken_fill_texts.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var text = _taken_fill_texts[key]
+        crash text != null
+        kept_fill_texts[key] = text
+        index = index + 1
+    }
 }
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop

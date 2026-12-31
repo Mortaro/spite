@@ -65,6 +65,8 @@ var default_types = RetypedDefaults()
 var unread_files = UnreadFiles()
 var running_code = RunningCode()
 
+var _classes_kept = 0
+
 func QuickReload(starting_command_line: CommandLine, starting_outputs: Outputs) {
     command_line = starting_command_line
     outputs = starting_outputs
@@ -86,8 +88,29 @@ func keep(built: HighIntermediaryRepresentation.HighProgram) {
         paths.each(keep_a_digest)
         index = index + 1
     }
+    _classes_kept = high.model.order.count
     unread_files.keep(outputs.symbols, file_digests)
     keep_the_session()
+}
+
+# ../../../documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
+func keep_the_new_classes() {
+    while _classes_kept < high.model.order.count {
+        var model = high.model.order[_classes_kept]
+        keep_a_skeleton(model)
+        var paths = model.file.written_paths()
+        paths.each(keep_a_file)
+        _classes_kept = _classes_kept + 1
+    }
+}
+
+func keep_a_file(written: String) {
+    var path = written.replace("\\", "/")
+    var tree = outputs.symbols.files[written]
+    if tree and built_texts.is_program_code(path) and not kept_trees.contains(path) {
+        kept_trees[path] = tree
+    }
+    keep_a_digest(written)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
@@ -323,7 +346,9 @@ func answered(address: String): List<String> {
     if not lays_out_the_new_attributes() {
         return full(mismatch)
     }
-    lay_out_the_new_classes()
+    if not lays_out_the_new_classes() {
+        return full(mismatch)
+    }
     unread_judge.note_the_rebuilt(high, refilled)
     refilled.each(rebuilt.append)
     var counts_the_memory = running_code.counts_memory or running_code.counts_in_states
@@ -373,6 +398,8 @@ func answered(address: String): List<String> {
         kept_trees[typed_path] = fresh_typed_tree
     }
     line_reach.keep_what_was_left()
+    built_texts.keep_the_taken_fills()
+    keep_the_new_classes()
     every_rebuilt.each(built_texts.keep_a_rebuilt_text)
     rebuilt.each(built_texts.keep_a_rebuilt_text)
     refilled.each(built_texts.keep_a_raw_text)
@@ -584,26 +611,9 @@ func runs_the_files_on_disk(): Boolean {
 }
 
 func runs_what_was_kept(host: Model.ReloadHost): Boolean {
-    var running_index = 0
-    while running_index < host.file_paths.count {
-        var running_path = host.file_paths[running_index]
-        var is_typed = library.is_typed_code(running_path)
-        var is_missing = host.file_digests[running_path] == "missing"
-        mismatch = "{running_path} (not kept)"
-        fallback is_typed or is_missing or file_digests.contains(running_path)
-        running_index = running_index + 1
-    }
-    var keys = file_digests.keys()
-    var index = 0
-    while index < keys.count {
-        var path = keys[index]
-        var kept = file_digests[path]
-        var running = host.file_digests[path]
-        mismatch = "{path} (kept {kept}, running {running})"
-        fallback kept != null and running != null and kept == running
-        index = index + 1
-    }
-    return true
+    var running = RunningProgram(host)
+    var unlike = running.file_unlike(file_digests)
+    return not is_a_mismatch(unlike)
 }
 
 # ../../../documentation/hot_reload.md#a-save-that-brings-a-new-file-is-compiled-whole
@@ -747,20 +757,18 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func keep_the_skeletons(model: Model.ProgramModel) {
-    var index = 0
-    while index < model.order.count {
-        var class_model = model.order[index]
-        var paths = class_model.file.written_paths()
-        var path = ""
-        if not paths.is_empty {
-            path = paths[0].replace("\\", "/")
-        }
-        if built_texts.is_program_code(path) {
-            skeletons[class_model.key] = class_skeletons.skeleton_of(class_model)
-            class_model.declared_attributes.each(keep_a_default)
-        }
-        index = index + 1
+    model.order.each(keep_a_skeleton)
+}
+
+func keep_a_skeleton(class_model: Model.ClassModel) {
+    var paths = class_model.file.written_paths()
+    var path = ""
+    if not paths.is_empty {
+        path = paths[0].replace("\\", "/")
     }
+    fallback built_texts.is_program_code(path)
+    skeletons[class_model.key] = class_skeletons.skeleton_of(class_model)
+    class_model.declared_attributes.each(keep_a_default)
 }
 
 func classes_of_the_changed(program: Model.ProgramModel): List<Model.ClassModel> {
@@ -842,9 +850,13 @@ func lays_out_the_new_attributes(): Boolean {
 }
 
 # ../../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
-func lay_out_the_new_classes() {
+func lays_out_the_new_classes(): Boolean {
     crash high.layout
     high.model.order.each(high.layout.lay_out_a_new_class)
+    crash high.model.reload_host
+    var running = RunningProgram(high.model.reload_host)
+    var unlike = running.class_unlike(high, _classes_kept)
+    return not is_a_mismatch(unlike)
 }
 
 func keep_a_default(attribute: Model.AttributeModel) {
@@ -909,6 +921,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     crash high.context
     var context = high.context
     var fillers_before = context.fillers_added
+    built_texts.note_the_standing_fills(context.fills)
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
     var replaced_functions = List<Model.FunctionModel>()
@@ -1061,10 +1074,8 @@ func take_a_rewritten(function: HighIntermediaryRepresentation.HighFunction) {
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers
 func take_a_fill(filled: HighIntermediaryRepresentation.HighFunction) {
     var key = filled.function.key
-    var now = built_texts.plain_text(filled)
-    fallback built_texts.kept_fill_texts[key] != now
+    fallback built_texts.says_something_new(filled)
     var is_new = built_texts.kept_fill_texts[key] == null
-    built_texts.kept_fill_texts[key] = now
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]

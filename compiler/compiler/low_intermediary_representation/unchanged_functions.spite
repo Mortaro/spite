@@ -2,18 +2,30 @@
 
 var low = LoweredProgram()
 var writes_the_waiting = false
-var holds_pointers = Dictionary<Integer, Boolean>()
+
+var _pointers_of = Dictionary<Integer, List<Integer>>()
+var _points_elsewhere = Dictionary<Integer, Boolean>()
 
 func UnchangedFunctions(starting_low: LoweredProgram) {
     low = starting_low
     var index = 0
     while index < low.pointer_labels.count {
         var label = low.pointer_labels[index]
-        if low.pointer_target_labels[index] != label {
-            holds_pointers[label] = true
-        }
+        note_a_pointer(label, index)
         index = index + 1
     }
+}
+
+func note_a_pointer(label: Integer, index: Integer) {
+    if low.pointer_target_labels[index] != label {
+        _points_elsewhere[label] = true
+    }
+    var noted = _pointers_of[label]
+    if noted != null {
+        noted.append(index)
+        return
+    }
+    _pointers_of[label] = [index]
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -112,6 +124,16 @@ func add_the_data(digest: Model.Digest, label: Integer) {
     var bytes = low.data[label]
     var bytes_count = bytes.filled_bytes
     digest.add_bytes(bytes, 0, bytes_count)
+    var pointers = _pointers_of[label]
+    fallback pointers != null and is_ready_made(label)
+    var index = 0
+    while index < pointers.count {
+        var pointer = pointers[index]
+        var place = low.pointer_places[pointer]
+        var target = low.pointer_targets[pointer]
+        digest.add_text("{place} to {target}")
+        index = index + 1
+    }
 }
 
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
@@ -119,10 +141,18 @@ func data_said(label: Integer): String {
     if is_a_named_state(label) {
         return "state {low.state_names[label]}"
     }
-    if low.constant_labels.contains(label) and not holds_pointers.contains(label) {
+    if is_ready_made(label) {
+        return "made"
+    }
+    if low.constant_labels.contains(label) and not _points_elsewhere.contains(label) {
         return "constant"
     }
     return "data {label}"
+}
+
+func is_ready_made(label: Integer): Boolean {
+    fallback not low.constant_labels.contains(label) and not _points_elsewhere.contains(label)
+    return _pointers_of.contains(label)
 }
 
 func is_a_named_state(label: Integer): Boolean {

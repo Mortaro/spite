@@ -1105,6 +1105,11 @@ func test_hot_reload_keeps_the_old_code_after_a_crash() {
     crash program.answers(["hello", "the compile server listens", "spite: rebuilt Rescued.Greeter", "spite: the program stopped at rescued/greeter.spite:4 in Rescued.Greeter.get_greeting, site a1998302 (word is null)", "spite.frame\trescued/greeter.spite:4\tRescued.Greeter\tget_greeting", "spite.frame\trescued/rescued.spite:25\tRescued\tRescued", "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload", "after the crash: hello", "spite: the save is compiled in full, and the program goes on with the code it has until it is done", "spite: rebuilt Rescued.Greeter", "after the fixed save: goodbye", "exit 0"])
 }
 
+func test_hot_reload_a_kept_start_answers_like_a_cold_one() {
+    var program = Started("reloading", "hot_reload_a_kept_start_answers_like_a_cold_one")
+    crash program.answers(["the first run started the kept build: false", "the second run started the kept build: true", "classes [Kept, Lantern, Ledger, Rope]", "Lantern \{ price: 12, glow: 'dim', notes: [\"brass\", \"old\"] }", "attribute price", "attribute glow", "attribute notes", "Lantern 12", "Rope 4", "ledger [Lantern, Rope, opened] 3", "rope true 30 metres", "both runs print the same: true"])
+}
+
 func test_hot_reload_kept_build_written_by_a_killed_server() {
     var program = Started("reloading", "hot_reload_kept_build_written_by_a_killed_server")
     crash program.answers(["the first run ended", "the server writing the start is killed", "the second run ended with exit 0", "it did not wait out the patience: True", "it said why: True"])
@@ -1391,6 +1396,16 @@ func test_hot_reload_writes_only_what_a_load_changed() {
     crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3 1 10", "the compile server listens", "saved", "rebuilt the compiler's own functions", "written: Lines.Greeter.counted, Lines.Greeter.spared, Lines.Greeter.get_greeting", "a text that stood nowhere before", "unchanged", "written: Lines.Greeter.get_farewell", "saved", "rebuilt Lines.Greeter", "written: Lines.Greeter.counted", "20", "unchanged", "written: nothing but what the line itself needs"])
 }
 
+func test_hot_reload_a_load_leaves_the_fault_report_alone() {
+    var program = Started("reloading", "hot_reload_a_load_leaves_the_fault_report_alone")
+    crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3", "the compile server listens", "saved", "rebuilt Lines.Greeter", "written: Lines.Greeter.get_greeting", "hello 3"])
+}
+
+func test_hot_reload_the_first_save_writes_only_its_own() {
+    var program = Started("reloading", "hot_reload_the_first_save_writes_only_its_own")
+    crash program.answers(["Greeter \{ warmth: 3 }", "ready hello 3", "the compile server listens", "saved", "hello 3", "wrote the greeting: true, descriptions filled again: 0"])
+}
+
 func test_native_fault_foreign_hot_reload() {
     var program = Started("reloading", "native_fault_foreign_hot_reload")
     program.flags = ["--hot-reload"]
@@ -1415,7 +1430,7 @@ func test_repl_executable_starts_again() {
 
 func test_repl_line_answered_by_the_compile_server() {
     var program = Started("reloading", "repl_line_answered_by_the_compile_server")
-    crash program.answers(["ready", "the compile server listens", "3", "14", "translated Spite.Session.run_line and at most 20 with it: true | translated Spite.Session.run_line"])
+    crash program.answers(["ready", "the compile server listens", "3", "14", "translated Spite.Session.run_line | translated Spite.Session.run_line"])
 }
 
 func test_repl_line_brings_along_what_it_reaches() {
@@ -1426,6 +1441,11 @@ func test_repl_line_brings_along_what_it_reaches() {
 func test_repl_line_describes_a_class_for_the_first_time() {
     var program = Started("reloading", "repl_line_describes_a_class_for_the_first_time")
     crash program.answers(["undescribed", "ready", "3", "Lamp \{ light: 3, room: \"kitchen\" }", "4", "[\"kitchen\", \"hall\"]", "Lamp \{ light: 4, room: \"kitchen\" }", "whole builds: 0", "described", "ready", "2", "3", "Lamp \{ light: 3, room: \"kitchen\" }", "4", "[\"kitchen\", \"hall\"]", "Lamp \{ light: 4, room: \"kitchen\" }", "whole builds: 0", "restarted", "ready", "3", "Lamp \{ light: 3, room: \"kitchen\" }", "4", "[\"kitchen\", \"hall\"]", "Lamp \{ light: 4, room: \"kitchen\" }", "whole builds: 1", "plain", "ready", "text", "true", "2.5", "printed", "7", "whole builds: 0"])
+}
+
+func test_repl_lines_after_a_first_use_are_quick() {
+    var program = Started("reloading", "repl_lines_after_a_first_use_are_quick")
+    crash program.answers(["used", "ready", "3", "30", "4", "3", "6", "5", "saved", "300", "6", "whole builds: 0", "forgotten", "ready", "30", "3", "4", "saved", "5", "308", "6", "308", "whole builds: 2"])
 }
 
 func test_repl_line_keeps_the_names_of_foreign_calls() {

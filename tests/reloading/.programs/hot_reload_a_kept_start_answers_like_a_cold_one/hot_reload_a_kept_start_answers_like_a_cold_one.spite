@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _folder: Path = "."
+
+# ../../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
+func HotReloadAKeptStartAnswersLikeAColdOne() {
+    var outside: Path? = "{build.program}/kept_answers"
+    crash outside
+    _folder = outside.joined("kept")
+    make_a_folder(outside)
+    make_a_folder(_folder)
+    ["kept", "lantern", "rope", "ledger"].each(copy_a_class)
+    var built = _folder.joined(".spite/build")
+    var key_path = built.joined("kept.build_key")
+    remove_a_file(key_path)
+    var cold = printed_by_a_run()
+    var cold_kept = said_about_the_kept_build()
+    var kept = printed_by_a_run()
+    var kept_kept = said_about_the_kept_build()
+    console.print("the first run started the kept build:", cold_kept)
+    console.print("the second run started the kept build:", kept_kept)
+    console.print(cold.trimmed)
+    var is_the_same = cold == kept
+    console.print("both runs print the same:", is_the_same)
+    if not is_the_same {
+        console.print(kept)
+    }
+}
+
+func printed_by_a_run(): String {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var library = "{here}/../../../../standard_library"
+    var running = Process(compiler, ["--hot-reload", "--standard-library-path={library}"])
+    running.working_directory = _folder
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash code == 0 and printed != null
+    var lines = printed.replace("\r", "").split("\n")
+    var shown = lines.filter(is_of_the_program)
+    return shown.join("\n")
+}
+
+func is_of_the_program(line: String): Boolean {
+    return not line.starts_with("spite: ")
+}
+
+func said_about_the_kept_build(): Boolean {
+    var path = _folder.joined(".spite/build/kept.build_kept")
+    var text = File(path).read_as_string()
+    crash text != null
+    return text.starts_with("started the kept build")
+}
+
+func copy_a_class(name: String) {
+    var from_path: Path? = "{build.program}/{name}.txt"
+    crash from_path
+    var text = File(from_path).read_as_string()
+    crash text != null
+    var to_path: Path? = "{_folder}/{name}.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

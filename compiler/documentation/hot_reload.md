@@ -226,7 +226,20 @@ together with the line (`QuickReload.describe_what_is_new`).
 It uses the step with which every build describes its classes (`Builder.fill_the_reflection`), until nothing is missing. That step also brings up to date what the
 new code changes about objects described before: a fill that has more to tell now, a function that finds a declaration by its value, `Class.make`. Each of them whose
 code came out different is written too, and `_reload_settle` fills the objects made already again. The step runs only when the new code asks for a description or
-hands a class to a `type`, or when a class of a changed file is described.
+hands a class to a `type`, or when a class of a changed file is described. The passes and the lowering of the start rewrite the kept fills where they stand, so a fill
+counts as made again only if its text changed since the question came (`BuiltTexts.says_something_new`), and is then compared with the text it was first built with.
+
+### A line may use a class nothing used before
+
+A class that nothing in the program names isn't read by a build. The first typed line that names it makes the server read its file, and the manifest lists that file from
+then on. So the server keeps the file as it keeps every other file once the line is taken: its digest, its tree and what its classes look like
+(`QuickReload.keep_the_new_classes`). The next question finds what the program runs, and a save of that file goes the quick way.
+
+A compile of the whole program lists only the files it read (`ReloadFacts.add_the_files`): it leaves out a class that only an earlier line or an earlier save used, and a
+server that starts after it knows nothing of the class. If the whole compile was for a line that names the class, the manifest does list its file: the server goes on as long
+as the file is still on the disk as it ran, since it would build the same code from it (`RunningProgram.stands_on_the_disk`). A later line that names the class again gives it the number and the places it had
+(`Layout.lay_out_a_new_class`). If its attributes or the values of its enums changed meanwhile, the line is compiled whole, which checks what the running objects allow
+(`RunningProgram.class_unlike`).
 
 ### A reload moves objects to new attributes
 
@@ -567,9 +580,10 @@ the manifest keeps. A reload, a full one as well, leaves out every function with
 
 The digest names data by what it is, not by its number, since a line or a new text moves the numbering of everything after it: a named state by its name alone (two
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
-into itself (a text) by its bytes (`UnchangedFunctions.data_said`). No other data takes part in a reload, which is why it may keep its number in the digest:
-data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build which swaps code leaves out
-(`HighPassList.whole`), and new code that reaches data the compiler didn't name is refused (`check_named_data`). The number of a place in the frame is
+into itself (a text) by its bytes (`UnchangedFunctions.data_said`). A ready-made object that points only into itself (a text of the fault report) goes in with its bytes and
+its pointers (`is_ready_made`). Other data keeps its number: data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build
+which swaps code leaves out (`HighPassList.whole`), so no digest ever follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
+refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
 circle, a typed line sees less of than a full compile does. A function the compiler writes without a place counts no lines either, and the classes a `type` may hold are
