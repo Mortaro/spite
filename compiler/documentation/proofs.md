@@ -4498,7 +4498,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   row are independent when the later one's arguments read no name the earlier ones of the run declare; neither can
   see the other, since neither writes anything another reads. The proof marks each quiet declaration
   (`Declare.is_quiet_work`), and each other one that works out a number and can't halt (`Declare.is_a_quiet_number`). What else
-  may [stand between two calls](optimizations.md#independent-calls-run-at-once-wherever-they-stand) the pass asks itself.
+  may [stand between two calls](optimizations.md#independent-calls-run-at-once-wherever-they-stand) the pass asks itself
+  (tests/optimizing/overlapped_work_wherever_it_stands).
 - **Buys**: [independent calls in a row run at once](optimizations.md#independent-calls-in-a-row-run-at-once).
 - **Missing**: every other kind of statement (calls answering nothing, attribute and list writes kept apart, output
   kept in order) and work found by the data it touches rather than by call
@@ -4507,7 +4508,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
 - **Checked by**: tests/programs/overlapped_work, tests/optimizing/overlapped_work_runs_at_once, tests/failure/overlapped_work_crashes,
-  tests/programs/overlapped_work_halts, tests/optimizing/overlapped_work_wherever_it_stands.
+  tests/programs/overlapped_work_halts.
 
 ### Classes in a list that share nothing written
 
