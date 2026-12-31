@@ -250,9 +250,13 @@ and no test. If you can't have a quiet machine, write "not measured" and why. Th
 #### A program to measure with
 
 It takes one to five seconds, uses what you changed, and prints its result, or the compiler leaves the work out. Its sizes come from
-the command line, or the compiler works the result out while it builds. Two files, `speed/speed.spite` and `spite/environment.spite` beside that folder:
+the command line, or the compiler works the result out while it builds. Two files, `spite/environment.spite` and beside that folder `speed/speed.spite`:
 
-```gdscript title="speed/speed.spite" piece
+```gdscript title=spite/environment.spite
+var items = 0
+var rounds = 0
+```
+```gdscript title=speed/speed.spite entry vars=items:1000,rounds:3
 uses console = Console()
 uses environment = Environment()
 
@@ -286,10 +290,8 @@ func sum_above(numbers: List<Integer>, least: Integer): Long {
     return sum
 }
 ```
-
-```gdscript title="spite/environment.spite" piece
-var items = 0
-var rounds = 0
+```output
+total 1498496
 ```
 
 Put what you changed into `sum_above`. Then measure this one, too, as it stands: it shows whether programs pay for something they don't use.
@@ -693,6 +695,8 @@ More to know:
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
 4. Run all tests once in each build. Run again only what failed.
+5. Let the pages follow the language: run their tests with the new compiler and `HEAL=true`
+   ([how](../../../tests/README.md#the-programs-of-the-pages)), repair by hand what it lists, and read `git diff`. A second run changes nothing.
 
 A change to how a development build starts is also held to a big program:
 the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).
