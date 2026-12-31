@@ -1996,6 +1996,19 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/dictionaries/dictionary_literal_missing_key, dictionary_literal_missing_key_asked,
   dictionary_literal_that_may_change.
 
+### A name a preloaded folder doesn't have is refused
+
+- **Status**: built (mortaro/spite#1917, D5677).
+- **Rule**: a call of `file` or `directory` on a `Volume`, in a function of the program that is reached, whose name the
+  compiler can work out, names something the volume holds. So does a path written as a literal that begins with a
+  volume. The error names the nearest name there is.
+- **How**: the names are the ones embedded in the executable (`Symbols.VolumeTable`), so several `preload`s of one
+  volume count together.
+- **Cost**: the folders of the volumes are listed once, and only the calls of `Volume` are worked out.
+- **Lives in**: the proof `proofs/names_no_preload_holds`, `validators/high_intermediary_representation/preloaded_name`
+  and, for a literal path, `literal_conversion`.
+- **Checked by**: tests/compiling/.programs/a_name_no_preload_holds and a_name_a_preload_holds.
+
 ### A key written in the same scope needs no check
 
 - **Status**: built (mortaro/spite#1916, D5676).

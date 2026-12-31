@@ -43,11 +43,24 @@ func check_a_volume_path(
     var names_the_compilers_library = "{name}://" == standard_library.shown_root
     fallback not names_the_compilers_library
     var preloads = context.resolver.state.symbols.preloads
-    fallback preloads.volume_named(name) == null
+    if preloads.volume_named(name) {
+        return check_a_held_name(context, site, name, text.slice(at + 3, text.length))
+    }
     return mistake(
         context,
         "the literal {site.shown_literal} names the volume '{name}', and nothing preloads it: a volume is the last folder of what a 'preload' names",
     )
+}
+
+func check_a_held_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.LiteralSite,
+    volume: String,
+    rest: String?,
+): Validators.Answer {
+    fallback rest != null and context.is_in_the_programs_own_file
+    var held = Validators.HighIntermediaryRepresentation.PreloadedName.Validator()
+    return held.check_a_name(context, volume, rest, "either", context.line)
 }
 
 func check_an_enum_number(

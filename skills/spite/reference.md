@@ -194,7 +194,9 @@ its failure (`false`, `null`), and `Process`, its `working_directory` and `FileS
 `Path` knows the form: rooted, `parent` stops at `assets://`, `is_on_a_volume`. Errors: a missing path (load's
 words), two folders making one volume name, a one-letter name or `https`, `http`, `ssh`, `git`, `file` (`rename the
 folder`), `Volume("x")` with nothing preloaded as `x`, a literal `File("x://...")` naming no volume, and a `preload`
-no `Volume` reads. A preloaded folder leaves out names starting with `.`.
+no `Volume` reads, and a name known while compiling (`assets.file("helo.txt")`, `assets.directory(...)`,
+`File("assets://...")`, put together from known texts too) that the preloaded folder doesn't have. A preloaded folder
+leaves out names starting with `.`.
 A name that resolves to no class is `unknown type 'X'`, with `did you mean
 'Component.Eye'?` when a class ends the same way: an environment's folder (`server/`) is not part of the name. With
 exactly one such class, the compiler writes it in your file for you (`fixed:`), in a type, in a call and in an

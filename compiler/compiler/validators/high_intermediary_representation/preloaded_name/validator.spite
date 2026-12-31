@@ -1,0 +1,152 @@
+var written_volume = ""
+var files = List<String>()
+var folders = List<String>()
+
+# ../../../../../documentation/programs.md#preloaded-files
+func check_a_name(
+    context: HighIntermediaryRepresentation.Building.Context,
+    volume: String,
+    name: String,
+    kind: String,
+    line: Integer,
+): Validators.Answer {
+    var preloads = context.resolver.state.symbols.preloads
+    fallback preloads.volume_named(volume)
+    var written: Path? = "{volume}://{name}"
+    fallback written
+    var whole: String = written
+    var opening = "{volume}://"
+    fallback whole.starts_with(opening)
+    var inside = whole.slice(opening.length, whole.length)
+    fallback inside != null
+    gather_the_names(preloads.embedded_paths, opening)
+    fallback not is_held(inside, kind)
+    var held = held_instead(name, kind)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown_kind = ""
+    if kind == "folder" {
+        shown_kind = "folder "
+    }
+    return rules.mistake_at(context, line, "'{volume}' holds no {shown_kind}'{name}'{held}")
+}
+
+func gather_the_names(paths: List<String>, opening: String) {
+    files = List<String>()
+    folders = List<String>()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        crash path != null
+        if path.starts_with(opening) {
+            var inside = path.slice(opening.length, path.length)
+            crash inside != null
+            keep_a_name(inside)
+        }
+        index = index + 1
+    }
+}
+
+func keep_a_name(inside: String) {
+    if inside.is_empty {
+        folders.append(inside)
+        return
+    }
+    if not inside.ends_with("/") {
+        files.append(inside)
+        return
+    }
+    var folder = inside.slice(0, inside.length - 1)
+    crash folder != null
+    folders.append(folder)
+}
+
+func is_held(inside: String, kind: String): Boolean {
+    var folder = inside
+    if inside.ends_with("/") {
+        var shortened = inside.slice(0, inside.length - 1)
+        crash shortened != null
+        folder = shortened
+    }
+    if kind == "folder" {
+        return folders.contains(folder)
+    }
+    if files.contains(inside) {
+        return true
+    }
+    return kind != "file" and folders.contains(folder)
+}
+
+func held_instead(name: String, kind: String): String {
+    var names = files
+    if kind == "folder" {
+        names = folders
+    }
+    var nearest = ""
+    var nearest_distance = 0
+    var counted = 0
+    var index = 0
+    while index < names.count {
+        var candidate = names[index]
+        crash candidate != null
+        if not candidate.is_empty {
+            var distance = distance_between(name, candidate)
+            if counted == 0 or distance < nearest_distance {
+                nearest = candidate
+                nearest_distance = distance
+            }
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    if counted == 0 {
+        return ""
+    }
+    if counted == 1 {
+        return ", only '{nearest}'"
+    }
+    return ": the nearest it holds is '{nearest}'"
+}
+
+func distance_between(first: String, second: String): Integer {
+    var row = List<Integer>()
+    var column = 0
+    while column <= second.length {
+        row.append(column)
+        column = column + 1
+    }
+    var line = 1
+    while line <= first.length {
+        var diagonal = row[0]
+        crash diagonal != null
+        row[0] = line
+        column = 1
+        while column <= second.length {
+            var above = row[column]
+            var before = row[column - 1]
+            crash above != null
+            crash before != null
+            var replaced = diagonal
+            if first.byte_at(line - 1) != second.byte_at(column - 1) {
+                replaced = diagonal + 1
+            }
+            row[column] = smallest_of(replaced, above + 1, before + 1)
+            diagonal = above
+            column = column + 1
+        }
+        line = line + 1
+    }
+    var distance = row.last
+    crash distance != null
+    return distance
+}
+
+func smallest_of(first: Integer, second: Integer, third: Integer): Integer {
+    var smallest = first
+    if second < smallest {
+        smallest = second
+    }
+    if third < smallest {
+        smallest = third
+    }
+    return smallest
+}
