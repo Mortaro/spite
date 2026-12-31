@@ -10,6 +10,9 @@ var replaced = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.Functio
 var new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
 var removed_lines = List<String>()
 var removed_keys = List<String>()
+var links_read_alike = true
+
+var _function_names = Dictionary<String, Boolean>()
 
 func forget_what_was_paired(kept: HighIntermediaryRepresentation.HighProgram) {
     high = kept
@@ -17,6 +20,8 @@ func forget_what_was_paired(kept: HighIntermediaryRepresentation.HighProgram) {
     new_functions = Dictionary<String, List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>>()
     removed_lines = List<String>()
     removed_keys = List<String>()
+    links_read_alike = true
+    _function_names = Dictionary<String, Boolean>()
 }
 
 func parsed_a_text(
@@ -130,9 +135,11 @@ func pairs_a_tree(
                 var kept_function = owner.declared_functions[kept_index]
                 crash kept_function
                 crash kept_function.declaration
+                compare_what_links_read(owner, kept_function, kept_function.declaration, declaration)
                 replaced[place_of(kept_function.declaration)] = declaration
             } else if waits_for_its_class(path, declaration) {
                 declaration.waits_for_its_class = true
+                links_read_alike = false
             } else {
                 fallback adds_any_function or declaration.name.starts_with("_") or replaces_a_removed(declaration.name)
                 note_a_new_function(path, declaration)
@@ -150,10 +157,29 @@ func pairs_a_tree(
             var line = file_shapes.signature_line(function.declaration)
             fallback removed_lines.contains(line)
             removed_keys.append(function.key)
+            links_read_alike = false
         }
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func compare_what_links_read(
+    owner: Model.ClassModel,
+    function: Model.FunctionModel,
+    before: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    now: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+) {
+    fallback links_read_alike
+    if _function_names.is_empty {
+        high.model.order.each(_note_the_function_names)
+    }
+    var reading_before = LinkReading(_function_names)
+    var reading_now = LinkReading(_function_names)
+    var text_before = reading_before.text_of(owner, function, before)
+    var text_now = reading_now.text_of(owner, function, now)
+    links_read_alike = text_before == text_now and not reading_now.is_unsure
 }
 
 # ../../../documentation/hot_reload.md#a-public-function-with-another-signature-is-swapped-in
@@ -211,6 +237,7 @@ func kept_function_for(
 
 # ../../../documentation/hot_reload.md#a-new-private-function-is-swapped-in
 func note_a_new_function(path: String, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    links_read_alike = false
     if not new_functions.contains(path) {
         new_functions[path] = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
     }
@@ -234,4 +261,13 @@ func read_the_new_functions(owner: Model.ClassModel, path: String) {
 func place_of(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): String {
     var path = declaration.path.replace("\\", "/")
     return "{path}:{declaration.line}:{declaration.name}"
+}
+
+func _note_the_function_names(model: Model.ClassModel) {
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        _function_names[function.name] = true
+        index = index + 1
+    }
 }

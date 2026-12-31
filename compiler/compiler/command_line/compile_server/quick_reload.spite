@@ -292,7 +292,8 @@ func answered(address: String): List<String> {
             return full("a default takes another type from the function it calls")
         }
     }
-    if not removed_functions.keeps_the_links() {
+    var links_read_alike = tree_pairs.links_read_alike and changed_default_classes.is_empty
+    if not removed_functions.keeps_the_links(links_read_alike) {
         return full("with the saved code the program counts other links between its objects")
     }
     if proves_the_line and not checks.checked_the_line(high, typed_path).is_empty {
@@ -908,6 +909,7 @@ func pair_the_functions(kept: Model.ClassModel, now: Model.ClassModel) {
 
 func pair_a_declaration(old_function: Model.FunctionModel, new_function: Model.FunctionModel) {
     fallback old_function.declaration and new_function.declaration
+    tree_pairs.links_read_alike = false
     tree_pairs.replaced[tree_pairs.place_of(old_function.declaration)] = new_function.declaration
 }
 
@@ -1590,6 +1592,7 @@ func pairs_the_changed_trees(): Boolean {
         crash kept_tree
         var kept_shape = file_shapes.shape_of(kept_tree)
         var now_shape = file_shapes.shape_of(tree)
+        tree_pairs.links_read_alike = tree_pairs.links_read_alike and kept_shape == now_shape
         tree_pairs.removed_lines = class_skeletons.removed_functions(kept_shape, now_shape)
         fallback tree_pairs.removed_lines.is_empty or removed_functions.reflects_none_of(owner)
         fallback default_types.keep_their_types(high, owner, tree)
