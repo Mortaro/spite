@@ -95,6 +95,14 @@ func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
         if statement.class == HighIntermediaryRepresentation.Statements.While {
             walk_a_block(statement.body)
             rooms_before_a_loop(statement, setting_aside)
+            var in_place = written_in_place(statement, block.statements, index)
+            if in_place and not setting_aside.is_empty {
+                var room_at_once = room_for_all(statement, in_place)
+                setting_aside = [room_at_once]
+                in_place.write_the_numbers()
+                var counting = in_place.count_set_once(statement.line)
+                block.statements.insert(index + 1, counting)
+            }
         } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
             rooms_before_a_walk(statement, setting_aside)
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
@@ -175,6 +183,37 @@ func rooms_before_a_loop(
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func written_in_place(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    statements: List<Compiler.Statement>,
+    at: Integer,
+): InPlace? {
+    fallback targets.count == 1
+    var list = targets[0]
+    var room = rooms[0]
+    var fill = fills[0]
+    fallback list.class == HighIntermediaryRepresentation.Values.LocalRead and room and fill
+    fallback fill.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback fill.value.class == HighIntermediaryRepresentation.Values.Call
+    var appending = asked.body_of(fill.value.function)
+    var counter = asked.counter_stepped_by(loop)
+    var in_place = InPlace(list, room, counter, fill)
+    fallback in_place.adds_one_number(appending) and in_place.starts_empty_at_zero(statements, at)
+    fallback not in_place.mentions(loop, list.name)
+    return in_place
+}
+
+func room_for_all(loop: HighIntermediaryRepresentation.Statements.While, in_place: InPlace): Compiler.Statement {
+    crash loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var filled = in_place.list.copy()
+    var bound = again(loop.condition.right)
+    var arguments = List<Compiler.Value>()
+    arguments.append(bound)
+    var reserved = HighIntermediaryRepresentation.Values.Call(in_place.room.reserving, filled, arguments, "", "")
+    return HighIntermediaryRepresentation.Statements.Evaluate(reserved, loop.line)
 }
 
 func gather_the_fills(body: HighIntermediaryRepresentation.Statements.Block) {

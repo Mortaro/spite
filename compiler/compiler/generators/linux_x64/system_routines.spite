@@ -91,6 +91,7 @@ var routine_names = List<String>()
 var routine_offsets = Dictionary<String, Integer>()
 var adopted_blocks_label = -1
 var unhandled_fault_label = -1
+var empty_block_label = -1
 var c_thread_maker_label = -1
 var c_thread_releaser_label = -1
 
@@ -781,14 +782,18 @@ func c_thread_labels() {
 func emit_the_fault_listening() {
     fault_handler_label = zeroed_label(8)
     state.program.name_state(fault_handler_label, "fault.handler")
+    empty_block_label = zeroed_label(8)
+    state.program.name_state(empty_block_label, "fault.empty_block")
     at_label("48 89 0D", fault_handler_label)
     code(
-        "31 FF BE {_signal_stack_size} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
+        "31 FF BE {_block_and_signal_stack} BA 03 00 00 00 41 BA 22 00 00 00 49 C7 C0 FF FF FF FF 45 31 C9 B8 09 00 00 00 0F 05",
     )
     code(
-        "48 3D 00 F0 FF FF 77 2A 48 83 EC 20 48 89 04 24 48 C7 44 24 08 00 00 00 00 48 C7 44 24 10 {_signal_stack_size}",
+        "48 3D 00 F0 FF FF 77 3E 48 83 EC 20 48 89 04 24 48 C7 44 24 08 00 00 00 00 48 C7 44 24 10 {_signal_stack_size}",
     )
-    code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 83 C4 20 48 83 EC 20")
+    code("48 89 E7 31 F6 B8 83 00 00 00 0F 05 48 8B 04 24 48 05 {_signal_stack_size} 48 89 00")
+    at_label("48 89 05", empty_block_label)
+    code("48 83 C4 20 48 83 EC 20")
     var over = encoder.jump()
     var reading = encoder.position
     code("BF FF FF FF FF 31 D2 41 BA 08 00 00 00 B8 0E 00 00 00 0F 05 83 F8 {_no_such_address} C3")
@@ -814,7 +819,9 @@ func emit_the_fault_listening() {
 
 # ../../../documentation/architecture.md#the-linux-target
 func emit_the_signal_handler(reading: Integer) {
-    code("48 81 EC 88 05 00 00 49 89 FC 49 89 F5 49 89 D6 48 8D BC 24 D0 04 00 00 31 C0 B9 14 00 00 00 F3 48 AB")
+    code("48 81 EC 88 05 00 00 49 89 FC 49 89 F5 49 89 D6")
+    leave_the_makers_block()
+    code("48 8D BC 24 D0 04 00 00 31 C0 B9 14 00 00 00 F3 48 AB")
     find_where_the_stack_is_there(reading)
     code(
         "B8 05 00 00 C0 41 83 FC 08 75 05 B8 94 00 00 C0 41 83 FC 04 75 05 B8 1D 00 00 C0 41 83 FC 06 75 05 B8 15 00 00 40",
@@ -835,6 +842,18 @@ func emit_the_signal_handler(reading: Integer) {
     land(no_filter)
     code("31 C0 48 89 84 24 D0 04 00 00 48 89 84 24 D8 04 00 00 48 89 84 24 E0 04 00 00 48 89 84 24 E8 04 00 00")
     code("44 89 E7 48 8D B4 24 D0 04 00 00 31 D2 41 BA 08 00 00 00 B8 0D 00 00 00 0F 05 48 81 C4 88 05 00 00 C3")
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func leave_the_makers_block() {
+    code("B8 BA 00 00 00 0F 05 65 48 3B 04 25 48 00 00 00")
+    var own = encoder.jump_if(_jump_if_equal)
+    at_label("48 8B 35", empty_block_label)
+    code("48 85 F6")
+    var none = encoder.jump_if(_jump_if_equal)
+    code("BF 01 10 00 00 B8 9E 00 00 00 0F 05")
+    land(own)
+    land(none)
 }
 
 # ../../../documentation/architecture.md#a-fault-where-the-stack-has-ended

@@ -1,0 +1,45 @@
+uses journal = Journal()
+
+var price = 0
+var seed: Integer
+
+var _rounds = 300
+var _modulus = 1009
+var _shops = 7
+
+func Sale(starting_seed: Integer) {
+    seed = starting_seed
+}
+
+func weigh() {
+    work()
+    var wide: Double = price
+    var narrow: Float = seed
+    journal.weigh(wide / 8.0, narrow / 4.0 - price)
+}
+
+func tell_a_name() {
+    work()
+    var name: String? = null
+    if price % 3 != 0 {
+        name = "sale {seed} for {price}"
+    }
+    journal.name_it(name, price)
+}
+
+func hand_a_shop() {
+    work()
+    var shop: Shop? = null
+    if price % 2 == 0 {
+        shop = Shop(price % _shops)
+    }
+    journal.visit(shop)
+}
+
+func work() {
+    var round = 0
+    while round < _rounds {
+        price = (price * 31 + seed + round) % _modulus
+        round = round + 1
+    }
+}

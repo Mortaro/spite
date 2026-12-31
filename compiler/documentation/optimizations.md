@@ -552,7 +552,8 @@ so a list whose objects nothing else hands out still holds them [inside its stor
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
-`Dictionary` has. From the copy to the end of its block nothing writes anything: no attribute, no list, no bytes of
+`Dictionary` has. From the copy to the end of its block nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
+copy holds no object of (`tally.total = tally.total + copies.sum_total()`): no other attribute, no list, no bytes of
 a buffer, in the statements or in any function they call (or any `drop()` a release could run), and nothing calls a
 function value or a foreign function or makes a function value; a name declared before the copy is assigned only
 a number, a `Boolean` or an enum, and a `return` answers only one of those, so nothing of the copy outlives it. A
@@ -569,8 +570,8 @@ nothing; the program has no frame work, the function does not wait, and the buil
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
-the docs ask for it as little as possible); and so is every copy in a block that writes anything at all, even to an object the copy never
-reaches.
+the docs ask for it as little as possible); and so is every copy in a block that writes a list, a text or an object kept in an attribute, or
+a number of one of the copied classes, even to an object the copy never reaches.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, and the time: every value read through
 the copy is the original's, which nothing changes while the copy lives.
@@ -2762,6 +2763,52 @@ calls the system is still made (tests/optimizing/a_singleton_that_says_something
 Only an attribute nobody reads is judged this way. One that is read keeps its slot, because working its default out again at each read
 would cost more.
 
+## An attribute only its bytes know has no slot
+
+The attributes of a class are the format of its bytes, so a program that makes a `Message` from a `Buffer` keeps every one, also those it
+[never reads](proofs.md#a-class-made-from-bytes-reads-every-attribute). Such an attribute takes no room in the object: the function that fills it from
+bytes reads and checks the value, moves on behind it and lets it go. A text that isn't valid still makes the whole message `null`.
+
+```gdscript title=received_messages/message.spite
+var score = 0
+var story = ""
+var name = ""
+```
+```gdscript title=received_messages/received_messages.spite entry
+uses console = Console()
+
+func ReceivedMessages() {
+    var file = File("message.bytes")
+    var bytes = file.read_as_buffer()
+    var message = message_in(bytes)
+    if message {
+        console.print("from", message.name)
+    } else {
+        console.print("no message yet")
+    }
+}
+
+func message_in(bytes: Buffer?): Message? {
+    fallback bytes
+    return bytes
+}
+```
+```output
+no message yet
+```
+
+A program that holds a thousand such messages and prints their `name` holds a thousand names and no story.
+
+`high_optimization_passes/filled_from_bytes` takes the write out of the fill (`Buffer.fill_Message`) when no built function reads the attribute, by its name
+or through a `type`. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
+writes the class as bytes too, or as `Json`, compares or walks it, reads every attribute there, and keeps them.
+
+An attribute whose default makes an object of the program's own class (`var inside = Message()`) goes as well when [making it only fills the object
+itself](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). Its bytes are still read and checked. When the program has a `drop()` of its own, only numbers, enums and texts go: a list of objects would be let go earlier than its holder. Development builds and
+sessions keep the slots, since code added later may read them.
+
+- Checked by tests/optimizing/an_attribute_only_its_bytes_know_has_no_slot.
+
 ## Attributes nothing writes are rebuilt where read
 
 An attribute that no built function writes always holds what its default made, so the compiler gives it no slot
@@ -3295,6 +3342,40 @@ number) stays code, and so does a fill of a release with at most 16 statements.
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
+
+## A class is described when the program asks it something
+
+mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each
+answer, of the owner. Filling one class object used to fill every one it names, those filled the ones they name, and so
+on through the library. So in a build that keeps everything (`--development`, `--repl`, `--hot-reload`), a class
+object, and an enum, union or `type` that a program can ask, has two moments:
+
+- **Placed:** the first time anything names it, `_place_<kind>_<name>` makes the object, empty, and puts it in its slot.
+  There is one for each class, whichever thread comes first, so comparing two of them works as before.
+- **Described:** the first time the program reads anything of it, `_describe_<kind>_<name>` runs its fill, once. The
+  object carries that function's address in a word of its own behind its attributes
+  (`Layout.question_offset_of`); every read of one of its attributes tests that word, and the fill empties it when it is
+  done. A second thread that reads meanwhile waits, and the thread that fills goes on with the unfinished object.
+
+```gdscript piece
+uses console = Console()
+
+func Ledger() {
+    Ledger.functions.each(show)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+```
+
+This describes `Ledger`. `Integer`, `String` and the others that its functions name are placed and stay empty.
+
+**When it does not apply:** a release, where a class object
+[is static data](#a-class-object-is-static-data) or is filled at its first read as before.
+
+**What a program can observe:** the memory (`tests/reflection/asking_one_class_describes_only_that_class`). A reload fills
+again only what was described; what is only placed is described later, with what the source says then.
 
 ## A late answer keeps only its taken branch
 
@@ -4127,6 +4208,39 @@ as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet,
 
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
+
+## A new list of numbers is written in place
+
+A loop that fills a new list of numbers knows, once its [room is set aside](#a-loop-that-fills-sets-its-room-aside-once), where each
+number goes: pass `index` writes item `index`. So it needs no `append` that compares the count with the room and raises it.
+
+```gdscript piece
+func numbered(count: Integer): List<Integer> {
+    var made = List<Integer>()
+    var index = 0
+    while index < count {
+        made.append(index)
+        index = index + 1
+    }
+    return made
+}
+```
+
+`filled_rooms/in_place.spite` asks for the room of all items before the loop, turns the `append` into a plain write at `index`, and sets the
+count once, after the loop. Without a call and a comparison per pass, such a loop is shorter, and it often
+[runs eight at a time](#a-counted-loop-over-numbers-runs-eight-at-a-time).
+
+**When it applies:** where the room is set aside for one list, with one `append` in the loop's own body, and
+
+- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index;
+- the list is a local made empty, and the counter is set to 0, in the block the loop stands in. Nothing between the two and the loop
+  names either, and the loop names the list only in the `append`. So nothing can read the list while its count is behind. A pass that
+  halts leaves a list nobody can reach, and freeing a list of numbers does not look at the count.
+
+**When it does not apply,** the room is set aside as above and each `append` stays.
+
+**What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
+the loop, where it halted in one of its passes.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -6902,6 +7016,8 @@ test and both values). A test the processor cannot guess (`if point.down >= roun
 costs nothing when it is wrong. In a [loop that runs eight at a time](#a-counted-loop-over-numbers-runs-eight-at-a-time)
 the pick is mixed in through the mask in every lane (`kept xor ((picked xor kept) and mask)`); a body that rewrites its
 own test before the pick keeps that form too.
+A pick between two decimals, or one that a comparison of decimals decides, is mixed in the same way: the mask cuts bits, so a
+`-0.0` and a value that is not a number come out as they went in.
 
 **When it applies:** to a body of at most twelve instructions reached only from its test (through blocks that only jump
 too: what is left of a test inside the body that was proven away), that only computes
@@ -8679,8 +8795,9 @@ func settle() {
 written under its lock by every band (a third of a banded self-build's processor time spun on that lock, #435).
 
 **Which calls.** A call whose receiver is a singleton (made with no arguments), whose function answers nothing and
-is not a constructor, and whose arguments, at most eight, are each a text, a whole number, a `Boolean`, an enum or a
-plain object [no pass changes afterwards](proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was).
+is not a constructor, and whose arguments, at most eight, are each a text, a number, a `Boolean`, an enum or a
+plain object [no pass changes afterwards](proofs.md#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was). The text and the
+object may be missing (`String?`).
 The band proof ([a call that only changes a singleton waits for the join](proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
 accepts such a call where it refuses any other use of a singleton, so no band can read what the call changes.
 A `fallback` is such a call as well, on the fallback ring. The functions are listed in `HighProgram.deferred_functions`.
@@ -10113,7 +10230,8 @@ and the last live values 180 of a large interface mockup's 690; such a build is 
 
 **When it applies:** the loop's test is `counter < bound`, signed, with a bound the loop does not change; its body is
 one straight run of blocks whose only branches are the tests that halt the program (a list's bounds check), each a
-test `counter < limit` on a limit the loop does not change; every value the body computes is a sum, difference,
+test `counter < limit` on a limit the loop does not change, or `counter >= 0`, which a write by index asks where the counter's start isn't known, as in
+a [band](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands); every value the body computes is a sum, difference,
 product, quotient or square root of decimals, a sum, difference, product, `and`, `or`, `xor` or shift by a constant of
 whole numbers that cannot overflow, a comparison, or a conversion of a whole number or a decimal to a decimal; it reads
 and writes memory only at `counter * size` past a place the loop does not change, `size` being the width of what is
@@ -10151,6 +10269,29 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     }
 }
 ```
+
+### The largest or smallest number of a loop
+
+A loop that keeps the largest or the smallest `Integer` it meets, with an `if` or with `maximum` and `minimum`, looks at eight numbers at once.
+
+```gdscript piece
+func largest(values: List<Integer>): Integer {
+    var most = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+```
+
+Every lane begins with the number the loop begins with and keeps the largest it meets. After the last group the largest of the lanes is what the loop as written goes on with.
+The order doesn't matter: two equal numbers are the same number. For decimals that isn't so (`0.0` and `-0.0` are equal and print apart), so they stay out, and so
+does a `Long`, for which AVX2 has no such instruction. The class `Extremes` (`vector_loops/extremes.spite`) finds the pick, and the steps `entering`, `largest` and `smallest` write it.
 
 ### The counter is a number too
 

@@ -4,12 +4,14 @@ uses build = Build()
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadAProgramWhoseHelpersLeftStartsItsOwnServer() {
-    var child: Path? = "{build.program}/alone"
+    var child: Path? = "{build.program}/late"
     crash child
     remove_the_folder(child)
     make_a_folder(child)
-    copy_a_text("late.txt", child.joined("late.spite"))
-    copy_a_text("greeter.txt", child.joined("greeter.spite"))
+    var late_path = child.joined("late.spite")
+    copy_a_text("late.txt", late_path)
+    var greeter_path = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_path)
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
@@ -18,14 +20,14 @@ func HotReloadAProgramWhoseHelpersLeftStartsItsOwnServer() {
     building.working_directory = child
     var built = building.run()
     console.print("built:", built)
-    var executable: Path? = "{child}/.spite/build/late.exe"
-    crash executable
+    var executable = child.joined(".spite/build/late.exe")
     if build.target_operating_system != "windows" {
         executable = child.joined(".spite/build/late")
     }
     var no_arguments = List<String>()
-    var late = Process("{executable}", no_arguments)
+    var late = Process(executable, no_arguments)
     late.working_directory = child
+    late.with_errors = true
     late.environment_variables["SPITE_COMPILE_SERVER"] = "LEFT"
     var code = late.run()
     var printed = late.read_output_as_string()

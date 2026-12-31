@@ -1,0 +1,158 @@
+var state = VectorLoopState()
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func Extremes(starting_state: VectorLoopState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func takes(kept: Integer): Boolean {
+    var found = pick_that_reaches(kept)
+    fallback found >= 0
+    var body_study = BodyStudy(state)
+    var picking = body_study.body_instruction_at(found)
+    fallback picking and picking.class == LowIntermediaryRepresentation.Instructions.Select
+    var compared = compare_of(picking.condition, found)
+    fallback compared
+    fallback compared.is_signed and compared.compares_integers
+    fallback state.body_read[picking.condition] == 1 and state.body_defined[picking.condition] == 1
+    var takes_the_other = is_the_kept(picking.when_true, kept, picking.target)
+    var value = picking.when_true
+    var stays = picking.when_false
+    if takes_the_other {
+        value = picking.when_false
+        stays = picking.when_true
+    }
+    var written = state.body_defined[value]
+    crash written != null
+    fallback value != kept and value != picking.target and written <= 1
+    fallback is_the_kept(stays, kept, picking.target)
+    var is_above = comparison_grows(compared, value, kept, picking.target)
+    fallback is_above != null
+    state.extreme_parts.append(kept)
+    state.extreme_parts.append(picking.target)
+    state.extreme_parts.append(picking.condition)
+    state.extreme_kept[picking.target] = kept
+    state.extreme_values[picking.target] = value
+    state.extreme_grows[picking.target] = is_above != takes_the_other
+    state.chain_of[kept] = kept
+    return true
+}
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func pick_that_reaches(kept: Integer): Integer {
+    if state.body_defined[kept] == 1 and state.body_read[kept] == 2 {
+        return position_of_the_pick(kept)
+    }
+    return -1
+}
+
+func position_of_the_pick(kept: Integer): Integer {
+    var body_study = BodyStudy(state)
+    var copied = -1
+    var picked = -1
+    var copied_at = -1
+    var written_back_at = -1
+    var picked_at = -1
+    var position = 0
+    while position < state.body_count {
+        var instruction = body_study.body_instruction_at(position)
+        crash instruction
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+            if instruction.source == kept {
+                copied = instruction.target
+                copied_at = position
+            }
+            if instruction.target == kept {
+                picked = instruction.source
+                written_back_at = position
+            }
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Select and (instruction.target == kept or instruction.target == copied) {
+            picked_at = position
+        }
+        position = position + 1
+    }
+    if picked_at < 0 {
+        return -1
+    }
+    if copied < 0 and picked < 0 {
+        return picked_at
+    }
+    var is_in_order = copied == picked and copied_at < picked_at and picked_at < written_back_at
+    if not is_in_order or state.body_defined[copied] != 2 or state.body_read[copied] != 2 {
+        return -1
+    }
+    return picked_at
+}
+
+func compare_of(condition: Integer, before: Integer): LowIntermediaryRepresentation.Instructions.Compare? {
+    var body_study = BodyStudy(state)
+    var position = before - 1
+    while position >= 0 {
+        var instruction = body_study.body_instruction_at(position)
+        crash instruction
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == condition {
+            return instruction
+        }
+        position = position - 1
+    }
+    return null
+}
+
+func is_the_kept(register: Integer, kept: Integer, picked: Integer): Boolean {
+    return register == kept or register == picked
+}
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func comparison_grows(
+    compared: LowIntermediaryRepresentation.Instructions.Compare,
+    value: Integer,
+    kept: Integer,
+    picked: Integer,
+): Boolean? {
+    var is_above = compared.comparison == 'greater' or compared.comparison == 'greater_or_equal'
+    var is_below = compared.comparison == 'less' or compared.comparison == 'less_or_equal'
+    fallback is_above or is_below
+    if compared.left == value and is_the_kept(compared.right, kept, picked) {
+        return is_above
+    }
+    fallback compared.right == value and is_the_kept(compared.left, kept, picked)
+    return is_below
+}
+
+# ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
+func translates(instruction: Compiler.Instruction): Boolean {
+    fallback not state.extreme_parts.is_empty
+    state.operands.read(instruction)
+    fallback state.operands.defines.first != null and state.extreme_parts.contains(state.operands.defines.first)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        keep_the_extreme(instruction)
+    }
+    return true
+}
+
+func keep_the_extreme(picking: LowIntermediaryRepresentation.Instructions.Select) {
+    var lanes = Lanes(state)
+    var kept = state.extreme_kept[picking.target]
+    crash kept != null
+    var met = state.extreme_values[picking.target]
+    crash met != null
+    var value = lanes.lane_in(met, 'whole_32', false)
+    fallback not state.failed
+    var lane = lanes.new_lane('whole_32')
+    var entering = LowIntermediaryRepresentation.Vector.Step('entering', lane)
+    entering.source = kept
+    state.looping.setup.append(entering)
+    state.looping.accumulators.append(kept)
+    state.looping.accumulator_formats.append('whole_32')
+    state.looping.check_lanes.append(-1)
+    state.looping.check_limits.append(-1)
+    var step = LowIntermediaryRepresentation.Vector.Step('smallest', lane)
+    if state.extreme_grows[picking.target] == true {
+        step.operation = 'largest'
+    }
+    step.left = lane
+    step.right = value
+    state.looping.body.append(step)
+}

@@ -21,7 +21,7 @@ func BandCopies(starting_program: LowIntermediaryRepresentation.LoweredProgram) 
         var name = copied[index]
         var called = callees[name]
         if called != null and not is_deferred(name) {
-            called.each(copy_if_it_reaches)
+            called.each(copy_a_called)
         }
         index = index + 1
     }
@@ -121,6 +121,14 @@ func copy(name: String) {
     fallback not copied_names.contains(name)
     copied_names[name] = 1
     copied.append(name)
+}
+
+# ../../../documentation/proofs.md#a-call-under-a-lock-its-caller-holds-takes-none
+func copy_a_called(callee: String) {
+    copy_if_it_reaches(callee)
+    fallback callee.ends_with("$unguarded")
+    var taking_the_lock = callee.replace("$unguarded", "")
+    copy_if_it_reaches(taking_the_lock)
 }
 
 func copy_if_it_reaches(callee: String) {

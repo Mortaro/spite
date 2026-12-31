@@ -1,0 +1,175 @@
+# ../../../documentation/optimizations.md#a-class-is-described-when-the-program-asks-it-something
+
+var state = FunctionLoweringState()
+
+var _made_kind = "late_description"
+var _being_filled = 1
+var _filled = 2
+var _placed = 5
+var _state_of_the_slot = 16
+var _maker_of_the_slot = 32
+
+func LateDescriptions(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func placed(object: HighIntermediaryRepresentation.Values.Class.Object): Integer {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var slot = slot_in(machine, object)
+    var there = machine.loaded(slot, 0)
+    var target = machine.kept(there)
+    var missing = machine.is_zero(there)
+    var after = machine.opened_when(missing)
+    var key = placer_of(object)
+    var nothing_passed = machine.none_listed()
+    var made = machine.called(key, nothing_passed)
+    machine.copied(target, made)
+    machine.closed(after)
+    return target
+}
+
+# ../../../documentation/optimizations.md#a-class-is-described-when-the-program-asks-it-something
+func describe_before_a_read(object: Integer, kind: String) {
+    var question_at = state.layout.question_offset_of(kind)
+    fallback question_at >= 0
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var question = machine.loaded(object, question_at)
+    var is_open = machine.compared_to('not_equal', question, 0)
+    var after = machine.opened_when(is_open)
+    var nothing_passed = machine.none_listed()
+    var asked = LowIntermediaryRepresentation.Instructions.CallAt(-1, question, nothing_passed, false, -1, 0)
+    lowering.emit(asked)
+    machine.closed(after)
+}
+
+func slot_in(machine: MachineWriting, object: HighIntermediaryRepresentation.Values.Class.Object): Integer {
+    var singletons = Singletons(machine.writing.state)
+    var label = singletons.slot_label_of("{object.reflection_kind}:{object.described}")
+    return machine.data_at(label)
+}
+
+func begun(key: String): MachineWriting {
+    state.begin_once(key, _made_kind)
+    var making_state = FunctionLoweringState()
+    making_state.start_within(state)
+    making_state.path = state.path
+    var making = FunctionLowering(making_state)
+    making.start(key)
+    return MachineWriting(making)
+}
+
+func finish(machine: MachineWriting) {
+    state.add_a_function(machine.writing.state.function)
+    state.end_once()
+}
+
+func placer_of(object: HighIntermediaryRepresentation.Values.Class.Object): String {
+    var kind = object.reflection_kind
+    var key = "_place_{kind}_{object.described}"
+    if state.has_made(key, _made_kind) {
+        return key
+    }
+    var machine = begun(key)
+    var singletons = Singletons(machine.writing.state)
+    var values = Values(machine.writing.state)
+    var slot = slot_in(machine, object)
+    halt_after_it_was_let_go(machine, slot, object)
+    var fresh = values.reflection_object_of(kind)
+    var question = machine.writing.new_register()
+    var describer = describer_of(object)
+    var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(question, describer)
+    machine.writing.emit(found)
+    var question_at = state.layout.question_offset_of(kind)
+    machine.stored(fresh, question_at, question)
+    var before = machine.writing.new_register()
+    var nothing_there = machine.constant_of(0)
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        slot,
+        0,
+        nothing_there,
+        fresh,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var was_first = machine.is_zero(before)
+    var after = machine.opened_when(was_first)
+    singletons.record_with(slot, "_let_go_of_reflected_{kind}")
+    machine.stored_number(slot, _state_of_the_slot, _placed)
+    machine.answered(fresh)
+    machine.closed(after)
+    var counting = Counting(machine.writing.state)
+    counting.release_counted(fresh, object.value_type)
+    var there = machine.loaded(slot, 0)
+    machine.answered(there)
+    finish(machine)
+    return key
+}
+
+func halt_after_it_was_let_go(
+    machine: MachineWriting,
+    slot: Integer,
+    object: HighIntermediaryRepresentation.Values.Class.Object,
+) {
+    var singletons = Singletons(machine.writing.state)
+    singletons.halt_on_state(
+        slot,
+        3,
+        "spite: a drop() at exit read the {object.reflection_kind} of {object.described} after it was let go: at exit the program's singletons go first, then the library's singletons and the reflection objects, newest first\n",
+    )
+}
+
+# ../../../documentation/optimizations.md#a-class-is-described-when-the-program-asks-it-something
+func describer_of(object: HighIntermediaryRepresentation.Values.Class.Object): String {
+    var kind = object.reflection_kind
+    var key = "_describe_{kind}_{object.described}"
+    if state.has_made(key, _made_kind) {
+        return key
+    }
+    var machine = begun(key)
+    var slot = slot_in(machine, object)
+    var thread = machine.thread_now()
+    var top = machine.loop_top()
+    halt_after_it_was_let_go(machine, slot, object)
+    var before = machine.writing.new_register()
+    var expected = machine.constant_of(_placed)
+    var wanted = machine.constant_of(_being_filled)
+    var claimed = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        before,
+        slot,
+        _state_of_the_slot,
+        expected,
+        wanted,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(claimed)
+    var not_mine = machine.compared_to('not_equal', before, _placed)
+    var done = machine.loop_while(not_mine)
+    var is_filled = machine.compared_to('equal', before, _filled)
+    var after_a_filled = machine.opened_when(is_filled)
+    machine.answered_nothing()
+    machine.closed(after_a_filled)
+    var maker = machine.loaded(slot, _maker_of_the_slot)
+    var by_this_thread = machine.compared('equal', maker, thread)
+    var after_its_own = machine.opened_when(by_this_thread)
+    machine.answered_nothing()
+    machine.closed(after_its_own)
+    var no_wait = machine.constant_of(0)
+    var pause_arguments = machine.one_listed(no_wait)
+    machine.system_primitive("pause", pause_arguments)
+    machine.loop_back(top, done)
+    machine.stored(slot, _maker_of_the_slot, thread)
+    var described = machine.loaded(slot, 0)
+    var handed = machine.one_listed(described)
+    machine.called_for_nothing("{kind}._fill_{object.described}", handed)
+    var question_at = state.layout.question_offset_of(kind)
+    machine.stored_number(described, question_at, 0)
+    machine.stored_number(slot, _state_of_the_slot, _filled)
+    machine.answered_nothing()
+    finish(machine)
+    return key
+}

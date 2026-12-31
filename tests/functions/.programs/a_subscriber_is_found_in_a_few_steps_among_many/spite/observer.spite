@@ -1,0 +1,22 @@
+var _most_steps_counted = 1000
+
+func get_most_steps_to_a_link(): Integer {
+    var most = 0
+    var link = _next
+    while link {
+        var steps = _steps_to(link)
+        most = most.maximum(steps)
+        link = link._next
+    }
+    return most
+}
+
+func _steps_to(wanted: Observer<$value>): Integer {
+    var depth = 0
+    var reached = _child_on_the_way(this, wanted._hash, depth)
+    while reached and reached !== wanted and depth < _most_steps_counted {
+        depth = depth + 1
+        reached = _child_on_the_way(reached, wanted._hash, depth)
+    }
+    return depth + 1
+}

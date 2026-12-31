@@ -568,7 +568,8 @@ not used.
 ### A kept server ends with its keeper
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
-(`--is-kept-by-a-keeper`) starts one more process as soon as it listens, `--ends-with-its-keeper=<id>`, and hands it its port. That process only waits for the
+(`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
+couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
 lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
 server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
 free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a

@@ -503,6 +503,19 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/lists/a_call_filling_a_handed_over_list_keeps_a_proof,
   tests/lists/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
 
+### A function the program adds to a list may hand that list on
+
+- **Status**: built (mortaro/spite#1904), for [A list only this function holds](#a-list-only-this-function-holds).
+- **Rule**: a list or a dictionary a function made counts as shared from the call on when the function called on it was
+  added by the program (its declaration isn't in the library's files) and its body may hand on the object it is called on:
+  `this` is given to a call, kept, answered or compared, one of the list's own functions is named without being called, or
+  it calls another added function, getter or setter that may. Reading a member or an item of `this` hands nothing on. A
+  value answered by such a function isn't a new list either, since it may be the list itself.
+- **Falls back**: the list counts as shared, so a call that may shrink a list of its class takes the proof back.
+- **Lives in**: `high_intermediary_representation/building/added_functions.spite`, asked by `building/handed_lists.spite`.
+- **Checked by**: tests/lists/an_added_function_hands_its_list_on (to a call, into an attribute, as its answer, through
+  another added function, and a dictionary), tests/lists/an_added_function_that_only_reads_its_list_keeps_a_proof.
+
 ### A call changes only what it can reach
 
 - **Status**: built for a call that may assign an attribute a proof reads (`Path.Changes.may_assign_there`).
@@ -2201,6 +2214,10 @@ A function that is used as a value stays a function: one that is handed on, that
 through its declaration (`door.route()`), that is looked up by its name (`troll.functions["alive"]`), or that a question
 names (`part.has_function("render")`). A rename there would change what the program finds and prints, and a lookup by a name
 that is gone answers `null` in silence. A test (`test`, `test_<name>`) is found by its name and stays a function too.
+
+Only the functions a program reaches are judged. Under `--validate-unreached`, a function that nothing calls is judged for one
+mistake as well: it gives what is already there while the getter of its name stands beside it, `level` beside `get_level`.
+Nothing is rewritten for it.
 
 A function that another file of its class replaces has one name in all of them, so they are renamed together. When one of
 them stands in a file that the compiler doesn't write, the name stays in all.
@@ -5184,14 +5201,17 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 ### A copy nothing changes is the original
 
 - **Status**: built.
-- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything (no attribute, no list,
+- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything the copy could hold (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
+  through its attributes, its items or its keys. `tally.total = tally.total + copied.sum_total()` changes a `Tally`, and no list of orders holds one
+  (mortaro/spite#98). A write of the same class keeps the copy, since the object may be the one that was copied.
 - **Buys**: the copy is the original, counted once more: no object is made and none let go
   ([optimizations.md](optimizations.md#a-deep-copy-nothing-changes-is-the-original)).
-- **Falls back**: the copy, as written: a write anywhere while it lives, a call whose effects are not known, a copy
+- **Falls back**: the copy, as written: any other write while it lives, a call whose effects are not known, a copy
   kept or answered, a comparison of a copied class anywhere, a copied class code on another thread can reach, a program
   that starts a call which waits (a join may let it run on), an interactive build.
   Nothing is an error, and nothing changes in what the program prints.
@@ -5200,8 +5220,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
 - **Checked by**: tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
-  only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object and
-  tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
+  only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
+  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
   tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
 
@@ -5653,7 +5673,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).
 - **Rule**: in a pass the band proof studies, a call is written down instead of made when its receiver is a singleton
   made with no arguments, its function answers nothing and is not a constructor, and each of its arguments (at most
-  eight) is a text, a whole number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
+  eight) is a text, a number, a `Boolean`, an enum or [an object](#what-a-call-that-waits-for-the-join-is-handed-stays-as-it-was), and everything the function writes, through
   what it calls, is the singleton's own attributes or a list or dictionary of numbers, enums or texts that the singleton
   alone holds: every write of that attribute makes a new one in the singleton's own functions, and every read of it
   there calls a function on it that answers no object but a text (D4907). Such a function is studied as a pass on a
@@ -5678,8 +5698,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   and no lock for a singleton only bands reach this way: the walk of [which singletons another thread
   reaches](#which-singletons-another-thread-reaches) stops at such a function from a band, after every other start
   is walked whole.
-- **Missing**: calls from overlapped work (they keep the lock); arguments that are decimal numbers,
-  lists, dictionaries, values that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
+- **Missing**: calls from overlapped work (they keep the lock); arguments that are
+  lists, dictionaries, numbers that may be missing or objects whose end runs a `drop`; a singleton split into one per group of attributes its callers use apart (D2210).
 - **Costs**: whether a singleton keeps a list to itself is asked of the functions that touch the list, found through one
   reading of the program (`high_intermediary_representation/touching_functions.spite`), not of every function for each list.
 - **Falls back**: the band refuses the pass, which runs in order.
@@ -5699,7 +5719,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   object may change between the call and the join, so the loop runs in order when the function reads an attribute,
   or the items of a list class, that a pass writes: on what the pass owns, or on an object the pass made, after it was made. What
   a constructor and the defaults give their own object is not such a write, and an object is not handed on while it is
-  being made. An object is a plain one of the program's own classes, whose end runs no `drop`.
+  being made. An object is a plain one of the program's own classes, whose end runs no `drop`. A text or an
+  object may also be missing (`String?`): then the log holds nothing for it.
   A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
   no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
   order, and what it prints is there when a later pass crashes.
@@ -5707,6 +5728,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
   `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
 - **Checked by**: tests/optimizing/a_held_back_call_takes_texts_objects_and_more_arguments,
+  tests/optimizing/a_held_back_call_takes_decimals_and_missing_texts,
   tests/optimizing/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/constructors/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
 
 ### A call that meets the passes does not wait for the join
@@ -5754,6 +5776,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   is the one the called function would have asked for.
 - **Falls back**: the lock, taken again by its owner, which only counts how often it has it. That is so for a called function that
   may wait, in a function that can be resumed, and in a copy made for a band.
+  A copy for a band is lowered again from the function, so it calls the version with the lock where the function calls the one
+  without. `band_copies.spite` (`copy_a_called`) therefore copies both.
 - **What it costs**: a function that is called both from outside and from a locked function is written twice. The copy with
   the lock is left out when nothing else calls it.
 - **Lives in**: `calls.spite` (`is_under_its_own_lock`).
@@ -6109,7 +6133,8 @@ A line that only binds a singleton is in no list
 
 The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
 leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
-reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+reads every attribute it fills, in every class it reaches. What only that function reads takes
+[no room in the object](optimizations.md#an-attribute-only-its-bytes-know-has-no-slot). A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
 
 - **Checked by**: tests/other_languages/a_class_made_from_bytes_keeps_every_attribute, tests/bytes/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
@@ -6146,7 +6171,7 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
   it doesn't wait, doesn't reach the system, writes no singleton, and changes its receiver and arguments only where the
   drop made them: a local declared from a new object and never assigned again.
 - **What belongs to the one call**: the object C's answer is put in (`DynamicLibrary.CPointer`), and a value turned into a
-  C class to hand it over. On Windows a `DynamicLibrary.CWideString` asks the system to convert its text, and that is
+  C class to hand it over. A `DynamicLibrary.CWideString` converts its text, on Windows by asking the system, and that is
   no second call of the drop's.
 - **Why a buffer the object holds may not be written**: two objects can hold the same one, so a write would be a counter
   others read. C may write into it.

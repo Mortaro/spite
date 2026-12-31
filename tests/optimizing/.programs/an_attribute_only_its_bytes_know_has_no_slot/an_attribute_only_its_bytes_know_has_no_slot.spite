@@ -1,0 +1,49 @@
+uses console = Console()
+
+var low = LowText()
+var sender = Sender()
+
+var _no_letter = 255
+var _letter_f = 102
+var _letter_m = 109
+
+# ../../../../compiler/documentation/optimizations.md#an-attribute-only-its-bytes-know-has-no-slot
+func AnAttributeOnlyItsBytesKnowHasNoSlot() {
+    var bytes = sender.message_of("troll", "a dark cave")
+    var message: Message? = bytes
+    crash message
+    console.print("received", message.name)
+    var broken = sender.message_of("troll", "a dark cave")
+    var last_letter = broken.filled_bytes - 1
+    broken[last_letter] = _no_letter
+    var damaged: Message? = broken
+    console.print("a text that is none:", damaged == null)
+    var parcel_bytes = sender.parcel_for("ada")
+    var parcel_read: Parcel? = parcel_bytes
+    crash parcel_read
+    console.print("a parcel for", parcel_read.receiver)
+    var damaged_parcel = parcel_with_a_damaged(_letter_f)
+    var damaged_message = parcel_with_a_damaged(_letter_m)
+    console.print("a parcel with a damaged label:", damaged_parcel == null)
+    console.print("a parcel with a damaged message:", damaged_message == null)
+    var keeps_name = low.has_a_slot("Message.name")
+    var keeps_score = low.has_a_slot("Message.score")
+    var keeps_mood = low.has_a_slot("Message.mood")
+    var keeps_story = low.has_a_slot("Message.story")
+    console.print("name:", keeps_name, "score:", keeps_score, "mood:", keeps_mood, "story:", keeps_story)
+    var keeps_inside = low.has_a_slot("Parcel.inside")
+    var keeps_labels = low.has_a_slot("Parcel.labels")
+    console.print("the message in the parcel:", keeps_inside, "its labels:", keeps_labels)
+}
+
+func parcel_with_a_damaged(letter: Integer): Parcel? {
+    var bytes = sender.parcel_for("ada")
+    var index = 0
+    while index < bytes.filled_bytes {
+        if letter == bytes[index] {
+            bytes[index] = _no_letter
+        }
+        index = index + 1
+    }
+    return bytes
+}

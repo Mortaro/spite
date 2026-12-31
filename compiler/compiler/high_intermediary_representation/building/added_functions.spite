@@ -1,0 +1,138 @@
+# ../../../documentation/proofs.md#a-function-the-program-adds-to-a-list-may-hand-that-list-on
+
+var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var owner = Model.ClassModel("", "", no_file, false)
+var library = Mapping.LibraryFile()
+var followed = List<String>()
+
+# ../../../documentation/proofs.md#a-function-the-program-adds-to-a-list-may-hand-that-list-on
+func may_hand_its_list_on(context: Context, function: Model.FunctionModel): Boolean {
+    fallback is_added(function)
+    var found = context.program.class_named(function.owner)
+    fallback found
+    owner = found
+    followed.clear()
+    return follow(function)
+}
+
+func is_added(function: Model.FunctionModel): Boolean {
+    fallback function.declaration
+    return not library.holds(function.declaration.path)
+}
+
+func follow(function: Model.FunctionModel): Boolean {
+    crash function.declaration
+    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = function.declaration
+    fallback not followed.contains(function.key)
+    followed.append(function.key)
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(declaration)
+    var only_asked = asked_or_called_in(walk)
+    var locals = locals_of(declaration, walk)
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        crash expression
+        var is_only_asked = is_one_of(only_asked, expression)
+        if is_the_list(expression) and not is_only_asked {
+            return true
+        }
+        if uses_a_function_that_may(expression, is_only_asked, locals) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func asked_or_called_in(walk: AbstractSyntaxTree.Walk): List<Compiler.Expression> {
+    var asked = List<Compiler.Expression>()
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        var part: Compiler.Expression? = null
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+            part = expression.target
+        } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+            part = expression.target
+        } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+            part = expression.callee
+        }
+        if part {
+            asked.append(part)
+        }
+        index = index + 1
+    }
+    return asked
+}
+
+func locals_of(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    walk: AbstractSyntaxTree.Walk,
+): List<String> {
+    var locals = List<String>()
+    var index = 0
+    while index < declaration.parameters.count {
+        var parameter = declaration.parameters[index]
+        locals.append(parameter.name)
+        index = index + 1
+    }
+    index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+            locals.append(statement.name)
+        }
+        index = index + 1
+    }
+    return locals
+}
+
+func is_one_of(expressions: List<Compiler.Expression>, looked_for: Compiler.Expression): Boolean {
+    var index = 0
+    while index < expressions.count {
+        if expressions[index] === looked_for {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_list(expression: Compiler.Expression?): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return expression.kind == 'keyword_this'
+}
+
+# ../../../documentation/proofs.md#a-function-the-program-adds-to-a-list-may-hand-that-list-on
+func uses_a_function_that_may(expression: Compiler.Expression, is_called: Boolean, locals: List<String>): Boolean {
+    var name = own_name_in(expression, locals)
+    fallback not name.is_empty
+    var index = 0
+    while index < owner.declared_functions.count {
+        var function = owner.declared_functions[index]
+        index = index + 1
+        if function.name == name and not is_called {
+            return true
+        }
+        var is_used = function.name == name or function.name == "get_{name}" or function.name == "set_{name}"
+        if is_used and is_added(function) and follow(function) {
+            return true
+        }
+    }
+    return false
+}
+
+func own_name_in(expression: Compiler.Expression, locals: List<String>): String {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback not locals.contains(expression.name)
+        return expression.name
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback is_the_list(expression.target)
+        return expression.name
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    fallback is_the_list(expression.target)
+    return "at"
+}

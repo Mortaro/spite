@@ -1,0 +1,93 @@
+uses console = Console()
+
+var loops = Loops()
+var counts = [0, 1, 7, 8, 9, 15, 16, 17, 33, 64, 100, 1003]
+
+# ../../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func AnIfBetweenDecimalsRunsInLanes() {
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every item is right:", right)
+    tell_the_odd_ones()
+    show("clip")
+    show("clip_doubles")
+    show("where_marked")
+    show("mark_the_large")
+    show("mark_the_wide")
+    show("one_of_two")
+}
+
+func is_right(count: Integer): Boolean {
+    var values = List<Float>()
+    var wide = List<Double>()
+    var marks = List<Integer>()
+    while values.count < count {
+        var place = values.count
+        var value: Float = place * 7 % 11
+        values.append(value * 0.5 - 1.0)
+        var wide_value: Double = place * 5 % 13
+        wide.append(wide_value * 0.25)
+        marks.append(place * 3 % 7)
+    }
+    var clipped = values.copy()
+    var clipped_wide = wide.copy()
+    var chosen = values.copy()
+    var large = marks.copy()
+    var large_wide = marks.copy()
+    var either = values.copy()
+    loops.clip(clipped)
+    loops.clip_doubles(clipped_wide)
+    loops.where_marked(chosen, marks)
+    loops.mark_the_large(large, values)
+    loops.mark_the_wide(large_wide, wide)
+    loops.one_of_two(either)
+    var right = true
+    var place = 0
+    while place < count {
+        var value = values[place]
+        var wide_value = wide[place]
+        var mark = marks[place]
+        crash value != null
+        crash wide_value != null
+        crash mark != null
+        right = right and clipped[place] == value.minimum(2.0)
+        right = right and clipped_wide[place] == wide_value.maximum(1.0) * 2.0
+        right = right and large[place] == loops.one_when(value > 2.0)
+        right = right and large_wide[place] == loops.one_when(wide_value > 2.0)
+        right = right and chosen[place] == loops.when_marked(value, mark)
+        right = right and either[place] == loops.half_or_two(value)
+        place = place + 1
+    }
+    if not right {
+        console.print("wrong with a count of {count}")
+    }
+    return right
+}
+
+func tell_the_odd_ones() {
+    var zero = 0.0
+    var none = zero / zero
+    var values = List<Float>()
+    while values.count < 24 {
+        values.append(-0.0)
+        values.append(none)
+        values.append(3.0)
+    }
+    loops.clip(values)
+    var wide: List<Double> = [-0.0, 0.25, 3.0]
+    loops.clip_doubles(wide)
+    console.print("clipped doubles:", wide[0], wide[1], wide[2])
+    var last = values.count - 1
+    console.print("odd ones:", values[0], values[1], values[2], values[last - 2], values[last - 1], values[last])
+}
+
+func show(name: String) {
+    var found = loops.loops_in_lanes(name)
+    console.print("{name} runs in lanes:", found > 0)
+}

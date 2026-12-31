@@ -87,6 +87,8 @@ var deferred_scalars = [
     "UnsignedInteger"
     "Long"
     "UnsignedLong"
+    "Float"
+    "Double"
     "Boolean"
 ]
 var program_mentions = Dictionary<String, Mentions>()
@@ -1320,7 +1322,7 @@ func takes_an_object(parameter: Model.ParameterModel): Boolean {
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func is_a_handed_object(of_type: Model.Type): Boolean {
-    fallback of_type.kind == 'object' and not of_type.is_nullable and of_type.name != "String"
+    fallback of_type.kind == 'object' and of_type.name != "String"
     fallback of_type.members.is_empty and not may_run_a_drop(of_type)
     var model = high.model.class_named(of_type.name)
     fallback model and not model.is_singleton
@@ -1468,11 +1470,11 @@ func is_a_deferred_argument(argument: Compiler.Value): Boolean {
         return true
     }
     var of_type = argument.value_type
-    fallback not of_type.is_nullable
-    if of_type.kind == 'enumeration' {
+    if of_type.kind == 'object' and of_type.name == "String" {
         return true
     }
-    if of_type.kind == 'object' and of_type.name == "String" {
+    fallback not of_type.is_nullable
+    if of_type.kind == 'enumeration' {
         return true
     }
     return of_type.kind == 'scalar' and deferred_scalars.contains(of_type.name)
