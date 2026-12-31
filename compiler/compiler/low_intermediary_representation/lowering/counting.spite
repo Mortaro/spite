@@ -128,7 +128,8 @@ func release_counted_at(register: Integer, of_type: Model.Type, site: LowInterme
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = holds_no_suspect(of_type)
     released.freed_class = state.layout.known_class_of(of_type)
-    site.counting = count_clause(released.frees_no_suspect)
+    var counted = count_clause(released.frees_no_suspect)
+    site.reason = "{site.reason}{counted}"
     released.dropping = site
     lowering.emit(released)
     close_the_skip(after)
@@ -419,9 +420,8 @@ func release_because(register: Integer, reason: String) {
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
     released.frees_no_suspect = is_marked(register, _free_of_suspects)
     released.freed_class = freed_class_of(register)
-    var site = drop_site(register, null, reason)
-    site.counting = count_clause(released.frees_no_suspect)
-    released.dropping = site
+    var counted = count_clause(released.frees_no_suspect)
+    released.dropping = drop_site(register, null, "{reason}{counted}")
     lowering.emit(released)
     close_the_skip(after)
 }
@@ -601,6 +601,10 @@ func note_a_drop_point(of_type: Model.Type, register: Integer) {
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func note_the_drop(instruction: Compiler.Instruction) {
+    if not state.program.settings.keeps_the_drop_places {
+        leave_out_the_place(instruction)
+        return
+    }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and instruction.dropping == null {
         instruction.dropping = drop_site(instruction.object, null, _kept)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free and instruction.dropping == null {
@@ -614,6 +618,17 @@ func note_the_drop(instruction: Compiler.Instruction) {
     fallback instruction.function == "_release" and instruction.arguments.count == 1
     var released = instruction.arguments[0]
     instruction.dropping = drop_site(released, null, _last_use)
+}
+
+# ../../../documentation/architecture.md#a-drop-carries-its-place
+func leave_out_the_place(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+        instruction.dropping = null
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free {
+        instruction.dropping = null
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        instruction.dropping = null
+    }
 }
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
@@ -658,7 +673,7 @@ func name_of(register: Integer, of_type: Model.Type?): String {
 func count_clause(frees_no_suspect: Boolean): String {
     fallback state.program.collects_cycles
     if frees_no_suspect {
-        return "nothing it reaches can close a cycle, so its count alone frees it"
+        return "; nothing it reaches can close a cycle, so its count alone frees it"
     }
-    return "a count left above zero hands it to the cycle collector as a suspect"
+    return "; a count left above zero hands it to the cycle collector as a suspect"
 }

@@ -68,6 +68,10 @@ What is let go is freed there by its counts, so nothing of it may stand in a rin
 keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
 forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
 
+The low side goes the same way: a pass is let go when it has run, with everything it noted, and a function that leaves the
+program (`LoweredProgram.leave_out`) keeps its key and its place, which the function map and a crash report read, and
+lets go of its body. Only `--optimization-report` still reads such a body, so a build that writes one keeps it.
+
 ## A stage's passes
 
 A stage with passes (proofs, high_optimization_passes, low_optimization_passes) has a `type` for them, with the one
@@ -2513,9 +2517,9 @@ an unreached holder and a value handed uncounted to its keeper). A function `unr
 `identical_functions` folds into another keeps its own sites on the program's `left_out_functions`, so a constructor
 inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--low-ir` prints each as `| site: ...` and each proven
 one as `proven, no drop written: ...`; `--optimization-report` lists those of the program's own files under "Drop
-places". A site keeps what each step said about it apart (`reason`, `counting`, `ending`), and only its `text` or
-`whole_reason` joins them, so a build that prints neither makes no text for a drop. The sites are read only by those printers: no pass decides anything from them, so the program built is the
-same with or without them.
+places". The sites are read only by those printers: no pass decides anything from them, so the program built is the
+same with or without them. So a build that writes neither leaves them out (`LoweringSettings.keeps_the_drop_places`):
+the compiler's own build held a million of them with their texts (mortaro/spite#684).
 
 ### The list let go at exit
 

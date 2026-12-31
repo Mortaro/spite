@@ -39,6 +39,7 @@ var runs_every_test = false
 var checks_the_loaded_files = false
 var checks_every_function = false
 var writes_a_report = false
+var writes_low_ir = false
 var writes_machine_code = false
 var needs_the_fault_frames = false
 var reports_through_the_rescue = false
@@ -78,6 +79,7 @@ func decide() {
     checks_every_function = environment.validate_unreached
     writes_machine_code = environment.machine_code
     writes_a_report = is_set(environment.optimization_report)
+    writes_low_ir = environment.low_ir
     is_lowered = not checks_every_function or environment.build
     translates_alone = is_lowered and swaps
     continues_a_session = is_set(environment.reload_at)
@@ -183,6 +185,7 @@ func lowering_settings(): LowIntermediaryRepresentation.LoweringSettings {
     settings.checks_counted_pointers = swaps
     settings.keeps_every_fallback = fallback_trace_streams == 1
     settings.names_what_is_made = writes_a_report
+    settings.keeps_the_drop_places = writes_a_report or writes_low_ir
     settings.keeps_the_call_forms = swaps
     settings.counts_singletons_in_places = swaps
     var convention = target().convention_table()

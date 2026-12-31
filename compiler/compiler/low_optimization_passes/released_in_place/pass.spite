@@ -1,8 +1,8 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var next_register = 0
 var frees_no_suspect = false
-var no_site = LowIntermediaryRepresentation.DropSite("", "")
-var releasing_site: LowIntermediaryRepresentation.DropSite = no_site
+var releasing_site: LowIntermediaryRepresentation.DropSite? = null
+var keeps_the_drop_places = false
 var releasing_call: LowIntermediaryRepresentation.Instructions.Call? = null
 var uses_threads: Boolean
 var collects_cycles: Boolean
@@ -79,7 +79,7 @@ func split_at_a_release(block_index: Integer) {
         free_key = "_free_{call.freed_class}"
     }
     var freed = LowIntermediaryRepresentation.Instructions.Call(-1, free_key, passed, -1, false)
-    freed.dropping = releasing_site.and_then("freed here when its count reaches zero")
+    freed.dropping = site_ending("freed here when its count reaches zero")
     stand_at_the_release(freed)
     var freeing_block = function.blocks[freeing]
     crash freeing_block
@@ -149,7 +149,7 @@ func check_a_suspect(held: Integer, object: Integer, left: Integer, zero: Intege
     arguments.append(object)
     arguments.append(left)
     var let_go = LowIntermediaryRepresentation.Instructions.Call(answer, "_cycle_let_go", arguments, -1, false)
-    let_go.dropping = releasing_site.and_then("still counted: handed to the cycle collector as a suspect")
+    let_go.dropping = site_ending("still counted: handed to the cycle collector as a suspect")
     stand_at_the_release(let_go)
     letting_block.instructions.append(let_go)
     var gone = new_register()
@@ -171,7 +171,14 @@ func stand_at_the_release(called: LowIntermediaryRepresentation.Instructions.Cal
 }
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
-func site_of(call: Compiler.Instruction): LowIntermediaryRepresentation.DropSite {
+func site_ending(more: String): LowIntermediaryRepresentation.DropSite? {
+    fallback releasing_site
+    return releasing_site.and_then(more)
+}
+
+# ../../../documentation/architecture.md#a-drop-carries-its-place
+func site_of(call: Compiler.Instruction): LowIntermediaryRepresentation.DropSite? {
+    fallback keeps_the_drop_places
     if call.class == LowIntermediaryRepresentation.Instructions.Call and call.dropping {
         return call.dropping
     }
