@@ -5711,6 +5711,13 @@ in order there without `Loud` as well, since the shape could be another pass's i
   known while compiling is an error"). A loop whose condition nothing in it can change, and that nothing in it can leave,
   is endless too. A loop that calls nothing is told from the text alone ("'while running' never ends: ..."), one that
   calls something once the whole program is built ("once this loop starts, it never ends: ...").
+- **A loop that walks away**: `while index < 10` with `index = index - 1` as the only thing that changes `index` never
+  comes to its end either, so it is refused in the same two ways (mortaro/spite#1707). Each side of the `<`, `<=`, `>` or `>=`
+  is steady, or every write to it in the loop adds or takes away a written number above zero, always in the same direction:
+  the one that leads away from the other side. A whole number would stop the program at last, once it no longer fits,
+  billions of steps later. It lives in the two `way_to_the_end.spite`, one that reads the text and one that reads the built
+  program, and is checked by tests/loops/a_loop_that_walks_away_from_its_end, tests/loops/a_loop_that_calls_and_walks_away and
+  tests/loops/loops_that_come_to_their_end.
 - **How**: `loops_that_never_end` looks at each `while` of the program's own functions. Its condition may read numbers,
   Booleans and enum values that are locals, parameters or attributes reached from `this` or a local. Then it asks the
   study that follows [what a call may assign](#a-call-keeps-a-proof-it-cannot-change), through function values, `type`s
@@ -5719,7 +5726,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   loop reaches; a foreign call the program makes itself; and a call of the library that asks the system for anything but
   writing out or reading a clock, since that may wait (a sleep, a read, a connection) or end the program (`exit`). The
   report of a library function's own `crash` is a failure and no way out.
-- **When it does not apply**: a condition with a call, a getter, a text or an object in it; a program with a foreign
+- **When it does not apply**: a step the run decides (`index = index - step`), a side that is also set some other way, and
+  a loop with two conditions, one of which may still end it; a condition with a call, a getter, a text or an object in it; a program with a foreign
   callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
   `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,

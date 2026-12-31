@@ -1,0 +1,120 @@
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+
+enum Direction {
+    'steady'
+    'up'
+    'down'
+    'unknown'
+}
+
+var empty_file = Shapes.SourceFile("", "")
+var name = ""
+var direction: Direction = 'steady'
+
+var _body = Walk(empty_file)
+var _asked = ""
+var _found: Direction = 'steady'
+
+func WayToTheEnd(body: Walk) {
+    _body = body
+}
+
+func walks_away(condition: Compiler.Expression?): Boolean {
+    fallback condition.class == Shapes.Expressions.BinaryExpression
+    var left = direction_of(condition.left)
+    var right = direction_of(condition.right)
+    if condition.operator == 'less' or condition.operator == 'less_or_equal' {
+        return leaves_the_end(condition, left, 'down', right, 'up')
+    }
+    fallback condition.operator == 'greater' or condition.operator == 'greater_or_equal'
+    return leaves_the_end(condition, left, 'up', right, 'down')
+}
+
+func leaves_the_end(
+    condition: Shapes.Expressions.BinaryExpression,
+    left: Direction,
+    left_away: Direction,
+    right: Direction,
+    right_away: Direction,
+): Boolean {
+    fallback left == 'steady' or left == left_away
+    fallback right == 'steady' or right == right_away
+    if left == left_away {
+        return note(condition.left, left)
+    }
+    fallback right == right_away
+    return note(condition.right, right)
+}
+
+func note(side: Compiler.Expression?, found: Direction): Boolean {
+    fallback side.class == Shapes.Expressions.IdentifierExpression
+    name = side.name
+    direction = found
+    return true
+}
+
+func direction_of(side: Compiler.Expression?): Direction {
+    if side.class == Shapes.Expressions.IdentifierExpression {
+        return direction_of_a_name(side.name)
+    }
+    var walked = Walk(empty_file)
+    walked.read_expression(side)
+    var index = 0
+    while index < walked.expressions.count {
+        var expression = walked.expressions[index].expression
+        if expression.class == Shapes.Expressions.IdentifierExpression and direction_of_a_name(expression.name) != 'steady' {
+            return 'unknown'
+        }
+        index = index + 1
+    }
+    return 'steady'
+}
+
+func direction_of_a_name(asked: String): Direction {
+    _asked = asked
+    _found = 'steady'
+    _body.statements.each(read_a_statement)
+    return _found
+}
+
+func read_a_statement(found: Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == Shapes.Statements.VariableStatement and statement.name == _asked {
+        _found = 'unknown'
+    }
+    fallback statement.class == Shapes.Statements.AssignmentStatement and is_the_asked(statement.target)
+    var step = step_of(statement.value)
+    if _found == 'steady' {
+        _found = step
+    } else if _found != step {
+        _found = 'unknown'
+    }
+}
+
+func step_of(value: Compiler.Expression?): Direction {
+    if value.class != Shapes.Expressions.BinaryExpression {
+        return 'unknown'
+    }
+    if not is_the_asked(value.left) or not is_above_zero(value.right) {
+        return 'unknown'
+    }
+    if value.operator == 'plus' {
+        return 'up'
+    }
+    if value.operator == 'minus' {
+        return 'down'
+    }
+    return 'unknown'
+}
+
+func is_the_asked(expression: Compiler.Expression?): Boolean {
+    return expression.class == Shapes.Expressions.IdentifierExpression and expression.name == _asked
+}
+
+func is_above_zero(expression: Compiler.Expression?): Boolean {
+    fallback expression.class == Shapes.Expressions.LiteralExpression
+    fallback expression.kind == 'integer_literal' or expression.kind == 'decimal_literal'
+    var number: Double? = expression.text.replace("_", "")
+    fallback number != null
+    return number > 0.0
+}

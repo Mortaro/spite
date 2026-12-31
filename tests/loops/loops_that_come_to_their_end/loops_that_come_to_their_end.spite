@@ -1,0 +1,81 @@
+# ../../../documentation/control_flow.md
+
+var ticks = 0
+
+func test_a_loop_that_steps_both_ways_is_left_alone() {
+    var index = 0
+    var turned = 0
+    while index < 5 {
+        if turned < 3 {
+            index = index - 1
+            turned = turned + 1
+        } else {
+            index = index + 1
+        }
+    }
+    crash index == 5
+}
+
+func test_a_loop_whose_ends_meet_is_left_alone() {
+    var low = 0
+    var high = 9
+    while low < high {
+        low = low + 1
+        high = high - 1
+    }
+    crash low == 5 and high == 4
+}
+
+func test_a_loop_whose_end_moves_away_slower_is_left_alone() {
+    var index = 0
+    var end = 4
+    while index < end {
+        index = index + 2
+        end = end + 1
+    }
+    crash index == 8 and end == 8
+}
+
+func test_a_loop_that_is_left_another_way_is_left_alone() {
+    crash steps_until_left == 4
+}
+
+func test_a_loop_that_starts_over_is_left_alone() {
+    var index = 0
+    var rounds = 0
+    while index < 10 {
+        index = index - 1
+        rounds = rounds + 1
+        if rounds > 2 {
+            index = 10
+        }
+    }
+    crash rounds == 3
+}
+
+func test_a_loop_with_a_step_the_run_decides_is_left_alone() {
+    var step = tick() - 2
+    var index = 0
+    while index < 3 {
+        index = index - step
+    }
+    crash index == 3
+}
+
+func get_steps_until_left(): Integer {
+    var index = 0
+    var steps = 0
+    while index < 10 {
+        index = index - 1
+        steps = steps + 1
+        if steps == 4 {
+            return steps
+        }
+    }
+    return 0
+}
+
+func tick(): Integer {
+    ticks = ticks + 1
+    return ticks
+}
