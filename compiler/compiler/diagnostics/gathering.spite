@@ -46,6 +46,7 @@ func add(problem: Problem) {
     fallback not repeats_in_the_library(problem)
     raised = raised + 1
     var written_line = generated.shown_at(problem.file_path, problem.line)
+    var is_in_a_copy = written_line != problem.line
     problem.line = written_line
     problem.function_name = generated.named_at(problem.file_path, problem.function_name)
     var place = "{problem.file_path}:{problem.line}"
@@ -59,7 +60,7 @@ func add(problem: Problem) {
     }
     problem.is_in_the_defaults = builds_the_defaults
     problems.append(problem)
-    fallback not fixes.has_fixed(problem.file_path, problem.line) and not printed_later.contains(running_check)
+    fallback not is_in_a_copy and not fixes.has_fixed(problem.file_path, problem.line) and not printed_later.contains(running_check)
     show(problem)
 }
 

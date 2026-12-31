@@ -1950,7 +1950,8 @@ found (D5233, D5236). An error on a line a fix waits for is not printed: a line 
 read more than once (an attribute's default while its type is found and while it is made, a tag in the piece the
 compiler wrote for it), and the second reading repeats what the fix rewrites. A fix that gives a local another class (a
 list of bytes becomes a `Buffer`) holds back the printing for the rest of its function too, since the lines after it are written for the
-new class (`print_the_rest_of_this_check_later`). Such an error stays gathered, so it is told if it is still there.
+new class (`print_the_rest_of_this_check_later`). Nor is an error in a piece the compiler wrote for a tag (`_live_1` of a hot reload
+start): that piece is a copy of a written line, and it may be checked before the line itself is, whose fix answers it. Such an error stays gathered, so it is told if it is still there.
 
 A stage does not run on a broken input. Once every file is read, any refusal so far ends the compile before name
 resolution (`tell_if_reading_broke`); once every reached function is built, any refusal ends it before the proofs
