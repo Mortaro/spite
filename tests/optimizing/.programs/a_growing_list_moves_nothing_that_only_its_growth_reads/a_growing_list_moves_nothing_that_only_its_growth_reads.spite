@@ -1,0 +1,83 @@
+uses console = Console()
+uses program = Program()
+
+var _count = 100000
+var _every = 8
+var _most_copies = 20
+
+# ../../../../compiler/documentation/optimizations.md#a-copys-two-sides-share-a-register-while-they-hold-one-value
+func AGrowingListMovesNothingThatOnlyItsGrowthReads() {
+    var in_a_list = notes_beside_a_list(_count)
+    var in_a_text = notes_beside_a_text(_count)
+    var in_a_buffer = notes_beside_a_buffer(_count)
+    console.print("answers:", in_a_list, in_a_text, in_a_buffer)
+    var steps = _low_ir().split("\nfunction ").filter(_is_in_the_loops).join("\n").split("\n")
+    var copies = steps.count_where(_is_a_copy)
+    var are_few = copies <= _most_copies
+    console.print("few copies from one register to another:", are_few)
+}
+
+func notes_beside_a_list(count: Integer): Long {
+    var numbers = List<Long>()
+    var seen = Dictionary<Long, Integer>()
+    var index = 0
+    while index < count {
+        var number: Long = index
+        numbers.append(number)
+        if index % _every == 0 {
+            seen[number] = index
+        }
+        index = index + 1
+    }
+    return numbers.count * 10 + seen.count
+}
+
+func notes_beside_a_text(count: Integer): Long {
+    var text = ""
+    var seen = Dictionary<Long, Integer>()
+    var index = 0
+    while index < count {
+        var number: Long = index
+        text = "{text}ab"
+        if index % _every == 0 {
+            seen[number] = index
+        }
+        index = index + 1
+    }
+    return text.length * 10 + seen.count
+}
+
+func notes_beside_a_buffer(count: Integer): Long {
+    var bytes = Buffer()
+    var seen = Dictionary<Long, Integer>()
+    var index = 0
+    while index < count {
+        var number: Long = index
+        bytes.append_integer_little_endian(index)
+        if index % _every == 0 {
+            seen[number] = index
+        }
+        index = index + 1
+    }
+    return bytes.filled_bytes * 10 + seen.count
+}
+
+func _is_in_the_loops(function: String): Boolean {
+    var is_the_program = function.starts_with("AGrowingListMovesNothingThatOnlyItsGrowthReads.AGrowing")
+    return is_the_program or function.starts_with("AGrowingListMovesNothingThatOnlyItsGrowthReads.notes_beside_a_")
+}
+
+func _is_a_copy(step: String): Boolean {
+    return step.contains("| target=") and step.contains(" source=")
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

@@ -6833,20 +6833,24 @@ compare and jump: a copy in between made the comparison's answer a register of i
 
 ## A copy's two sides share a register while they hold one value
 
-Two registers a copy joins are made one even when both are live after the copy, as long as that copy is the only
-place their lives meet: from the copy on they hold one value until either is written again, so one register serves
+Two registers a copy joins are made one even when both are live after the copy, as long as their lives only ever meet
+from a copy of one to the other: from there on they hold one value until either is written again, so one register serves
 both. A loop's sum (`sum = sum + index % 7`) is a new register at the addition, copied back to the loop's register
 at the end of each pass and read once more after the loop; with the copy before the loop's branch both sides were
 live after it, so the sum lived in two registers and was moved on every pass. Now the addition writes the loop's
 register in place, as it did before every write became a value of its own.
 
+A value that only a rare way reads again is the other case. A loop that appends to a list and notes some items in a
+`Dictionary` holds the dictionary's parts (`_slots`, `_keys`, `_values`, `_shift`) in registers, and reads them again only where the
+list had to grow. Each part was copied to a second register before the append and back after it, on every pass. The two copies are the only places
+where the two registers meet, so they are one, and the way that runs nearly always moves nothing.
+
 It runs once, after every other pass has shaped the function and just before the last liveness, so the proofs and
 passes that need a register written once (the ranges that drop an overflow check, the placement of objects) still
-see the sum's two registers apart. It joins only a copy of a value an arithmetic wrote once (a number worked out,
-never an object), only where neither side was already joined this way, and only when no other write of either falls where both are live, so a value is never given a register another
-value still needs.
+see the registers apart. Two registers that are both live where a block begins stay two, because no copy stands there that says
+they are equal, and so do two that meet at any other write.
 
-**What a program can observe:** only the time.
+**What a program can observe:** only the time. Tested by `a_growing_list_moves_nothing_that_only_its_growth_reads`.
 
 ## A read of the program's data is one instruction
 
