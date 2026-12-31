@@ -1,9 +1,9 @@
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 
 uses environment = Environment()
-uses restarts = Fixes.Restarts()
 var program = Program()
 
+var restarts = Fixes.Restarts()
 var command_line = CommandLine()
 var told_the_console = false
 
@@ -16,11 +16,17 @@ func Keeper(starting_command_line: CommandLine) {
 }
 
 func get_asks(): Boolean {
-    return not environment.keeps_the_compile_server.is_empty or not environment.watches_the_program.is_empty
+    var keeps = not environment.keeps_the_compile_server.is_empty
+    var watches = not environment.watches_the_program.is_empty
+    return keeps or watches or not environment.ends_with_its_keeper.is_empty
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func run() {
+    if not environment.ends_with_its_keeper.is_empty {
+        end_the_server_with_its_keeper(environment.ends_with_its_keeper)
+        return
+    }
     if not environment.watches_the_program.is_empty {
         watch(environment.watches_the_program)
         return
@@ -69,6 +75,7 @@ func run_the_start(id: String, launch: Launch) {
     words.append("--executable-path={executable}")
     words.append("--compile-server={id}")
     words.append("--writes-the-start")
+    words.append("--is-kept-by-a-keeper")
     var starting = Process(compiler, words)
     starting.working_directory = launch.folder()
     var started = starting.run_attached()
@@ -95,12 +102,24 @@ func serve_once(id: String, launch: Launch) {
     var executable = launch.executable_text()
     words.append("--executable-path={executable}")
     words.append("--compile-server={id}")
+    words.append("--is-kept-by-a-keeper")
     var compiler = launch.compiler_path()
     var serving = Process(compiler, words)
     serving.working_directory = launch.folder()
     var served = serving.run_attached()
     fallback not launch.is_stopped(id)
     note_that_another_one_starts(served, launch)
+}
+
+# ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func end_the_server_with_its_keeper(id: String) {
+    var launch = Launch(command_line)
+    var lock_path = launch.keeper_path_of(id)
+    launch.wait_for_the_holder(lock_path)
+    launch.tell_to_stop(environment.ends_the_server_at, id)
+    var stop_path = launch.stop_path_of(id)
+    fallback launch.is_a_file(stop_path)
+    launch.remove_a_file(lock_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -177,9 +196,8 @@ func outlast(mark: Path, gate_file: File, launch: Launch) {
     launch.wait_for_the_holder(mark)
     var gate = gate_file.lock()
     launch.remove_a_file(mark)
-    if gate {
-        gate.unlock()
-    }
+    fallback gate
+    gate.unlock()
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program

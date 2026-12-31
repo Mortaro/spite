@@ -4,9 +4,9 @@ uses root_keys = Mapping.RootKeys()
 uses console = Console()
 uses clock = Clock()
 uses awaited = Diagnostics.Awaited()
-uses restarts = Fixes.Restarts()
 var program = Program()
 
+var restarts = Fixes.Restarts()
 var command_line = CommandLine()
 var started_id = ""
 var run_lock_path = ""
@@ -177,6 +177,23 @@ func stop_a_listening_server() {
     stop_the_server_of(id)
 }
 
+# ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func end_with_the_keeper(id: String, port: Integer) {
+    var words = argument_words()
+    var executable = executable_text()
+    words.append("--executable-path={executable}")
+    words.append("--ends-with-its-keeper={id}")
+    words.append("--ends-the-server-at={port}")
+    start_in_the_background(words)
+}
+
+# ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func tell_to_stop(port: Integer, id: String) {
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop {id}")
+    socket.close()
+}
+
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func stop_the_server_of(id: String) {
     var told = port_text()
@@ -189,9 +206,8 @@ func stop_the_server_of(id: String) {
     var port_path = command_line.beside_the_executable("compile_server")
     remove_a_file(port_path)
     var socket = Tcp.Client()
-    if socket.connect_locally(port) and socket.write_line("stop") {
-        socket.close()
-    }
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
 }
 
 func port_text(): String {
@@ -244,7 +260,9 @@ func marks_of(id: String): List<Path> {
     while index < names.count {
         var name = names[index]
         if name.starts_with("{running_path.name}_") {
-            var mark = holder_path.joined(name)
+            var mark_name: Path? = name
+            crash mark_name
+            var mark = holder_path.joined(mark_name)
             marks.append(mark)
         }
         index = index + 1
@@ -260,9 +278,8 @@ func start_lock_path(): Path {
 func wait_for_the_holder(path: Path) {
     var file = File(path)
     var held = file.lock()
-    if held {
-        held.unlock()
-    }
+    fallback held
+    held.unlock()
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -330,7 +347,7 @@ func tell_the_console(text: String) {
     var lock_file = File(lock_path)
     var held = lock_file.lock()
     append_a_line(said, text)
-    fallback held != null
+    fallback held
     held.unlock()
 }
 

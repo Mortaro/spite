@@ -552,6 +552,15 @@ A program may end before its server has written the kept build. The watcher then
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
 not used.
 
+### A kept server ends with its keeper
+
+The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
+(`--is-kept-by-a-keeper`) starts one more process as soon as it listens, `--ends-with-its-keeper=<id>`, and hands it its port. That process only waits for the
+lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
+server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
+free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
+
 ### A start whose folder is taken away ends
 
 `.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
