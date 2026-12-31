@@ -1134,9 +1134,16 @@ long chain still reads each left side once, as below. The building itself reads 
 - **How**: both ask the functions [left open](#a-check-another-build-needs-stays). The `?` stays when an open function gives something to the local or
   the attribute (`Proofs.LeftOutCode.may_give`, `gives`). A function doesn't become a getter when it is, or calls, an open one whose text holds a call or writes to
   something that is no local (`LeftOutCode.may_act`, `Facts.reaches_one_of`).
+- **An attribute only the other system needs**: a build for Windows doesn't build `ask_linux`, which hands a whole `Noon()` to C, so no line reads `Noon.hour`.
+  The attribute stays, and isn't refused either. `EveryAttributeIsRead.LeftOutReaders` reads the functions this build didn't build, or built without a branch
+  (`Context.functions_with_left_out_code`). A class counts as needed when such a function uses one of its objects as a whole: hands it on, compares it, stores it,
+  turns it into Json, or calls something on it that the program doesn't declare. `noon.hour` alone doesn't count, since that reads one attribute. What such an
+  object holds counts too. A build that leaves no code of the program out asks nothing.
 - **Falls back**: a correction that would have been right on every system stays unwritten in such a function, and nobody is told. One that has nothing to do
   with the left-out code is written as before. A getter that does something on this system still becomes a function, since that is right on both.
-- **Checked by**: tests/settings/what_one_system_leaves_out_corrects_nothing.
+  An unread attribute of a class both systems leave code out for is told by neither build.
+- **Checked by**: tests/settings/what_one_system_leaves_out_corrects_nothing, what_one_system_hands_on_whole_keeps_its_attributes,
+  a_correction_beside_another_systems_code_is_written; tests/strings/a_linux_struct_stays_as_it_is_in_a_build_for_windows.
 
 ### A value that is always there is taken out of a condition
 

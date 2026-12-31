@@ -1,0 +1,226 @@
+# ../../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+
+var high: HighIntermediaryRepresentation.HighProgram? = null
+var own_classes = Model.ProgramClasses()
+var program = Model.ProgramModel()
+var reach = TemplateReach(program)
+var whole_functions = Dictionary<String, Boolean>()
+var types_by_name = Dictionary<String, List<Model.Type>>()
+var receivers = List<Compiler.Expression>()
+var is_read = false
+
+func may_read_all_of(namespace: String): Boolean {
+    read()
+    return reach.namespaces.contains(namespace)
+}
+
+func read() {
+    fallback high and not is_read
+    is_read = true
+    crash high.context
+    fallback leaves_out_the_programs_code(high.context)
+    program = high.context.program
+    reach = TemplateReach(program)
+    program.order.each(note_what_it_declares)
+    var walks = high.context.resolver.state.symbols.walks
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        if own_classes.wrote(walk.file.path) {
+            read_a_file(walk)
+        }
+        index = index + 1
+    }
+    reach_what_they_hold()
+}
+
+func leaves_out_the_programs_code(context: HighIntermediaryRepresentation.Building.Context): Boolean {
+    crash high
+    var leaves_some = false
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        var function = built.function
+        var declaration = function.declaration
+        if built.defaults {
+            note_built_defaults(function.owner)
+        }
+        if declaration {
+            var key = function.key
+            var is_whole = not context.functions_with_left_out_code.contains(key)
+            var is_the_programs = own_classes.wrote(declaration.path)
+            if is_whole {
+                whole_functions["{declaration.path}|{declaration.declared_key}"] = true
+            } else if is_the_programs {
+                leaves_some = true
+            }
+        }
+        index = index + 1
+    }
+    return leaves_some
+}
+
+func note_built_defaults(owner: String) {
+    crash high
+    crash high.context
+    var model = high.context.program.class_named(owner)
+    fallback model
+    whole_functions["{model.file.path}|"] = true
+}
+
+func note_what_it_declares(model: Model.ClassModel) {
+    fallback own_classes.holds(model)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        note_a_type(attribute.name, attribute.attribute_type)
+        index = index + 1
+    }
+    index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        note_a_type(function.name, function.answer)
+        index = index + 1
+    }
+}
+
+func note_a_type(name: String, held: Model.Type?) {
+    if types_by_name[name] == null {
+        types_by_name[name] = List<Model.Type>()
+    }
+    var known = types_by_name[name]
+    fallback known != null and held
+    known.append(held)
+}
+
+func read_a_file(walk: AbstractSyntaxTree.Walk) {
+    receivers = List<Compiler.Expression>()
+    reach.namespace = walk.file.namespace
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var place = "{walk.file.path}|{found.function_name}"
+        if found.expression and not whole_functions.contains(place) {
+            read_an_expression(walk, found, found.expression)
+        }
+        index = index + 1
+    }
+}
+
+func read_an_expression(
+    walk: AbstractSyntaxTree.Walk,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    expression: Compiler.Expression,
+) {
+    var is_whole = not found.is_called and not takes_a_receiver(expression)
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        read_a_member(expression, is_whole)
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        read_a_call(expression, is_whole)
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        read_a_name(walk, found, expression.name, is_whole)
+    }
+}
+
+func takes_a_receiver(expression: Compiler.Expression): Boolean {
+    var index = receivers.count - 1
+    while index >= 0 {
+        if receivers[index] === expression {
+            receivers.remove_at(index)
+            return true
+        }
+        index = index - 1
+    }
+    return false
+}
+
+func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, is_whole: Boolean) {
+    if member.target and types_by_name.contains(member.name) {
+        receivers.append(member.target)
+    }
+    fallback is_whole
+    reach_the_types_of(member.name)
+}
+
+func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, is_whole: Boolean) {
+    fallback is_whole and call.callee
+    var printer = Printers.Spite.ExpressionPrinter(call.callee)
+    var written = printer.text()
+    reach.reach_the_classes_written_in(written)
+    var callee = call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        reach_the_types_of(callee.name)
+    } else if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        reach_the_types_of(callee.name)
+    }
+}
+
+func read_a_name(
+    walk: AbstractSyntaxTree.Walk,
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    name: String,
+    is_whole: Boolean,
+) {
+    fallback is_whole
+    if name == "this" {
+        reach_the_class_in(walk.file.path)
+        return
+    }
+    reach_the_types_of(name)
+    var function = walk.function_named(found.function_name)
+    fallback function
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        if parameter.name == name and parameter.declared_type {
+            var printer = Printers.Spite.TypePrinter(parameter.declared_type)
+            var written = printer.text()
+            reach.reach_the_classes_written_in(written)
+        }
+        index = index + 1
+    }
+}
+
+func reach_the_class_in(path: String) {
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        if model.file.path == path {
+            reach.reach_a_class(model.key)
+        }
+        index = index + 1
+    }
+}
+
+func reach_the_types_of(name: String) {
+    var types = types_by_name[name]
+    fallback types != null
+    types.each(reach.reach_a_type)
+}
+
+# ../../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func reach_what_they_hold() {
+    var index = 0
+    while index < reach.reached.count {
+        var key = reach.reached[index]
+        var model = program.class_named(key)
+        crash model
+        reach.namespace = model.file.namespace
+        reach_its_attributes(model)
+        index = index + 1
+    }
+}
+
+func reach_its_attributes(model: Model.ClassModel) {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        reach.reach_a_type(attribute.attribute_type)
+        if attribute.declaration and attribute.declaration.value {
+            var printer = Printers.Spite.ExpressionPrinter(attribute.declaration.value)
+            var written = printer.text()
+            reach.reach_the_classes_written_in(written)
+        }
+        index = index + 1
+    }
+}
