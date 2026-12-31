@@ -186,13 +186,12 @@ func compile() {
     var said = process.read_errors_as_string()
     crash _exit_code != null and said != null
     var forward = said.replace("\r", "").replace("\\", "/")
-    var here = forward.replace("{working_folder()}/{copy_folder()}/", "")
-    var lines = here.split("\n")
-    if project_folder() == copy_folder() {
-        _printed = lines
-        return
+    var lines = forward.split("\n")
+    if project_folder() != copy_folder() {
+        lines = lines.map(from_the_copy)
     }
-    _printed = lines.map(from_the_copy)
+    var told = lines.join("\n").replace("{working_folder()}/{copy_folder()}/", "")
+    _printed = told.split("\n")
 }
 
 # README.md#a-program-beside-its-spite-folder
@@ -205,7 +204,7 @@ func from_the_copy(line: String): String {
     }
     var place = told.split(": ").first
     crash place != null
-    var is_a_place = place.contains(".spite") and not place.contains(" ") and not place.contains("://")
+    var is_a_place = place.contains(".spite") and not place.contains(" ") and not place.contains(":/")
     if not is_a_place or place.starts_with("{name}/") or place.starts_with("/") {
         return line
     }
