@@ -29,6 +29,11 @@ var kept_functions: List<String> = [
     "_reserve"
 ]
 var live = List<String>()
+var loops_of_locals = Dictionary<String, Integer>()
+var loops_met = 0
+var loop_at_hand = 0
+var appended_again = List<AppendedAndRead>()
+var read_after = List<AppendedAndRead>()
 
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.is_optimized and starting_high.collections_are_the_librarys
@@ -39,6 +44,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     live = starting_high.embedding_live
     layout.inline_strides = found()
     layout.columnar = columnar
+    read_after.each(read_from_the_list)
 }
 
 func found(): Dictionary<String, Integer> {
@@ -178,11 +184,16 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     reassigned = List<String>()
     made_locals = Dictionary<String, String>()
     item_locals = List<String>()
+    loops_of_locals = Dictionary<String, Integer>()
+    loops_met = 0
+    loop_at_hand = 0
+    appended_again = List<AppendedAndRead>()
     this_reads = 0
     allowed_this_reads = 0
     count_a_block(function.body)
     walk_a_block(function.body)
     item_locals.each(check_an_item_local)
+    appended_again.each(check_an_appended_local)
     fallback is_an_element(owner_key) and this_reads != allowed_this_reads
     rule_out_the_lists_of(owner_key)
 }
@@ -213,6 +224,26 @@ func check_an_item_local(name: String) {
     crash element != null
     fallback found_read != found_allowed or reassigned.contains(name)
     rule_out(element)
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-append
+func check_an_appended_local(appended: AppendedAndRead) {
+    var read = read_counts[appended.name]
+    var allowed = allowed_counts[appended.name]
+    crash read != null
+    if allowed != null and read == allowed + 1 {
+        read_after.append(appended)
+        return
+    }
+    rule_out(appended.list_key)
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-append
+func read_from_the_list(appended: AppendedAndRead) {
+    fallback layout.inline_strides.contains(appended.list_key)
+    var listing = high.model.class_named(appended.list_key)
+    crash listing
+    appended.read_it_from_the_list(listing)
 }
 
 func count_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -416,7 +447,7 @@ func walk_a_statement(statements: List<Compiler.Statement>, at: Integer, stateme
         HighIntermediaryRepresentation.Statements.Assign: walk_an_assignment(statement)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_an_attribute_write(statement)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_shape_write(statement)
-        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_an_evaluation(statements, statement)
         HighIntermediaryRepresentation.Statements.Return: walk_a_return(statement)
         HighIntermediaryRepresentation.Statements.If: walk_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: walk_a_while(statement)
@@ -430,6 +461,7 @@ func walk_a_declare(
     at: Integer,
     declare: HighIntermediaryRepresentation.Statements.Declare,
 ) {
+    loops_of_locals[declare.name] = loop_at_hand
     var list_key = proven_read_list(declare.value)
     if list_key.is_empty {
         list_key = plainly_read_list(declare.value)
@@ -544,7 +576,11 @@ func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assig
     walk_a_value(written.value)
 }
 
-func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+func walk_an_evaluation(
+    statements: List<Compiler.Statement>,
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+) {
+    fallback evaluated.waited or not appends_what_is_read_again(statements, evaluated)
     walk_a_value(evaluated.value)
     walk_a_value(evaluated.waited)
 }
@@ -564,8 +600,45 @@ func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    var outer_loop = loop_at_hand
+    loops_met = loops_met + 1
+    loop_at_hand = loops_met
     walk_a_value(loop.condition)
     walk_a_block(loop.body)
+    loop_at_hand = outer_loop
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-append
+func appends_what_is_read_again(
+    statements: List<Compiler.Statement>,
+    evaluated: HighIntermediaryRepresentation.Statements.Evaluate,
+): Boolean {
+    fallback evaluated.value.class == HighIntermediaryRepresentation.Values.Call and assignments
+    var call = evaluated.value
+    var list_key = list_key_of(call.receiver)
+    fallback not list_key.is_empty and call.function.owner == list_key
+    fallback call.function.name == library_members.list_append and call.function.has_a_body
+    var given = call.arguments[0]
+    fallback given.class == HighIntermediaryRepresentation.Values.LocalRead
+    var element = elements[list_key]
+    var reads = read_counts[given.name]
+    crash element != null and reads != null
+    fallback reads > 1 and is_a_new_object(given.name, element)
+    var appended = AppendedAndRead(statements, evaluated, call, given.name, list_key)
+    fallback appended.stands_beside_its_making and appended.can_be_read_again(assignments, reassigned)
+    walk_a_value(call.receiver)
+    made_locals[given.name] = list_key
+    appended_again.append(appended)
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+func is_a_new_object(name: String, element: String): Boolean {
+    var made = made_locals[name]
+    fallback made != null and made == element and not reassigned.contains(name)
+    var made_in = loops_of_locals[name]
+    fallback made_in != null
+    return made_in == loop_at_hand
 }
 
 func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
@@ -742,10 +815,9 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
 }
 
 func check_a_fresh_local(name: String, element: String, list_key: String) {
-    var made = made_locals[name]
     var reads = read_counts[name]
-    var is_fresh = made != null and made == element and reads != null and reads == 1
-    fallback not is_fresh or reassigned.contains(name)
+    var is_read_once = reads != null and reads == 1
+    fallback not is_read_once or not is_a_new_object(name, element)
     rule_out(list_key)
 }
 
