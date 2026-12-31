@@ -1,0 +1,449 @@
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+
+enum Before {
+    'nothing'
+    'a_read'
+    'an_item'
+    'a_call'
+}
+
+var found = List<InnerCall>()
+var taken = List<String>()
+var function_name = ""
+var before: Before = 'nothing'
+var hindrance: InnerCall.Reason = 'none'
+var choice: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
+var first_line = 0
+var last_line = 0
+var written_names = List<String>()
+var keeps_every_name = false
+var rule: Validator
+var walked: AbstractSyntaxTree.Walk
+var judge: HighIntermediaryRepresentation.MovedCalls?
+
+func InnerCalls(
+    starting_rule: Validator,
+    starting_walk: AbstractSyntaxTree.Walk,
+    starting_judge: HighIntermediaryRepresentation.MovedCalls?,
+) {
+    rule = starting_rule
+    walked = starting_walk
+    judge = starting_judge
+}
+
+func read(statement_found: AbstractSyntaxTree.Walk.Found.Statement): List<InnerCall> {
+    found = List<InnerCall>()
+    if statement_found.function_name != function_name {
+        taken = List<String>()
+        function_name = statement_found.function_name
+    }
+    before = 'nothing'
+    choice = null
+    hindrance = 'none'
+    crash statement_found.statement
+    if statement_found.holder == null {
+        hindrance = 'no_line'
+    }
+    read_the_lines(statement_found)
+    switch statement_found.statement {
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: read_expression(statement_found.statement.value, null)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: read_an_assignment(statement_found.statement)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: read_expression(statement_found.statement.value, null)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: read_expression(statement_found.statement.value, null)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: read_expression(statement_found.statement.condition, null)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: read_expression(statement_found.statement.condition, null)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: read_an_if(statement_found.statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: read_a_while(statement_found.statement)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: read_expression(statement_found.statement.value, null)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return found
+        AbstractSyntaxTree.Shapes.Statements.Block: return found
+    }
+    return found
+}
+
+func read_the_lines(statement_found: AbstractSyntaxTree.Walk.Found.Statement) {
+    crash statement_found.statement
+    first_line = statement_found.statement.line
+    last_line = first_line
+    written_names = List<String>()
+    var index = 0
+    while index < walked.expressions.count {
+        var expression_found = walked.expressions[index]
+        if expression_found.statement_place == statement_found.place {
+            read_a_line(expression_found.expression)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_line(expression: Compiler.Expression?) {
+    crash expression
+    if expression.line > last_line {
+        last_line = expression.line
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var name = walked.called_name(expression.callee)
+    written_names.append(name)
+}
+
+func read_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    if is_an_else_if(statement) {
+        hindrance = 'an_else_if'
+    }
+    read_expression(statement.condition, null)
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func is_an_else_if(asked: AbstractSyntaxTree.Shapes.Statements.IfStatement): Boolean {
+    var index = 0
+    while index < walked.statements.count {
+        var candidate = walked.statements[index]
+        var statement = candidate.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and statement.else_if and statement.else_if === asked {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func read_a_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
+    hindrance = 'a_loop'
+    read_expression(statement.condition, null)
+}
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func read_an_assignment(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
+    note_what_the_target_reads(statement.target)
+    read_expression(statement.value, null)
+    read_the_target(statement.target)
+}
+
+func note_what_the_target_reads(target: Compiler.Expression?) {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        note_the_reads_of(target.target)
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    note_the_reads_of(target.target)
+}
+
+func note_the_reads_of(expression: Compiler.Expression?) {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: note_a_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: note('a_read')
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: note('an_item')
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: note('an_item')
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: note('an_item')
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: note('an_item')
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return
+    }
+}
+
+func read_the_target(target: Compiler.Expression?) {
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        read_expression(target.target, null)
+        return
+    }
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression
+    read_an_index(target, null)
+}
+
+func read_expression(expression: Compiler.Expression?, place: Place?) {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: read_a_call(expression, place)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: read_an_item(expression, place)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: read_a_binary(expression, place)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: read_expression(expression.operand, place)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_a_member(expression, place)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: note_a_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: expression.pieces.each(read_a_piece)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: expression.entries.each(read_an_entry)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: expression.pairs.each(read_an_entry)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: read_a_pair(expression)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+    }
+}
+
+func read_a_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
+    fallback piece.hole
+    read_expression(piece.hole, null)
+    note('a_read')
+}
+
+func read_an_entry(entry: Compiler.Expression) {
+    read_expression(entry, null)
+    note('a_read')
+}
+
+func read_a_pair(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral) {
+    read_expression(entry.key, null)
+    read_expression(entry.value, null)
+}
+
+func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, place: Place?) {
+    fallback not member.is_a_class_name
+    read_expression(member.target, place)
+    note('a_read')
+}
+
+func read_an_item(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, place: Place?) {
+    read_an_index(indexed, place)
+    note('an_item')
+}
+
+func read_an_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, place: Place?) {
+    read_expression(indexed.target, place)
+    crash indexed.index
+    var inside = Place()
+    inside.in_an_index(indexed)
+    read_expression(indexed.index, inside)
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func read_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, place: Place?) {
+    var links = [binary]
+    var lowest = binary
+    var next = rule.call_left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = rule.call_left_link_of(lowest)
+    }
+    read_expression(lowest.left, place)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        read_the_right(link, place)
+        index = index - 1
+    }
+}
+
+func read_the_right(link: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, place: Place?) {
+    if link.operator == 'and' or link.operator == 'or' {
+        var outer_choice = choice
+        if choice == null {
+            choice = link
+        }
+        read_expression(link.right, place)
+        choice = outer_choice
+        return
+    }
+    read_expression(link.right, place)
+    var may_stop = link.operator == 'slash' or link.operator == 'percent'
+    if may_stop {
+        note('an_item')
+    }
+    note('a_read')
+}
+
+func note_a_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+    fallback not identifier.is_a_class_name
+    var is_a_parameter = rule.is_a_parameter(walked, identifier.name, function_name)
+    fallback not is_a_parameter and not rule.declares_in(walked, function_name, identifier.name)
+    note('a_read')
+}
+
+func note(met: Before) {
+    fallback strength_of(met) > strength_of(before)
+    before = met
+}
+
+func strength_of(met: Before): Integer {
+    switch met {
+        'nothing': return 0
+        'a_read': return 1
+        'an_item': return 2
+        'a_call': return 3
+    }
+}
+
+func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, place: Place?) {
+    fallback call.bound_as.is_empty
+    var before_the_call = before
+    read_the_callee(call.callee)
+    var is_a_spread = rule.is_a_spread(call)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if is_a_spread {
+            read_expression(argument, null)
+        } else {
+            var inside = Place()
+            inside.in_an_argument(call, index)
+            read_expression(argument, inside)
+        }
+        if argument.class != AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+            note('a_read')
+        }
+        index = index + 1
+    }
+    if place and not is_a_constructed_argument(call, place) {
+        var inner = decided(call, place, before_the_call)
+        found.append(inner)
+        if inner.may_move {
+            before = before_the_call
+            return
+        }
+    }
+    before = 'a_call'
+}
+
+func is_a_constructed_argument(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, place: Place): Boolean {
+    fallback place.outer
+    var made = rule.constructed_class(call)
+    return not made.is_empty
+}
+
+func read_the_callee(callee: Compiler.Expression?) {
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        fallback walked.function_named(callee.name) == null
+        note_a_name(callee)
+        return
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        fallback not callee.is_a_class_name
+        read_expression(callee.target, null)
+        return
+    }
+    read_expression(callee, null)
+}
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func decided(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    place: Place,
+    before_the_call: Before,
+): InnerCall {
+    var inner = InnerCall(call, place)
+    inner.choice = choice
+    var wanted = wanted_name(inner)
+    inner.reason = reason_of(call, wanted, before_the_call)
+    if wanted.is_empty {
+        return inner
+    }
+    inner.name = rule.untaken_name(walked, function_name, wanted, taken)
+    if inner.may_move or keeps_every_name {
+        taken.append(inner.name)
+    }
+    return inner
+}
+
+func reason_of(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    wanted: String,
+    before_the_call: Before,
+): InnerCall.Reason {
+    if wanted.is_empty {
+        return 'unnamed'
+    }
+    if hindrance != 'none' {
+        return hindrance
+    }
+    if choice {
+        return 'a_choice'
+    }
+    if before_the_call == 'a_call' {
+        return 'a_call_before'
+    }
+    if before_the_call == 'nothing' or may_go_first(call, before_the_call) {
+        return 'none'
+    }
+    return 'a_change'
+}
+
+func may_go_first(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, before_the_call: Before): Boolean {
+    fallback judge
+    var function = walked.function_named(function_name)
+    fallback function
+    var names_inside = names_called_in(call)
+    var reads_an_item = before_the_call == 'an_item'
+    return judge.may_go_first(function, first_line, last_line, names_inside, written_names, reads_an_item)
+}
+
+func names_called_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): List<String> {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var inside = AbstractSyntaxTree.Walk(no_file)
+    inside.read_expression(call)
+    var names = List<String>()
+    var index = 0
+    while index < inside.expressions.count {
+        var expression_found = inside.expressions[index]
+        var expression = expression_found.expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.bound_as.is_empty {
+            var name = walked.called_name(expression.callee)
+            names.append(name)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func wanted_name(inner: InnerCall): String {
+    var stem = stem_of(inner.call)
+    fallback not stem.is_empty
+    var ending = ending_of(inner.place)
+    fallback not ending.is_empty
+    if stem == ending or stem.ends_with("_{ending}") {
+        return stem
+    }
+    return "{stem}_{ending}"
+}
+
+func stem_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var made = rule.constructed_class(call)
+    if not made.is_empty {
+        return rule.names.snake_case_of(made)
+    }
+    var called = walked.called_name(call.callee)
+    var stem = without_the_start(called, "_")
+    if stem.ends_with("_of") {
+        var kept = stem.slice(0, stem.length - 3)
+        crash kept != null
+        return kept
+    }
+    return stem
+}
+
+func without_the_start(name: String, start: String): String {
+    if name.starts_with(start) and name.length > start.length {
+        var kept = name.slice(start.length, name.length)
+        crash kept != null
+        return kept
+    }
+    return name
+}
+
+func ending_of(place: Place): String {
+    if place.indexed {
+        return "index"
+    }
+    crash place.outer
+    var function = walked.function_named(function_name)
+    var called = walked.called_name(place.outer.callee)
+    if function and judge {
+        var ending = judge.ending_of_an_argument(function, first_line, last_line, called, place.argument_index)
+        if not ending.is_empty {
+            return ending
+        }
+    }
+    return ending_from_this_file(place.outer, called, place.argument_index)
+}
+
+func ending_from_this_file(
+    outer: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    called: String,
+    index: Integer,
+): String {
+    fallback outer.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var function = walked.function_named(called)
+    fallback function
+    return function.ending_of_an_argument(index)
+}

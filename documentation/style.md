@@ -353,19 +353,46 @@ line. The function is up to you.
 
 ## One call per line
 
-**A call is never an argument.** Give the result a name and pass that:
+**A call is never an argument, and never inside an index.** It has a line and a name of its own, and the compiler writes both for you. The name is the
+function's, then the parameter it fills, or `index`:
+
+| You write | You get |
+| --- | --- |
+| `resize(widest())` | `var widest_width = widest()` and `resize(widest_width)` |
+| `resize(scaled(widest()))` | `var widest_length = widest()`, `var scaled_width = scaled(widest_length)` and `resize(scaled_width)` |
+| `console.print(widest())` | `var widest_value = widest()` and `console.print(widest_value)` |
+| `ages[following()] = 4` | `var following_index = following()` and `ages[following_index] = 4` |
+
+Arithmetic and attributes stay where they are, as in `ages[ages.count - 1]`.
+
+Where a line of its own would change when the call runs, how often, or what it finds, it's an error that tells you the name. That's so in the condition of a
+`while`, in an `else if`, right of an `and` or an `or`, after another call on the line, and after a value that the call may change:
 
 ```gdscript title=call_argument_error/call_argument_error.spite entry error
 uses console = Console()
 
+var asked = 0
+
 func CallArgumentError() {
-    var source = "spite is small"
-    console.print(source.slice(0, 5))
+    while is_small(following()) {
+        console.print("{asked} so far")
+    }
+}
+
+func following(): Integer {
+    asked = asked + 1
+    return asked
+}
+
+func is_small(number: Integer): Boolean {
+    return number < 3
 }
 ```
 ```diagnostic
-is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name
+'following()' is called inside an argument of 'is_small', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var following_number = following()', and pass 'following_number'
 ```
+
+This is how it looks:
 
 ```gdscript title=call_argument_fixed/token.spite
 var text: String

@@ -337,6 +337,7 @@ func check_after_building(
     other_holes: List<String>,
     lone_holes: List<String>,
     decimal_places: List<String>,
+    judge: HighIntermediaryRepresentation.MovedCalls,
 ) {
     var number_rules = Validators.AbstractSyntaxTree.EveryRule()
     number_rules.check_the_numbers(walks, walked_classes, decimal_places, this)
@@ -352,6 +353,7 @@ func check_after_building(
         rules.check_the_lone_holes(walk, class_name, text_holes, other_holes, built_holes)
         index = index + 1
     }
+    var has_moved = false
     index = 0
     while index < walks.count {
         var walk = walks[index]
@@ -359,10 +361,16 @@ func check_after_building(
         crash class_name != null
         var fixing = Fixes.AfterBuilding.EveryFix()
         var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
+        var moved = fixing.fixed_the_inner_calls(checked, class_name, judge, this)
+        if moved !== checked {
+            has_moved = true
+        }
         var rules = Validators.AbstractSyntaxTree.EveryRule()
-        rules.check_after_building(checked, class_name, replacing_functions, this)
+        rules.check_after_building(moved, class_name, replacing_functions, this, judge)
         index = index + 1
     }
+    fallback has_moved
+    fixes.run()
 }
 
 func is_library_path(path: String): Boolean {

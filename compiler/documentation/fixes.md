@@ -157,6 +157,26 @@ This is `heroes.map_age()`, the same as with `ages.append(heroes[index].age)`. T
 - the value is used twice, or the name has a written type;
 - the value isn't worked out every time and first, as when it is only appended inside an `if`.
 
+### A call moves to a line of its own
+
+A call inside an index or an argument ([one call per line](../../documentation/style.md#one-call-per-line)) goes to a line of its own in front of the statement,
+and its name stands where it was, so `ages[following()] = 4` is `var following_index = following()` and `ages[following_index] = 4`. Calls inside calls move
+inside out. Who makes a call, and the calls in its own arguments, go with it.
+
+- **The name** is the function's, then `index` or the name of the parameter: `widest()` given to `resize(width: Integer)` is `widest_width`. A `_` in front and
+  an `_of` at the end are left out, and an ending that is there already isn't written twice. Where the values are taken as a list, or a function held in a
+  value is called, the ending is `value`. A taken name gets a number, `widest_width_2`.
+- **Nothing the program does may change.** The call stays, and the error names the free name, in the condition of a `while`, in an `else if`, right of an
+  `and` or an `or`, where no line stands in front (an attribute's default, a `case`, a tag's children), and after another call of the statement that stays.
+- **What is read before the call** is read after it once the call moved. That is fine when the call has no effect, or when it can't assign any
+  attribute that the line reads. An item, a division, or a getter, an operator or a conversion of the program read before it needs a call without an effect.
+  In `ages[place] = value` the value counts as read before the index.
+
+The proof `rules_after_building` runs it, since only a built program says what a call may change and which parameter it fills. `CallArgument.InnerCalls` walks a
+statement in the order it runs and decides, for the error and the fix alike, and `MovedCalls` asks the study of assignments, which is made only when a call has to
+be asked about. The moved calls are written at once and the compile starts again, before a later proof reads the tree. A file that another fix still waits
+to write is left to the next round.
+
 ### A loop over a list another object holds
 
 The list may be reached through attributes, as in `team.ages`, which becomes `team.ages.sum()`. The path holds plain attributes only, none of which can be

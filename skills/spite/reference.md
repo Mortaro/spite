@@ -272,10 +272,17 @@ func is_alive(): Boolean {
   parameter's type. The last parameter may be
   `...values: List<Type>`, and the caller writes the values one by one (passing a whole list there is an error;
   `...words: String`, not typed as a `List`, is `'...words' receives the arguments as a list: write '...words: List<Type>'`).
-- A call is never passed straight into another call: compute it first into a named `var` and pass the name,
-  `var token_text = source.slice(start, end)`. The error: `'text.slice(0, 1)' is called inside an argument of
-  'console.print': compute it first into a named 'var' and pass the name`. The holes of a text are not
-  arguments: `"{names.count} names"` is fine.
+- A call is never passed straight into another call, and never stands inside an index: it gets a line and a name of its own,
+  `var token_text = source.slice(start, end)`. The compiler writes both itself (`fixed:`), named after the function and the
+  parameter (`resize(widest())` becomes `var widest_width = widest()` and `resize(widest_width)`), `index` for an index
+  (`ages[following()] = 4` becomes `var following_index = following()` and `ages[following_index] = 4`) and `value` for a
+  variadic parameter, a trailing `_of` left out and a number added when the name is taken; calls inside calls come out
+  innermost first. It is the error naming the free name where a line of its own would change when, how often or on what
+  the call runs: in a `while` condition, an `else if`, right of `and` or `or`, after another call on the line, or after
+  something read on the line that the call may change (`'following()' is called inside the index of 'ages', in an
+  'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var
+  following_index = following()', and write 'following_index'`). The holes of a text are not arguments:
+  `"{names.count} names"` is fine, and so are attributes and arithmetic anywhere (`ages[ages.count - 1]`).
 - A constructor is not an argument either, on any line: make the object on a line of its own and pass its name,
   `var token = Token("number", token_text)`, then `tokens.append(token)`. The error:
   `'Bundle.CounterButton(screen.id)' is constructed inside an argument of 'world.create_entity_from_bundle': a

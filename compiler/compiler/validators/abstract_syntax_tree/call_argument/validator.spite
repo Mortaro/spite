@@ -9,18 +9,66 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var gathered = Validators.Answer()
 var proposed = List<String>()
 var proposed_in = ""
+var moving: InnerCalls? = null
+var decided_place = -1
+var decided_calls = List<InnerCall>()
 
-func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
+func check(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    judge: HighIntermediaryRepresentation.MovedCalls?,
+): Validators.Answer {
     gathered = Validators.Answer()
     proposed = List<String>()
     proposed_in = ""
-    walked = walk
     path = walk.file.path
     class_name = starting_class_name
-    argument_templates = List<String>()
-    walk.function_declarations.each(note_an_argument_template)
+    read_the_templates(walk)
+    var inner_calls = InnerCalls(this, walk, judge)
+    inner_calls.keeps_every_name = true
+    moving = inner_calls
+    decided_place = -1
     walk.expressions.each(check_found)
     return gathered
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func read_the_templates(walk: AbstractSyntaxTree.Walk) {
+    walked = walk
+    argument_templates = List<String>()
+    walk.function_declarations.each(note_an_argument_template)
+}
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func statements_with_an_inner_call(walk: AbstractSyntaxTree.Walk): List<AbstractSyntaxTree.Walk.Found.Statement> {
+    read_the_templates(walk)
+    var holding = List<AbstractSyntaxTree.Walk.Found.Statement>()
+    var last_place = -1
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.statement_place != last_place and holds_a_call_inside(found.expression) {
+            last_place = found.statement_place
+            var statement = walk.statement_at(last_place)
+            if statement {
+                holding.append(statement)
+            }
+        }
+        index = index + 1
+    }
+    return holding
+}
+
+func holds_a_call_inside(expression: Compiler.Expression?): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        return first_call_in(expression.index) != null
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return not is_a_spread(expression) and expression.arguments.any(holds_a_call)
+}
+
+func holds_a_call(argument: Compiler.Expression): Boolean {
+    return first_call_in(argument) != null
 }
 
 func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
@@ -29,8 +77,84 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
         proposed_in = found.function_name
     }
     var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
+        check_an_index(found, expression)
+        return
+    }
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     check_arguments(found, expression)
+}
+
+# ../../../../../documentation/style.md#one-call-per-line
+func check_an_index(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+) {
+    var inner = first_call_in(indexed.index)
+    fallback inner
+    var printer = Printers.Spite.ExpressionPrinter(inner)
+    var inner_text = printer.text()
+    var target_printer = Printers.Spite.ExpressionPrinter(indexed.target)
+    var target_text = target_printer.text()
+    var decided = decision_about(found, inner)
+    var text = said_with_the_name(inner_text, "the index of '{target_text}'", "write", decided)
+    tell(found, text)
+}
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func decision_about(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    inner: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): InnerCall? {
+    if found.statement_place != decided_place {
+        decided_place = found.statement_place
+        decided_calls = List<InnerCall>()
+        var statement = walked.statement_at(decided_place)
+        if statement and moving {
+            decided_calls = moving.read(statement)
+        }
+    }
+    var index = 0
+    while index < decided_calls.count {
+        var decided = decided_calls[index]
+        if decided.call === inner {
+            return decided
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../../documentation/style.md#one-call-per-line
+func said_with_the_name(inner_text: String, place: String, use: String, decided: InnerCall?): String {
+    var said = "'{inner_text}' is called inside {place}"
+    if decided == null or decided.name.is_empty {
+        return "{said}: compute it first into a named 'var' and {use} the name"
+    }
+    var line = "'var {decided.name} = {inner_text}'"
+    var used = "{use} '{decided.name}'"
+    var plain = "compute it first on a line of its own, {line}, and {used}"
+    switch decided.reason {
+        'none': return "{said}: {plain}"
+        'unnamed': return "{said}: {plain}"
+        'no_line': return "{said}, where no line can stand in front of it: compute it in a function or in front of the whole, {line}, and {used}"
+        'a_loop': return "{said}, in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, {line}, and {used}"
+        'an_else_if': return "{said}, in an 'else if', so it runs only after the conditions above it are asked: {plain}"
+        'a_choice': return said_about_a_choice(said, line, used, decided)
+        'a_call_before': return "{said}, after another call on the same line: {plain}, below what has to run before it"
+        'a_change': return "{said}, after something on the same line that it may change: {plain}, below what has to be read before it"
+    }
+}
+
+func said_about_a_choice(said: String, line: String, used: String, decided: InnerCall): String {
+    crash decided.choice
+    var printer = Printers.Spite.ExpressionPrinter(decided.choice.left)
+    var asked_first = printer.text()
+    var word = "and"
+    if decided.choice.operator == 'or' {
+        word = "or"
+    }
+    return "{said}, on the right of '{word}', so it runs only after '{asked_first}' is asked, and on a line of its own it would run before that: write a guard that asks '{asked_first}' in front of this line, then {line} on a line of its own, and {used}"
 }
 
 func check_arguments(
@@ -76,7 +200,7 @@ func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.
     switch expression {
         AbstractSyntaxTree.Shapes.Expressions.CallExpression: return call_that_is_no_name(expression)
         AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return first_call_in(expression.target)
-        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return first_call_in_index(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return first_call_in(expression.target)
         AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return first_call_in_binary(expression)
         AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return first_call_in(expression.operand)
         AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return null
@@ -94,16 +218,6 @@ func call_that_is_no_name(
 ): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
     fallback call.bound_as.is_empty
     return call
-}
-
-func first_call_in_index(
-    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
-): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
-    var in_target = first_call_in(index.target)
-    if in_target {
-        return in_target
-    }
-    return first_call_in(index.index)
 }
 
 # ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
@@ -147,11 +261,12 @@ func refuse(
     var outer_text = outer_printer.text()
     var inner_printer = Printers.Spite.ExpressionPrinter(inner)
     var inner_text = inner_printer.text()
-    var text = "'{inner_text}' is called inside an argument of '{outer_text}': compute it first into a named 'var' and pass the name"
+    var decided = decision_about(found, inner)
+    var text = said_with_the_name(inner_text, "an argument of '{outer_text}'", "pass", decided)
     if outer.is_a_range_literal {
         var range_printer = Printers.Spite.ExpressionPrinter(outer)
         var range_text = range_printer.text()
-        text = "'{inner_text}' is called inside the range '{range_text}': compute it first into a named 'var' and write the name"
+        text = said_with_the_name(inner_text, "the range '{range_text}'", "write", decided)
     }
     var made_class = constructed_class(inner)
     if not made_class.is_empty {
@@ -164,6 +279,10 @@ func refuse(
             text = guarded_text(choice, inner_text, outer_text, named)
         }
     }
+    tell(found, text)
+}
+
+func tell(found: AbstractSyntaxTree.Walk.Found.Expression, text: String) {
     var problem = Diagnostics.Problem(path, found.line, text)
     problem.class_name = class_name
     problem.function_name = found.function_name

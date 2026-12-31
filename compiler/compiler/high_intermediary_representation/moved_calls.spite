@@ -1,0 +1,213 @@
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+
+var no_model = Model.ProgramModel()
+var assignments: Assignments? = null
+var language_names = Model.LanguageNames()
+var gathered = List<Compiler.Statement>()
+var first_line = 0
+var last_line = 0
+var called_keys = List<String>()
+var found_names = List<String>()
+var reads = List<Model.AttributeModel>()
+var high: HighProgram
+
+func MovedCalls(starting_high: HighProgram) {
+    high = starting_high
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func ending_of_an_argument(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    from_line: Integer,
+    to_line: Integer,
+    called: String,
+    index: Integer,
+): String {
+    first_line = from_line
+    last_line = to_line
+    var functions = built_from(declaration)
+    fallback not functions.is_empty
+    var place = 0
+    while place < functions.count {
+        var function = functions[place]
+        read_the_lines_of(function)
+        var ending = ending_in_a_call(called, index)
+        if not ending.is_empty {
+            return ending
+        }
+        place = place + 1
+    }
+    return "value"
+}
+
+func ending_in_a_call(called: String, index: Integer): String {
+    var study = the_study()
+    var place = 0
+    while place < called_keys.count {
+        var key = called_keys[place]
+        var built = study.bodies[key]
+        if built and built.function.name_as_asked == called and built.function.declaration {
+            var ending = built.function.declaration.ending_of_an_argument(index)
+            if not ending.is_empty {
+                return ending
+            }
+        }
+        place = place + 1
+    }
+    return ""
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func may_go_first(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    from_line: Integer,
+    to_line: Integer,
+    moved: List<String>,
+    written: List<String>,
+    reads_an_item: Boolean,
+): Boolean {
+    first_line = from_line
+    last_line = to_line
+    var functions = built_from(declaration)
+    fallback not functions.is_empty
+    var place = 0
+    while place < functions.count {
+        var function = functions[place]
+        read_the_lines_of(function)
+        fallback changes_nothing_read_before(moved, written, reads_an_item)
+        place = place + 1
+    }
+    return true
+}
+
+func built_from(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): List<HighFunction> {
+    var found = List<HighFunction>()
+    var place = 0
+    while place < high.built_functions.count {
+        var function = high.built_functions[place]
+        if function.function.declaration and function.function.declaration === declaration {
+            found.append(function)
+        }
+        place = place + 1
+    }
+    return found
+}
+
+func read_the_lines_of(function: HighFunction) {
+    gathered = List<Compiler.Statement>()
+    gather_in(function.body)
+    var study = the_study()
+    study.current_reads = List<Model.AttributeModel>()
+    called_keys = study.calls_made_in(gathered)
+    reads = study.current_reads.copy()
+}
+
+func gather_in(block: Statements.Block?) {
+    fallback block
+    block.statements.each(gather)
+}
+
+func gather(statement: Compiler.Statement) {
+    switch statement {
+        Statements.If: gather_in_a_choice(statement)
+        Statements.While: gather_in(statement.body)
+        Statements.Block: gather_in(statement)
+        Statements.Declare: gather_on_the_lines(statement)
+        Statements.Assign: gather_on_the_lines(statement)
+        Statements.Assign.Attribute: gather_on_the_lines(statement)
+        Statements.Assign.ThroughShape: gather_on_the_lines(statement)
+        Statements.Evaluate: gather_on_the_lines(statement)
+        Statements.Return: gather_on_the_lines(statement)
+        Statements.Stop: return
+    }
+}
+
+func gather_on_the_lines(statement: Compiler.Statement) {
+    fallback statement.line >= first_line and statement.line <= last_line
+    gathered.append(statement)
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func gather_in_a_choice(choice: Statements.If) {
+    var link: Statements.If? = choice
+    while link {
+        var current = link
+        if current.condition {
+            var asked = Statements.Evaluate(current.condition, current.line)
+            gather_on_the_lines(asked)
+        }
+        gather_in(current.then_branch)
+        link = current.else_if
+        if link == null {
+            gather_in(current.else_branch)
+        }
+    }
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func changes_nothing_read_before(moved: List<String>, written: List<String>, reads_an_item: Boolean): Boolean {
+    var study = the_study()
+    var moved_keys = List<String>()
+    var unwritten_keys = List<String>()
+    found_names = List<String>()
+    var index = 0
+    while index < called_keys.count {
+        var key = called_keys[index]
+        var name = name_of(key)
+        if moved.contains(name) {
+            moved_keys.append(key)
+            found_names.append(name)
+        } else if not written.contains(name) and not is_the_places_own(key, name, reads_an_item) {
+            unwritten_keys.append(key)
+        }
+        index = index + 1
+    }
+    fallback moved.all(was_found)
+    fallback not unwritten_keys.any(may_have_an_effect)
+    if not moved_keys.any(may_have_an_effect) {
+        return true
+    }
+    fallback unwritten_keys.is_empty and not reads_an_item
+    var place = 0
+    while place < reads.count {
+        var attribute = reads[place]
+        fallback not study.may_assign(moved_keys, attribute)
+        place = place + 1
+    }
+    return true
+}
+
+func was_found(name: String): Boolean {
+    return found_names.contains(name)
+}
+
+func may_have_an_effect(key: String): Boolean {
+    var study = the_study()
+    return study.may_have_an_effect(key)
+}
+
+func name_of(key: String): String {
+    var study = the_study()
+    var built = study.bodies[key]
+    fallback built
+    return built.function.name_as_asked
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func is_the_places_own(key: String, name: String, reads_an_item: Boolean): Boolean {
+    if key.starts_with("List<") and (name == "append" or name == "List") {
+        return true
+    }
+    return not reads_an_item and (name == language_names.get_at_name or name == language_names.set_at_name)
+}
+
+func the_study(): Assignments {
+    if assignments {
+        return assignments
+    }
+    var no_program = HighProgram(no_model)
+    var study = Assignments(no_program)
+    study.read_for_narrowings(high)
+    assignments = study
+    return study
+}

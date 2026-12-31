@@ -87,6 +87,8 @@ shows you an error.
 | | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
+| [Calls inside a line](style.md#one-call-per-line) | `resize(widest())` | `var widest_width = widest()` and `resize(widest_width)` |
+| | `ages[following()] = 4` | `var following_index = following()` and `ages[following_index] = 4` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
@@ -124,6 +126,7 @@ When there is more than one right answer, you get an error and you decide:
   nobody reads `north`.
 - **A type that two files with tags repeat.** The error names each such type, and you move it to the class of their folder.
 - **A better name that is already taken.**
+- **A call whose line of its own would change something.** In the condition of a `while` it runs before every round, for example. The error tells you the name.
 
 ## What it never does
 

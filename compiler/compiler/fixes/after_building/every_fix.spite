@@ -545,3 +545,29 @@ func fixed_a_byte_list(
     var lists = ByteList.Fix()
     lists.fixed(context, literal, refused)
 }
+
+# ../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func fixed_the_inner_calls(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    judge: HighIntermediaryRepresentation.MovedCalls,
+    table: Symbols.SymbolTable,
+): AbstractSyntaxTree.Walk {
+    var path = walk.file.path
+    if writer.waits_to_write(path) or not table.may_write_a_later_fix(path) {
+        return walk
+    }
+    var calls = InnerCall.Fix()
+    var holds_markup = table.holds_markup(path)
+    var moved = calls.fixed(walk, class_name, judge, holds_markup)
+    if moved.is_empty {
+        return walk
+    }
+    var index = 0
+    while index < moved.count {
+        var problem = moved[index]
+        writer.found_later(walk.file, problem)
+        index = index + 1
+    }
+    return AbstractSyntaxTree.Walk(walk.file)
+}
