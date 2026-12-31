@@ -1,0 +1,131 @@
+# ../../../documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
+
+var reads_left = Dictionary<String, Boolean>()
+var language_names = Model.LanguageNames()
+var program: HighIntermediaryRepresentation.HighProgram
+var tables: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>
+var building: HighOptimizationPasses.FunctionBuilding
+
+func EntryReads(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_tables: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>,
+) {
+    program = starting_program
+    tables = starting_tables
+    building = HighOptimizationPasses.FunctionBuilding(starting_program)
+}
+
+func fold() {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+}
+
+func is_still_read(key: String): Boolean {
+    return reads_left.contains(key)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        reads_left[value.attribute.key] = true
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven' {
+        return proven_read(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return read(value)
+    }
+    return value
+}
+
+func proven_read(conversion: HighIntermediaryRepresentation.Values.Conversion): Compiler.Value {
+    var asked = conversion.converted
+    if asked.class == HighIntermediaryRepresentation.Values.Call {
+        var table = table_read_by(asked)
+        if table {
+            var entry = entry_of(table, asked)
+            if entry {
+                building.replaced(asked.function)
+                return entry
+            }
+        }
+    }
+    return conversion
+}
+
+func read(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    var table = table_read_by(call)
+    if table == null {
+        return call
+    }
+    var entry = entry_of(table, call)
+    if entry {
+        building.replaced(call.function)
+        return HighIntermediaryRepresentation.Values.Conversion(call.value_type, 'nullable', entry, "")
+    }
+    if table.is_a_dictionary {
+        building.replaced(call.function)
+        return HighIntermediaryRepresentation.Values.NullConstant(call.value_type)
+    }
+    return call
+}
+
+func table_read_by(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.ConstantTable? {
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    fallback call.value_type.is_nullable
+    var held = call.receiver
+    fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var table = tables[held.attribute.key]
+    fallback table and table.class_key == call.function.owner
+    var asked = call.arguments[0]
+    var is_a_text = asked.class == HighIntermediaryRepresentation.Values.TextConstant
+    fallback is_a_text or asked.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return table
+}
+
+func entry_of(
+    table: HighIntermediaryRepresentation.ConstantTable,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Compiler.Value? {
+    var asked = call.arguments[0]
+    crash asked
+    if not table.is_a_dictionary {
+        fallback asked.class == HighIntermediaryRepresentation.Values.WholeNumber
+        fallback asked.number >= 0 and asked.number < table.items.count
+        var place: Integer? = asked.number
+        crash place != null
+        return copy_of(table.items[place])
+    }
+    var index = 0
+    while index < table.items.count {
+        var known = table.items[index]
+        if is_the_same(known, asked) {
+            return copy_of(table.items[index + 1])
+        }
+        index = index + 2
+    }
+    return null
+}
+
+func is_the_same(known: Compiler.Value, asked: Compiler.Value): Boolean {
+    if known.class == HighIntermediaryRepresentation.Values.TextConstant {
+        fallback asked.class == HighIntermediaryRepresentation.Values.TextConstant
+        return known.text == asked.text
+    }
+    fallback known.class == HighIntermediaryRepresentation.Values.WholeNumber
+    fallback asked.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return known.number == asked.number
+}
+
+func copy_of(entry: Compiler.Value?): Compiler.Value? {
+    if entry.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return HighIntermediaryRepresentation.Values.TextConstant(entry.text, entry.value_type, false)
+    }
+    fallback entry.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return HighIntermediaryRepresentation.Values.WholeNumber(entry.value_type, entry.number, false)
+}

@@ -2750,6 +2750,37 @@ that writes texts in place, or the keys' addresses are hashed, `untouched_attrib
 defaults (`tables_in_the_data.spite`). Why it may: [a list of constants nothing
 changes](proofs.md#a-list-of-constants-nothing-changes).
 
+## A read of a constant table by a constant key is its entry
+
+mortaro/spite#764. When [one table in the data](#a-list-of-constants-nothing-changes-is-made-once) stands for the attribute of every
+object, what it holds under a key written out is known while compiling:
+
+```gdscript piece
+var _prices: Dictionary<String, Integer> = {"apple": 3, "pear": 5, "plum": 7}
+
+func price_of_two_pears(): Integer {
+    var price = _prices["pear"]
+    crash price != null
+    return price * 2
+}
+```
+
+The read is the number 5, and the test for `null` is decided with it, so the function answers 10: nothing is hashed and nothing is
+looked up. A key the dictionary doesn't hold is `null`. The same goes for a list read at a place written out (`_names[2]`).
+
+Reads by a key only known while the program runs look it up in the table as before. When no other read is left, the table
+isn't written into the executable either.
+
+**When it does not apply:** where the attribute is no such table (something may change it, it holds decimals or
+objects, or the build is a development, `--repl` or `--hot-reload` one), a place past the end of a list, and
+a read inside a function the table was handed to.
+
+**What a moron can observe:** only the time and the size of the executable.
+
+**Where:** `high_optimization_passes/constant_tables/entry_reads.spite`, before the tables leave the defaults.
+
+- **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
+
 ## Dense, aligned slots
 
 Each class's remaining attributes are packed by size, 8 bytes first (references, `Long`, `Double`, an enum with a
