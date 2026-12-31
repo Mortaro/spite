@@ -2,6 +2,8 @@
 
 uses root_keys = Mapping.RootKeys()
 uses environment = Environment()
+uses part = Part()
+uses gathering = Diagnostics.Gathering()
 
 var every_test = "true"
 var run_name = "Spite.TestRun"
@@ -21,8 +23,8 @@ func start(builder: HighIntermediaryRepresentation.Builder) {
         symbols.library_folders.append(run_folder)
     }
     var loaded = Loaded(symbols.map)
-    var named = named_tests(builder.context, entry, loaded)
-    var text = source(entry, loaded, named)
+    var chosen = chosen_tests(builder.context, entry, loaded)
+    var text = source(entry, loaded, chosen)
     symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
     var notes_text = "singleton\n\nvar notes = Dictionary<String, String>()\n"
     symbols.add_a_generated_class(notes_name, "{run_folder}/test_notes.spite", notes_text)
@@ -47,20 +49,56 @@ func notes(context: HighIntermediaryRepresentation.Building.Context, answer: Mod
     return read
 }
 
-# ../../../documentation/testing.md#run-some-of-the-tests
-func named_tests(
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func chosen_tests(
     context: HighIntermediaryRepresentation.Building.Context,
     entry: Model.ClassModel,
     loaded: Loaded,
-): NamedTests {
+): ChosenTests {
     var roots = loaded.roots()
     var tests = ProgramTests(context, roots)
+    if not part.is_one or part.reads_every_class {
+        gather(tests, entry, roots)
+    }
+    if part.is_one {
+        return tests_of_the_part(tests)
+    }
+    var named = named_tests(tests)
+    var split = Split(named)
+    if split.pays(context.resolver.state.symbols) {
+        var restarts = Fixes.Restarts()
+        var plan = split.plan()
+        restarts.leave_it_to_the_parts(plan)
+    }
+    return named.chosen()
+}
+
+func gather(tests: ProgramTests, entry: Model.ClassModel, roots: List<Mapping.MappedFolder>) {
     tests.gather(entry.key)
     var index = 0
     while index < roots.count {
         tests.gather(roots[index].namespace)
         index = index + 1
     }
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func tests_of_the_part(tests: ProgramTests): ChosenTests {
+    var own = part.plan.tests_of(part.number)
+    var started = tests.started(own, part.reads_every_class)
+    var chosen = ChosenTests(started)
+    if part.is_the_first {
+        chosen.generics = part.plan.generics
+        chosen.notes = part.plan.generics.map_notes()
+        crash gathering.program_folder
+        var programs = PartPrograms(gathering.program_folder)
+        chosen.beside = programs.tests_beside()
+    }
+    return chosen
+}
+
+# ../../../documentation/testing.md#run-some-of-the-tests
+func named_tests(tests: ProgramTests): NamedTests {
     var named = NamedTests(environment.test, tests)
     if environment.test == every_test {
         return named
@@ -73,18 +111,18 @@ func named_tests(
 }
 
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
-func source(entry: Model.ClassModel, loaded: Loaded, named: NamedTests): String {
+func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests): String {
     var written = root_keys.named_in_the_library(entry.key, entry.shown)
     var without_tests = "no test ran: {entry.shown} has no function whose name starts with 'test_'"
     if not loaded.example.is_empty {
         without_tests = "{without_tests}; the tests of a loaded program run when they are named, like --test={loaded.example}"
     }
     var tester = "Spite.{Test.name}"
-    var beginning = named.notes()
-    var notes_text = beginning.join("\\n")
+    var notes_text = chosen.notes.join("\\n")
     var starts = Starts(entry, tester)
-    named.started().each(starts.add)
-    named.skipped_generics.each(starts.skip)
+    chosen.started.each(starts.add)
+    starts.start_beside(chosen.beside)
+    chosen.generics.each(starts.skip)
     var lines = [
         "func TestRun() \{"
         "    var tester = {tester}({written})"

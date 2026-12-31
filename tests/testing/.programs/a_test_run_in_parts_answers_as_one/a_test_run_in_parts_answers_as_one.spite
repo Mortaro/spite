@@ -1,0 +1,81 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+func ATestRunInPartsAnswersAsOne() {
+    compare("counting", ["counting.spite", "sums/sum_tests.spite", "sums/shelf.spite", "words/word_tests.spite"])
+    compare("reading", ["reading.spite", "shelves/shelf_tests.spite", "orders/order_tests.spite"])
+    compare("writing", ["writing.spite", "shelves/shelf_tests.spite"])
+    compare("healing", ["healing.spite", "first/first_tests.spite", "second/second_tests.spite", "shared.spite"])
+    compare("mistaken", ["mistaken.spite", "first/first_tests.spite", "second/second_tests.spite"])
+}
+
+func compare(name: String, files: List<String>) {
+    var before = texts_of(name, files)
+    var alone = printed_by(name, "1000")
+    var alone_sources = texts_of(name, files)
+    write_back(name, files, before)
+    var in_parts = printed_by(name, "1")
+    var sources_in_parts = texts_of(name, files)
+    console.print("{name}:")
+    console.print(alone)
+    var is_the_same = says_the_same(alone, in_parts)
+    console.print("  in parts it says the same:", is_the_same)
+    if not is_the_same {
+        console.print(in_parts)
+    }
+    console.print("  and leaves the same sources:", alone_sources == sources_in_parts)
+    var has_a_second = has_a_second_program(name)
+    console.print("  a second program was built:", has_a_second)
+}
+
+func says_the_same(first: String, second: String): Boolean {
+    var lines = first.replace("\r", "").split("\n")
+    var others = second.replace("\r", "").split("\n")
+    return lines.count == others.count and lines.all(others.contains)
+}
+
+func texts_of(name: String, files: List<String>): List<String> {
+    var texts = List<String>()
+    var index = 0
+    while index < files.count {
+        var path: Path? = "programs/{name}/{files[index]}"
+        crash path
+        var text = File(path).read_as_string()
+        crash text != null
+        texts.append(text)
+        index = index + 1
+    }
+    return texts
+}
+
+func write_back(name: String, files: List<String>, texts: List<String>) {
+    var index = 0
+    while index < files.count {
+        var text = texts[index]
+        var path: Path? = "programs/{name}/{files[index]}"
+        crash path and text != null
+        crash File(path).write_string(text)
+        index = index + 1
+    }
+}
+
+func has_a_second_program(name: String): Boolean {
+    var plain: Path? = "programs/{name}/.spite/build/{name}_test_2"
+    var on_windows: Path? = "programs/{name}/.spite/build/{name}_test_2.exe"
+    crash plain and on_windows
+    return File(plain).exists() or File(on_windows).exists()
+}
+
+func printed_by(name: String, tests_in_a_part: String): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, ["--test"])
+    running.working_directory = "{build.program}/programs/{name}"
+    running.environment_variables["SPITE_TESTS_IN_A_PART"] = tests_in_a_part
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return "{printed.trimmed}\nended with {code}"
+}

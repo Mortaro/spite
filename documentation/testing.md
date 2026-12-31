@@ -67,7 +67,8 @@ These places are a habit, not a rule. A program can hold its tests itself, and t
 - **The tests of a loaded program run only when you [name them](#run-some-of-the-tests).** `load "../shop"` doesn't start the shop's entry class either.
 - **The command ends after one run**, with status 1 if a test failed and with 0 if none did. If the program has no test, it says so and ends with
   status 1. A `program.exit(0)` that ends the program before its tests, in its constructor or in the constructor of a test class, fails in the
-  same way. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
+  same way. A program with many hundred tests is compiled in several parts at once, as many as the processors and the memory of the computer allow, and runs as
+  one. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
 
 ## Run some of the tests
 

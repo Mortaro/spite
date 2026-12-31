@@ -6114,6 +6114,19 @@ reads every attribute it fills, in every class it reaches. A class with a `func 
 - **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`note_what_a_test_run_reaches`), `proofs/every_preload_is_read`.
 - **Checked by**: tests/testing/a_test_run_keeps_what_other_code_reads, tests/testing/a_test_run_leaves_the_reader_of_a_preload_out.
 
+### An attribute only another part reads
+
+- **Status**: built, for mortaro/spite#1798.
+- **Rule**: a large test run [is compiled in parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts), and an attribute of a class with tests may be read only by a
+  test of another part. So a part judges no attribute. For each class that holds tests, its own or another part's, it writes down which attributes something it
+  built reads and which nothing reads. An attribute is unread when every part that knows its class says so, which is what one program of all
+  tests would have found.
+- **Then**: the part that tests the class is compiled once more by itself, reads every class, and judges those attributes alone. So the
+  error or the fix has the same words, and a write in a class of another part is seen before anything is removed.
+- **Falls back**: when a function left out on this system may read the attribute, the part counts it as read.
+- **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`check_an_attribute`), `testing/parts_at_once.spite` (`finds_an_unread_attribute`).
+- **Checked by**: tests/testing/a_test_run_in_parts_answers_as_one (`reading` and `writing`).
+
 ### A constructed object must be kept and used
 
 - **Status**: built.

@@ -1,0 +1,94 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+enum State {
+    'waiting'
+    'running'
+    'ready'
+    'refused'
+}
+
+uses part = Part()
+
+var state: State = 'waiting'
+var is_older = false
+var had_company = false
+var output = ""
+var healed = ""
+var compiles = 0
+var number: Integer
+
+var _process = Process("", [])
+var _folder: Path
+var _restarts: Fixes.Restarts
+var _port: Integer
+
+func CompiledPart(
+    starting_number: Integer,
+    starting_folder: Path,
+    starting_restarts: Fixes.Restarts,
+    starting_port: Integer,
+) {
+    number = starting_number
+    _folder = starting_folder
+    _restarts = starting_restarts
+    _port = starting_port
+}
+
+func get_is_running(): Boolean {
+    return state == 'running'
+}
+
+func get_is_over(): Boolean {
+    return state == 'ready' or state == 'refused'
+}
+
+func request_path(): Path {
+    var path: Path? = "{_folder}/request_{number}.txt"
+    crash path
+    return path
+}
+
+func start(is_alone: Boolean, stop_path: Path) {
+    var path = request_path()
+    _process = _restarts.compile_in_a_child(compiles, path, _port)
+    _process.environment_variables[_restarts.stopping_name] = stop_path
+    _process.environment_variables[part.folder_variable] = _folder
+    _process.environment_variables[part.number_variable] = number
+    _process.environment_variables[part.alone_variable] = is_alone
+    _process.with_errors = true
+    crash _process.begin_beside()
+    state = 'running'
+    had_company = false
+}
+
+func has_ended(): Boolean {
+    fallback _process.has_ended_beside()
+    output = ""
+    var printed = _process.read_output_as_string()
+    if printed != null {
+        output = printed.replace("\r", "")
+    }
+    return true
+}
+
+func get_answered(): Integer {
+    if _process.ended_with == null {
+        return 1
+    }
+    return _process.ended_with
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func compiled_again() {
+    healed = "{healed}{output}"
+    compiles = compiles + 1
+}
+
+func wait() {
+    state = 'waiting'
+    compiles = 0
+}
+
+func lines(): List<String> {
+    return "{healed}{output}".split("\n")
+}

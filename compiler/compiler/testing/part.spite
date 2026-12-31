@@ -1,0 +1,119 @@
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+
+singleton
+
+uses program = Program()
+
+var folder_variable = "SPITE_TEST_PLAN"
+var number_variable = "SPITE_TEST_PART"
+var alone_variable = "SPITE_TEST_ALONE"
+var plan = Plan()
+var plan_folder: Path? = null
+var number = 0
+var is_alone = false
+
+var _unread = List<String>()
+var _judged = List<String>()
+
+func Part() {
+    take_what_was_given()
+}
+
+func take_what_was_given() {
+    var given_folder = program.environment(folder_variable)
+    fallback given_folder != null and not given_folder.is_empty
+    var folder: Path? = given_folder
+    crash folder
+    var written_number = program.environment(number_variable)
+    crash written_number != null
+    var given: Integer? = written_number
+    crash given != null
+    var alone = program.environment(alone_variable)
+    plan_folder = folder
+    number = given
+    is_alone = alone == "true"
+    plan.read(folder)
+    var name = unread_name(number)
+    var unread_text = plan.text_in(folder, name)
+    _unread = unread_text.split("\n")
+}
+
+func get_is_one(): Boolean {
+    return plan_folder != null
+}
+
+func get_is_the_first(): Boolean {
+    return is_one and number == 0
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func get_reads_every_class(): Boolean {
+    return is_one and plan.is_of_every_test and (is_alone or number == 0)
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func get_leaves_the_fixes(): Boolean {
+    return is_one and not is_alone
+}
+
+func get_ending(): String {
+    return ending_of(number)
+}
+
+func ending_of(asked: Integer): String {
+    fallback asked != 0
+    return "_{asked + 1}"
+}
+
+func skipped_name(asked: Integer): Path {
+    var path: Path? = "skipped_{asked}.txt"
+    crash path
+    return path
+}
+
+func judged_name(asked: Integer): Path {
+    var path: Path? = "judged_{asked}.txt"
+    crash path
+    return path
+}
+
+func shown_name(asked: Integer): Path {
+    var path: Path? = "shown_{asked}.txt"
+    crash path
+    return path
+}
+
+func unread_name(asked: Integer): Path {
+    var path: Path? = "unread_{asked}.txt"
+    crash path
+    return path
+}
+
+func keep_the_skipped(notes: List<String>) {
+    fallback plan_folder
+    var text = notes.join("\n")
+    var name = skipped_name(number)
+    plan.write_a_text(plan_folder, name, text)
+}
+
+# ../../documentation/proofs.md#an-attribute-only-another-part-reads
+func judges(place: String): Boolean {
+    return not is_one or _unread.contains(place)
+}
+
+# ../../documentation/proofs.md#an-attribute-only-another-part-reads
+func note_an_attribute(place: String, is_unread: Boolean) {
+    if is_unread {
+        _judged.append("unread\t{place}")
+    } else {
+        _judged.append("read\t{place}")
+    }
+}
+
+# ../../documentation/proofs.md#an-attribute-only-another-part-reads
+func keep_the_judged() {
+    fallback plan_folder
+    var text = _judged.join("\n")
+    var name = judged_name(number)
+    plan.write_a_text(plan_folder, name, text)
+}

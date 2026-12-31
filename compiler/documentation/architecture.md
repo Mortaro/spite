@@ -2236,6 +2236,8 @@ the file yet. Every other fix starts the compile over, as a new process with not
 - **The program is run by the first one.** A compiler it runs that is to start the program writes `run` and the id of the
   compile server in the file and ends (`Restarts.hands_over_the_run`). So nothing a compile built is held while the program
   runs, and the program is the child of the compiler you started.
+- **A large test run has several children at once** ([parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts)). The first child tells `parts`, and each compile after it has a
+  request file of its own. Such a compile can also tell `alone`, when it has something to heal, or `crowded`, when the memory ran out.
 - **A compile server lets go of what it built first.** A server restarts itself, since it was handed an empty path. A
   fix told after reading the program (`Symbols.starts_over`), after building with mistakes found, or after the proofs
   (`Gathering.starts_over_after_the_fixes`) comes back to `Compiler` as no program, so everything on the way is freed
