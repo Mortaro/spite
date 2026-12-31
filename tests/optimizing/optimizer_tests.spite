@@ -1716,3 +1716,10 @@ func test_a_sum_nobody_reads_is_not_added() {
     program.flags = ["--release", "--low-ir"]
     crash program.still_misses("mortaro/spite#1787", ["reached: 5", "decimal additions in the loop: 1"])
 }
+
+# ../../compiler/documentation/optimizations.md#the-counter-is-a-number-too
+func test_a_counter_used_as_a_number_runs_in_lanes() {
+    var program = Started("optimizing", "a_counter_used_as_a_number_runs_in_lanes")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["every count is right: true", "number_them runs in lanes: true", "shift_them runs in lanes: false", "double_them runs in lanes: true", "wide_numbers runs in lanes: true", "ramp runs in lanes: true", "loops of weigh and mark_what_is_past in lanes: 2"])
+}

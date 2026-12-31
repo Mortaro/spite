@@ -4,6 +4,40 @@ func AddressTranslating(starting_state: VectorLoopState) {
     state = starting_state
 }
 
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func stays_a_place(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    left_kind: Integer,
+    right_kind: Integer,
+): Boolean {
+    var translating = Translating(state)
+    var counts_left = translating.is_affine(left_kind)
+    var counts_right = translating.is_affine(right_kind)
+    var outside_left = left_kind == 7 or left_kind == 8
+    var outside_right = right_kind == 7 or right_kind == 8
+    switch arithmetic.operator {
+        'add': return moves_by_a_number(left_kind, right_kind) or counts_left and outside_right or counts_right and outside_left
+        'subtract': return (counts_left or left_kind == 3) and right_kind == 5
+        'multiply': return counts_left and right_kind == 5 or counts_right and left_kind == 5
+        'shift_left': return counts_left and right_kind == 5
+        'divide': return false
+        'remainder': return false
+        'bits_and': return false
+        'bits_or': return false
+        'bits_xor': return false
+        'shift_right': return false
+        'rotate_right': return false
+        'square_root': return false
+    }
+}
+
+func moves_by_a_number(left_kind: Integer, right_kind: Integer): Boolean {
+    var translating = Translating(state)
+    var moves_left = translating.is_affine(left_kind) or left_kind == 3
+    var moves_right = translating.is_affine(right_kind) or right_kind == 3
+    return moves_left and right_kind == 5 or moves_right and left_kind == 5
+}
+
 func translate_an_address(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
     is_checked: Boolean,

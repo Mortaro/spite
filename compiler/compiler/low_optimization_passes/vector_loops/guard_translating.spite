@@ -6,7 +6,6 @@ func GuardTranslating(starting_state: VectorLoopState) {
 
 func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compare) {
     var lanes = Lanes(state)
-    var translating = Translating(state)
     var left_kind = lanes.operand_kind(compare.left)
     var right_kind = lanes.operand_kind(compare.right)
     var target = compare.target
@@ -18,11 +17,11 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
         negate_a_guard(compare, left_kind, right_kind)
         return
     }
-    if left_kind == 6 or right_kind == 6 {
+    if left_kind == 6 and is_outside(right_kind) or right_kind == 6 and is_outside(left_kind) {
         make_a_guard(compare, left_kind, right_kind)
         return
     }
-    if left_kind < 0 or right_kind < 0 or translating.is_affine(left_kind) or translating.is_affine(right_kind) or not compare.is_signed {
+    if left_kind < 0 or right_kind < 0 or not compare.is_signed {
         state.failed = true
         return
     }
@@ -41,6 +40,10 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     step.target = lane
     state.looping.body.append(step)
     lanes.set_lane(target, lane)
+}
+
+func is_outside(kind: Integer): Boolean {
+    return kind == 7 or kind == 8
 }
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time

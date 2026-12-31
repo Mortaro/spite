@@ -1,0 +1,95 @@
+uses console = Console()
+uses program = Program()
+
+var loops = Loops()
+var counts = [0, 1, 7, 8, 9, 15, 16, 17, 33, 64, 100, 1003]
+
+# ../../../../compiler/documentation/optimizations.md#the-counter-is-a-number-too
+func ACounterUsedAsANumberRunsInLanes() {
+    var start = program.command_line().split("#").count - 1
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count, start)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every count is right:", right)
+    show("number_them")
+    show("shift_them")
+    show("double_them")
+    show("wide_numbers")
+    show("ramp")
+    var inlined = loops.loops_in_lanes("is_right")
+    console.print("loops of weigh and mark_what_is_past in lanes:", inlined)
+}
+
+func is_right(count: Integer, start: Integer): Boolean {
+    var weights = List<Integer>()
+    var place = 0
+    while place < count {
+        weights.append(place * 7 % 11 + start)
+        place = place + 1
+    }
+    var whole = weights.copy()
+    var wide = List<Long>()
+    var decimals = List<Float>()
+    place = 0
+    while place < count {
+        wide.append(0)
+        decimals.append(0.0)
+        place = place + 1
+    }
+    loops.number_them(whole)
+    var right = first_wrong(whole, 1, 0) < 0
+    loops.shift_them(whole)
+    right = right and first_wrong(whole, 1, 5) < 0
+    loops.double_them(whole)
+    right = right and first_wrong(whole, 2, 1) < 0
+    loops.from_a_start(whole, start + 40)
+    right = right and first_wrong(whole, 1, 40) < 0
+    loops.wide_numbers(wide)
+    loops.ramp(decimals)
+    var marks = weights.copy()
+    loops.mark_what_is_past(marks, weights)
+    var total: Long = 0
+    place = 0
+    while place < count {
+        var weight = weights[place]
+        crash weight != null
+        var held: Long = place * weight
+        total = total + held
+        var expected_wide: Long = place * 4 + 3
+        var expected_decimal: Float = place
+        right = right and wide[place] == expected_wide and decimals[place] == expected_decimal * 0.5
+        var expected_mark = 0
+        if weight > place {
+            expected_mark = 1
+        }
+        right = right and marks[place] == expected_mark
+        place = place + 1
+    }
+    var weighed = loops.weigh(weights)
+    if not right or weighed != total {
+        console.print("wrong with a count of {count}:", weighed, total)
+    }
+    return right and weighed == total
+}
+
+func first_wrong(values: List<Integer>, scale: Integer, moved: Integer): Integer {
+    var place = 0
+    while place < values.count {
+        if values[place] != place * scale + moved {
+            console.print("wrong at {place} of {values.count}:", values[place])
+            return place
+        }
+        place = place + 1
+    }
+    return -1
+}
+
+func show(name: String) {
+    var found = loops.loops_in_lanes("Loops.{name}")
+    console.print("{name} runs in lanes:", found > 0)
+}

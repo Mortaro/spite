@@ -9563,6 +9563,32 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
 }
 ```
 
+### The counter is a number too
+
+A loop may calculate with its own counter: `places[index] = index`, `total = total + index * weights[index]`, `Float(index) * step`, or a comparison of an
+item with it. The vector loop holds the counter of each lane in a register: the counter of the first pass, plus 0 to 7.
+
+```gdscript piece
+func number_them(places: List<Integer>) {
+    var index = 0
+    while index < places.count {
+        places[index] = index
+        index = index + 1
+    }
+}
+```
+
+The pass keeps `counter * scale + shift` as a place in memory for as long as it only leads to a read or a write. Where the value itself is asked for, `Counting`
+(`vector_loops/counting.spite`) makes the lane: the step `count` of the vector loop, then a multiplication and an addition where the scale isn't 1 or the shift isn't
+0. The generator sets out the places 0 to 7, 8 to 15 and so on once before the loop, and adds the counter to them in each pass.
+
+- The counter has to fit an `Integer`, and so does a value of it that is compared or turned into a decimal. A value that is only written in 32 bits needs its low
+  32 bits alone.
+- A value of 64 bits is only multiplied by 2, 4, 8 and so on, since AVX2 has no multiplication for it.
+- A step that tests its answer when the program runs, such as `index * 3` where the list may be long, stays out as before.
+
+Checked by tests/optimizing/a_counter_used_as_a_number_runs_in_lanes.
+
 ## A call that writes back what the slot already holds is not made
 
 ```gdscript piece

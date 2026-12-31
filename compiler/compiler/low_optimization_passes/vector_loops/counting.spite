@@ -1,0 +1,90 @@
+var state = VectorLoopState()
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func Counting(starting_state: VectorLoopState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func counts(kind: Integer): Boolean {
+    return kind == 2 or kind == 6
+}
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func lane_of(
+    register: Integer,
+    format: LowIntermediaryRepresentation.Vector.Step.Format,
+    keeps_low_bits: Boolean,
+): Integer {
+    var lanes = Lanes(state)
+    var is_a_whole = format == 'whole_32' or format == 'whole_64'
+    var is_exact = keeps_low_bits or format == 'whole_64' or fits(register)
+    if not is_a_whole or not is_exact or not fits(state.counter) {
+        state.failed = true
+        return 0
+    }
+    var lane = counted_lane()
+    if format == 'whole_64' {
+        lane = lanes.widened(lane, true)
+    }
+    var scale = lanes.long_at(state.scales, register)
+    var moved = lanes.long_at(state.shifts, register)
+    if scale != 1 {
+        lane = scaled(lane, scale, format)
+    }
+    fallback not state.failed
+    var translating = Translating(state)
+    if moved != 0 {
+        var shift = lanes.number_lane(moved, format)
+        lane = translating.whole_step('add', format, lane, shift)
+    }
+    return lane
+}
+
+func fits(register: Integer): Boolean {
+    return state.sums.is_an_integer(state.function_index, register)
+}
+
+func scaled(lane: Integer, scale: Long, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
+    var lanes = Lanes(state)
+    var translating = Translating(state)
+    if format == 'whole_32' {
+        var factor = lanes.number_lane(scale, format)
+        return translating.whole_step('multiply', format, lane, factor)
+    }
+    var places = 1
+    var reached: Long = 2
+    while reached < scale {
+        reached = reached * 2
+        places = places + 1
+    }
+    if reached != scale {
+        state.failed = true
+        return 0
+    }
+    var made = lanes.new_lane(format)
+    var step = LowIntermediaryRepresentation.Vector.Step('whole', made)
+    step.arithmetic = 'shift_left'
+    step.format = format
+    step.left = lane
+    step.offset = places
+    state.looping.body.append(step)
+    return made
+}
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func counted_lane(): Integer {
+    if state.counted_lane >= 0 {
+        return state.counted_lane
+    }
+    var lanes = Lanes(state)
+    var places = lanes.new_lane('whole_32')
+    var set_out = LowIntermediaryRepresentation.Vector.Step('places', places)
+    state.looping.setup.append(set_out)
+    var counted = lanes.new_lane('whole_32')
+    var step = LowIntermediaryRepresentation.Vector.Step('count', counted)
+    step.left = places
+    state.looping.body.append(step)
+    state.counted_lane = counted
+    return counted
+}
