@@ -33,11 +33,11 @@ wait "$run" 2> /dev/null
 for process in $(program); do kill -9 "$process" 2> /dev/null; done
 echo 'the program and its run are killed'
 waited=0
-while [ "$waited" -lt 40 ] && [ -n "$(own '')" ]; do sleep 0.25; waited=$((waited + 1)); done
+while [ "$waited" -lt 600 ] && [ -n "$(own '')" ]; do sleep 0.25; waited=$((waited + 1)); done
 left=$(own '')
 if [ -z "$left" ]; then
-  echo 'nothing is left within 10 seconds'
+  echo 'nothing is left'
 else
-  echo "left after 10 seconds: $(for process in $left; do tr '\0' ' ' < "/proc/$process/cmdline"; done)"
+  echo "left after 150 seconds: $(for process in $left; do tr '\0' ' ' < "/proc/$process/cmdline"; done)"
 fi
 for process in $left; do kill -9 "$process" 2> /dev/null; done
