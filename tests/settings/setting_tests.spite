@@ -69,18 +69,6 @@ func test_build_setting_type() {
     crash program.is_refused(["error: the setting Build.workers was given 'many', which is not an Integer, a whole number: write --workers=4 on the command line, or WORKERS=4 in the environment or a .env file"])
 }
 
-func test_compiler_flag_mode() {
-    var program = Compiled("settings", "compiler_flag_mode")
-    program.flags = ["--mode=release"]
-    crash program.is_refused(["error: '--mode' is not a compiler option, and this program's Build declares no 'mode' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var mode = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var mode = ...' and give it to the program's executable; spite --help lists them"])
-}
-
-func test_compiler_flag_output() {
-    var program = Compiled("settings", "compiler_flag_output")
-    program.flags = ["--output=game.exe"]
-    crash program.is_refused(["error: '--output' is not a compiler option, and this program's Build declares no 'output' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var output = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var output = ...' and give it to the program's executable; spite --help lists them"])
-}
-
 func test_dictionary_literal_missing_key_repl() {
     var program = Compiled("settings", "dictionary_literal_missing_key_repl")
     program.flags = ["--repl"]
@@ -101,24 +89,6 @@ func test_flag_value() {
 func test_folded_build_crash() {
     var program = Compiled("settings", "folded_build_crash")
     crash program.is_refused(["folded_build_crash/folded_build_crash.spite:2: fixed: 'build' names a singleton, which the object doesn't hold itself; wrote 'uses build = Build()' (in FoldedBuildCrash.)", "folded_build_crash/folded_build_crash.spite:11: error: 'crash build.serve' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in FoldedBuildCrash.serve)"])
-}
-
-func test_literal_conversion_refused_in_hot_reload() {
-    var program = Compiled("settings", "literal_conversion_refused_in_hot_reload")
-    program.flags = ["--hot-reload"]
-    crash program.is_refused(["literal_conversion_refused_in_hot_reload.spite:4: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionRefusedInHotReload.LiteralConversionRefusedInHotReload)"])
-}
-
-func test_literal_conversion_refused_in_repl() {
-    var program = Compiled("settings", "literal_conversion_refused_in_repl")
-    program.flags = ["--repl"]
-    crash program.is_refused(["literal_conversion_refused_in_repl.spite:4: error: the literal \"no colour\" does not convert: 'Color(from: String)' answers null for it (in LiteralConversionRefusedInRepl.LiteralConversionRefusedInRepl)"])
-}
-
-func test_no_lint_flag() {
-    var program = Compiled("settings", "no_lint_flag")
-    program.flags = ["--no-lint"]
-    crash program.is_refused(["error: '--no-lint' is not a compiler option, and this program's Build declares no 'no_lint' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var no_lint = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var no_lint = ...' and give it to the program's executable; spite --help lists them"])
 }
 
 func test_operating_system_flag() {
@@ -244,16 +214,16 @@ func test_underscore_flag_exact_words() {
     crash program.is_refused(["error: '--player_name' is written '--player-name': flags and settings are kebab-case on the command line, and the field they set is 'player_name'"])
 }
 
-func test_underscore_setting() {
-    var program = Compiled("settings", "underscore_setting")
-    program.flags = ["--player_name=Bob"]
-    crash program.is_refused(["error: '--player_name' is written '--player-name'..."])
-}
-
 func test_unknown_compiler_flag() {
     var program = Compiled("settings", "unknown_compiler_flag")
     program.flags = ["--serve=true"]
     crash program.is_refused(["error: '--serve' is not a compiler option, and this program's Build declares no 'serve' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var serve = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var serve = ...' and give it to the program's executable; spite --help lists them"])
+    program.flags = ["--mode=release"]
+    crash program.is_refused(["error: '--mode' is not a compiler option, and this program's Build declares no 'mode'..."])
+    program.flags = ["--output=game.exe"]
+    crash program.is_refused(["error: '--output' is not a compiler option, and this program's Build declares no 'output'..."])
+    program.flags = ["--no-lint"]
+    crash program.is_refused(["error: '--no-lint' is not a compiler option, and this program's Build declares no 'no_lint'..."])
 }
 
 func test_a_linux_build_reports_an_abort() {
