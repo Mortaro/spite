@@ -57,22 +57,48 @@ func write_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     writing.flag(file.held_markup)
     writing.flag(file.takes_back)
     writing.texts(file.live_watches)
-    writing.texts(file.live_unfollowed)
-    writing.numbers(file.live_unfollowed_lines)
+    write_live_notes(file.live_unfollowed)
     writing.texts(file.live_unheard)
-    writing.texts(file.live_attributes)
-    writing.texts(file.live_attribute_types)
-    writing.texts(file.live_writes)
-    writing.numbers(file.live_writes_lines)
+    var live_attributes_count = file.live_attributes.count
+    writing.count(live_attributes_count)
+    file.live_attributes.each(write_a_watched_attribute)
+    write_live_notes(file.live_writes)
     var live_keys_count = file.live_keys.count
     writing.count(live_keys_count)
-    file.live_keys.each(write_a_kept_binary)
-    writing.texts(file.live_key_tags)
+    file.live_keys.each(write_a_key_comparison)
     writing.flag(file.stands_in_a_tree)
-    writing.texts(file.tree_tags)
-    writing.numbers(file.tree_tag_lines)
+    var tree_tags_count = file.tree_tags.count
+    writing.count(tree_tags_count)
+    file.tree_tags.each(write_a_tree_tag)
     writing.text(file.path)
     writing.text(file.namespace)
+}
+
+func write_live_notes(notes: List<AbstractSyntaxTree.Shapes.LiveNote>) {
+    var notes_count = notes.count
+    writing.count(notes_count)
+    notes.each(write_a_live_note)
+}
+
+func write_a_live_note(note: AbstractSyntaxTree.Shapes.LiveNote) {
+    writing.text(note.printed)
+    writing.text(note.reached)
+    writing.number(note.line)
+}
+
+func write_a_watched_attribute(watched: AbstractSyntaxTree.Shapes.WatchedAttribute) {
+    writing.text(watched.name)
+    writing.text(watched.type_text)
+}
+
+func write_a_key_comparison(comparison: AbstractSyntaxTree.Shapes.KeyComparison) {
+    write_a_kept_binary(comparison.compared)
+    writing.text(comparison.tag)
+}
+
+func write_a_tree_tag(tag: AbstractSyntaxTree.Shapes.TreeTag) {
+    writing.text(tag.name)
+    writing.number(tag.line)
 }
 
 func write_comments(comments: List<AbstractSyntaxTree.Shapes.Comment>) {
@@ -519,6 +545,7 @@ func write_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     write_kind(binary.operator)
     write_optional_expression(binary.right)
     writing.flag(binary.compares_with_null)
+    writing.flag(binary.is_in_brackets)
     written_binaries.append(binary)
 }
 

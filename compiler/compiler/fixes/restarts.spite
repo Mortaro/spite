@@ -12,6 +12,8 @@ var waiting_name = "SPITE_WAITING_COMPILER"
 var stopping_name = "SPITE_STOP_FILE"
 var memory_name = "SPITE_COMPILE_MEMORY"
 var memory = CompileMemory()
+var run_lock_name = "SPITE_RUN_LOCK"
+var run_lock_path = ""
 
 var _answer_after_asking = 1
 var _asking = "again"
@@ -92,6 +94,7 @@ func leave_out_of(starting: Process) {
     starting.environment_variables[waiting_name] = ""
     starting.environment_variables[stopping_name] = ""
     starting.environment_variables[memory_name] = ""
+    starting.environment_variables[run_lock_name] = ""
 }
 
 func is_run_by_a_compiler(): Boolean {
@@ -157,6 +160,9 @@ func answer_of_a_compile(restarts: Integer, request_path: Path, port: Integer): 
     compiling.environment_variables[request_name] = request_path
     compiling.environment_variables[waiting_name] = port
     compiling.environment_variables[memory_name] = memory.job
+    if not run_lock_path.is_empty {
+        compiling.environment_variables[run_lock_name] = run_lock_path
+    }
     var answered = compiling.run_attached()
     var runnable = Validators.CommandLine.RunnableProgram.Validator()
     var runnable_answer = runnable.check(path, answered)

@@ -75,24 +75,13 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     var held_markup = reading.flag()
     var takes_back = reading.flag()
     var live_watches = reading.texts()
-    var live_unfollowed = reading.texts()
-    var live_unfollowed_lines = reading.numbers()
+    var live_unfollowed = live_note_list()
     var live_unheard = reading.texts()
-    var live_attributes = reading.texts()
-    var live_attribute_types = reading.texts()
-    var live_writes = reading.texts()
-    var live_writes_lines = reading.numbers()
-    var live_keys = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
-    left = reading.count()
-    while left > 0 {
-        var next_binary = kept_binary()
-        live_keys.append(next_binary)
-        left = left - 1
-    }
-    var live_key_tags = reading.texts()
+    var live_attributes = watched_attribute_list()
+    var live_writes = live_note_list()
+    var live_keys = key_comparison_list()
     var stands_in_a_tree = reading.flag()
-    var tree_tags = reading.texts()
-    var tree_tag_lines = reading.numbers()
+    var tree_tags = tree_tag_list()
     var path = reading.text()
     var namespace = reading.text()
     var read = AbstractSyntaxTree.Shapes.SourceFile(path, namespace)
@@ -108,18 +97,66 @@ func file(): AbstractSyntaxTree.Shapes.SourceFile {
     read.takes_back = takes_back
     read.live_watches = live_watches
     read.live_unfollowed = live_unfollowed
-    read.live_unfollowed_lines = live_unfollowed_lines
     read.live_unheard = live_unheard
     read.live_attributes = live_attributes
-    read.live_attribute_types = live_attribute_types
     read.live_writes = live_writes
-    read.live_writes_lines = live_writes_lines
     read.live_keys = live_keys
-    read.live_key_tags = live_key_tags
     read.stands_in_a_tree = stands_in_a_tree
     read.tree_tags = tree_tags
-    read.tree_tag_lines = tree_tag_lines
     return read
+}
+
+func live_note_list(): List<AbstractSyntaxTree.Shapes.LiveNote> {
+    var notes = List<AbstractSyntaxTree.Shapes.LiveNote>()
+    var left = reading.count()
+    while left > 0 {
+        var printed = reading.text()
+        var reached = reading.text()
+        var line = reading.number()
+        var note = AbstractSyntaxTree.Shapes.LiveNote(printed, reached, line)
+        notes.append(note)
+        left = left - 1
+    }
+    return notes
+}
+
+func watched_attribute_list(): List<AbstractSyntaxTree.Shapes.WatchedAttribute> {
+    var listed = List<AbstractSyntaxTree.Shapes.WatchedAttribute>()
+    var left = reading.count()
+    while left > 0 {
+        var name = reading.text()
+        var type_text = reading.text()
+        var watched = AbstractSyntaxTree.Shapes.WatchedAttribute(name, type_text)
+        listed.append(watched)
+        left = left - 1
+    }
+    return listed
+}
+
+func key_comparison_list(): List<AbstractSyntaxTree.Shapes.KeyComparison> {
+    var comparisons = List<AbstractSyntaxTree.Shapes.KeyComparison>()
+    var left = reading.count()
+    while left > 0 {
+        var compared = kept_binary()
+        var tag = reading.text()
+        var comparison = AbstractSyntaxTree.Shapes.KeyComparison(compared, tag)
+        comparisons.append(comparison)
+        left = left - 1
+    }
+    return comparisons
+}
+
+func tree_tag_list(): List<AbstractSyntaxTree.Shapes.TreeTag> {
+    var tags = List<AbstractSyntaxTree.Shapes.TreeTag>()
+    var left = reading.count()
+    while left > 0 {
+        var name = reading.text()
+        var line = reading.number()
+        var tag = AbstractSyntaxTree.Shapes.TreeTag(name, line)
+        tags.append(tag)
+        left = left - 1
+    }
+    return tags
 }
 
 func use_list(): List<AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration> {
@@ -808,6 +845,7 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     var operator = token_kind()
     var right = optional_expression()
     var compares_with_null = reading.flag()
+    var is_in_brackets = reading.flag()
     var unwritten = unwritten_expression()
     var read = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(unwritten, operator, unwritten)
     read.line = line
@@ -815,6 +853,7 @@ func binary(): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
     read.left = left
     read.right = right
     read.compares_with_null = compares_with_null
+    read.is_in_brackets = is_in_brackets
     read_binaries.append(read)
     return read
 }

@@ -11,6 +11,7 @@ type ClassPlacing {
 uses scalars = Model.ScalarAnswers()
 uses byte_enums = Model.ByteEnums()
 uses error_lines = Diagnostics.ErrorLines()
+uses environment = Environment()
 
 var program = Model.ProgramModel()
 var class_ids = Dictionary<String, Integer>()
@@ -22,6 +23,9 @@ var sizes = Dictionary<String, Integer>()
 var back_attributes = List<String>()
 var back_held = List<String>()
 var back_offsets = Dictionary<String, Integer>()
+var question_offsets = Dictionary<String, Integer>()
+var describes_late = false
+var kinds_described_late = ["Spite.Class", "Spite.Enum", "Spite.Union", "Spite.Type"]
 var shared_back_held = List<String>()
 var shared_back_offset = -1
 var kept_children = List<String>()
@@ -154,6 +158,8 @@ func lay_out_by_use(high: HighProgram) {
     class_word_offsets = Dictionary<String, Integer>()
     sizes = Dictionary<String, Integer>()
     back_offsets = Dictionary<String, Integer>()
+    question_offsets = Dictionary<String, Integer>()
+    describes_late = not environment.optimizes_the_program
     used_bytes = Dictionary<String, List<Boolean>>()
     shared_offsets = Dictionary<String, Integer>()
     offsets["Spite.FunctionValue.address"] = 16
@@ -206,7 +212,20 @@ func lay_out(model: Model.ClassModel) {
         back_offsets[model.key] = offset
         offset = offset + slot_size
     }
+    if describes_late and kinds_described_late.contains(model.key) {
+        question_offsets[model.key] = offset
+        offset = offset + slot_size
+    }
     sizes[model.key] = offset
+}
+
+# ../../../documentation/optimizations.md#a-class-is-described-when-the-program-asks-it-something
+func question_offset_of(kind: String): Integer {
+    var found = question_offsets[kind]
+    if found != null {
+        return found
+    }
+    return -1
 }
 
 # ../../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has

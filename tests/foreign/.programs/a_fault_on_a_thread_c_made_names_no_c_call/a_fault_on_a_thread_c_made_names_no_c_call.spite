@@ -1,0 +1,23 @@
+# ../../../../documentation/failure.md#what-a-native-fault-reports
+
+uses console = Console()
+uses build = Build()
+
+var fixture = DynamicLibrary()
+
+func AFaultOnAThreadCMadeNamesNoCCall() {
+    var library_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var opened = fixture.load_file(library_file)
+    crash opened
+    fixture.declarations["start_later"] = DynamicLibrary.FunctionDeclaration("start_later", [], Nothing)
+    fixture.declarations["block_forever"] = DynamicLibrary.FunctionDeclaration("block_forever", [], Nothing)
+    console.print("before the fault")
+    var starting = DynamicLibrary.Call(fixture.declarations["start_later"])
+    starting.call()
+    var blocking = DynamicLibrary.Call(fixture.declarations["block_forever"])
+    blocking.call()
+    console.print("after the fault")
+}

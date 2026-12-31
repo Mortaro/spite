@@ -1,0 +1,131 @@
+uses program = Program()
+
+var _written = ""
+var _most = 2.0
+var _least: Double = 1.0
+var _wide_most: Double = 2.0
+var _smallest_mark = 3
+
+func clip(values: List<Float>) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > _most {
+            value = _most
+        }
+        values[index] = value
+        index = index + 1
+    }
+}
+
+func clip_doubles(values: List<Double>) {
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value < _least {
+            value = _least
+        }
+        values[index] = value * _wide_most
+        index = index + 1
+    }
+}
+
+func where_marked(values: List<Float>, marks: List<Integer>) {
+    var index = 0
+    while index < values.count {
+        crash marks[index] != null
+        var held = values[index]
+        var value = 0.0
+        if marks[index] > _smallest_mark {
+            value = held
+        }
+        values[index] = value
+        index = index + 1
+    }
+}
+
+func mark_the_large(marks: List<Integer>, values: List<Float>) {
+    var index = 0
+    while index < marks.count {
+        crash values[index] != null
+        var mark = 0
+        if values[index] > _most {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+
+func mark_the_wide(marks: List<Integer>, values: List<Double>) {
+    var index = 0
+    while index < marks.count {
+        crash values[index] != null
+        var mark = 0
+        if values[index] > _wide_most {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+
+func one_of_two(values: List<Float>) {
+    var index = 0
+    while index < values.count {
+        var factor = 0.5
+        if values[index] < 0.0 {
+            factor = 2.0
+        }
+        values[index] = values[index] * factor
+        index = index + 1
+    }
+}
+
+func half_or_two(value: Float): Float {
+    if value < 0.0 {
+        return value * 2.0
+    }
+    return value * 0.5
+}
+
+func when_marked(value: Float, mark: Integer): Float {
+    fallback mark > _smallest_mark
+    return value
+}
+
+func one_when(is_large: Boolean): Integer {
+    fallback is_large
+    return 1
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func loops_in_lanes(name: String): Integer {
+    if _written.is_empty {
+        _written = low_text()
+    }
+    var found = 0
+    var pieces = _written.split("\nfunction ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        var is_whole = piece.starts_with("AnIfBetweenDecimalsRunsInLanes.Loops.{name}:")
+        var is_a_band = piece.starts_with("AnIfBetweenDecimalsRunsInLanes.Loops.{name}$band")
+        if is_whole or is_a_band {
+            found = found + piece.split(" = vector loop of ").count - 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func low_text(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

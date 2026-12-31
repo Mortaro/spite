@@ -1,0 +1,108 @@
+uses program = Program()
+
+var _written = ""
+var _moved = 5
+var _step = 0.5
+var _below_a_thousand = 1023
+
+func number_them(places: List<Integer>) {
+    var index = 0
+    while index < places.count {
+        places[index] = index
+        index = index + 1
+    }
+}
+
+func shift_them(places: List<Integer>) {
+    var index = 0
+    while index < places.count {
+        places[index] = index + _moved
+        index = index + 1
+    }
+}
+
+func double_them(places: List<Integer>) {
+    var index = 0
+    while index < places.count {
+        places[index] = index.shifted_left(1).bits_or(1)
+        index = index + 1
+    }
+}
+
+func from_a_start(places: List<Integer>, start: Integer) {
+    var index = 0
+    while index < places.count {
+        places[index] = index.bits_exclusive_or(0) + start
+        index = index + 1
+    }
+}
+
+func wide_numbers(places: List<Long>) {
+    var index = 0
+    while index < places.count {
+        var wide: Long = index
+        places[index] = wide * 4 + 3
+        index = index + 1
+    }
+}
+
+func weigh(weights: List<Integer>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < weights.count {
+        var held: Long = index.bits_and(_below_a_thousand) * weights[index].bits_and(_below_a_thousand)
+        total = total + held
+        index = index + 1
+    }
+    return total
+}
+
+func ramp(places: List<Float>) {
+    var index = 0
+    while index < places.count {
+        var place: Float = index
+        places[index] = place * _step
+        index = index + 1
+    }
+}
+
+func mark_what_is_past(marks: List<Integer>, weights: List<Integer>) {
+    var index = 0
+    while index < weights.count {
+        var mark = 0
+        if weights[index] > index {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+
+# ../../../../compiler/documentation/optimizations.md#the-counter-is-a-number-too
+func loops_in_lanes(name: String): Integer {
+    if _written.is_empty {
+        _written = low_text()
+    }
+    var found = 0
+    var pieces = _written.split("\nfunction ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if piece.starts_with("ACounterUsedAsANumberRunsInLanes.{name}") {
+            found = found + piece.split("vector loop of").count - 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func low_text(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

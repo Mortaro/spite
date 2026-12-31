@@ -1,0 +1,74 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadAProgramWhoseHelpersLeftStartsItsOwnServer() {
+    var child: Path? = "{build.program}/late"
+    crash child
+    remove_the_folder(child)
+    make_a_folder(child)
+    var late_path = child.joined("late.spite")
+    copy_a_text("late.txt", late_path)
+    var greeter_path = child.joined("greeter.spite")
+    copy_a_text("greeter.txt", greeter_path)
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = ["--build", "--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var building = Process(compiler, words)
+    building.working_directory = child
+    var built = building.run()
+    console.print("built:", built)
+    var executable = child.joined(".spite/build/late.exe")
+    if build.target_operating_system != "windows" {
+        executable = child.joined(".spite/build/late")
+    }
+    var no_arguments = List<String>()
+    var late = Process(executable, no_arguments)
+    late.working_directory = child
+    late.with_errors = true
+    late.environment_variables["SPITE_COMPILE_SERVER"] = "LEFT"
+    var code = late.run()
+    var printed = late.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit", code)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("greets ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    write_a_text(to, text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func is_there(path: Path): Boolean {
+    var file = File(path)
+    return file.exists()
+}

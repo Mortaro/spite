@@ -1,0 +1,27 @@
+singleton
+
+var crossings = 0
+var told = List<String>()
+
+func Watcher() {
+    Class.instances.each(bind)
+}
+
+func bind(part: Class) {
+    part.functions.each(wrap)
+}
+
+func wrap(function: FunctionDeclaration) {
+    fallback function.name == "spark"
+    function.wrappers.append(cross)
+}
+
+func cross(wrapped: Function, call: Call<Console.Shown>): wrapped.returns {
+    crossings = crossings + 1
+    wrapped(passed_argument(call))
+}
+
+func passed_<argument: Argument>(call: Call<Console.Shown>): argument.class {
+    told.append("passing {argument.name}")
+    return call.arguments[argument.name]
+}

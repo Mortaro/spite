@@ -229,6 +229,24 @@ program. `func held()`, which only reads an attribute, becomes the getter `get_h
 It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a `type`, a union or a member
 template calls it, it is passed as a value, a caller is generic or stands in a package, or a function nobody calls names it.
 
+### Bits written with the signs of another language
+
+`&`, `|`, `^`, `~`, `<<` and `>>` are functions of a whole number in Spite. The parser reads the signs in a file that it may repair, and makes the tree of the
+call: `flags & mask` is `flags.bits_and(mask)`, marked with the sign (`written_operator`). The fix `fixes/abstract_syntax_tree/bit_operator` tells it right after
+the file is read, so it is among the fixes that keep the tree out of the cache, and the printer writes it. So it makes
+no difference where the sign stands: in an argument, a condition, a list, a text's hole or over two lines.
+
+- The signs bind as in Python, Rust and Go: `~` closest, then `<<` and `>>`, `&`, `^` and `|`. All of them bind closer than a comparison and looser than `+`. So
+  `flags & 4 == 4` asks whether the bit is set. In C it would mean `flags & (4 == 4)`, which has no meaning for numbers here.
+- A `&` between comparisons, as in `(age > 3) & (age < 9)`, stays an error: it asks for `and`.
+- A value that is computed in place, as in `flags + 1 << 2`, stays an error: only a name [calls a function](../../documentation/style.md#one-call-per-line), so
+  the value needs one first. On the right side, as in `flags & index + 1`, it is an argument like any other.
+- `&=` and the other signs that write their answer back stay an error.
+- `2.0 ** 3.0` becomes `2.0.power(3.0)` after a decimal, since only decimals have `power`.
+
+A sign that isn't one of the program's words is no token: the lexer keeps it aside. `parser/bit_marks.spite` finds the sign that stands before a token. The file
+is parsed before its spelling is judged, and a sign the parser had no place for is the error that it was.
+
 ### One call gets one fix
 
 `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.

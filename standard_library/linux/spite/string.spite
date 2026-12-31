@@ -32,6 +32,21 @@ func resolve_ip_addresses(): List<IpAddress> {
     return List<IpAddress>()
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#wide-text
+func _to_wide(): Buffer {
+    var characters = runes()
+    var bytes = (characters.count + 1) * 4
+    var room = Buffer(bytes)
+    var index = 0
+    while index < characters.count {
+        var character = characters[index]
+        room.append_integer_little_endian(character.unicode)
+        index = index + 1
+    }
+    room.append_integer_little_endian(0)
+    return room
+}
+
 func _addresses_in_hosts(): List<IpAddress> {
     var ipv4_addresses = List<IpAddress>()
     var ipv6_addresses = List<IpAddress>()

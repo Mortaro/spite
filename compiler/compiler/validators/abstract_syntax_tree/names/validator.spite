@@ -135,10 +135,9 @@ func waits_for_a_rename(name: String, what: String): Boolean {
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answer {
-    var spelled = waiting.new_names[index]
-    var misnamed = waiting.old_names[index]
-    crash spelled != null and misnamed != null
+func check_a_rename(table: Symbols.SymbolTable, rename: Fixes.Symbols.MisnamedMember.Rename): Validators.Answer {
+    var spelled = rename.new_name
+    var misnamed = rename.old_name
     var clash = Validators.Answer()
     var index_of_the_walk = 0
     while index_of_the_walk < table.walks.count {
@@ -147,7 +146,7 @@ func check_a_rename(table: Symbols.SymbolTable, index: Integer): Validators.Answ
         fallback not reads_it_from_a_class(walk, misnamed)
         var holder = holder_of(walk, misnamed, spelled)
         if not holder.is_empty {
-            var problem = waiting.problem_at(index)
+            var problem = rename.problem
             var refused = "'{misnamed}' is not in snake_case, and renaming it '{spelled}' would take the name of {holder}: rename one of them"
             var clashing = Diagnostics.Problem(problem.file_path, problem.line, refused)
             clashing.class_name = problem.class_name

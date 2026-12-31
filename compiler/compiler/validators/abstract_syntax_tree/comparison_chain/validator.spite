@@ -1,0 +1,66 @@
+var path = ""
+var class_name = ""
+var gathered = Validators.Answer()
+var told = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+
+# ../../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func check(walk: AbstractSyntaxTree.Walk, starting_class_name: String): Validators.Answer {
+    gathered = Validators.Answer()
+    told = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+    path = walk.file.path
+    class_name = starting_class_name
+    walk.expressions.each(check_found)
+    return gathered
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback expression.is_a_comparison and not is_told(expression)
+    var chain = AbstractSyntaxTree.ChainedComparisons(expression)
+    fallback chain.orders_an_answer
+    chain.links.each(told.append)
+    refuse(found, chain)
+}
+
+func is_told(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    var index = 0
+    while index < told.count {
+        var link = told[index]
+        if link === binary {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func refuse(found: AbstractSyntaxTree.Walk.Found.Expression, chain: AbstractSyntaxTree.ChainedComparisons) {
+    var written = chain.written_text()
+    var middle = chain.called_twice()
+    var advice = ""
+    if middle {
+        var middle_printer = Printers.Spite.ExpressionPrinter(middle)
+        var shown = middle_printer.text()
+        advice = "both comparisons need '{shown}', so keep it in a 'var' on the line above and join them with 'and'"
+    } else {
+        var taken_apart = chain.taken_apart()
+        var printer = Printers.Spite.ExpressionPrinter(taken_apart)
+        var rewritten = printer.text()
+        advice = "write '{rewritten}'"
+    }
+    var text = "'{written}' orders the answer of a comparison, and true and false have no order: {advice}"
+    var problem = Diagnostics.Problem(path, found.line, text)
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_among_the_attributes = found.function_name.is_empty
+    gathered.mistakes.append(problem)
+}
+
+# ../../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func check_a_chain(chain: AbstractSyntaxTree.ChainedComparisons): Validators.Answer {
+    fallback chain.called_twice() == null
+    var fixable = Validators.Answer()
+    fixable.fix = "compare the answers"
+    return fixable
+}

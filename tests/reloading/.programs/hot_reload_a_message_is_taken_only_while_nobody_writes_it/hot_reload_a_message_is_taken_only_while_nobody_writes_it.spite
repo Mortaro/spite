@@ -1,0 +1,45 @@
+uses console = Console()
+uses program = Program()
+
+var _looks_while_written = 5
+var _most_looks = 600
+
+# ../../../../compiler/documentation/hot_reload.md#a-message-is-taken-only-while-nobody-writes-it
+func HotReloadAMessageIsTakenOnlyWhileNobodyWritesIt() {
+    var stem = executable_stem()
+    var said_path: Path? = "{stem}.compile_server_says"
+    var lock_path: Path? = "{stem}.compile_server_says.lock"
+    crash said_path and lock_path
+    var lock_file = File(lock_path)
+    var writing = lock_file.lock()
+    crash writing
+    var said = File(said_path)
+    crash said.append_string("spite: the first half")
+    var looks = 0
+    while looks < _looks_while_written {
+        pass_a_check_point()
+        looks = looks + 1
+    }
+    var is_left = said.exists()
+    console.print("left while it is written:", is_left)
+    crash said.append_string(" and the second\n")
+    writing.unlock()
+    looks = 0
+    while said.exists() and looks < _most_looks {
+        pass_a_check_point()
+        looks = looks + 1
+    }
+    var is_taken = not said.exists()
+    console.print("taken once it is whole:", is_taken)
+}
+
+func pass_a_check_point() {
+    var longer_than_between_two_looks = Duration(50, 'milliseconds')
+    program.sleep(longer_than_between_two_looks)
+}
+
+func executable_stem(): String {
+    var executable = program.executable_path()
+    crash executable != null
+    return executable.replace(".exe", "")
+}

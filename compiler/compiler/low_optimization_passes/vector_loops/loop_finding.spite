@@ -166,8 +166,17 @@ func find_the_path(start: Integer) {
         }
         current = next_on_the_path(block.instructions.last)
     }
-    fallback state.path.is_empty
+    fallback state.path.is_empty or not state.stop_blocks.all(is_reached_from_the_path_alone)
     state.failed = true
+}
+
+func is_reached_from_the_path_alone(stop_block: Integer): Boolean {
+    var coming = predecessors_of(stop_block)
+    return coming.all(is_in_the_path)
+}
+
+func is_in_the_path(block_index: Integer): Boolean {
+    return state.in_path[block_index] == true
 }
 
 func next_on_the_path(last: Compiler.Instruction): Integer {
@@ -191,9 +200,8 @@ func next_on_the_path(last: Compiler.Instruction): Integer {
 func is_a_stop_block(block_index: Integer): Boolean {
     var block = state.function.blocks[block_index]
     crash block
-    var coming = predecessors_of(block_index)
     fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Stop
-    return not block.instructions.last.continues and coming.count == 1
+    return not block.instructions.last.continues
 }
 
 func start_the_loop(bound: Integer) {
@@ -228,10 +236,15 @@ func start_the_loop(bound: Integer) {
         state.chain_of.append(-1)
         register = register + 1
     }
+    state.extreme_parts = List<Integer>()
+    state.extreme_kept = Dictionary<Integer, Integer>()
+    state.extreme_values = Dictionary<Integer, Integer>()
+    state.extreme_grows = Dictionary<Integer, Boolean>()
     state.lane_formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
     state.broadcast_keys = Dictionary<Long, Integer>()
     state.widened_lanes = Dictionary<Integer, Integer>()
     state.narrowed_lanes = Dictionary<Integer, Integer>()
+    state.counted_lane = -1
     state.stream_bases = List<Integer>()
     state.stream_offsets = List<Integer>()
     state.stream_sizes = List<Integer>()

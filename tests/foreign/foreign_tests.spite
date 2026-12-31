@@ -444,11 +444,14 @@ func test_a_fault_on_a_thread_c_made_names_no_function() {
     crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=ucrtbase.dll+0x..."])
 }
 
-func test_a_linux_build_reports_a_fault_on_a_thread_c_made() {
-    fallback build.target_operating_system == "linux"
-    var program = Started("foreign", "a_linux_build_reports_a_fault_on_a_thread_c_made")
-    program.flags = ["--target-operating-system=linux"]
-    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.so+0x...\tforeign=fault_on_a_new_thread\tlibrary=fixture.so\tfrom=a_linux_build_reports_a_fault_on_a_thread_c_made/a_linux_build_reports_a_fault_on_a_thread_c_made.spite:17", "spite.caller\tALinuxBuildReportsAFaultOnAThreadCMade.ALinuxBuildReportsAFaultOnAThreadCMade", "spite.caller\t_start"])
+func test_a_fault_on_a_thread_c_made_names_no_c_call() {
+    var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_c_call")
+    var library = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        program.flags = ["--target-operating-system=linux"]
+        library = "fixture.so"
+    }
+    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat={library}+0x..."])
 }
 
 func test_a_linux_build_stays_flat_when_c_starts_threads_that_call_back() {
@@ -640,15 +643,51 @@ func test_foreign_unreached_symbol_is_not_imported() {
 }
 
 func test_foreign_wide_c_classes() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_wide_c_classes")
-    crash program.answers(["5 6 true false 7"])
+    if build.target_operating_system == "windows" {
+        crash program.answers(["5 6", "on Windows: 5 true false 7"])
+    } else {
+        crash program.answers(["5 6"])
+    }
 }
 
 func test_foreign_wide_rooms() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_wide_rooms")
-    crash program.answers(["the working directory is read: true", "the executable ends in .exe: true true", "what arrived: spite spite"])
+    var on_every_system = ["what arrived: spite spite", "what arrived in the larger room: spite is wide 14"]
+    if build.target_operating_system == "windows" {
+        on_every_system.append("the working directory is read: true")
+        on_every_system.append("the executable ends in .exe: true true")
+    }
+    crash program.answers(on_every_system)
+}
+
+func test_wide_text_on_every_system() {
+    var program = Started("foreign", "wide_text_on_every_system")
+    var length_with_an_emoji = 7
+    if build.target_operating_system == "windows" {
+        length_with_an_emoji = 8
+    }
+    crash program.answers([
+        "lengths: 5 {length_with_an_emoji} 0"
+        "arrived: héllo 🎉"
+        "arrived: héllo 🎉, 日本 𝄞"
+        "room: 40"
+        "read in a struct: 11 16"
+        "a new room is empty: true"
+        "what is no text is null: true"
+    ])
+}
+
+func test_c_appends_to_a_new_wide_room() {
+    var program = Started("foreign", "c_appends_to_a_new_wide_room")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["read: a wide text for a new room", "allocations: A frees: A"])
+}
+
+func test_a_windows_function_with_wide_text_builds_for_linux() {
+    var program = Compiled("foreign", "a_windows_function_with_wide_text_builds_for_linux")
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_built()
 }
 
 func test_library_reflection() {

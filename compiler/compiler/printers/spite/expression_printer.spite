@@ -159,15 +159,15 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     var lowest = binary
     var next = left_link_of(lowest)
     while next {
-        var lower_outer = rank_of(lowest.operator)
+        var lower_outer = outer_of_the_left(lowest, next)
         outers.append(lower_outer)
         links.append(next)
         lowest = next
         next = left_link_of(lowest)
     }
-    var lowest_rank = rank_of(lowest.operator)
     var compared = compared_in(lowest)
-    var lowest_left = expression_text(compared, lowest_rank)
+    var lowest_outer = outer_of_the_left(lowest, compared)
+    var lowest_left = expression_text(compared, lowest_outer)
     var openings = List<String>()
     var parts = [lowest_left]
     var index = links.count - 1
@@ -189,6 +189,21 @@ func binary_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     var opened = openings.join("")
     var written = parts.join("")
     return "{opened}{written}"
+}
+
+# ../../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func outer_of_the_left(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Expression?,
+): Integer {
+    var own = rank_of(binary.operator)
+    if not binary.is_a_comparison or left == null {
+        return own
+    }
+    if left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and left.is_a_comparison and (left.is_in_brackets or not binary.is_an_order) {
+        return own + 1
+    }
+    return own
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null

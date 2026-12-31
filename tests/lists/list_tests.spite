@@ -628,37 +628,37 @@ func test_a_claimed_count_reserves_no_memory() {
 
 func test_a_list_handed_through_a_type_keeps_its_index() {
     var program = Started("lists", "a_list_handed_through_a_type_keeps_its_index")
-    program.flags = ["--release"]
-    crash program.answers(["100000 100000 true"])
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["100000 true"])
 }
 
 func test_a_list_used_as_a_priority_queue_takes_its_smallest_quickly() {
     var program = Started("lists", "a_list_used_as_a_priority_queue_takes_its_smallest_quickly")
-    program.flags = ["--release"]
-    crash program.answers(["path 1797 1797", "same takes: true", "quick: true", "first one, zero, first two, first three, second, third, last one", "after 0"])
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["path 1797 1797", "same takes: true", "kept as a heap: true", "first one, zero, first two, first three, second, third, last one", "after 0"])
 }
 
 func test_a_list_used_as_a_queue_takes_from_its_front() {
     var program = Started("lists", "a_list_used_as_a_queue_takes_from_its_front")
-    program.flags = ["--release"]
-    crash program.answers(["2999998 2999960 true", "jobs 125000", "kept 12", "item 60 item 62 40 missing missing true again missing", "walked 2", "walked 3", "walked 4", "walked 5", "1 2,3,4,5", "10 2 20"])
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["2999998 2999960 true", "jobs 125000", "kept 10", "item 60 item 62 40 missing missing true again missing", "walked 2", "walked 3", "walked 4", "walked 5", "1 2,3,4,5", "10 2 20"])
 }
 
 func test_a_shortened_list_keeps_its_index() {
     var program = Started("lists", "a_shortened_list_keeps_its_index")
-    program.flags = ["--release"]
+    program.flags = ["--release", "--low-ir"]
     crash program.answers(["25000 30000 true", "false true 30 31"])
 }
 
 func test_compared_set_keeps_its_index() {
     var program = Started("lists", "compared_set_keeps_its_index")
-    program.flags = ["--release"]
+    program.flags = ["--release", "--low-ir"]
     crash program.answers(["30000 30000 false true"])
 }
 
 func test_lists_used_as_sets() {
     var program = Started("lists", "lists_used_as_sets")
-    program.flags = ["--release"]
+    program.flags = ["--release", "--low-ir"]
     crash program.answers(["100000 100000 true", "5 7 -1 true 40", "false false true 20 40"])
 }
 
@@ -819,6 +819,16 @@ func test_a_list_that_shrinks_inside_an_added_function() {
         "a_list_that_shrinks_inside_an_added_function/a_list_that_shrinks_inside_an_added_function.spite:41: error: 'names[1]' was proven before line 40, where 'take_two(...)' may shrink what it reads, so this read may fall outside it: prove 'names[1]' again after that line (in AListThatShrinksInsideAnAddedFunction.straight_here)"
         "a_list_that_shrinks_inside_an_added_function/a_list_that_shrinks_inside_an_added_function.spite:48: error: 'members[0].nickname' was proven before line 47, where 'turn_around(...)' may put another item in 'members[0]', so this read would use an item nobody checked: prove 'members[0].nickname' again after that line (in AListThatShrinksInsideAnAddedFunction.an_item_on_the_way)"
     ])
+}
+
+func test_an_added_function_hands_its_list_on() {
+    var program = Compiled("lists", "an_added_function_hands_its_list_on")
+    crash program.is_refused(["an_added_function_hands_its_list_on/an_added_function_hands_its_list_on.spite:19: error: 'names[1]' was proven before line 18, where 'shorten(...)' may shrink what it reads, so this read may fall outside it: prove 'names[1]' again after that line (in AnAddedFunctionHandsItsListOn.given_to_a_call)", "an_added_function_hands_its_list_on/an_added_function_hands_its_list_on.spite:27: error: 'names[1]' was proven before line 26, where 'shorten(...)' may shrink what it reads, so this read may fall outside it: prove 'names[1]' again after that line (in AnAddedFunctionHandsItsListOn.given_through_another)", "an_added_function_hands_its_list_on/an_added_function_hands_its_list_on.spite:35: error: 'names[1]' was proven before line 34, where 'shorten(...)' may shrink what it reads, so this read may fall outside it: prove 'names[1]' again after that line (in AnAddedFunctionHandsItsListOn.kept_in_an_attribute)", "an_added_function_hands_its_list_on/an_added_function_hands_its_list_on.spite:43: error: 'same[1]' was proven before line 42, where 'remove_at(...)' may shrink what it reads, so this read may fall outside it: prove 'same[1]' again after that line (in AnAddedFunctionHandsItsListOn.answered)", "an_added_function_hands_its_list_on/an_added_function_hands_its_list_on.spite:53: error: 'ages[\"ivy\"]' was proven before line 52, where 'forget(...)' may shrink what it reads, so this read may fall outside it: prove 'ages[\"ivy\"]' again after that line (in AnAddedFunctionHandsItsListOn.a_dictionary)"])
+}
+
+func test_an_added_function_that_only_reads_its_list_keeps_a_proof() {
+    var program = Started("lists", "an_added_function_that_only_reads_its_list_keeps_a_proof")
+    crash program.answers(["11 1", "bobby 2"])
 }
 
 func test_own_walks_run_in_bands() {

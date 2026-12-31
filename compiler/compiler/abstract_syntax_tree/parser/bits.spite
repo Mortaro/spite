@@ -1,0 +1,112 @@
+var arithmetic: List<AbstractSyntaxTree.Tokens.Token.Kind> = ['plus', 'minus', 'star', 'slash', 'percent']
+var parser: Parser
+var marks: BitMarks
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func Bits(starting_parser: Parser, starting_marks: BitMarks) {
+    parser = starting_parser
+    marks = starting_marks
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func expression_from(rank: Integer): Compiler.Expression {
+    if rank == marks.closest {
+        return parser.sum_expression()
+    }
+    var value = expression_from(rank + 1)
+    var keep_going = true
+    while keep_going {
+        var written = marks.written_before(parser.position)
+        if written != null and marks.rank_of(written) == rank and calls_a_function(value) {
+            value = called_after(value, written, rank)
+        } else {
+            keep_going = false
+        }
+    }
+    return value
+}
+
+func called_after(value: Compiler.Expression, written: String, rank: Integer): Compiler.Expression {
+    var piece = marks.taken_before(parser.position)
+    if piece == null {
+        take_a_sign()
+        take_a_sign()
+    }
+    var right = expression_from(rank + 1)
+    if piece and not are_bits(right) {
+        marks.give_back(piece)
+    }
+    var function = marks.function_of(written)
+    return called_with(value, function, right, written)
+}
+
+func take_a_sign() {
+    var sign = parser.advance()
+    marks.signs.append(sign)
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func calls_a_function(value: Compiler.Expression): Boolean {
+    var is_computed = value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression
+    is_computed = is_computed or value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return not is_computed
+}
+
+func are_bits(value: Compiler.Expression): Boolean {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return value.operator != 'not'
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        return arithmetic.contains(value.operator)
+    }
+    return true
+}
+
+func inverted_expression(): Compiler.Expression {
+    var piece = marks.taken_before(parser.position)
+    crash piece
+    if not parser.goes_deeper() {
+        parser.comes_back()
+        return AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("")
+    }
+    var operand = parser.negated_expression()
+    parser.comes_back()
+    if not calls_a_function(operand) {
+        marks.give_back(piece)
+        return operand
+    }
+    var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(operand, marks.inverting_function)
+    member.written_operator = marks.inverted
+    marks.note_a_find()
+    member.line = operand.line
+    member.column = operand.column
+    return member
+}
+
+func raised_expression(value: Compiler.Expression): Compiler.Expression {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and value.kind == 'decimal_literal' {
+        take_a_sign()
+        take_a_sign()
+        var exponent = parser.negated_expression()
+        return called_with(value, marks.raising_function, exponent, marks.raised)
+    }
+    return value
+}
+
+func called_with(
+    value: Compiler.Expression,
+    function: String,
+    argument: Compiler.Expression,
+    written: String,
+): Compiler.Expression {
+    var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(value, function)
+    member.line = value.line
+    member.column = value.column
+    var arguments = [argument]
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(member, parser.no_arguments, arguments)
+    made.written_operator = written
+    marks.note_a_find()
+    made.line = value.line
+    made.column = value.column
+    return made
+}

@@ -1,0 +1,46 @@
+uses program = Program()
+
+var greeter = Greeter()
+
+var _look_milliseconds = 20
+var _copy_name = "TWICE_IS_THE_COPY"
+
+func Twice() {
+    var asked = program.environment(_copy_name)
+    if asked != null and not asked.is_empty {
+        be_the_copy()
+        return
+    }
+    var own = program.executable_path()
+    crash own != null
+    var no_arguments = List<String>()
+    var copy = Process(own, no_arguments)
+    copy.environment_variables[_copy_name] = "yes"
+    crash copy.start()
+    wait_for("marked.txt")
+}
+
+func be_the_copy() {
+    write_a_text("marked.txt", "now")
+    wait_for("run_ended.txt")
+    write_a_text("greeter.spite", "func get_greeting(): String \{\n    return \"new\"\n}\n")
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    while greeter.greeting == "old" {
+        program.sleep(pause)
+    }
+    var greeting = greeter.greeting
+    write_a_text("result.txt", "after the run ended, the copy greets {greeting}")
+}
+
+func wait_for(path: Path) {
+    var file = File(path)
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    while not file.exists() {
+        program.sleep(pause)
+    }
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

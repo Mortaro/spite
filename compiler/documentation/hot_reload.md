@@ -529,19 +529,29 @@ The seal is checked before any path in those files is read, since a planted list
 
 Nothing stays in memory when the program ends, however it ends. The run starts the compiler twice more beside the program, in the same way on every system:
 
-- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again three seconds after each time it ends;
-- the **watcher** (`--watches-the-program=<id>`) waits for the program. The program holds the lock of `<program>.running_<id>.lock` while it runs, and the system
-  lets go of it when the program ends, killed included. The watcher then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
-  starts no other. A program that starts itself again hands the run's id on: the second one finds the run marked (`<program>.running_<id>`) and neither marks it nor
-  waits for the lock.
+- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again each time it ends, after a pause. It asks whether the run is over before it pauses;
+- the **watcher** (`--watches-the-program=<id>`) waits for the program, then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
+  starts no other.
 
-When the system can't start a server, for example because memory ran out for a moment, or when one ends with a fault, the log says so and the keeper starts
-another one. The first time, the program says it too, in one line: "spite: no compile server runs (why), so saves and typed lines wait for the next one".
+The watcher counts no tries. It waits for locks, which the system lets go of when their holder ends, killed included:
+
+| Lock | Held by | From | Until |
+|---|---|---|---|
+| `<program>.compile_server_run_<stamp>.lock` | the run you started | before it starts a watcher | its program has ended |
+| `<program>.running_<id>_<number>.lock` | the program, and every copy of it that it starts with the same id | as it starts, before its own code | it ends |
+| `<program>.running_<id>.lock` (the gate) | a program while it takes its own lock, the watcher while it looks for them | | a moment |
+| `<program>.development_start.lock` | the server that writes a start | before `development_start` says ready | the kept build is written |
+
+The watcher waits for the run's lock (the run names it in `SPITE_RUN_LOCK`), so a program that starts late keeps its server: nobody has given up on it. Then it waits for
+the kept build, then for each lock of a program, and looks again, until there is none. A program killed before it took its lock leaves nothing to wait for. While it
+holds the gate and finds none, the watcher writes the stop file and removes its own file, `<program>.compile_server_watch_<id>`. A program that takes the gate later, such as
+one whose run was killed before it got this far, finds that file gone and [starts its own server](#a-program-started-alone-starts-its-compile-server). The run itself stops
+nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
-(`_is_held_by_another`), and speaks after three seconds without a keeper, or after thirty when it has never seen one: on a busy computer the keeper may start later than the
-program. A server that has only ended is told by no more than the line above, since the keeper starts the next one.
+(`_is_held_by_another`). The keeper has gone when the program has seen it and it holds the lock no longer, or when its file is there and nobody holds it, two looks in a
+row, since the keeper makes the file a moment before it locks it. A keeper that has not made the file yet has only not started. A server that has only ended is told by no more than the line above, since the keeper starts the next one.
 
 A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
 
@@ -551,9 +561,19 @@ hears it over its port, and someone who connects there and says nothing for five
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
 
-A program may end before its server has written the kept build. The watcher then waits until the server says that the files are complete (`development_start_kept`), for two minutes at
-most after the start's compiler ended. A run that finds such a start still writing waits for it too, and `build_kept` says how long. What a killed server left half written is
+A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
+when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
 not used.
+
+### A kept server ends with its keeper
+
+The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
+(`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
+couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
+lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
+server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
+free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
 
 ### A start whose folder is taken away ends
 
@@ -955,6 +975,12 @@ A quick answer isn't proven yet. The server sends it first and then proves the w
 program's next check point, and the new code runs on until you fix it. When a newer save arrives, the server stops the checks, answers, and starts them again.
 
 Some mistakes can't wait. Code that can't be built at all is refused at once.
+
+### A message is taken only while nobody writes it
+
+What the server tells a running program goes through `<program>.compile_server_says`. The server holds `<program>.compile_server_says.lock` while it appends. The program,
+when it finds the file at a check point, leaves it for the next one while the lock is held, and otherwise holds the lock while it reads and removes it, so it never takes
+half a message and never waits for a writer that is at work (mortaro/spite#1864). A file it couldn't read stays. The system lets the lock go when its process ends.
 
 ### A proof follows what the pieces read now
 

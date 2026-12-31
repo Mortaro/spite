@@ -765,7 +765,7 @@ func test_hot_reload_a_changed_signature_stays_quick() {
 func test_hot_reload_a_class_a_save_adds_keeps_its_parent() {
     var program = Started("reloading", "hot_reload_a_class_a_save_adds_keeps_its_parent")
     program.flags = ["--hot-reload"]
-    crash program.answers(["copied lemon", "before the save: no oak yet, elm", "spite: rebuilt HotReloadAClassASaveAddsKeepsItsParent, HotReloadAClassASaveAddsKeepsItsParent.Planter, HotReloadAClassASaveAddsKeepsItsParent.Pot_of_HotReloadAClassASaveAddsKeepsItsParent_Leaf", "after the save: honey, 1 on the elm, oak holds 1", "copied again lemon"])
+    crash program.answers(["copied lemon", "before the save: no oak yet, elm", "spite: planter.spite changed", "rebuilt HotReloadAClassASaveAddsKeepsItsParent, HotReloadAClassASaveAddsKeepsItsParent.Planter, HotReloadAClassASaveAddsKeepsItsParent.Pot_of_HotReloadAClassASaveAddsKeepsItsParent_Leaf", "after the save: honey, 1 on the elm, oak holds 1", "copied again lemon"])
 }
 
 func test_hot_reload_a_class_becomes_a_singleton() {
@@ -932,7 +932,7 @@ func test_hot_reload_a_text_with_a_brace_stays_quick() {
 func test_hot_reload_adds_a_class() {
     var program = Started("reloading", "hot_reload_adds_a_class")
     program.flags = ["--hot-reload"]
-    crash program.answers(["old", "spite: rebuilt HotReloadAddsAClass.Badge, HotReloadAddsAClass.Greeter", "which: gold"])
+    crash program.answers(["old", "spite: greeter.spite changed", "rebuilt HotReloadAddsAClass.Badge, HotReloadAddsAClass.Greeter", "which: gold"])
 }
 
 func test_hot_reload_adds_and_removes_functions() {
@@ -960,6 +960,12 @@ func test_hot_reload_an_error_in_another_file_is_void_again() {
     var program = Started("reloading", "hot_reload_an_error_in_another_file_is_void_again")
     program.flags = ["--hot-reload"]
     crash program.answers(["the desk is 5 wide", "spite: ...desk.spite:4: error: text is not an Integer until it is read as one, and text that is not a number has none to give: declare the value 'Integer?', which reads the text through 'Integer(from: String)' and is null when the text is not a number that fits, and narrow it (in HotReloadAnErrorInAnotherFileIsVoidAgain.Desk.get_width)", "error: the reload was refused, and the program keeps all of its code: the change to shelf.spite breaks what the running code of desk.spite was proven with, and desk.spite did not change, so it no longer compiles as it is (the errors above): change desk.spite to compile with it, or start the program again", "1 error", "spite: unchanged", "void: ...desk.spite:4", "no errors", "the desk is 5 wide"])
+}
+
+func test_hot_reload_refuses_a_drop_that_does_more() {
+    var program = Started("reloading", "hot_reload_refuses_a_drop_that_does_more")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'drop' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
 }
 
 func test_hot_reload_answers_a_refused_line() {
@@ -1267,6 +1273,37 @@ func test_hot_reload_second_run_skips_a_put_back_library() {
 func test_hot_reload_sees_a_change_below_a_folder_named_spite() {
     var program = Started("reloading", "hot_reload_sees_a_change_below_a_folder_named_spite")
     crash program.answers(["first run printed: quick runs", "first run kept: built again: there is no kept build (no executable)", "unchanged printed: quick runs", "unchanged kept: started the kept build", "after an edit printed: quick runs again", "after an edit kept: built again: <folder>/quick.spite changed since the kept build"])
+}
+
+func test_hot_reload_a_copy_keeps_the_server_when_the_first_program_ends() {
+    var program = Started("reloading", "hot_reload_a_copy_keeps_the_server_when_the_first_program_ends")
+    crash program.answers(["the run ended: 0", "after the run ended, the copy greets new"])
+}
+
+func test_hot_reload_a_program_whose_helpers_left_starts_its_own_server() {
+    var program = Started("reloading", "hot_reload_a_program_whose_helpers_left_starts_its_own_server")
+    crash program.answers(["built: 0", "greets old", "greets new", "exit 0"])
+}
+
+func test_hot_reload_a_watcher_ends_for_a_program_that_never_marked() {
+    var program = Started("reloading", "hot_reload_a_watcher_ends_for_a_program_that_never_marked")
+    crash program.answers(["the watcher ended: 0", "run.lock is left: false", "quick.compile_server_watch_WATCHED is left: false", "quick.running_WATCHED.lock is left: false"])
+}
+
+func test_hot_reload_a_kept_server_ends_with_its_keeper() {
+    var program = Started("reloading", "hot_reload_a_kept_server_ends_with_its_keeper")
+    crash program.answers(["built: 0", "the keeper lives and the server listens: true", "the keeper ended, so the server did too"])
+}
+
+func test_hot_reload_a_watcher_waits_while_the_run_or_its_program_lives() {
+    var program = Started("reloading", "hot_reload_a_watcher_waits_while_the_run_or_its_program_lives")
+    crash program.answers(["the run is over and the program lives, so the watcher stays: true", "the program ended, so the watcher told the keeper to stop: true"])
+}
+
+func test_hot_reload_a_message_is_taken_only_while_nobody_writes_it() {
+    var program = Started("reloading", "hot_reload_a_message_is_taken_only_while_nobody_writes_it")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["left while it is written: true", "spite: the first half and the second", "taken once it is whole: true"])
 }
 
 func test_hot_reload_server_ends_with_a_killed_run() {

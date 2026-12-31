@@ -1,0 +1,41 @@
+union Thing {
+    Apple
+    Stone
+}
+
+uses program = Program()
+uses console = Console()
+
+var _names = List<String>()
+var _room_for_two_descriptions: Long = 200_000
+
+func AskingOneClassDescribesOnlyThatClass() {
+    var before = program.live_bytes()
+    var red = Apple("red")
+    var heavy = Stone(4)
+    var things: List<Thing> = [red, heavy]
+    things.each(look)
+    var grown = program.live_bytes() - before
+    console.print("only two classes were described:", grown < _room_for_two_descriptions)
+    ask_a_class_only_named_so_far()
+}
+
+func look(thing: Thing) {
+    _names.clear()
+    thing.class.functions.each(note_a_function)
+    var said = _names.join(" ")
+    console.print(thing.class.name, said)
+}
+
+func note_a_function(function: FunctionDeclaration) {
+    _names.append(function.name)
+}
+
+func ask_a_class_only_named_so_far() {
+    var ripening = Apple.functions["ripen"]
+    crash ripening
+    var days = ripening.arguments["days"]
+    crash days
+    var answers_the_smallest = days.class.functions.contains("minimum")
+    console.print(days.class.name, days.class == Integer, answers_the_smallest)
+}

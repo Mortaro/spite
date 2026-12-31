@@ -245,7 +245,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   C name (or a `DynamicLibrary.Export`), then C's arguments in C's order and its answer (`Nothing` for `void` or an
   unread answer). One name written with two different declarations is a compile error.
 - Name C's types with the C classes, each made from a Spite value by a cast and cast back: `CString` (`String`),
-  `CWideString` (Windows UTF-16 `String`), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
+  `CWideString` (`String` as C's `wchar_t` text: 2 bytes on Windows, 4 on Linux), `CBool` (`Boolean`, 4 bytes), `CInt` (`Integer`), `CLong` (32 bits on
   Windows, 64 on Linux), `CSize` and `CPointer` (`Long`). A plain number, `String`, `Buffer`, list of numbers or
   number-only `type` (by address; `DynamicLibrary.CValue<Point>` passes it by value, and an answer declared
   `CValue<Point>` is a new `Point`) still crosses as it does. A C enum is a Spite enum with every value numbered
@@ -260,8 +260,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   asks whether a function is there. A declaration can name an `Export`, found there or made from an address C hands
   out (`DynamicLibrary.Export("add", address)`), and the call goes through that address.
 - Memory C writes into is a room: `DynamicLibrary.CBuffer(size)` (bytes; set `room.count` to what C wrote, then cast
-  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (Windows UTF-16,
-  cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
+  into `Buffer`, or into `String` for the text before the zero) or `DynamicLibrary.CWideBuffer(size)` (`size` wide
+  characters, 2 bytes each on Windows and 4 on Linux, cast into `String`). Write the retry in Spite: call, and while C answers that the room was short, make a bigger one
   and call again. Never size a `Buffer` by hand for it.
 - Memory C hands out (a mapped Vulkan buffer) is a `DynamicLibrary.CMemory(size)` passed where C writes the address,
   or a `CPointer` answer cast into a `CMemory` with its `size` set; `var bytes: Buffer? = memory` is a `Buffer` over
@@ -375,7 +375,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`. For a value that can't be false (a class with no
   `Boolean` cast, an enum) it is `if monster` and `if monster == null`, never `not monster`: `not` asks about true and false; see reference.md.
 - A `while` states how it ends: `while true` (or any condition known to be always true) is an error; loop
-  `while running` and set `running = false` where it ends. A `while` whose condition reads only locals the body never
+  `while running` and set `running = false` where it ends, or `while window.is_open` for a game. A program that runs
+  on is written the same way, never as a loop without an end. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too, and so is a loop that only waits (`program.sleep`, a
   read, a connection) for a condition no line of the program ever changes (`nothing ever sets 'running' to false`).
 - Use the operator, never its function: `a + b`, not `a.sum(b)`; `person.age`, not `person.get_age()`; `list[0]`,
@@ -517,6 +518,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `==` and `!=` take a `T?` on either side with no narrowing: `maybe_name == "ada"`. A member read through a `T?` is compared with no narrowing only in the condition of a `fallback` or a `crash`: `fallback made.kind == "make"` ends the function when `made` is null (the `T?` in front is read once and asked for presence; `label.length == 0` holds for `""`). Everywhere else (`var`, argument, `if`, `while`, `return`) write `made and made.kind == "make"`; for `!=` choose `not made or made.kind != "make"` (holds with nothing there) or `made and made.kind != "make"`. A `return` in a function answering a plain `Boolean`, or an `if` without `else` that ends a function with no answer, is healed into `fallback made` in front of the line.
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
+- Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on any class that writes no `less_than`/`greater_than` too.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count == 1001`

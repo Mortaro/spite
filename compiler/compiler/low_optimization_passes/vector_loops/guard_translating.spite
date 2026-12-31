@@ -1,12 +1,13 @@
 var state = VectorLoopState()
 
+var _no_limit = -2
+
 func GuardTranslating(starting_state: VectorLoopState) {
     state = starting_state
 }
 
 func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compare) {
     var lanes = Lanes(state)
-    var translating = Translating(state)
     var left_kind = lanes.operand_kind(compare.left)
     var right_kind = lanes.operand_kind(compare.right)
     var target = compare.target
@@ -18,11 +19,15 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
         negate_a_guard(compare, left_kind, right_kind)
         return
     }
-    if left_kind == 6 or right_kind == 6 {
+    if left_kind == 6 and is_zero(compare.right) and decides_a_branch(target) {
+        ask_for_a_start_from_zero(compare)
+        return
+    }
+    if left_kind == 6 and is_outside(right_kind) or right_kind == 6 and is_outside(left_kind) {
         make_a_guard(compare, left_kind, right_kind)
         return
     }
-    if left_kind < 0 or right_kind < 0 or translating.is_affine(left_kind) or translating.is_affine(right_kind) or not compare.is_signed {
+    if left_kind < 0 or right_kind < 0 or not compare.is_signed {
         state.failed = true
         return
     }
@@ -41,6 +46,43 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     step.target = lane
     state.looping.body.append(step)
     lanes.set_lane(target, lane)
+}
+
+func is_zero(register: Integer): Boolean {
+    var lanes = Lanes(state)
+    return lanes.operand_kind(register) == 5 and lanes.operand_value(register) == 0
+}
+
+func decides_a_branch(condition: Integer): Boolean {
+    var index = 0
+    while index < state.path.count {
+        var block_index = state.path[index]
+        var block = state.function.blocks[block_index]
+        crash block
+        crash block.instructions.last
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch and block.instructions.last.condition == condition {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
+func ask_for_a_start_from_zero(compare: LowIntermediaryRepresentation.Instructions.Compare) {
+    var stays_above = compare.comparison == 'greater_or_equal'
+    if not stays_above and compare.comparison != 'less' or not compare.is_signed {
+        state.failed = true
+        return
+    }
+    state.looping.counts_from_zero = true
+    state.kinds[compare.target] = 4
+    state.guard_limits[compare.target] = _no_limit
+    state.guard_positive[compare.target] = stays_above
+}
+
+func is_outside(kind: Integer): Boolean {
+    return kind == 7 or kind == 8
 }
 
 # ../../../documentation/optimizations.md#a-counted-loop-over-numbers-runs-eight-at-a-time
@@ -70,9 +112,10 @@ func make_a_guard(
 ) {
     var lanes = Lanes(state)
     var limit = -1
-    if compare.comparison == 'less' and left_kind == 6 and (right_kind == 8 or right_kind == 7) {
+    var stays_below = compare.comparison == 'less' or compare.comparison == 'greater'
+    if left_kind == 6 and is_outside(right_kind) and (compare.comparison == 'less' or compare.comparison == 'greater_or_equal') {
         limit = compare.right
-    } else if compare.comparison == 'greater' and right_kind == 6 and (left_kind == 8 or left_kind == 7) {
+    } else if right_kind == 6 and is_outside(left_kind) and (compare.comparison == 'greater' or compare.comparison == 'less_or_equal') {
         limit = compare.left
     }
     if limit < 0 {
@@ -88,7 +131,7 @@ func make_a_guard(
     }
     state.kinds[compare.target] = 4
     state.guard_limits[compare.target] = limit
-    state.guard_positive[compare.target] = true
+    state.guard_positive[compare.target] = stays_below
 }
 
 func negate_a_guard(
@@ -130,6 +173,7 @@ func translate_a_guard(branch: LowIntermediaryRepresentation.Instructions.Branch
         return
     }
     var limit = lanes.integer_at(state.guard_limits, branch.condition)
+    fallback limit != _no_limit
     if limit < 0 {
         state.failed = true
         return

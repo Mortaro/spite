@@ -23,6 +23,8 @@ func FrameWaits() {
         if frames == 1 {
             report.fetch()
         }
+        report.frames_seen = report.frames_seen + 1
+        fetcher.frames_seen = fetcher.frames_seen + 1
         program.sleep(one_millisecond)
     }
     console.print("a call on another object did not hold the frame:", frames > 1)
@@ -30,6 +32,8 @@ func FrameWaits() {
     systems.append(counter)
     while not fetcher.fetched {
         update_systems()
+        report.frames_seen = report.frames_seen + 1
+        fetcher.frames_seen = fetcher.frames_seen + 1
         wait_a_frame()
     }
     console.print("a waiting system did not hold the others:", counter.count > 1)
@@ -38,10 +42,14 @@ func FrameWaits() {
         launched = launched + 1
         batch.slow_job()
         most_in_flight = maximum(most_in_flight, batch.in_flight)
+        report.frames_seen = report.frames_seen + 1
+        fetcher.frames_seen = fetcher.frames_seen + 1
         program.sleep(one_millisecond)
     }
     batch.has_every_job = true
     while batch.done < 12 {
+        report.frames_seen = report.frames_seen + 1
+        fetcher.frames_seen = fetcher.frames_seen + 1
         program.sleep(one_millisecond)
     }
     console.print("more than eight in flight from one line:", most_in_flight > 8, "and all", batch.done, "done")
@@ -49,6 +57,8 @@ func FrameWaits() {
     while passes < 1 {
         passes = passes + 1
         closer.close()
+        report.frames_seen = report.frames_seen + 1
+        fetcher.frames_seen = fetcher.frames_seen + 1
         program.sleep(one_millisecond)
     }
     console.print("the entry function returns")

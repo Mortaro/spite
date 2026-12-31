@@ -1,0 +1,238 @@
+var links = List<Shapes.Expressions.BinaryExpression>()
+var operands = List<Compiler.Expression>()
+var operators = List<Tokens.Token.Kind>()
+
+# ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func ChainedComparisons(outermost: Shapes.Expressions.BinaryExpression) {
+    links.append(outermost)
+    var lowest = outermost
+    var next = comparison_on_the_left(outermost)
+    while next {
+        links.append(next)
+        lowest = next
+        next = comparison_on_the_left(lowest)
+    }
+    crash lowest.left
+    operands.append(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link and link.right
+        operators.append(link.operator)
+        operands.append(link.right)
+        index = index - 1
+    }
+}
+
+func comparison_on_the_left(binary: Shapes.Expressions.BinaryExpression): Shapes.Expressions.BinaryExpression? {
+    fallback binary.is_a_comparison and not binary.compares_with_null
+    var left = binary.left
+    fallback left.class == Shapes.Expressions.BinaryExpression
+    fallback left.is_a_comparison and not left.compares_with_null and not left.is_in_brackets
+    return left
+}
+
+# ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func get_orders_an_answer(): Boolean {
+    var index = 1
+    while index < operators.count {
+        if is_an_order_at(index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_an_order_at(index: Integer): Boolean {
+    fallback index < links.count
+    var link = links[links.count - 1 - index]
+    fallback link
+    return link.is_an_order
+}
+
+# ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func called_twice(): Compiler.Expression? {
+    var index = 1
+    while index < operators.count {
+        var middle = operands[index]
+        var is_read_twice = is_an_order_at(index - 1) and is_an_order_at(index)
+        if is_read_twice and plain_copy_of(middle) == null {
+            return middle
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func plain_copy_of(expression: Compiler.Expression?): Compiler.Expression? {
+    fallback expression
+    switch expression {
+        Shapes.Expressions.IdentifierExpression: return copied_name(expression)
+        Shapes.Expressions.LiteralExpression: return copied_literal(expression)
+        Shapes.Expressions.TextLiteral: return copied_text(expression)
+        Shapes.Expressions.MemberExpression: return copied_member(expression)
+        Shapes.Expressions.IndexExpression: return copied_index(expression)
+        Shapes.Expressions.BinaryExpression: return copied_binary(expression)
+        Shapes.Expressions.UnaryExpression: return copied_unary(expression)
+        Shapes.Expressions.CallExpression: return null
+        Shapes.Expressions.ListLiteral: return null
+        Shapes.Expressions.DictionaryLiteral: return null
+        Shapes.Expressions.EntryLiteral: return null
+    }
+}
+
+func copied_name(name: Shapes.Expressions.IdentifierExpression): Compiler.Expression {
+    var copy = Shapes.Expressions.IdentifierExpression(name.name)
+    copy.is_a_class_name = name.is_a_class_name
+    copy.line = name.line
+    copy.column = name.column
+    return copy
+}
+
+func copied_literal(literal: Shapes.Expressions.LiteralExpression): Compiler.Expression {
+    var copy = Shapes.Expressions.LiteralExpression(literal.kind, literal.text)
+    copy.written = literal.written
+    copy.line = literal.line
+    copy.column = literal.column
+    return copy
+}
+
+func copied_text(text: Shapes.Expressions.TextLiteral): Compiler.Expression? {
+    fallback not text.pieces.any(holds_a_value)
+    var copy = Shapes.Expressions.TextLiteral(text.pieces)
+    copy.line = text.line
+    copy.column = text.column
+    return copy
+}
+
+func copied_member(member: Shapes.Expressions.MemberExpression): Compiler.Expression? {
+    var target = plain_copy_of(member.target)
+    fallback target
+    var copy = Shapes.Expressions.MemberExpression(target, member.name)
+    copy.is_a_class_name = member.is_a_class_name
+    copy.line = member.line
+    copy.column = member.column
+    return copy
+}
+
+func copied_index(read: Shapes.Expressions.IndexExpression): Compiler.Expression? {
+    var target = plain_copy_of(read.target)
+    fallback target
+    var index = plain_copy_of(read.index)
+    fallback index
+    var copy = Shapes.Expressions.IndexExpression(target, index)
+    copy.line = read.line
+    copy.column = read.column
+    return copy
+}
+
+func copied_binary(binary: Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = plain_copy_of(binary.left)
+    fallback left
+    var right = plain_copy_of(binary.right)
+    fallback right
+    var copy = Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    copy.is_in_brackets = binary.is_in_brackets
+    copy.line = binary.line
+    copy.column = binary.column
+    return copy
+}
+
+func copied_unary(unary: Shapes.Expressions.UnaryExpression): Compiler.Expression? {
+    var operand = plain_copy_of(unary.operand)
+    fallback operand
+    var copy = Shapes.Expressions.UnaryExpression(unary.operator, operand)
+    copy.line = unary.line
+    copy.column = unary.column
+    return copy
+}
+
+func holds_a_value(piece: Shapes.Expressions.TextPiece): Boolean {
+    return piece.hole != null
+}
+
+# ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func taken_apart(): Shapes.Expressions.BinaryExpression {
+    var end = end_of_the_orders(0)
+    var made = ordered(0, end)
+    while end < operators.count {
+        var operator = operators[end]
+        var start = end + 1
+        end = end_of_the_orders(start)
+        var right = ordered(start, end)
+        crash operator
+        made = binary_of(made, operator, right)
+    }
+    crash made.class == Shapes.Expressions.BinaryExpression
+    return made
+}
+
+func end_of_the_orders(start: Integer): Integer {
+    var end = start
+    while is_an_order_at(end) {
+        end = end + 1
+    }
+    return end
+}
+
+func ordered(start: Integer, end: Integer): Compiler.Expression {
+    var first = operands[start]
+    crash first
+    if start == end {
+        return first
+    }
+    var made: Compiler.Expression = pair_at(start)
+    var index = start + 1
+    while index < end {
+        var pair = pair_at(index)
+        made = binary_of(made, 'and', pair)
+        index = index + 1
+    }
+    return made
+}
+
+func pair_at(index: Integer): Shapes.Expressions.BinaryExpression {
+    var left = operands[index]
+    var operator = operators[index]
+    var right = operands[index + 1]
+    crash left and operator and right
+    if index > 0 and is_an_order_at(index - 1) {
+        var again = plain_copy_of(left)
+        crash again
+        return binary_of(again, operator, right)
+    }
+    return binary_of(left, operator, right)
+}
+
+func binary_of(
+    left: Compiler.Expression,
+    operator: Tokens.Token.Kind,
+    right: Compiler.Expression,
+): Shapes.Expressions.BinaryExpression {
+    var made = Shapes.Expressions.BinaryExpression(left, operator, right)
+    made.line = left.line
+    made.column = left.column
+    made.is_in_brackets = true
+    return made
+}
+
+# ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
+func written_text(): String {
+    var printer = Printers.Spite.ExpressionPrinter(null)
+    var parts = List<String>()
+    var index = 0
+    while index < operands.count {
+        if index > 0 {
+            var operator = operators[index - 1]
+            crash operator
+            var symbol = printer.operator_text(operator)
+            parts.append(symbol)
+        }
+        var operand = operands[index]
+        var shown = printer.expression_text(operand, printer.range_rank + 1)
+        parts.append(shown)
+        index = index + 1
+    }
+    return parts.join(" ")
+}

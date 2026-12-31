@@ -1,0 +1,53 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses shelf = Shelf()
+uses reloader = HotReload()
+
+var _most_waits = 2400
+var _refusal = "'drop' only gives things back to C"
+
+# ../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
+func HotReloadRefusesADropThatDoesMore() {
+    var box = Box()
+    console.print(box.label, shelf.taken)
+    save_box_from("printing.txt", true)
+    save_box_from("counting.txt", true)
+    save_box_from("good.txt", false)
+    var again = Box()
+    console.print(again.label, shelf.taken)
+    program.exit(0)
+}
+
+func save_box_from(name: String, refused: Boolean) {
+    var before = reloader.last_answer
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_buffer()
+    crash text != null
+    var to_path: Path? = "{build.program}/box.spite"
+    crash to_path
+    var to_file = File(to_path)
+    crash to_file.write_buffer(text)
+    wait_until_answered(before)
+    wait_until_refused(refused)
+}
+
+func wait_until_answered(before: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reloader.last_answer == before and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_until_refused(refused: Boolean) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reloader.last_answer.contains(_refusal) != refused and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}

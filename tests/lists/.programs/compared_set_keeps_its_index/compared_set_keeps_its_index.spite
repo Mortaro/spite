@@ -1,24 +1,16 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var held = 30000
-var times_faster = 3
 
 func ComparedSetKeepsItsIndex() {
     var first = Holder()
     var second = Holder()
-    var started = clock.elapsed()
     var set_found = searched_in_a_set(first)
-    var between = clock.elapsed()
     var plain_found = searched_plainly
-    var ended = clock.elapsed()
-    var set_taken = between - started
-    var plain_taken = ended - between
-    var set_milliseconds = set_taken.total('milliseconds')
-    var plain_milliseconds = plain_taken.total('milliseconds')
-    var is_faster = set_milliseconds * times_faster < plain_milliseconds
+    var is_indexed = _function_holds("ComparedSetKeepsItsIndex", "_index_paid_for$set") and not _function_holds("get_searched_plainly", "_index_paid_for$set")
     var is_equal = first == second
-    console.print(set_found, plain_found, is_equal, is_faster)
+    console.print(set_found, plain_found, is_equal, is_indexed)
 }
 
 func searched_in_a_set(holder: Holder): Integer {
@@ -51,4 +43,32 @@ func get_searched_plainly(): Integer {
     }
     crash plain.remove_last() != null
     return found
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "ComparedSetKeepsItsIndex.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

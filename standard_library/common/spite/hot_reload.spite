@@ -56,12 +56,11 @@ var _looked_at: Long = 0
 var _between_looks_milliseconds = 20
 var _saw_the_server = false
 var _keeper_looked_at: Long = 0
-var _keeper_missed_since: Long = -1
+var _missed_the_keeper = false
 var _saw_the_keeper = false
+var _the_helpers_left = false
 var _said_it_is_gone = false
 var _between_keeper_looks = 1000
-var _missed_after_it_was_seen = 3000
-var _missed_from_the_start = 30000
 var _waits_for_its_first_save = false
 var _a_save_came_first = "a save came first"
 var _holds_every_save = "holds every save before "
@@ -833,8 +832,9 @@ func _tell_what_the_server_said() {
     crash said_path
     var said = File(said_path)
     fallback said.exists()
-    var text = said.read_as_string()
-    fallback said.remove()
+    var lock_path: Path? = "{stem}.compile_server_says.lock"
+    crash lock_path
+    var text = _taken_from(said, lock_path)
     fallback text != null
     var trimmed = text.trimmed
     if trimmed.starts_with(_a_save_came_first) {
@@ -843,6 +843,21 @@ func _tell_what_the_server_said() {
     }
     fallback not trimmed.is_empty
     console.error(trimmed)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-message-is-taken-only-while-nobody-writes-it
+func _taken_from(said: File, lock_path: Path): String? {
+    var lock_file = File(lock_path)
+    fallback not lock_file._is_held_by_another()
+    var held = lock_file.lock()
+    fallback held != null
+    var taken: String? = null
+    var text = said.read_as_string()
+    if text != null and said.remove() {
+        taken = text
+    }
+    held.unlock()
+    return taken
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
@@ -867,18 +882,14 @@ func _tell_when_the_server_is_gone() {
     var lock_file = File(lock_path)
     if lock_file._is_held_by_another() {
         _saw_the_keeper = true
-        _keeper_missed_since = -1
+        _missed_the_keeper = false
         return
     }
-    if _keeper_missed_since < 0 {
-        _keeper_missed_since = _looked_at
+    fallback _saw_the_keeper or lock_file.exists()
+    if not _missed_the_keeper {
+        _missed_the_keeper = true
         return
     }
-    var patience = _missed_from_the_start
-    if _saw_the_keeper {
-        patience = _missed_after_it_was_seen
-    }
-    fallback _looked_at - _keeper_missed_since >= patience
     _said_it_is_gone = true
     console.error("spite: the compile server is gone, so no save and no typed line is taken any more: start the program again")
 }
@@ -896,7 +907,7 @@ func _is_the_program_worked_on(): Boolean {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
 func _runs_alone(): Boolean {
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
-    fallback started_by_a_run == null
+    fallback started_by_a_run == null or _the_helpers_left
     return true
 }
 
@@ -909,7 +920,11 @@ func _start_a_server_when_alone(executable: String) {
     var now = _clock.now()
     var since_1970 = now.since_1970.total('milliseconds')
     var id = "{since_1970}{_servers_started}"
+    var gate = _gate_of_the_marks(id)
     _mark_running_for(id)
+    if gate {
+        gate.unlock()
+    }
     var words = arguments.copy()
     words.append("--executable-path={executable}")
     words.append("--compile-server={id}")
@@ -924,23 +939,53 @@ func _start_a_server_when_alone(executable: String) {
 func _mark_the_run() {
     var started_by_a_run = program.environment("SPITE_COMPILE_SERVER")
     fallback started_by_a_run != null
-    _mark_running_for(started_by_a_run)
+    var gate = _gate_of_the_marks(started_by_a_run)
+    var stem = _executable_stem()
+    var watching_path: Path? = "{stem}.compile_server_watch_{started_by_a_run}"
+    crash watching_path
+    var watching = File(watching_path)
+    _the_helpers_left = not watching.exists()
+    if not _the_helpers_left {
+        _mark_running_for(started_by_a_run)
+    }
+    fallback gate
+    gate.unlock()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func _gate_of_the_marks(id: String): LockedFile? {
+    var stem = _executable_stem()
+    var gate_path: Path? = "{stem}.running_{id}.lock"
+    crash gate_path
+    var gate_file = File(gate_path)
+    return gate_file.lock()
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func _mark_running_for(id: String) {
     var stem = _executable_stem()
+    var number = 0
+    while _is_marked(stem, id, number) {
+        number = number + 1
+    }
+    var mark_path: Path? = "{stem}.running_{id}_{number}.lock"
+    crash mark_path
+    var mark_file = File(mark_path)
+    var held = mark_file.lock()
+    fallback held
+    _running_marks.append(held)
     var running_path: Path? = "{stem}.running_{id}"
     crash running_path
     var running = File(running_path)
     fallback not running.exists()
-    var lock_path: Path? = "{stem}.running_{id}.lock"
-    crash lock_path
-    var lock_file = File(lock_path)
-    var held = lock_file.lock()
-    fallback held
-    _running_marks.append(held)
     fallback running.write_string(id)
+}
+
+func _is_marked(stem: String, id: String, number: Integer): Boolean {
+    var mark_path: Path? = "{stem}.running_{id}_{number}.lock"
+    crash mark_path
+    var mark = File(mark_path)
+    return mark.exists()
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself

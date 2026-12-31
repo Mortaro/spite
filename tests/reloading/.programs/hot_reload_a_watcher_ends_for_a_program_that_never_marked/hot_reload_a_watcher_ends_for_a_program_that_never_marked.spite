@@ -1,0 +1,69 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadAWatcherEndsForAProgramThatNeverMarked() {
+    var child: Path? = "{build.program}/quick"
+    crash child
+    remove_the_folder(child)
+    make_a_folder(child)
+    var made = child.joined(".spite")
+    make_a_folder(made)
+    var built = child.joined(".spite/build")
+    make_a_folder(built)
+    var quick_file = child.joined("quick.spite")
+    write_a_text(quick_file, "uses console = Console()\n\nfunc Quick() \{\n    console.print(\"quick\")\n}\n")
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = [
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/quick.exe"
+        "--watches-the-program=WATCHED"
+    ]
+    var watching = Process(compiler, words)
+    watching.working_directory = child
+    var run_lock = built.joined("run.lock")
+    watching.environment_variables["SPITE_RUN_LOCK"] = run_lock
+    var run_file = File(run_lock)
+    crash run_file.write_string("")
+    var code = watching.run()
+    console.print("the watcher ended:", code)
+    var left = [
+        "run.lock"
+        "quick.compile_server_watch_WATCHED"
+        "quick.running_WATCHED.lock"
+    ]
+    var index = 0
+    while index < left.count {
+        var name: Path? = left[index]
+        crash name
+        var left_path = built.joined(name)
+        var is_left = is_there(left_path)
+        console.print(name, "is left:", is_left)
+        index = index + 1
+    }
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func remove_the_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func is_there(path: Path): Boolean {
+    var file = File(path)
+    return file.exists()
+}

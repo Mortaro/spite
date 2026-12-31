@@ -128,6 +128,8 @@ var thread_counts_function_values = true
 var counts_alone_outside_the_work = false
 var counts_alone_beside_callbacks = false
 
+var _functions_worth_letting_go = 4096
+
 func HighProgram(starting_model: Model.ProgramModel) {
     model = starting_model
 }
@@ -146,10 +148,21 @@ func get_functions_to_lower(): List<HighFunction> {
 }
 
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
+func get_is_worth_letting_go(): Boolean {
+    return built_functions.count >= _functions_worth_letting_go
+}
+
+# ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func with_only_its_crash_sites(): HighProgram {
     if context {
         context.let_go_of_its_readers()
     }
+    if waits {
+        waits.locks_over_bands = null
+    }
+    waits = null
+    assignments = null
+    singleton_writes = null
     var no_model = Model.ProgramModel()
     var kept = HighProgram(no_model)
     kept.crash_sites = crash_sites

@@ -31,6 +31,8 @@ func translate_the_path() {
 }
 
 func translate(instruction: Compiler.Instruction, is_checked: Boolean) {
+    var extremes = Extremes(state)
+    fallback not extremes.translates(instruction)
     var guard_translating = GuardTranslating(state)
     var decimal_translating = DecimalTranslating(state)
     var memory_translating = MemoryTranslating(state)
@@ -79,8 +81,14 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     var lanes = Lanes(state)
     var guard_translating = GuardTranslating(state)
     var target = selecting.target
-    if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 or state.looping.body.any(is_a_decimal_compare) {
+    if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 {
         state.failed = true
+        return
+    }
+    var decimal = decimal_format_of_a_pick(selecting)
+    if decimal {
+        var mask_format = mask_format_of(decimal)
+        mix_the_picked(selecting, decimal, mask_format)
         return
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
@@ -90,21 +98,65 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     if wide_true or wide_false {
         format = 'whole_64'
     }
-    var picked = lanes.lane_in(selecting.when_true, format, false)
-    var kept = lanes.lane_in(selecting.when_false, format, false)
-    var condition = lanes.lane_in(selecting.condition, format, true)
-    fallback not state.failed
-    var zero = lanes.number_lane(0, format)
-    var mask = whole_step('subtract', format, zero, condition)
-    var differing = whole_step('bits_xor', format, picked, kept)
-    var masked = whole_step('bits_and', format, differing, mask)
-    var chosen = whole_step('bits_xor', format, kept, masked)
-    lanes.set_lane(target, chosen)
+    mix_the_picked(selecting, format, format)
 }
 
 # ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
-func is_a_decimal_compare(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
-    return step.operation == 'decimal_compare'
+func mix_the_picked(
+    selecting: LowIntermediaryRepresentation.Instructions.Select,
+    format: LowIntermediaryRepresentation.Vector.Step.Format,
+    mask_format: LowIntermediaryRepresentation.Vector.Step.Format,
+) {
+    var lanes = Lanes(state)
+    var picked = lanes.lane_in(selecting.when_true, format, false)
+    var kept = lanes.lane_in(selecting.when_false, format, false)
+    var condition = lanes.lane_in(selecting.condition, mask_format, true)
+    fallback not state.failed
+    var zero = lanes.number_lane(0, mask_format)
+    var mask = whole_step('subtract', mask_format, zero, condition)
+    var differing = whole_step('bits_xor', mask_format, picked, kept)
+    var masked = whole_step('bits_and', mask_format, differing, mask)
+    var chosen = whole_step('bits_xor', mask_format, kept, masked)
+    state.lane_formats[chosen] = format
+    lanes.set_lane(selecting.target, chosen)
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func decimal_format_of_a_pick(
+    selecting: LowIntermediaryRepresentation.Instructions.Select,
+): LowIntermediaryRepresentation.Vector.Step.Format? {
+    var lanes = Lanes(state)
+    var size = lanes.integer_at(state.decimal_sizes, selecting.target)
+    if size == 4 {
+        return 'float'
+    }
+    if size == 8 {
+        return 'double'
+    }
+    if holds_a_decimal(selecting.when_true) {
+        var lane = lanes.integer_at(state.lanes_of, selecting.when_true)
+        return lanes.lane_format_of(lane)
+    }
+    fallback holds_a_decimal(selecting.when_false)
+    var kept_lane = lanes.integer_at(state.lanes_of, selecting.when_false)
+    return lanes.lane_format_of(kept_lane)
+}
+
+func holds_a_decimal(register: Integer): Boolean {
+    var lanes = Lanes(state)
+    fallback lanes.operand_kind(register) == 1
+    var lane = lanes.integer_at(state.lanes_of, register)
+    var format = lanes.lane_format_of(lane)
+    return format == 'float' or format == 'double'
+}
+
+func mask_format_of(
+    format: LowIntermediaryRepresentation.Vector.Step.Format,
+): LowIntermediaryRepresentation.Vector.Step.Format {
+    if format == 'double' {
+        return 'whole_64'
+    }
+    return 'whole_32'
 }
 
 func whole_step(
@@ -222,7 +274,7 @@ func translate_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions
     var left_kind = lanes.operand_kind(arithmetic.left)
     var right_kind = lanes.operand_kind(arithmetic.right)
     var touches_the_counter = is_affine(left_kind) or is_affine(right_kind) or left_kind == 3 or right_kind == 3
-    if touches_the_counter {
+    if touches_the_counter and address_translating.stays_a_place(arithmetic, left_kind, right_kind) {
         address_translating.translate_an_address(arithmetic, is_checked, left_kind, right_kind)
         return
     }
