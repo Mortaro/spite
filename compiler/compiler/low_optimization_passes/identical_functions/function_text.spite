@@ -2,7 +2,8 @@
 
 var folded = FoldedKeys()
 var equal_data = EqualData()
-var own_key = ""
+var whole_text = ""
+var named = List<String>()
 var pieces = List<String>()
 var joins_the_copies = false
 var is_split = false
@@ -16,7 +17,6 @@ func FunctionText(starting_folded: FoldedKeys, starting_equal_data: EqualData, s
 }
 
 func written(function: LowIntermediaryRepresentation.LowFunction): String {
-    own_key = function.key
     var decimal_sizes = numbers_text(function.parameter_decimal_sizes)
     pieces.append(
         "{function.parameter_count} {function.register_count} {function.ends_a_thread} {decimal_sizes} {function.answer_decimal_size} {function.counts_alone} {function.is_reached_by_stops_alone}",
@@ -79,12 +79,8 @@ func add_an_instruction(instruction: Compiler.Instruction) {
 }
 
 func callee_text(key: String): String {
-    var kept = folded.kept_key(key)
-    var own = folded.kept_key(own_key)
-    if kept == own {
-        return "itself"
-    }
-    return kept
+    named.append(key)
+    return folded.kept_key(key)
 }
 
 func instruction_text(instruction: Compiler.Instruction): String {
@@ -177,6 +173,7 @@ func arithmetic_text(arithmetic: LowIntermediaryRepresentation.Instructions.Arit
 }
 
 func check_text(check: LowIntermediaryRepresentation.Instructions.Check): String {
+    named.append(check.owner)
     var owner = folded.kept_key(check.owner)
     var frames = check.frames.join("\t")
     return "check {check.line} [{check.shown}] [{check.type_name}] [{check.path}] [{owner}] [{frames}]"

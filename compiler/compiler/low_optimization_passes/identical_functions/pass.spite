@@ -6,8 +6,12 @@ var folded = FoldedKeys()
 var pinned = List<String>()
 var shows_places = false
 var groups = FoldedKeys()
-var members = Dictionary<String, Boolean>()
-var split_this_round = false
+var alike = List<LowIntermediaryRepresentation.LowFunction>()
+var group_of = List<Integer>()
+var sizes = List<Integer>()
+var group_texts = List<String>()
+var users = Dictionary<String, List<Integer>>()
+var has_noted_the_users = false
 var joins_the_copies = false
 var candidates = Dictionary<String, Boolean>()
 
@@ -24,19 +28,12 @@ func transformed() {
     if joins_the_copies {
         program.lowered_functions.each(note_a_copy)
     }
-    var alike = program.lowered_functions.filter(is_foldable)
+    alike = program.lowered_functions.filter(is_foldable)
     fallback not alike.is_empty
     equal_data.read(program)
-    var shapes = alike.map(shape_of)
-    group(alike, shapes)
-    split_this_round = true
-    while split_this_round {
-        split_this_round = false
-        alike = alike.filter(is_a_member)
-        var texts = alike.map(text_of)
-        group(alike, texts)
-    }
-    alike.each(fold_into_its_group)
+    group_by_shape()
+    refine()
+    fold_each_group()
     fallback not folded.is_empty
     var left = List<LowIntermediaryRepresentation.LowFunction>()
     var index = 0
@@ -55,67 +52,264 @@ func transformed() {
 }
 
 # ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
-func group(functions: List<LowIntermediaryRepresentation.LowFunction>, signatures: List<String>) {
-    var first_of = Dictionary<String, String>()
-    var count_of = Dictionary<String, Integer>()
+func group_by_shape() {
+    var numbers = Dictionary<String, Integer>()
     var index = 0
-    while index < functions.count {
-        var function = functions[index]
-        var signature = signatures[index]
-        crash signature != null
-        var counted = count_of[signature]
-        if counted != null {
-            count_of[signature] = counted + 1
+    while index < alike.count {
+        var function = alike[index]
+        var shape = shape_of(function)
+        var number = numbers[shape]
+        if number == null {
+            var made = new_group("")
+            numbers[shape] = made
+            join(index, made)
         } else {
-            count_of[signature] = 1
-        }
-        if pinned.contains(function.key) and not first_of.contains(signature) {
-            first_of[signature] = function.key
+            join(index, number)
         }
         index = index + 1
     }
-    var made = FoldedKeys()
-    var together = Dictionary<String, Boolean>()
+}
+
+func new_group(text: String): Integer {
+    sizes.append(0)
+    group_texts.append(text)
+    return sizes.count - 1
+}
+
+func join(index: Integer, number: Integer) {
+    var size = sizes[number]
+    crash size != null
+    sizes[number] = size + 1
+    if index == group_of.count {
+        group_of.append(number)
+    } else {
+        group_of[index] = number
+    }
+    var function = alike[index]
+    crash function
+    groups.folds(function.key, "group {number}")
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func refine() {
+    var changed = shared_groups_of_all()
+    while not changed.is_empty {
+        var written = changed.map(written_of_function)
+        var texts = List<String>()
+        var position = 0
+        while position < written.count {
+            var read = written[position]
+            var index = changed[position]
+            crash index != null
+            texts.append(read.whole_text)
+            if not has_noted_the_users {
+                note_the_users(index, read.named)
+            }
+            position = position + 1
+        }
+        program.texts_written_to_fold = program.texts_written_to_fold + texts.count
+        var moved = split(changed, texts)
+        has_noted_the_users = true
+        changed = users_of(moved)
+    }
+}
+
+func shared_groups_of_all(): List<Integer> {
+    var shared = List<Integer>()
+    var index = 0
+    while index < alike.count {
+        if is_shared(index) {
+            shared.append(index)
+        }
+        index = index + 1
+    }
+    return shared
+}
+
+func is_shared(index: Integer): Boolean {
+    var number = group_of[index]
+    crash number != null
+    var size = sizes[number]
+    crash size != null
+    return size > 1
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func split(written: List<Integer>, texts: List<String>): List<Integer> {
+    var staying = staying_texts(written, texts)
+    var made = Dictionary<String, Integer>()
+    var moved = List<Integer>()
+    var position = 0
+    while position < written.count {
+        var index = written[position]
+        var text = texts[position]
+        crash text != null
+        var number = group_of[index]
+        crash number != null
+        var stays = staying[number]
+        crash stays != null
+        if text != stays {
+            var other = group_for(number, text, made)
+            var size = sizes[number]
+            crash size != null
+            sizes[number] = size - 1
+            join(index, other)
+            moved.append(index)
+        } else {
+            group_texts[number] = text
+        }
+        position = position + 1
+    }
+    return moved
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func group_for(number: Integer, text: String, made: Dictionary<String, Integer>): Integer {
+    var key = "{number}\n{text}"
+    var known = made[key]
+    if known != null {
+        return known
+    }
+    var group = new_group(text)
+    made[key] = group
+    return group
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func staying_texts(written: List<Integer>, texts: List<String>): Dictionary<Integer, String> {
+    var written_of = Dictionary<Integer, Integer>()
+    var count_of = Dictionary<String, Integer>()
+    var position = 0
+    while position < written.count {
+        var index = written[position]
+        var text = texts[position]
+        crash text != null
+        var number = group_of[index]
+        crash number != null
+        written_of[number] = one_more(written_of[number])
+        var key = "{number}\n{text}"
+        count_of[key] = one_more(count_of[key])
+        position = position + 1
+    }
+    var staying = Dictionary<Integer, String>()
+    var most = Dictionary<Integer, Integer>()
+    position = 0
+    while position < written.count {
+        var index = written[position]
+        var text = texts[position]
+        crash text != null
+        var number = group_of[index]
+        crash number != null
+        var size = sizes[number]
+        var again = written_of[number]
+        var alike_count = count_of["{number}\n{text}"]
+        crash size != null and again != null and alike_count != null
+        var largest = 0
+        var known = most[number]
+        if known != null {
+            largest = known
+        }
+        if again < size {
+            var held = group_texts[number]
+            crash held != null
+            staying[number] = held
+        } else if alike_count > largest {
+            most[number] = alike_count
+            staying[number] = text
+        }
+        position = position + 1
+    }
+    return staying
+}
+
+func one_more(counted: Integer?): Integer {
+    if counted == null {
+        return 1
+    }
+    return counted + 1
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func users_of(moved: List<Integer>): List<Integer> {
+    var found = List<Integer>()
+    var seen = Dictionary<Integer, Boolean>()
+    var position = 0
+    while position < moved.count {
+        var index = moved[position]
+        var function = alike[index]
+        crash function
+        var calling = users[function.key]
+        if calling {
+            add_the_shared(calling, found, seen)
+        }
+        position = position + 1
+    }
+    return found
+}
+
+func add_the_shared(calling: List<Integer>, found: List<Integer>, seen: Dictionary<Integer, Boolean>) {
+    var position = 0
+    while position < calling.count {
+        var index = calling[position]
+        if not seen.contains(index) and is_shared(index) {
+            seen[index] = true
+            found.append(index)
+        }
+        position = position + 1
+    }
+}
+
+func fold_each_group() {
+    var kept = Dictionary<Integer, String>()
+    var index = 0
+    while index < alike.count {
+        var function = alike[index]
+        var number = group_of[index]
+        crash number != null
+        if pinned.contains(function.key) and not kept.contains(number) {
+            kept[number] = function.key
+        }
+        index = index + 1
+    }
     index = 0
-    while index < functions.count {
-        var function = functions[index]
-        var signature = signatures[index]
-        crash signature != null
-        if not first_of.contains(signature) {
-            first_of[signature] = function.key
+    while index < alike.count {
+        var function = alike[index]
+        var number = group_of[index]
+        crash number != null
+        if not kept.contains(number) {
+            kept[number] = function.key
         }
-        var first = first_of[signature]
+        var first = kept[number]
         crash first != null
-        if first != function.key {
-            made.folds(function.key, first)
-        }
-        if count_of[signature] != 1 {
-            together[function.key] = true
+        if first != function.key and not pinned.contains(function.key) {
+            folded.folds(function.key, first)
         }
         index = index + 1
     }
-    split_this_round = together.count != functions.count or made.kept_for.count != groups.kept_for.count
-    groups = made
-    members = together
 }
 
-func is_a_member(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    return members.contains(function.key)
+func written_of_function(index: Integer): FunctionText {
+    var function = alike[index]
+    crash function
+    var writer = FunctionText(groups, equal_data, shows_places)
+    writer.joins_the_copies = joins_the_copies
+    writer.is_split = program.split_parameter_keys.contains(function.key)
+    writer.whole_text = writer.written(function)
+    return writer
 }
 
-func fold_into_its_group(function: LowIntermediaryRepresentation.LowFunction) {
-    fallback groups.is_folded(function.key) and not pinned.contains(function.key)
-    var kept = groups.kept_key(function.key)
-    folded.folds(function.key, kept)
-}
-
-func text_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    var text = FunctionText(groups, equal_data, shows_places)
-    text.joins_the_copies = joins_the_copies
-    text.is_split = program.split_parameter_keys.contains(function.key)
-    var written = text.written(function)
-    var first = groups.kept_key(function.key)
-    return "{first}\n{written}"
+func note_the_users(index: Integer, named: List<String>) {
+    var position = 0
+    while position < named.count {
+        var key = named[position]
+        var calling = users[key]
+        if calling == null {
+            users[key] = [index]
+        } else if calling.last != index {
+            calling.append(index)
+        }
+        position = position + 1
+    }
 }
 
 func note_the_pinned() {

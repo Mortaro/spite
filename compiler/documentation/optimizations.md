@@ -10714,7 +10714,11 @@ Called with a `Cat` and with a `Dog`, each function has two copies, and the firs
 `keep_too`. So the compiler starts from the other end: all functions of one shape are in one group, and a round splits each
 group by what its functions do, where a call counts as the group it reaches. A function that is alone leaves. When a
 round splits nothing, the functions of a group do the same, whichever of them they call, and one of each group is
-written (`Pass.group`, `tests/classes/typed_copies_that_call_each_other_are_one`).
+written (`Pass.refine`, `tests/classes/typed_copies_that_call_each_other_are_one`).
+
+A function's text is written again only when a function it calls left its group in the round before, so a chain of
+functions that call each other, where one leaves in each round, writes each text a few times and not once a round. The
+first line of `--low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
 
 ### Functions that differ in where equal data sits
 
