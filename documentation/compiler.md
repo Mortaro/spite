@@ -204,7 +204,7 @@ Every option is a field of the class `Build`:
 A program sets its own defaults, and adds options of its own, in [`spite/build.spite`](programs.md#compile-time-settings-build):
 
 ```gdscript title=spite/build.spite
-var repl_port = 4000
+var trace_fallbacks = true
 var player_count = 4
 ```
 ```gdscript title=options_of_a_build/options_of_a_build.spite entry
@@ -213,15 +213,15 @@ uses build = Build()
 
 func OptionsOfABuild() {
     load "../spite"
-    console.print(build.player_count, "players, REPL at", build.repl_port)
+    console.print(build.player_count, "players, fallbacks traced:", build.trace_fallbacks)
 }
 ```
 ```output
-4 players, REPL at 4000
+4 players, fallbacks traced: true
 ```
 
 A default there is a number, a text or `true` or `false`, written out. In the built program every option is a constant, so
-`if build.debug_memory { }` costs nothing and leaves only one branch.
+`if build.trace_fallbacks { }` costs nothing and leaves only one branch.
 
 ### A place the program's files name
 
