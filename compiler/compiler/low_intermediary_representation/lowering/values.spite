@@ -111,6 +111,8 @@ func lower_attribute_of(read: HighIntermediaryRepresentation.Values.AttributeRea
     if takes_the_lock {
         singletons.lock_a_singleton(owner_key)
     }
+    var late = LateDescriptions(state)
+    late.describe_before_a_read(object.value, read.attribute.owner)
     var loaded = load_attribute_in(object.value, read.attribute, region)
     if takes_the_lock {
         singletons.count_inside_the_lock(loaded, read.attribute)
@@ -1165,6 +1167,11 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
         var class_objects = StaticClassObjects(state)
         var static_object = class_objects.address_of(slot_key)
         return lowering.single(static_object)
+    }
+    if state.layout.question_offset_of(kind) >= 0 {
+        var late = LateDescriptions(state)
+        var placed = late.placed(object)
+        return lowering.single(placed)
     }
     var label = singletons.slot_label_of(slot_key)
     var slot = lowering.new_register()
