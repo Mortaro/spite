@@ -72,15 +72,20 @@ func write() {
 }
 
 func keep_the_output(step: String, process: Process): Path {
-    var name = step.replace(", ", "_").replace(" ", "_").replace("/", "_")
-    var log: Path? = "{_folder}/output/{name}.txt"
-    crash log
-    var folder = log.parent()
-    disk.make_folder(folder)
+    var log = place_of(step, "output")
     var said = process.read_output_as_string()
     if said == null {
         said = ""
     }
     disk.write(log, said)
     return log
+}
+
+func place_of(step: String, kind: String): Path {
+    var name = step.replace(", ", "_").replace(" ", "_").replace("/", "_")
+    var place: Path? = "{_folder}/{kind}/{name}.txt"
+    crash place
+    var folder = place.parent()
+    disk.make_folder(folder)
+    return place
 }

@@ -174,11 +174,19 @@ stays out of it, since that needs a computer with nothing else to do.
 
 It runs one topic of `tests/` after the other, each in both builds, in a copy of the commit. One topic takes much less memory than
 [all of them](../../tests/README.md#on-a-small-computer). What is most likely to break comes first: the topics where a test changed since
-`--since`, then those that failed in the last landing, then the tests that read optimised code, and then the rest.
+`--since`, then those that failed in the last landing, then the tests that read optimised code, and then the rest. A folder of `tests/` whose name
+begins with a dot is no topic. It stays beside each of them, since their programs may load it.
+
+### What a test run corrects
+
+The compiler rewrites an old spelling where it reads one, in the tests too, and the test still passes. The commit then holds the old spelling, so such
+a landing isn't proven: at the end it names each file that the tests corrected in the copy, with the file that holds the difference. Take it over
+with `git apply <file>` and commit it.
 
 ### Started again after a stop
 
-Everything stands in `compiler/.spite/landing/`: what each step said in `output/`, and in `record.txt` which steps passed. Started again for the
+Everything stands in `compiler/.spite/landing/`: what each step said in `output/`, what it corrected in
+`corrections/`, and in `record.txt` which steps passed. Started again for the
 same commit and the same compiler, it goes on from there: a step that passed is not done again, and one that failed or was cut off is. For another
 commit it begins anew.
 

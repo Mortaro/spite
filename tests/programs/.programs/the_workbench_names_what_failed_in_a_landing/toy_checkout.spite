@@ -12,8 +12,13 @@ func make() {
     var library_copy = _root.joined("standard_library")
     disk.copy_fresh(library_folder, library_copy)
     write("compiler/compiler/compiler.spite", "")
-    write("tests/tests.spite", "func Tests() \{}\n")
-    write("tests/calm/calm_tests.spite", "func test_calm() \{\n    crash 1 + 1 == 2\n}\n")
+    write("tests/tests.spite", "\n")
+    write("tests/.shared/witness.txt", "seen")
+    write(
+        "tests/calm/calm_tests.spite",
+        "func test_calm() \{\n    var witness = File(\".shared/witness.txt\")\n    crash witness.read_as_string() == \"seen\"\n}\n",
+    )
+    write("tests/hasty/hasty_tests.spite", "func test_haste() \{\n    var count = 1\n    count += 1\n    crash count == 2\n}\n")
     write("tests/moody/moody_tests.spite", "")
     write(".gitignore", ".spite/\n")
     git(["init", "--quiet"])
@@ -23,6 +28,13 @@ func make() {
         "uses program = Program()\n\nfunc test_mood() \{\n    crash program.environment(\"MOOD\") == \"good\"\n}\n",
     )
     keep("a moody topic")
+}
+
+# ../../../../compiler/documentation/workbench.md#what-a-test-run-corrects
+func take_the_corrections() {
+    git(["apply", "compiler/.spite/landing/corrections/tests_hasty_development.txt"])
+    git(["add", "--all"])
+    git(["commit", "--quiet", "--amend", "--no-edit"])
 }
 
 func write(place: Path, text: String) {

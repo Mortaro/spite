@@ -7,6 +7,8 @@ uses telling = Telling()
 uses git = Git()
 
 var _failures = List<String>()
+var _corrections = List<String>()
+var _corrected = List<String>()
 var _builds = ["--development", "--release"]
 var _read_optimised_code = ["optimizing", "proofs"]
 var _pass_mark = "pass "
@@ -25,17 +27,23 @@ func run(compiler: Path): Boolean {
     var topics = topics_in_order()
     topics.each(test_a_topic)
     remove_the_copy()
-    if _failures.is_empty {
+    tell("failed:", _failures)
+    tell("corrected while the tests were read, so commit these too:", _corrections)
+    var passed = _failures.is_empty and _corrections.is_empty
+    if passed {
         console.print("everything passed")
-        return true
     }
-    console.print("\nfailed:")
-    _failures.each(tell_a_failure)
-    return false
+    return passed
 }
 
-func tell_a_failure(failure: String) {
-    console.print("  {failure}")
+func tell(what: String, places: List<String>) {
+    fallback not places.is_empty
+    console.print("\n{what}")
+    places.each(tell_a_place)
+}
+
+func tell_a_place(place: String) {
+    console.print("  {place}")
 }
 
 func make_a_copy(compiler: Path) {
@@ -73,7 +81,11 @@ func topics_in_order(): List<String> {
 
 func every_topic(): List<String> {
     var listed = git.answer(["ls-tree", "-d", "--name-only", "HEAD:tests"])
-    return listed.lines()
+    return listed.lines().filter(is_a_topic)
+}
+
+func is_a_topic(folder: String): Boolean {
+    return not folder.starts_with(".")
 }
 
 func changed_topics(): List<String> {
@@ -157,12 +169,14 @@ func test(step: String, how: String) {
     var passed = lines.filter(tells_a_pass)
     var failed = lines.filter(tells_a_failure_of_a_test)
     console.print("{step}: {passed.count} passed, {failed.count} failed, in {seconds}")
-    if code == 0 and failed.is_empty and not passed.is_empty {
+    var is_as_committed = keeps_every_file(step)
+    var is_passed = code == 0 and failed.is_empty and not passed.is_empty
+    if is_passed and is_as_committed {
         _record.note_passed(step)
         return
     }
     _record.note_failed(step)
-    if failed.is_empty {
+    if not is_passed and failed.is_empty {
         _failures.append("{step} did not run to its end: {log}")
     }
     var index = 0
@@ -172,6 +186,27 @@ func test(step: String, how: String) {
         _failures.append("{name}: {log}")
         index = index + 1
     }
+}
+
+# ../../documentation/workbench.md#what-a-test-run-corrects
+func keeps_every_file(step: String): Boolean {
+    var said = git.answer(["-C", _copy, "diff", "--name-only"])
+    if said.is_empty {
+        return true
+    }
+    var changed = said.lines()
+    var kept = _record.place_of(step, "corrections")
+    git.carry_out(["-C", _copy, "diff", "--output={kept}"])
+    var index = 0
+    while index < changed.count {
+        var file = changed[index]
+        if not _corrected.contains(file) {
+            _corrected.append(file)
+            _corrections.append("{file}: {kept}")
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func tells_a_pass(line: String): Boolean {
