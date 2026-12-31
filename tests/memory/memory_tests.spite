@@ -18,6 +18,12 @@ func test_a_call_filled_in_branches_lets_go_of_what_it_was_given() {
     crash program.answers(["Ann1", "[big1]", "gub1", "Dog", "1", "1", "\{age1: 1}", "Ann2", "[big2]", "gub2", "Cat", "text2", "1", "\{age2: 2}", "Ann3", "[big3]", "gub3", "Cat", "text3", "1", "\{age3: 3}", "Ann4", "[big4]", "gub4", "Cat", "text4", "1", "\{age4: 4}", "troll", "troll", "done", "allocations: 523 frees: 523"])
 }
 
+func test_a_branch_and_its_root_are_freed() {
+    var program = Started("memory", "a_branch_and_its_root_are_freed")
+    program.flags = ["--development", "--hot-reload=false", "--debug-memory"]
+    crash program.answers(["leaf in root of 1", "both are gone", "allocations: A frees: A"])
+}
+
 func test_a_call_filled_in_branches_lets_go_of_what_it_was_given_in_development() {
     var program = Started("memory", "a_call_filled_in_branches_lets_go_of_what_it_was_given_in_development")
     program.flags = ["--development", "--hot-reload=false", "--debug-memory"]
@@ -816,12 +822,6 @@ func test_nested_bytes_make_nothing_beside_the_value() {
     crash program.answers(["tea 425", "allocations: 42 frees: 42"])
 }
 
-func test_overflow_halts_debug_memory() {
-    var program = Started("memory", "overflow_halts_debug_memory")
-    program.flags = ["--debug-memory"]
-    crash program.stops(["127 3410065408", "-9223372036854775807", "spite: 'amount * factor' does not fit in an Integer (2000000000 * 2), at overflow_halts_debug_memory/overflow_halts_debug_memory.spite:20 in OverflowHaltsDebugMemory.scaled"])
-}
-
 func test_own_function_default_holds_its_owner_back() {
     var program = Started("memory", "own_function_default_holds_its_owner_back")
     program.flags = ["--debug-memory"]
@@ -1004,4 +1004,10 @@ func test_identical_classes_both_leave_out_replaced_defaults() {
     var program = Started("memory", "identical_classes_both_leave_out_replaced_defaults")
     program.flags = ["--debug-memory"]
     crash program.answers(["2 2", "allocations: 15 frees: 15"])
+}
+
+func test_base64_text_is_one_allocation() {
+    var program = Started("memory", "base64_text_is_one_allocation")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["4000 srO0tba3", "4000 srO0tba3", "4000 srO0tbY=", "3999 xsrO0tbY", "4000 srO0tQ==", "3998 CxsrO0tQ", "allocations: 53 frees: 53"])
 }

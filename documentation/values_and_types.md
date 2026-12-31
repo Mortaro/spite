@@ -651,6 +651,9 @@ You write them as a text, in a place that wants one:
 We call these two **pseudo literals**. The text works wherever the class is wanted: in a `var`, as the default of an attribute, as an argument,
 after `return` and as an item of a list.
 
+A list or a dictionary has to say what it holds, or it would hold texts: `var palette: List<Color> = ["#336699"]`. Written as
+`var palette = [Color(0.0, 0.0, 1.0, 1.0)]`, the compiler rewrites it to `var palette: List<Color> = ["#0000ff"]`.
+
 ```gdscript title=pseudo_literals/pseudo_literals.spite entry
 uses console = Console()
 
@@ -803,7 +806,8 @@ is knight false
 ```
 
 A value is written in single quotes. Usually `'mage'` is enough, because the place it goes to says which enum is meant. The enum's own name goes
-through the class that declares it: `Player.Job`. A value that isn't in the list is an error that shows those that are.
+through the class that declares it: `Player.Job`. A value that isn't in the list is an error that shows those that are, also when it's compared as a text:
+`job == "knihgt"` doesn't compile, and `job == "knight"` is [rewritten](self_healing.md) to `job == 'knight'`.
 In the enum itself, a value written without quotes, in double quotes or with a comma after it is
 [rewritten](self_healing.md) to the value in single quotes on a line of its own.
 

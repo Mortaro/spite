@@ -1,0 +1,77 @@
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+
+var text: String
+
+var _mark = ": "
+var _quote = "'"
+var _opening_marks = "([\{"
+var _word_characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+
+func Advice(starting_text: String) {
+    text = starting_text
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func get_words_before(): String {
+    var pieces = text.split(_quote)
+    var open_quotes = 0
+    var before = ""
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if index > 0 {
+            var earlier = pieces[index - 1]
+            crash earlier != null
+            open_quotes = quotes_after(open_quotes, earlier, piece)
+            before = before + _quote
+        }
+        var advice_at = piece.index_of(_mark)
+        if open_quotes == 0 and advice_at != null {
+            var told = piece.slice(0, advice_at)
+            crash told != null
+            return before + told
+        }
+        before = before + piece
+        index = index + 1
+    }
+    return text
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func quotes_after(open_quotes: Integer, earlier: String, later: String): Integer {
+    if is_an_apostrophe(earlier, later) {
+        return open_quotes
+    }
+    if opens(earlier, later) {
+        return open_quotes + 1
+    }
+    fallback open_quotes != 0
+    return open_quotes - 1
+}
+
+func is_an_apostrophe(earlier: String, later: String): Boolean {
+    return ends_in_a_word(earlier) and starts_with_a_word(later)
+}
+
+func opens(earlier: String, later: String): Boolean {
+    if earlier.is_empty or earlier.ends_with(" ") {
+        return true
+    }
+    var last = earlier.slice(earlier.length - 1, earlier.length)
+    fallback last
+    return _opening_marks.contains(last) and starts_with_a_word(later)
+}
+
+func ends_in_a_word(piece: String): Boolean {
+    fallback not piece.is_empty
+    var last = piece.slice(piece.length - 1, piece.length)
+    fallback last
+    return _word_characters.contains(last)
+}
+
+func starts_with_a_word(piece: String): Boolean {
+    fallback not piece.is_empty
+    var first = piece.slice(0, 1)
+    fallback first
+    return _word_characters.contains(first)
+}

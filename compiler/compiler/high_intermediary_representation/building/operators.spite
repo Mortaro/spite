@@ -277,6 +277,7 @@ func finished_binary(
         var typed = TypedCopies(context, values)
         left = typed.as_declared(binary.left, left)
         right = typed.as_declared(binary.right, right)
+        judge_a_text_beside_an_enum(binary, left.value_type, right.value_type)
     }
     var swaps = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
     var swap_answer = swaps.check(context, binary, left.value_type, right.value_type, values)
@@ -288,6 +289,22 @@ func finished_binary(
     }
     context.tell(swap_answer)
     return operated_value(binary, left, right)
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func judge_a_text_beside_an_enum(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left_type: Model.Type,
+    right_type: Model.Type,
+) {
+    var symbols = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
+    var answer = symbols.check_a_comparison(context, binary, left_type, right_type)
+    if answer.is_fixable {
+        var fixing = Fixes.AfterBuilding.EveryFix()
+        fixing.fixed_a_text_beside_an_enum(context, binary, left_type, right_type)
+        return
+    }
+    context.tell(answer)
 }
 
 # ../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side

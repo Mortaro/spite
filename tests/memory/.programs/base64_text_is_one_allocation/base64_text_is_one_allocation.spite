@@ -1,0 +1,30 @@
+uses console = Console()
+uses base64 = Base64()
+
+var _values_of_a_byte = 256
+var _written_bytes = 3000
+var _shown_length = 8
+
+func Base64TextIsOneAllocation() {
+    var bytes = Buffer()
+    var index = 0
+    while index < _written_bytes {
+        var value: Byte = index % _values_of_a_byte
+        bytes.append(value)
+        index = index + 1
+    }
+    var left_out = 0
+    while left_out < 3 {
+        bytes.truncate(_written_bytes - left_out)
+        var text = base64.encode(bytes)
+        show_the_end_of(text)
+        var plain = base64.encode_url(bytes)
+        show_the_end_of(plain)
+        left_out = left_out + 1
+    }
+}
+
+func show_the_end_of(text: String) {
+    var end = text.slice(text.length - _shown_length, text.length)
+    console.print(text.length, end)
+}

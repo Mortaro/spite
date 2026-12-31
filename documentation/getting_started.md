@@ -4,8 +4,28 @@ Spite is one executable of about 150 MB. It's the language, the compiler, the li
 standard library, and it needs nothing beside it: no C compiler, no libc, no package to install first. Your program
 carries only what it uses: a released hello world is one file of about 0.3 MB that runs on its own.
 
-This page takes you from there to a program of two classes that changes while it runs. If you have no compiler yet,
-[install it first](#install-the-compiler).
+This page takes you from the download to a program of two classes that changes while it runs.
+
+## Install the compiler
+
+The compiler runs on Windows and on Linux, on x64 processors. One line downloads it, about 40 MB, and puts it in a folder that is on your `PATH` already.
+On Windows:
+
+```powershell
+cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.tar.gz | tar -xzf -"
+```
+
+On Linux:
+
+```bash
+curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
+```
+
+To install it by hand on Windows, unpack [spite_windows.zip](https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.zip) into a folder
+that is on your `PATH`.
+
+Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still
+changes. To update, run the line of a [newer build](https://github.com/Mortaro/spite/releases). To remove it, delete that one file.
 
 ## Hello world
 
@@ -198,14 +218,13 @@ The compiler puts your file in shape, repairs what has only one right answer, an
 only you can decide is an error, and it says what to write. That includes things other languages let pass: an attribute with an
 abbreviated name, a result nobody reads, a call written inside another call. There are no warnings, and no flag that silences an error.
 
-## Install the compiler
+## Build it from its source
 
-There is no public release yet. If you have a compiler for Windows or Linux on x64, you can build the current one from its source. You need
-no other tool, only the `spite.functions` that was built with that compiler: with it, a crash of the compiler names the function.
+The compiler builds itself, and needs no other tool than the one file you just installed.
 
 ```bash
 gh repo clone mortaro/spite
-# put the compiler as spite.exe (on Linux too) and spite.functions in spite/compiler/.spite/
+# put the compiler in spite/compiler/.spite/ as spite.exe, on Linux too
 cd spite/compiler/workbench/workbench
 ../../.spite/spite.exe --release --build
 .spite/build/workbench --task=fixed_point
@@ -215,7 +234,7 @@ The workbench is a Spite program. It builds the compiler with the one you have, 
 same bytes. Then it installs the new one in `spite/compiler/.spite/`. Put that folder on your `PATH`. An old compiler may be too old for today's
 source, so start from a recent one. [The compiler's own pages](../compiler/documentation/README.md#build-it) say more.
 
-The compiler runs on Windows and on Linux, and builds programs for the system it runs on. On Windows it builds for Linux too, with
+It builds programs for the system it runs on. On Windows it builds for Linux too, with
 `--target-operating-system=linux` ([compiler.md](compiler.md#linux-builds)).
 
 ---

@@ -1,0 +1,61 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../compiler/documentation/optimizations.md#identical-functions-are-folded-into-one
+func ACountedConstantListMakesOneCopy() {
+    var six = count_in_six_rounds
+    console.print("in six rounds:", six)
+    var twenty = count_in_twenty_rounds
+    console.print("in twenty rounds:", twenty)
+    var copies = 0
+    var lines = low_form().split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") and line.contains(".count_where") {
+            copies = copies + 1
+        }
+        index = index + 1
+    }
+    console.print("functions that count:", copies)
+}
+
+func get_count_in_six_rounds(): Integer {
+    var numbers = [3, 4, 5, 6, 7, 8]
+    var total = 0
+    var round = 0
+    while round < 6 {
+        total = total + numbers.count_where(_is_even)
+        round = round + 1
+    }
+    return total
+}
+
+func get_count_in_twenty_rounds(): Integer {
+    var numbers = [3, 4, 5, 6, 7, 8]
+    var total = 0
+    var round = 0
+    while round < 20 {
+        total = total + numbers.count_where(_is_even)
+        round = round + 1
+    }
+    return total
+}
+
+func low_form(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path
+    if path.ends_with(".exe") {
+        stem = path.replace(".exe", "")
+    }
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
+
+func _is_even(number: Integer): Boolean {
+    return number % 2 == 0
+}

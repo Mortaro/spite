@@ -13,7 +13,10 @@ func fixed_a_local(
 ) {
     fallback statement.declared_type == null
     var literal = literal_made_by(context.resolver.state, context.current_class, statement.line, statement.value)
-    fallback literal
+    if literal == null {
+        named_the_items_of_a_local(context, statement)
+        return
+    }
     var tree = sites.tree_of(context)
     fallback tree and not sites.is_fixed_already(context, statement.line)
     var before = code.of_a_statement(statement)
@@ -27,6 +30,27 @@ func fixed_a_local(
     writer.found_later(tree, problem)
 }
 
+# ../../../../../documentation/values_and_types.md#pseudo-literals
+func named_the_items_of_a_local(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+) {
+    var collection = Collection(context.resolver.state, context.current_class, statement.line)
+    var named = collection.type_told_by(statement.value)
+    fallback named
+    var tree = sites.tree_of(context)
+    fallback tree and not sites.is_fixed_already(context, statement.line)
+    var before = code.of_a_statement(statement)
+    collection.write_the_literals(statement.value)
+    fallback not collection.first_written.is_empty
+    statement.declared_type = named
+    var after = code.of_a_statement(statement)
+    var text = said_of_the_items(collection.first_written, statement.name, named)
+    var problem = problem_of(context, statement.line, text)
+    problem.rewrites(before, after)
+    writer.found_later(tree, problem)
+}
+
 # ../../../../../documentation/values_and_types.md
 func fixed_an_attribute(
     state: NameResolution.ResolutionState,
@@ -35,17 +59,29 @@ func fixed_an_attribute(
 ) {
     fallback declaration.declared_type == null
     var literal = literal_made_by(state, state.context, declaration.line, declaration.value)
-    fallback literal
+    var collection = Collection(state, state.context, declaration.line)
+    var named = collection.type_told_by(declaration.value)
+    fallback literal or named
     var path = place.path
     var tree = state.symbols.files[path]
     var as_written = Symbols.FixesAsWritten(state.symbols)
     fallback tree and as_written.may_fix_in(path, declaration)
     var before = code.of_a_declaration(declaration)
     var written = written_by(declaration.value)
-    declaration.declared_type = type_named_by(declaration.value)
-    declaration.value = literal
+    var text = ""
+    if literal {
+        declaration.declared_type = type_named_by(declaration.value)
+        declaration.value = literal
+    } else {
+        collection.write_the_literals(declaration.value)
+        fallback not collection.first_written.is_empty
+        declaration.declared_type = named
+        text = said_of_the_items(collection.first_written, declaration.name, named)
+    }
     var after = code.of_a_declaration(declaration)
-    var text = said(written, after)
+    if literal {
+        text = said(written, after)
+    }
     var problem = Diagnostics.Problem(path, place.line, text)
     problem.class_name = place.class_name
     problem.function_name = place.function_name
@@ -143,6 +179,13 @@ func written_by(value: Compiler.Expression?): String {
 
 func said(written: String, after: String): String {
     return "'{written}' is a literal, and its place names the class; wrote '{after}'"
+}
+
+func said_of_the_items(written: String, name: String, named: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
+    crash named
+    var printer = Printers.Spite.TypePrinter(named)
+    var shown = printer.text()
+    return "'{written}' is a literal, and its place names the class; wrote it as a text in 'var {name}: {shown}'"
 }
 
 func problem_of(
