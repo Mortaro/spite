@@ -239,62 +239,16 @@ func narrow_all(paths: List<String>, types: List<Model.Type>) {
 func add(statement: Compiler.Statement) {
     state.context.pending.each(add_pending)
     state.context.pending = List<Compiler.Statement>()
-    log_the_calls_of(statement)
+    var logged = LoggedWrites(state)
+    logged.log_the_calls_of(statement)
     state.built.append(statement)
-}
-
-# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func log_the_calls_of(statement: Compiler.Statement) {
-    var written = LoggedWrites(state)
-    switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: log_a_declaration(statement)
-        HighIntermediaryRepresentation.Statements.Assign: written.log_an_assignment(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: written.log_an_attribute_write(statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: written.log_a_shape_write(statement)
-        HighIntermediaryRepresentation.Statements.Evaluate: log_an_evaluation(statement)
-        HighIntermediaryRepresentation.Statements.Return: log_a_value(statement.value, statement.line)
-        HighIntermediaryRepresentation.Statements.Stop: log_a_value(statement.then, statement.line)
-        HighIntermediaryRepresentation.Statements.If: return
-        HighIntermediaryRepresentation.Statements.While: return
-        HighIntermediaryRepresentation.Statements.Block: return
-    }
-}
-
-func log_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
-    var handed = HandedLists()
-    handed.note_a_list_given_to(state.context, declared.name, declared.value)
-    log_a_kept_value(declared.value, declared.line)
-}
-
-# ../../../documentation/proofs.md#a-call-runs-only-the-drops-it-can-let-go-of
-func log_a_kept_value(value: Compiler.Value?, line: Integer) {
-    fallback value
-    log_a_value(value, line)
-    state.context.keep_the_last_value()
-}
-
-func log_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
-    log_a_value(evaluated.value, evaluated.line)
-    log_a_value(evaluated.waited, evaluated.line)
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func log_a_condition_that_calls(written: Compiler.Expression?, condition: Compiler.Value, line: Integer) {
     fallback runs_a_call(written)
-    log_a_value(condition, line)
-}
-
-func log_a_value(value: Compiler.Value?, line: Integer) {
-    fallback value
-    var handed = HandedLists()
-    handed.hand_on_the_lists_of(state.context, value)
-    state.context.logged_calls.append(value)
-    var at = line
-    if at == 0 {
-        at = state.context.line
-    }
-    state.context.logged_lines.append(at)
-    state.context.scope.stamp = state.context.logged_calls.count
+    var logged = LoggedWrites(state)
+    logged.log_a_value(condition, line)
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -334,7 +288,8 @@ func flush_the_pending() {
 }
 
 func add_pending(statement: Compiler.Statement) {
-    log_the_calls_of(statement)
+    var logged = LoggedWrites(state)
+    logged.log_the_calls_of(statement)
     state.built.append(statement)
 }
 
@@ -1097,7 +1052,8 @@ func built_up_to_its_else_if(
     var asked = IfSites(state)
     var condition_reads = asked.reads_after_an_if(written, condition)
     var condition_start = state.context.logged_calls.count
-    log_a_value(condition, statement.line)
+    var logged = LoggedWrites(state)
+    logged.log_a_value(condition, statement.line)
     read_facts(statement.condition)
     note_a_tested_copy(written)
     asked.note_an_if(statement, written, condition_start, condition_reads)
@@ -1499,7 +1455,8 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     made.tests_one_part = not is_whole
     var printer = Printers.Spite.ExpressionPrinter(written_condition)
     made.leaves_unless = printer.text()
-    log_a_value(condition, statement.line)
+    var logged = LoggedWrites(state)
+    logged.log_a_value(condition, statement.line)
     add(made)
     var condition_start = state.context.logged_calls.count
     log_a_condition_that_calls(statement.condition, condition, statement.line)

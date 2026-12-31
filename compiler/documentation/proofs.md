@@ -466,7 +466,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: the pass `proofs/narrowings_kept_across_calls` (its own folder), run on the high representation
   once every function is built. The builder records each narrowed read
   (`high_intermediary_representation/narrowed_read.spite`, `reads.spite`: `note_a_narrowed_read`) with the calls
-  built since its check (`statements.spite`: `log_the_calls_of`); what a call may assign is
+  built since its check (`logged_writes.spite`: `log_the_calls_of`); what a call may assign is
   `high_intermediary_representation/assignments.spite` read for narrowings (`read_for_narrowings`).
 - **Checked by**: tests/testing/a_class_test_after_undoing_asks_again, tests/missing_values/what_a_crash_reports_undoes_no_proof, tests/constructors/a_constructors_own_made_attribute_keeps_a_proof, tests/constructors/a_constructors_call_on_what_it_made_keeps_a_proof, tests/generics/a_constructors_attribute_given_elsewhere_breaks_a_proof, tests/functions/receiver_call_effects, tests/functions/same_name_call_effects, tests/foreign/foreign_callback_keeps_proofs,
   tests/functions/value_call_reaches_functions_taken_later,
@@ -2459,7 +2459,8 @@ every build.
   library's list code only scales its byte counts by that size (its capacity grows to the larger of twice itself and
   what is wanted, both counted in that size), so every positive size takes the same path. A taken `fallback`'s record
   (`Spite.Asserts.failed` with no stream) is no output, so it is passed over, and the trail a crash report prints loses
-  that making's lines. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
+  that making's lines. Whether two names hold the same object is known when the run made one of the two objects; two constants
+  may be one literal, so that stays unknown. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
   same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
   leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
   the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have

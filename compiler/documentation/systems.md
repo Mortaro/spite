@@ -173,9 +173,9 @@ belongs in a system's file, or into the target the compiler reads.
 - `_start_sockets()`: makes the system's network ready. Nothing to do on Linux.
 - `_open_handle(family, as_ipv6)`: a new socket; less than 0 when there is none.
 - `_connect_address(address, length)`: whether the other side answered.
-- `_receive_into(room, bytes)`: waits for bytes and answers how many came; 0 when the other side closed, less than 0 for an error or when the time is up.
+- `_receive_from_the_system(room, bytes)`: answers how many bytes came; 0 when the other side closed, less than 0 for an error or when the time is up. It waits for them unless `_switch_blocking(true)` said otherwise. `_receive_into` calls it on another thread, and `_receive_now` on the same one, since Windows keeps the reason of an error for each thread.
 - `_send_from(room, bytes)`: how many bytes went out; less than 0 for an error.
-- `_would_wait(received)`: whether what `_receive_into` just answered only says that nothing is there yet. `false` when it closed or broke.
+- `_would_wait(received)`: whether what `_receive_from_the_system` just answered only says that nothing is there yet. `false` when it closed or broke.
 - `_limit_waits(milliseconds)`: how long reading and writing may wait; 0 means without end.
 - `_close_handle()`: closes the socket.
 
