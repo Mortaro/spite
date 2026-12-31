@@ -141,6 +141,21 @@ numbers will do, since the library makes other objects there. A program of a pag
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
 
+### No clock decides whether something works
+
+A test asks what happened, not how long it took. A busy computer makes a right program late, and a fast one hides a wrong one.
+
+| What you want to know | Ask |
+| --- | --- |
+| an optimisation was applied | the low representation or the optimization report |
+| a list isn't walked | a count of reads, steps or allocations |
+| a reload compiled only what changed | the server's log |
+| something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
+
+The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
+compare a time are being changed.
+
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a

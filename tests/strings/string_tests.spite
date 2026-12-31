@@ -300,6 +300,18 @@ func test_a_linux_struct_holds_text_and_structs() {
     crash program.answers(["the calendar is 56 bytes and the timer setting 32", "C read the zone through the pointer: 12:30 SPITE", "the timer is set: true true", "C wrote into the inner struct: true true"])
 }
 
+func test_a_linux_struct_stays_as_it_is_in_a_build_for_windows() {
+    var for_windows = Compiled("strings", "a_linux_struct_holds_text_and_structs")
+    for_windows.flags = ["--target-operating-system=windows"]
+    crash for_windows.is_built()
+    var checked_for_windows = Compiled("strings", "a_linux_struct_holds_text_and_structs")
+    checked_for_windows.flags = ["--target-operating-system=windows", "--validate-unreached"]
+    crash checked_for_windows.is_built()
+    var for_linux = Compiled("strings", "a_linux_struct_holds_text_and_structs")
+    for_linux.flags = ["--target-operating-system=linux"]
+    crash for_linux.is_built()
+}
+
 func test_string() {
     var program = Started("strings", "string")
     crash program.answers(["a b c 3 3", "6 in all", "String"])

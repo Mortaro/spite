@@ -47,6 +47,7 @@ needs a test in the same pull request. A wrong place is a reason to send it back
 
 - The new test stands beside its relatives: search for the class or the message with `git grep` first. If a test for it exists, it is extended, and no second one is made.
 - It's a test and not a leftover: no program for trying things out, no copied helper class, no file that nothing reads.
+- No clock decides: neither the test nor the change [waits a fixed time](../../../tests/README.md#no-clock-decides-whether-something-works) and then takes something for done or failed.
 - It checks with `crash`, as the [Spite skill](../../../skills/spite/SKILL.md#test-what-you-write) says. Printed text is for tests of the printing itself.
 - It runs on both systems, unless only one of them has the feature.
 - A pull request without a test says why none is possible. "It was hard to test" isn't a reason.
