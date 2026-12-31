@@ -75,6 +75,32 @@ cacti 9 50
 - `{}` is an empty dictionary where a type is given. Elsewhere, write `Dictionary<String, Integer>()`.
 - `{x: 1, y: 2}`, without quotes, is an object and no dictionary.
 
+### A key you have just written
+
+A read such as `points["gold"]` answers an `Integer?`, since the key may be missing. It needs no check when the same
+function wrote that key above, in the literal or with `points["gold"] = 3`:
+
+```gdscript title=written_keys/written_keys.spite entry
+uses console = Console()
+
+func WrittenKeys() {
+    var points = {"gold": 3, "silver": 2}
+    points["bronze"] = 1
+    var total = points["gold"] + points["silver"] + points["bronze"]
+    console.print(total)
+}
+```
+```output
+6
+```
+
+This holds while nothing else can have taken the key out. From the first line that does more than read or write an
+entry (or ask `count`, `is_empty`, `contains`, `keys()`, `values()`, `copy()`) the dictionary needs checks again:
+`remove_at`, `clear`, handing it to a function, a second name for it, or printing it. A loop or a branch with such a
+line counts from its first line. A key known only while running needs its check too.
+A `crash` on a key that is surely there is removed, and a key that was surely never written is refused, naming the keys
+there are.
+
 ## One list
 
 There is only one kind of list, and a class may hold another of its own kind without anything special: `var left: Expression? = null`. How a list is stored is up to the compiler, for example with its items one after another in memory, or with one array for

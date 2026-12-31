@@ -1996,6 +1996,26 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/dictionaries/dictionary_literal_missing_key, dictionary_literal_missing_key_asked,
   dictionary_literal_that_may_change.
 
+### A key written in the same scope needs no check
+
+- **Status**: built (mortaro/spite#1916, D5676).
+- **Rule**: a local dictionary made by a literal or by `Dictionary<K, V>()` whose values cannot be `null` is kept to
+  itself while every mention of it is an entry (`points["gold"]`, read or written) or a member that takes no key out
+  (`count`, `is_empty`, `contains`, `keys()`, `values()`, `copy()`, `deep_copy()`, `each`, `filter`, `sum_by`). While it
+  is, a key written as a literal, in the dictionary literal or by a later `points["bronze"] = 1`, is narrowed like after
+  a `crash`, without one. The first following statement of its block that mentions it any other way ends this, a loop or
+  a branch from its first line.
+- **Why it says the same in every build**: it is decided by the builder from the text of one function, never by a late
+  pass or by what a call does.
+- **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
+  itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
+- **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
+  value is used, naming the first eight keys.
+- **Cost**: one walk of the statements after each such declaration, only in the program's own files.
+- **Lives in**: `high_intermediary_representation/building/written_keys.spite` and `kept_dictionary.spite`.
+- **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
+  a_check_on_a_written_key and a_key_that_was_never_written.
+
 ## Compile-time questions
 
 ### Conditions decided while compiling

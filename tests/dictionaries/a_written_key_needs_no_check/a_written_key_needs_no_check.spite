@@ -1,0 +1,55 @@
+# ../../../compiler/documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
+
+func test_a_key_it_was_written_with() {
+    var points = {"gold": 3, "silver": 2}
+    var total = points["gold"] + points["silver"]
+    crash total == 5
+    crash points.count == 2
+}
+
+func test_a_key_set_since() {
+    var points = {"gold": 3}
+    points["bronze"] = 1
+    var made = Dictionary<Integer, String>()
+    made[7] = "seven"
+    var total = points["bronze"] + points["gold"]
+    var named: String = made[7]
+    crash total == 4
+    crash named == "seven"
+}
+
+func test_a_key_written_with_nothing_in_it() {
+    var points = {"gold": 0}
+    var told = "nothing"
+    if points["gold"] {
+        told = "something"
+    }
+    var total = points["gold"] + 1
+    crash told == "nothing"
+    crash total == 1
+}
+
+func test_a_key_read_in_a_loop_that_takes_nothing_out() {
+    var points = {"gold": 3}
+    var total = 0
+    var turns = 0
+    while turns < 4 {
+        total = total + points["gold"]
+        points["gold"] = points["gold"] + 1
+        turns = turns + 1
+    }
+    crash total == 18
+}
+
+func test_a_key_read_before_the_dictionary_is_handed_on() {
+    var points = {"gold": 3}
+    var total = points["gold"] + 1
+    var emptied = emptied_of(points)
+    crash total == 4
+    crash emptied == 0
+}
+
+func emptied_of(points: Dictionary<String, Integer>): Integer {
+    points.clear()
+    return points.count
+}

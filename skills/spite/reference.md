@@ -535,7 +535,7 @@ its read is the error everywhere.
   `Dictionary<Key, Value>` (insertion order) names its key type, then its value type:
   `Dictionary<String, Integer>()`, `Dictionary<Integer, Monster>()`, `Dictionary<Player, Party>()`; one type
   argument is an error. `dictionary["key"] = value`, `contains(key)`, `remove_at(key)` (nothing happens when the key is absent), `count`, `is_empty`, `clear`, `keys()` (a `List<Key>`),
-  `values()`, `dictionary["key"]` (a `Value?`, through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
+  `values()`, `dictionary["key"]` (a `Value?`, but a `Value` for a literal key the same function wrote above into a local dictionary it has not handed on, `remove_at`ed or `clear`ed since: write no check there; through `get_at` like every `[]`, like `list[index]`: `inventory["shield"] == 0` is false for an absent
   key). Any number, `Boolean`, `String`, enum or object can be a key: numbers by value (key by the number
   itself, `created_layouts[entity]` in a `Dictionary<Integer, Layout>`, never by text made from it), an object
   by identity (one object, one key; the dictionary holds it), even though `==` compares attributes. A class that declares `equals` cannot be a key
