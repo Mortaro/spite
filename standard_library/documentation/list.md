@@ -270,8 +270,7 @@ hello Grace
 ## Ask by an attribute
 
 In a list of objects you rarely need a function of your own. The name of an attribute can be part of the call:
-`players.sort_by_score()` sorts players by their `score`. In the table, write the attribute in the place of `<member>`, and in the
-plural in the place of `<members>`.
+`players.sort_by_score()` sorts players by their `score`. In the table, write the attribute in the place of `<member>`.
 
 | Write | You get |
 |---|---|
@@ -282,7 +281,7 @@ plural in the place of `<members>`.
 | `players.find_index_by_<member>(value)` | its place, or `null` |
 | `players.sum_<member>()` | the numbers added up. 0 for an empty list |
 | `players.sort_by_<member>()` | a new list with the smallest first. Equal ones keep their order |
-| `players.map_<members>()` | a list of the values: `players.map_names()` |
+| `players.map_<member>()` | a list of the values: `players.map_name()` |
 | `players.each_<member>()` | nothing. It calls that function of each |
 | `players.remove_where_<member>()` | nothing. It removes those where it is `true` |
 
@@ -306,7 +305,7 @@ uses console = Console()
 
 func BestPlayers() {
     var players = [Player("Ada", 7), Player("Grace", 12)]
-    var ranking = players.sort_by_score().map_names()
+    var ranking = players.sort_by_score().map_name()
     var points = players.sum_score()
     console.print(ranking, points)
     var grace = players.find_by_name("Grace")

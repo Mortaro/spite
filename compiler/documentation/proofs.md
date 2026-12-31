@@ -2615,7 +2615,7 @@ every build.
 - **Rule**: a class named in the code (a folder's class included), `$T`, `class`, the parameter of a walk over classes,
   and a `var` or a parameter given one of these and never assigned again are constants, and so are their `name`,
   `name_with_outer_classes`, `outer_class` (when there is one), `nested_classes`, `functions` and a class's `attributes` (when its fill lists them: not for `String`, a scalar, a list or a dictionary), `Spite.Class.instances` (the
-  program's classes, which no code can add to or take from while it runs), a list literal that only names classes; `count()`, `is_empty()`, `map_names()`,
+  program's classes, which no code can add to or take from while it runs), a list literal that only names classes; `count()`, `is_empty()`, `map_name()`,
   `contains`, `count_name_starts_with` and `count_name_ends_with` of a constant list; `first()`, `last()`, `[n]` written as a
   whole number and `["Name"]` of a constant list of classes, which are the item (`first()`, `last()` and a name
   a constant `T?` holding it, proven present, so a `crash` on a local holding one is removed as proven, as after
@@ -3697,7 +3697,7 @@ every build.
   bare `attributes` inside the class) reads or writes attributes of the listed object's class and of no other; one on
   a class (`Lamp.attributes`, `$type.attributes`, `value.class.attributes`) gives declarations and reads no object. A
   member template (`func take_<attribute: AttributeDeclaration>()`, called `lamp.take_act()`, or the library's
-  `lamps.map_acts()`) reads the attribute its caller's name spells.
+  `lamps.map_act()`) reads the attribute its caller's name spells.
 - **How**: `model/listed_classes.spite` finds the class of each listed object from what the program wrote: `this`,
   a parameter, an attribute, a local made by a constructor (every class of that name) or taken from a list or a
   dictionary of a known class. Any other listed value, and every listing in a generic class, may be of any class, so

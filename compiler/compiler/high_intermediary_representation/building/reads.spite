@@ -1256,8 +1256,9 @@ func judge_a_function_of_a_named_class(
 
 func member_of(element_class: Model.ClassModel, written: String, is_plural: Boolean): String {
     var naming = Naming(context, values)
-    if not is_plural {
-        return values.member_named(element_class, written)
+    var exact = values.member_named(element_class, written)
+    if not is_plural or not exact.is_empty {
+        return exact
     }
     var inflected = naming.member_by_plural(element_class, written)
     if not inflected.is_empty {
@@ -1280,15 +1281,12 @@ func member_of(element_class: Model.ClassModel, written: String, is_plural: Bool
             return found_without_s
         }
     }
-    if written.ends_with("es") {
-        var without_es = written.slice(0, length - 2)
-        crash without_es != null
-        var found_without_es = values.member_named(element_class, without_es)
-        if not found_without_es.is_empty {
-            return found_without_es
-        }
-    }
-    return values.member_named(element_class, written)
+    fallback written.ends_with("es")
+    var without_es = written.slice(0, length - 2)
+    crash without_es != null
+    var found_without_es = values.member_named(element_class, without_es)
+    fallback not found_without_es.is_empty
+    return found_without_es
 }
 
 func bound_member_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {

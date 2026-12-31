@@ -142,7 +142,7 @@ func ListHelpers() {
     console.print("any done", any_done)
     var all_done = chores.all_done()
     console.print("all done", all_done)
-    var titles = chores.map_titles()
+    var titles = chores.map_title()
     crash titles[0] != null
     console.print("first title", titles[0])
     chores.each_finish()
@@ -290,7 +290,7 @@ func ChainedMembers() {
     var alex = Player("alex", 7)
     players.append(alex)
     var starting_with_a = players.filter_name_starts_with("a")
-    var names = starting_with_a.map_names()
+    var names = starting_with_a.map_name()
     var joined = names.join(", ")
     var with_n = players.count_name_contains("n")
     var best = players.sum_score()
@@ -333,7 +333,7 @@ func PostStages() {
     var old = Post("old", 'archived')
     posts.append(old)
     var published = posts.filter_published()
-    var titles = published.map_titles()
+    var titles = published.map_title()
     var shown = titles.join(", ")
     var drafts = posts.count_draft()
     var anything_archived = posts.any_archived()
@@ -348,7 +348,7 @@ hello 1 true 2
 
 This works for `filter_`, `count_`, `any_`, `all_` and `remove_where_`. If a name could mean two things, it is an error.
 
-In a list of a union, a class works the same way: `entries.filter_files()` ([metaprogramming.md](metaprogramming.md#member-templates)).
+In a list of a union, a class works the same way: `entries.filter_file()` ([metaprogramming.md](metaprogramming.md#member-templates)).
 
 ## Passing a function for each element
 
@@ -500,9 +500,9 @@ func FusedChain() {
     var bob = Person(67)
     var bob_team = Team(false, bob)
     teams.append(bob_team)
-    var ages = teams.filter_active().map_leads().sum_age()
+    var ages = teams.filter_active().map_lead().sum_age()
     var active = teams.filter_active()
-    var leads = active.map_leads()
+    var leads = active.map_lead()
     var ages_step_by_step = leads.sum_age()
     console.print(ages, ages_step_by_step)
 }

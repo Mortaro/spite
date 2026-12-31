@@ -1638,7 +1638,7 @@ func AccessReport() {
     crash update
     update.reads.each(describe_read)
     var writes = update.writes
-    var written = writes.map_names()
+    var written = writes.map_name()
     var joined = written.join(", ")
     console.print("writes:", joined)
     var movement = Movement()
@@ -1816,10 +1816,10 @@ uses console = Console()
 func WhoCallsWhom() {
     var update = Movement.functions["update_each"]
     crash update
-    var called = update.calls.map_names()
+    var called = update.calls.map_name()
     var remember = Movement.functions["remember"]
     crash remember
-    var callers = remember.called_by.map_names()
+    var callers = remember.called_by.map_name()
     var called_text = called.join(", ")
     var callers_text = callers.join(", ")
     console.print("calls:", called_text)
@@ -1980,13 +1980,13 @@ member template chains through a function of the member, and nothing in it is sp
 anything else is a filter over the names that exist. `made` answers `argument.class`, a different class for each
 argument, which is fine because it is compiled once for each.
 
-A member template that collects the members' values takes the member in the plural, and a dictionary's member
+A member template that collects the members' values takes the exact name of the member, and a dictionary's member
 templates work over its values:
 
 ```gdscript
-var names = Monster.attributes.map_names()
+var names = Monster.attributes.map_name()
 var counted = Shop.nested_classes.count_is_singleton()
-var written = update_each.writes.map_names()
+var written = update_each.writes.map_name()
 ```
 
 ## Known while compiling
@@ -2019,7 +2019,7 @@ reflection on it is ordinary code that costs nothing at run time:
   where a type is (`List<kind>`, or `func made(kind: Class): kind`) is `'kind' is not a class known while
   compiling, so it cannot be a type here`.
 - **Asking a constant list is a constant too**: `Part.nested_classes.is_empty` folds, as
-  do `count`, `count_name_starts_with(...)`, `filter(...)` over the list and `map_names()`, and so does `+`, `-` or `*` of
+  do `count`, `count_name_starts_with(...)`, `filter(...)` over the list and `map_name()`, and so does `+`, `-` or `*` of
   such a count with another known whole number while the answer fits an `Integer` (`folder.functions.count >
   equality + copies` in a copy is `true` or `false`), so an `if` on them keeps one branch and the branch
   not taken is never compiled. `first`, `last`, a whole number written in `[]` and a name in `[]`
@@ -2176,7 +2176,7 @@ The compiler reads a class of your program only when something it is sure to nee
 that get past what is asked of it right after it. A name in `[]` is decided from the folder alone, so
 `Gear.nested_classes["Wheel"]` and `Class.instances["Wheel"]` read the files named `wheel.spite` and no other;
 `Gear.nested_classes[1]`, `first` and `is_empty` read the folder's classes in their order only up to the one that
-answers. A question that needs every class (`count`, `last`, `map_names()`, `filter(...)`, `each(...)`) reads them
+answers. A question that needs every class (`count`, `last`, `map_name()`, `filter(...)`, `each(...)`) reads them
 all. The answers are the same either way: what is skipped is only what the answer never depended on, so a
 file the walk skips is not checked by a build, and a mistake in it is not reported until something reads it or
 `--validate-unreached` reads every file.
@@ -2616,7 +2616,7 @@ for: a standard library function and every function of a `--hot-reload` build ar
 and so does `.returned_literal` of a function whose body is not one `return` of a text literal.
 
 ```text
-spite> Monster.attributes.map_names()
+spite> Monster.attributes.map_name()
 ["name", "health"]
 spite> Monster.attributes.count
 2

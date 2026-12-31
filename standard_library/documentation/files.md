@@ -350,7 +350,7 @@ removed true
 
 `entries()` answers a list of `Directory.Entry`. Each is either a `Directory` or a `File`, and its `path` starts with the path of the
 folder. Folders come first, then files, both by name. If you only want one kind, write
-`entries.filter_files()` or `entries.filter_directories()`. To go deeper, call `entries()` on the folders you find.
+`entries.filter_file()` or `entries.filter_directory()`. To go deeper, call `entries()` on the folders you find.
 
 | Write | It does |
 |---|---|
@@ -372,8 +372,8 @@ func MoveAFolder() {
     var is_moved = folder.move_to(".spite/documentation_sent")
     var entries = folder.entries()
     crash entries
-    var files = entries.filter_files()
-    var folders = entries.filter_directories()
+    var files = entries.filter_file()
+    var folders = entries.filter_directory()
     console.print(is_moved, folder.folder_name, files, folders.count)
     var on_disk = folder.name_on_disk()
     var is_removed = folder.remove()

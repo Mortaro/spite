@@ -362,7 +362,7 @@ rules has no `Validator`:
 ```gdscript piece
 func check_a_folder(folder: Class) {
     fallback folder.name_with_outer_classes.starts_with("Game.Rules.")
-    var names = folder.nested_classes.map_names()
+    var names = folder.nested_classes.map_name()
     var has_a_validator = names.contains("Validator")
     crash has_a_validator
 }
@@ -662,30 +662,32 @@ func average_<member: AttributeDeclaration>(): Float? {
 
 The name says what you get back:
 
-| Template | Member | Reads as |
-|---|---|---|
-| `map_<members>` | plural | the names: `map_names()` |
-| `filter_<member>`, `remove_where_<member>` | singular | those that are alive: `filter_alive()` |
-| `count_<member>`, `any_<member>`, `all_<member>` | singular | how many, any, all are alive |
-| `sum_<member>` | singular | the sum of health: `sum_health()` |
-| `find_by_<member>`, `sort_by_<member>` | singular | find by name, sort by health |
+| Template | Reads as |
+|---|---|
+| `map_<member>` | the name of each: `map_name()` |
+| `filter_<member>`, `remove_where_<member>` | those that are alive: `filter_alive()` |
+| `count_<member>`, `any_<member>`, `all_<member>` | how many, any, all are alive |
+| `sum_<member>` | the sum of health: `sum_health()` |
+| `find_by_<member>`, `sort_by_<member>` | find by name, sort by health |
 
+- What follows the underscore is the exact name of the member, for every template. So a class can have a `color` and also `colors`:
+  `cars.map_color()` collects one, `cars.map_colors()` the other.
 - You can leave out the `is_`: `filter_alive()` finds `is_alive`.
 - A question can go on after the member: `players.filter_name_starts_with("a")`.
-- The plural is the English one: `map_people` for `person`. If Spite gets a word wrong, you can teach it
-  ([text.md](../standard_library/documentation/text.md#names-in-another-form)).
+- The older form, with the member in the plural, is still taken where no member has that name: `map_names()` collects each `name`. It goes with a
+  later version (mortaro/spite#1617).
 
 In a list of a union, a class can stand where the member would:
 
 ```gdscript piece
 var entries = Directory("levels").entries()
 crash entries
-var files = entries.filter_files()
+var files = entries.filter_file()
 var sources = entries.filter_path_ends_with(".spite")
-var paths = entries.map_paths()
+var paths = entries.map_path()
 ```
 
-`entries` holds `File`s and `Directory`s. `filter_files()` keeps the files, as a `List<File>`.
+`entries` holds `File`s and `Directory`s. `filter_file()` keeps the files, as a `List<File>`.
 
 ### Templates and walks, side by side
 
@@ -1070,7 +1072,7 @@ func FunctionWrappersDoc() {
     console.print(opened, "after", logbook.calls, "call")
     var opening = Door.functions["open"]
     if opening {
-        var names = opening.wrappers.map_names()
+        var names = opening.wrappers.map_name()
         var joined = names.join(", ")
         console.print("open is wrapped by", joined)
     }

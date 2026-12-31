@@ -3100,7 +3100,7 @@ before these passes run, and a value must be in the frame when the function resu
 
 ## A walk over known classes makes no reflection object
 
-`Monster.name`, `Part.nested_classes.count`, `Part.nested_classes.map_names().contains("Alpha")` and a walk over
+`Monster.name`, `Part.nested_classes.count`, `Part.nested_classes.map_name().contains("Alpha")` and a walk over
 `Spite.Class.instances` are answered while the function is built (`building/folded/constants.spite`,
 [proofs.md](proofs.md#a-walk-over-known-classes-is-decided-while-compiling)), so no `Spite.Class` is made for
 them and no table is filled; `Part.nested_classes.first`, `.last`, `[0]` and `["Alpha"]` make only the item's object, never the list. A `crash` that holds there writes nothing, a `fallback` a walk copy folds false records no trace, and the local holding a
@@ -4203,7 +4203,7 @@ hold:
   (`var item = _read_value(index)`) is kept in a local that is only read for attributes, written for attributes or
   called on, it writes no attribute of the list, and it calls nothing on the list that has no body to read. So the
   library's `sum_`, `count_`, `any_`, `all_`, `map_` and `each_` templates, a chain fused into one loop
-  (`items.map_owners().sum_age()`) and a template a program adds to `List` are held to one rule, the one a loop
+  (`items.map_owner().sum_age()`) and a template a program adds to `List` are held to one rule, the one a loop
   written in the program's own functions is held to (mortaro/spite#1143,
   `tests/templates/own_walks_keep_items_in_the_storage`);
 - every `append` is given a local made with the class's constructor and read nowhere else

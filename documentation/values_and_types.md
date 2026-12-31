@@ -1418,7 +1418,7 @@ func ShapeValuesDoc() {
     var dry = Job("dry")
     jobs.append(dry)
     finish_first(jobs)
-    var names = jobs.map_names()
+    var names = jobs.map_name()
     var joined = names.join(", ")
     var finished = jobs.count_done()
     console.print(joined, finished)

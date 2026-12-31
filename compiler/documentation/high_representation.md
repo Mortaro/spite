@@ -264,7 +264,7 @@ shape](architecture.md#a-join-is-read-from-its-shape).
 writes an ordinary function, as Spite text, in which the type is called `Answer`:
 
 - `map` and `map_with_index`, on a list or a range of numbers, and `sum_by`;
-- the forms that name a class of a union, such as `filter_files()`.
+- the forms that name a class of a union, such as `filter_file()`.
 
 The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.

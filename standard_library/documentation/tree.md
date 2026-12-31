@@ -95,7 +95,7 @@ func show_children(person: Person) {
 }
 
 func show(what: String, people: List<Person>) {
-    var names = people.map_names()
+    var names = people.map_name()
     console.print("{what}: {names}")
 }
 ```
@@ -157,7 +157,7 @@ func FoundGuns() {
     var first = ship.tree_node.find_first_child(Gun)
     crash first
     var direct = ship.tree_node.find_direct_children(Gun)
-    var keys = direct.map_keys()
+    var keys = direct.map_key()
     console.print(first.key, keys)
     var by_key = ship.tree_node.find_child_by_key("back")
     var above = turret.tree_node.find_first_parent(Ship)

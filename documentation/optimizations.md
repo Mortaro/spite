@@ -1583,7 +1583,7 @@ order, and a `Dictionary`'s `values()` and `keys()` can start one.
 
 ```gdscript
 var total = lamps.filter_is_lit().sum_brightness()
-var rows = book.values().filter(is_open).map_owners().count_where(is_adult)
+var rows = book.values().filter(is_open).map_owner().count_where(is_adult)
 ```
 
 The first line calls `is_lit` then `brightness` on the first lamp, then on the second. Neither line makes a list. What

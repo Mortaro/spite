@@ -658,7 +658,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `list.sum()` adds the members with their own `+` (numbers, text, any class with `sum(other)`) and answers a `T?`,
   `null` when empty; `list.sum_by(measure)` adds what a function answers for each, in the number class it answers (`Float`, `Long`, `Integer`, ...).
 - Bytes are a `Buffer` (`Buffer()`, `append(byte)`, its size `filled_bytes`, no reading position: `read_<number>_at(at)`, `slice(at)`), never a list: `List<Byte>` is an error, written or made (a literal
-  of `Byte` items, except `var bytes = [a, b]`, rewritten to `Buffer()` and appends, a call answering one such as `map_<plural>` over a `Byte` attribute, a generic class of yours bound
+  of `Byte` items, except `var bytes = [a, b]`, rewritten to `Buffer()` and appends, a call answering one such as `map_<member>` over a `Byte` attribute, a generic class of yours bound
   to `Byte` that keeps a list of it).
 - One character of a text is a `Rune`, not a `String`: `text[index]` answers a `Rune?` (byte index; `null` inside a
   character), `rune.unicode` is its number, `Rune(233)` makes one, and its text is `var character: String = rune`. `letter == "/"`

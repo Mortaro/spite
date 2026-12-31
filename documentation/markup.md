@@ -47,7 +47,7 @@ func TeaOrder() {
 
 func draw() {
     var drawn = order.tree_node.find_all_children(Drawn)
-    var texts = drawn.map_texts()
+    var texts = drawn.map_text()
     var line = texts.join(" | ")
     console.print(line)
 }
@@ -351,7 +351,7 @@ func AFollowedList() {
 
 func show(shelf: Shelf) {
     var placed = shelf.tree_node.find_direct_children(Lamp)
-    var names = placed.map_names()
+    var names = placed.map_name()
     var shown = names.join(", ")
     console.print(shown)
 }

@@ -91,7 +91,7 @@ and the member has type arguments or no class of its own, and when a file that n
 
 ### A map that collects nothing
 
-`dogs.map_barks()` collects what each `bark` returns. When `bark` returns nothing and the call stands on a line of its own, only the calls counted, so it becomes
+`dogs.map_bark()` collects what each `bark` returns. When `bark` returns nothing and the call stands on a line of its own, only the calls counted, so it becomes
 `dogs.each_bark()`. When something reads the list it is an error, since only the moron knows whether `bark` should have returned a value.
 
 ### A passed singleton is taken out
@@ -151,15 +151,10 @@ while index < heroes.count {
 }
 ```
 
-This is `heroes.map_ages()`, the same as with `ages.append(heroes[index].age)`. The loop stays when
+This is `heroes.map_age()`, the same as with `ages.append(heroes[index].age)`. The loop stays when
 
 - the value is used twice, or the name has a written type;
 - the value isn't worked out every time and first, as when it is only appended inside an `if`.
-
-### A member with the plural's name
-
-A class may have a `price` and also `prices`. Then `orders.map_prices()` could mean either, and the compiler refuses it. So
-a loop that collects every `price` stays a loop.
 
 ### A loop over a list another object holds
 
