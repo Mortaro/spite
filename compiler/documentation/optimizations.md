@@ -9383,6 +9383,10 @@ gives it, and into each function's answer what each `return` gives, at most 8 co
 when something it reads grows. Then each decided `if` is replaced by its branch (what follows a branch that
 returns goes too), and the functions the walk never reached leave `HighProgram.built_functions`.
 
+A condition may put its constants in order (`_listeners > 0`), and one side alone decides an `and` or an `or` whose
+other side is not known. So a `ForeignCallback` made only behind such an `if` is not compiled, and the singleton it
+would have reached from another thread takes no lock (mortaro/spite#198).
+
 **When it does not apply:** a build that holds the program for a reload (`--hot-reload`, `--development`, a
 session), a parameter of a function taken as a value, called through a shape or by the compiler, and a condition
 that calls something. **What a program can observe:** a smaller executable, the studies after it finding more, and

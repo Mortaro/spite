@@ -2014,10 +2014,12 @@ The names and places of all skipped tests are written into the text that `Spite.
   of them. A parameter holds what every call the program can run hands it, an attribute what every write the
   program can run gives it (its default included), and an answer what every `return` the function can run gives.
   The high pass `passed_constants` follows these sets and which code can run together, to a fixed point: a call is
-  followed only from code that can run, and an `if` whose condition (an equality, `and`, `or`, `not`,
-  `is present` or a text compared, over parameters, `this`'s attributes and constants) holds the same answer for
-  every combination of what its inputs hold runs only that branch. A function nothing that can run reaches is not
-  compiled. A condition that calls something keeps both branches, so the call still runs.
+  followed only from code that can run, and an `if` whose condition (an equality, an order such as `<`, `and`, `or`,
+  `not`, `is present` or a text compared, over parameters, `this`'s attributes and constants) holds the same answer
+  for every combination of what its inputs hold runs only that branch. An input that holds anything leaves the other
+  side of an `and` or an `or` to decide: nothing is true `and` a false side. An order is worked out on `Integer`s and
+  `Long`s, never on an `UnsignedLong`. A function nothing that can run reaches is not compiled. A condition that calls
+  something keeps both branches, so the call still runs.
 - **Where it cannot see every write**: a parameter of a function taken as a value, called through a shape (a getter or
   setter too, when a shape reads or writes its attribute), a constructor, or one the compiler calls by
   its name (`drop`, a value's text, `equals`, the functions of `String`, `Buffer`, `Program`, `Path`, the numbers and
@@ -2035,15 +2037,16 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Buys**: code only another constant would run is not compiled: a Linux program that only opens `"kernel"`
   carries none of the loader `DynamicLibrary._open_library` holds for other files, and none of what that code
   would have cost the whole-program studies after it (class object reads, the room of a short text, the frame).
-- **Missing**: ranges (`<`, `>`), arithmetic and locals assigned more than once are not followed; a value that may
-  hold more than 8 constants holds anything.
+- **Missing**: arithmetic and locals assigned more than once are not followed, and an attribute compared with a bound
+  is not known to be past it; a value that may hold more than 8 constants holds anything.
 - **Falls back**: both branches, as written. A build that holds the program for a reload (`--hot-reload`,
   `--development`, a session) does not run the pass, so a saved change that hands a function a new constant runs
   the branch it asks for (tests/reloading/hot_reload_a_new_constant_runs_its_branch).
 - **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes; the builder's
   frame starts (`building/frame/starts.spite`) ask it, in every build, which functions can run at all.
 - **Checked by**: tests/conditions/a_constant_every_call_passes_decides_its_branch,
-  tests/testing/an_attribute_of_a_few_constants_decides_its_tests, tests/unused/a_linux_program_carries_no_loader_it_never_opens.
+  tests/testing/an_attribute_of_a_few_constants_decides_its_tests, tests/unused/a_linux_program_carries_no_loader_it_never_opens,
+  tests/optimizing/a_singleton_whose_callback_is_never_made_takes_no_lock.
 
 ### Whether a function waits
 
@@ -5218,9 +5221,15 @@ everywhere, each for a reason:
 
 ### No other thread touches a singleton
 
-- **Status**: missing (the second walk over the tree-shaken program).
-- **Falls back**: the form the first walk chose.
-- **Checked by**: none.
+- **Status**: built, by the order of the passes (mortaro/spite#198).
+- **Rule**: a singleton that a `ForeignCallback` can reach on another thread takes a lock. `passed_constants` runs
+  before `singleton_locks`, and takes out the functions only a branch that never runs calls, so a callback made in
+  such a branch is not there to reach anything. No second walk is needed.
+- **Buys**: no lock for a singleton whose callback stands behind a setting, a count or a text that never lets it run.
+- **Missing**: a branch [`passed_constants`](#a-parameter-every-call-passes-the-same-constant-is-that-constant)
+  can't decide.
+- **Falls back**: the singleton takes its lock.
+- **Checked by**: tests/optimizing/a_singleton_whose_callback_is_never_made_takes_no_lock.
 
 ### Read-only and atomic singletons
 
