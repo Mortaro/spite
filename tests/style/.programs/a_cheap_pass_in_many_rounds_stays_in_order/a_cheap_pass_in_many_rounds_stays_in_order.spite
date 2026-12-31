@@ -1,25 +1,23 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var points = List<Point>()
 var short_count = 1000
 var long_count = 10000
 var rounds = 100000
-var slowest_times = 2
-var allowed_milliseconds = 10
 
 func ACheapPassInManyRoundsStaysInOrder() {
-    var short_time = turned(short_count, rounds)
+    turned(short_count, rounds)
     var short_sum = summed
-    var long_time = turned(long_count, rounds / 10)
+    turned(long_count, rounds / 10)
     var long_sum = summed
     console.print("turned", short_sum, long_sum)
-    var allowed = short_time * slowest_times + allowed_milliseconds
-    var is_as_quick = long_time <= allowed
-    console.print("as quick for a longer list:", is_as_quick)
+    var pass = function_text("ACheapPassInManyRoundsStaysInOrder.turned")
+    var askings = pass.split("_bands_that_pay(").count - 1
+    console.print("asked after ever longer starts whether bands pay: {askings >= 2}")
 }
 
-func turned(count: Integer, times: Integer): Long {
+func turned(count: Integer, times: Integer) {
     points = List<Point>()
     var index = 0
     while index < count {
@@ -27,15 +25,11 @@ func turned(count: Integer, times: Integer): Long {
         points.append(point)
         index = index + 1
     }
-    var started = clock.elapsed()
     var round = 0
     while round < times {
         points.each(turn)
         round = round + 1
     }
-    var ended = clock.elapsed()
-    var taken = ended - started
-    return taken.total('milliseconds')
 }
 
 func turn(point: Point) {
@@ -48,4 +42,31 @@ func turn(point: Point) {
 
 func get_summed(): Float {
     return points.sum_x()
+}
+
+func function_text(name: String): String {
+    var functions = "\n{low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

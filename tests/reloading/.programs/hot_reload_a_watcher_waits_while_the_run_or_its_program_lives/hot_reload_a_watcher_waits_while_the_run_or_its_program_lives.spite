@@ -35,21 +35,38 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var run = run_file.lock()
     crash run
     crash watching.start()
-    var mark_path = built.joined("quick.running_WATCHED_0.lock")
-    var mark_file = File(mark_path)
-    var mark = mark_file.lock()
-    crash mark
+    var first_path = built.joined("quick.running_WATCHED_0.lock")
+    var first_file = File(first_path)
+    var first = first_file.lock()
+    crash first
+    var second_path = built.joined("quick.running_WATCHED_1.lock")
+    var second_file = File(second_path)
+    var second = second_file.lock()
+    crash second
     run.unlock()
-    var stays = is_there(watching_path)
-    console.print("the run is over and the program lives, so the watcher stays:", stays)
-    mark.unlock()
-    var pause = Duration(_look_milliseconds, 'milliseconds')
-    while is_there(watching_path) {
-        program.sleep(pause)
-    }
+    first.unlock()
+    wait_for_the_watcher_to_remove(first_path, watching_path)
+    var late_path = built.joined("quick.running_WATCHED_2.lock")
+    var late_file = File(late_path)
+    var late = late_file.lock()
+    crash late
+    second.unlock()
+    wait_for_the_watcher_to_remove(second_path, watching_path)
+    late.unlock()
+    wait_for_the_watcher_to_remove(late_path, watching_path)
+    var is_removed = not is_there(late_path)
+    console.print("the run is over, and the watcher stayed for the program that began late:", is_removed)
+    wait_for_the_watcher_to_remove(watching_path, watching_path)
     var stop_path = built.joined("quick.compile_server_stop_WATCHED")
     var told = is_there(stop_path)
     console.print("the program ended, so the watcher told the keeper to stop:", told)
+}
+
+func wait_for_the_watcher_to_remove(path: Path, watching_path: Path) {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    while is_there(path) and is_there(watching_path) {
+        program.sleep(pause)
+    }
 }
 
 func make_a_folder(path: Path) {

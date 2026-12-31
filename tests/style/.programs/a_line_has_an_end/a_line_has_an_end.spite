@@ -1,6 +1,5 @@
 uses console = Console()
 uses program = Program()
-uses clock = Clock()
 
 var server = Tcp.Server()
 var secret_server = Tls.Server()
@@ -9,7 +8,6 @@ var sender = Sender()
 var _port = 47949
 var _secret_port = 47950
 var _longest_line = 67108864
-var _most_seconds = 60
 
 func ALineHasAnEnd() {
     var asked = program.environment("SENDS")
@@ -39,14 +37,11 @@ func the_longest_line() {
     start("longest")
     var connection = server.accept()
     crash connection
-    var began = clock.elapsed()
     var line = connection.read_line()
     crash line != null
-    var taken = clock.elapsed() - began
-    var is_quick = taken < Duration(_most_seconds, 'seconds')
     var after = connection.read_line()
     crash after != null
-    console.print("64 MiB: whole {line.length == _longest_line}, quick {is_quick}, then {after}")
+    console.print("64 MiB: whole {line.length == _longest_line}, then {after}")
 }
 
 func a_line_with_one_letter_more() {

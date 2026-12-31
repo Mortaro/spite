@@ -1,16 +1,25 @@
 uses console = Console()
-uses clock = Clock()
-
-var _doublings = 20
-var _times = 300
+uses program = Program()
 
 func ATextsLastPlaceIsSearchedFromItsEnd() {
     say_where_it_is()
-    var long = doubled("ab")
-    var near_the_end = took("{long}./")
-    var at_the_front = took("./{long}")
-    var is_found_from_the_end = near_the_end * 10 < at_the_front
-    console.print("from the end: {is_found_from_the_end}")
+    var short = "a./b"
+    var search_of_short = short.last_index_of
+    var found = search_of_short("./")
+    crash found == 1
+    var search = function_text("String.last_index_of")
+    var lines = search.split("\n")
+    var counts_down = lines.any(steps_down)
+    console.print("from the end: {counts_down}")
+}
+
+func steps_down(line: String): Boolean {
+    var trimmed = line.trimmed
+    var words = trimmed.split(" ")
+    var written = words[0]
+    var read = words[2]
+    var operation = words[3]
+    return written != null and written == read and operation == "subtract"
 }
 
 func say_where_it_is() {
@@ -22,29 +31,29 @@ func say_where_it_is() {
     console.print("{"café é".last_index_of("é")} {"café é".last_index_of("fé")}")
 }
 
-func doubled(start: String): String {
-    var text = start
-    var round = 0
-    while round < _doublings {
-        text = "{text}{text}"
-        round = round + 1
+func function_text(name: String): String {
+    var functions = "\n{low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
     }
-    return text
+    crash
 }
 
-func took(text: String): Long {
-    var started = clock.elapsed()
-    var found = 0
-    var round = 0
-    while round < _times {
-        var place = text.last_index_of("./")
-        if place != null {
-            found = found + 1
-        }
-        round = round + 1
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
     }
-    var ended = clock.elapsed()
-    crash found == _times
-    var taken = ended - started
-    return taken.total('microseconds')
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

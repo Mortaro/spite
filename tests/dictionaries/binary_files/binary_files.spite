@@ -7,6 +7,7 @@ func test_binary_files() {
     var header = Buffer()
     header.append_integer_little_endian(7)
     header.append_long_little_endian(_header_stamp)
+    var before = clock.now()
     var saved = store.write_buffer(header)
     var record = Buffer()
     record.append_long_little_endian(-42)
@@ -42,12 +43,12 @@ func test_binary_files() {
     crash first == 7
     var written_at = store.last_written()
     crash written_at
-    var now = clock.now()
-    var age = now - written_at
-    var minute = Duration(60, 'seconds')
+    var after = clock.now()
     var skew = Duration(-5, 'seconds')
-    crash age < minute
-    crash age > skew
+    var since_before = written_at - before
+    var until_after = after - written_at
+    crash since_before > skew
+    crash until_after > skew
     var missing = File(".spite/binary_files_missing.bin")
     var nothing = missing.read_buffer_at(0, 8)
     var none_at_all = missing.read_as_buffer()

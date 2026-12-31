@@ -1,0 +1,60 @@
+uses console = Console()
+uses program = Program()
+
+var _wanted = 40000
+var _kept = 3
+
+func RemovingTheLastKeyWalksNothing() {
+    var numbered = Dictionary<String, Integer>()
+    var index = 0
+    while index < _wanted {
+        numbered["key {index}"] = index
+        index = index + 1
+    }
+    while index > _kept {
+        index = index - 1
+        numbered.remove_at("key {index}")
+    }
+    var left = numbered.keys()
+    var joined = left.join(",")
+    var gone = numbered["key 3"]
+    console.print(joined, numbered["key 2"], gone)
+    numbered["key 9"] = 9
+    numbered.remove_at("key 1")
+    var keys = numbered.keys()
+    var joined_again = keys.join(",")
+    console.print(joined_again, numbered["key 2"], numbered["key 9"])
+    console.print("the slots are walked only when a key behind the removed one moves: {walk_is_guarded()}")
+}
+
+func walk_is_guarded(): Boolean {
+    var walk = function_text("Dictionary_of_String_and_Integer._renumber_after")
+    return walk.contains("in List_of_String._length")
+}
+
+func function_text(name: String): String {
+    var functions = "\n{low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
