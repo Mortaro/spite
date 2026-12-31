@@ -52,6 +52,11 @@ unit kept for another program needs (#869).
 
 So the result does not depend on the order in which functions were lowered.
 
+A function made only for another one, such as the entry that C calls or the start of parallel work, is named for its maker and
+counted there: `_called_from_c_Shop.open$0`. A version lowered after the units, such as the one without the lock
+(`Shop.open$unguarded`), has no unit and counts from its own start: `_called_from_c_Shop.open$unguarded$apart$0`. A number counted over
+the whole program would change with every other function, and a reload would write such an entry again each time.
+
 ## Equal texts are one text
 
 An instruction carries texts: the attribute a load reads (`Order.total`), the function a call names, the place a check
