@@ -4042,7 +4042,9 @@ hold:
   written in the program's own functions is held to (mortaro/spite#1143,
   `tests/templates/own_walks_keep_items_in_the_storage`);
 - every `append` is given a local made with the class's constructor and read nowhere else
-  (`var point = Point(x, y)` then `points.append(point)`), or an object a literal makes in place;
+  (`var point = Point(x, y)` then `points.append(point)`), one that is only [read for attributes after
+  it](#an-object-read-after-its-append), or an object a literal makes in place. A local made before a loop that appends
+  it is one object put in several slots, so it keeps the list of pointers;
 - every `list[index]` is tested (`if`, `crash`), read for an attribute or a call of the class, or kept in a local
   that is only read for attributes, written for attributes or called on, and after which nothing in its block may
   grow or write the list (the rule of [a name holding an item](#a-name-holding-an-item-or-an-attribute-is-not-counted));
@@ -4077,11 +4079,31 @@ The functions named above are the only ones the pass knows by name, each because
 filled with attributes of its own when it is made, `append` takes a fresh item in, and `get_at` hands one out (it is
 judged where it is called: `list[index]` is a place, a bare call hands the item on).
 
-**Not built:** an element holding text or objects, an object appended that is read again after, a template that reads
+**Not built:** an element holding text or objects, a template that reads
 its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
 `remove_at`, ...).
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each stride in the layout.
+
+### An object read after its append
+
+```gdscript piece
+var enemy = Enemy(40)
+enemies.append(enemy)
+enemy.health = 5
+```
+
+The list holds a copy of the object, so the lines after the `append` have to reach that copy. They get a name of their
+own: the pass writes `var enemy$kept = enemies._read_value(enemies._length - 1)` right after the `append`, and every
+later read of `enemy` reads that name (`inline_items/appended_and_read.spite`). It is then a name holding an item like
+any other, so it is an address in the list's storage, or a place in each of its arrays.
+
+**When it applies:** the local is declared in the block that appends it, once, and is only read for attributes, written
+for attributes or called on, before the `append` and after it. From the `append` to the last line that names the
+object, nothing may grow or write a list of that class or change which list it is. Otherwise the list holds pointers,
+as before.
+
+Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
 
 ## A list's objects sit in one array per attribute
 

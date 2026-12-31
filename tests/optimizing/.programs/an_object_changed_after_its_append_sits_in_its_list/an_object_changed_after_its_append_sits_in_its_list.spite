@@ -1,0 +1,150 @@
+# ../../../../compiler/documentation/optimizations.md#an-object-read-after-its-append
+
+uses console = Console()
+uses program = Program()
+
+var marks = List<Mark>()
+var leaps = List<Leap>()
+var pairs = List<Pair>()
+var stays = List<Stay>()
+var kept = List<Stay>()
+
+var _made = 200
+var _largest = 1000003
+
+func AnObjectChangedAfterItsAppendSitsInItsList() {
+    var at_first = program.live_allocations()
+    make_the_marks()
+    var after_marks = program.live_allocations()
+    make_the_leaps()
+    var after_leaps = program.live_allocations()
+    make_the_pairs()
+    var after_pairs = program.live_allocations()
+    make_the_stays()
+    var after_stays = program.live_allocations()
+    tell("written after its append", after_marks - at_first)
+    tell("called before and after its append", after_leaps - after_marks)
+    tell("written after the list grew again", after_pairs - after_leaps)
+    tell("kept elsewhere too", after_stays - after_pairs)
+    show_the_marks()
+    show_the_leaps()
+    show_the_pairs()
+    show_the_stays()
+    append_one_object_twice()
+}
+
+func tell(what: String, grown: Long) {
+    var sits_inside = grown < _made
+    console.print("{what}, it sits in its list:", sits_inside)
+}
+
+func make_the_marks() {
+    var index = 0
+    while index < _made {
+        var mark = Mark(index)
+        mark.down = 2
+        marks.append(mark)
+        mark.down = mark.down + mark.across % 3
+        if mark.across % 2 == 0 {
+            mark.across = 0
+        }
+        index = index + 1
+    }
+}
+
+func make_the_leaps() {
+    var index = 0
+    while index < _made {
+        var leap = Leap(index)
+        leap.stretch(1.5)
+        leaps.append(leap)
+        leap.stretch(2.0)
+        index = index + 1
+    }
+}
+
+func make_the_pairs() {
+    var index = 0
+    while index < _made {
+        var first = Pair(index)
+        pairs.append(first)
+        var second = Pair(index)
+        pairs.append(second)
+        first.size = first.size + 1000
+        index = index + 1
+    }
+}
+
+func make_the_stays() {
+    var index = 0
+    while index < _made {
+        var stay = Stay(index)
+        stays.append(stay)
+        kept.append(stay)
+        stay.size = stay.size * 2
+        index = index + 1
+    }
+}
+
+func show_the_marks() {
+    var across: Long = 0
+    var down: Long = 0
+    var place = 0
+    while place < marks.count {
+        var mark = marks[place]
+        across = across + mark.across
+        down = down + mark.down
+        place = place + 1
+    }
+    console.print("marks", across, down)
+}
+
+func show_the_leaps() {
+    var total = leaps.sum_reach()
+    console.print("leaps", total)
+}
+
+func show_the_pairs() {
+    var total: Long = 0
+    var place = 0
+    while place < pairs.count {
+        var pair = pairs[place]
+        total = total * 3 % _largest + pair.size
+        place = place + 1
+    }
+    console.print("pairs", total)
+}
+
+func show_the_stays() {
+    var total: Long = 0
+    var place = 0
+    while place < stays.count {
+        var stay = stays[place]
+        var twin = kept[place]
+        crash twin
+        total = total + stay.size + twin.size
+        place = place + 1
+    }
+    console.print("stays", total)
+}
+
+func append_one_object_twice() {
+    var coins = List<Coin>()
+    var coin = Coin(1)
+    var index = 0
+    while index < 3 {
+        coins.append(coin)
+        index = index + 1
+    }
+    if coins[0] {
+        coins[0].worth = 9
+    }
+    var total = 0
+    index = 0
+    while index < coins.count {
+        var held = coins[index]
+        total = total * 2 + held.worth
+        index = index + 1
+    }
+    console.print("one coin, three times", total)
+}
