@@ -8833,7 +8833,8 @@ function value, and calls it in a loop. It does nothing else with it: it neither
 function given is named where the call is written, and takes and answers exactly what the call hands over and wants.
 
 **When it does not apply:** a build that holds the program for a reload, and the library's own functions, whose walks have
-[a way of their own](#a-walk-given-a-named-function-runs-in-bands). A call that hands over a function value from a local
+[a way of their own](#a-walk-given-a-named-function-runs-in-bands). A walk of the program that is [written like the library's
+`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from a local
 or an attribute calls the function as written. **What a program can observe:** the time.
 
 ## A walk is known by its loop

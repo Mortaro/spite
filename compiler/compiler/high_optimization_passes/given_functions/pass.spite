@@ -13,6 +13,7 @@ var copies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var path = ""
 var calls: HighOptimizationPasses.Rewriting? = null
 var made = List<HighIntermediaryRepresentation.HighFunction>()
+var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 
 # ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
@@ -20,6 +21,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     building = HighOptimizationPasses.FunctionBuilding(high)
+    shapes = HighIntermediaryRepresentation.WalkShapes(high)
     high.built_functions.each(note_a_walk)
     fallback not bodies.is_empty
     var rewriting = HighOptimizationPasses.Rewriting(this)
@@ -34,8 +36,10 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     made.each(high.built_functions.append)
 }
 
+# ../../../documentation/optimizations.md#a-walk-is-known-by-its-loop
 func note_a_walk(built: HighIntermediaryRepresentation.HighFunction) {
     fallback given_place(built.function) >= 0 and is_the_programs_own(built.function)
+    fallback not shapes.is_an_each(built.function) and not shapes.is_a_map(built.function)
     var key = built.function.key
     bodies[key] = built
 }
