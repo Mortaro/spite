@@ -5864,7 +5864,7 @@ still (tests/functions/a_call_that_runs_until_it_is_told_holds_no_other_call, te
 
 ## A call that can't end is never waited for
 
-A game starts `server.serve()`, whose loop asks a flag that nothing sets, in its frame loop and prints `server.visitors` when the player quits. If that line waited for the
+A game starts `server.serve()`, whose loop asks a flag that nothing sets once it is made, in its frame loop and prints `server.visitors` when the player quits. If that line waited for the
 call, the program would stand still without a word. So neither a line after the loop nor a call beside it waits for such a call: each reads what
 is there now.
 

@@ -1,0 +1,82 @@
+# ../../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+
+var to_false = List<String>()
+var to_true = List<String>()
+var otherwise = List<String>()
+var reading: HighIntermediaryRepresentation.HighFunction? = null
+
+func read(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    functions.each(read_a_function)
+}
+
+func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.function.name != "_attribute_defaults"
+    reading = function
+    look_in(function.body)
+}
+
+func look_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    crash reading
+    fallback not reading.is_its_defaults(statement)
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Block: look_in(statement)
+        HighIntermediaryRepresentation.Statements.If: look_in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: look_in(statement.body)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note_a_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: otherwise.append("?.{statement.member}")
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        look_in(link.then_branch)
+        var next = link.else_if
+        if next == null {
+            look_in(link.else_branch)
+        }
+        link = next
+    }
+}
+
+func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    fallback written.line != 0 and written.value
+    var key = written.attribute.key
+    var value = written.value
+    var list = otherwise
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber and value.value_type.name == "Boolean" {
+        if value.number == 0 {
+            list = to_false
+        } else {
+            list = to_true
+        }
+    }
+    if not list.contains(key) {
+        list.append(key)
+    }
+}
+
+# ../../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func changes(attribute_key: String, kept_going_by: String): Boolean {
+    var parts = attribute_key.split(".")
+    var name = parts[parts.count - 1]
+    crash name != null
+    if otherwise.contains(attribute_key) or otherwise.contains("?.{name}") {
+        return true
+    }
+    if kept_going_by != "true" and to_true.contains(attribute_key) {
+        return true
+    }
+    return kept_going_by != "false" and to_false.contains(attribute_key)
+}

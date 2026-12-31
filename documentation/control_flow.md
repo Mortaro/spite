@@ -285,7 +285,13 @@ function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or
 
 **A loop must be able to end.** `while true` is an error, and so is a loop whose condition nothing in the loop changes, not in the
 functions it calls either. So is one that counts away from its end, as `while index < 10` with only `index = index - 1` in it. Write what ends it: `while running`, with `running = false` where it stops. A loop that waits, sleeps or
-reads input is fine, and so is one left by a `return` or by the end of the program.
+reads input may run on as long as something can change what it asks. If no line of the program ever does, it is an error too:
+
+```text
+error: once this loop starts, it only waits, forever: nothing ever sets 'running' to false, ...
+```
+
+A loop left by a `return` or by the end of the program is fine.
 
 **A loop must be able to go round twice.** One that always ends in its first round is an `if`.
 

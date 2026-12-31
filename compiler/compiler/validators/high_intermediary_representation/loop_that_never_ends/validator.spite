@@ -15,6 +15,26 @@ func check(
     )
 }
 
+# ../../../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func check_a_loop_that_only_waits(
+    context: HighIntermediaryRepresentation.Building.Context,
+    line: Integer,
+    names: List<String>,
+    turned: String,
+): Validators.Answer {
+    var quoted = names.map(quoted_name)
+    var listed = quoted.join(", ")
+    var never = "nothing ever changes {listed}"
+    if not turned.is_empty {
+        never = "nothing ever sets {listed} to {turned}"
+    }
+    return every_rule.mistake_at(
+        context,
+        line,
+        "once this loop starts, it only waits, forever: {never}, and nothing there leaves the loop or ends the program: change it where the loop should end, or leave with a 'return'",
+    )
+}
+
 # ../../../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
 func check_a_loop_that_walks_away(
     context: HighIntermediaryRepresentation.Building.Context,

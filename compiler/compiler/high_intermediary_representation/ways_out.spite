@@ -3,15 +3,20 @@
 var calls_that_come_back = List<String>()
 var leaving = Dictionary<String, Boolean>()
 var leaves_here = false
+var ending = Dictionary<String, Boolean>()
+var ends_here = false
+var names_that_end = ["ExitProcess", "TerminateProcess", "exit_group", "exit", "abort", "_exit"]
 var has_returned = false
 
 func begin() {
     leaves_here = false
+    ends_here = false
     has_returned = false
 }
 
 func keep_the_function(key: String) {
     leaving[key] = leaves_here
+    ending[key] = ends_here
     begin()
 }
 
@@ -20,15 +25,40 @@ func note(statement: Compiler.Statement, is_in_the_library: Boolean) {
         has_returned = true
     } else if statement.class == Statements.Stop and not is_in_the_library {
         leaves_here = true
+        ends_here = true
     }
 }
 
 func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
+    if not is_in_the_library or names_that_end.contains(name) {
+        ends_here = true
+    }
     fallback not is_in_the_library or not calls_that_come_back.contains(name)
     leaves_here = true
 }
 
 func may_leave(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
+    return reaches_a_way_out(statements, function_key, study, leaving, false)
+}
+
+# ../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func may_end(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
+    return reaches_a_way_out(statements, function_key, study, ending, true)
+}
+
+# ../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func started_work_may_end(study: Assignments): Boolean {
+    fallback not study.started_work.is_empty
+    return leads_out("$work", study, ending)
+}
+
+func reaches_a_way_out(
+    statements: List<Compiler.Statement>,
+    function_key: String,
+    study: Assignments,
+    by: Dictionary<String, Boolean>,
+    is_for_an_end: Boolean,
+): Boolean {
     study.logged_function_key = function_key
     study.read_out_of_any_function()
     study.current_calls = List<String>()
@@ -38,6 +68,9 @@ func may_leave(statements: List<Compiler.Statement>, function_key: String, study
     begin()
     statements.each(study.read_a_statement)
     var is_left_here = leaves_here or has_returned
+    if is_for_an_end {
+        is_left_here = ends_here or has_returned
+    }
     begin()
     if is_left_here {
         return true
@@ -47,7 +80,7 @@ func may_leave(statements: List<Compiler.Statement>, function_key: String, study
     var index = 0
     while index < calls.count {
         var key = calls[index]
-        if leads_out(key, study) {
+        if leads_out(key, study, by) {
             return true
         }
         index = index + 1
@@ -55,7 +88,7 @@ func may_leave(statements: List<Compiler.Statement>, function_key: String, study
     return false
 }
 
-func leads_out(key: String, study: Assignments): Boolean {
+func leads_out(key: String, study: Assignments, by: Dictionary<String, Boolean>): Boolean {
     if key == "$unknown" or not study.indices.contains(key) and key.starts_with("$") {
         return true
     }
@@ -63,16 +96,16 @@ func leads_out(key: String, study: Assignments): Boolean {
     var reached = study.reach_of(key)
     var unknown = study.indices["$unknown"]
     crash unknown != null
-    return reached.holds(unknown) or is_in_reach(reached, study.indices)
+    return reached.holds(unknown) or is_in_reach(reached, study.indices, by)
 }
 
-func is_in_reach(reached: Reached, indices: Dictionary<String, Integer>): Boolean {
-    var keys = leaving.keys()
+func is_in_reach(reached: Reached, indices: Dictionary<String, Integer>, by: Dictionary<String, Boolean>): Boolean {
+    var keys = by.keys()
     var index = 0
     while index < keys.count {
         var key = keys[index]
         var place = indices[key]
-        if leaving[key] == true and place != null and reached.holds(place) {
+        if by[key] == true and place != null and reached.holds(place) {
             return true
         }
         index = index + 1

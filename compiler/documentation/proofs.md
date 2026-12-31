@@ -1996,6 +1996,22 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/dictionaries/dictionary_literal_missing_key, dictionary_literal_missing_key_asked,
   dictionary_literal_that_may_change.
 
+### A loop that waits for something nothing changes is an error
+
+- **Status**: built (mortaro/spite#1919, D5678).
+- **Rule**: a loop whose condition reads only locals and attributes, that waits (a sleep, a read, a connection) and has no other way out, is refused when
+  no line of the whole program changes what the condition asks: `nothing ever sets 'running' to false`.
+- **What counts as a change**: a write of the attribute in any function (the walk of a class's attributes, `Json` and bytes included, since those are
+  written by functions the compiler makes), except the value it starts with, the copy of an object, and writing the value that keeps the loop going
+  (`running = true` in `while running`). A local is changed only by the loop itself.
+- **What counts as a way out**: a `return`, a `crash`, ending the program, a call into C of the program's own, and work on another thread that may do
+  one of these. A program that hands a function to C is not judged.
+- **Hot reload and the REPL**: an attribute may be set from the prompt or by a saved line while the loop runs, so there a loop over an attribute is
+  allowed, as the loop that never waits is. A loop over a local is refused everywhere, since the running loop keeps its local.
+- **Cost**: the functions of the program are read once more, only when a loop waits and has no way out.
+- **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`) and `ways_out`.
+- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing and loops_that_wait_for_what_changes.
+
 ### A name a preloaded folder doesn't have is refused
 
 - **Status**: built (mortaro/spite#1917, D5677).
