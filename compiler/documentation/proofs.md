@@ -5504,14 +5504,27 @@ in order there without `Loud` as well, since the shape could be another pass's i
   call from a locked function to another of the same singleton goes to its unlocked body.
   A read of a number, `Boolean` or enum attribute of its own that nothing assigns after the singleton is made is no
   touch: it holds the same value for the rest of the program.
-- **Missing**: a call between two locked functions takes the lock again.
-- **Falls back**: the lock, taken again by its owner. A lock that would wait forever is still judged by the
+- **Falls back**: the lock. A lock that would wait forever is still judged by the
   attributes a function names, so a function naming an attribute nothing changes is
   refused there as before.
 - **Lives in**: `high_intermediary_representation/waits.spite` (`touch_what_reads_a_changing_attribute`),
   `function_lowering.spite` (`is_locked_here`), `calls.spite` (`lower_call`).
 - **Checked by**: tests/singletons/singleton_function_values, tests/singletons/steady_singleton_reads
   (output only).
+
+### A call under a lock its caller holds takes none
+
+- **Status**: built (mortaro/spite#199).
+- **Rule**: a function that takes its singleton's lock holds it until it answers. So a call from it to another locked
+  function of the same singleton goes to a copy of that function that takes no lock (`<key>$unguarded`), and the same holds
+  for the calls in that copy. The lock is one word per class, and a singleton is one object, so the lock the caller holds
+  is the one the called function would have asked for.
+- **Falls back**: the lock, taken again by its owner, which only counts how often it has it. That is so for a called function that
+  may wait, in a function that can be resumed, and in a copy made for a band.
+- **What it costs**: a function that is called both from outside and from a locked function is written twice. The copy with
+  the lock is left out when nothing else calls it.
+- **Lives in**: `calls.spite` (`is_under_its_own_lock`).
+- **Checked by**: tests/singletons/a_held_lock_is_not_taken_again.
 
 ### Threads that wait for each other forever stop the program
 
