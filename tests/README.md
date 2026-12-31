@@ -28,7 +28,7 @@ $ ../compiler/compiler/.spite/build/compiler --test --release --standard-library
 ### On a small computer
 
 It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
-and the free memory allow, one after the other if it has to. One part needs about 1.5 GB.
+and the free memory allow, one after the other if it has to. One part needs up to about 1.5 GB.
 
 ## Where things stand
 
