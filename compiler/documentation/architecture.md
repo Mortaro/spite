@@ -519,6 +519,12 @@ copied, nor is a function already copied on the way to this copy for types of a 
 the size of each type it is bound to), so a recursion that wraps its argument calls it as written (#601), and a parameter the body assigns or copies into a local with no written
 type keeps its declared type (`TypedCopies.keeps_its_type`), since that local may later hold any value of it.
 
+### A copy says which parameters it is made for
+
+Its name has a piece for each parameter that is a union or a type, in their order: the class it is made for, or `as_declared` for one that keeps its
+type. `add(old, new)` called with a union and a `Round` is `add_typed_as_declared_and_Round`, and with a `Round` and a union
+`add_typed_Round_and_as_declared`. With one name for both, the second call would run the first one's copy and read a class as another.
+
 ### Two types with the same members
 
 Two classes may declare a union or a type with the same members, each its own. They count as one, so a generic class or a

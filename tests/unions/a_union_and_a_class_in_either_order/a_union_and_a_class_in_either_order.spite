@@ -1,0 +1,38 @@
+union Shape {
+    Round
+    Square
+}
+
+# ../../../compiler/documentation/architecture.md#a-copy-says-which-parameters-it-is-made-for
+func test_a_union_and_a_class_in_either_order() {
+    var shapes: List<Shape> = [Round(3), Square("four")]
+    var index = 0
+    var told = List<String>()
+    while index < shapes.count {
+        var shape = shapes[index]
+        var round = Round(index)
+        var shape_first = both(shape, round)
+        told.append(shape_first)
+        var round_first = both(round, shape)
+        told.append(round_first)
+        index = index + 1
+    }
+    crash told[0] == "round 3, round 0"
+    crash told[1] == "round 0, round 3"
+    crash told[2] == "square four, round 1"
+    crash told[3] == "round 1, square four"
+}
+
+func both(old: Shape, new: Shape): String {
+    var first = words_of(old)
+    var second = words_of(new)
+    return "{first}, {second}"
+}
+
+func words_of(shape: Shape): String {
+    if shape.class == Round {
+        return "round {shape.radius}"
+    }
+    crash shape.class == Square
+    return "square {shape.label}"
+}

@@ -5,6 +5,8 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
 
+var _kept_as_declared = "as_declared"
+
 func TypedCopies(starting_context: Context, starting_values: Values) {
     context = starting_context
     values = starting_values
@@ -320,6 +322,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     var taken = List<Model.ParameterModel>()
     var named = List<String>()
     var shown = List<String>()
+    var is_a_copy = false
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
@@ -331,6 +334,9 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
                 kept = Model.ParameterModel(parameter.name, argument_type, parameter.is_variadic)
                 var piece = named_piece(argument_type)
                 named.append(piece)
+                is_a_copy = true
+            } else {
+                named.append(_kept_as_declared)
             }
         }
         taken.append(kept)
@@ -338,7 +344,7 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
         shown.append(shown_type)
         index = index + 1
     }
-    if named.is_empty {
+    if not is_a_copy {
         return function
     }
     var joined = named.join("_and_")
