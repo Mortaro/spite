@@ -6122,7 +6122,8 @@ A line that only binds a singleton is in no list
 
 The attributes of a class are the format of its bytes. A program that makes a `Message` from a `Buffer` and reads only its name can't
 leave out `score`: without it the bytes no longer fit. So the function the compiler writes to fill an object from bytes (`fill_Message`)
-reads every attribute it fills, in every class it reaches. A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
+reads every attribute it fills, in every class it reaches. What only that function reads takes
+[no room in the object](optimizations.md#an-attribute-only-its-bytes-know-has-no-slot). A class with a `func Message(from: Buffer)` of its own is judged by what that function reads.
 
 - **Checked by**: tests/other_languages/a_class_made_from_bytes_keeps_every_attribute, tests/bytes/a_class_made_from_bytes_keeps_every_attribute_in_development.
 
