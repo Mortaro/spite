@@ -1548,7 +1548,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   `values[at + 1]` and `values[at + 2]`; and a test of a compare's answer against zero (what `crash values[pick]`
   writes) proves as the compare does, its sides turned around.
 - **Buys**: a tight loop over numbers costs a load per item.
-- **Missing**: in the scalar loop a second list keeps its test on every pass (only the vector loop tests once).
+- **Missing**: in the scalar loop a second list keeps its test on every pass (only the vector loop tests once), and so does
+  the first list when it is read after the second one's test: `positions[entity]` after `crash velocities[entity]`, in
+  `while entity < positions.count`.
 - **Falls back**: each read keeps its unsigned test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests`, run on the low representation before the
   pass `low_optimization_passes/proven_bounds` twice in each cleaning (once early, and once after the loop's
@@ -1596,7 +1598,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   The ways are only walked for an earlier test of the same registers with the same answer.
 - **Buys**: a second bound test of an index already tested (`crash values[at]` then `values[at]`) and any repeated
   test of the same values are not made; the branch becomes a jump.
-- **Missing**: a function of more than 2000 blocks.
+- **Missing**: a function of more than 2000 blocks; an index beside the tested one. `weight_of(index - 1)`, copied into
+  `while index < cells.count`, tests `index - 1` against the count again, and so does `weight_of(index + 1)` below
+  `cells.count - 1`.
 - **Falls back**: the test is made again.
 - **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
   (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
