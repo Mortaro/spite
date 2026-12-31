@@ -91,8 +91,8 @@ looking something up. [systems.md](systems.md) lists what the standard library a
 
 ## Build it
 
-You need a compiler to build the compiler, and there is no public release yet. With a `spite.exe` and its `spite.functions` in
-`compiler/.spite/`:
+You need a compiler to build the compiler: [download one](../../documentation/getting_started.md#install-the-compiler) and put it
+in `compiler/.spite/` as `spite.exe`, on Linux too. Then:
 
 ```bash
 cd compiler/workbench/workbench
@@ -108,7 +108,8 @@ To try a change, build once, in the folder `compiler/compiler/`:
 
     ../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe
 
-The standard library is packed into the executable, so a compiler is two files, `spite.exe` and `spite.functions`.
+The standard library is packed into the executable, so a compiler is one file. The `spite.functions` beside a build
+[names the functions](workbench.md#a-compiler-without-its-names) when that compiler crashes.
 
 Its tests stand in [`tests/`](../../tests/README.md), with [how to run them](../../tests/README.md#run-them). What is left to do is in the
 [issues](https://github.com/mortaro/spite/issues).

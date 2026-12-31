@@ -1,0 +1,97 @@
+uses console = Console()
+uses program = Program()
+uses asked = Asked()
+
+var _long = 5000
+var _prime = 1009
+
+# ../../../../compiler/documentation/optimizations.md#a-map-by-a-member-is-such-a-walk-too
+func AMapByAMemberRunsInBands() {
+    show_the_answers(0)
+    show_the_answers(3)
+    show_the_answers(_long)
+    show_how_each_is_built()
+}
+
+func show_the_answers(count: Integer) {
+    var particles = List<Particle>()
+    var index = 0
+    while index < count {
+        var particle = Particle(index % 100)
+        particles.append(particle)
+        index = index + 1
+    }
+    asked.count = 0
+    console.print("particles:", count)
+    alone(particles)
+    after_a_filter(particles)
+    only_read(particles)
+    counted(particles)
+    console.print("asked", asked.count)
+}
+
+func show(name: String, answers: List<Integer>) {
+    var total = 0
+    var index = 0
+    while index < answers.count {
+        total = (total * 7 + answers[index]) % _prime
+        index = index + 1
+    }
+    console.print(name, answers.count, total)
+}
+
+func alone(particles: List<Particle>) {
+    var energies = particles.map_energies()
+    show("alone", energies)
+}
+
+func after_a_filter(particles: List<Particle>) {
+    var energies = particles.filter_is_awake().map_energies()
+    show("after a filter", energies)
+}
+
+func only_read(particles: List<Particle>) {
+    var numbers = particles.map_numbers()
+    show("only read", numbers)
+}
+
+func counted(particles: List<Particle>) {
+    var energies = particles.map_counted_energies()
+    show("counted", energies)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-map-by-a-member-is-such-a-walk-too
+func show_how_each_is_built() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var names = ["alone", "after_a_filter", "only_read", "counted"]
+    var functions = text.split("\nfunction AMapByAMemberRunsInBands.")
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var place = 0
+        while place < functions.count {
+            var function = functions[place]
+            if function.starts_with("{name}(") {
+                var form = form_of(function)
+                console.print("{name}:", form)
+            }
+            place = place + 1
+        }
+        index = index + 1
+    }
+}
+
+func form_of(text: String): String {
+    var function = text.split("\nfunction ").first
+    crash function != null
+    if function.contains("$band") {
+        return "in bands"
+    }
+    return "in order"
+}

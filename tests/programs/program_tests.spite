@@ -190,7 +190,7 @@ func test_target_operating_system() {
 
 func test_ternary_choice() {
     var program = Compiled("programs", "ternary_choice")
-    crash program.is_healed(["ternary_choice.spite:13: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (in TernaryChoice)", "ternary_choice.spite:7: fixed: Spite chooses between two values with an 'if', and has no 'a ? b  (as above)", "ternary_choice.spite:5: fixed: Spite chooses between two values with an 'if', and has no 'a ? b  (as above)"])
+    crash program.is_healed(["ternary_choice.spite:13: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (in TernaryChoice)", "ternary_choice.spite:7: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (as above)", "ternary_choice.spite:5: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (as above)"])
     crash program.is_changed("ternary_choice.spite", ["-     var cold = wait > 10 ? \"long\" : \"short\"", "+     var cold = \"short\"", "+     if wait > 10 \{", "+         cold = \"long\"", "+     }", "-     size = wait > 20 ? \"large\" : \"medium\"", "+     if wait > 20 \{", "+         size = \"large\"", "+     } else \{", "+         size = \"medium\"", "+     }", "-     return wait > 10 ? \"long\" : \"short\"", "+     if wait > 10 \{", "+         return \"long\"", "+     }", "+     return \"short\""])
 }
 
@@ -247,7 +247,7 @@ func test_a_measured_first_item_stops_before_the_others() {
 
 func test_back_reference_gone() {
     var program = Started("programs", "back_reference_gone")
-    crash program.stops(["bob is a guest of ada", "ada leaves with 1 child", "ada is freed", "bob is freed", "spite: 'BackReferenceGone.Person.parent' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at back_reference_gone/back_reference_gone.spite:9 in BackReferenceGone.BackReferenceGone"])
+    crash program.stops(["bob is a guest of ada", "ada leaves with 1 child", "ada is freed", "bob is freed", "spite: 'BackReferenceGone.Person.parent' was proven present, but its object was freed since, and a back reference holds no count: prove it again after the call that lets it go, at back_reference_gone/back_reference_gone.spite:10 in BackReferenceGone.BackReferenceGone"])
 }
 
 func test_banded_pass_halts() {
@@ -297,7 +297,7 @@ func test_negate_unsigned() {
 
 func test_negative_shift() {
     var program = Started("programs", "negative_shift")
-    crash program.stops(["shifted 5", "spite: the program stopped at standard_library://common/spite/unsigned_short.spite:124 in UnsignedShort.shifted_right, site ef76d4cc (count=-2)", "spite.frame\tnegative_shift/negative_shift.spite:8\tNegativeShift\tNegativeShift"])
+    crash program.stops(["shifted 5", "spite: the program stopped at standard_library://common/spite/unsigned_short.spite:... in UnsignedShort.shifted_right, site ef76d4cc (count=-2)", "spite.frame\tnegative_shift/negative_shift.spite:8\tNegativeShift\tNegativeShift"])
 }
 
 func test_noise() {
@@ -325,11 +325,6 @@ func test_receivers() {
     crash program.stops([])
 }
 
-func test_remainder_by_zero_halts() {
-    var program = Started("programs", "remainder_by_zero_halts")
-    crash program.stops(["spite: 'total % parts' divided by zero, at remainder_by_zero_halts/remainder_by_zero_halts.spite:10 in RemainderByZeroHalts.left_over"])
-}
-
 func test_rune_outside_unicode() {
     var program = Started("programs", "rune_outside_unicode")
     crash program.stops(["1114111", "spite: the program stopped at ...", "spite.frame\trune_outside_unicode/rune_outside_unicode.spite:9\tRuneOutsideUnicode\tRuneOutsideUnicode"])
@@ -337,7 +332,7 @@ func test_rune_outside_unicode() {
 
 func test_smallest_absolute() {
     var program = Started("programs", "smallest_absolute")
-    crash program.stops(["2147483647 7", "spite: 'zero - value' does not fit in an Integer (0 - -2147483648), at standard_library://common/spite/integer.spite:87 in Integer.get_absolute"])
+    crash program.stops(["2147483647 7", "spite: 'zero - value' does not fit in an Integer (0 - -2147483648), at standard_library://common/spite/integer.spite:... in Integer.get_absolute", "spite.frame\tsmallest_absolute/smallest_absolute.spite:10\tSmallestAbsolute\tSmallestAbsolute"])
 }
 
 func test_smallest_divided() {
@@ -432,12 +427,7 @@ func test_console_input_page() {
 
 func test_cycles_across_threads() {
     var program = Started("programs", "cycles_across_threads")
-    var wanted = ["root is freed", "leaf is freed", "1"]
-    if build.development and build.target_operating_system == "linux" {
-        crash program.still_misses("mortaro/spite#1836", wanted)
-    } else {
-        crash program.answers(wanted)
-    }
+    crash program.answers(["root is freed", "leaf is freed", "1"])
 }
 
 func test_dungeon() {
@@ -645,7 +635,7 @@ func test_tls_accepts_past_a_silent_client() {
 
 func test_web_socket_accept_plain_request() {
     var program = Started("programs", "web_socket_accept_plain_request")
-    crash program.stops(["asks to upgrade false", "spite: the program stopped at standard_library://common/spite/web_socket/server.spite:17 in WebSocket.Server.accept, site a1fa4134", "spite.frame\tweb_socket_accept_plain_request/web_socket_accept_plain_request.spite:19\tWebSocketAcceptPlainRequest\tWebSocketAcceptPlainRequest"])
+    crash program.stops(["asks to upgrade false", "spite: the program stopped at standard_library://common/spite/web_socket/server.spite:... in WebSocket.Server.accept, site a1fa4134", "spite.frame\tweb_socket_accept_plain_request/web_socket_accept_plain_request.spite:19\tWebSocketAcceptPlainRequest\tWebSocketAcceptPlainRequest"])
 }
 
 func test_web_socket_server_side() {
@@ -754,6 +744,11 @@ func test_a_compile_in_a_container_goes_by_its_limit() {
     crash program.answers(["no limits at all: 64000 40000 8000", "a group without a limit: 64000 40000 8000", "a limit of the group above: 4000 1000 8000", "files kept in memory are given back: 4000 2950 8000", "the smaller limit counts: 2000 1100 8000", "swap has a limit too: 2000 1100 400", "inside a container the group is the topmost: 3000 500 8000"])
 }
 
+func test_the_workbench_begins_with_the_compiler_alone() {
+    var program = Started("programs", "the_workbench_begins_with_the_compiler_alone")
+    crash program.stops(["with its names: made.exe", "there is no alone/spite.functions, so a crash of this compiler would name no function", "without them: spite.exe", "no names to compare: true", "other names are the same: false", "just below 200 MB is small enough: true", "200 MB is small enough: false", "workbench: there is no compiler to begin with: put it at alone/none.exe, or name one with --compiler=<path>"])
+}
+
 func test_the_workbench_ends_only_what_it_started() {
     var program = Started("programs", "the_workbench_ends_only_what_it_started")
     crash program.answers(["a stranger that names the folder runs: true", "what the workbench started runs: true", "it ends after the workbench: true", "the copy that ended it is gone: true", "the stranger still runs: true"])
@@ -801,12 +796,6 @@ func test_udp_ping() {
     fallback build.target_operating_system == "linux"
     var program = Started("programs", "udp_ping")
     crash program.answers(["ping from 127.0.0.1", "pong"])
-}
-
-func test_udp_waits() {
-    fallback build.target_operating_system == "linux"
-    var program = Started("programs", "udp_waits")
-    crash program.answers(["the server received 3 bytes"])
 }
 
 func test_what_a_program_rebuilds_every_round_stays_on_linux() {

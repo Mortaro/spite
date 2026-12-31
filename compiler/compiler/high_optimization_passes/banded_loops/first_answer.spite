@@ -1,18 +1,33 @@
 # ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
 
-var named: HighIntermediaryRepresentation.Values.Function.Value
+var function: Model.FunctionModel
 var receiver: Compiler.Value?
 var element: Model.Type
 var with_index: Boolean
+var asks_the_item: Boolean
 
 func FirstAnswer(
-    starting_named: HighIntermediaryRepresentation.Values.Function.Value,
+    starting_function: Model.FunctionModel,
     starting_receiver: Compiler.Value?,
     starting_element: Model.Type,
     starting_with_index: Boolean,
+    starting_asks_the_item: Boolean,
 ) {
-    named = starting_named
+    function = starting_function
     receiver = starting_receiver
     element = starting_element
     with_index = starting_with_index
+    asks_the_item = starting_asks_the_item
+}
+
+# ../../../documentation/optimizations.md#a-map-by-a-member-is-such-a-walk-too
+func asked_with(
+    given: List<Compiler.Value>,
+    own_receiver: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call {
+    if asks_the_item {
+        var no_values = List<Compiler.Value>()
+        return HighIntermediaryRepresentation.Values.Call(function, given.first, no_values, "", "")
+    }
+    return HighIntermediaryRepresentation.Values.Call(function, own_receiver, given, "", "")
 }

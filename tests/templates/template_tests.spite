@@ -1111,12 +1111,10 @@ func test_reflection_walks() {
 
 func test_two_copies_of_a_function_each_free_their_own_class() {
     var program = Started("templates", "two_copies_of_a_function_each_free_their_own_class")
-    var wanted = ["counting", "dropped part 5", "weighed a part: 5", "dropped a wheel of 15 spokes", "weighed a wheel: 15", "dropped part 4", "weighed a part: 4", "dropped a wheel of 14 spokes", "weighed a wheel: 14", "dropped part 3", "weighed a part: 3", "dropped a wheel of 13 spokes", "weighed a wheel: 13", "left over: 0"]
-    if build.development and build.target_operating_system == "linux" {
-        crash program.still_misses("mortaro/spite#1836", wanted)
-    } else {
-        crash program.answers(wanted)
+    if build.development {
+        program.flags = ["--development", "--hot-reload=false"]
     }
+    crash program.answers(["counting", "dropped part 5", "weighed a part: 5", "dropped a wheel of 15 spokes", "weighed a wheel: 15", "dropped part 4", "weighed a part: 4", "dropped a wheel of 14 spokes", "weighed a wheel: 14", "dropped part 3", "weighed a part: 3", "dropped a wheel of 13 spokes", "weighed a wheel: 13", "left over: 0"])
 }
 
 func test_type_function_member() {

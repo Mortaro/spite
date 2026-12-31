@@ -2,6 +2,7 @@ var state = EmitterState()
 var encoder = Encoder()
 var fixups = Fixups(state)
 var frames = Frames(state)
+var places = Places(state)
 var opcodes = Opcodes()
 var primitives = LowIntermediaryRepresentation.SystemPrimitives()
 var out_of_memory_key = ""
@@ -35,6 +36,7 @@ func RuntimeRoutines(starting_state: EmitterState) {
     encoder = starting_state.encoder
     fixups = Fixups(starting_state)
     frames = Frames(starting_state)
+    places = Places(starting_state)
     opcodes = Opcodes()
 }
 
@@ -267,7 +269,13 @@ func write_a_number(register: Integer, is_signed: Boolean) {
     fixups.call_routine(state.number_writer)
 }
 
-func stop_with_pieces(texts: List<String>, numbers: List<Integer>, signed_numbers: List<Integer>) {
+func stop_with_pieces(
+    texts: List<String>,
+    numbers: List<Integer>,
+    signed_numbers: List<Integer>,
+    walked_line: Integer,
+    inlined_calls: List<String>,
+) {
     keep_the_numbers(numbers)
     gate_the_crash()
     var index = 0
@@ -283,7 +291,18 @@ func stop_with_pieces(texts: List<String>, numbers: List<Integer>, signed_number
         }
         index = index + 1
     }
+    walk_the_calls(walked_line, inlined_calls)
     exit_after_a_crash()
+}
+
+# ../../../documentation/optimizations.md#a-stop-inside-the-library-names-the-programs-lines
+func walk_the_calls(line: Integer, inlined_calls: List<String>) {
+    fallback line > 0 and state.program.call_table >= 0
+    encoder.move_small_immediate(encoder.rcx, 0)
+    var at = encoder.call_relative()
+    var fixup = Fixup(at, "Spite.Fault.frames", 0)
+    state.call_fixups.append(fixup)
+    places.note_a_call_site(line, inlined_calls, "")
 }
 
 # ../../../documentation/architecture.md#a-foreign-function-that-is-missing
