@@ -18,21 +18,33 @@ func check(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): Validators.Answer {
-    if site.kind == "copy" {
-        return check_a_copy(context, site)
+    switch site.kind {
+        'copy': return check_a_copy(context, site)
+        'decided_condition': return check_a_decided_condition(context, site)
+        'answered_class_test': return check_an_answered_class_test(context, site)
+        'proven_check': return check_a_kept_test(context, site)
+        'proven_read': return check_a_kept_test(context, site)
+        'plain_value': return check_a_kept_test(context, site)
+        'proven_value': return check_a_kept_test(context, site)
+        'repeated_check': return check_a_kept_test(context, site)
+        'proven_divisor': return check_a_kept_test(context, site)
+        'always_holds': return check_a_kept_test(context, site)
+        'undone_in_the_loop': return check_a_kept_test(context, site)
+        'left_undone': return check_a_kept_test(context, site)
     }
-    if site.kind == "decided condition" {
-        return check_a_decided_condition(context, site)
-    }
-    if site.kind == "answered class test" {
-        return check_an_answered_class_test(context, site)
-    }
+}
+
+# ../../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func check_a_kept_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): Validators.Answer {
     if site.test {
         var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
         if answered.kept {
             return check_a_side(context, site, answered)
         }
-        if site.kind == "plain value" {
+        if site.kind == 'plain_value' {
             return check_a_whole_plain_condition(context, site, answered)
         }
     }
@@ -50,7 +62,7 @@ func check_a_side(
     answered: HighIntermediaryRepresentation.Building.AnsweredTest,
 ): Validators.Answer {
     site.keyword = answered.keyword_asking
-    fallback answered.is_in_the_tree or site.kind == "plain value"
+    fallback answered.is_in_the_tree or site.kind == 'plain_value'
     return check_a_test_used_as_a_value(context, site)
 }
 
@@ -87,12 +99,12 @@ func check_a_removal(
 }
 
 func is_removable(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    var naming_their_proof = ["proven check", "proven read", "repeated check", "proven divisor"]
-    if naming_their_proof.contains(site.kind) {
+    var names_its_proof = site.kind == 'proven_check' or site.kind == 'proven_read' or site.kind == 'repeated_check' or site.kind == 'proven_divisor'
+    if names_its_proof {
         fallback site.check != null
         return true
     }
-    return site.kind == "proven value" or site.kind == "always holds" or site.kind == "plain value"
+    return site.kind == 'proven_value' or site.kind == 'always_holds' or site.kind == 'plain_value'
 }
 
 func holds_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
@@ -255,10 +267,10 @@ func answer_for_the_replaced_if(
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func what_narrowed_it(site: HighIntermediaryRepresentation.Building.CheckSite): String? {
-    if site.kind == "proven check" {
+    if site.kind == 'proven_check' {
         return site.check
     }
-    if site.kind == "proven value" {
+    if site.kind == 'proven_value' {
         return "the proof that every value it can hold is present"
     }
     return null
@@ -478,50 +490,64 @@ func words_of(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ): String? {
-    if site.kind == "proven check" {
-        crash site.check != null
-        return "'{site.written}' is already narrowed by {site.check}: remove this check"
+    switch site.kind {
+        'proven_check': return words_of_a_narrowed_check(site)
+        'proven_read': return words_of_a_proven_read(site)
+        'plain_value': return words_of_a_plain_value(context, site)
+        'proven_value': return "'{site.written}' is already narrowed by the proof that every value it can hold is present: remove this check"
+        'copy': return words_of_a_copy(site)
+        'repeated_check': return words_of_a_repeated_check(site)
+        'proven_divisor': return words_of_a_proven_divisor(site)
+        'always_holds': return words_of_what_always_holds(site)
+        'answered_class_test': return words_of_an_answered_class_test(context, site)
+        'decided_condition': return words_of_a_decided_condition(site)
+        'undone_in_the_loop': return null
+        'left_undone': return null
     }
-    if site.kind == "proven read" {
-        crash site.check != null
-        return "'{site.written}' is already proven by {site.check}, so this '{site.keyword}' proves nothing: remove it"
+}
+
+func words_of_a_narrowed_check(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    crash site.check != null
+    return "'{site.written}' is already narrowed by {site.check}: remove this check"
+}
+
+func words_of_a_proven_read(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    crash site.check != null
+    return "'{site.written}' is already proven by {site.check}, so this '{site.keyword}' proves nothing: remove it"
+}
+
+func words_of_a_plain_value(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.CheckSite,
+): String {
+    var shown = context.shown(site.checked_type)
+    var article = every_rule.article_of(shown)
+    if site.keyword.is_empty {
+        return "'{site.written}' cannot be null here (it is {article} {shown}), so asking whether it is there proves nothing: remove the check"
     }
-    if site.kind == "plain value" {
-        var shown = context.shown(site.checked_type)
-        var article = every_rule.article_of(shown)
-        if site.keyword.is_empty {
-            return "'{site.written}' cannot be null here (it is {article} {shown}), so asking whether it is there proves nothing: remove the check"
-        }
-        return "this value cannot be null here (it is {article} {shown}), so '{site.keyword}' on it proves nothing: remove the check"
-    }
-    if site.kind == "proven value" {
-        return "'{site.written}' is already narrowed by the proof that every value it can hold is present: remove this check"
-    }
-    if site.kind == "copy" {
-        crash site.source != null
-        return "'{site.written}' only copies '{site.source}' so it can be narrowed: narrow '{site.source}' itself ('fallback {site.source}') and use it directly"
-    }
-    if site.kind == "repeated check" {
-        crash site.check != null
-        return "'{site.written}' was already checked on line {site.check}, and nothing between could change it: remove this check"
-    }
-    if site.kind == "proven divisor" {
-        crash site.check != null
-        return "'{site.written}' is already proven by {site.check}: remove this check"
-    }
-    if site.kind == "always holds" and site.runs_something {
+    return "this value cannot be null here (it is {article} {shown}), so '{site.keyword}' on it proves nothing: remove the check"
+}
+
+func words_of_a_copy(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    crash site.source != null
+    return "'{site.written}' only copies '{site.source}' so it can be narrowed: narrow '{site.source}' itself ('fallback {site.source}') and use it directly"
+}
+
+func words_of_a_repeated_check(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    crash site.check != null
+    return "'{site.written}' was already checked on line {site.check}, and nothing between could change it: remove this check"
+}
+
+func words_of_a_proven_divisor(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    crash site.check != null
+    return "'{site.written}' is already proven by {site.check}: remove this check"
+}
+
+func words_of_what_always_holds(site: HighIntermediaryRepresentation.Building.CheckSite): String {
+    if site.runs_something {
         return "'{site.keyword} {site.written}' always holds here, but one side of it does something: move that to a line of its own, then remove the '{site.keyword}'"
     }
-    if site.kind == "always holds" {
-        return "'{site.keyword} {site.written}' is decided while compiling and always holds here: remove it"
-    }
-    if site.kind == "answered class test" {
-        return words_of_an_answered_class_test(context, site)
-    }
-    if site.kind == "decided condition" {
-        return words_of_a_decided_condition(site)
-    }
-    return null
+    return "'{site.keyword} {site.written}' is decided while compiling and always holds here: remove it"
 }
 
 # ../../../../documentation/proofs.md#proving-what-is-proven-is-an-error

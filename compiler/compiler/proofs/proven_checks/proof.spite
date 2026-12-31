@@ -38,42 +38,35 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.CheckSite) {
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func proves_the_check(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
     fallback not site.is_undone_in_its_loop and not site.awaits_its_item
-    if site.kind == "proven check" {
-        return proves_a_narrowed_check(site)
+    switch site.kind {
+        'proven_check': return proves_a_narrowed_check(site)
+        'proven_read': return proves_a_read_check(site)
+        'plain_value': return proves_a_check_of_a_plain_value(site)
+        'proven_value': return proves_a_check_of_a_proven_value(site)
+        'copy': return proves_a_copy(site)
+        'repeated_check': return names_what_checked_it(site)
+        'proven_divisor': return names_what_checked_it(site)
+        'always_holds': return true
+        'decided_condition': return true
+        'answered_class_test': return not is_a_new_proof(site)
+        'undone_in_the_loop': return false
+        'left_undone': return false
     }
-    if site.kind == "proven read" {
-        return proves_a_read_check(site)
-    }
-    if site.kind == "plain value" {
-        return proves_a_check_of_a_plain_value(site)
-    }
-    if site.kind == "proven value" {
-        return proves_a_check_of_a_proven_value(site)
-    }
-    if site.kind == "copy" {
-        return proves_a_copy(site)
-    }
-    if site.kind == "repeated check" or site.kind == "proven divisor" {
-        crash site.check != null
-        return true
-    }
-    if site.kind == "always holds" or site.kind == "decided condition" {
-        return true
-    }
-    if site.kind == "answered class test" {
-        return not is_a_new_proof(site)
-    }
-    return false
+}
+
+func names_what_checked_it(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
+    crash site.check != null
+    return true
 }
 
 # ../../../documentation/proofs.md#a-check-another-build-needs-stays
 func holds_in_every_build(site: HighIntermediaryRepresentation.Building.CheckSite): Boolean {
-    var asks_the_type_alone = site.kind == "plain value"
-    var asks_its_condition_alone = site.kind == "always holds" or site.kind == "decided condition"
+    var asks_the_type_alone = site.kind == 'plain_value'
+    var asks_its_condition_alone = site.kind == 'always_holds' or site.kind == 'decided_condition'
     if asks_the_type_alone or asks_its_condition_alone or context.open_functions.is_empty {
         return true
     }
-    if site.kind == "proven value" {
+    if site.kind == 'proven_value' {
         return is_present_in_every_build(site)
     }
     var key = site.function.key
