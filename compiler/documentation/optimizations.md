@@ -9127,6 +9127,21 @@ loop never goes past the count the list had when it started
 **Not built:** a loop a program writes in a class of its own that fills a list and answers it. Its order is what the program
 wrote, so it may join only when a changed order cannot be noticed, and there is no proof for that yet.
 
+### A map by a member is such a walk too
+
+`particles.map_energies()` asks every particle for its `energy`. When `energy` is worked out by a function (`func get_energy(): Integer`),
+that is the same loop as `particles.map(energy_of)`, and it runs in bands by the same rule:
+
+```gdscript piece
+var energies = particles.map_energies()
+```
+
+- `is_a_member_map` in `walk_shapes.spite` knows the loop, and `FirstAnswer.asked_with` asks the element itself where a named function gets the element.
+- It holds for a list whose items are a class of the program that isn't null and isn't a singleton.
+- An attribute without a function is only read. A band would cost more than the copy, so that map stays in order.
+
+It can end a chain as well: `particles.filter_is_awake().map_energies()` is built in [both forms](#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
+
 ### A map that ends a chain runs in bands over a long list
 
 `numbers.filter(is_prime).map(mixed)` is one loop, and one loop runs on one thread. Alone, `kept.map(mixed)`
@@ -9160,7 +9175,7 @@ if numbers.count > 134 {
 - The list in between has a price, one `append` for each item kept. A map that weighs less than `append` does keeps the one
   loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
 
-**Which maps.** The last step is a map by its loop, given a function named where the chain is written, and the chain is the
+**Which maps.** The last step is a map by its loop, given a function named where the chain is written or [a member](#a-map-by-a-member-is-such-a-walk-too), and the chain is the
 value of a `var`, as for any walk in bands. The steps before it have to be such that
 [no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
 and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
