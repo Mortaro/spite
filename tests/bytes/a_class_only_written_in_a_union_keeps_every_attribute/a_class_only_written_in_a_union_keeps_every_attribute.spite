@@ -4,14 +4,20 @@ union Holder {
 }
 
 func test_a_class_only_written_in_a_union_keeps_every_attribute() {
-    var note = Note()
-    var held: Holder = note
-    var bytes: Buffer = note
+    var held = one_of(true)
     crash held.class == Note
+    var bytes: Buffer = held
     crash bytes.filled_bytes == 10
     var back: Note? = bytes
     crash back
     crash back.name == "troll"
     var again: Buffer = back
-    crash again.filled_bytes == bytes.filled_bytes
+    crash again == bytes
+}
+
+func one_of(wants_a_note: Boolean): Holder {
+    if wants_a_note {
+        return Note()
+    }
+    return Crate()
 }
