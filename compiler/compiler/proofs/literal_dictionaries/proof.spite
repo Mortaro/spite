@@ -123,7 +123,25 @@ func mark_a_missing_key(call: HighIntermediaryRepresentation.Values.Call) {
     var asked = call.arguments[0]
     crash asked
     var shown = key_shown(asked)
-    call.missing_key = "the dictionary written out as '{dictionary_name}' holds no key {shown}"
+    var held = keys_shown
+    call.missing_key = "the dictionary written out as '{dictionary_name}' holds no key {shown}, only {held}"
+}
+
+func get_keys_shown(): String {
+    var most = 8
+    var shown = List<String>()
+    var index = 0
+    while index < keys.count and index < most {
+        var key = keys[index]
+        var text = key_shown(key)
+        shown.append(text)
+        index = index + 1
+    }
+    var left = keys.count - most
+    if left > 0 {
+        shown.append("{left} more")
+    }
+    return shown.join(", ")
 }
 
 func key_shown(key: Compiler.Value): String {

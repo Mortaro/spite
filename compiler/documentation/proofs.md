@@ -1939,6 +1939,26 @@ The names and places of all skipped tests are written into the text that `Spite.
   `high_optimization_passes/folded_dictionaries` folds the ones with no such read.
 - **Checked by**: tests/dictionaries/dictionary_folding; tests/dictionaries/dictionary_literal_missing_key.
 
+### A question about a key a written dictionary lacks is refused
+
+- **Status**: built.
+- **Rule**: a dictionary that
+  [A dictionary only read by literal keys is never made](#a-dictionary-only-read-by-literal-keys-is-never-made)
+  records answers `null` for a key it lacks. A `crash` that needs that key is the compile error a `crash` that folds
+  false is. An `if` it decides and a `fallback` it always leaves by are refused like
+  [a condition known while compiling](#a-condition-known-while-compiling-is-an-error), whether they ask
+  `points["platinum"]` or compare it with `null`. The reason names the key and the first eight there are: `the
+  dictionary written out as 'points' holds no key 'platinum', only 'gold', 'silver'`.
+- **Kept**: a read that asks nothing (`console.print(points["platinum"])`), and a name that holds the read
+  (`var found = points["platinum"]`, then `if found`). So is a truth test on the right of an `and` or an `or` in an `if`
+  (`if count > 2 and points["platinum"]`), whose read runs only when the left lets it; with `!= null` it is told. A dictionary that gains or loses a key, or that is passed on,
+  isn't recorded, so nothing is said of it.
+- **Lives in**: `proofs/folded_crashes`. A truth test on a number or a text holds the read in a local of the
+  compiler's (`compared_2`) before the `if`; `held_reads` keeps those of the line it is on. `If.leaves_unless` is the
+  condition of a `fallback` as written.
+- **Checked by**: tests/dictionaries/dictionary_literal_missing_key, dictionary_literal_missing_key_asked,
+  dictionary_literal_that_may_change.
+
 ## Compile-time questions
 
 ### Conditions decided while compiling
