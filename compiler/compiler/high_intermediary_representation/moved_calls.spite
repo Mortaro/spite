@@ -3,6 +3,7 @@
 var no_model = Model.ProgramModel()
 var assignments: Assignments? = null
 var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
 var gathered = List<Compiler.Statement>()
 var first_line = 0
 var last_line = 0
@@ -144,7 +145,9 @@ func gather_in_a_choice(choice: Statements.If) {
             var asked = Statements.Evaluate(current.condition, current.line)
             gather_on_the_lines(asked)
         }
-        gather_in(current.then_branch)
+        if not current.only_reports_a_crash {
+            gather_in(current.then_branch)
+        }
         link = current.else_if
         if link == null {
             gather_in(current.else_branch)
@@ -175,14 +178,32 @@ func changes_nothing_read_before(moved: List<String>, written: List<String>, rea
     if not moved_keys.any(may_have_an_effect) {
         return true
     }
-    fallback unwritten_keys.is_empty and not reads_an_item
+    fallback unwritten_keys.all(asks_for_a_count) and not reads_an_item
     var place = 0
-    while place < reads.count {
-        var attribute = reads[place]
+    while place < unwritten_keys.count {
+        var counting = unwritten_keys[place]
+        var counted = study.attributes_read_by(counting)
+        fallback assigns_none_of(moved_keys, counted)
+        place = place + 1
+    }
+    return assigns_none_of(moved_keys, reads)
+}
+
+func assigns_none_of(moved_keys: List<String>, attributes: List<Model.AttributeModel>): Boolean {
+    var study = the_study()
+    var place = 0
+    while place < attributes.count {
+        var attribute = attributes[place]
         fallback not study.may_assign(moved_keys, attribute)
         place = place + 1
     }
     return true
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func asks_for_a_count(key: String): Boolean {
+    var name = name_of(key)
+    return key.starts_with("List_of_") and name == library_members.list_count
 }
 
 func was_found(name: String): Boolean {
@@ -223,8 +244,9 @@ func is_the_places_own(key: String, name: String, reads_an_item: Boolean): Boole
 func is_a_text_of_values(key: String): Boolean {
     var study = the_study()
     var built = study.bodies[key]
-    fallback built and built.function.owner == "String" and not study.may_have_an_effect(key)
-    return built.function.parameters.all(takes_a_value)
+    fallback built and (built.function.owner == "String" or built.function.owner == "Boolean")
+    var is_harmless = study.is_library_code(built.function) or not study.may_have_an_effect(key)
+    return is_harmless and built.function.parameters.all(takes_a_value)
 }
 
 func takes_a_value(parameter: Model.ParameterModel): Boolean {
