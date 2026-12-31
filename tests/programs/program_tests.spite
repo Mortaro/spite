@@ -418,6 +418,11 @@ func test_console_input_page() {
 func test_cycles_across_threads() {
     var program = Started("programs", "cycles_across_threads")
     crash program.answers(["root is freed", "leaf is freed", "1"])
+    program.flags = ["--release", "--debug-memory"]
+    if build.development {
+        program.flags = ["--development", "--hot-reload=false", "--debug-memory"]
+    }
+    crash program.answers(["root is freed", "leaf is freed", "1", "allocations: A frees: A"])
 }
 
 func test_dungeon() {
