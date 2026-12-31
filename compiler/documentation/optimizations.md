@@ -10718,7 +10718,7 @@ written (`Pass.refine`, `tests/classes/typed_copies_that_call_each_other_are_one
 
 A function's text is written again only when a function it calls left its group in the round before, so a chain of
 functions that call each other, where one leaves in each round, writes each text a few times and not once a round. The
-first line of `--low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
+last line of `--low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
 
 ### Functions that differ in where equal data sits
 
