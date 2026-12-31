@@ -92,15 +92,43 @@ func call_the_copy(call: HighIntermediaryRepresentation.Values.Call) {
     var place = given_place(call.function)
     fallback call.arguments.count == call.function.parameters.count
     var given = call.arguments[place]
-    fallback given and given.class == HighIntermediaryRepresentation.Values.Function.Value
-    var receiver = given.receiver
-    fallback receiver and not given.function.is_a_constructor
-    var copy = copy_for(built, place, given.function, receiver.value_type)
-    fallback copy
-    note_the_place(copy)
+    fallback given
+    var walk_name = call.function.name
+    var what = shown(given)
+    var text = "`{walk_name}` given {what}"
+    var copy = copy_given(built, place, given)
+    if copy == null {
+        note_the_place(built, text)
+        return
+    }
+    fallback given.class == HighIntermediaryRepresentation.Values.Function.Value and given.receiver
+    note_the_place(copy, text)
     building.replaced(call.function)
     call.function = copy.function
-    call.arguments[place] = receiver
+    call.arguments[place] = given.receiver
+}
+
+func copy_given(
+    built: HighIntermediaryRepresentation.HighFunction,
+    place: Integer,
+    given: Compiler.Value,
+): HighIntermediaryRepresentation.HighFunction? {
+    fallback given.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback given.receiver and not given.function.is_a_constructor
+    return copy_for(built, place, given.function, given.receiver.value_type)
+}
+
+func shown(given: Compiler.Value): String {
+    if given.class == HighIntermediaryRepresentation.Values.Function.Value {
+        return "`{given.function.name}`"
+    }
+    if given.class == HighIntermediaryRepresentation.Values.LocalRead and not given.name.contains("$") {
+        return "`{given.name}`"
+    }
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return "`{given.attribute.name}`"
+    }
+    return "a function value"
 }
 
 func copy_for(
@@ -119,7 +147,7 @@ func copy_for(
     fallback owner
     var number = copies.count
     var copied = walk.copied(number)
-    copied.given_walk = "`{built.function.name}` given `{given.name}`"
+    copied.given_by_name = true
     copies[key] = copied
     owner.declared_functions.append(copied.function)
     made.append(copied)
@@ -127,8 +155,9 @@ func copy_for(
 }
 
 # ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
-func note_the_place(copy: HighIntermediaryRepresentation.HighFunction) {
+func note_the_place(walk: HighIntermediaryRepresentation.HighFunction, text: String) {
     fallback calls
-    copy.given_paths.append(path)
-    copy.given_lines.append(calls.line)
+    walk.given_texts.append(text)
+    walk.given_paths.append(path)
+    walk.given_lines.append(calls.line)
 }
