@@ -48,16 +48,13 @@ func every_member_stores_it(
     context: Context,
     values: Values,
 ): Boolean {
-    var held_in = read.receiver
-    fallback held_in
-    while held_in.class == HighIntermediaryRepresentation.Values.Conversion {
-        held_in = held_in.converted
-    }
-    fallback held_in.value_type.kind == 'union'
+    var shaped = read.receiver
+    fallback shaped.class == HighIntermediaryRepresentation.Values.Conversion
+    fallback shaped.converted and shaped.converted.value_type.kind == 'union'
     var names = Model.AccessorNames()
     var member = names.name_as_read(read.member.name)
     var fitting = Fitting(context, values)
-    var united = fitting.union_model_of(held_in.value_type)
+    var united = fitting.union_model_of(shaped.converted.value_type)
     var index = 0
     while index < united.members.count {
         var held = united.members[index]
