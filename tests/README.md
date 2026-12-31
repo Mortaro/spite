@@ -134,6 +134,16 @@ instead, and close the issue.
 
 A bug that shows only in some runs can't be asked this way. Its test leaves out the system where it happens, as below.
 
+### A test never judges by the clock
+
+A measured time depends on the computer and on what else runs on it, so no test compares one with a limit or with the time of a slower way. Ask what
+happened instead: the low representation or the optimization report says that an optimisation was applied, a counter says how often something ran, a
+log says which functions were compiled again, and an end is waited for. A limit only keeps a stuck test from hanging, and is far away. How fast
+something is belongs to the speed comparison of the workbench. A test about time itself (`sleep`, `Clock`, an idle limit) asks only for a least time.
+
+`style/only_time_is_timed` lists the tests that read a clock, so a new one says why it does. Some on that list still compare two times, because
+nothing exact says what they mean yet (mortaro/spite#1855).
+
 ### A test about one system
 
 Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal

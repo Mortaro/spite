@@ -1,0 +1,101 @@
+uses build = Build()
+
+# ../../README.md#a-test-never-judges-by-the-clock
+var _may_read_the_clock = [
+    "compiling/.programs/a_check_with_many_type_errors_costs_about_one_compile/"
+    "compiling/.programs/a_compiler_goes_by_what_its_executable_says/"
+    "compiling/.programs/a_large_function_compiles_in_the_time_its_size_asks/"
+    "compiling/.programs/many_getters_that_read_each_other_are_judged_once/"
+    "compiling/.programs/many_tests_of_counters_compile_in_the_time_they_ask/"
+    "compiling/.programs/two_compiles_at_once_share_one_cache/"
+    "dictionaries/binary_files/"
+    "dictionaries/removing_the_last_key_walks_nothing/"
+    "functions/.programs/a_function_with_one_call_is_copied_once/"
+    "functions/.programs/calls_that_share_nothing_overlap/"
+    "functions/.programs/subscribing_many_functions_grows_linearly/"
+    "json_texts/constructors_that_make_the_next_ones_are_each_studied_once/"
+    "loops/.programs/a_silent_client_is_dropped_after_a_while/"
+    "missing_values/.programs/joined_maybe_boolean/"
+    "packages/.programs/file_watching_settled/"
+    "programs/.programs/a_client_refuses_a_length_no_body_holds/"
+    "programs/.programs/a_silent_server_ends_a_request/"
+    "programs/.programs/an_idle_limit_ends_a_wait/"
+    "programs/.programs/sleep_truncates_to_whole_milliseconds/"
+    "reloading/.programs/hot_reload_a_busy_loop_looks_for_a_servers_note_every_20_ms/"
+    "reloading/.programs/hot_reload_changes_a_member_of_a_running_chain/"
+    "reloading/.programs/hot_reload_loads_a_save_during_the_start/"
+    "reloading/.programs/hot_reload_refused_lines_are_answered_by_one_server/"
+    "reloading/.programs/repl_line_making_a_singleton_frees_every_function_value/"
+    "strings/.programs/a_texts_last_place_is_searched_from_its_end/"
+    "strings/.programs/the_same_text_equals_itself_at_once/"
+    "style/.programs/a_cheap_pass_in_many_rounds_stays_in_order/"
+    "style/.programs/a_line_has_an_end/"
+    "style/only_time_is_timed/"
+    "time/"
+    "unused/.programs/a_rest_is_never_shorter_than_asked/"
+    "unused/.programs/a_silent_client_ends_a_tls_read/"
+]
+var _readings = [".elapsed()", ".now()"]
+var _found = List<String>()
+
+func test_only_time_is_timed() {
+    var folder: Path = "{build.program}"
+    look_in(folder)
+    crash _found == List<String>()
+}
+
+func look_in(path: Path) {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var shown = entry.path.replace("\\", "/")
+        if entry.class == File {
+            judge(entry, shown)
+        } else if not is_left_out(shown) {
+            var below: Path? = shown
+            crash below
+            look_in(below)
+        }
+        index = index + 1
+    }
+}
+
+func is_left_out(shown: String): Boolean {
+    return shown.ends_with("/.copies") or shown.ends_with("/.spite")
+}
+
+func judge(file: File, shown: String) {
+    fallback shown.ends_with(".spite") or shown.ends_with(".txt")
+    var text = file.read_as_string()
+    fallback text != null and reads_a_clock(text) and not is_allowed(shown)
+    _found.append(shown)
+}
+
+func reads_a_clock(text: String): Boolean {
+    var index = 0
+    while index < _readings.count {
+        var reading = _readings[index]
+        if text.contains(reading) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_allowed(shown: String): Boolean {
+    var folder = "{build.program}/".replace("\\", "/")
+    var inside = shown.replace(folder, "")
+    var index = 0
+    while index < _may_read_the_clock.count {
+        var allowed = _may_read_the_clock[index]
+        if inside.starts_with(allowed) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

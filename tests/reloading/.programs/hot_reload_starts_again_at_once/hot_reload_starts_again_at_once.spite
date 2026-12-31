@@ -1,11 +1,9 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
-uses _clock = Clock()
 
 var _starts = 20
 var _shown_length = 110
-var _most_seconds = 30
 var _held = List<Long>()
 var _was_held = false
 
@@ -87,13 +85,11 @@ func ran_once(child: Path): Boolean {
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
-    var began = _clock.elapsed()
     var code = running.run()
-    var took = _clock.elapsed() - began
     var printed = running.read_output_as_string()
     crash printed != null
     var lines = printed.trimmed.split("\n")
-    if code == 0 and lines.last == "ran" and took.total('seconds') < _most_seconds {
+    if code == 0 and lines.last == "ran" {
         return true
     }
     var said = printed.slice(0, _shown_length)

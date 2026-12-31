@@ -1,0 +1,65 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _wanted = 100000
+
+func AListIsDrainedFromItsFront() {
+    var total = drained(_wanted)
+    var is_kept = false
+    if build.development {
+        is_kept = _function_holds("List_of_Integer.remove_at", "_takes_off_the_front")
+    } else {
+        is_kept = _function_holds("AListIsDrainedFromItsFront.drained", "remove_first$queue")
+    }
+    console.print(total, "the front is kept:", is_kept)
+}
+
+func drained(wanted: Integer): Integer {
+    var queue = List<Integer>()
+    queue.append(1)
+    var total = 0
+    var made = 1
+    while queue.count > 0 {
+        var next = queue.remove_first()
+        crash next != null
+        total = total + next % 7
+        if made < wanted {
+            queue.append(made)
+            made = made + 1
+        }
+        if made < wanted and next % 3 == 0 {
+            queue.append(made)
+            made = made + 1
+        }
+    }
+    return total
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

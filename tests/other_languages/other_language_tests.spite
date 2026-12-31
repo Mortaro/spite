@@ -1,5 +1,18 @@
 uses build = Build()
 
+func test_a_release_build_keeps_the_front_of_a_drained_list() {
+    var program = Started("other_languages", "a_list_is_drained_from_its_front")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["299996 the front is kept: true"])
+}
+
+func test_a_development_build_keeps_the_front_of_a_drained_list() {
+    var program = Started("other_languages", "a_list_is_drained_from_its_front")
+    program.copies_in = ".copies/second"
+    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    crash program.answers(["299996 the front is kept: true"])
+}
+
 func test_a_blocks_end_lets_go_of_a_borrowed_local() {
     var program = Compiled("other_languages", "a_blocks_end_lets_go_of_a_borrowed_local")
     crash program.is_refused(["a_blocks_end_lets_go_of_a_borrowed_local.spite:21: error: 'keeper.current' was proven before line 17, where 'swap_the_resources(...)', which reaches 'ABlocksEndLetsGoOfABorrowedLocal.Resource.drop', may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ABlocksEndLetsGoOfABorrowedLocal.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ABlocksEndLetsGoOfABorrowedLocal.Resource.drop)"])

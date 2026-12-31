@@ -7,7 +7,6 @@ var asked = 0
 var _port = 47945
 var _idle_milliseconds: Long = 50
 var _pause_milliseconds: Long = 12
-var _longest_seconds: Long = 20
 
 func ASilentClientIsDroppedAfterAWhile() {
     server.idle_limit = Duration(_idle_milliseconds, 'milliseconds')
@@ -27,16 +26,12 @@ func ASilentClientIsDroppedAfterAWhile() {
 
 func drip(asking: Tcp.Client) {
     var dripping = connected("GET /")
-    var longest = Duration(_longest_seconds, 'seconds')
     var pause = Duration(_pause_milliseconds, 'milliseconds')
-    var started = clock.elapsed()
-    var last_letter = started
+    var last_letter = clock.elapsed()
     var is_heard = true
-    var taken = Duration(0, 'seconds')
-    while is_heard and taken < longest {
+    while is_heard {
         ask(asking)
         var now = clock.elapsed()
-        taken = now - started
         var since_the_last_letter = now - last_letter
         if since_the_last_letter > pause {
             last_letter = now
