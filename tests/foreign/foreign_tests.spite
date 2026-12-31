@@ -534,9 +534,23 @@ func test_foreign_com_table_from_another_thread() {
 }
 
 func test_foreign_exception_through_a_callback() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_exception_through_a_callback")
-    crash program.stops(["before the throw", "spite.fault\tfault\t-\t-\t-\tcode=0xe06d7363\tat=...+0x...\tforeign=throw_now\tlibrary=fixture.dll\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:26", "spite.caller\tForeignExceptionThroughACallback.call_and_catch", "spite.caller\tForeignExceptionThroughACallback.ForeignExceptionThroughACallback", "spite.caller\t_start"])
+    var said = [
+        "before the throw"
+        "spite.fault\tfault\t-\t-\t-\tcode=0xe06d7363\tat=...+0x...\tforeign=throw_now\tlibrary=fixture.dll\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:31"
+        "spite.caller\tForeignExceptionThroughACallback.call_and_catch"
+        "spite.caller\tForeignExceptionThroughACallback.ForeignExceptionThroughACallback"
+        "spite.caller\t_start"
+    ]
+    if build.target_operating_system == "linux" {
+        said = [
+            "before the throw"
+            "terminate called after throwing an instance of 'int'"
+            "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=throw_now\tlibrary=fixture.so\tfrom=foreign_exception_through_a_callback/foreign_exception_through_a_callback.spite:31"
+            "spite.caller\tForeignExceptionThroughACallback.throwing"
+        ]
+    }
+    crash program.stops(said)
 }
 
 func test_foreign_exports() {
@@ -545,7 +559,6 @@ func test_foreign_exports() {
 }
 
 func test_foreign_fault_the_library_handles() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "foreign_fault_the_library_handles")
     crash program.answers(["the library handled its own fault -1"])
 }
