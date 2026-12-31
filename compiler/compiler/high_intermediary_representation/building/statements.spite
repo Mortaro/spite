@@ -1083,10 +1083,12 @@ func built_up_to_its_else_if(
     flush_the_pending()
     if condition.class == HighIntermediaryRepresentation.Values.WholeNumber {
         state.context.note_what_one_build_leaves_out(build_reads_before)
-        if condition.number == 0 or statement.else_branch {
+        var leaves_a_branch_out = condition.number == 0 or statement.else_branch
+        var is_decided_by_the_build = state.context.reads_the_build_since(build_reads_before)
+        ifs.build_a_decided_if(statement, condition.number != 0)
+        if is_decided_by_the_build and (leaves_a_branch_out or state.rest_is_folded_away) {
             state.context.note_left_out_code(build_reads_before)
         }
-        ifs.build_a_decided_if(statement, condition.number != 0)
         return null
     }
     var asked = IfSites(state)

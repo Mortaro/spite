@@ -39,8 +39,12 @@ func leaves_out_the_programs_code(context: HighIntermediaryRepresentation.Buildi
     var leaves_some = false
     var index = 0
     while index < high.built_functions.count {
-        var function = high.built_functions[index].function
+        var built = high.built_functions[index]
+        var function = built.function
         var declaration = function.declaration
+        if built.defaults {
+            note_built_defaults(function.owner)
+        }
         if declaration {
             var key = function.key
             var is_whole = not context.functions_with_left_out_code.contains(key)
@@ -54,6 +58,14 @@ func leaves_out_the_programs_code(context: HighIntermediaryRepresentation.Buildi
         index = index + 1
     }
     return leaves_some
+}
+
+func note_built_defaults(owner: String) {
+    crash high
+    crash high.context
+    var model = high.context.program.class_named(owner)
+    fallback model
+    whole_functions["{model.file.path}|"] = true
 }
 
 func note_what_it_declares(model: Model.ClassModel) {
