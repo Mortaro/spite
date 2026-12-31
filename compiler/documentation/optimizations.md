@@ -3096,6 +3096,40 @@ number) stays code, and so does a fill of a release with at most 16 statements.
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
 
+## A class is described when the program asks it something
+
+mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each
+answer, of the owner. Filling one class object used to fill every one it names, those filled the ones they name, and so
+on through the library. So in a build that keeps everything (`--development`, `--repl`, `--hot-reload`), a class
+object, and an enum, union or `type` that a program can ask, has two moments:
+
+- **Placed:** the first time anything names it, `_place_<kind>_<name>` makes the object, empty, and puts it in its slot.
+  There is one for each class, whichever thread comes first, so comparing two of them works as before.
+- **Described:** the first time the program reads anything of it, `_describe_<kind>_<name>` runs its fill, once. The
+  object carries that function's address in a word of its own behind its attributes
+  (`Layout.question_offset_of`); every read of one of its attributes tests that word, and the fill empties it when it is
+  done. A second thread that reads meanwhile waits, and the thread that fills goes on with the unfinished object.
+
+```gdscript piece
+uses console = Console()
+
+func Ledger() {
+    Ledger.functions.each(show)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+```
+
+This describes `Ledger`. `Integer`, `String` and the others that its functions name are placed and stay empty.
+
+**When it does not apply:** a release, where a class object
+[is static data](#a-class-object-is-static-data) or is filled at its first read as before.
+
+**What a program can observe:** the memory (`tests/reflection/asking_one_class_describes_only_that_class`). A reload fills
+again only what was described; what is only placed is described later, with what the source says then.
+
 ## A late answer keeps only its taken branch
 
 `function_waits` and `function_writes_parameter` are answered only once every function is built (D673), so both
