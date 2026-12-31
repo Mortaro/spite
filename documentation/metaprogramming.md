@@ -688,7 +688,7 @@ In a list of a union, a class can stand where the member would:
 var entries = Directory("levels").entries()
 crash entries
 var files = entries.filter_file()
-var sources = entries.filter_path_ends_with(".spite")
+var sources = files.filter_file_name_ends_with(".spite")
 var paths = entries.map_path()
 ```
 
