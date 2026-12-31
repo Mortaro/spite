@@ -6047,8 +6047,33 @@ func half_of(value: Float): Float {
 `divide` reads both operands with `get_this()`, and each read is the register that holds the number. Before, every
 `get_this()` allocated a `Buffer` of four bytes, stored the number in it and loaded it again, so every library
 function of a number (`sum`, `minimum`, its text, `bits`, the maths) paid an allocation per operand. When it does
-not apply: a read at another offset or of another width, and `Buffer(from: value)`, which still copies the bytes into a
-`Buffer` the caller keeps. What a moron can observe: the time, and no allocation under `--debug-memory`.
+not apply: a read of more than one byte at another offset or of another width, and a `Buffer(from: value)` that is used
+as a whole, which still copies the bytes into a `Buffer` the caller keeps ([one read byte by byte](#a-byte-of-a-number-is-read-from-the-number)
+is not made). What a moron can observe: the time, and no allocation under `--debug-memory`.
+
+## A byte of a number is read from the number
+
+A program that writes `var bytes: Buffer = number` and then only asks for `bytes[index]` never has the `Buffer`: the name
+holds the number, and each byte is the number shifted and masked. The pass `high_optimization_passes/numbers_by_byte` reads each function, and hands
+the reads to the number's private `_byte_at(index)`, which answers nothing for an index outside the number, as the `Buffer`
+does. The lowering reads any byte of a number's room this way (`low_intermediary_representation/lowering/intrinsics.spite`).
+
+```gdscript piece
+func digest_of(value: Integer): Integer {
+    var bytes: Buffer = value
+    var digest = 0
+    var index = 0
+    while bytes[index] != null {
+        digest = digest * 31 % 65521 + bytes[index]
+        index = index + 1
+    }
+    return digest
+}
+```
+
+When it does not apply: the name is given another value, or is used for anything but `bytes[index]` (its count, a slice, a typed
+read, a call it is handed to, a crash report that shows it), and in a development build. What a moron can observe: the
+time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number`.
 
 ## The stack guard is a call of the system
 

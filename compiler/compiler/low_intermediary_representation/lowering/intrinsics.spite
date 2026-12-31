@@ -1035,7 +1035,48 @@ func read_in_place(call: HighIntermediaryRepresentation.Values.Call): Lowered? {
     fallback not call.function.name.contains("_big_endian_")
     var receiver = call.receiver
     fallback receiver.class == HighIntermediaryRepresentation.Values.NumberRoom
+    var library_members = Symbols.LibraryMembers()
+    if call.function.name == library_members.buffer_read_byte_at and receiver.width > 1 {
+        return byte_of_the_number(receiver, call)
+    }
     return read_of_the_room(receiver, call)
+}
+
+# ../../../documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func byte_of_the_number(
+    room: HighIntermediaryRepresentation.Values.NumberRoom,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Lowered {
+    var number = lowering.lower_value(room.number)
+    var at = argument(call, 0)
+    var bits_of_a_byte = lowering.constant(8)
+    var bits_before = worked_in_bits('multiply', at, bits_of_a_byte)
+    var moved = worked_in_bits('shift_right', number.value, bits_before)
+    var largest = Byte.Largest()
+    var every_bit = lowering.constant(largest)
+    var read = worked_in_bits('bits_and', moved, every_bit)
+    return lowering.single(read)
+}
+
+func worked_in_bits(
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+): Integer {
+    var target = lowering.new_register()
+    var is_signed = false
+    var wraps = false
+    var working = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        target,
+        operator,
+        left,
+        right,
+        'bits_64',
+        is_signed,
+        wraps,
+    )
+    lowering.emit(working)
+    return target
 }
 
 func read_of_the_room(
