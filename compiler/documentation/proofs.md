@@ -1908,7 +1908,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the low proof `proofs/register_ranges`, recorded on each function (`LowFunction.register_ranges`)
   right before the passes `checked_ranges` and `power_divisions` in each cleaning; `power_divisions` clears it, and `settled_ranges` does after the last copies
   are merged, since a function with facts left on it is never folded.
-- **Checked by**: tests/lists/proven_ranges, tests/time/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
+- **Checked by**: tests/lists/proven_ranges, tests/times/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
   tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
 
 ### A round looks only where something was learned
