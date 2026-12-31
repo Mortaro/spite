@@ -788,3 +788,25 @@ func test_a_change_inside_a_value_is_refused() {
         "a_change_inside_a_value_is_refused.spite:16: error: Spite has no '+=' (as above)"
     ])
 }
+
+# ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func test_a_change_with_no_value_is_refused() {
+    var program = Compiled("other_languages", "a_change_with_no_value_is_refused")
+    crash program.is_refused(["a_change_with_no_value_is_refused.spite:5: error: Spite has no '+=': a value is changed on a line of its own, as 'target = target + value', and a call in 'target' goes on a line of its own first"])
+}
+
+# ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func test_a_sign_in_place_of_a_value_is_refused() {
+    var program = Compiled("other_languages", "a_sign_in_place_of_a_value_is_refused")
+    crash program.is_refused(["a_sign_in_place_of_a_value_is_refused.spite:5: error: expected a value and found '+'"])
+}
+
+# ../../compiler/documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func test_a_bit_sign_in_a_changed_target_is_told_once() {
+    var program = Compiled("other_languages", "a_bit_sign_in_a_changed_target_is_told_once")
+    crash program.is_refused([
+        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '&': bits are functions on the whole numbers; wrote '2.bits_and(3)'"
+        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '+='; wrote 'masks[2.bits_and(3)] = masks[2.bits_and(3)] + 1'"
+        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
+    ])
+}
