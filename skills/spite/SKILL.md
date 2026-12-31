@@ -379,7 +379,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   ordinary function and `age = 1` only stores; so is a `get_age` with a parameter. The ones the compiler
   writes are functions like written ones: `has_function("set_age")` is true, `.functions` lists `get_age` and `set_age`
   after the written ones (a written private `_spark` included, so a walk and its wrappers reach it; naming it,
-  `Seat.functions["_spark"]`, is refused outside `Seat`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
+  `Seat.functions["_spark"]`, is refused outside `Seat`; `.visibility` of a function or attribute declaration is `'public'` or `'private'`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
   after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
