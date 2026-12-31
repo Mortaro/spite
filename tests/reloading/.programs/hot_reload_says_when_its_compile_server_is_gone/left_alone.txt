@@ -47,9 +47,10 @@ func end_the_server(port: Integer) {
     var stop = File(stop_path)
     crash stop.write_string(id)
     var socket = Tcp.Client()
-    crash socket.connect_locally(port)
-    crash socket.write_line("stop")
+    fallback socket.connect_locally(port)
+    var is_told = socket.write_line("stop")
     socket.close()
+    fallback is_told
 }
 
 func text_of(path: Path): String {

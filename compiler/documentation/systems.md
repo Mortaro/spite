@@ -71,7 +71,9 @@ calendar of the system, and Linux opens none.
 - `set_is_executable(value)`: says that the file may be run. Nothing on Windows.
 - `_read_into(handle, room, size)`: how many bytes were read into the room, 0 at the end; `null` for an error. It reads again when a signal comes between.
 - `_is_ready_to_replace(handle, old_count, new_count)`: whether the file can take the new bytes. When it can't, the old ones are still there.
+- `_is_ready_to_append(handle, count)`: false when the system already knows that `count` more bytes don't fit.
 - `_is_cut_to(handle, new_count)`: whether the file now ends after the new bytes.
+- `_cut_back_to(handle, count)`: takes back what a write left behind before it failed. A file that can't be cut stays as it is.
 - `_exists_on_the_disk()`: whether there is something at the path that is no folder.
 - `_removed_on_the_disk()`: removes the file; `false` when it can't.
 - `_handle_to_lock()`: opens the file, or makes it, to lock it; `null` when it can't.

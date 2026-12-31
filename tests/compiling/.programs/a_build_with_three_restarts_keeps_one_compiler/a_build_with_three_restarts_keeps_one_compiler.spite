@@ -5,7 +5,7 @@ uses build = Build()
 var folder: Path = ".spite/restarted_three_times"
 
 var _counting = "$all = @\{}; foreach ($one in Get-CimInstance Win32_Process) \{ $all[[int]$one.ProcessId] = $one }; $wanted = [IO.Path]::GetFullPath($env:SPITE_COMPILER); $last = [IO.Path]::GetFullPath($env:COUNTS_UP_TO); $count = 0; $at = $all[$PID]; while ($at) \{ $path = ''; if ($at.ExecutablePath) \{ $path = [IO.Path]::GetFullPath($at.ExecutablePath) }; if ($path -eq $last) \{ break }; if ($path -eq $wanted) \{ $count++ }; $at = $all[[int]$at.ParentProcessId] }; $count"
-var _counting_on_linux = "count=0; at=$$; while [ $at -gt 1 ]; do path=$(readlink /proc/$at/exe); [ \"$path\" = \"$COUNTS_UP_TO\" ] && break; [ \"$path\" = \"$SPITE_COMPILER\" ] && count=$((count+1)); at=$(awk '/^PPid:/\{print $2\}' /proc/$at/status); done; echo $count"
+var _counting_on_linux = "count=0; at=$$; wanted=$(readlink -f \"$SPITE_COMPILER\"); last=$(readlink -f \"$COUNTS_UP_TO\"); while [ $at -gt 1 ]; do path=$(readlink /proc/$at/exe); [ \"$path\" = \"$last\" ] && break; [ \"$path\" = \"$wanted\" ] && count=$((count+1)); at=$(awk '/^PPid:/\{print $2\}' /proc/$at/status); done; echo $count"
 
 # ../../../../compiler/documentation/architecture.md#one-compiler-runs-the-restarts
 func ABuildWithThreeRestartsKeepsOneCompiler() {

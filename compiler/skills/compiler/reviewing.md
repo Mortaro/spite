@@ -68,6 +68,7 @@ run of every test that reads optimised code. If one of those tests got a new exp
 ## 5. Decide
 
 - **It lands** when every claim holds. Join it with a merge, never a squash, so the credit stays with whoever wrote it.
+  Look at each commit first (`git log --format='%h %s%n%(trailers:key=Co-authored-by)' next..branch`): it names the model that really wrote it.
 - **Small faults** you repair in a commit of your own.
 - **Anything else goes back**, in one comment: the file and line, the input that goes wrong, what happens, and what should happen. Say what
   is already right, so that it stays. Don't write the solution as a riddle: a small model needs the rule, what must not change, and which wrong repair would look right.
