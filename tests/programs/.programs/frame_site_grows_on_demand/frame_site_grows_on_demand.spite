@@ -19,16 +19,20 @@ func FrameSiteGrowsOnDemand() {
         most_in_second = maximum(most_in_second, second.in_flight)
         program.sleep(one_millisecond)
     }
+    first.may_end = true
+    second.may_end = true
     while first.done < 60 or second.done < 60 {
         program.sleep(one_millisecond)
     }
     console.print("each line kept more than eight in flight:", most_in_first > 8, most_in_second > 8)
     console.print("none was dropped:", first.done, second.done)
+    first.may_end = false
     while launched < _both_waves {
         launched = launched + 1
         first.slow_job()
         program.sleep(one_millisecond)
     }
+    first.may_end = true
     while first.done < _both_waves {
         program.sleep(one_millisecond)
     }
