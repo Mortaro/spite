@@ -1,0 +1,67 @@
+uses console = Console()
+
+var root: Path = "../../../../compiler/compiler/fixes/abstract_syntax_tree"
+var follows = Dictionary<String, String>()
+var order = List<String>()
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func TheFixesOnTheTreeRunInOneOrder() {
+    var path: Path = root
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    entries.each(read_an_entry)
+    var last = ""
+    var index = 0
+    while index < entries.count {
+        var next = follows[last]
+        crash next != null
+        order.append(next)
+        last = next
+        index = index + 1
+    }
+    var shown = order.join(" ")
+    console.print(shown)
+}
+
+func read_an_entry(entry: Directory.Entry) {
+    switch entry {
+        Directory: read_a_fix(entry)
+        File: console.print("a file stands where a fix's folder should")
+    }
+}
+
+func read_a_fix(folder: Directory) {
+    var name = folder.folder_name
+    var path: Path? = "{root}/{name}/fix.spite"
+    crash path
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var declared = lines.index_of("func must_run_after(): List<Class> \{")
+    crash declared != null
+    var answer = lines[declared + 1]
+    crash answer != null
+    var earlier = ""
+    var written = answer.trimmed
+    if written.starts_with("return [") {
+        var end = written.index_of(".Fix]")
+        crash end != null
+        var named = written.slice(8, end)
+        crash named != null
+        earlier = named
+    }
+    crash follows[earlier] == null
+    follows[earlier] = class_name_of(name)
+}
+
+func class_name_of(folder: String): String {
+    var words = folder.split("_")
+    var capitalized = words.map(capitalize)
+    return capitalized.join("")
+}
+
+func capitalize(word: String): String {
+    return word.pascal_case
+}
