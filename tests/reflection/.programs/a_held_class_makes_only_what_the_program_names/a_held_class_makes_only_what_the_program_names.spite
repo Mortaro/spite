@@ -1,0 +1,31 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../compiler/documentation/architecture.md#a-held-class-is-one-the-program-describes
+func AHeldClassMakesOnlyWhatTheProgramNames() {
+    make(Shelf.Lamp)
+    var box = Shelf.Box()
+    make(box.class)
+    var words = Shelf.Holder<String>()
+    make(words.class)
+    var has_the_lamp = is_compiled("Lamp")
+    console.print("a lamp is compiled:", has_the_lamp)
+    var has_the_rock = is_compiled("Rock")
+    console.print("a rock is compiled:", has_the_rock)
+}
+
+func make(kind: Class) {
+    var made = kind()
+    console.print(kind.name, made.class == kind)
+}
+
+func is_compiled(name: String): Boolean {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var functions_path: Path? = "{stem}.functions"
+    crash functions_path
+    var text = File(functions_path).read_as_string()
+    crash text != null
+    return text.contains("Shelf.{name}.")
+}

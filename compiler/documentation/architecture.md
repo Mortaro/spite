@@ -457,10 +457,18 @@ The validators the builder calls refuse in every function. The proofs that run a
 they prove facts the executable relies on; `every_attribute_is_read` also counts the reads of the checked ones,
 which the check keeps aside in `HighProgram.checked_functions`. A context field or a model collection that the builder writes and a
 later stage reads is put back here; one that is not would let an uncalled function change the executable.
-The list of the program's classes (`Context.program_classes`) goes with the models: a held class value is made from each
-class in it, and a walk over `Class.instances` reads it (`tests/classes/a_held_class_is_made_after_a_late_question`,
+The list of the program's classes (`Context.program_classes`) goes with the models: a walk over `Class.instances` reads it
+(`tests/classes/a_held_class_is_made_after_a_late_question`,
 `tests/constructors/a_held_class_is_made_in_a_check_of_every_function`, `tests/templates/a_class_is_made_from_its_value_beside_a_wrapping_singleton`,
 `tests/templates/a_wrapping_singleton_makes_a_copy_no_one_else_makes`).
+
+### A held class is one the program describes
+
+`var made = kind()` compares the class it holds with one class after the other and runs that one's constructor (`Making.making_body`). A `Class` value only comes
+from a class the program names, lists or asks an object for, and each of these goes through `ClassObjects.make_a_class_object`, which notes it in
+`Context.reflected`. So those are the only classes compared. When something built later describes another one, the function is made again
+(`Making.remake_the_making`). It used to have every class of the program, and one such call in a suite of 6,000 tests compiled the constructors of all of them.
+Checked by tests/reflection/a_held_class_makes_only_what_the_program_names.
 
 ### A read through a union or a type asks each class
 
