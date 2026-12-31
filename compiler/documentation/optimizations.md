@@ -5619,6 +5619,16 @@ first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and noth
 (`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
 looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
+**A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
+run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function
+calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
+in the inner walk is one the outer walk never counts, and it leaves no deadline behind. So a walk that sees a call end also notes that something
+is due at once. The outer walk then goes round again and finds who waited for that call, where it used to stop a correct program as if
+nothing could go on (mortaro/spite#1584). A later walk may forget that note, but it steps every call that isn't busy, so whoever waited has gone on by then.
+
+- **Checked by**: tests/functions/a_call_that_ended_during_a_wait_in_place_is_seen, tests/functions/calls_that_stand_still_are_told (two calls
+  that wait in place, the upper one on the stack for the lower one: a standstill that is real, and told).
+
 - **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
