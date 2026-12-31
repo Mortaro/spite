@@ -12,6 +12,7 @@ var placements = Dictionary<String, List<Placement>>()
 var placed_by_hand = List<String>()
 var any_placed_by_hand = false
 var made_by_code = List<String>()
+var copies = MadeByCopies()
 var lookups = List<HighIntermediaryRepresentation.Values.Call>()
 var lookup_holders = List<String>()
 var lookup_readers = List<String>()
@@ -48,7 +49,9 @@ var _list_mark = "_children"
 func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whole_build: Boolean) {
     program = context.program
     fallback holds_a_node_class
+    copies.program = program
     context.built_so_far.each(read_a_function)
+    make_what_is_copied()
     place_the_passed()
     var constructed = functions_run_while_made()
     var index = 0
@@ -329,6 +332,7 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     }
     path = ""
     only_compares = is_a_made_comparison(built)
+    note_whether_it_copies(built)
     in_a_tag_function = false
     if function.declaration {
         path = function.declaration.path
@@ -336,6 +340,123 @@ func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     }
     line = 0
     read_a_block(built.body)
+}
+
+# ../../../../documentation/markup.md#a-copy-places-what-it-copies
+func note_whether_it_copies(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    var is_a_copy = is_a_made_copy(built)
+    var is_a_place = is_the_place_class(function.owner)
+    var is_a_node = is_the_node_class(function.owner)
+    copies.note_a_function(function.key, function.owner, is_a_copy, is_a_place, is_a_node)
+}
+
+func is_a_made_copy(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var function = built.function
+    var helpers = ["_copy_of_this", "_deep_copy_of_this", "_deep_copy_in", "_deep_copy_through_a_table", "_settle_back_in"]
+    if helpers.contains(function.name) and not built.is_from_the_source {
+        return true
+    }
+    fallback function.declaration
+    var written = Symbols.Written.Members()
+    fallback written.is_a_written_member(function.declaration)
+    var language_names = Model.LanguageNames()
+    return function.name == language_names.copy_name or function.name == language_names.deep_copy_name
+}
+
+# ../../../../documentation/markup.md#a-copy-places-what-it-copies
+func make_what_is_copied() {
+    fallback not copies.made_in.is_empty
+    var reached = copies.roots.copy()
+    var seen = Dictionary<String, Boolean>()
+    var expanded = Dictionary<String, Boolean>()
+    var seeded = 0
+    while seeded < reached.count {
+        var root = reached[seeded]
+        crash root
+        seen[root] = true
+        seeded = seeded + 1
+    }
+    var index = 0
+    while index < reached.count {
+        var key = reached[index]
+        crash key
+        follow_a_reached_function(key, reached, seen, expanded)
+        index = index + 1
+    }
+}
+
+func follow_a_reached_function(
+    key: String,
+    reached: List<String>,
+    seen: Dictionary<String, Boolean>,
+    expanded: Dictionary<String, Boolean>,
+) {
+    var made = copies.made_in[key]
+    if made != null {
+        var index = 0
+        while index < made.count {
+            var made_class = made[index]
+            note_made_by_code(made_class)
+            index = index + 1
+        }
+    }
+    var node_class = copies.node_copies[key]
+    if node_class != null {
+        reach_what_a_tree_holds(node_class, reached, seen, expanded)
+    }
+    fallback not copies.cut.contains(key)
+    var targets = reaches[key]
+    fallback targets != null
+    var index = 0
+    while index < targets.count {
+        var target = targets[index]
+        if not expanded.contains(target) {
+            expanded[target] = true
+            var found = functions_a_target_names(target)
+            reach_each(found, reached, seen)
+        }
+        index = index + 1
+    }
+}
+
+func reach_what_a_tree_holds(
+    node_class: String,
+    reached: List<String>,
+    seen: Dictionary<String, Boolean>,
+    expanded: Dictionary<String, Boolean>,
+) {
+    var mark = "tree:{node_class}"
+    fallback not expanded.contains(mark)
+    expanded[mark] = true
+    var held = copies.held_in_the_tree_of(node_class)
+    var index = 0
+    while index < held.count {
+        var held_class = held[index]
+        note_made_by_code(held_class)
+        var copying = copies.copies_of[held_class]
+        if copying != null {
+            reach_each(copying, reached, seen)
+        }
+        index = index + 1
+    }
+}
+
+func reach_each(found: List<String>, reached: List<String>, seen: Dictionary<String, Boolean>) {
+    var index = 0
+    while index < found.count {
+        var key = found[index]
+        if not seen.contains(key) {
+            seen[key] = true
+            reached.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func note_made_by_code(key: String) {
+    fallback not made_by_code.contains(key)
+    made_by_code.append(key)
 }
 
 # ../../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -504,8 +625,11 @@ func read_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     fallback not made.is_written_by_the_compiler and not in_a_tag_function
     fallback made.value_type.kind == 'object'
     var key = made.value_type.name
-    fallback not made_by_code.contains(key)
-    made_by_code.append(key)
+    if copies.is_a_copy(reading_key) {
+        copies.note_a_making(reading_key, key)
+        return
+    }
+    note_made_by_code(key)
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling

@@ -516,6 +516,12 @@ The compiler sees where each tag stands. Every `Bloom` above ends up inside a `C
 It stays a `Camera?` where the place is only known while the program runs: when objects are also placed by code, when the tag is in a live block, and
 while the object is still being made, for example in its constructor.
 
+#### A copy places what it copies
+
+A copy stands in no tree, so a class that a `copy()` or `deep_copy()` can make stays a `Camera?` too. For a `copy()` that is the copied
+class. A `deep_copy()` of an object with a tree also copies what stands below it, so it is every class that the copied tree can hold: those with the same
+`tree_node` type. Classes of other trees stay proven.
+
 ## What a brace follows
 
 The rest of this page is for looking things up. This part goes through what a brace can read, and the next one through when it runs.

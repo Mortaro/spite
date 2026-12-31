@@ -1,0 +1,56 @@
+var program = Model.ProgramModel()
+var copy_functions = Dictionary<String, Boolean>()
+var cut = Dictionary<String, Boolean>()
+var node_copies = Dictionary<String, String>()
+var copies_of = Dictionary<String, List<String>>()
+var made_in = Dictionary<String, List<String>>()
+var roots = List<String>()
+
+# ../../../../documentation/markup.md#a-copy-places-what-it-copies
+func note_a_function(key: String, owner: String, is_a_copy: Boolean, is_a_place: Boolean, is_a_node: Boolean) {
+    if not is_a_copy {
+        roots.append(key)
+        return
+    }
+    copy_functions[key] = true
+    if is_a_place {
+        cut[key] = true
+    }
+    if is_a_node {
+        node_copies[key] = owner
+    }
+    add_to(copies_of, owner, key)
+}
+
+func is_a_copy(key: String): Boolean {
+    return copy_functions.contains(key)
+}
+
+func note_a_making(key: String, made: String) {
+    add_to(made_in, key, made)
+}
+
+func add_to(listed: Dictionary<String, List<String>>, key: String, item: String) {
+    if listed[key] == null {
+        listed[key] = List<String>()
+    }
+    var items = listed[key]
+    crash items != null
+    items.append(item)
+}
+
+# ../../../../documentation/markup.md#a-copy-places-what-it-copies
+func held_in_the_tree_of(node_class: String): List<String> {
+    var found = List<String>()
+    var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+    var index = 0
+    while index < program.order.count {
+        var model = program.order[index]
+        var held = model.attribute_named(tree_names.variable)
+        if held and held.attribute_type.name == node_class {
+            found.append(model.key)
+        }
+        index = index + 1
+    }
+    return found
+}
