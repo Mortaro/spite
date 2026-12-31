@@ -599,7 +599,7 @@ func note_a_light_guess(
     list_class: Model.ClassModel,
     is_a_guess: Boolean,
 ) {
-    fallback is_a_guess and not library.holds(owner.file.path)
+    fallback is_a_guess and is_named_in_the_report
     list_in_order(
         loop,
         list_class,
@@ -642,7 +642,7 @@ func note_passed_over(
     list_class: Model.ClassModel,
     reason: String,
 ) {
-    fallback not library.holds(owner.file.path)
+    fallback is_named_in_the_report
     listed_weight = weights.weight_of_block(loop.body)
     note_in_order(loop, list_class, reason)
 }
@@ -653,6 +653,10 @@ func list_in_order(
     reason: String,
 ) {
     fallback not is_collecting and counted_rounds == null
+    if walked_function and not walked_function.given_walk.is_empty {
+        list_a_given_walk(walked_function, reason)
+        return
+    }
     var path = owner.file.path
     if not noted_path.is_empty {
         path = noted_path
@@ -664,6 +668,26 @@ func list_in_order(
         return
     }
     program.ordered_loop_texts.append("{walk_shown} runs in order: {reason}")
+}
+
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+func list_a_given_walk(walk: HighIntermediaryRepresentation.HighFunction, reason: String) {
+    var index = 0
+    while index < walk.given_paths.count {
+        var line = walk.given_lines[index]
+        crash line != null
+        program.ordered_loop_paths.append(walk.given_paths[index])
+        program.ordered_loop_lines.append(line)
+        program.ordered_loop_texts.append("{walk.given_walk} runs in order: {reason}")
+        index = index + 1
+    }
+}
+
+func get_is_named_in_the_report(): Boolean {
+    if walked_function and not walked_function.given_walk.is_empty {
+        return true
+    }
+    return not library.holds(owner.file.path)
 }
 
 func walks_its_own_element(element: Model.Type, element_class: Model.ClassModel?): Boolean {

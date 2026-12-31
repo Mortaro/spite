@@ -8972,6 +8972,37 @@ lists the walk under "Loops run in order" with what refused it (`` a `map` over 
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
 Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
 
+## A walk of the program's own given a named function runs in bands
+
+```gdscript title=spite/list.spite piece
+func visit(step: Function<$element_type, Nothing>) {
+    var place = 0
+    while place < count {
+        var visited = get_at(place)
+        crash visited
+        step(visited)
+        place = place + 1
+    }
+}
+```
+
+`seedlings.visit(tend)` calls a function that the loop doesn't know, so nothing can be proven about its passes. Before the
+[loops are looked at for bands](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
+the high pass `high_optimization_passes/given_functions` therefore writes a copy of `visit` for `tend`, `visit$given0`. In place of
+the function it takes the object whose function it is, and its loop calls `tend` directly. From there on it's a loop like any
+other: it runs in bands, or the optimization report says why it runs in order, at each place that gives the function
+(`` `visit` given `note` runs in order: it writes into a `List<Integer>` it does not own ``; mortaro/spite#1786). The place is named
+and not the loop, since the report leaves out what a program loads, the `spite` folder beside it too.
+
+**What has to hold.** The function that is called is the program's own (a function it adds to `List` too), takes exactly one
+function value, and calls it in a loop. It does nothing else with it: it neither assigns it, keeps it nor hands it on. The
+function given is named where the call is written, and takes and answers exactly what the call hands over and wants.
+
+**When it does not apply:** a build that holds the program for a reload, and the library's own functions, whose walks have
+[a way of their own](#a-walk-given-a-named-function-runs-in-bands). A walk of the program that is [written like the library's
+`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from a local
+or an attribute calls the function as written. **What a program can observe:** the time.
+
 ## A walk is known by its loop
 
 The passes and proofs that work on a walk over a list or a range know it by what its member does, read from the

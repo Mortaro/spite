@@ -1,0 +1,130 @@
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(no_high)
+var library = Mapping.LibraryFile()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var copies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var path = ""
+var calls: HighOptimizationPasses.Rewriting? = null
+var made = List<HighIntermediaryRepresentation.HighFunction>()
+var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
+
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized
+    crash high.context
+    context = high.context
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    shapes = HighIntermediaryRepresentation.WalkShapes(high)
+    high.built_functions.each(note_a_walk)
+    fallback not bodies.is_empty
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    calls = rewriting
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        path = path_of(built.function)
+        rewriting.rewrite_block(built.body)
+        index = index + 1
+    }
+    made.each(high.built_functions.append)
+}
+
+# ../../../documentation/optimizations.md#a-walk-is-known-by-its-loop
+func note_a_walk(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback given_place(built.function) >= 0 and is_the_programs_own(built.function)
+    fallback not shapes.is_an_each(built.function) and not shapes.is_a_map(built.function)
+    var key = built.function.key
+    bodies[key] = built
+}
+
+func is_the_programs_own(function: Model.FunctionModel): Boolean {
+    fallback not function.is_a_constructor
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    var written_in = path_of(function)
+    return not library.holds(written_in)
+}
+
+func path_of(function: Model.FunctionModel): String {
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    context.current_class = owner
+    context.current_function = function
+    return context.path
+}
+
+func given_place(function: Model.FunctionModel): Integer {
+    var place = -1
+    var index = 0
+    while index < function.parameters.count {
+        if function.parameters[index].parameter_type.kind == 'function' {
+            if place >= 0 {
+                return -1
+            }
+            place = index
+        }
+        index = index + 1
+    }
+    return place
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        call_the_copy(value)
+    }
+    return value
+}
+
+func call_the_copy(call: HighIntermediaryRepresentation.Values.Call) {
+    var built = bodies[call.function.key]
+    fallback built
+    var place = given_place(call.function)
+    fallback call.arguments.count == call.function.parameters.count
+    var given = call.arguments[place]
+    fallback given and given.class == HighIntermediaryRepresentation.Values.Function.Value
+    var receiver = given.receiver
+    fallback receiver and not given.function.is_a_constructor
+    var copy = copy_for(built, place, given.function, receiver.value_type)
+    fallback copy
+    note_the_place(copy)
+    building.replaced(call.function)
+    call.function = copy.function
+    call.arguments[place] = receiver
+}
+
+func copy_for(
+    built: HighIntermediaryRepresentation.HighFunction,
+    place: Integer,
+    given: Model.FunctionModel,
+    receiver_type: Model.Type,
+): HighIntermediaryRepresentation.HighFunction? {
+    var key = "{built.function.key}|{given.key}|{receiver_type.name}"
+    if copies.contains(key) {
+        return copies[key]
+    }
+    var walk = GivenWalk(built, place, given, receiver_type)
+    fallback walk.can_be_copied()
+    var owner = context.program.class_named(built.function.owner)
+    fallback owner
+    var number = copies.count
+    var copied = walk.copied(number)
+    copied.given_walk = "`{built.function.name}` given `{given.name}`"
+    copies[key] = copied
+    owner.declared_functions.append(copied.function)
+    made.append(copied)
+    return copied
+}
+
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+func note_the_place(copy: HighIntermediaryRepresentation.HighFunction) {
+    fallback calls
+    copy.given_paths.append(path)
+    copy.given_lines.append(calls.line)
+}
