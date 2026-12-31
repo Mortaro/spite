@@ -41,8 +41,12 @@ var loose = List<String>()
 var any_loose = false
 var kept_children = Dictionary<String, String>()
 var braces = Dictionary<String, List<Placement>>()
+var copies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var copied = List<String>()
+var stands_under = Dictionary<String, List<String>>()
 
 var _list_mark = "_children"
+var _copy_name = "_deep_copy_in"
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whole_build: Boolean) {
@@ -50,6 +54,7 @@ func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whol
     fallback holds_a_node_class
     context.built_so_far.each(read_a_function)
     place_the_passed()
+    read_the_copies()
     var constructed = functions_run_while_made()
     var index = 0
     while index < lookups.count {
@@ -312,7 +317,17 @@ func site_placing_the_holder(site: Placement): Placement? {
     return found
 }
 
+# ../../../documentation/proofs.md#a-deep-copy-reaches-only-what-the-copied-tree-can-hold
 func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    if function.is_synthetic and function.name == _copy_name {
+        copies[function.owner] = built
+        return
+    }
+    read_what_runs(built)
+}
+
+func read_what_runs(built: HighIntermediaryRepresentation.HighFunction) {
     var function = built.function
     reading_class = function.owner
     reading_key = function.key
@@ -514,6 +529,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     read_the_arguments(call)
     var called_key = call.function.key
     add_once(reaches, reading_key, called_key)
+    note_a_copied(call)
     note_an_own_call(call)
     if not call.passes_to.is_empty {
         note_a_passed(call)
@@ -639,6 +655,9 @@ func get_only_follows_a_change(): Boolean {
 func read_a_member_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     read_a_shape_call(call.receiver, call.arguments)
     add_once(reaches, reading_key, "name:{call.member.name}")
+    if call.member.name == _copy_name {
+        note_what_fills(call.shape.key)
+    }
     fallback call.member.name == "children" or call.member.name == "get_children"
     any_loose = true
 }
@@ -835,11 +854,11 @@ func note_a_placement(call: HighIntermediaryRepresentation.Values.Call, holder: 
     var child = placed_object(call.arguments[0])
     crash child
     var placed = class_key_of(child)
-    if not call.is_written_by_the_compiler {
-        note_a_hand_placement(placed)
+    if placed.is_empty or not call.is_written_by_the_compiler {
+        place_by_hand(child, holder)
         return
     }
-    fallback not placed.is_empty
+    add_once(stands_under, holder, placed)
     var comes_and_goes = call.function.owner == tree_names.gathering_class
     if comes_and_goes and not may_leave.contains(placed) {
         may_leave.append(placed)
@@ -873,8 +892,68 @@ func local_name_of(value: Compiler.Value?): String {
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
 func note_a_placement_under_an_unknown(call: HighIntermediaryRepresentation.Values.Call) {
     var child = placed_object(call.arguments[0])
-    var placed = class_key_of(child)
-    note_a_hand_placement(placed)
+    place_by_hand(child, "")
+}
+
+# ../../../documentation/proofs.md#an-object-of-an-unknown-class-is-one-its-type-can-hold
+func place_by_hand(child: Compiler.Value?, holder: String) {
+    var classes = classes_it_can_be(child)
+    var index = 0
+    while index < classes.count {
+        var placed = classes[index]
+        add_once(stands_under, holder, placed)
+        note_a_hand_placement(placed)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#an-object-of-an-unknown-class-is-one-its-type-can-hold
+func classes_it_can_be(value: Compiler.Value?): List<String> {
+    if value == null {
+        return [""]
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return classes_it_can_be(value.converted)
+    }
+    return classes_a_type_holds(value.value_type)
+}
+
+func classes_a_type_holds(held: Model.Type): List<String> {
+    var found = List<String>()
+    var opened = List<String>()
+    if finds_every_class(held, found, opened) {
+        return found
+    }
+    return [""]
+}
+
+func finds_every_class(held: Model.Type, found: List<String>, opened: List<String>): Boolean {
+    if held.kind == 'scalar' or held.kind == 'enumeration' {
+        return true
+    }
+    if held.kind == 'object' {
+        fallback program.class_named(held.name)
+        if not found.contains(held.name) {
+            found.append(held.name)
+        }
+        return true
+    }
+    var choices = held.members
+    if held.kind == 'shape' {
+        if opened.contains(held.name) {
+            return true
+        }
+        opened.append(held.name)
+        choices = program.fillers_of(held.name)
+    } else {
+        fallback held.kind == 'union'
+    }
+    var index = 0
+    while index < choices.count {
+        fallback finds_every_class(choices[index], found, opened)
+        index = index + 1
+    }
+    return true
 }
 
 func note_a_hand_placement(placed: String) {
@@ -981,7 +1060,7 @@ func note_a_gathering(call: HighIntermediaryRepresentation.Values.Call) {
 func note_a_passed(call: HighIntermediaryRepresentation.Values.Call) {
     var placed = class_key_of(call.arguments[0])
     if placed.is_empty and not call.places_what_was_passed {
-        note_a_hand_placement(placed)
+        place_by_hand(call.arguments[0], "")
         return
     }
     var site = Placement(placed, call.passes_to, path, line)
@@ -992,6 +1071,7 @@ func note_a_passed(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_site(forwarders, reading_class, site)
         return
     }
+    add_once(stands_under, call.passes_to, placed)
     site.comes_and_goes = call.function.name == tree_names.gathering_a_child
     site.function_key = reading_key
     site.placed_local = local_name_of(call.arguments[0])
@@ -1078,6 +1158,7 @@ func place_through_a_class(site: Placement, handed: Placement, visiting: List<St
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func place_a_passed(site: Placement, handed: Placement, holder: String, drops: Boolean) {
     var placed = site.placed
+    add_once(stands_under, holder, placed)
     if holder.is_empty {
         note_a_hand_placement(placed)
         return
@@ -1094,4 +1175,81 @@ func place_a_passed(site: Placement, handed: Placement, holder: String, drops: B
         made.holder_local = handed.holder_local
     }
     note_a_site(placements, placed, made)
+}
+
+# ../../../documentation/proofs.md#a-deep-copy-reaches-only-what-the-copied-tree-can-hold
+func read_the_copies() {
+    var index = 0
+    while index < copied.count {
+        var key = copied[index]
+        var copy = copies[key]
+        if copy {
+            read_what_runs(copy)
+        } else {
+            note_a_hand_placement(key)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_copied(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback call.function.is_synthetic and call.function.name == _copy_name
+    var owner = call.function.owner
+    if not is_the_node_class(owner) and not is_the_place_class(owner) {
+        copy_a_class(owner)
+        return
+    }
+    if not reads_its_own_place(call.receiver) {
+        any_placed_by_hand = true
+        return
+    }
+    add_once(reaches, reading_key, "name:{_copy_name}")
+    copy_what_stands_under(reading_class)
+    copy_what_stands_under("")
+}
+
+func copy_a_class(key: String) {
+    fallback not copied.contains(key)
+    copied.append(key)
+}
+
+func copy_what_stands_under(holder: String) {
+    var standing = stands_under[holder]
+    fallback standing != null
+    var index = 0
+    while index < standing.count {
+        var placed = standing[index]
+        if placed.is_empty {
+            any_placed_by_hand = true
+        } else {
+            copy_a_class(placed)
+        }
+        index = index + 1
+    }
+}
+
+func note_what_fills(shape_key: String) {
+    var held = Model.Type('shape', shape_key)
+    var classes = classes_a_type_holds(held)
+    var index = 0
+    while index < classes.count {
+        var key = classes[index]
+        if key.is_empty {
+            any_placed_by_hand = true
+        } else {
+            copy_a_class(key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
+func reads_its_own_place(read: Compiler.Value?): Boolean {
+    fallback read
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        return reads_its_own_place(read.converted)
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return read.attribute.name == tree_names.place or read.attribute.name == tree_names.variable
 }

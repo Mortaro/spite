@@ -1325,6 +1325,36 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/missing_values/a_proven_lookup_is_not_checked_again, tests/programs/a_passed_child_placed_with_nothing_wanted_above_it,
   tests/loops/a_lookup_read_through_another_object_while_made_stays_nullable,
   tests/missing_values/a_lookup_read_through_another_object_after_placing_is_proven.
+
+### An object of an unknown class is one its type can hold
+
+- **Status**: built (mortaro/spite#1922).
+- **Rule**: `append_child(coat)` places an object that is a `Coat` and may be any class that fills it, so each of those classes is
+  placed by code and [its lookups](#a-lookup-every-placement-proves-is-present) aren't proven. Every other class keeps its proof.
+  A union names its classes. A `type` has the classes [the whole program fills it with](#a-shape-is-a-call-to-each-class-that-fills-it),
+  which are all known when this proof runs, after the last function is built.
+- **Buys**: a tree of `Coat`s that a program fills by hand takes nothing from the tags of another tree.
+- **Falls back**: no lookup is proven when the type can hold something that isn't a class of the program.
+- **Lives in**: `proofs/placed_lookups` (`place_by_hand`, `classes_it_can_be`).
+- **Checked by**: tests/proofs/a_piece_of_another_tree_keeps_where_tags_stand,
+  tests/proofs/a_piece_of_an_unknown_class_takes_what_it_can_be.
+
+### A deep copy reaches only what the copied tree can hold
+
+- **Status**: built (mortaro/spite#1922).
+- **Rule**: a copied object stands alone or in the copy of its tree, so a class that a deep copy can reach is made by code, and
+  [its lookups](#a-lookup-every-placement-proves-is-present) aren't proven. Every other class keeps its proof. The copy of a tree
+  names all of them: a place holds its owner by the type `Placed`, so `_deep_copy_in` is written for each class that can stand
+  in a tree. Most of these never run, and the proof puts them aside. It starts from the copies the program asks for and reads the
+  `_deep_copy_in` of the class, of what its attributes and lists hold (for a `type` or a union, each class that fills it), and of
+  what stands below it: what a tag, a brace or `append_child` places there, and what is placed under an object whose class isn't known.
+- **Buys**: `crate.deep_copy()` leaves `find_first_parent(Camera)` of a `Gun` proven when no `Crate` can hold a `Gun`.
+- **Falls back**: no lookup is proven when what a copied object can hold isn't known: something of an unknown class is placed
+  below it, or it holds another object's `tree_node`, whose copy brings that object along.
+- **Lives in**: `proofs/placed_lookups` (`read_the_copies`).
+- **Checked by**: tests/proofs/a_copy_of_another_tree_keeps_where_tags_stand, tests/proofs/a_copy_that_can_hold_a_tag_takes_its_proof,
+  tests/proofs/a_copy_that_holds_another_place_takes_every_proof.
+
 ### A reload keeps only what the running program proved
 
 - **Status**: built (D3620, replacing D1746's "a live build proves no attribute").
