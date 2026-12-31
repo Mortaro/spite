@@ -493,9 +493,7 @@ func copy_given(
 ): String {
     var callee = known_program.by_key[called.function]
     fallback callee
-    var plain = not callee.is_resumable and callee.key != caller.key and not callee.key.contains("$cold")
-    var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_copied_size
-    fallback plain and fitting and fits(callee)
+    fallback callee.key != caller.key and callee.parameter_count == called.arguments.count
     var worth_knowing = known_numbers.positions_worth_knowing(callee)
     var given = Dictionary<Integer, Long>()
     var named = callee.key
@@ -522,7 +520,9 @@ func copy_given(
 }
 
 func made_for_the_numbers(callee: LowIntermediaryRepresentation.LowFunction, given: Dictionary<Integer, Long>): String {
-    fallback number_copies_made < most_number_copies
+    var is_whole = not callee.is_resumable and not callee.key.contains("$cold")
+    fallback number_copies_made < most_number_copies and is_whole
+    fallback instruction_count(callee) <= most_copied_size and fits(callee)
     var key = "{callee.key}$given{number_copies_made}"
     var clone = cloned_function(callee, key)
     var positions = given.keys()
