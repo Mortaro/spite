@@ -60,6 +60,13 @@ A class may write its own form again for something smaller: a list of lists beco
 form. The class itself keeps nothing, because one object of it serves the whole compile, and a form may stand inside another. A class that
 collects lines while it writes makes a `Writer` for each form.
 
+### Adding a class
+
+1. Write the class in `written/` or `typed/`. A typed form also gets a word in the `Kind` of `met_form.spite`, and the builder hands it over.
+2. Take away what built the form by hand, and what later stages ask about it.
+3. Add the written and the plain form to `tests/compiling/`, and the class to the test of the order.
+4. [Build the tests' programs with the old and the new compiler](workbench.md#compare-what-two-compilers-build). A program that differs needs a reason.
+
 ## See the plain forms
 
 `--final-classes=<folder> --desugar` writes each file of the written half as it is after its tags, its conversions and its members. For the typed half
