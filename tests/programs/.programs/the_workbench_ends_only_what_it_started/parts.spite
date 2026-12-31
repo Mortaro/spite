@@ -3,9 +3,10 @@ uses environment = Environment()
 uses leftovers = Workbench.Leftovers()
 uses processes = Workbench.RunningProcesses()
 
+var _mark: Path = ".spite/watched"
+var _watching: LockedFile? = null
 var _most_looks = 60
 var _pause_milliseconds = 500
-var _longest_stay = 120
 var _seconds_as_the_workbench = 4
 
 # ../../../../compiler/documentation/workbench.md#nothing-is-left-running
@@ -37,9 +38,23 @@ func wait_and_end() {
     crash leftovers.run()
 }
 
+func watch() {
+    var file = File(_mark)
+    _watching = file.lock()
+    crash _watching
+}
+
 func stay() {
-    var duration = Duration(_longest_stay, 'seconds')
-    program.sleep(duration)
+    var file = File(_mark)
+    var watched = file.lock()
+    crash watched
+    watched.unlock()
+}
+
+func is_of_this_run(process: Workbench.RunningProcess): Boolean {
+    var own = program.executable_path()
+    crash own != null
+    return process.executable == own.replace("\\", "/")
 }
 
 func found(part: String): Workbench.RunningProcess? {
@@ -57,7 +72,7 @@ func found(part: String): Workbench.RunningProcess? {
 
 func is_a(process: Workbench.RunningProcess, part: String): Boolean {
     var is_the_part = process.command.contains("--side={part}") or process.command.contains("--task={part}")
-    return is_the_part and process.executable.contains("the_workbench_ends_only_what_it_started")
+    return is_the_part and is_of_this_run(process)
 }
 
 func runs(part: String): Boolean {
