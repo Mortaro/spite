@@ -388,6 +388,16 @@ long chain still reads each left side once, as below. The building itself reads 
   own build.
 - **Falls back**: a reach written while functions are still being read knows fewer of them and isn't shared.
 
+### A call in both branches stays when the condition changes what it reads
+
+- **Status**: built.
+- **Rule**: a call written in every branch of an `if` chain is told to be computed before the `if`, unless a condition of the chain calls
+  something that may assign an attribute, or write an item of a list, that the call reads, or both the condition and the call reach a C
+  function (a line read from the console twice is two lines). It is asked of the built program (`proofs/repeated_branch_calls`), where
+  every call is resolved and [what each may assign and read](#a-call-keeps-a-proof-it-cannot-change) is known, and only for the chains the
+  [written rule](../../documentation/style.md#the-compiler-fixes-what-has-one-fix) found.
+- **Falls back**: a chain in a function nothing built is told only when its conditions call nothing.
+
 ### A call keeps a proof it cannot change
 
 - **Status**: built, for every narrowing a read relies on without a test and for the `[]` and count proofs, which keep a test.
@@ -1916,7 +1926,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Status**: built.
 - **Rule**: a local made from a dictionary literal of literal keys and values, every later mention of which is
   `name[literal]` and never assigned, holds exactly those entries. A read of a key it holds is its value, still a
-  `T?`; a read of a key it does not hold is known to be `null`, so `crash points["platinum"]` is the compile error a
+  `T?`; a read of a key it does not hold is known to be `null`, so `crash points["platinum"] != null` is the compile error a
   `crash` that folds false is, with the reason `the dictionary written out as 'points' holds no key 'platinum'`, in
   every build, `--repl` included.
 - **Buys**: no dictionary, no hashing, when every read asks a key it holds.
@@ -4203,8 +4213,9 @@ refuses nothing (D1781).
 ### A list its setup fills holds what the setup made
 
 - **Status**: built.
-- **Rule**: a list attribute read only by the one function that appends its parameter to it and by counted loops
-  over it, written by nothing but its default, and filled only from the class's setup with objects the setup makes
+- **Rule**: a list attribute read only by functions whose one statement appends their parameter to it (a copy made for
+  each class it is given counts as one) and by counted loops over it, written by nothing but a default that makes it
+  empty, filled only from the class's setup with objects the setup makes, and walked by nothing the setup calls
   (a `register` called anywhere else leaves the loop as written, D1781),
   holds exactly those objects, in the order the setup made them, whenever a function of the object runs after its
   setup.
@@ -4213,7 +4224,8 @@ refuses nothing (D1781).
 - **Falls back**: the loop as written; nothing is refused.
 - **Lives in**: the proof `proofs/setup_lists`, a speed proof run after the acceptance proofs; it records each walk it
   proves (`HighProgram.setup_list_walks`) for `high_optimization_passes/setup_list_calls`.
-- **Checked by**: the compiler's own stages (their `run` is direct calls in its low representation).
+- **Checked by**: `tests/optimizing`: `a_list_its_setup_fills_is_walked_by_direct_calls` and
+  `a_list_that_may_differ_from_its_setup_keeps_its_loop`.
 
 ### A constructor fills a list with a fixed number of items
 

@@ -1520,7 +1520,7 @@ registers them, and its `run` calls them.
 
 ```gdscript piece
 type Step {
-    applied: Function<Integer, Integer>
+    applied: Function<Tally, Nothing>
 }
 
 var steps = List<Step>()
@@ -1536,15 +1536,13 @@ func register(step: Step) {
     steps.append(step)
 }
 
-func run(number: Integer): Integer {
-    var current = number
+func run(tally: Tally) {
     var index = 0
     while index < steps.count {
         var step = steps[index]
-        current = step.applied(current)
+        step.applied(tally)
         index = index + 1
     }
-    return current
 }
 ```
 

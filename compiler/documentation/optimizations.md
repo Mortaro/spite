@@ -2865,7 +2865,7 @@ loop. This is how each stage of the compiler runs its passes: its setup register
 
 ```gdscript piece
 type Step {
-    applied: Function<Integer, Integer>
+    applied: Function<Tally, Nothing>
 }
 
 var steps = List<Step>()
@@ -2881,31 +2881,31 @@ func register(step: Step) {
     steps.append(step)
 }
 
-func run(number: Integer): Integer {
-    var current = number
+func run(tally: Tally) {
     var index = 0
     while index < steps.count {
         var step = steps[index]
-        current = step.applied(current)
+        step.applied(tally)
         index = index + 1
     }
-    return current
 }
 ```
 
 `run` becomes `Doubling.applied` then `Adding.applied`, each called directly on the item read from its slot.
 
-**When it applies:** the list is an attribute of the class read only by the one function that appends its parameter
-to it and by such loops, and written by nothing but the attribute's default; that function is called only from the
+**When it applies:** the list is an attribute of the class read only by functions whose one statement appends their
+parameter to it and by such loops, and written by nothing but the attribute's default, which makes it empty; those
+functions are called only from the
 class's setup, directly or through functions of the class called only from it, whose every statement makes an object
 of a known class into a local, hands such a local to that function, or calls another such function; the loop counts
 a name from 0 below the list's `count()`, reads the item at it, makes one call through the item's `type` with plain
-names as arguments, and steps the name by one; and the class's function has the same parameters and answer as the
-`type`'s. The proof is `proofs/setup_lists` ([a list its setup fills holds what the setup
+names as arguments, using no answer, and steps the name by one; the class's function has the same parameters and
+answer as the `type`'s; and nothing the setup calls, the objects it makes included, reaches the function that walks. The proof is `proofs/setup_lists` ([a list its setup fills holds what the setup
 made](proofs.md#a-list-its-setup-fills-holds-what-the-setup-made)) and the rewrite
 `high_optimization_passes/setup_list_calls`.
 **When it does not:** anything else reads or writes the list, an item is made anywhere but in the setup's own
-statements, a `--repl`, `--repl-port` or `--hot-reload` build: the loop runs as written, testing each item's class.
+statements, a function that appends is also called through a `type` or taken as a value, the loop keeps the answer of
+its call, the setup walks the list while it fills it, a `--repl`, `--repl-port` or `--hot-reload` build: the loop runs as written, testing each item's class.
 
 **What a program can observe:** only the time. The items are read from the list as before, so a list that is somehow
 shorter halts on the read, naming it.
@@ -4971,8 +4971,10 @@ func measure(values: List<Integer>, plain: Meter, squared: Meter) {
 }
 ```
 
-With `Meter(false)` and `Meter(true)` made by every caller, `measure`'s call gets a copy that adds without
-testing `is_squared` (once `add` is inlined into it), as `Meter<false>` and `Meter<true>` did. Measured on
+With `Meter(false)` and `Meter(true)` made by every caller, each call of `add` that is still a call once small
+functions are inlined gets a copy that adds without testing `is_squared`, as `Meter<false>` and `Meter<true>` did.
+An `add` small enough to be inlined into `measure` gets none: its test is then part of `measure`, which is copied only
+if it stays a call too. Measured on
 `deciding_conditions_at_compile_time` with the flag as a constructor argument: no slower than the `Boolean` codegen
 value it replaced (mortaro/spite#309).
 
@@ -7586,7 +7588,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 ```
 
 `points_for` makes no dictionary and hashes nothing. A read of a key the literal does not have is known to be
-`null` (the proof `literal_dictionaries`), so a `crash` on it is a compile error, and the dictionary of such a read is
+`null` (the proof `literal_dictionaries`), so a `crash` asking it is not `null` is a compile error, and the dictionary of such a read is
 kept. When it does not apply: a key or a value that is not a literal (`-5` included), any other mention of the local
 (a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (`--repl`,
 `--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a moron can

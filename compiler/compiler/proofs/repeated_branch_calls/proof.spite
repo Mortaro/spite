@@ -1,0 +1,217 @@
+# ../../../documentation/proofs.md#a-call-in-both-branches-stays-when-the-condition-changes-what-it-reads
+
+var no_model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_model)
+var assignments: HighIntermediaryRepresentation.Assignments? = null
+var rule = Validators.AbstractSyntaxTree.RepeatedBranchCall.Validator()
+var found_choices = List<HighIntermediaryRepresentation.Statements.If>()
+var searched_line = 0
+
+func check(starting: HighIntermediaryRepresentation.HighProgram) {
+    high = starting
+    crash high.context
+    var symbols = high.context.resolver.state.symbols
+    var index = 0
+    while index < symbols.walks.count {
+        var walk = symbols.walks[index]
+        var class_name = symbols.walked_classes[index]
+        crash walk and class_name != null
+        check_a_walk(walk, class_name)
+        index = index + 1
+    }
+}
+
+func check_a_walk(walk: AbstractSyntaxTree.Walk, class_name: String) {
+    var answer = rule.check(walk, class_name)
+    fallback not answer.mistakes.is_empty
+    var standing = Validators.Answer()
+    var index = 0
+    while index < answer.mistakes.count {
+        var mistake = answer.mistakes[index]
+        if stands(walk, index) {
+            standing.mistakes.append(mistake)
+        }
+        index = index + 1
+    }
+    standing.tell()
+}
+
+func stands(walk: AbstractSyntaxTree.Walk, place: Integer): Boolean {
+    var chain = rule.chains[place]
+    var function_name = rule.function_names[place]
+    var repeated_name = rule.repeated_names[place]
+    crash chain and function_name != null and repeated_name != null
+    var is_built = false
+    var index = 0
+    while index < walk.function_declarations.count {
+        var declaration = walk.function_declarations[index]
+        if declaration.declared_key == function_name {
+            var functions = built_from(declaration)
+            var place_in_them = 0
+            while place_in_them < functions.count {
+                var function = functions[place_in_them]
+                found_choices = List<HighIntermediaryRepresentation.Statements.If>()
+                searched_line = chain.line
+                find_in_a_block(function.body)
+                if not found_choices.is_empty {
+                    is_built = true
+                    fallback not any_changes_what_is_read(repeated_name)
+                }
+                place_in_them = place_in_them + 1
+            }
+        }
+        index = index + 1
+    }
+    return is_built or not rule.asks_a_call(chain)
+}
+
+func built_from(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    var found = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        if function.function.declaration and function.function.declaration === declaration {
+            found.append(function)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func find_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        find_in_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func find_in_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: find_in_a_choice(statement)
+        HighIntermediaryRepresentation.Statements.While: find_in_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: find_in_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func find_in_a_choice(choice: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = choice
+    while link {
+        var current = link
+        if current.line == searched_line {
+            found_choices.append(current)
+        }
+        find_in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            find_in_a_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/proofs.md#a-call-in-both-branches-stays-when-the-condition-changes-what-it-reads
+func any_changes_what_is_read(repeated_name: String): Boolean {
+    var index = 0
+    while index < found_choices.count {
+        var choice = found_choices[index]
+        if changes_what_is_read(choice, repeated_name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_what_is_read(choice: HighIntermediaryRepresentation.Statements.If, repeated_name: String): Boolean {
+    var asked = List<Compiler.Statement>()
+    var branches = List<Compiler.Statement>()
+    var link: HighIntermediaryRepresentation.Statements.If? = choice
+    while link {
+        var current = link
+        if current.condition {
+            var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(current.condition, current.line)
+            asked.append(evaluated)
+        }
+        branches.append(current.then_branch)
+        link = current.else_if
+        if link == null and current.else_branch {
+            branches.append(current.else_branch)
+        }
+    }
+    var study = the_study()
+    var changing = study.calls_made_in(asked)
+    study.current_reads = List<Model.AttributeModel>()
+    var repeated = study.calls_made_in(branches)
+    var read = study.current_reads.copy()
+    var is_changed = false
+    var index = 0
+    while index < repeated.count {
+        var key = repeated[index]
+        var built = study.bodies[key]
+        if built and built.function.name == repeated_name {
+            var reached = study.attributes_read_by(key)
+            reached.each(read.append)
+            if both_leave_the_program(study, changing, key) {
+                is_changed = true
+            }
+        }
+        index = index + 1
+    }
+    var attribute_index = 0
+    while attribute_index < read.count {
+        var attribute = read[attribute_index]
+        if study.may_assign(changing, attribute) {
+            is_changed = true
+        }
+        attribute_index = attribute_index + 1
+    }
+    return is_changed
+}
+
+func both_leave_the_program(
+    study: HighIntermediaryRepresentation.Assignments,
+    changing: List<String>,
+    repeated_key: String,
+): Boolean {
+    fallback reaches_the_outside(study, repeated_key)
+    var index = 0
+    while index < changing.count {
+        var key = changing[index]
+        if reaches_the_outside(study, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reaches_the_outside(study: HighIntermediaryRepresentation.Assignments, key: String): Boolean {
+    fallback study.indices.contains(key)
+    var outside = study.indices["$foreign"]
+    crash outside != null
+    var reached = study.reach_of(key)
+    return reached.holds(outside)
+}
+
+func the_study(): HighIntermediaryRepresentation.Assignments {
+    if assignments {
+        return assignments
+    }
+    var no_program = HighIntermediaryRepresentation.HighProgram(no_model)
+    var study = HighIntermediaryRepresentation.Assignments(no_program)
+    study.read_for_narrowings(high)
+    assignments = study
+    return study
+}

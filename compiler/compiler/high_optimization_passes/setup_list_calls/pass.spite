@@ -56,10 +56,103 @@ func note_both_branches(branch: HighIntermediaryRepresentation.Statements.If) {
     }
 }
 
+# ../../../documentation/optimizations.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly
 func unroll(walk: HighIntermediaryRepresentation.SetupListWalk) {
-    var loop = walk.block.statements[walk.position]
-    crash loop
-    fallback loop.class == HighIntermediaryRepresentation.Statements.While
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        if function.function.key == walk.function_key {
+            unroll_the_first(function.body, walk)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func unroll_the_first(
+    body: HighIntermediaryRepresentation.Statements.Block,
+    walk: HighIntermediaryRepresentation.SetupListWalk,
+) {
+    var pending = List<HighIntermediaryRepresentation.Statements.Block>()
+    pending.append(body)
+    while not pending.is_empty {
+        var block = pending.remove_last()
+        crash block
+        var place = 0
+        while place < block.statements.count {
+            var statement = block.statements[place]
+            if statement.class == HighIntermediaryRepresentation.Statements.While and is_the_walk(statement, walk) {
+                unroll_at(block, place, statement, walk)
+                return
+            }
+            add_the_blocks_inside(statement, pending)
+            place = place + 1
+        }
+    }
+}
+
+func add_the_blocks_inside(
+    statement: Compiler.Statement?,
+    pending: List<HighIntermediaryRepresentation.Statements.Block>,
+) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: add_the_branches(statement, pending)
+        HighIntermediaryRepresentation.Statements.While: pending.append(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: pending.append(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+        Null: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func add_the_branches(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    pending: List<HighIntermediaryRepresentation.Statements.Block>,
+) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        pending.append(current.then_branch)
+        link = current.else_if
+        if link == null and current.else_branch {
+            pending.append(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly
+func is_the_walk(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    walk: HighIntermediaryRepresentation.SetupListWalk,
+): Boolean {
+    fallback loop.body.statements.count == 3
+    var taking = loop.body.statements[0]
+    var stepping = loop.body.statements[2]
+    var is_taking = taking.class == HighIntermediaryRepresentation.Statements.Declare and taking.name == walk.item_name
+    var is_stepping = stepping.class == HighIntermediaryRepresentation.Statements.Assign and stepping.name == walk.index_name
+    return is_taking and is_stepping and is_bound_by_the_list(loop.condition, walk.attribute)
+}
+
+func is_bound_by_the_list(condition: Compiler.Value?, listed: Model.AttributeModel): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var bound = condition.right
+    fallback bound.class == HighIntermediaryRepresentation.Values.Call
+    var read = bound.receiver
+    return read.class == HighIntermediaryRepresentation.Values.AttributeRead and read.attribute.key == listed.key
+}
+
+func unroll_at(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+    loop: HighIntermediaryRepresentation.Statements.While,
+    walk: HighIntermediaryRepresentation.SetupListWalk,
+) {
     var taking = loop.body.statements[0]
     var calling = loop.body.statements[1]
     var stepping = loop.body.statements[2]
@@ -76,7 +169,7 @@ func unroll(walk: HighIntermediaryRepresentation.SetupListWalk) {
         copied.each(unrolled.statements.append)
         index = index + 1
     }
-    walk.block.statements[walk.position] = unrolled
+    block.statements[place] = unrolled
 }
 
 func copy_of(
@@ -154,7 +247,8 @@ func fits_the_member(function: Model.FunctionModel, member: Model.FunctionModel)
     }
     var own_answer = answer_of(function)
     var asked_answer = answer_of(member)
-    return fits and own_answer.is_the_same_as(asked_answer)
+    var answers_nothing = own_answer.is_nothing and asked_answer.is_nothing
+    return fits and (answers_nothing or own_answer.is_the_same_as(asked_answer))
 }
 
 func answer_of(function: Model.FunctionModel): Model.Type {
