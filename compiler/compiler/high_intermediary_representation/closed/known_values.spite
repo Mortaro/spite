@@ -48,6 +48,17 @@ func holds_over_a_preloaded_file(condition: Compiler.Value?): Boolean {
     return bytes_behind(condition, bytes_before) > 0
 }
 
+# ../../../documentation/proofs.md#a-call-that-stops-over-a-preloaded-file-is-worked-out
+func stop_over_a_preloaded_file(value: Compiler.Value): SureStop? {
+    var names = names_in(value)
+    fallback not names.is_empty
+    names.each(know_a_local)
+    fallback names.all(is_known) and bytes_behind_the_locals_in(value) > 0
+    var held = worked_out(value)
+    fallback held.kind == 'unknown' and makings.has_failed
+    return makings.sure_stop
+}
+
 func bytes_behind(value: Compiler.Value, bytes_before: Long): Long {
     var behind = outside.preloaded_files.bytes_read - bytes_before + bytes_behind_the_locals_in(value)
     if behind > _most_bytes {
@@ -181,6 +192,9 @@ func only_looks(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         return is_followed(statement.condition)
     }
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        return statement.waited == null and is_followed(statement.value)
+    }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
     var declared_type = statement.value.value_type
     var hands_nothing_on = declared_type.kind == 'scalar' or declared_type.kind == 'enumeration' or declared_type.name == "String"
@@ -190,7 +204,7 @@ func only_looks(statement: Compiler.Statement): Boolean {
 func is_followed(value: Compiler.Value?): Boolean {
     fallback value
     var held = worked_out(value)
-    return held.kind != 'unknown' or not makings.has_failed
+    return held.kind != 'unknown' or not makings.has_failed or makings.sure_stop
 }
 
 func look_at_every_local() {

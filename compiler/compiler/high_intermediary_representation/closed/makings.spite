@@ -25,10 +25,14 @@ var has_read_a_missing_this = false
 var has_returned = false
 var has_answered = false
 var has_failed = false
+var sure_stop: SureStop? = null
 var steps = 0
 var allowed_steps: Long = 0
 var depth = 0
 
+var _running = ""
+var _first_called = ""
+var _first_given = List<Value>()
 var _step_limit = 100000
 var _steps_for_a_byte: Long = 40
 var _depth_limit = 48
@@ -86,6 +90,7 @@ func start_afresh() {
     has_returned = false
     has_answered = false
     has_failed = false
+    sure_stop = null
     steps = 0
     allowed_steps = _step_limit
     depth = 0
@@ -334,6 +339,7 @@ func lasting_value_of(given: Compiler.Value): Value {
     depth = outer_depth
     if has_failed {
         has_failed = false
+        sure_stop = null
         return unknown()
     }
     if held.object and not held_texts.settle(held.object) {
@@ -543,6 +549,7 @@ func comes_to_an_end_alone(put_off: PutOffDefault): Boolean {
     var held = value_of_a_default(put_off)
     var ends = held.kind == 'object' and not has_failed and singletons_made.is_empty and not has_read_a_missing_this
     has_failed = false
+    sure_stop = null
     steps = outer_steps
     depth = outer_depth
     singletons_made = outer_used
@@ -953,6 +960,12 @@ func run_a_body(
     var outer_answer = answer
     var outer_has_answered = has_answered
     var outer_making = places.making
+    var outer_running = _running
+    if depth == 0 {
+        _first_called = function.function.name
+        _first_given = arguments
+    }
+    _running = key
     locals = Dictionary<String, Value>()
     declared_in = Dictionary<String, Integer>()
     held_this = receiver
@@ -976,6 +989,7 @@ func run_a_body(
     held_this = outer_this
     answer = outer_answer
     places.making = outer_making
+    _running = outer_running
     has_returned = false
     has_answered = outer_has_answered
     fallback result
@@ -1065,6 +1079,7 @@ func choose(branch: HighIntermediaryRepresentation.Statements.If) {
         var condition = value_of(current.condition)
         var next = current.else_if
         if condition.kind == 'number' and condition.number != 0 {
+            note_a_sure_stop(current)
             run_block(current.then_branch)
         } else if condition.kind == 'number' and next == null {
             run_block(current.else_branch)
@@ -1085,6 +1100,14 @@ func choose(branch: HighIntermediaryRepresentation.Statements.If) {
     fallback is_open
     has_returned = every_one_returned and has_returned
     close(outer_making, outer_local)
+}
+
+# ../../../documentation/proofs.md#a-call-that-stops-over-a-preloaded-file-is-worked-out
+func note_a_sure_stop(branch: HighIntermediaryRepresentation.Statements.If) {
+    fallback not branch.crashes_unless.is_empty and not places.has_opened
+    var given = _first_given.map(held_texts.written_value)
+    var listed = given.join(", ")
+    sure_stop = SureStop(branch.crashes_unless, _running, "{_first_called}({listed})")
 }
 
 func run_an_open_branch(branch: HighIntermediaryRepresentation.Statements.If) {

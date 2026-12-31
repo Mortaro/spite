@@ -1,0 +1,17 @@
+uses console = Console()
+uses program = Program()
+uses models = Volume("models")
+
+func ACallThatMayStopOverAPreloadedFileRuns() {
+    preload "models/knight.txt"
+    var text = models.file("knight.txt").read_as_string()
+    crash text != null
+    var knight = Model(text)
+    var helmet = knight.object("helmet_3_01")
+    var sword = knight.object("sword")
+    console.print(helmet, sword)
+    if program.live_allocations() < 0 {
+        var misspelt = knight.object("helmt_3_01")
+        console.print(misspelt)
+    }
+}

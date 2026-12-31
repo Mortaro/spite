@@ -2,6 +2,8 @@
 
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 
+var _longest_written = 40
+
 func text_holding(written: String): Object {
     var text = Object("String")
     text.is_constant = true
@@ -102,4 +104,22 @@ func shown_value(value: Value): String {
     var text = text_of(value.object)
     fallback text != null
     return "text{text.length}:{text}"
+}
+
+# ../../../documentation/proofs.md#a-call-that-stops-over-a-preloaded-file-is-worked-out
+func written_value(value: Value): String {
+    if value.kind == 'number' {
+        return value.number
+    }
+    if value.kind == 'null' {
+        return "null"
+    }
+    var text: String? = null
+    if value.object {
+        text = text_of(value.object)
+    }
+    if text == null or text.length > _longest_written or text.contains("\n") {
+        return "..."
+    }
+    return "\"{text}\""
 }

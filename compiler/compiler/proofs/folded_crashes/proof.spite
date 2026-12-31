@@ -83,14 +83,35 @@ func check_a_statement(statement: Compiler.Statement, function: HighIntermediary
         HighIntermediaryRepresentation.Statements.If: check_an_if(statement, function)
         HighIntermediaryRepresentation.Statements.While: check_a_loop(statement, function)
         HighIntermediaryRepresentation.Statements.Block: check_a_block(statement, function)
-        HighIntermediaryRepresentation.Statements.Declare: return
-        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Declare: check_a_run_of(statement.value, statement.line, function)
+        HighIntermediaryRepresentation.Statements.Assign: check_a_run_of(statement.value, statement.line, function)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: return
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
-        HighIntermediaryRepresentation.Statements.Evaluate: return
-        HighIntermediaryRepresentation.Statements.Return: note_a_way_out()
+        HighIntermediaryRepresentation.Statements.Evaluate: check_a_run_of(statement.value, statement.line, function)
+        HighIntermediaryRepresentation.Statements.Return: check_a_return(statement, function)
         HighIntermediaryRepresentation.Statements.Stop: note_a_way_out()
     }
+}
+
+func check_a_return(
+    returned: HighIntermediaryRepresentation.Statements.Return,
+    function: HighIntermediaryRepresentation.HighFunction,
+) {
+    check_a_run_of(returned.value, returned.line, function)
+    note_a_way_out()
+}
+
+# ../../../documentation/proofs.md#a-call-that-stops-over-a-preloaded-file-is-worked-out
+func check_a_run_of(value: Compiler.Value?, line: Integer, function: HighIntermediaryRepresentation.HighFunction) {
+    fallback value and known_values and undecided_depth == 0 and not may_have_left
+    var stop = known_values.stop_over_a_preloaded_file(value)
+    fallback stop
+    var rule = Validators.HighIntermediaryRepresentation.FoldedCrash.Validator()
+    var text = rule.text_of_a_call(stop)
+    found_functions.append(function)
+    found_lines.append(line)
+    found_texts.append(text)
+    has_left = true
 }
 
 func note_a_way_out() {
