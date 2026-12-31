@@ -1,0 +1,44 @@
+singleton
+
+uses checkout = Checkout()
+uses telling = Telling()
+
+var _complaint = ""
+
+func answer(words: List<String>): String {
+    var said = tried(words)
+    if said == null {
+        tell_what_went_wrong(words)
+        return ""
+    }
+    return said
+}
+
+func carry_out(words: List<String>) {
+    fallback tried(words) == null
+    tell_what_went_wrong(words)
+}
+
+func tell_what_went_wrong(words: List<String>) {
+    var asked = words.join(" ")
+    telling.fail("git {asked} went wrong:\n{_complaint}")
+}
+
+func tried(words: List<String>): String? {
+    var asking = Process("git", words)
+    asking.working_directory = checkout.root
+    asking.keeps_errors_apart = true
+    var code = asking.run()
+    var errors = asking.read_errors_as_string()
+    if errors != null {
+        _complaint = errors
+    }
+    var said = asking.read_output_as_string()
+    fallback code == 0 and said != null
+    return said.trimmed
+}
+
+func has_changes(): Boolean {
+    var changes = answer(["status", "--porcelain"])
+    return not changes.is_empty
+}

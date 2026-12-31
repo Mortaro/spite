@@ -1,0 +1,74 @@
+uses console = Console()
+uses program = Program()
+uses disk = Workbench.Disk()
+uses checkout = Workbench.Checkout()
+
+var _root: Path = ".spite/toy"
+var _author = ["-c", "user.name=toy", "-c", "user.email=toy@example.com"]
+
+func make() {
+    disk.clear_folder(_root)
+    var library_folder: Path = "../../../../standard_library"
+    var library_copy = _root.joined("standard_library")
+    disk.copy_fresh(library_folder, library_copy)
+    write("compiler/compiler/compiler.spite", "")
+    write("tests/tests.spite", "func Tests() \{}\n")
+    write("tests/calm/calm_tests.spite", "func test_calm() \{\n    crash 1 + 1 == 2\n}\n")
+    write("tests/moody/moody_tests.spite", "")
+    write(".gitignore", ".spite/\n")
+    git(["init", "--quiet"])
+    keep("a calm start")
+    write(
+        "tests/moody/moody_tests.spite",
+        "uses program = Program()\n\nfunc test_mood() \{\n    crash program.environment(\"MOOD\") == \"good\"\n}\n",
+    )
+    keep("a moody topic")
+}
+
+func write(place: Path, text: String) {
+    var path = _root.joined(place)
+    var folder = path.parent()
+    disk.make_folder(folder)
+    disk.write(path, text)
+}
+
+func keep(message: String) {
+    git(["add", "--all"])
+    git(["commit", "--quiet", "--message", message])
+}
+
+func git(words: List<String>) {
+    var every = _author.copy()
+    words.each(every.append)
+    var running = Process("git", every)
+    running.working_directory = _root
+    crash running.run() == 0
+}
+
+# ../../../../compiler/documentation/workbench.md#started-again-after-a-stop
+func start_a_workbench(mood: String) {
+    var own = program.executable_path()
+    crash own != null
+    var starting = Process(own, ["--side=workbench", "--since=HEAD~1"])
+    starting.working_directory = _root
+    starting.environment_variables["MOOD"] = mood
+    starting.with_errors = true
+    crash starting.run() == 0
+    var said = starting.read_output_as_string()
+    crash said != null
+    console.print("with a {mood} mood")
+    console.print(said.trimmed)
+}
+
+func prove() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var place: Path? = compiler
+    crash place
+    var work = checkout.root.joined("compiler/.spite/landing")
+    var record = Workbench.LandingRecord()
+    record.open(work, "a commit")
+    var testing = Workbench.LandingTests(work, record)
+    var passed = testing.run(place)
+    console.print("the landing is proven:", passed)
+}

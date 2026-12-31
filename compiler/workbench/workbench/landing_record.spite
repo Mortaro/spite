@@ -1,0 +1,86 @@
+uses disk = Disk()
+
+var failed_before = List<String>()
+
+var _folder: Path = "."
+var _file: Path = "."
+var _key = ""
+var _passed = List<String>()
+var _failed = List<String>()
+var _passed_mark = "passed: "
+var _failed_mark = "failed: "
+
+# ../../documentation/workbench.md#started-again-after-a-stop
+func open(folder: Path, key: String) {
+    _folder = folder
+    _file = folder.joined("record.txt")
+    _key = key
+    disk.make_folder(folder)
+    var lines = disk.text_of(_file).lines()
+    lines.each(read_a_line)
+    if lines.is_empty or lines[0] != key {
+        failed_before = _failed.copy()
+        _passed.clear()
+        disk.clear_folder(folder)
+    }
+    _failed.clear()
+    write()
+}
+
+func read_a_line(line: String) {
+    read_into(_passed, line, _passed_mark)
+    read_into(_failed, line, _failed_mark)
+}
+
+func read_into(steps: List<String>, line: String, mark: String) {
+    fallback line.starts_with(mark)
+    var step = line.slice(mark.length, line.length)
+    crash step != null
+    steps.append(step)
+}
+
+func has_passed(step: String): Boolean {
+    return _passed.contains(step)
+}
+
+func note_passed(step: String) {
+    _passed.append(step)
+    write()
+}
+
+func note_failed(step: String) {
+    _failed.append(step)
+    write()
+}
+
+func write() {
+    var lines = [_key]
+    var index = 0
+    while index < _passed.count {
+        var step = _passed[index]
+        lines.append("{_passed_mark}{step}")
+        index = index + 1
+    }
+    index = 0
+    while index < _failed.count {
+        var step = _failed[index]
+        lines.append("{_failed_mark}{step}")
+        index = index + 1
+    }
+    var text = lines.join("\n")
+    disk.write(_file, text)
+}
+
+func keep_the_output(step: String, process: Process): Path {
+    var name = step.replace(", ", "_").replace(" ", "_").replace("/", "_")
+    var log: Path? = "{_folder}/output/{name}.txt"
+    crash log
+    var folder = log.parent()
+    disk.make_folder(folder)
+    var said = process.read_output_as_string()
+    if said == null {
+        said = ""
+    }
+    disk.write(log, said)
+    return log
+}

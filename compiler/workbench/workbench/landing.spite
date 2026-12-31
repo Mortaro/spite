@@ -1,0 +1,116 @@
+uses console = Console()
+uses clock = Clock()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses git = Git()
+uses build = Build()
+
+var _work = checkout.root.joined("compiler/.spite/landing")
+var _record = LandingRecord()
+var _systems = ["windows", "linux"]
+
+# ../../documentation/workbench.md#prove-a-landing
+func run(): Boolean {
+    if git.has_changes() {
+        telling.fail("commit your changes first: what it proves is a commit")
+    }
+    var commit = git.answer(["rev-parse", "HEAD"])
+    var first = compiler_to_begin_with()
+    _record.open(_work, "{commit}|{first}")
+    var proven = proven_compiler(first)
+    if proven == null or not builds_for_the_other_systems(proven) or not checks_the_library(proven) {
+        console.print("it stops here: the rest would prove nothing")
+        return false
+    }
+    var testing = LandingTests(_work, _record)
+    return testing.run(proven)
+}
+
+func compiler_to_begin_with(): Path {
+    if environment.new_compiler.is_empty {
+        return checkout.compiler_to_use()
+    }
+    return checkout.absolute(environment.new_compiler)
+}
+
+# ../../documentation/workbench.md#what-it-proves
+func proven_compiler(first: Path): Path? {
+    if not environment.new_compiler.is_empty {
+        return first
+    }
+    var once = _work.joined("first/compiler.exe")
+    var twice = _work.joined("second/compiler.exe")
+    fallback builds("the compiler, built by the one in use", first, once, build.target_operating_system)
+    fallback builds("the compiler, built by the new one", once, twice, build.target_operating_system)
+    return twice
+}
+
+func builds_for_the_other_systems(proven: Path): Boolean {
+    var index = 0
+    while index < _systems.count {
+        var system = _systems[index]
+        if system != build.target_operating_system {
+            var made = _work.joined("other/compiler.exe")
+            fallback builds("the compiler for {system}", proven, made, system)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func builds(step: String, compiler: Path, made: Path, system: String): Boolean {
+    var folder = made.parent()
+    disk.make_folder(folder)
+    var words = [
+        "--release"
+        "--build"
+        "--hot-reload=false"
+        "--target-operating-system={system}"
+        "--standard-library-path={checkout.library}"
+        "--executable-path={made}"
+        "--cache-path={folder}/cache"
+    ]
+    var source = checkout.root.joined("compiler/compiler")
+    return does(step, compiler, words, source)
+}
+
+func checks_the_library(proven: Path): Boolean {
+    var index = 0
+    while index < _systems.count {
+        var system = _systems[index]
+        var words = [
+            "--validate-unreached"
+            "--hot-reload=false"
+            "--target-operating-system={system}"
+            "--standard-library-path={checkout.library}"
+            "--cache-path={_work}/cache"
+        ]
+        fallback does("the library for {system}", proven, words, checkout.library)
+        index = index + 1
+    }
+    return true
+}
+
+func does(step: String, compiler: Path, words: List<String>, folder: Path): Boolean {
+    if _record.has_passed(step) {
+        console.print("{step}: passed before")
+        return true
+    }
+    var running = Process(compiler, words)
+    running.working_directory = folder
+    running.with_errors = true
+    var started = clock.elapsed()
+    var code = running.run()
+    var taken = clock.elapsed() - started
+    var seconds = telling.seconds(taken)
+    var log = _record.keep_the_output(step, running)
+    if code != 0 {
+        console.print("{step}: failed after {seconds}, see {log}")
+        return false
+    }
+    console.print("{step}: passed in {seconds}")
+    _record.note_passed(step)
+    return true
+}

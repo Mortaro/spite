@@ -22,6 +22,7 @@ On Linux the executable is `.spite/build/workbench`. It leaves 0 when the task c
 | `time_a_start` | [times a development start](#time-a-development-start) and tells how much memory it takes |
 | `compare_starts` | [holds the first start of a big program to an older compiler](#hold-a-start-to-an-older-compiler) |
 | `time_the_naive_compiler` | [shows that a development build of the compiler stays quick](#time-the-naive-compiler) |
+| `prove_a_landing` | [builds, checks and tests a commit](#prove-a-landing), a line for each step, and names what failed |
 | `release` | tells what [a release](#release-the-compiler) would do. Only Mortaro lets it do that |
 
 `build_a_share`, `note_the_memory` and `end_what_is_left` are tasks the program gives to copies of itself.
@@ -32,8 +33,11 @@ A path is seen from the folder you are in.
 
 | Setting | For | What it says |
 |---|---|---|
-| `--compiler=<path>` | `fixed_point`, `time_a_start`, `time_the_naive_compiler` | the compiler to use. Without it, the installed one, `compiler/.spite/spite.exe` |
+| `--compiler=<path>` | `fixed_point`, `prove_a_landing`, `time_a_start`, `time_the_naive_compiler` | the compiler to use. Without it, the installed one, `compiler/.spite/spite.exe` |
 | `--old-compiler=<path>`, `--new-compiler=<path>` | `compare_builds`, `compare_starts` | the two to compare |
+| `--new-compiler=<path>` | `prove_a_landing` | the compiler to prove, already built: nothing is built for this system |
+| `--tests=optimizing,proofs` | `prove_a_landing` | only the topics whose name begins with one of these |
+| `--since=origin/master` | `prove_a_landing` | what the commit is compared with, to test first what changed |
 | `--rounds=4` | `fixed_point`, `compare_starts` | how many rounds at most (4), or how many starts of each compiler (2) |
 | `--tests=arithmetic,list_` | `compare_builds` | only the tests whose name begins with one of these |
 | `--jobs=2` | `compare_builds` | how many programs are built at once |
@@ -155,6 +159,39 @@ turn starts the program from a fresh copy of the source folder, so every start i
 It builds the compiler as a development build, in which every function is compiled on its own, and lets that one compile the test
 `console_error`. This may take 50 seconds. It also looks into the build for two classes whose constructors replace their defaults: when a
 development build makes those defaults all the same, it is five times slower.
+
+## Prove a landing
+
+    workbench --task=prove_a_landing
+
+It does everything a commit has to pass before it lands, one step after the other, and nobody has to watch. Run it on Windows and on
+Linux, since each computer runs only its own programs. Commit first: what it proves is a commit, and it stops when the checkout has changes.
+
+It prints one line for each step, and at the end only the names of the failed tests, each with the file that holds its output. It leaves 0
+when everything passed.
+
+### What it proves
+
+1. The compiler in use builds the new one, and the new one builds itself. Everything after that is done with the second. `--new-compiler=<path>` proves a
+   compiler you have built already.
+2. The second builds the compiler for the other system.
+3. It checks the whole standard library for Windows and for Linux.
+4. It runs [every test](#the-tests-of-a-landing), as a development build and as a release.
+
+A failure in the first three stops it, because the rest would prove nothing. A failed test doesn't: you want to know them all. How fast the new compiler is
+stays out of it, since that needs a computer with nothing else to do.
+
+### The tests of a landing
+
+It runs one topic of `tests/` after the other, each in both builds, in a copy of the commit. One topic takes much less memory than
+[all of them](../../tests/README.md#on-a-small-computer). What is most likely to break comes first: the topics where a test changed since
+`--since`, then those that failed in the last landing, then the tests that read optimised code, and then the rest.
+
+### Started again after a stop
+
+Everything stands in `compiler/.spite/landing/`: what each step said in `output/`, and in `record.txt` which steps passed. Started again for the
+same commit and the same compiler, it goes on from there: a step that passed is not done again, and one that failed or was cut off is. For another
+commit it begins anew.
 
 ## Release the compiler
 

@@ -5,6 +5,7 @@ uses disk = Disk()
 uses checkout = Checkout()
 uses telling = Telling()
 uses versions = ReleaseVersions()
+uses git = Git()
 
 var _work = checkout.root.joined("compiler/.spite/release")
 var _repository = "mortaro/spite"
@@ -19,7 +20,7 @@ func run(): Boolean {
     if environment.really_release {
         refuse_whoever_may_not()
     }
-    _commit = answer_of_git(["rev-parse", "HEAD"])
+    _commit = git.answer(["rev-parse", "HEAD"])
     var problems = found_problems()
     tell_the_plan()
     if not problems.is_empty {
@@ -56,19 +57,19 @@ func refuse_whoever_may_not() {
 
 func found_problems(): List<String> {
     var problems = List<String>()
-    var tags = answer_of_git(["tag", "--list"]).lines()
+    var tags = git.answer(["tag", "--list"]).lines()
     var problem = versions.problem_of(environment.version, tags)
     if not problem.is_empty {
         problems.append(problem)
     }
-    var branch = answer_of_git(["rev-parse", "--abbrev-ref", "HEAD"])
+    var branch = git.answer(["rev-parse", "--abbrev-ref", "HEAD"])
     if branch != "master" {
         problems.append("this checkout is on {branch} and not on master")
     }
-    if has_changes() {
+    if git.has_changes() {
         problems.append("this checkout has changes that are not committed")
     }
-    var pushed = answer_of_git(["ls-remote", "origin", "refs/heads/master"])
+    var pushed = git.answer(["ls-remote", "origin", "refs/heads/master"])
     if not pushed.starts_with(_commit) {
         problems.append("this checkout is not what origin has as master: pull or push first")
     }
@@ -77,11 +78,6 @@ func found_problems(): List<String> {
         problems.append("there is no compiler at {checkout.installed} to build it with")
     }
     return problems
-}
-
-func has_changes(): Boolean {
-    var changes = answer_of_git(["status", "--porcelain"])
-    return not changes.is_empty
 }
 
 func tell_the_plan() {
@@ -124,7 +120,7 @@ func build_and_test() {
 }
 
 func refuse_changes(why: String) {
-    fallback has_changes()
+    fallback git.has_changes()
     telling.fail("{why}. Nothing was released")
 }
 
@@ -167,17 +163,4 @@ func run_or_stop(command: String, words: List<String>, folder: Path) {
     var code = running.run_attached()
     fallback code != 0
     telling.fail("{command} ended with {code}: the release stops here")
-}
-
-func answer_of_git(words: List<String>): String {
-    var asking = Process("git", words)
-    asking.working_directory = checkout.root
-    var code = asking.run()
-    var said = asking.read_output_as_string()
-    if code != 0 or said == null {
-        var asked = words.join(" ")
-        telling.fail("git {asked} ended with {code}")
-        return ""
-    }
-    return said.trimmed
 }

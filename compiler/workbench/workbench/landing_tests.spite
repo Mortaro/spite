@@ -1,0 +1,183 @@
+uses console = Console()
+uses clock = Clock()
+uses environment = Environment()
+uses disk = Disk()
+uses checkout = Checkout()
+uses telling = Telling()
+uses git = Git()
+
+var _failures = List<String>()
+var _builds = ["--development", "--release"]
+var _read_optimised_code = ["optimizing", "proofs"]
+var _pass_mark = "pass "
+var _fail_mark = "fail "
+var _record: LandingRecord
+var _copy: Path
+
+func LandingTests(work: Path, record: LandingRecord) {
+    _copy = work.joined("checkout")
+    _record = record
+}
+
+# ../../documentation/workbench.md#the-tests-of-a-landing
+func run(compiler: Path): Boolean {
+    make_a_copy(compiler)
+    var topics = topics_in_order()
+    topics.each(test_a_topic)
+    remove_the_copy()
+    if _failures.is_empty {
+        console.print("everything passed")
+        return true
+    }
+    console.print("\nfailed:")
+    _failures.each(tell_a_failure)
+    return false
+}
+
+func tell_a_failure(failure: String) {
+    console.print("  {failure}")
+}
+
+func make_a_copy(compiler: Path) {
+    remove_the_copy()
+    git.carry_out(["worktree", "add", "--detach", _copy, "HEAD"])
+    var place = _copy.joined("compiler/compiler/.spite/build/compiler.exe")
+    var folder = place.parent()
+    disk.make_folder(folder)
+    disk.copy_file(compiler, place)
+    var map = checkout.map_of(compiler)
+    var map_place = checkout.map_of(place)
+    disk.copy_file(map, map_place)
+}
+
+func remove_the_copy() {
+    disk.remove_folder(_copy)
+    git.carry_out(["worktree", "prune"])
+}
+
+# ../../documentation/workbench.md#the-tests-of-a-landing
+func topics_in_order(): List<String> {
+    var every = every_topic()
+    var ordered = List<String>()
+    var changed = changed_topics()
+    add_known(ordered, changed, every)
+    var failed = _record.failed_before.map(topic_of_a_place)
+    add_known(ordered, failed, every)
+    add_known(ordered, _read_optimised_code, every)
+    add_known(ordered, every, every)
+    if environment.tests.is_empty {
+        return ordered
+    }
+    return ordered.filter(is_asked)
+}
+
+func every_topic(): List<String> {
+    var listed = git.answer(["ls-tree", "-d", "--name-only", "HEAD:tests"])
+    return listed.lines()
+}
+
+func changed_topics(): List<String> {
+    var said = git.tried(["diff", "--name-only", "{environment.since}...HEAD", "--", "tests"])
+    if said == null {
+        console.print("{environment.since} is not here, so no topic comes first because it changed")
+        return List<String>()
+    }
+    return said.lines().map(topic_of_a_place)
+}
+
+func topic_of_a_place(place: String): String {
+    var parts = place.replace(",", "/").split("/")
+    fallback parts.count > 1
+    return parts[1]
+}
+
+func add_known(ordered: List<String>, more: List<String>, every: List<String>) {
+    var index = 0
+    while index < more.count {
+        var topic = more[index]
+        if every.contains(topic) and not ordered.contains(topic) {
+            ordered.append(topic)
+        }
+        index = index + 1
+    }
+}
+
+func is_asked(topic: String): Boolean {
+    return environment.tests.split(",").any(topic.starts_with)
+}
+
+func test_a_topic(topic: String) {
+    var is_alone = false
+    var index = 0
+    while index < _builds.count {
+        var how = _builds[index].replace("--", "")
+        var step = "tests/{topic}, {how}"
+        if _record.has_passed(step) {
+            console.print("{step}: passed before")
+        } else {
+            if not is_alone {
+                leave_only(topic)
+                is_alone = true
+            }
+            test(step, _builds[index])
+        }
+        index = index + 1
+    }
+}
+
+func leave_only(topic: String) {
+    git.carry_out(["-C", _copy, "reset", "--quiet", "--hard"])
+    var every = every_topic()
+    var others = List<String>()
+    var index = 0
+    while index < every.count {
+        if every[index] != topic {
+            others.append("tests/{every[index]}")
+        }
+        index = index + 1
+    }
+    fallback not others.is_empty
+    var words = ["-C", _copy, "rm", "--quiet", "-r", "--"]
+    others.each(words.append)
+    git.carry_out(words)
+}
+
+func test(step: String, how: String) {
+    var place = _copy.joined("compiler/compiler/.spite/build/compiler.exe")
+    var library = _copy.joined("standard_library")
+    var running = Process(place, ["--test", how, "--standard-library-path={library}"])
+    running.working_directory = _copy.joined("tests")
+    running.with_errors = true
+    var started = clock.elapsed()
+    var code = running.run()
+    var taken = clock.elapsed() - started
+    var seconds = telling.seconds(taken)
+    var log = _record.keep_the_output(step, running)
+    var lines = disk.text_of(log).lines()
+    var passed = lines.filter(tells_a_pass)
+    var failed = lines.filter(tells_a_failure_of_a_test)
+    console.print("{step}: {passed.count} passed, {failed.count} failed, in {seconds}")
+    if code == 0 and failed.is_empty and not passed.is_empty {
+        _record.note_passed(step)
+        return
+    }
+    _record.note_failed(step)
+    if failed.is_empty {
+        _failures.append("{step} did not run to its end: {log}")
+    }
+    var index = 0
+    while index < failed.count {
+        var name = failed[index].slice(_fail_mark.length, failed[index].length)
+        crash name != null
+        _failures.append("{name}: {log}")
+        index = index + 1
+    }
+}
+
+func tells_a_pass(line: String): Boolean {
+    return line.starts_with(_pass_mark)
+}
+
+func tells_a_failure_of_a_test(line: String): Boolean {
+    return line.starts_with(_fail_mark)
+}

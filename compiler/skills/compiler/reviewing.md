@@ -82,18 +82,15 @@ Several pull requests land together, because one full proof takes hours and cost
 1. **Close the list.** Take what is ready, and say so. What comes later waits for the next landing. A list that stays open never lands.
 2. **Join the pull requests one after the other** on a branch from the newest `master`, with merges. After a clash, read both sides: a function that one
    side moved and the other changed is lost without a message.
-   **Steps 3 to 6 run as one script**, without anybody watching. It stops at a failure that makes the rest pointless, and writes one short file: what
-   passed, and the name of each failed test. Read that file once, at the end. Looking in between costs more than all the reading of the change.
-3. **Build twice.** The compiler in use builds the new one, and the new one builds itself. Everything below is done with the second.
-4. **Test what is most likely to break first**: every test that changed, those of the areas touched, those that read optimised code, and whatever failed
-   in the last landing. On Windows and on Linux.
-5. **Check the standard library whole**, for both systems, with `--validate-unreached`.
-6. **Compare the speed** on a computer with nothing else to do: the programs of the baseline, and the compiler building itself.
-7. **Publish**: `master` first, then the compiler in use. Keep the three compilers before it, so that going back takes a minute.
-8. **Run the rest of the tests at once**, in one go. Look at every new failure. A real step back is repaired now or taken out again.
-9. **Close issues last**, one after the other, and look at GitHub's `master` for the commit each time. Every box has a test or an output that shows it.
+3. **Prove it with one command**, on Windows and on Linux: the workbench's task [`prove_a_landing`](../../documentation/workbench.md#prove-a-landing).
+   It builds twice, builds for the other system, checks the standard library for both and runs every test in both builds, without anybody
+   watching. Read what it printed once, at the end: looking in between costs more than all the reading of the change. Look at every new failure. A real step
+   back is repaired now or taken out again.
+4. **Compare the speed** on a computer with nothing else to do: the programs of the baseline, and the compiler building itself.
+5. **Publish**: `master` first, then the compiler in use. Keep the three compilers before it, so that going back takes a minute.
+6. **Close issues last**, one after the other, and look at GitHub's `master` for the commit each time. Every box has a test or an output that shows it.
    An issue with an open box stays open, or the rest moves to an issue of its own. Take the assignment off.
-10. **Clean up**: the branches of the merged pull requests, their worktrees, the test copies
+7. **Clean up**: the branches of the merged pull requests, their worktrees, the test copies
     ([Branches and worktrees](SKILL.md#branches-and-worktrees)).
 
 A fault that only the new build has is repaired in the landing. A fault that the compiler in use has, too, is an issue and doesn't stop the landing.
