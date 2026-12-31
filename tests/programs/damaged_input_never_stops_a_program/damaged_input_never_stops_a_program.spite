@@ -1,10 +1,12 @@
 uses gzip = Gzip()
 uses zlib = Zlib()
 uses base64 = Base64()
+uses zones = TimeZones()
 
 var garbler = Garbler()
 var stated = 0
 
+var _certificate_seed = "-----BEGIN CERTIFICATE-----\nMIIDMTCCAhmgAwIBAgIUOm9XheawsKO/P7RGh94wsQ80ehowDQYJKoZIhvcNAQEL\nBQAwHzEdMBsGA1UEAwwUU3BpdGUgdGVzdCBhdXRob3JpdHkwIBcNMjYxMjIyMjIz\nMDQ5WhgPMjEyNjExMjgyMjMwNDlaMB8xHTAbBgNVBAMMFFNwaXRlIHRlc3QgYXV0\naG9yaXR5MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAubKXrZGmf5a/\n39Zf4ohAhy+zlouwNq6wzgLMIBkcJaEB9SeaO/jylgl5S1mWhcJNeA2I0D+TOsnq\nrwb3mEPcF2YQNVtSnSAs8G9ZvcW1axJm1fdNSJjvlrQ/ZwFkC7pBlIjyor4Rbfqe\nUIaHGxJaFTYlNrwPeuJYqc5QpAeLaKQuU7P2NfvHEye5iuPUgomtt/wLWraxydLa\nsDjnh5/JMm1qzSEWTcrZJ+YOSeA0jr3VKKotWh/gVTZ+9MaVP29VJgkjwLfLv84X\nC9Ht/xtarhi0tY6o2TgdgacAIF9tLK9dP6Y+I331hEFjxb9RRy/RQES68eJxEybd\n1aAlnAA9eQIDAQABo2MwYTAdBgNVHQ4EFgQUU9qgCaeudqbVxWScUosvdn12R7kw\nHwYDVR0jBBgwFoAUU9qgCaeudqbVxWScUosvdn12R7kwDwYDVR0TAQH/BAUwAwEB\n/zAOBgNVHQ8BAf8EBAMCAQYwDQYJKoZIhvcNAQELBQADggEBAGTDTgjaz/jdnYp7\nYrIJqtX7phzdY2fcOn0y6WWVaINQI59Sgh0+KmdnYtICAgu1RIYLWygkpWybo5/c\nCOHqh3KPWQLo4q/re0qlme+eGfiytlkqTfFrV8xTnAWf9HUmDt0ztnYZHsl7JJTo\nLy90L+JB1K3J68w25/h8C9ZW68EKEMegj2bBp4rgK8RXnFocnuvqcJFmMZ7OMUZZ\nM8r5cP+1prmbKu6QlvVWaZa399VLpeo2MGfYa+vqJ0HqCW0gQPvHQv30EJlNTZhO\nNgLhPqO5km5HwEDK2JLuJOCxsHeduVXA52hbpxyMfftHpCOrjR7lHXSstaG/fY7+\noi5K7Us=\n-----END CERTIFICATE-----\n"
 var _rounds = 200
 
 func test_damaged_color() {
@@ -344,6 +346,87 @@ func test_damaged_git_path() {
         }
         round = round + 1
     }
+    crash stated > 0
+}
+
+func test_damaged_certificate() {
+    var seed = _certificate_seed
+    var answered = 0
+    var round = 0
+    while round < _rounds {
+        var garbled_text = garbler.garbled(seed)
+        var read: Tls.Certificate? = garbled_text
+        if read {
+            stated = stated + 1
+        }
+        answered = answered + 1
+        var cut_at = round * seed.length / _rounds
+        var cut_text = seed.slice(0, cut_at)
+        crash cut_text != null
+        var cut: Tls.Certificate? = cut_text
+        if cut {
+            stated = stated + 1
+        }
+        answered = answered + 1
+        round = round + 1
+    }
+    var empty: Tls.Certificate? = ""
+    answered = answered + 1
+    var long_text = ""
+    var copies = 0
+    while copies < 20 {
+        long_text = "{long_text}{_certificate_seed}"
+        copies = copies + 1
+    }
+    var longer: Tls.Certificate? = long_text
+    if longer {
+        stated = stated + 1
+    }
+    answered = answered + 1
+    crash answered == _rounds * 2 + 2
+    crash stated > 0
+    crash empty == null
+}
+
+func test_damaged_time_zone_file() {
+    var file_path: Path = "programs/damaged_input_never_stops_a_program/eastern.tzif"
+    var file = File(file_path)
+    var seed = file.read_as_buffer()
+    crash seed != null
+    var seed_length = seed.filled_bytes
+    var answered = 0
+    var round = 0
+    while round < _rounds {
+        var damaged = garbler.damaged(seed)
+        var damaged_zone = zones.read_tzif("Damaged", damaged)
+        if damaged_zone {
+            stated = stated + 1
+        }
+        answered = answered + 1
+        var cut = seed.copy()
+        cut.truncate(round * seed_length / _rounds)
+        var cut_zone = zones.read_tzif("Damaged", cut)
+        if cut_zone {
+            stated = stated + 1
+        }
+        answered = answered + 1
+        var at = garbler.next(seed_length)
+        var one_changed = seed.copy()
+        var value: Byte? = garbler.next(256)
+        crash value != null
+        one_changed[at] = value
+        var one_zone = zones.read_tzif("Damaged", one_changed)
+        if one_zone {
+            stated = stated + 1
+        }
+        answered = answered + 1
+        round = round + 1
+    }
+    var nothing: Buffer = ""
+    var empty_zone = zones.read_tzif("Damaged", nothing)
+    answered = answered + 1
+    crash empty_zone == null
+    crash answered == _rounds * 3 + 1
     crash stated > 0
 }
 
