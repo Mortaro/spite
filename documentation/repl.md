@@ -74,8 +74,8 @@ There are no commands to learn. To see a value, name it. To print, call `console
 - **The program's attributes and functions** are there by name. `program` is the program itself, so `program.player_name` is the same as `player_name`. A `var program = ...` you type takes that name for the lines after it; the bare names go on working.
   Names that start with `_` stay private.
 - **A singleton** is reached by its name, as in your code: `World().entity_count()`.
-- **`var` and `func` stay** for the lines after them. Declare the same name again to replace it. A `var` whose value is a union, a `type` or a function
-  lives only in its own line.
+- **`var` and `func` stay** for the lines after them. Declare the same name again to replace it. A `var` keeps any value, also a union, a `type` or a function:
+  `var hello = greet`, then `hello("Ann")`.
 - **A block** goes on over several lines until its braces close:
 
 ```text
