@@ -7558,6 +7558,30 @@ func add_up(values: List<Float>): Float {
 **What a program can observe:** nothing but time; an index the tests cannot prove is still tested and still halts
 with the same report.
 
+## A second list in a counted loop is tested before the loop
+
+```gdscript piece
+func weighed(values: List<Integer>, weights: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        total = total + values[index] * weights[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+The loop asks once, before it starts, which of the two lists is shorter, and runs to that count. Each pass then has one test, the loop's own, instead of
+two. When the loop reaches the count of the shorter list, it asks its written condition. If `values` goes on, the pass begins with its
+`crash`, which stops the program as before; if not, the loop is over ([the proof](proofs.md#one-limit-stands-for-the-counts-of-several-lists)).
+
+It works for any number of lists, and for a `fallback` as well as a `crash`, when the tests stand at the beginning of the pass. A loop that
+[runs in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) already tested its lists before it started.
+
+**What a program can observe:** nothing but time. The first missing item stops the program in the same pass, after the same work, with the same report.
+
 ## An attribute a loop only reads is read before it
 
 [What a loop does not change](#what-a-loop-does-not-change-is-computed-before-it) moves a load without a region out
