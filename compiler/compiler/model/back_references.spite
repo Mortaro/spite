@@ -232,6 +232,8 @@ func summarize_a_function(function: FunctionModel) {
         keep_what_was_known(summary, summary_by_ends, known)
     }
     fallback summary.count != known_count
+    var closing = ClosedStores(summary)
+    closing.note()
     summaries[summary_key] = summary
     let_the_callers_wait(summary_key)
 }
@@ -425,10 +427,10 @@ func expand_a_call(name: String, receiver_key: String, call: AbstractSyntaxTree.
             var is_placed = false
             if holder != null and value != null {
                 is_placed = not holder.is_empty and not value.is_empty
-                follow_a_store(store, holder, value, summary, summary_key)
+                follow_a_store(store, holder, value, summary_key)
             }
             if is_judging and not is_placed {
-                judge_what_is_not_placed(store, summary, call)
+                judge_what_is_not_placed(store, call)
             }
         }
         store_index = store_index + 1
@@ -436,16 +438,10 @@ func expand_a_call(name: String, receiver_key: String, call: AbstractSyntaxTree.
 }
 
 # ../../documentation/proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects
-func follow_a_store(
-    store: BackReferenceStore,
-    holder: String,
-    value: String,
-    summary: List<BackReferenceStore>,
-    summary_key: String,
-) {
+func follow_a_store(store: BackReferenceStore, holder: String, value: String, summary_key: String) {
     fallback not holder.is_empty and not store.attribute.is_empty and not value.is_empty
     if store.is_left_out or deepens_around_a_cycle(store, holder, value, summary_key) {
-        var is_answered = store.is_answered or is_answered_in(summary, store)
+        var is_answered = store.is_answered or store.is_closed
         fold_a_store(store, holder, value, is_answered)
         return
     }
@@ -1451,19 +1447,6 @@ func holds_one_object(slot: String): Boolean {
     return held.kind == 'object' and held.is_nullable
 }
 
-func is_answered_in(summary: List<BackReferenceStore>, store: BackReferenceStore): Boolean {
-    var index = 0
-    while index < summary.count {
-        var other = summary[index]
-        var closes = other.holder == store.value and other.value == store.holder
-        if closes and other.attribute != store.attribute {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
 # ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
 func is_an_item_of_the_value(store: BackReferenceStore): Boolean {
     var list = list_of_an_item(store.holder)
@@ -1490,12 +1473,8 @@ func note_the_list_of_a_local(name: String, value: Compiler.Expression) {
 }
 
 # ../../documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
-func judge_what_is_not_placed(
-    store: BackReferenceStore,
-    summary: List<BackReferenceStore>,
-    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-) {
-    fallback not store.is_answered and not is_answered_in(summary, store)
+func judge_what_is_not_placed(store: BackReferenceStore, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback not store.is_answered and not store.is_closed
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
