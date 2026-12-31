@@ -870,3 +870,18 @@ func test_the_cache_is_cleaned_of_what_is_old() {
     var program = Started("compiling", "the_cache_is_cleaned_of_what_is_old")
     crash program.answers(["a pack unused for 31 days stays: false", "one that old and used today stays: true", "one of 29 days stays: true", "the tree of a compiler unused for 31 days stays: false", "the tree of one used today stays: true", "past a folder left behind the small packs are joined: true", "the folder left behind stays: false"])
 }
+
+func test_a_name_no_preload_holds() {
+    var program = Compiled("compiling", "a_name_no_preload_holds")
+    crash program.is_refused([
+        "a_name_no_preload_holds.spite:10: error: 'texts' holds no 'more/dep.txt': the nearest it holds is 'more/deep.txt'"
+        "a_name_no_preload_holds.spite:6: error: 'texts' holds no 'helo.txt': the nearest it holds is 'hello.txt'"
+        "a_name_no_preload_holds.spite:7: error: 'texts' holds no folder 'mor', only 'more'"
+        "a_name_no_preload_holds.spite:9: error: 'texts' holds no 'helo.txt'"
+    ])
+}
+
+func test_a_name_a_preload_holds() {
+    var program = Started("compiling", "a_name_a_preload_holds")
+    crash program.answers(["true true true true true true", "false"])
+}

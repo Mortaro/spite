@@ -5,7 +5,7 @@ var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var context: Context
 
-var _user_check = "an earlier check"
+var _own_check = "the key written on line "
 
 func RememberedKeys(starting_context: Context) {
     context = starting_context
@@ -224,7 +224,7 @@ func keep_a_path(
     context.scope.narrow(path, value_type)
     kept.paths.append(path)
     fallback known_true and kept.until_line == 0
-    context.scope.note_the_check(path, "the key written on line {line}")
+    context.scope.note_the_check(path, "{_own_check}{line}")
 }
 
 func note_a_store(
@@ -318,7 +318,7 @@ func let_go(kept: KeptDictionary) {
     while index < kept.paths.count {
         var path = kept.paths[index]
         var check = context.scope.check_of(path)
-        if check == null or check != _user_check {
+        if check == null or check.starts_with(_own_check) {
             context.scope.forget(path)
         }
         index = index + 1

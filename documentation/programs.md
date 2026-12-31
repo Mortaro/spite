@@ -528,7 +528,7 @@ texts, must be there, in `volume.file(...)`, in `volume.directory(...)` and in a
 error: 'texts' holds no 'helo.txt', only 'hello.txt'
 ```
 
-With several `preload`s of one volume, a name that one of them brings is there. A name only known while the program runs
+A name only known while the program runs
 is looked for then, as on the disk. A function the program never reaches is not asked.
 
 The compiler knows what a preloaded file says, so a `crash` on its text that can only fail is an error when you build and not when a player

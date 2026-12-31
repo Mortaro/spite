@@ -2031,8 +2031,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Rule**: a call of `file` or `directory` on a `Volume`, in a function of the program that is reached, whose name the
   compiler can work out, names something the volume holds. So does a path written as a literal that begins with a
   volume. The error names the nearest name there is.
-- **How**: the names are the ones embedded in the executable (`Symbols.VolumeTable`), so several `preload`s of one
-  volume count together.
+- **How**: the names are the ones embedded in the executable (`Symbols.VolumeTable`).
 - **Cost**: the folders of the volumes are listed once, and only the calls of `Volume` are worked out.
 - **Lives in**: the proof `proofs/names_no_preload_holds`, `validators/high_intermediary_representation/preloaded_name`
   and, for a literal path, `literal_conversion`.

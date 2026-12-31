@@ -52,7 +52,7 @@ func test_dictionary_literal_duplicate_key() {
 
 func test_dictionary_literal_missing_key() {
     var program = Compiled("dictionaries", "dictionary_literal_missing_key")
-    crash program.is_refused(["dictionary_literal_missing_key.spite:6: error: 'crash points[\"platinum\"] != null' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; the dictionary written out as 'points' holds no key 'platinum', only 'gold', 'silver' (in DictionaryLiteralMissingKey.DictionaryLiteralMissingKey)"])
+    crash program.is_refused(["dictionary_literal_missing_key.spite:5: error: 'points[\"gold\"]' is already proven by the key written on line 4, so this 'crash' proves nothing: remove it (in DictionaryLiteralMissingKey.DictionaryLiteralMissingKey)", "dictionary_literal_missing_key.spite:6: error: 'crash points[\"platinum\"] != null' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; the dictionary written out as 'points' holds no key 'platinum', only 'gold', 'silver' (in DictionaryLiteralMissingKey.DictionaryLiteralMissingKey)"])
 }
 
 func test_dictionary_literal_missing_key_asked() {
@@ -113,8 +113,8 @@ func test_equals_keys() {
 
 func test_function_direct_dictionary_get_at() {
     var program = Compiled("dictionaries", "fn_direct_dictionary_get_at")
-    crash program.is_healed(["fn_direct_dictionary_get_at.spite:6: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in FnDirectDictionaryGetAt.FnDirectDictionaryGetAt)"])
-    crash program.is_changed("fn_direct_dictionary_get_at.spite", ["-     var found = ages.get_at(\"ann\")", "+     var found = ages[\"ann\"]"])
+    crash program.is_healed(["fn_direct_dictionary_get_at.spite:6: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in FnDirectDictionaryGetAt.FnDirectDictionaryGetAt)", "fn_direct_dictionary_get_at.spite:7: fixed: 'found' cannot be null here (it is an Integer), so this test proved nothing; removed the check (in FnDirectDictionaryGetAt.FnDirectDictionaryGetAt)"])
+    crash program.is_changed("fn_direct_dictionary_get_at.spite", ["-     var found = ages.get_at(\"ann\")", "-     crash found != null", "+     var found = ages[\"ann\"]"])
 }
 
 func test_function_direct_dictionary_set_at() {
@@ -221,4 +221,26 @@ func test_a_dictionary_of_constants_is_made_once() {
     var program = Started("dictionaries", "a_dictionary_of_constants_is_made_once")
     program.flags = ["--release"]
     crash program.answers([])
+}
+
+func test_a_key_that_may_be_taken_out() {
+    var program = Compiled("dictionaries", "a_key_that_may_be_taken_out")
+    crash program.is_refused([
+        "a_key_that_may_be_taken_out.spite:22: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
+        "a_key_that_may_be_taken_out.spite:29: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:36: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:48: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:56: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:64: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:76: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:83: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:90: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:98: error: this value may be null (it is an Integer?)"
+        "a_key_that_may_be_taken_out.spite:105: error: this value may be null (it is an Integer?)"
+    ])
+}
+
+func test_a_check_on_a_written_key() {
+    var program = Compiled("dictionaries", "a_check_on_a_written_key")
+    crash program.is_healed(["a_check_on_a_written_key.spite:5: fixed: 'points[\"gold\"]' was already proven by the key written on line 4, so this 'crash' proved nothing; removed it"])
 }

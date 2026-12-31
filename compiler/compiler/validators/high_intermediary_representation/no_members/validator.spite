@@ -1,6 +1,9 @@
 func check(context: HighIntermediaryRepresentation.Building.Context, value: Compiler.Value): Validators.Answer {
     var value_type = value.value_type
     fallback not context.has_a_class(value_type)
+    if value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty {
+        return mistake(context, "'{value.index_path}' is never there: {value.missing_key}")
+    }
     var shown = context.shown(value_type)
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     var article = rules.article_of(shown)
