@@ -1,0 +1,38 @@
+singleton
+
+var _remainders: List<Integer> = []
+var _polynomial = 40961
+
+func Checksum() {
+    var index = 0
+    while index < 256 {
+        var remainder = index
+        var step = 0
+        while step < 8 {
+            remainder = halved(remainder)
+            step = step + 1
+        }
+        _remainders.append(remainder)
+        index = index + 1
+    }
+}
+
+func halved(number: Integer): Integer {
+    if number % 2 == 1 {
+        return number / 2 + _polynomial
+    }
+    return number / 2
+}
+
+func of(text: String): Integer {
+    var sum = 0
+    var index = 0
+    while index < text.length {
+        var code = text.byte_at(index)
+        var remainder = _remainders[(sum + code) % 256]
+        crash remainder != null
+        sum = (sum / 256 + remainder) % 65536
+        index = index + 1
+    }
+    return sum
+}
