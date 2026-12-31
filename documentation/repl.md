@@ -329,7 +329,7 @@ An error is printed in full once. After the next save, you read what changed sin
 ```text
 spite: combat/attack.spite changed
 void: combat/attack.spite:12
-combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.strike)
+combat/attack.spite:15: error: 'targets' may be missing: ...
 3 errors, 2 from before: combat/arrow.spite:8, world/map.spite:40
 ```
 

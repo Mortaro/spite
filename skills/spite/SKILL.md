@@ -157,9 +157,9 @@ Leave the loop only when you need to:
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
 
 Every compile, a reload included, rewrites your files into the one style first: read a file back before editing it
-again. Every error comes as `path:line: error: message (in Class.function)` and says what to write instead: write
+again. Every error comes as `path:line: error: message` and says what to write instead: write
 that, and nothing cleverer. A compile lists every error it found and ends with their number (`3 errors`), and the same mistake
-in another place is one short line ending `(as above)`, so fix them all before compiling again. A wrong name is told once in each
+in another place is one short line without the advice, so fix them all before compiling again. A wrong name is told once in each
 function, so the next compile may name another in the same one. A file that does not read lists every mistake in it at once:
 its spelling mistakes (a mark, text or number Spite does not read) first, and once it spells right every syntax
 mistake, one for each broken statement. Nothing nests more than 256 levels deep (parentheses, brackets, blocks, tags,

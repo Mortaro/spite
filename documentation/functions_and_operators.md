@@ -1034,7 +1034,7 @@ func grow(amount: Integer): Integer {
 }
 ```
 ```diagnostic
-endless_grow_error/endless_grow_error.spite:10: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while' (in EndlessGrowError.grow)
+endless_grow_error.spite:10: error: 'grow' calls itself on every path, so it never returns: return before this call on some path, or repeat with a 'while'
 ```
 
 An `if`, a `fallback`, a `crash`, the right side of an `and` or `or`, or `program.exit()` before the call is a way out. Whether it is ever taken is up

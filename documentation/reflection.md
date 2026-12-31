@@ -2502,7 +2502,7 @@ walk, and so are the generic copies that code makes. When one of those copies do
 test that let it be made, with its line and the class, before what went wrong in the copy:
 
 ```text
-reader.spite:5: error: 'is_big(part)' at line 12 of 'read_if_big' is not decided while compiling for 'Shop.Narrow', so the copy of 'Shop.Reader' it guards is made for it too, and there: a Shop.Narrow has no attribute or function 'size' (in Shop.Reader.read)
+reader.spite:5: error: 'is_big(part)' at line 12 of 'read_if_big' is not decided while compiling for 'Shop.Narrow', so the copy of 'Shop.Reader' it guards is made for it too, and there: a Shop.Narrow has no attribute or function 'size'
 ```
 
 The test is decided by writing it in a form the compiler answers ([above](#a-function-that-answers-a-question-while-compiling)).

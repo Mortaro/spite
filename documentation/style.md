@@ -309,7 +309,7 @@ The name costs nothing when the program runs ([values_and_types.md](values_and_t
 A file may hold 1200 statements. No flag changes that. A file that long is usually more than one thing:
 
 ```text
-drawing.spite: error: this file holds 1201 statements, over its file content budget of 1200: clean it up until it is back within it, grouping state into an object and giving each concern a file of its own (in Drawing)
+drawing.spite: error: this file holds 1201 statements, over its file content budget of 1200: clean it up until it is back within it, grouping state into an object and giving each concern a file of its own
 ```
 
 | Counts as one | Counts as nothing |

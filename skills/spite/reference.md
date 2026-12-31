@@ -3,9 +3,9 @@
 Everything here is enforced by the compiler. When it rejects something it says what to write instead, and it
 never warns: it errors or it is fine. A file that does not read or parse lists every such mistake in it as
 `path:line: error: message` (its spelling first; once it spells right, every syntax mistake, one for each broken
-statement or declaration); the other errors come as `path:line: error: message (in Class.function)`, each printed as
+statement or declaration); the other errors come as `path:line: error: message`, the path from the folder of the command, each printed as
 soon as it is found and the whole list every time (no cut-off); the same mistake again elsewhere is one short line
-ending `(as above)`, errors a fix resolved are named in one `void: <places>` line, and the last line counts what is
+without the advice, errors a fix resolved are named in one `void: <places>` line, and the last line counts what is
 left (`3 errors`); a hot reload's answer does the same across saves (`3 errors, 2 from before: <places>`, or
 `no errors`), and a REPL line's answer always has them in full. A later stage
 waits for the earlier one to be clean, so fix the list and compile again. Every compile first rewrites your files into the one
@@ -1468,7 +1468,7 @@ its read is the error everywhere.
   call answering a number, text or `Boolean` (`points_left().absolute`) reads only the call. A read the compiler
   cannot follow (a member of a call answering an object, a call through a function value) makes the piece run on
   every write of the component and prints a note with its place, which does not stop the build. A live piece is read at the lines it
-  was written on, so an error inside a `{expression}` or a live `while` names the line written and the constructor (`(in Shelf.Shelf)`), never one the compiler made; an error elsewhere whose way goes through tags says `the markup at shelf.spite:6`. A `{list}` on its own
+  was written on, so an error inside a `{expression}` or a live `while` names the line written, never one the compiler made; an error elsewhere whose way goes through tags says `the markup at shelf.spite:6`. A `{list}` on its own
   line at the top level of a constructor that assembles tags is a child of `this`, as inside a tag: a list's entries
   are attached in order between the tags around it, live the same way, and the formatter keeps it on one line.
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written)

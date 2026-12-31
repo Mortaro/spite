@@ -185,6 +185,9 @@ test about that runs only on Linux. Take no port from 47400 to 47799: the compil
 
 These lines don't count: how many errors there are, what was formatted or fetched, and an error that a later fix took back.
 
+The compiler doesn't name the class and the function any more, since the file and the line say them. A test that still writes
+` (in Shop.sell)` or ` (as above)` at the end of a line is right without it.
+
 ### A program the compiler rewrites
 
 ```gdscript piece

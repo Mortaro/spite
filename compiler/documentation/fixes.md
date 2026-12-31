@@ -194,7 +194,7 @@ whether a value is there becomes a `fallback`.
 `owner = null`, `items = List<Item>()` and `items.clear()` go out of a `drop()`, and so does an `if` of only such lines whose condition calls nothing. A
 `drop()` with nothing left in it goes as a whole:
 
-    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it (in Team.drop)
+    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it
 
 `items.clear()` stays, and is [an error](proofs.md#a-drop-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
 So does a line whose attribute has a `set_` function of its own, which runs code.
