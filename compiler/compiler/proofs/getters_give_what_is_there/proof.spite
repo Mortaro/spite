@@ -27,6 +27,7 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
     values_taken.clear()
     no_getters.clear()
     acting_elsewhere.clear()
+    refuse_a_second_name_nothing_calls(high)
     high.built_functions.each(note_a_function)
     if getters.is_empty and plain_functions.is_empty {
         context.getter_sites.each(tell_what_compares_through)
@@ -78,6 +79,52 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#whether-an-answer-is-already-there
+func refuse_a_second_name_nothing_calls(high: HighIntermediaryRepresentation.HighProgram) {
+    high.checked_functions.each(note_a_second_name)
+    fallback not plain_functions.is_empty
+    var every = List<HighIntermediaryRepresentation.HighFunction>()
+    high.built_functions.each(every.append)
+    high.checked_functions.each(every.append)
+    high.built_functions.each(note_what_is_wrapped)
+    context.taken_functions.each(note_what_is_taken)
+    var no_exclusions = List<String>()
+    var facts = HighIntermediaryRepresentation.Building.Facts(context.program, every, no_exclusions)
+    var purity = HighIntermediaryRepresentation.Building.Purity(facts)
+    var origins = HighIntermediaryRepresentation.Building.AnswerOrigins(context.program, every)
+    var studied = List<Model.FunctionModel>()
+    add_the_copies(studied, plain_functions)
+    purity.study(studied)
+    var tags = HighIntermediaryRepresentation.Building.TagNames()
+    tags.read_a_program(context.resolver.state.symbols)
+    var index = 0
+    while index < plain_functions.count {
+        var copies = plain_functions[index]
+        var reason = rule.reason_to_be_a_function(copies, origins, purity)
+        if reason.is_empty and not is_kept_as_a_function(copies, tags) {
+            enter(copies)
+            var answer = rule.check_a_function(context, copies, origins, purity)
+            context.tell(answer)
+        }
+        index = index + 1
+    }
+    plain_functions.clear()
+    known.clear()
+    values_taken.clear()
+}
+
+# a function whose getter stands beside it, the one mistake told where nothing calls
+func note_a_second_name(high: HighIntermediaryRepresentation.HighFunction) {
+    var function = high.function
+    fallback function.declaration and rule.may_be_a_getter(function)
+    var owner = context.program.class_named(function.owner)
+    fallback owner
+    var read_name = rule.called.read_name_of(function.name)
+    var getter_name = rule.names.getter_of(read_name)
+    fallback owner.function_named(getter_name)
+    note_a_function(high)
 }
 
 # ../../../../documentation/failure.md#comparing-needs-no-narrowing

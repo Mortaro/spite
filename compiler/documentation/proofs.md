@@ -2189,6 +2189,10 @@ through its declaration (`door.route()`), that is looked up by its name (`troll.
 names (`part.has_function("render")`). A rename there would change what the program finds and prints, and a lookup by a name
 that is gone answers `null` in silence. A test (`test`, `test_<name>`) is found by its name and stays a function too.
 
+Only the functions a program reaches are judged. Under `--validate-unreached`, a function that nothing calls is judged for one
+mistake as well: it gives what is already there while the getter of its name stands beside it, `level` beside `get_level`.
+Nothing is rewritten for it.
+
 A function that another file of its class replaces has one name in all of them, so they are renamed together. When one of
 them stands in a file that the compiler doesn't write, the name stays in all.
 
