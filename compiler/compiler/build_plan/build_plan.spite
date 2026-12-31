@@ -54,6 +54,7 @@ var drops_a_read = false
 var checks_the_fills = false
 var compares_the_first_fills = false
 var allows_only_small_executables = false
+var checks_the_split_gains = false
 var checks = AskedChecks()
 
 # ../../documentation/settings_and_plan.md#no-stage-tests-the-mode
@@ -117,6 +118,7 @@ func ask_for_the_checks() {
     checks_the_fills = checks.asks("reflection_fills")
     compares_the_first_fills = checks.asks("first_fills")
     allows_only_small_executables = checks.asks("small_executables")
+    checks_the_split_gains = checks.asks("split_gains")
     fallback checks.is_any
     starts_through_the_server = false
 }
@@ -291,7 +293,9 @@ func value_allocation(): Generators.X64.ValueAllocation {
     if holds {
         return Generators.X64.Allocation.OwnSlots()
     }
-    return Generators.X64.Allocation.Registers()
+    var registers = Generators.X64.Allocation.Registers()
+    registers.checks_the_split_gains = checks_the_split_gains
+    return registers
 }
 
 # ../../documentation/architecture.md#the-allocator-keeps-its-blocks-plainly-or-walkably

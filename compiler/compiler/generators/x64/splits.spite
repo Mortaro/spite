@@ -256,6 +256,9 @@ func spill_the_cheapest(register: Integer) {
 func takes_a_loop_split(register: Integer): Boolean {
     fallback not occupancy.crosses_a_vector_loop(register)
     gains.learn(register)
+    if state.split_checks.is_asked {
+        check_the_gains(register)
+    }
     var depth = gains.by_depth.count - 1
     while depth >= 1 {
         var gain = gains.by_depth[depth]
@@ -266,6 +269,22 @@ func takes_a_loop_split(register: Integer): Boolean {
         depth = depth - 1
     }
     return false
+}
+
+# ../../../documentation/architecture.md#checking-the-split-gains
+func check_the_gains(register: Integer) {
+    var checks = state.split_checks
+    checks.values = checks.values + 1
+    var depth = gains.by_depth.count - 1
+    while depth >= 1 {
+        var slot_blocks = shallower_blocks(register, depth)
+        var walked_again = split_gain(register, slot_blocks)
+        checks.depths = checks.depths + 1
+        if gains.by_depth[depth] != walked_again {
+            checks.differing = checks.differing + 1
+        }
+        depth = depth - 1
+    }
 }
 
 func takes_a_split_at(register: Integer, depth: Integer, gain: Long): Boolean {

@@ -1352,6 +1352,14 @@ and `compiler/systems/linux`, one class of the same name and functions in each (
 folder of the target, so a build never holds a call of the other system. They are beside the compiler's own folder, since
 `--validate-unreached` reads every file inside it, and `Linux.Kernel` is only there in a build for Linux.
 
+### Checking the split gains
+
+A value without a register may take one inside a loop only, and what that saves is asked for every loop depth it is used at. `depth_gains.spite` answers all depths
+with [one walk over the value's blocks](optimizations.md#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it). The `split_gains`
+[check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) also walks the blocks again for each depth, the plain way, and compares the two. It ends with
+`split gains: 5120 values walked once each, 8210 depths, 0 differ`. With 0 the registers are given out as the plain way gives them, so the machine code is the same.
+The test `one_walk_finds_what_a_split_saves_at_every_depth` runs it.
+
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on

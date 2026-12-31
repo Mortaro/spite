@@ -1,10 +1,12 @@
 uses root_keys = Mapping.RootKeys()
 uses awaited = Diagnostics.Awaited()
+uses error_lines = Diagnostics.ErrorLines()
 
 var state = EmitterState()
 var encoder = Encoder()
 var size_rule = Validators.CommandLine.ExecutableSize.Validator()
 var data_size: Long = 0
+var split_checks = SplitChecks()
 var system: SystemEmitting = No.System()
 var allocate_instruction = Instructions.Allocate(state)
 var arithmetic_instruction = Instructions.Arithmetic(state)
@@ -115,6 +117,10 @@ func emitted(): Buffer {
         emit_in_stretches(state.program.lowered_functions)
     }
     state.functions_end = encoder.position
+    if state.value_allocation.checks_the_split_gains {
+        var told = split_checks.told
+        error_lines.tell(told)
+    }
     system.emit_the_system_routines(state)
     state.code_end = encoder.position
     if state.program.place_table >= 0 {
@@ -149,6 +155,9 @@ func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction
 
 func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
     var allocations = stretch.map(with_its_registers)
+    if state.value_allocation.checks_the_split_gains {
+        allocations.each(add_its_split_checks)
+    }
     var index = 0
     while index < stretch.count {
         var function = stretch[index]
@@ -157,6 +166,11 @@ func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
         index = index + 1
     }
     stretch.each(state.call_shape.let_go_of_the_written)
+}
+
+# ../../../documentation/architecture.md#checking-the-split-gains
+func add_its_split_checks(allocation: Allocation) {
+    split_checks.add(allocation.state.split_checks)
 }
 
 func with_its_registers(function: LowIntermediaryRepresentation.LowFunction): Allocation {
