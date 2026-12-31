@@ -24,7 +24,9 @@ func AFileOutsideTheProgramsRepositoryKeepsItsOrder() {
     write_file(other_far_path, far)
     write_app()
     var other_repository_path = root.joined("repository")
-    git(other_repository_path, ["init", "--quiet"])
+    load "../../../.shared/own_repository"
+    var new_repository = OwnRepository(other_repository_path)
+    new_repository.begin()
     var other_app_path = root.joined("repository/app")
     compile(other_app_path)
     var second_near_path = root.joined("repository/near/near.spite")
@@ -96,14 +98,6 @@ func read_file(path: Path): String {
     var text = file.read_as_string()
     crash text != null
     return text
-}
-
-func git(folder: Path, arguments: List<String>) {
-    var process = Process("git", arguments)
-    process.working_directory = folder
-    var code = process.run()
-    crash code != null
-    crash code == 0
 }
 
 func compile(folder: Path) {
