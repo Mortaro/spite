@@ -4222,15 +4222,16 @@ refuses nothing (D1781).
   leads to a stop, or in a function of which the same is true. No function is named for it: the crash report's functions are
   found because only the fault handlers and the stops call them.
 - **How it is followed**: from the entry and what the runtime calls by name, through every block from which the program can
-  go on. What that reaches runs for some other reason too. The rest is `is_reached_by_stops_alone`. An `exit` counts as a
-  stop, except the one that ends the entry: the program's own end isn't rare for what it calls. The functions the system
-  runs after a fault (`LoweredProgram.keys_a_fault_reaches`) aren't followed.
+  go on. What that reaches runs for some other reason too. The rest is `is_reached_by_stops_alone`. The `Exit`
+  instruction counts as a stop, since a crash ends with one, except in the entry: the program's own end isn't rare for what
+  it calls. `program.exit()` is no such instruction but a call of the library, so the work a program does right before it is
+  built for speed. The functions the system runs after a fault (`LoweredProgram.keys_a_fault_reaches`) aren't followed.
 - **Buys**: [no loop is written out there and no call is copied in that makes it longer](optimizations.md#what-only-a-crash-runs-is-written-small).
 - **Falls back**: a function that ordinary code reaches as well is built as before, and so is one whose address is taken
   outside a stop. A wrong answer would cost time or size, never a result.
 - **Lives in**: the low proof `proofs/reached_by_stops`, asked right after the crash reports are set apart, and
   `LowFunction.is_reached_by_stops_alone`.
-- **Checked by**: tests/optimizing/the_code_of_a_crash_is_small.
+- **Checked by**: tests/optimizing/the_code_of_a_crash_is_small and work_before_an_exit_is_no_crash.
 
 ### A value no other thread writes leaves its loop
 
