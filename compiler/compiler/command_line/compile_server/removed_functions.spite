@@ -8,6 +8,8 @@ var running_answers = Dictionary<String, Boolean>()
 var running_parents = Model.ParentPairs()
 var spent = ""
 
+var _links_written = 0
+
 func RemovedFunctions(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
 }
@@ -65,6 +67,8 @@ func still_called(removed_keys: List<String>, rebuilt: List<HighIntermediaryRepr
 func note_the_running_links() {
     running_parents = high.model.kept_parents
     running_parents.learn(high.model)
+    high.model.back_references.read_what_is_asked_late()
+    _links_written = high.model.links_written
     note_the_answers()
 }
 
@@ -88,7 +92,11 @@ func note_an_answer(key: String, holds_no_count: Boolean) {
 }
 
 # ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
-func keeps_the_links(): Boolean {
+func keeps_the_links(reads_alike: Boolean): Boolean {
+    if reads_alike and stands_as_studied {
+        spent = "links not studied again, the saved code links nothing otherwise"
+        return true
+    }
     var started = clock.now()
     var keeps = keeps_the_counted_links()
     var ended = clock.now()
@@ -96,6 +104,11 @@ func keeps_the_links(): Boolean {
     var studying_milliseconds = studying.total('milliseconds')
     spent = "links studied again {studying_milliseconds} ms"
     return keeps
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func get_stands_as_studied(): Boolean {
+    return high.model.links_written == _links_written and not high.model.study_is_behind
 }
 
 # ../../../documentation/hot_reload.md#a-removed-private-function-is-dropped

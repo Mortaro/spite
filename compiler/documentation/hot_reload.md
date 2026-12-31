@@ -707,6 +707,14 @@ So once the changed functions are built, the server studies the whole program ag
 another one, or one more function of the same name can turn an answer as well. The server's log says what the study took
 (`links studied again … ms`). In a program of 320 linked classes it was 6 to 7 % of the time from a save until the program showed it.
 
+Most saves change nothing the study reads, and then its answers stay (mortaro/spite#1598). For each changed function the server writes down what the study
+can read of it, before and after (`LinkReading`). Numbers, texts and operators are left out, and so are the lines that only work with numbers, `Boolean`s and enum values
+under names that no function has. If the two are the same for every changed function, no answer can differ. A new or removed function, another default, a new
+class or a `load` studies the program again, and so does a tag in a changed function. The study asks two questions about the whole program only when an
+answer needs them, so the server has them answered before it takes the first save (`BackReferences.read_what_is_asked_late`). The log then says
+`links not studied again, the saved code links nothing otherwise`.
+Checked by tests/reloading/hot_reload_a_save_that_links_nothing_new_keeps_the_study.
+
 The full compile takes the save unless a link that held no count has to hold one now. The objects the running program stored there were never counted, so letting go
 of one would free it too early. The manifest lists such links for each class (`^uncounted@`), and the reload is refused with the link's name:
 `with this change 'team' of Player has to hold its object, and the running program stored objects there without holding them: start the program again`.

@@ -1,0 +1,364 @@
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+
+var is_unsure = false
+
+var _declared = Dictionary<String, Integer>()
+var _plain_locals = Dictionary<String, Boolean>()
+var _plain_names = Dictionary<String, Boolean>()
+var _keeps_every_statement = false
+var _function_names: Dictionary<String, Boolean>
+
+func LinkReading(starting_function_names: Dictionary<String, Boolean>) {
+    _function_names = starting_function_names
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func text_of(
+    owner: Model.ClassModel,
+    function: Model.FunctionModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): String {
+    _keeps_every_statement = function.is_a_constructor or declaration.is_named_like_a_class
+    function.parameters.each(_note_a_parameter)
+    _count_in_a_block(declaration.body)
+    owner.declared_attributes.each(_note_an_attribute)
+    return _block_text(declaration.body)
+}
+
+func _note_a_parameter(parameter: Model.ParameterModel) {
+    _declared[parameter.name] = 1
+    fallback _is_a_plain_type(parameter.parameter_type) and not _function_names.contains(parameter.name)
+    _plain_names[parameter.name] = true
+}
+
+func _note_an_attribute(attribute: Model.AttributeModel) {
+    fallback not _declared.contains(attribute.name) and not _function_names.contains(attribute.name)
+    fallback _is_a_plain_type(attribute.attribute_type)
+    _plain_names[attribute.name] = true
+}
+
+func _is_a_plain_type(held: Model.Type): Boolean {
+    return held.kind == 'scalar' or held.kind == 'enumeration'
+}
+
+func _count_in_a_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
+    fallback block
+    block.statements.each(_count_in_a_statement)
+}
+
+func _count_in_a_statement(statement: Compiler.WrittenStatement) {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: _count_a_name(statement.name)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: _count_in_an_if(statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: _count_in_a_block(statement.body)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: _count_in_a_switch(statement)
+        AbstractSyntaxTree.Shapes.Statements.Block: _count_in_a_block(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
+    }
+}
+
+func _count_a_name(name: String) {
+    var known = _declared[name]
+    var count = 1
+    if known != null {
+        count = known + 1
+    }
+    _declared[name] = count
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func _count_in_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
+    var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = statement
+    while link {
+        var current = link
+        _count_in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            _count_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func _count_in_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        _count_in_a_block(switch_case.body)
+        index = index + 1
+    }
+}
+
+func _block_text(block: AbstractSyntaxTree.Shapes.Statements.Block?): String {
+    fallback block
+    var lines = List<String>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var line = _statement_text(statement)
+        if not line.is_empty {
+            lines.append(line)
+        }
+        index = index + 1
+    }
+    fallback not lines.is_empty
+    var joined = lines.join("\n")
+    return "\{\n{joined}\n}"
+}
+
+func _statement_text(statement: Compiler.WrittenStatement): String {
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return _variable_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return _assignment_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return _call_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: return _if_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return _while_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return _switch_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.Block: return _block_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return _return_text(statement)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return _asked_text("fallback", statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return _asked_text("crash", statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return _unsure_text()
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again
+func _unsure_text(): String {
+    is_unsure = true
+    return "?"
+}
+
+func _variable_text(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): String {
+    if statement.markup {
+        return _unsure_text()
+    }
+    var is_told_by_its_value = statement.declared_type == null and not _keeps_every_statement
+    var is_declared_once = _declared[statement.name] == 1 and not _function_names.contains(statement.name)
+    if is_told_by_its_value and is_declared_once and _is_a_plain_value(statement.value) {
+        _plain_locals[statement.name] = true
+        return ""
+    }
+    var written_type = ""
+    if statement.declared_type {
+        var printer = Printers.Spite.TypePrinter(statement.declared_type)
+        written_type = printer.text()
+    }
+    var value = _expression_text(statement.value)
+    return "var {statement.name}: {written_type} = {value}"
+}
+
+func _is_a_plain_value(value: Compiler.Expression?): Boolean {
+    fallback value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        fallback value.kind != 'symbol_literal'
+    }
+    return _is_plain(value)
+}
+
+func _assignment_text(statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement): String {
+    crash statement.target
+    var is_left_out = not _keeps_every_statement and _is_a_plain_name(statement.target)
+    fallback not is_left_out or not _is_plain(statement.value)
+    var target = _expression_text(statement.target)
+    var value = _expression_text(statement.value)
+    return "{target} = {value}"
+}
+
+func _call_text(statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement): String {
+    if statement.markup {
+        return _unsure_text()
+    }
+    return _expression_text(statement.value)
+}
+
+func _return_text(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement): String {
+    if statement.markup {
+        return _unsure_text()
+    }
+    fallback statement.value
+    return _asked_text("return", statement.value)
+}
+
+func _asked_text(word: String, value: Compiler.Expression?): String {
+    fallback not _is_plain(value)
+    var written = _expression_text(value)
+    return "{word} {written}"
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func _if_text(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement): String {
+    var pieces = List<String>()
+    var is_empty = true
+    var link: AbstractSyntaxTree.Shapes.Statements.IfStatement? = statement
+    while link {
+        var current = link
+        var condition = _expression_text(current.condition)
+        var then_text = _block_text(current.then_branch)
+        pieces.append("if {condition} {then_text}")
+        is_empty = is_empty and then_text.is_empty and _is_plain(current.condition)
+        link = current.else_if
+        if link == null {
+            var else_text = _block_text(current.else_branch)
+            pieces.append(else_text)
+            is_empty = is_empty and else_text.is_empty
+        }
+    }
+    fallback not is_empty
+    return pieces.join(" else ")
+}
+
+func _while_text(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement): String {
+    var condition = _expression_text(statement.condition)
+    var body = _block_text(statement.body)
+    fallback not body.is_empty or not _is_plain(statement.condition)
+    return "while {condition} {body}"
+}
+
+func _switch_text(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement): String {
+    var value = _expression_text(statement.value)
+    var pieces = List<String>()
+    var index = 0
+    while index < statement.cases.count {
+        var switch_case = statement.cases[index]
+        var case_value = _expression_text(switch_case.value)
+        var body = _block_text(switch_case.body)
+        pieces.append("{case_value}: {body}")
+        index = index + 1
+    }
+    var cases = pieces.join("\n")
+    return "switch {value} \{\n{cases}\n}"
+}
+
+func _is_plain(expression: Compiler.Expression?): Boolean {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return _is_a_plain_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return _is_a_plain_literal(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return _is_plain(expression.left) and _is_plain(expression.right)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return _is_plain(expression.operand)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return false
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return false
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return false
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return false
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return false
+    }
+}
+
+func _is_a_plain_name(expression: Compiler.Expression): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback expression.generic_arguments.is_empty
+    return _plain_locals.contains(expression.name) or _plain_names.contains(expression.name)
+}
+
+func _is_a_plain_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): Boolean {
+    return literal.kind != 'keyword_this' and literal.kind != 'keyword_null'
+}
+
+func _expression_text(expression: Compiler.Expression?): String {
+    fallback expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return _name_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return _literal_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return _member_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return _made_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return _holes_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return _item_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return _sides_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return _operand_text(expression)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return _entries_text(expression.entries)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return _entries_text(expression.pairs)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return _entry_text(expression)
+    }
+}
+
+func _name_text(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
+    var generics = _generics_text(identifier.generic_arguments)
+    if _plain_locals.contains(identifier.name) {
+        return "~{identifier.name}"
+    }
+    return "{identifier.name}{generics}"
+}
+
+func _generics_text(generics: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>): String {
+    fallback not generics.is_empty
+    var no_path = List<String>()
+    var unnamed = AbstractSyntaxTree.Shapes.Types.NamedType(no_path, generics)
+    var printer = Printers.Spite.TypePrinter(unnamed)
+    return printer.text()
+}
+
+func _literal_text(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    if _is_a_plain_literal(literal) {
+        return "0"
+    }
+    return literal.kind
+}
+
+func _member_text(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
+    var target = _expression_text(member.target)
+    var generics = _generics_text(member.generic_arguments)
+    return "{target}.{member.name}{generics}"
+}
+
+func _made_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var callee = _expression_text(call.callee)
+    var generics = _generics_text(call.generic_arguments)
+    var arguments = _entries_text(call.arguments)
+    return "{callee}{generics}{arguments}"
+}
+
+func _holes_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral): String {
+    var holes = List<String>()
+    var index = 0
+    while index < text.pieces.count {
+        var piece = text.pieces[index]
+        if piece.hole {
+            var hole = _expression_text(piece.hole)
+            holes.append(hole)
+        }
+        index = index + 1
+    }
+    var joined = holes.join(", ")
+    return "\"{joined}\""
+}
+
+func _item_text(item: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): String {
+    var target = _expression_text(item.target)
+    var index = _expression_text(item.index)
+    return "{target}[{index}]"
+}
+
+func _sides_text(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    if _is_plain(binary) {
+        return "0"
+    }
+    var left = _expression_text(binary.left)
+    var right = _expression_text(binary.right)
+    return "({left}, {right})"
+}
+
+func _operand_text(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): String {
+    if _is_plain(unary) {
+        return "0"
+    }
+    var operand = _expression_text(unary.operand)
+    return "({operand})"
+}
+
+func _entries_text(entries: List<Compiler.Expression>): String {
+    var texts = entries.map(_expression_text)
+    var joined = texts.join(", ")
+    return "({joined})"
+}
+
+func _entry_text(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral): String {
+    var key = _expression_text(entry.key)
+    var value = _expression_text(entry.value)
+    return "{key}: {value}"
+}

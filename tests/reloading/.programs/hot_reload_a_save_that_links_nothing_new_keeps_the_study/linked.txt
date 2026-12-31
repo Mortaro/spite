@@ -1,0 +1,101 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_waits = 6000
+var _saves = 0
+
+func Linked() {
+    var reds = Team("reds")
+    var ada = Player("ada")
+    reds.sign(ada)
+    crash reds.train(ada) == 1
+    console.print("{ada.name} plays for {ada.team_name}, led by '{reds.leader}'")
+    wait_for_the_server()
+    save_and_tell(
+        "a number and a plain test",
+        reds,
+        ada,
+        "    captain = null\n    if steps > 90 \{\n        steps = 0\n    }\n    player.rest(4)\n",
+    )
+    save_and_tell(
+        "one more line of numbers",
+        reds,
+        ada,
+        "    captain = null\n    var hours = steps * 2\n    if hours > 90 \{\n        steps = 0\n    }\n    player.rest(4)\n",
+    )
+    save_and_tell("a store", reds, ada, "    captain = player\n    player.rest(4)\n")
+    save_and_tell("a number after the store", reds, ada, "    captain = player\n    player.rest(5)\n")
+    save_and_tell("a call", reds, ada, "    captain = player\n    player.rest(5)\n    player.cheer()\n")
+    save_and_tell("a new object", reds, ada, "    captain = Player(\"eve\")\n    player.rest(5)\n    player.cheer()\n")
+    save_and_tell(
+        "one more function",
+        reds,
+        ada,
+        "    captain = Player(\"eve\")\n    player.rest(5)\n    player.cheer()\n    _cheer()\n",
+    )
+    console.print("{ada.name} plays for {ada.team_name}, led by '{reds.leader}'")
+}
+
+func save_and_tell(what: String, team: Team, player: Player, lines: String) {
+    var before = log_text()
+    _saves = _saves + 1
+    var wanted = _saves + 1
+    write_the_team(lines, wanted)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while team.train(player) != wanted and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    var told = "not told"
+    while told == "not told" and waited < _most_waits {
+        var log = log_text()
+        var added = log.slice(before.length, log.length)
+        crash added != null
+        if added.contains("links not studied again") {
+            told = "the study is kept"
+        } else if added.contains("links studied again") {
+            told = "studied again"
+        }
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("{what}: {told}")
+}
+
+func write_the_team(lines: String, version: Integer) {
+    var from_path: Path? = "{build.program}/team.spite"
+    crash from_path
+    var file = File(from_path)
+    var text = file.read_as_string()
+    crash text
+    var pieces = text.split("    steps = steps + 1\n")
+    crash pieces.first
+    var ending = ""
+    if lines.contains("_cheer") {
+        ending = "\nfunc _cheer() \{\n    steps = steps + 1\n}\n"
+    }
+    crash file.write_string("{pieces.first}    steps = steps + 1\n{lines}    return {version}\n}\n{ending}")
+}
+
+func log_text(): String {
+    var path: Path? = "{build.program}/.spite/build/linked.compile_server.log"
+    crash path
+    var file = File(path)
+    var log = file.read_as_string()
+    fallback log
+    return log
+}
+
+func wait_for_the_server() {
+    var path: Path? = "{build.program}/.spite/build/linked.compile_server"
+    crash path
+    var file = File(path)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not file.exists() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
