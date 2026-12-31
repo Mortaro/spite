@@ -2,12 +2,13 @@ uses console = Console()
 uses code = WrittenCode()
 
 var orders = List<Order>()
+var trips = List<Trip>()
 
 # ../../../../compiler/documentation/optimizations.md#a-default-only-left-out-defaults-read-is-never-made
 func DefaultsAndCopiesNothingReadsAreNotMade() {
     load "../../../.shared/written_code"
     var wanted = code.unknown(30)
-    var measured: List<Function<Integer, Integer>> = [studied, marked, copied]
+    var measured: List<Function<Integer, Integer>> = [studied, marked, copied, changed]
     var index = 0
     while index < measured.count {
         var function = measured[index]
@@ -26,6 +27,9 @@ func say_what_is_written() {
     code.tell("marks made to make a mark", marking, "class_key={name}.Mark ")
     var copying = code.low("{name}.copied")
     code.tell("calls that copy a list nothing changes", copying, "._deep_copy")
+    var changing = code.low("{name}.changed")
+    code.tell("tables to copy an object that is one tree", changing, "CopyTable")
+    code.tell("blocks for an order and its changed copy", changing, "class_key={name}.Order ")
 }
 
 # ../../../../compiler/documentation/optimizations.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet
@@ -53,4 +57,15 @@ func copied(wanted: Integer): Integer {
     }
     var copies = orders.deep_copy()
     return copies.sum_amount()
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-deep-copy-is-written-per-class-with-a-table-only-where-a-graph-needs-one
+func changed(wanted: Integer): Integer {
+    var order = Order(wanted)
+    var trip = Trip(order, 3)
+    trips.append(trip)
+    var copy = trip.deep_copy()
+    copy.order.amount = 5
+    copy.days = 4
+    return copy.order.amount * copy.days + trip.order.amount + trips.count
 }
