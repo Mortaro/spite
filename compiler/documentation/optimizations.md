@@ -6993,6 +6993,8 @@ test and both values). A test the processor cannot guess (`if point.down >= roun
 costs nothing when it is wrong. In a [loop that runs eight at a time](#a-counted-loop-over-numbers-runs-eight-at-a-time)
 the pick is mixed in through the mask in every lane (`kept xor ((picked xor kept) and mask)`); a body that rewrites its
 own test before the pick keeps that form too.
+A pick between two decimals, or one that a comparison of decimals decides, is mixed in the same way: the mask cuts bits, so a
+`-0.0` and a value that is not a number come out as they went in.
 
 **When it applies:** to a body of at most twelve instructions reached only from its test (through blocks that only jump
 too: what is left of a test inside the body that was proven away), that only computes
@@ -10204,7 +10206,8 @@ and the last live values 180 of a large interface mockup's 690; such a build is 
 
 **When it applies:** the loop's test is `counter < bound`, signed, with a bound the loop does not change; its body is
 one straight run of blocks whose only branches are the tests that halt the program (a list's bounds check), each a
-test `counter < limit` on a limit the loop does not change; every value the body computes is a sum, difference,
+test `counter < limit` on a limit the loop does not change, or `counter >= 0`, which a write by index asks where the counter's start isn't known, as in
+a [band](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands); every value the body computes is a sum, difference,
 product, quotient or square root of decimals, a sum, difference, product, `and`, `or`, `xor` or shift by a constant of
 whole numbers that cannot overflow, a comparison, or a conversion of a whole number or a decimal to a decimal; it reads
 and writes memory only at `counter * size` past a place the loop does not change, `size` being the width of what is
@@ -10242,6 +10245,29 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     }
 }
 ```
+
+### The largest or smallest number of a loop
+
+A loop that keeps the largest or the smallest `Integer` it meets, with an `if` or with `maximum` and `minimum`, looks at eight numbers at once.
+
+```gdscript piece
+func largest(values: List<Integer>): Integer {
+    var most = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > most {
+            most = value
+        }
+        index = index + 1
+    }
+    return most
+}
+```
+
+Every lane begins with the number the loop begins with and keeps the largest it meets. After the last group the largest of the lanes is what the loop as written goes on with.
+The order doesn't matter: two equal numbers are the same number. For decimals that isn't so (`0.0` and `-0.0` are equal and print apart), so they stay out, and so
+does a `Long`, for which AVX2 has no such instruction. The class `Extremes` (`vector_loops/extremes.spite`) finds the pick, and the steps `entering`, `largest` and `smallest` write it.
 
 ### The counter is a number too
 
