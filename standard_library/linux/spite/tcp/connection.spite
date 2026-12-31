@@ -80,14 +80,8 @@ func _switch_blocking(enabled: Boolean) {
     _system.set_file_flags(socket, _set_flags, wanted_long)
 }
 
-func _receive_now(room: Buffer, bytes: Integer): Integer {
-    _use_nonblocking_calls()
-    var received = _receive_into(room, bytes)
-    if received > 0 {
-        return received
-    }
-    fallback received != _would_block
-    return -1
+func _would_wait(received: Integer): Boolean {
+    return received == _would_block
 }
 
 func _limit_waits(milliseconds: Integer) {

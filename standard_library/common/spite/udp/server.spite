@@ -3,6 +3,7 @@ var handle: Long = -1
 var _as_ipv6 = false
 var _port = 0
 var _loopback_first_part = 127
+var _system_address_size = 28
 
 func open_locally(port: Integer): Boolean {
     var address = IpAddress()
@@ -57,12 +58,7 @@ func send_to(address: IpAddress, port: Integer, bytes: Buffer): Boolean {
 func receive(): Udp.Datagram? {
     fallback handle != -1
     var room = Buffer(65536)
-    var sender = Buffer(28)
-    var index = 0
-    while index < 28 {
-        sender.append(0)
-        index = index + 1
-    }
+    var sender = _empty_address()
     var received = _receive_from(room, 65536, sender)
     fallback received >= 0
     room._take_written(received)
@@ -103,4 +99,23 @@ func _receive_from(room: Buffer, count: Integer, sender: Buffer): Integer
 
 func _close_handle()
 
-func _local_port(): Integer?
+func _note_the_bound_address(address: Buffer, length_slot: Buffer): Boolean
+
+func _empty_address(): Buffer {
+    var address = Buffer(_system_address_size)
+    var index = 0
+    while index < _system_address_size {
+        address.append(0)
+        index = index + 1
+    }
+    return address
+}
+
+func _local_port(): Integer? {
+    var address = _empty_address()
+    var length_slot = Buffer(4)
+    length_slot.append_integer_little_endian(_system_address_size)
+    fallback _note_the_bound_address(address, length_slot)
+    var bound = IpAddress()
+    return bound._system_port(address)
+}

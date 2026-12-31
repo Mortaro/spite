@@ -37,7 +37,7 @@ func _receive_from(room: Buffer, count: Integer, sender: Buffer): Integer {
 
 func _received_once(room: Buffer, count: Integer, sender: Buffer): Integer {
     var length_slot = Buffer(4)
-    length_slot.append_integer_little_endian(28)
+    length_slot.append_integer_little_endian(_system_address_size)
     return _receive_from_socket(handle, room, count, 0, sender, length_slot)
 }
 
@@ -45,19 +45,8 @@ func _close_handle() {
     _close_socket(handle)
 }
 
-func _local_port(): Integer? {
-    var address = Buffer(28)
-    var index = 0
-    while index < 28 {
-        address.append(0)
-        index = index + 1
-    }
-    var length_slot = Buffer(4)
-    length_slot.append_integer_little_endian(28)
-    var asked = _socket_name(handle, address, length_slot)
-    fallback asked == 0
-    var bound = IpAddress()
-    return bound._system_port(address)
+func _note_the_bound_address(address: Buffer, length_slot: Buffer): Boolean {
+    return _socket_name(handle, address, length_slot) == 0
 }
 
 func _socket_startup(version: Integer, information: Buffer) {

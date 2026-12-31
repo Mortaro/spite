@@ -46,14 +46,8 @@ func _switch_blocking(enabled: Boolean) {
     _control_socket(handle, _nonblocking_io_control, mode)
 }
 
-func _receive_now(room: Buffer, bytes: Integer): Integer {
-    _use_nonblocking_calls()
-    var received = _receive(handle, room, bytes, 0)
-    if received > 0 {
-        return received
-    }
-    fallback received >= 0 or _socket_last_error() != _would_block_error
-    return -1
+func _would_wait(received: Integer): Boolean {
+    return received < 0 and _socket_last_error() == _would_block_error
 }
 
 func _limit_waits(milliseconds: Integer) {
