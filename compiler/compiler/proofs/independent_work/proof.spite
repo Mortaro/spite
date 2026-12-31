@@ -269,7 +269,7 @@ func is_a_quiet_value(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.TextConstant: return false
         HighIntermediaryRepresentation.Values.NullConstant: return false
         HighIntermediaryRepresentation.Values.ThisRead: return false
-        HighIntermediaryRepresentation.Values.AttributeRead: return false
+        HighIntermediaryRepresentation.Values.AttributeRead: return is_a_named_number(value)
         HighIntermediaryRepresentation.Values.MakeObject: return false
         HighIntermediaryRepresentation.Values.ForeignCall: return false
         HighIntermediaryRepresentation.Values.Class.Membership: return false
@@ -282,6 +282,13 @@ func is_a_quiet_value(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
     }
+}
+
+# ../../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_a_named_number(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
+    var object = read.object
+    fallback object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return is_a_number(read.value_type) and high.numbers_nothing_writes.contains(read.attribute.key)
 }
 
 func is_a_quiet_inner_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {

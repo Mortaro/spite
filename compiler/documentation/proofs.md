@@ -4535,8 +4535,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Rule**: in a straight run of declarations `var name = receiver.function(arguments)`, a call is quiet work when
   its receiver is `this` or an attribute of `this`, its arguments and answer are numbers, and its function, through
   every function it calls, belongs to an ordinary class of the program or to the entry class (no singleton), takes
-  and answers only numbers, writes only its own locals, reads only its parameters and locals, calls only functions of
-  `this`, and holds no object, text or list, no attribute, no fallback (it writes the fallback ring), no foreign call or
+  and answers only numbers, writes only its own locals, reads only its parameters, its locals and the
+  [named numbers](#an-attribute-nothing-writes-is-read-as-its-default) of `this` (an attribute nothing writes, whose
+  default is a number), calls only functions of
+  `this`, and holds no object, text or list, no other attribute, no fallback (it writes the fallback ring), no foreign call or
   function value, and no recursion. It may halt (D1747): a block that ends the program (a `crash` and its report),
   whole-number arithmetic that keeps its overflow or divisor check, and a narrowing of one number into another.
   Each quiet declaration whose work may halt is marked too (`Declare.quiet_work_may_halt`), found by proving it again
@@ -4552,7 +4554,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the calls run in order, as written.
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
-- **Checked by**: tests/programs/overlapped_work, tests/optimizing/overlapped_work_runs_at_once, tests/failure/overlapped_work_crashes,
+- **Checked by**: tests/programs/overlapped_work, tests/optimizing/overlapped_work_runs_at_once,
+  tests/optimizing/overlapped_work_counted_to_a_name, tests/failure/overlapped_work_crashes,
   tests/programs/overlapped_work_halts.
 
 ### Classes in a list that share nothing written
