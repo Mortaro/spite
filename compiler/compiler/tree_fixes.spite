@@ -60,7 +60,7 @@ func with_shorter_paths(
     symbols: Symbols.SymbolTable,
     class_name: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
-    parsing: Compiler.AbstractSyntaxTree,
+    parsing: AbstractSyntaxTree,
     text: String,
 ): Fixes.FileBeingFixed {
     var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'paths')
@@ -78,7 +78,7 @@ func regrouped_text(
     text: String,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     is_generated: Boolean,
-    reading: Compiler.AbstractSyntaxTree,
+    reading: AbstractSyntaxTree,
 ): String {
     var regrouping = Symbols.RegroupedFiles(symbols)
     if not regrouping.may_regroup(class_file.path, is_generated) {
@@ -125,9 +125,9 @@ func add(part: Class) {
 # ../documentation/architecture.md#a-fix-on-the-tree
 func place_all() {
     while _placed.count < _made.count {
-        var ready = first_ready()
+        var ready = first_ready
         if ready < 0 {
-            var waiting = waiting_names()
+            var waiting = waiting_names
             console.error("these fixes wait for each other: {waiting}")
         }
         crash ready >= 0
@@ -140,7 +140,7 @@ func place_all() {
     }
 }
 
-func first_ready(): Integer {
+func get_first_ready(): Integer {
     var index = 0
     while index < _made.count {
         var fix = _made[index]
@@ -162,7 +162,7 @@ func is_placed(part: Class): Boolean {
     return _placed_classes.contains(part)
 }
 
-func waiting_names(): String {
+func get_waiting_names(): String {
     var names = List<String>()
     var index = 0
     while index < _made_classes.count {
