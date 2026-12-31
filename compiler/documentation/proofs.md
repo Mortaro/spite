@@ -1249,6 +1249,8 @@ long chain still reads each left side once, as below. The building itself reads 
   What a singleton holds is unknown while compiling. A cast may count in one on its way, as a program's own `List` may:
   the evaluator goes on with a number it doesn't know, the value is a present `T`, and the cast still runs, since its count
   has to happen (mortaro/spite#1800).
+  A literal of the library itself, in a program that reopens a function of the library, is never refused where the evaluator
+  stops: it was right with the library's own classes, so the cast runs.
   It stops, and the value stays the run-time `T?` it is declared, at anything only a run can do:
   a foreign call, a decision by a number it doesn't know, anything but a number read from a singleton, an object stored in one, a write through a `this` it did not
   make, a function value, a reflected class, a `stop`, an arithmetic that would halt or overflow, a read past a

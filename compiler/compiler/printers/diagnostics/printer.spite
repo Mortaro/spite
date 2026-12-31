@@ -4,6 +4,9 @@ uses paths_from_here = Mapping.PathsFromHere()
 
 var report = Diagnostics.Report()
 var lines = List<String>()
+var library = Mapping.LibraryFile()
+
+var _in_the_compilers_code = "in the compiler's own code for this program: "
 
 func Printer(starting_report: Diagnostics.Report) {
     report = starting_report
@@ -40,6 +43,9 @@ func place_of(problem: Diagnostics.Problem): String {
     if not problem.typed_line.is_empty {
         return "{problem.typed_line}: "
     }
+    if library.is_code_the_compiler_wrote(problem.file_path) {
+        return _in_the_compilers_code
+    }
     var library_path = standard.shown(problem.file_path)
     var path = paths_from_here.shown(library_path)
     if problem.line <= 0 {
@@ -63,7 +69,7 @@ func inside_of(problem: Diagnostics.Problem): String {
     fallback not problem.class_name.is_empty
     var is_a_copy = problem.class_name.contains("<")
     fallback is_a_copy or problem.line <= 0 or problem.file_path.is_empty
-    fallback problem.typed_line.is_empty
+    fallback problem.typed_line.is_empty and not library.is_code_the_compiler_wrote(problem.file_path)
     if problem.is_among_the_attributes {
         return " (in {problem.class_name}.)"
     }

@@ -1,0 +1,59 @@
+# ../../../documentation/optimizations.md#functions-that-differ-in-where-equal-data-sits
+
+var first_with = Dictionary<Integer, Integer>()
+
+func read(program: LowIntermediaryRepresentation.LoweredProgram) {
+    var holds_pointers = Dictionary<Integer, Boolean>()
+    var index = 0
+    while index < program.pointer_labels.count {
+        var label = program.pointer_labels[index]
+        holds_pointers[label] = true
+        index = index + 1
+    }
+    var alike = Dictionary<String, List<Integer>>()
+    var labels = program.constant_labels.keys()
+    index = 0
+    while index < labels.count {
+        var label = labels[index]
+        var bytes = program.data[label]
+        if bytes and not holds_pointers.contains(label) {
+            note(program, alike, label, bytes)
+        }
+        index = index + 1
+    }
+}
+
+func note(
+    program: LowIntermediaryRepresentation.LoweredProgram,
+    alike: Dictionary<String, List<Integer>>,
+    label: Integer,
+    bytes: Buffer,
+) {
+    var digest = Model.Digest()
+    digest.add_bytes(bytes, 0, bytes.filled_bytes)
+    var key = digest.digest_text
+    var known = alike[key]
+    if known == null {
+        alike[key] = [label]
+        return
+    }
+    var index = 0
+    while index < known.count {
+        var earlier = known[index]
+        var said = program.data[earlier]
+        if said and said == bytes {
+            first_with[label] = earlier
+            return
+        }
+        index = index + 1
+    }
+    known.append(label)
+}
+
+func first_label_of(label: Integer): Integer {
+    var first = first_with[label]
+    if first != null {
+        return first
+    }
+    return label
+}
