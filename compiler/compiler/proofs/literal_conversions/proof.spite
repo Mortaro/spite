@@ -113,7 +113,7 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
     }
     var found = answers[key]
     if found == null {
-        call.is_a_present_literal = not is_the_whole_build
+        call.is_a_present_literal = not is_the_whole_build or is_left_to_the_run(site)
         var stop = stops[key]
         if stop != null and not stop.is_empty {
             call.not_worked_out = "'{site.shown_conversion}' of {site.shown_literal} is not worked out while compiling: it stops at {stop}"
@@ -132,6 +132,12 @@ func prove_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
         call.is_a_present_literal = true
         note_a_plain_answer(site, found)
     }
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func is_left_to_the_run(site: HighIntermediaryRepresentation.Building.LiteralSite): Boolean {
+    var symbols = context.resolver.state.symbols
+    return symbols.meets_another_library(site.path)
 }
 
 func note_a_plain_answer(site: HighIntermediaryRepresentation.Building.LiteralSite, found: Held) {
