@@ -21,6 +21,9 @@ On Linux:
 curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
 ```
 
+To install it by hand on Windows, unpack [spite_windows.zip](https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.zip) into a folder
+that is on your `PATH`.
+
 Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still
 changes. To update, run the line of a [newer build](https://github.com/Mortaro/spite/releases). To remove it, delete that one file.
 
