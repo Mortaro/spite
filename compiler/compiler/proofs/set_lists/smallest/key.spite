@@ -19,7 +19,6 @@ var subject = ""
 var expression: Compiler.Value? = null
 var key_type = Model.Type('nothing', "")
 var element = ""
-var item = ""
 var is_latest = false
 var tie = Model.AttributeModel("", "", no_type, null, false)
 var reads = List<Model.AttributeModel>()
@@ -40,7 +39,6 @@ func is_read_from(value: Compiler.Value?, names: List<String>): Boolean {
         attribute = value.attribute
         element = value.attribute.owner
         key_type = read_type
-        item = value.object.name
         reads.append(value.attribute)
         return true
     }
@@ -48,7 +46,6 @@ func is_read_from(value: Compiler.Value?, names: List<String>): Boolean {
     if value.arguments.is_empty {
         fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
         fallback names.contains(value.receiver.name)
-        item = value.receiver.name
         return reads_the_function(value.function)
     }
     fallback value.arguments.count == 1
@@ -58,7 +55,6 @@ func is_read_from(value: Compiler.Value?, names: List<String>): Boolean {
     var argument = value.arguments[0]
     fallback argument and argument.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback names.contains(argument.name)
-    item = argument.name
     return reads_the_function(value.function)
 }
 
