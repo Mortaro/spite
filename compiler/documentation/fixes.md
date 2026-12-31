@@ -232,7 +232,7 @@ template calls it, it is passed as a value, a caller is generic or stands in a p
 ### Bits written with the signs of another language
 
 `&`, `|`, `^`, `~`, `<<` and `>>` are functions of a whole number in Spite. The parser reads the signs in a file that it may repair, and makes the tree of the
-call: `flags & mask` is `flags.bits_and(mask)`, marked with the sign (`written_operator`). The fix `fixes/abstract_syntax_tree/bit_operator` tells it right after
+call: `flags & mask` is `flags.bits_and(mask)`, marked with the sign (`written_operator`). The fix `fixes/while_reading/bit_operator` tells it right after
 the file is read, so it is among the fixes that keep the tree out of the cache, and the printer writes it. So it makes
 no difference where the sign stands: in an argument, a condition, a list, a text's hole or over two lines.
 

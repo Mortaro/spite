@@ -1,0 +1,64 @@
+singleton
+
+uses console = Console()
+
+# ../documentation/architecture.md#a-fix-on-the-tree
+func placed(parts: List<Class>, waits: List<List<Class>>): List<Integer> {
+    var order = List<Integer>()
+    var done = List<Class>()
+    while order.count < parts.count {
+        var ready = first_ready(parts, waits, done)
+        if ready < 0 {
+            var waiting = not_placed(parts, done)
+            console.error("these fixes wait for each other: {waiting}")
+        }
+        crash ready >= 0
+        var part = parts[ready]
+        crash part
+        order.append(ready)
+        done.append(part)
+    }
+    return order
+}
+
+func first_ready(parts: List<Class>, waits: List<List<Class>>, done: List<Class>): Integer {
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var earlier = waits[index]
+        crash part
+        crash earlier
+        if not done.contains(part) and has_all(earlier, parts, done) {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func has_all(earlier: List<Class>, parts: List<Class>, done: List<Class>): Boolean {
+    var index = 0
+    while index < earlier.count {
+        var before = earlier[index]
+        crash before
+        if parts.contains(before) and not done.contains(before) {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func not_placed(parts: List<Class>, done: List<Class>): String {
+    var names = List<String>()
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        crash part
+        if not done.contains(part) {
+            names.append(part.name_with_outer_classes)
+        }
+        index = index + 1
+    }
+    return names.join(", ")
+}

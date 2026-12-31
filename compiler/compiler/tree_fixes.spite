@@ -1,29 +1,51 @@
 singleton
 
+type ReadingFix {
+    should_run: Function<Fixes.FileBeingFixed, Boolean>
+    rewrite: Function<Fixes.FileBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+    runs_while_reading: Function<Boolean>
+}
+
+type AskedFix {
+    should_run: Function<Fixes.FileBeingFixed, Boolean>
+    rewrite: Function<Fixes.FileBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+    runs_before_asking: Function<Boolean>
+}
+
 type TreeFix {
     should_run: Function<Fixes.FileBeingFixed, Boolean>
     rewrite: Function<Fixes.FileBeingFixed, Nothing>
     must_run_after: Function<List<Class>>
 }
 
-uses console = Console()
+uses fix_order = FixOrder()
 
-var _made = List<TreeFix>()
-var _made_classes = List<Class>()
+var _reading = List<ReadingFix>()
+var _reading_made = List<ReadingFix>()
+var _reading_parts = List<Class>()
+var _reading_waits = List<List<Class>>()
+var _asked = List<AskedFix>()
+var _asked_made = List<AskedFix>()
+var _asked_parts = List<Class>()
+var _asked_waits = List<List<Class>>()
 var _placed = List<TreeFix>()
-var _placed_classes = List<Class>()
+var _made = List<TreeFix>()
+var _parts = List<Class>()
+var _waits = List<List<Class>>()
 
 # ../documentation/fixes.md#bits-written-with-the-signs-of-another-language
 func fix_the_signs(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
     var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'parsed')
-    run(being_fixed)
+    run_while_reading(being_fixed)
     return being_fixed.found.problems
 }
 
 # ../documentation/architecture.md#a-fix-on-the-tree
 func fix_the_declarations(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String) {
     var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'declarations')
-    run(being_fixed)
+    run_before_asking(being_fixed)
 }
 
 # ../documentation/cache.md#the-fixed-entry
@@ -97,10 +119,83 @@ func regrouped_text(
 }
 
 # ../documentation/architecture.md#a-fix-on-the-tree
+func run_while_reading(being_fixed: Fixes.FileBeingFixed) {
+    if _reading.is_empty {
+        Fixes.WhileReading.nested_classes.each(open_reading)
+        var order = fix_order.placed(_reading_parts, _reading_waits)
+        order.each(place_reading)
+    }
+    var index = 0
+    while index < _reading.count {
+        var fix = _reading[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+func open_reading(folder: Class) {
+    folder.nested_classes.each(add_reading)
+}
+
+func add_reading(part: Class) {
+    var fix = part()
+    _reading_made.append(fix)
+    _reading_parts.append(part)
+    var waits = fix.must_run_after()
+    _reading_waits.append(waits)
+}
+
+func place_reading(index: Integer) {
+    var fix = _reading_made[index]
+    crash fix
+    _reading.append(fix)
+}
+
+# ../documentation/architecture.md#a-fix-on-the-tree
+func run_before_asking(being_fixed: Fixes.FileBeingFixed) {
+    if _asked.is_empty {
+        Fixes.BeforeAsking.nested_classes.each(open_asked)
+        var order = fix_order.placed(_asked_parts, _asked_waits)
+        order.each(place_asked)
+    }
+    var index = 0
+    while index < _asked.count {
+        var fix = _asked[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+func open_asked(folder: Class) {
+    folder.nested_classes.each(add_asked)
+}
+
+func add_asked(part: Class) {
+    var fix = part()
+    _asked_made.append(fix)
+    _asked_parts.append(part)
+    var waits = fix.must_run_after()
+    _asked_waits.append(waits)
+}
+
+func place_asked(index: Integer) {
+    var fix = _asked_made[index]
+    crash fix
+    _asked.append(fix)
+}
+
+# ../documentation/architecture.md#a-fix-on-the-tree
 func run(being_fixed: Fixes.FileBeingFixed) {
     if _placed.is_empty {
+        Fixes.WhileReading.nested_classes.each(open)
+        Fixes.BeforeAsking.nested_classes.each(open)
         Fixes.AbstractSyntaxTree.nested_classes.each(open)
-        place_all()
+        var order = fix_order.placed(_parts, _waits)
+        order.each(place)
     }
     var index = 0
     while index < _placed.count {
@@ -119,59 +214,13 @@ func open(folder: Class) {
 func add(part: Class) {
     var fix = part()
     _made.append(fix)
-    _made_classes.append(part)
+    _parts.append(part)
+    var waits = fix.must_run_after()
+    _waits.append(waits)
 }
 
-# ../documentation/architecture.md#a-fix-on-the-tree
-func place_all() {
-    while _placed.count < _made.count {
-        var ready = first_ready
-        if ready < 0 {
-            var waiting = waiting_names
-            console.error("these fixes wait for each other: {waiting}")
-        }
-        crash ready >= 0
-        var fix = _made[ready]
-        var part = _made_classes[ready]
-        crash fix
-        crash part
-        _placed.append(fix)
-        _placed_classes.append(part)
-    }
-}
-
-func get_first_ready(): Integer {
-    var index = 0
-    while index < _made.count {
-        var fix = _made[index]
-        var part = _made_classes[index]
-        crash fix
-        crash part
-        if not _placed_classes.contains(part) {
-            var earlier = fix.must_run_after()
-            if earlier.all(is_placed) {
-                return index
-            }
-        }
-        index = index + 1
-    }
-    return -1
-}
-
-func is_placed(part: Class): Boolean {
-    return _placed_classes.contains(part)
-}
-
-func get_waiting_names(): String {
-    var names = List<String>()
-    var index = 0
-    while index < _made_classes.count {
-        var part = _made_classes[index]
-        crash part
-        if not _placed_classes.contains(part) {
-            names.append(part.name_with_outer_classes)
-        }
-        index = index + 1
-    }
-    return names.join(", ")
+func place(index: Integer) {
+    var fix = _made[index]
+    crash fix
+    _placed.append(fix)
 }

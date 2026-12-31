@@ -23,7 +23,7 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
     mapping                                the program's folders; then validators/mapping
     symbols                                the entry class and every class it names, a class at a time as names ask
                                            for it, each read through abstract_syntax_tree's `run` (lexed, parsed,
-                                           fixed by fixes/abstract_syntax_tree, written by `Fixes.Fixes` through
+                                           fixed by fixes/abstract_syntax_tree (and while_reading, before_asking), written by `Fixes.Fixes` through
                                            printers/spite's Printer and read again, its tags desugared
                                            by abstract_syntax_tree/markup, and the members every class has
                                            written into it by symbols/written_members: each attribute's getter
@@ -2082,14 +2082,28 @@ other layers' is `Fixes.<Layer>.EveryFix`, which lists them:
 
 The fixes on the syntax tree share one type, `TreeFix`, declared by
 [tree_fixes.spite](../compiler/tree_fixes.spite) (D5651, D5653, D5654).
-It walks `fixes/abstract_syntax_tree/` with `nested_classes`, so a fix nobody lists still runs, and a class there that doesn't fit
-the type is an error that names it. A new fix is one folder with a `fix.spite`, class `Fix`, with three functions:
+It walks three folders with `nested_classes`, so a fix nobody lists still runs, and a class there that doesn't fit
+its folder's type is an error that names it. A new fix is one folder with a `fix.spite`, class `Fix`, with three functions:
 
 | Function | Answers or does |
 |---|---|
 | `must_run_after(): List<Class>` | the fixes it follows. The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
 | `should_run(being_fixed): Boolean` | whether this is its moment and the file holds anything for it |
 | `rewrite(being_fixed)` | asks its validator at each place, changes what it answers fixable and adds a problem for each change to `being_fixed.found` |
+
+A fix stands in the folder of the time it runs at:
+
+| Folder | Type | When it runs | Its fourth function |
+|---|---|---|---|
+| `fixes/while_reading/` | `ReadingFix` | inside the parser, as soon as the tree is read (`parsed`) | `runs_while_reading` |
+| `fixes/before_asking/` | `AskedFix` | before another file asks about the tree (`declarations`), and with the rest when the file is checked | `runs_before_asking` |
+| `fixes/abstract_syntax_tree/` | `TreeFix` | every later moment | none |
+
+The types differ by one function so that the proofs keep them apart. A call through a type may run any class that fits it,
+so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
+would be lost. A fix of the first two folders fits `TreeFix` too, so the run over all of them holds every fix.
+[fix_order.spite](../compiler/fix_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
+hold counts as run.
 
 [`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what both get: the tree, the class's name, the
 questions or symbols of the moment, and the walk they share. A fix that needs a walk over the tree as it now stands takes

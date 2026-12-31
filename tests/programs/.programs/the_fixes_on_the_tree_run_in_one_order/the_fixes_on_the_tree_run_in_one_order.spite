@@ -1,19 +1,18 @@
 uses console = Console()
 
-var root: Path = "../../../../compiler/compiler/fixes/abstract_syntax_tree"
+var fixes: Path = "../../../../compiler/compiler/fixes"
+var root: Path = "../../../../compiler/compiler/fixes"
 var follows = Dictionary<String, String>()
 var order = List<String>()
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func TheFixesOnTheTreeRunInOneOrder() {
-    var path: Path = root
-    var folder = Directory(path)
-    var entries = folder.entries()
-    crash entries != null
-    entries.each(read_an_entry)
+    read_a_folder("while_reading")
+    read_a_folder("before_asking")
+    read_a_folder("abstract_syntax_tree")
     var last = ""
     var index = 0
-    while index < entries.count {
+    while index < follows.count {
         var next = follows[last]
         crash next != null
         order.append(next)
@@ -22,6 +21,15 @@ func TheFixesOnTheTreeRunInOneOrder() {
     }
     var shown = order.join(" ")
     console.print(shown)
+}
+
+func read_a_folder(name: Path) {
+    root = fixes.joined(name)
+    var path: Path = root
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    entries.each(read_an_entry)
 }
 
 func read_an_entry(entry: Directory.Entry) {
@@ -46,11 +54,14 @@ func read_a_fix(folder: Directory) {
     var earlier = ""
     var written = answer.trimmed
     if written.starts_with("return [") {
-        var end = written.index_of(".Fix]")
+        var end = written.index_of(".Fix")
         crash end != null
         var named = written.slice(8, end)
         crash named != null
-        earlier = named
+        var steps = named.split(".")
+        var last_step = steps[steps.count - 1]
+        crash last_step
+        earlier = last_step
     }
     crash follows[earlier] == null
     follows[earlier] = class_name_of(name)
