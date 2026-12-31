@@ -3262,6 +3262,17 @@ every build.
   kept between builds, so a second one with one changed file takes as long (13.5 s and 14.8 s, both with two other
   checks or a build beside them).
 
+### The back-reference study lets go of its summaries
+
+- **Status**: built (mortaro/spite#684).
+- **Rule**: once every function was judged, the study keeps its answers and lets go of the summaries they came from.
+- **How**: `learn` ends with `let_go_of_the_summaries`. What is asked later (which attributes hold no count, which
+  slots a function closes, why a link counts) is read from the answers alone. Only a hot reload reads a changed
+  function again (`read_again`) and places the summaries of the functions it calls, so a build that reloads keeps
+  them (`ProgramModel.reads_functions_again`).
+- **Why**: the study learns when the lowering starts, which is where a build holds the most, and the summaries stayed
+  until the build ended. For the compiler's own source they are about 1.4 million stores with a text for each end.
+
 ### The back-reference study ends
 
 - **Status**: built.
