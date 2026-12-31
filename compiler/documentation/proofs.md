@@ -503,6 +503,19 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/lists/a_call_filling_a_handed_over_list_keeps_a_proof,
   tests/lists/a_call_that_gets_at_the_proven_list_takes_the_proof_back.
 
+### A function the program adds to a list may hand that list on
+
+- **Status**: built (mortaro/spite#1904), for [A list only this function holds](#a-list-only-this-function-holds).
+- **Rule**: a list or a dictionary a function made counts as shared from the call on when the function called on it was
+  added by the program (its declaration isn't in the library's files) and its body may hand on the object it is called on:
+  `this` is given to a call, kept, answered or compared, one of the list's own functions is named without being called, or
+  it calls another added function, getter or setter that may. Reading a member or an item of `this` hands nothing on. A
+  value answered by such a function isn't a new list either, since it may be the list itself.
+- **Falls back**: the list counts as shared, so a call that may shrink a list of its class takes the proof back.
+- **Lives in**: `high_intermediary_representation/building/added_functions.spite`, asked by `building/handed_lists.spite`.
+- **Checked by**: tests/lists/an_added_function_hands_its_list_on (to a call, into an attribute, as its answer, through
+  another added function, and a dictionary), tests/lists/an_added_function_that_only_reads_its_list_keeps_a_proof.
+
 ### A call changes only what it can reach
 
 - **Status**: built for a call that may assign an attribute a proof reads (`Path.Changes.may_assign_there`).
