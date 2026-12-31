@@ -54,6 +54,9 @@ func serve() {
     var port = server.listen_at_a_free_port()
     fallback port > 0
     listening_port_now = port
+    if environment.is_kept_by_a_keeper {
+        launch.end_with_the_keeper(id, port)
+    }
     if environment.writes_the_start {
         holds_the_program = wrote_the_start(outputs, quick)
         if not holds_the_program {
@@ -171,8 +174,11 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     var linked = clock.now()
     var generating = Generators.GeneratorOfTheBuild()
     var generator = generating.made_for(low)
-    outputs.write_the_started_program(kept, low, generator)
     var launch = Launch(command_line)
+    var writing_path = launch.start_lock_path()
+    var writing_file = File(writing_path)
+    var writing_lock = writing_file.lock()
+    outputs.write_the_started_program(kept, low, generator)
     var id = environment.compile_server
     launch.write_the_port(listening_port_now, id)
     awaited.waiting_port = 0
@@ -187,6 +193,9 @@ func wrote_the_start(outputs: Outputs, quick: QuickReload): Boolean {
     outputs.built_digests = Dictionary<String, String>()
     var kept_path = command_line.beside_the_executable("development_start_kept")
     launch.write_a_file(kept_path, "kept")
+    if writing_lock {
+        writing_lock.unlock()
+    }
     var noted = clock.now()
     var building = built - started
     var lowering_time = lowered - built
@@ -261,7 +270,7 @@ func answers(connection: Tcp.Connection, outputs: Outputs, quick: QuickReload): 
     var launch = Launch(command_line)
     var asked_path = command_line.beside_the_executable("compile_server_asks")
     launch.remove_a_file(asked_path)
-    if asked == "stop" {
+    if asked == "stop" or asked == "stop {environment.compile_server}" {
         connection.close()
         return false
     }

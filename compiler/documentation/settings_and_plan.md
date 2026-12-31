@@ -65,7 +65,8 @@ of the same name. The few settings that need more said about them are named once
 - the outputs, which only choose what is written: a reload leaves them out, the program's `Build` reads their declared
   value, and a start given one builds again instead of running the kept build;
 - `build` and `executable_path`, outputs that a start leaves out too, since whoever starts the compile writes them;
-- `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program` and `writes_the_start`, given only to
+- `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
+  `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
 - the places a program's files may name, `executable_path`, `final_classes`, `optimization_report` and `cache_path`, which
   must end up inside the program's folder when the program decides them
