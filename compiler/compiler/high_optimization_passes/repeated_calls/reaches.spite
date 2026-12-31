@@ -1,0 +1,230 @@
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+
+var slots = HighIntermediaryRepresentation.Building.AttributeSlots()
+var no_program = Model.ProgramModel()
+var program = no_program
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var answers = Dictionary<String, Boolean>()
+var works = Dictionary<String, Boolean>()
+var changed = Dictionary<String, List<String>>()
+var hidden = Dictionary<String, Boolean>()
+var untold = List<String>()
+var callees = Dictionary<String, List<String>>()
+var hides_itself = Dictionary<String, Boolean>()
+var facts: HighIntermediaryRepresentation.Building.Facts
+var purity: HighIntermediaryRepresentation.Building.Purity
+
+var _reading_natives = ["_read_value", "_item_size"]
+var _buffer = "Buffer"
+
+func Reaches(high: HighIntermediaryRepresentation.HighProgram) {
+    program = high.model
+    var nothing_left_out = List<String>()
+    facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, nothing_left_out)
+    facts.follows_attributes = true
+    var asked = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, nothing_left_out)
+    purity = HighIntermediaryRepresentation.Building.Purity(asked)
+    untold = high.observers_nothing_subscribes_to()
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    bodies[key] = built
+}
+
+func has_a_body(key: String): Boolean {
+    return bodies.contains(key)
+}
+
+func read_by(key: String): List<String> {
+    return facts.attribute_reach(key, false)
+}
+
+func everything_read_by(key: String): List<String> {
+    var found = read_by(key).copy()
+    var reached = reached_from(key)
+    var index = 0
+    while index < reached.count {
+        var name = reached[index]
+        if not has_a_body(name) {
+            var owner = owner_of(name)
+            var slot = slots.slot_of(owner, "*")
+            found.append(slot)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func written_by(key: String): List<String> {
+    return facts.attribute_reach(key, true)
+}
+
+func is_unknown(key: String): Boolean {
+    if not has_a_body(key) and not is_a_reading_native(key) {
+        return true
+    }
+    return facts.waits(key) or does_hidden_work(key)
+}
+
+func stops_the_program(key: String): Boolean {
+    return facts.is_the_compilers_report(key)
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func does_hidden_work(key: String): Boolean {
+    if hidden.contains(key) {
+        return hidden[key] == true
+    }
+    var reached = reached_from(key)
+    var hides = reached.any(hides_work_itself)
+    hidden[key] = hides
+    return hides
+}
+
+func hides_work_itself(key: String): Boolean {
+    study(key)
+    return hides_itself[key] == true
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func study(key: String) {
+    fallback not callees.contains(key)
+    var effects = Effects(this)
+    effects.stays_in_one_function = true
+    var built = bodies[key]
+    if built and not untold.contains(built.function.owner) {
+        effects.note_a_block(built.body)
+    }
+    callees[key] = effects.called
+    hides_itself[key] = effects.changes_anything
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func only_answers(function: Model.FunctionModel): Boolean {
+    var key = function.key
+    if answers.contains(key) {
+        return answers[key] == true
+    }
+    var studied = [function]
+    purity.study(studied)
+    var is_pure = purity.impurity_of(function).is_empty
+    answers[key] = is_pure
+    return is_pure
+}
+
+func does_much_work(key: String): Boolean {
+    if works.contains(key) {
+        return works[key] == true
+    }
+    var reached = reached_from(key)
+    var loops = reached.any(holds_a_loop)
+    works[key] = loops
+    return loops
+}
+
+func reached_from(key: String): List<String> {
+    var reached = List<String>()
+    var seen = Dictionary<String, Boolean>()
+    var waiting = [key]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next != null
+        if not seen.contains(next) {
+            seen[next] = true
+            reached.append(next)
+            study(next)
+            var called = callees[next]
+            if called != null {
+                called.each(waiting.append)
+            }
+        }
+    }
+    return reached
+}
+
+func holds_a_loop(key: String): Boolean {
+    var built = bodies[key]
+    fallback built
+    return built.body.statements.any(is_a_loop)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.While
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func reads_a_back_reference(key: String): Boolean {
+    var touched = read_by(key)
+    return touched.any(is_a_back_reference)
+}
+
+func is_a_back_reference(slot: String): Boolean {
+    var owner = slots.owner_of(slot)
+    var name = slots.name_of(slot)
+    var model = program.class_named(owner)
+    fallback model
+    var held = model.attribute_named(name)
+    fallback held
+    return program.holds_no_count(held)
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func owners_changed_by(key: String): List<String> {
+    var known = changed[key]
+    if known != null {
+        return known
+    }
+    var reached = reached_from(key)
+    var owners = List<String>()
+    var index = 0
+    while index < reached.count {
+        var name = reached[index]
+        if not has_a_body(name) and not is_a_reading_native(name) {
+            var owner = owner_of(name)
+            owners.append(owner)
+        }
+        index = index + 1
+    }
+    if owners.contains(_buffer) {
+        var touched = read_by(key)
+        add_who_holds_a_buffer(owners, touched)
+    }
+    changed[key] = owners
+    return owners
+}
+
+func add_who_holds_a_buffer(owners: List<String>, touched: List<String>) {
+    var index = 0
+    while index < touched.count {
+        var slot = touched[index]
+        if holds_a_buffer(slot) {
+            var owner = slots.owner_of(slot)
+            owners.append(owner)
+        }
+        index = index + 1
+    }
+}
+
+func holds_a_buffer(slot: String): Boolean {
+    var owner = slots.owner_of(slot)
+    var name = slots.name_of(slot)
+    var model = program.class_named(owner)
+    fallback model
+    var held = model.attribute_named(name)
+    fallback held
+    return held.attribute_type.name == _buffer
+}
+
+func is_a_reading_native(key: String): Boolean {
+    var name = key.split(".").last
+    fallback name != null
+    return _reading_natives.contains(name)
+}
+
+func owner_of(key: String): String {
+    var parts = key.split(".")
+    fallback parts.remove_last() != null
+    return parts.join(".")
+}

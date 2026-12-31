@@ -1,0 +1,109 @@
+type Changing {
+    change: Function<Nothing>
+}
+
+uses console = Console()
+
+var numbers = [1, 2, 3, 4]
+var kept: Function<Nothing>? = null
+var steps = List<Function<Nothing>>()
+
+# ../../../../compiler/documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func ARepeatedCallIsMadeAgainAfterAHiddenChange() {
+    kept = change
+    steps.append(change)
+    var called = through_a_call(change)
+    var stored = through_an_attribute()
+    var walked = through_a_walk()
+    var watched = through_a_watch()
+    var listed = through_a_list()
+    var filled = through_a_type(this)
+    console.print(called, stored, walked, watched, listed, filled)
+}
+
+func change() {
+    numbers.append(9)
+}
+
+func change_by(number: Integer) {
+    numbers.append(number)
+}
+
+func on_change(_change: ListChange<Integer>) {
+    numbers.append(7)
+}
+
+func big_ones(from: List<Integer>): Integer {
+    var found = 0
+    var index = 0
+    while index < from.count {
+        if from[index] > 2 {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func run(changing: Function<Nothing>) {
+    changing()
+}
+
+func run_the_kept() {
+    fallback kept
+    kept()
+}
+
+func through_a_call(changing: Function<Nothing>): Integer {
+    var first = big_ones(numbers)
+    run(changing)
+    var second = big_ones(numbers)
+    return second - first
+}
+
+func through_an_attribute(): Integer {
+    var first = big_ones(numbers)
+    run_the_kept()
+    var second = big_ones(numbers)
+    return second - first
+}
+
+func through_a_walk(): Integer {
+    var added = [5, 6]
+    var first = big_ones(numbers)
+    added.each(change_by)
+    var second = big_ones(numbers)
+    return second - first
+}
+
+func through_a_watch(): Integer {
+    var others = [1]
+    others.subscribe(on_change)
+    var first = big_ones(numbers)
+    others.append(3)
+    var second = big_ones(numbers)
+    return second - first
+}
+
+func run_the_listed() {
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        step()
+        index = index + 1
+    }
+}
+
+func through_a_list(): Integer {
+    var first = big_ones(numbers)
+    run_the_listed()
+    var second = big_ones(numbers)
+    return second - first
+}
+
+func through_a_type(changing: Changing): Integer {
+    var first = big_ones(numbers)
+    changing.change()
+    var second = big_ones(numbers)
+    return second - first
+}

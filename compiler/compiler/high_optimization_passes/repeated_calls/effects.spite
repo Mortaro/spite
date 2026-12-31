@@ -1,0 +1,175 @@
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+
+var assigned = List<String>()
+var written = List<String>()
+var changed_owners = List<String>()
+var changes_anything = false
+var stays_in_one_function = false
+var called = List<String>()
+var reaches: Reaches
+
+func Effects(starting_reaches: Reaches) {
+    reaches = starting_reaches
+}
+
+func may_change(known: KnownCall): Boolean {
+    if changes_anything or known.names.any(assigned.contains) or known.reads.any(written.contains) {
+        return true
+    }
+    return known.reads.any(is_in_a_changed_owner)
+}
+
+func is_in_a_changed_owner(slot: String): Boolean {
+    var owner = reaches.slots.owner_of(slot)
+    return changed_owners.contains(owner)
+}
+
+# ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+func note_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block and not ends_the_program(block)
+    block.statements.each(note_a_statement)
+}
+
+func note_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: note_a_name(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: note_a_name(statement.name, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: note_the_unknown()
+        HighIntermediaryRepresentation.Statements.Evaluate: note_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: note_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: note_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Return: note_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: note_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: note_a_block(statement)
+    }
+}
+
+func note_the_unknown() {
+    changes_anything = true
+}
+
+func note_a_name(name: String, value: Compiler.Value?) {
+    assigned.append(name)
+    note_a_value(value)
+}
+
+func note_an_attribute_write(statement: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var slot = reaches.slots.slot_of(statement.attribute.owner, statement.attribute.name)
+    written.append(slot)
+    note_a_value(statement.object)
+    note_a_value(statement.value)
+}
+
+func note_an_evaluation(statement: HighIntermediaryRepresentation.Statements.Evaluate) {
+    if statement.waited {
+        note_the_unknown()
+    }
+    note_a_value(statement.value)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_value(current.condition)
+        note_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            note_a_block(current.else_branch)
+        }
+    }
+}
+
+func note_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    note_a_value(loop.condition)
+    note_a_block(loop.body)
+}
+
+func note_a_stop(statement: HighIntermediaryRepresentation.Statements.Stop) {
+    statement.shown.each(note_a_value)
+    note_a_value(statement.then)
+}
+
+func note_a_value(value: Compiler.Value?) {
+    fallback value and not changes_anything
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: note_a_call(value)
+        HighIntermediaryRepresentation.Values.Conversion: note_a_conversion(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: note_a_value(value.object)
+        HighIntermediaryRepresentation.Values.MachineOperation: note_an_operation(value)
+        HighIntermediaryRepresentation.Values.MakeObject: note_a_making(value)
+        HighIntermediaryRepresentation.Values.Negation: note_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.PresenceTest: note_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.Class.OfValue: note_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: note_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.NumberRoom: note_the_unknown()
+        HighIntermediaryRepresentation.Values.ForeignCall: note_the_unknown()
+        HighIntermediaryRepresentation.Values.ShapeCall: note_the_unknown()
+        HighIntermediaryRepresentation.Values.Function.Value: note_the_unknown()
+        HighIntermediaryRepresentation.Values.Function.ValueCall: note_the_unknown()
+        HighIntermediaryRepresentation.Values.Function.Fact: note_the_unknown()
+    }
+}
+
+func note_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    if conversion.kind == 'join' or conversion.kind == 'into_handle' or conversion.kind == 'address' {
+        note_the_unknown()
+    }
+    note_a_value(conversion.converted)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func note_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var link: Compiler.Value? = operation
+    while link.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        note_a_value(link.right)
+        link = link.left
+    }
+    note_a_value(link)
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    note_a_value(call.receiver)
+    call.arguments.each(note_a_value)
+    note_what_runs(call.function.key)
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    made.arguments.each(note_a_value)
+    var defaults = "{made.value_type.name}._attribute_defaults"
+    if reaches.has_a_body(defaults) {
+        note_what_runs(defaults)
+    }
+    fallback made.constructor
+    note_what_runs(made.constructor.key)
+}
+
+func note_what_runs(key: String) {
+    fallback not reaches.stops_the_program(key)
+    if stays_in_one_function {
+        called.append(key)
+        return
+    }
+    if reaches.is_unknown(key) {
+        note_the_unknown()
+        return
+    }
+    var slots = reaches.written_by(key)
+    slots.each(written.append)
+    var owners = reaches.owners_changed_by(key)
+    owners.each(changed_owners.append)
+}

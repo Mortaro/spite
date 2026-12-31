@@ -2197,6 +2197,22 @@ program on under its own name, is never judged.
   `every_writer_can_be_built`, `writes_its_object`) asks it.
 - **Checked by**: tests/templates/class_walk, tests/types/run_time_kinds, tests/reflection/reflection_objects, tests/singletons/stateful_singleton_writes.
 
+### Two equal calls with nothing between them answer the same
+
+- **Status**: built (mortaro/spite#1608).
+- **Rule**: a function that changes nothing anyone else can see, prints nothing, calls no C function and doesn't wait
+  ([whether a function is pure](#whether-a-function-is-pure)) answers from its arguments and from the attributes it reads. A second call with the same
+  arguments answers the same when nothing between the two writes one of those attributes or gives one of the names in its arguments another value.
+- **Between the calls**: every statement is read, with everything it calls (`Facts.attribute_reach`). What can't be followed forgets every answer: a call through a
+  function value, wherever it stands in what is called (`Reaches.does_hidden_work`), a C function, a call that waits, a function without a body. The library's own
+  primitives have none; those that write an item (`List._write_value`) count as writing everything their class holds, and one of `Buffer`'s as writing what each class
+  holds whose buffer the caller reads. A block that ends in a `crash` isn't followed: nothing comes after it.
+- **Other threads**: a program that starts calls, or that C may call back, shares nothing.
+- **When an object goes**: a program with a `drop()` of its own shares nothing, since such a function runs without a call and may call C. A function that reads an attribute
+  that points back shares nothing either, since a back reference holds no count.
+- **A `crash` is no obstacle**: if the first call didn't stop the program, the second wouldn't either.
+- **Lives in**: `high_optimization_passes/repeated_calls` (`reaches.spite`, `effects.spite`).
+
 ### Whether a function is pure
 
 - **Status**: built.
