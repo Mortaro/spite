@@ -1396,8 +1396,8 @@ without an answer refuses the build:
 | `leads_to_another_computer(place)` | what begins with two slashes | never |
 | `keep_private(path)` | nothing to do: the user's folder is private | only the owner reads the file |
 
-Nothing else in the compiler's shared code asks for the system, apart from the `load` of that folder and `BuildPlan.target()`, which picks the
-system a program is built for. The test `the_compiler_asks_for_the_system_in_two_places` holds that (D5659).
+Nothing else in the compiler's shared code asks which system it is, apart from the `load` of that folder. Which target a program is built for is answered by
+[the one list of systems](#the-systems). The test `the_compiler_asks_for_the_system_in_one_place` holds that (D5659).
 
 ### Checking the split gains
 
