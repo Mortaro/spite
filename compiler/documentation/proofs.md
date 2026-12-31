@@ -5669,7 +5669,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   comes to its end either, so it is refused in the same two ways (mortaro/spite#1707). Each side of the `<`, `<=`, `>` or `>=`
   is steady, or every write to it in the loop adds or takes away a written number above zero, always in the same direction:
   the one that leads away from the other side. A whole number would stop the program at last, once it no longer fits,
-  billions of steps later.
+  billions of steps later. It lives in the two `way_to_the_end.spite`, one that reads the text and one that reads the built
+  program, and is checked by tests/loops/a_loop_that_walks_away_from_its_end, tests/loops/a_loop_that_calls_and_walks_away and
+  tests/loops/loops_that_come_to_their_end.
 - **How**: `loops_that_never_end` looks at each `while` of the program's own functions. Its condition may read numbers,
   Booleans and enum values that are locals, parameters or attributes reached from `this` or a local. Then it asks the
   study that follows [what a call may assign](#a-call-keeps-a-proof-it-cannot-change), through function values, `type`s
@@ -5682,12 +5684,10 @@ in order there without `Loud` as well, since the shape could be another pass's i
   a loop with two conditions, one of which may still end it; a condition with a call, a getter, a text or an object in it; a program with a foreign
   callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
   `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
-- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`
-  with `abstract_syntax_tree/way_to_the_end.spite`, `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
+  `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
   and `system_names.spite` of each target (`calls_that_come_back`).
-- **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends,
-  tests/loops/a_loop_that_walks_away_from_its_end, tests/loops/a_loop_that_calls_and_walks_away,
-  tests/loops/loops_that_come_to_their_end;
+- **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends;
   tests/loops/loops_ended_by_what_they_call, tests/loops/parallel_loop_that_leaves, tests/reloading/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
