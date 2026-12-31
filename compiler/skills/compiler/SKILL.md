@@ -403,7 +403,7 @@ place in shared code has to be found and changed for it.
 | a process the compiler starts with its settings | the words of `CommandLine.SettingKinds.flag_words` over `CommandLine.build_constants()` (or `Launch.words_for`); never `--name=value` written again ([a setting as text](../../documentation/settings_and_plan.md#a-setting-as-text)) |
 | a check only compiler work needs, that reports and changes nothing | a word in `command_line/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer` |
-| a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite` |
+| a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite`, but a fix on the syntax tree is found by its folder and has `must_run_after`, `should_run` and `rewrite` ([how](../../documentation/architecture.md#a-fix-on-the-tree)) |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `pass_lists/proof_list.spite` |
 | a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `pass_lists/high_pass_list.spite` |
 | a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `pass_lists/low_pass_list.spite` |

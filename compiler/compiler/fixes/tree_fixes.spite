@@ -1,0 +1,171 @@
+singleton
+
+type TreeFix {
+    should_run: Function<FileBeingFixed, Boolean>
+    rewrite: Function<FileBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+}
+
+uses console = Console()
+
+var _made = List<TreeFix>()
+var _made_classes = List<Class>()
+var _placed = List<TreeFix>()
+var _placed_classes = List<Class>()
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func fix_the_declarations(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String) {
+    var being_fixed = FileBeingFixed(tree, class_name, 'declarations')
+    run(being_fixed)
+}
+
+# ../../../documentation/cache.md#the-fixed-entry
+func fixed_with_the_answers(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    questions: Symbols.FileQuestions,
+): List<Diagnostics.Problem> {
+    questions.mark(tree)
+    var being_fixed = FileBeingFixed(tree, class_name, 'checked')
+    being_fixed.questions = questions
+    var walk = being_fixed.walk()
+    tree.rewrites.conditions_before = walk.counted_conditions()
+    var called_before = walk.called_names()
+    tree.rewrites.called_before = called_before.count
+    run(being_fixed)
+    return being_fixed.found.problems
+}
+
+# ../../../documentation/cache.md#the-fixed-entry
+func fixed_with_the_tags(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    class_name: String,
+    symbols: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    var being_fixed = FileBeingFixed(tree, class_name, 'tagged')
+    being_fixed.symbols = symbols
+    run(being_fixed)
+    return being_fixed.found.problems
+}
+
+# ../../../documentation/classes_and_files.md#a-folder-is-a-class
+func with_shorter_paths(
+    symbols: Symbols.SymbolTable,
+    class_name: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    parsing: Compiler.AbstractSyntaxTree,
+    text: String,
+): FileBeingFixed {
+    var being_fixed = FileBeingFixed(tree, class_name, 'paths')
+    being_fixed.symbols = symbols
+    being_fixed.parsing = parsing
+    being_fixed.text = text
+    run(being_fixed)
+    return being_fixed
+}
+
+# ../../../documentation/fixes.md#a-file-of-the-programs-repository-is-grouped-by-its-compile
+func regrouped_text(
+    symbols: Symbols.SymbolTable,
+    class_file: Mapping.ClassFile,
+    text: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    is_generated: Boolean,
+    reading: Compiler.AbstractSyntaxTree,
+): String {
+    var regrouping = Symbols.RegroupedFiles(symbols)
+    if not regrouping.may_regroup(class_file.path, is_generated) {
+        return text
+    }
+    var singleton_attributes = Symbols.SingletonAttributes(symbols)
+    singleton_attributes.mark(tree)
+    var being_fixed = FileBeingFixed(tree, class_file.simple_name, 'regrouped')
+    run(being_fixed)
+    var problems = being_fixed.found.problems
+    if problems.is_empty {
+        return text
+    }
+    symbols.fixes.note_the_read(class_file.path, text)
+    return symbols.fixes.rewritten(class_file.path, text, tree, problems, reading)
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func run(being_fixed: FileBeingFixed) {
+    if _placed.is_empty {
+        Fixes.AbstractSyntaxTree.nested_classes.each(open)
+        place_all()
+    }
+    var index = 0
+    while index < _placed.count {
+        var fix = _placed[index]
+        crash fix
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+func open(folder: Class) {
+    folder.nested_classes.each(add)
+}
+
+func add(part: Class) {
+    var fix = part()
+    _made.append(fix)
+    _made_classes.append(part)
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func place_all() {
+    while _placed.count < _made.count {
+        var ready = first_ready()
+        if ready < 0 {
+            var waiting = waiting_names()
+            console.error("these fixes wait for each other: {waiting}")
+        }
+        crash ready >= 0
+        var fix = _made[ready]
+        var part = _made_classes[ready]
+        crash fix
+        crash part
+        _placed.append(fix)
+        _placed_classes.append(part)
+    }
+}
+
+func first_ready(): Integer {
+    var index = 0
+    while index < _made.count {
+        var fix = _made[index]
+        var part = _made_classes[index]
+        crash fix
+        crash part
+        if not _placed_classes.contains(part) {
+            var earlier = fix.must_run_after()
+            if earlier.all(is_placed) {
+                return index
+            }
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func is_placed(part: Class): Boolean {
+    return _placed_classes.contains(part)
+}
+
+func waiting_names(): String {
+    var names = List<String>()
+    var index = 0
+    while index < _made_classes.count {
+        var part = _made_classes[index]
+        crash part
+        if not _placed_classes.contains(part) {
+            names.append(part.name_with_outer_classes)
+        }
+        index = index + 1
+    }
+    return names.join(", ")
+}
