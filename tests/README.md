@@ -183,6 +183,22 @@ crash program.is_changed("shop.spite", ["- var first = ages.get_at(\"ann\")", "+
 What the compiler wrote has to compile as it stands: a second round may fix nothing more and find no new mistake. `is_refused` and
 `is_healed` check that by themselves.
 
+### A program that loads a commit
+
+A load with a commit, as `load "../engine@6c7dca9/core"`, needs a repository with that commit. The program brings it along: `.commits/1/` holds the files of the first commit,
+`.commits/2/` what the second one changes or adds, and so on. The copy gets a repository made from them, `.repository`, before the compiler starts:
+
+```gdscript piece
+func PinnedWidgets() {
+    load "./.repository@2aab8d4/package"
+}
+```
+
+Author and date are always the same, so the commits have the same numbers on every computer. A changed file gives new ones: run the test, and
+`git log --oneline` in `.copies/TOPIC/NAME/.repository` shows them.
+
+No test loads a commit of this repository. It would fail wherever the history is missing, in a shallow clone or a downloaded ZIP.
+
 ### A program beside its `spite` folder
 
 A program that changes the library stands one folder deeper, `.programs/shop/shop/shop.spite`, with `.programs/shop/spite` beside it.
