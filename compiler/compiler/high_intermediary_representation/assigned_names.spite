@@ -1,7 +1,11 @@
 var names = List<String>()
+var hidden = List<String>()
+var assignments = List<Statements.Assign>()
 
 func assigned_in(block: Statements.Block): List<String> {
     names = List<String>()
+    hidden = List<String>()
+    assignments = List<Statements.Assign>()
     gather_from_a_block(block)
     return names
 }
@@ -13,7 +17,7 @@ func gather_from_a_block(block: Statements.Block?) {
 
 func gather_from_a_statement(statement: Compiler.Statement) {
     switch statement {
-        Statements.Assign: names.append(statement.name)
+        Statements.Assign: gather_an_assignment(statement)
         Statements.Declare: gather_a_hidden(statement)
         Statements.If: gather_from_an_if(statement)
         Statements.While: gather_from_a_block(statement.body)
@@ -26,9 +30,15 @@ func gather_from_a_statement(statement: Compiler.Statement) {
     }
 }
 
+func gather_an_assignment(assign: Statements.Assign) {
+    names.append(assign.name)
+    assignments.append(assign)
+}
+
 func gather_a_hidden(declare: Statements.Declare) {
     fallback declare.hides != ""
     names.append(declare.hides)
+    hidden.append(declare.hides)
 }
 
 # ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop

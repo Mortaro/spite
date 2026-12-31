@@ -12,6 +12,7 @@ var assignments: HighIntermediaryRepresentation.Assignments? = null
 var others_write_attributes = false
 var calls_that_come_back = List<String>()
 var steady = SteadyCondition()
+var walked: WayToTheEnd? = null
 
 func check(checked: HighIntermediaryRepresentation.HighProgram) {
     crash checked.context
@@ -68,18 +69,26 @@ func judge(loop: HighIntermediaryRepresentation.Statements.While) {
         return
     }
     var answer = rule.check(context, loop.line, steady.names)
+    if walked {
+        answer = rule.check_a_loop_that_walks_away(context, loop.line, walked.name, walked.direction == 'up')
+    }
     context.tell(answer)
 }
 
 func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
     steady = SteadyCondition()
+    walked = null
     fallback loop.condition and steady.reads_only_what_can_be_followed(loop.condition)
     fallback not others_write_attributes or steady.watched.is_empty
     var study = study_of_the_program()
     fallback study.callbacks.is_empty
     var assigned_names = HighIntermediaryRepresentation.AssignedNames()
     var assigned = assigned_names.assigned_in(loop.body)
-    fallback not steady.locals.any(assigned.contains)
+    if steady.locals.any(assigned.contains) {
+        var way = WayToTheEnd(assigned_names)
+        fallback way.walks_away(loop.condition)
+        walked = way
+    }
     fallback not study.ways_out.may_leave(loop.body.statements, context.current_function.key, study)
     return study.leaves_alone(loop.body.statements, 0, steady.watched)
 }

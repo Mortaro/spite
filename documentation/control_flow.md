@@ -280,7 +280,7 @@ function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or
 `(1..count).map(square)` ([ranges](collections.md#a-range-of-numbers)). Write a `while` for a loop that does more.
 
 **A loop must be able to end.** `while true` is an error, and so is a loop whose condition nothing in the loop changes, not in the
-functions it calls either. Write what ends it: `while running`, with `running = false` where it stops. A loop that waits, sleeps or
+functions it calls either. So is one that counts away from its end, as `while index < 10` with only `index = index - 1` in it. Write what ends it: `while running`, with `running = false` where it stops. A loop that waits, sleeps or
 reads input is fine, and so is one left by a `return` or by the end of the program.
 
 **A loop must be able to go round twice.** One that always ends in its first round is an `if`.

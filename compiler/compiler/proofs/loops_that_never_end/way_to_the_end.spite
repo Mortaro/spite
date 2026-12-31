@@ -1,0 +1,112 @@
+# ../../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+
+enum Direction {
+    'steady'
+    'up'
+    'down'
+    'unknown'
+}
+
+var name = ""
+var direction: Direction = 'steady'
+
+var _asked = ""
+var _found: Direction = 'steady'
+var _assigned: HighIntermediaryRepresentation.AssignedNames
+
+func WayToTheEnd(assigned: HighIntermediaryRepresentation.AssignedNames) {
+    _assigned = assigned
+}
+
+func walks_away(condition: Compiler.Value): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    var left = direction_of(condition.left)
+    var right = direction_of(condition.right)
+    if condition.operator == 'less' or condition.operator == 'less_or_equal' {
+        return leaves_the_end(condition, left, 'down', right, 'up')
+    }
+    fallback condition.operator == 'greater' or condition.operator == 'greater_or_equal'
+    return leaves_the_end(condition, left, 'up', right, 'down')
+}
+
+func leaves_the_end(
+    condition: HighIntermediaryRepresentation.Values.MachineOperation,
+    left: Direction,
+    left_away: Direction,
+    right: Direction,
+    right_away: Direction,
+): Boolean {
+    fallback left == 'steady' or left == left_away
+    fallback right == 'steady' or right == right_away
+    if left == left_away {
+        return note(condition.left, left)
+    }
+    fallback right == right_away
+    return note(condition.right, right)
+}
+
+func note(side: Compiler.Value?, found: Direction): Boolean {
+    fallback side.class == HighIntermediaryRepresentation.Values.LocalRead
+    name = side.name
+    direction = found
+    return true
+}
+
+func direction_of(side: Compiler.Value?): Direction {
+    if side.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return direction_of_a_name(side.name)
+    }
+    var asked = SteadyCondition()
+    if side == null or not asked.follows(side) or asked.locals.any(_assigned.names.contains) {
+        return 'unknown'
+    }
+    return 'steady'
+}
+
+func direction_of_a_name(asked: String): Direction {
+    if _assigned.hidden.contains(asked) {
+        return 'unknown'
+    }
+    _asked = asked
+    _found = 'steady'
+    _assigned.assignments.each(read_an_assignment)
+    return _found
+}
+
+func read_an_assignment(assign: HighIntermediaryRepresentation.Statements.Assign) {
+    fallback assign.name == _asked
+    var step = step_of(assign.value)
+    if _found == 'steady' {
+        _found = step
+    } else if _found != step {
+        _found = 'unknown'
+    }
+}
+
+func step_of(value: Compiler.Value?): Direction {
+    if value.class != HighIntermediaryRepresentation.Values.MachineOperation {
+        return 'unknown'
+    }
+    var before = value.left
+    var reads_itself = before.class == HighIntermediaryRepresentation.Values.LocalRead and before.name == _asked
+    if not reads_itself or not is_above_zero(value.right) {
+        return 'unknown'
+    }
+    if value.operator == 'add' {
+        return 'up'
+    }
+    if value.operator == 'subtract' {
+        return 'down'
+    }
+    return 'unknown'
+}
+
+func is_above_zero(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return value.number > 0
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    var number: Double? = value.written
+    fallback number != null
+    return number > 0.0
+}
