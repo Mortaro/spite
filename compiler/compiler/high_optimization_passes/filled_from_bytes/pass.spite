@@ -1,0 +1,56 @@
+# ../../../documentation/optimizations.md#an-attribute-only-its-bytes-know-has-no-slot
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var uses = HighIntermediaryRepresentation.AttributeUses()
+var library = Mapping.LibraryFile()
+var program_drops = false
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.is_optimized
+    program = high
+    var fillers = high.built_functions.filter(fills_from_bytes)
+    fallback not fillers.is_empty
+    uses.read_the_program(high)
+    program_drops = high.built_functions.any(is_a_drop_of_the_program)
+    fillers.each(leave_out_the_unread)
+}
+
+# ../../../documentation/proofs.md#a-class-made-from-bytes-reads-every-attribute
+func fills_from_bytes(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var declared = function.function
+    return declared.owner == "Buffer" and not declared.is_the_authors_own and declared.name.starts_with("fill_")
+}
+
+func is_a_drop_of_the_program(function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var language_names = Model.LanguageNames()
+    fallback function.function.name == language_names.drop_name
+    var owner = program.model.class_named(function.function.owner)
+    fallback owner
+    return not library.holds(owner.file.path)
+}
+
+func leave_out_the_unread(function: HighIntermediaryRepresentation.HighFunction) {
+    function.body.statements.remove_where(fills_an_unread_attribute)
+}
+
+func fills_an_unread_attribute(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback statement.object.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.LocalRead
+    var attribute = statement.attribute
+    var key = attribute.key
+    fallback not uses.read_keys.contains(key) and not uses.through_shapes.contains(key)
+    var owner = program.model.class_named(attribute.owner)
+    fallback owner
+    fallback not uses.keeps_its_declared_layout(owner)
+    return is_let_go_quietly(attribute.attribute_type)
+}
+
+# ../../../documentation/optimizations.md#an-attribute-only-its-bytes-know-has-no-slot
+func is_let_go_quietly(of_type: Model.Type): Boolean {
+    if of_type.kind == 'scalar' or of_type.kind == 'enumeration' or not program_drops {
+        return true
+    }
+    return of_type.kind == 'object' and of_type.name == "String"
+}
