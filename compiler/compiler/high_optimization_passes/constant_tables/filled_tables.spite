@@ -1,0 +1,91 @@
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+
+var filled = List<FilledConstructor>()
+var program: HighIntermediaryRepresentation.HighProgram
+var uses: HighIntermediaryRepresentation.AttributeUses
+var worked_out: WorkedOutTables
+
+func FilledTables(
+    high: HighIntermediaryRepresentation.HighProgram,
+    starting_uses: HighIntermediaryRepresentation.AttributeUses,
+    starting_worked_out: WorkedOutTables,
+) {
+    program = high
+    uses = starting_uses
+    worked_out = starting_worked_out
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func write_them_as_defaults() {
+    program.built_functions.each(look_at_a_constructor)
+}
+
+func look_at_a_constructor(built: HighIntermediaryRepresentation.HighFunction) {
+    var constructor = built.function
+    fallback constructor.is_a_constructor and constructor.parameters.is_empty and built.defaults
+    fallback not built.runs_only_its_defaults
+    var model = program.model.class_named(constructor.owner)
+    fallback model and model.declared_attributes.any(may_be_filled)
+    var rest = built.rest_after_the_defaults()
+    fallback rest.statements.any(is_a_loop) and is_the_only_constructor(built)
+    var spans = uses.spans_of(model, built.defaults)
+    fallback spans.count == model.declared_attributes.count
+    var filling = FilledConstructor(built)
+    fallback worked_out.is_filled_by_a_constructor(model, spans, filling)
+    filling.empty_the_constructor()
+    if not is_written_into_the_defaults(model, filling) {
+        filling.take_back()
+        return
+    }
+    filled.append(filling)
+}
+
+func is_written_into_the_defaults(model: Model.ClassModel, filling: FilledConstructor): Boolean {
+    var blocks = program.defaults_blocks_of(model.key)
+    var index = 0
+    while index < blocks.count {
+        var block = blocks[index]
+        var spans = uses.spans_of(model, block)
+        fallback spans.count == model.declared_attributes.count
+        var statements = worked_out.written_with_the_tables(model, spans, filling)
+        fallback statements
+        filling.write_a_block(block, statements)
+        index = index + 1
+    }
+    return true
+}
+
+func is_the_only_constructor(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var index = 0
+    while index < program.built_functions.count {
+        var other = program.built_functions[index]
+        var is_another = other !== built and other.function.owner == built.function.owner
+        fallback not is_another or not other.function.is_a_constructor
+        index = index + 1
+    }
+    return true
+}
+
+func may_be_filled(attribute: Model.AttributeModel): Boolean {
+    return worked_out.holds_whole_numbers(attribute.attribute_type) and uses.is_never_written(attribute)
+}
+
+func is_a_loop(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.While
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func take_back_unless(shared: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>): Boolean {
+    var has_taken_back = false
+    var index = 0
+    while index < filled.count {
+        var filling = filled[index]
+        var keys = filling.tables.keys()
+        if not keys.all(shared.contains) {
+            filling.take_back()
+            has_taken_back = true
+        }
+        index = index + 1
+    }
+    return has_taken_back
+}

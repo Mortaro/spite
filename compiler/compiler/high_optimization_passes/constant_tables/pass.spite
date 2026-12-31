@@ -12,41 +12,68 @@ var language_names = Model.LanguageNames()
 var items = List<Compiler.Value>()
 var tables = Dictionary<String, List<Compiler.Statement>>()
 var shareable = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+var written_before = Dictionary<String, List<Compiler.Statement>>()
+var worked_out = WorkedOutTables(program)
 var filling_names: List<String> = [library_members.list_append, language_names.set_at_name]
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.is_optimized and high.collections_are_the_librarys
     program = high
     uses.read_the_program(high)
-    handed = HandedLists(high)
-    rebuilding = HighOptimizationPasses.RebuiltDefaults(high)
-    high.model.order.each(note_the_tables_of)
-    fallback not tables.is_empty
-    if not shareable.is_empty {
-        var asked = shareable.keys()
-        uses.judge_the_receivers_of(asked)
-        fold_the_reads_of(asked)
+    worked_out = WorkedOutTables(high)
+    var filling = FilledTables(high, uses, worked_out)
+    filling.write_them_as_defaults()
+    if not filling.filled.is_empty {
+        uses = HighIntermediaryRepresentation.AttributeUses()
+        uses.read_the_program(high)
     }
+    look_for_tables()
+    var shared = shared_tables()
+    if filling.take_back_unless(shared) {
+        uses = HighIntermediaryRepresentation.AttributeUses()
+        uses.read_the_program(high)
+        look_for_tables()
+        shared = shared_tables()
+    }
+    fallback not tables.is_empty
+    fold_the_reads_of(shared)
+    rebuilding = HighOptimizationPasses.RebuiltDefaults(high)
     high.model.order.each(take_out_the_tables_of)
 }
 
-# ../../../documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
-func fold_the_reads_of(asked: List<String>) {
-    var shared_tables = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+func look_for_tables() {
+    handed = HandedLists(program)
+    tables = Dictionary<String, List<Compiler.Statement>>()
+    shareable = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+    written_before = Dictionary<String, List<Compiler.Statement>>()
+    program.model.order.each(note_the_tables_of)
+    fallback not shareable.is_empty
+    var asked = shareable.keys()
+    uses.judge_the_receivers_of(asked)
+}
+
+func shared_tables(): Dictionary<String, HighIntermediaryRepresentation.ConstantTable> {
+    var found = Dictionary<String, HighIntermediaryRepresentation.ConstantTable>()
+    var keys = shareable.keys()
     var index = 0
-    while index < asked.count {
-        var key = asked[index]
+    while index < keys.count {
+        var key = keys[index]
         var shared = shared_table_of(key)
         if shared {
-            shared_tables[key] = shared
+            found[key] = shared
         }
         index = index + 1
     }
-    fallback not shared_tables.is_empty
-    var entry_reads = EntryReads(program, shared_tables)
+    return found
+}
+
+# ../../../documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
+func fold_the_reads_of(shared: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>) {
+    fallback not shared.is_empty
+    var entry_reads = EntryReads(program, shared)
     entry_reads.fold()
-    var keys = shared_tables.keys()
-    index = 0
+    var keys = shared.keys()
+    var index = 0
     while index < keys.count {
         var key = keys[index]
         if not entry_reads.is_still_read(key) {
@@ -68,13 +95,27 @@ func note_the_tables_of(model: Model.ClassModel) {
         var attribute = model.declared_attributes[index]
         var span = spans[index]
         crash span != null
-        if may_hold_a_table(attribute) and is_a_written_table(span) {
-            var key = attribute.key
-            tables[key] = span
-            note_a_shareable_table(attribute, span)
+        if may_hold_a_table(attribute) {
+            note_a_table(attribute, span)
         }
         index = index + 1
     }
+}
+
+func note_a_table(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
+    var key = attribute.key
+    if is_a_written_table(span) {
+        tables[key] = span
+        note_a_shareable_table(attribute, span)
+        return
+    }
+    fallback uses.read_keys.contains(key)
+    var written = worked_out.filled_by_a_call(attribute, span)
+    fallback written and is_a_written_table(written)
+    note_a_shareable_table(attribute, written)
+    fallback shareable.contains(key)
+    tables[key] = written
+    written_before[key] = span
 }
 
 # ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
@@ -227,7 +268,11 @@ func take_out_the_tables_of(model: Model.ClassModel) {
         var key = attribute.key
         var span = tables[key]
         if span != null and leaves_the_defaults(model, attribute, span) {
-            span.each(taken.append)
+            var leaving = written_before[key]
+            if leaving == null {
+                leaving = span
+            }
+            leaving.each(taken.append)
         }
         index = index + 1
     }

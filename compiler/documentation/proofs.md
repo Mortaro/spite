@@ -4397,11 +4397,15 @@ refuses nothing (D1781).
 ### A table filled once holds what its setup put in
 
 - **Status**: partly built (by whole-function evaluation).
-- **Rule**: a table filled by one setup function and never changed is read as constants.
-- **Missing**: tables held by a singleton or made in another function.
+- **Rule**: a table filled by one setup function and never changed is read as constants. For a list of whole numbers that an
+  attribute holds, a constructor without parameters or the call in its default is run while compiling
+  ([a table the program fills by itself is worked out](optimizations.md#a-table-the-program-fills-by-itself-is-worked-out)), and the
+  list may stand for all objects [as one written out may](#a-list-of-constants-nothing-changes).
+- **Missing**: a dictionary, or a list of texts, decimals or objects, that a loop fills; a constructor that changes something else too.
 - **Falls back**: the function as written.
-- **Lives in**: the pass `low_optimization_passes/compile_time_evaluation`.
-- **Checked by**: tests/programs/configured_tables.
+- **Lives in**: the pass `low_optimization_passes/compile_time_evaluation` for tables of one function;
+  `high_optimization_passes/constant_tables` (`worked_out_tables.spite`, `filled_tables.spite`) for those of an attribute.
+- **Checked by**: tests/programs/configured_tables, tests/memory/a_table_the_program_fills_is_worked_out.
 
 ### A program that replaces a function of a list keeps its own
 

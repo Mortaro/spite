@@ -1,0 +1,251 @@
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+
+uses scalars = Model.ScalarAnswers()
+
+var makings = HighIntermediaryRepresentation.Closed.Makings()
+var library_members = Symbols.LibraryMembers()
+var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
+var program: HighIntermediaryRepresentation.HighProgram
+
+var _most_items: Long = 4096
+var _longest_fill = 8
+var _unknown = "unknown"
+
+func WorkedOutTables(high: HighIntermediaryRepresentation.HighProgram) {
+    program = high
+    makings.model = high.model
+    makings.empty_slots = high.empty_slots
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    makings.bodies[key] = built
+}
+
+func holds_whole_numbers(held: Model.Type): Boolean {
+    fallback held.kind == 'object' and not held.is_nullable and held.name.starts_with("List_of_")
+    var element = element_of(held)
+    fallback element and not element.is_nullable
+    if element.kind == 'enumeration' {
+        return true
+    }
+    var scalar = scalars.of(element.name)
+    fallback element.kind == 'scalar' and scalar
+    return not scalar.is_decimal
+}
+
+func element_of(held: Model.Type): Model.Type? {
+    var model = program.model.class_named(held.name)
+    fallback model
+    return model.bound_types["$element_type"]
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func filled_by_a_call(attribute: Model.AttributeModel, span: List<Compiler.Statement>): List<Compiler.Statement>? {
+    fallback span.count == 1 and holds_whole_numbers(attribute.attribute_type)
+    var keeping = span[0]
+    fallback keeping and keeping.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var given = keeping.value
+    fallback given.class == HighIntermediaryRepresentation.Values.Call
+    makings.start_afresh()
+    var this_object = HighIntermediaryRepresentation.Closed.Object(attribute.owner)
+    makings.held_this = makings.object_value(this_object)
+    var held = makings.value_of(given)
+    fallback not makings.has_failed and makings.singletons_made.is_empty and held.object
+    var numbers = numbers_worth_a_table(held.object, attribute)
+    fallback numbers
+    return written_out(attribute, numbers, keeping)
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func is_filled_by_a_constructor(
+    model: Model.ClassModel,
+    spans: List<List<Compiler.Statement>>,
+    filling: FilledConstructor,
+): Boolean {
+    var this_object = HighIntermediaryRepresentation.Closed.Object(model.key)
+    var held_this = makings.object_value(this_object)
+    start_with_the_defaults(model, spans, held_this)
+    var before = Dictionary<String, String>()
+    note_what_is_held(model, this_object, before)
+    var built = filling.built
+    var rest = built.rest_after_the_defaults()
+    var no_arguments = List<HighIntermediaryRepresentation.Closed.Value>()
+    var key = built.function.key
+    makings.run_a_body(key, built, rest, held_this, no_arguments)
+    fallback not makings.has_failed and makings.singletons_made.is_empty
+    var held_names = this_object.held_values.keys()
+    fallback held_names.all(before.contains)
+    var after = Dictionary<String, String>()
+    note_what_is_held(model, this_object, after)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        fallback after[attribute.name] != _unknown
+        if before[attribute.name] != after[attribute.name] {
+            var numbers = held_in(this_object, attribute)
+            fallback numbers
+            filling.tables[attribute.key] = numbers
+        }
+        index = index + 1
+    }
+    return not filling.tables.is_empty
+}
+
+func written_with_the_tables(
+    model: Model.ClassModel,
+    spans: List<List<Compiler.Statement>>,
+    filling: FilledConstructor,
+): List<Compiler.Statement>? {
+    var statements = List<Compiler.Statement>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var span = spans[index]
+        fallback span != null
+        var numbers = filling.tables[attribute.key]
+        if numbers {
+            fallback span.last.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+            var written = written_out(attribute, numbers, span.last)
+            fallback written
+            written.each(statements.append)
+        } else if numbers == null {
+            span.each(statements.append)
+        }
+        index = index + 1
+    }
+    return statements
+}
+
+func start_with_the_defaults(
+    model: Model.ClassModel,
+    spans: List<List<Compiler.Statement>>,
+    held_this: HighIntermediaryRepresentation.Closed.Value,
+) {
+    makings.start_afresh()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var span = spans[index]
+        if is_followed(attribute) and span != null {
+            makings.held_this = held_this
+            span.each(makings.run_statement)
+            if makings.has_failed {
+                makings.start_afresh()
+            }
+        }
+        index = index + 1
+    }
+    makings.held_this = held_this
+}
+
+func is_followed(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    if holds_whole_numbers(held) {
+        return true
+    }
+    var scalar = scalars.of(held.name)
+    fallback held.kind == 'scalar' and not held.is_nullable and scalar
+    return not scalar.is_decimal
+}
+
+func note_what_is_held(
+    model: Model.ClassModel,
+    object: HighIntermediaryRepresentation.Closed.Object,
+    noted: Dictionary<String, String>,
+) {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var held = object.held_values[attribute.name]
+        if held {
+            noted[attribute.name] = shown(held, attribute.attribute_type)
+        }
+        index = index + 1
+    }
+}
+
+func shown(held: HighIntermediaryRepresentation.Closed.Value, held_type: Model.Type): String {
+    if held.kind == 'number' {
+        return held.number
+    }
+    if held.object == null {
+        return _unknown
+    }
+    var numbers = numbers_in(held.object, held_type)
+    if numbers == null {
+        return _unknown
+    }
+    return numbers.join(" ")
+}
+
+func held_in(object: HighIntermediaryRepresentation.Closed.Object, attribute: Model.AttributeModel): List<Long>? {
+    var held = object.held_values[attribute.name]
+    fallback held and held.object
+    return numbers_worth_a_table(held.object, attribute)
+}
+
+func numbers_worth_a_table(
+    held: HighIntermediaryRepresentation.Closed.Object,
+    attribute: Model.AttributeModel,
+): List<Long>? {
+    var numbers = numbers_in(held, attribute.attribute_type)
+    fallback numbers and numbers.count > _longest_fill
+    return numbers
+}
+
+func written_out(
+    attribute: Model.AttributeModel,
+    numbers: List<Long>,
+    keeping: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): List<Compiler.Statement>? {
+    fallback keeping.object
+    var list_type = attribute.attribute_type
+    var owner = program.model.class_named(list_type.name)
+    var element = element_of(list_type)
+    fallback owner and element
+    var appending = owner.function_named(library_members.list_append)
+    fallback appending
+    var name = "table${attribute.name}"
+    var no_arguments = List<Compiler.Value>()
+    var made = HighIntermediaryRepresentation.Values.MakeObject(list_type, null, no_arguments, "", false)
+    var making = HighIntermediaryRepresentation.Statements.Declare(name, list_type, made, keeping.line, "")
+    var statements: List<Compiler.Statement> = [making]
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var item = HighIntermediaryRepresentation.Values.WholeNumber(element, number, true)
+        var arguments: List<Compiler.Value> = [item]
+        var receiver = HighIntermediaryRepresentation.Values.LocalRead(list_type, name)
+        var call = HighIntermediaryRepresentation.Values.Call(appending, receiver, arguments, "", "")
+        var filling = HighIntermediaryRepresentation.Statements.Evaluate(call, keeping.line)
+        statements.append(filling)
+        index = index + 1
+    }
+    var read = HighIntermediaryRepresentation.Values.LocalRead(list_type, name)
+    var kept = HighIntermediaryRepresentation.Statements.Assign.Attribute(keeping.object, attribute, read, keeping.line)
+    statements.append(kept)
+    return statements
+}
+
+func numbers_in(held: HighIntermediaryRepresentation.Closed.Object, list_type: Model.Type): List<Long>? {
+    fallback held.class_key == list_type.name
+    var element = element_of(list_type)
+    fallback element
+    var length = held.held_values[library_members.length]
+    var buffer = held.held_values[library_members.buffer]
+    fallback length and length.kind == 'number' and length.number <= _most_items
+    fallback buffer and buffer.object and buffer.object.storage
+    var storage = buffer.object.storage
+    var size = meanings.item_size_in(element, program.model)
+    var numbers = List<Long>()
+    var index = 0
+    while length.number > index {
+        var cell = storage.cell_at(index * size, size)
+        fallback cell and cell.value.kind == 'number'
+        numbers.append(cell.value.number)
+        index = index + 1
+    }
+    return numbers
+}

@@ -2862,6 +2862,48 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A table the program fills by itself is worked out
+
+```gdscript
+singleton
+
+var _remainders: List<Integer> = []
+
+func Checksum() {
+    var index = 0
+    while index < 256 {
+        var remainder = index
+        var step = 0
+        while step < 8 {
+            remainder = halved(remainder)
+            step = step + 1
+        }
+        _remainders.append(remainder)
+        index = index + 1
+    }
+}
+```
+
+Nothing in this loop depends on the run, so its numbers are the same in every run. The compiler runs the constructor while
+compiling, the way [a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), and takes the list it
+comes to as if it were written out in the source. From there on it's [a list of
+constants](#a-list-of-constants-nothing-changes-is-made-once): it stands in the executable's data, no object has a slot for it, and
+the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`.
+
+**When it applies**, in a release build:
+
+- the list holds whole numbers, `Boolean`s or an enum's values, more than 8 and at most 4,096 of them;
+- it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
+  written, since a loop is shorter than its numbers;
+- its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
+  parameter, has a loop, and changes nothing else of its object. It may read a number or a `Boolean` of it and call its functions;
+- the run comes to its end within 100,000 steps and knows each number. It makes no singleton and calls nothing outside the program.
+
+**What a program can observe:** fewer allocations, no time at the start, 4 bytes in the executable for each `Integer`.
+
+The run is `constant_tables/worked_out_tables.spite`, asked by the pass `constant_tables`; `filled_tables.spite` finds the constructors, and
+takes a change back if the list can't be shared after all.
+
 ## Dense, aligned slots
 
 Each class's remaining attributes are packed by size, 8 bytes first (references, `Long`, `Double`, an enum with a
