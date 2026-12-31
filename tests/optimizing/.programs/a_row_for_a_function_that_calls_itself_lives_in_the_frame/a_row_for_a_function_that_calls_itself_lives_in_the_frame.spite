@@ -1,0 +1,59 @@
+type Row {
+    name: String
+    crate: Crate
+}
+
+uses console = Console()
+uses program = Program()
+
+var walker = Walker()
+
+# ../../../../compiler/documentation/proofs.md#a-parameter-handed-to-the-same-place-of-the-same-function-is-kept-by-nothing
+func ARowForAFunctionThatCallsItselfLivesInTheFrame() {
+    var depth = program.command_line().length % 2 + 5
+    var crate = Crate(2)
+    var rows = 0
+    var lists: Long = 0
+    var parcels = 0
+    var round = 0
+    while round < 1000 {
+        rows = rows + walker.row_sum({name: "round", crate: crate}, depth)
+        var number: Long = round % 5
+        lists = lists + walker.list_sum(depth, number, 3, 4)
+        var parcel = Parcel(round)
+        parcels = parcels + walker.kept_sum(parcel, depth)
+        round = round + 1
+    }
+    console.print("answers:", rows > 0, lists > 0, parcels > 0, walker.kept.count > 1000)
+    var text = low_ir()
+    var makes_rows = makes(text, "Literal_")
+    var makes_lists = makes(text, "List_of_Long ")
+    var makes_parcels = makes(text, "ARowForAFunctionThatCallsItselfLivesInTheFrame.Parcel ")
+    console.print("rows on the heap:", makes_rows)
+    console.print("lists on the heap:", makes_lists)
+    console.print("a parcel that is kept on the heap:", makes_parcels)
+}
+
+func makes(text: String, class_key: String): Boolean {
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains("class_key={class_key}") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

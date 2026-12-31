@@ -2698,6 +2698,17 @@ every build.
 - **Checked by**: tests/generics/generic_vectors, tests/generics/written_codegen_in_frame, tests/classes/owned_objects (output only),
   tests/memory/compared_object_in_the_frame (counts with `--debug-memory`).
 
+### A parameter handed to the same place of the same function is kept by nothing
+
+- **Status**: built.
+- **Rule**: a function that calls itself and hands its own parameter on at the same position keeps nothing of it when nothing else in it
+  does. Whatever a deeper call does with the parameter, this function does too, so its own code already holds the whole answer.
+- **Buys**: the row or the list handed to a function that calls itself (`walker.deep_sum({name: "round", crate: crate}, depth)`), which is
+  too large to be written into its caller, lives in the caller's frame: 1,000 calls made 1,000 rows on the heap before and make none now.
+- **Falls back**: a parameter that is handed to another position, or that comes back through another function, counts as kept.
+- **Lives in**: `proofs/objects_in_the_frame/kept_parameters.spite` (`comes_back_to_itself`).
+- **Checked by**: tests/optimizing/a_row_for_a_function_that_calls_itself_lives_in_the_frame.
+
 ### A function that may call itself gets no further rooms
 
 - **Status**: built.

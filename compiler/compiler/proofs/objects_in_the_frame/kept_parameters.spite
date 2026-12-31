@@ -4,6 +4,8 @@ var operands = LowOptimizationPasses.Operands()
 var parents = List<Integer>()
 var derived = List<Boolean>()
 var lets_go_by_releasing = false
+var studied_key = ""
+var studied_index = -1
 var made_parents = List<Integer>()
 var made_roots = List<Boolean>()
 var makers = Dictionary<String, List<Boolean>>()
@@ -110,12 +112,18 @@ func settle(key: String, index: Integer) {
     reading_the_count = false
     var outer_releasing = lets_go_by_releasing
     lets_go_by_releasing = false
+    var outer_key = studied_key
+    var outer_index = studied_index
+    studied_key = key
+    studied_index = index
     var found = known.function_named(key)
     var answer = false
     if found {
         answer = only_reads(found, index)
     }
     lets_go_by_releasing = outer_releasing
+    studied_key = outer_key
+    studied_index = outer_index
     if answer and reading_the_count {
         known.note(key, index, known.keeps_nothing_but_reads_the_count)
     } else if answer {
@@ -274,7 +282,7 @@ func passes_to_a_reader(call: LowIntermediaryRepresentation.Instructions.Call, r
             answer = false
         } else if is_ours and lets_go_by_releasing and releases(call.function) {
             answer = true
-        } else if is_ours {
+        } else if is_ours and not comes_back_to_itself(call.function, index) {
             answer = keeps_nothing_of(call.function, index)
             if answer and known.reads_the_count_of(call.function, index) {
                 reading_the_count = true
@@ -285,6 +293,11 @@ func passes_to_a_reader(call: LowIntermediaryRepresentation.Instructions.Call, r
     parents = held_parents
     derived = held_derived
     return answer
+}
+
+# ../../../documentation/proofs.md#a-parameter-handed-to-the-same-place-of-the-same-function-is-kept-by-nothing
+func comes_back_to_itself(key: String, index: Integer): Boolean {
+    return key == studied_key and index == studied_index
 }
 
 func releases(key: String): Boolean {
