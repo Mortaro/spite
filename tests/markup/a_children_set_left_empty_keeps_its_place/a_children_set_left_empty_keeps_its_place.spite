@@ -1,0 +1,28 @@
+type Spot {
+    tree_node: TreeNode<AChildrenSetLeftEmptyKeepsItsPlace.Spot>
+}
+
+func test_a_children_set_left_empty_keeps_its_place() {
+    var shelf = Shelf()
+    append_a_lamp(shelf.first, "a")
+    append_a_lamp(shelf.first, "b")
+    append_a_lamp(shelf.second, "c")
+    crash names_of(shelf) == "head a b c foot"
+    shelf.first.remove_at(0)
+    shelf.first.remove_at(0)
+    crash names_of(shelf) == "head c foot"
+    append_a_lamp(shelf.first, "x")
+    crash names_of(shelf) == "head x c foot"
+}
+
+func append_a_lamp(lamps: List<Lamp>, name: String) {
+    var made = Lamp()
+    made.name = name
+    lamps.append(made)
+}
+
+func names_of(shelf: Shelf): String {
+    var placed = shelf.tree_node.find_direct_children(Lamp)
+    var names = placed.map_names()
+    return names.join(" ")
+}

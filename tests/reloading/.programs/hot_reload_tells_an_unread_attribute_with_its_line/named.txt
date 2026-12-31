@@ -1,0 +1,79 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reloader = HotReload()
+
+var greeter = Greeter()
+var teller = Teller()
+
+var _most_waits = 2400
+
+func Named() {
+    console.print(greeter.greeting)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    var before = reloader.last_answer
+    write_a_file(
+        "greeter.spite",
+        "var name = \"world\"\n\nfunc get_greeting(): String \{\n    return \"hello again\"\n}\n",
+    )
+    wait_until_answered(before)
+    console.print("the save went in: {greeter.greeting}")
+    console.print("told that name is never read: {reloader.last_answer.contains("'name' is never read")}")
+    before = reloader.last_answer
+    write_a_file(
+        "teller.spite",
+        "var greeter = Greeter()\n\nfunc get_told(): String \{\n    return \"hello \{greeter.name}\"\n}\n",
+    )
+    wait_until_told("hello world")
+    wait_until_answered(before)
+    console.print("the next file reads it: {teller.told}")
+    console.print("told after the reader is there: {reloader.last_answer.contains("'name' is never read")}")
+}
+
+func wait_until_told(text: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while teller.told != text and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_until_answered(before: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reloader.last_answer == before and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/named.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func write_a_file(name: String, text: String) {
+    var file_path: Path? = "{build.program}/{name}"
+    crash file_path
+    var file = File(file_path)
+    var written = file.write_string(text)
+    fallback not written
+    console.print("{name} could not be written")
+}
