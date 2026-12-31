@@ -19,8 +19,11 @@ var roots = List<String>()
 var writes_it = Dictionary<String, Boolean>()
 var unwritten_reads = List<String>()
 var watched = ""
+var watched_alone = false
+var assigned_names = List<String>()
+var written_objects = List<String>()
 var followed = ""
-var written_here = false
+var is_read_out_of_sight = false
 var in_the_defaults = false
 var library_members = Symbols.LibraryMembers()
 var reading_intrinsics: List<String> = [
@@ -33,6 +36,8 @@ var reading_intrinsics: List<String> = [
     "_bands_a_chunk_pays$made"
     "_resize_the_shared_room"
 ]
+
+var _a_place_out_of_sight = "?"
 
 # ../../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
@@ -73,7 +78,7 @@ func found(): List<String> {
 }
 
 func note_the_candidates_of(holder: Model.ClassModel) {
-    fallback holder.is_singleton and holder.bound_types.is_empty
+    fallback holder.bound_types.is_empty
     fallback not holder.key.starts_with("Spite.")
     fallback high.entry == null or high.entry.owner != holder.key
     fallback not high.another_thread_counts(holder.key)
@@ -412,6 +417,12 @@ func writes_only_its_own_slots(key: String, list: String, list_class: String): B
 # ../../../documentation/optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted
 func is_never_read_unwritten(key: String): Boolean {
     watched = key
+    is_read_out_of_sight = false
+    var key_names = Model.KeyNames()
+    var holder_key = key_names.owner_of(key)
+    var holder = model.class_named(holder_key)
+    fallback holder
+    watched_alone = holder.is_singleton
     sites_of = Dictionary<String, List<String>>()
     roots = List<String>()
     unwritten_reads = List<String>()
@@ -419,7 +430,7 @@ func is_never_read_unwritten(key: String): Boolean {
     high.built_functions.each(follow_a_function)
     crash assignments
     assignments.taken_as_values.each(roots.append)
-    return every_unwritten_read_is_covered
+    return not is_read_out_of_sight and every_unwritten_read_is_covered
 }
 
 func find_the_writing_functions() {
@@ -463,6 +474,7 @@ func writes_it_at_the_top(statement: Compiler.Statement): Boolean {
 
 func calls_a_writer(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback watched_alone or value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
     var called_key = value.function.key
     return writes_it[called_key] == true
 }
@@ -508,7 +520,9 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     if function.function.name == "_attribute_defaults" or function.function.is_a_constructor {
         roots.append(followed)
     }
-    written_here = false
+    written_objects = List<String>()
+    var assigning = HighIntermediaryRepresentation.AssignedNames()
+    assigned_names = assigning.assigned_in(function.body)
     in_the_defaults = true
     follow_a_block(function.defaults)
     in_the_defaults = false
@@ -518,17 +532,80 @@ func follow_a_function(function: HighIntermediaryRepresentation.HighFunction) {
 
 func follow_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block
-    var outer = written_here
+    var outer = written_objects.copy()
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
         follow_a_statement(statement)
-        if writes_it_at_the_top(statement) and not in_the_defaults {
-            written_here = true
+        if not in_the_defaults {
+            note_the_written_object(statement)
         }
         index = index + 1
     }
-    written_here = outer
+    written_objects = outer
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-only-holds-an-item-is-never-read-before-its-write
+func note_the_written_object(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        forget_an_object(statement.name)
+    }
+    var name = written_object_of(statement)
+    fallback not name.is_empty and not written_objects.contains(name)
+    written_objects.append(name)
+}
+
+func forget_an_object(name: String) {
+    var place = written_objects.index_of(name)
+    fallback place != null
+    written_objects.remove_at(place)
+}
+
+func written_object_of(statement: Compiler.Statement): String {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return written_by_an_assignment(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: return written_by_a_call(statement.value)
+        HighIntermediaryRepresentation.Statements.Declare: return written_by_a_call(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: return written_by_a_call(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return ""
+        HighIntermediaryRepresentation.Statements.If: return ""
+        HighIntermediaryRepresentation.Statements.While: return ""
+        HighIntermediaryRepresentation.Statements.Return: return ""
+        HighIntermediaryRepresentation.Statements.Stop: return ""
+        HighIntermediaryRepresentation.Statements.Block: return ""
+    }
+}
+
+func written_by_an_assignment(written: HighIntermediaryRepresentation.Statements.Assign.Attribute): String {
+    fallback written.attribute.key == watched
+    return name_of_the_object(written.object)
+}
+
+func written_by_a_call(value: Compiler.Value?): String {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var called_key = value.function.key
+    fallback writes_it[called_key] == true
+    return name_of_the_object(value.receiver)
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-only-holds-an-item-is-never-read-before-its-write
+func name_of_the_object(object: Compiler.Value?): String {
+    if watched_alone or object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return "this"
+    }
+    fallback object.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback not assigned_names.contains(object.name)
+    return object.name
+}
+
+func is_written_already(object: Compiler.Value?): Boolean {
+    var name = name_of_the_object(object)
+    return written_objects.contains(name)
+}
+
+# ../../../documentation/proofs.md#an-attribute-that-only-holds-an-item-is-never-read-before-its-write
+func is_the_holder_of_this_function(object: Compiler.Value?): Boolean {
+    return watched_alone or object.class == HighIntermediaryRepresentation.Values.ThisRead
 }
 
 func follow_a_statement(statement: Compiler.Statement) {
@@ -548,7 +625,7 @@ func follow_a_statement(statement: Compiler.Statement) {
 
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
-    var outer = written_here
+    var outer = written_objects.copy()
     var opened = false
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
@@ -557,14 +634,14 @@ func follow_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
         follow_a_block(current.then_branch)
         link = current.else_if
         if link and not opened {
-            outer = written_here
+            outer = written_objects.copy()
             opened = true
         } else if link == null {
             follow_a_block(current.else_branch)
         }
     }
     fallback opened
-    written_here = outer
+    written_objects = outer
 }
 
 func follow_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
@@ -643,31 +720,41 @@ func follow_left_link_of(
 }
 
 func follow_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
-    var is_watched = read.attribute.key == watched
-    if is_watched and not written_here and not unwritten_reads.contains(followed) {
-        unwritten_reads.append(followed)
+    if read.attribute.key == watched and not is_written_already(read.object) {
+        note_an_unwritten_read(read.object)
     }
     follow(read.object)
 }
 
+func note_an_unwritten_read(object: Compiler.Value?) {
+    if not is_the_holder_of_this_function(object) {
+        is_read_out_of_sight = true
+        return
+    }
+    fallback not unwritten_reads.contains(followed)
+    unwritten_reads.append(followed)
+}
+
 func follow_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var called_key = call.function.key
-    note_a_site(called_key)
+    note_a_site(called_key, call.receiver)
     follow(call.receiver)
     call.arguments.each(follow_present)
 }
 
-func note_a_site(called_key: String) {
+func note_a_site(called_key: String, receiver: Compiler.Value?) {
     if not sites_of.contains(called_key) {
         var none_yet = List<String>()
         sites_of[called_key] = none_yet
     }
     var known = sites_of[called_key]
     crash known != null
-    if written_here {
+    if is_written_already(receiver) {
         known.append("")
-    } else {
+    } else if is_the_holder_of_this_function(receiver) {
         known.append(followed)
+    } else {
+        known.append(_a_place_out_of_sight)
     }
 }
 
