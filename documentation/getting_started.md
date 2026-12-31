@@ -201,13 +201,19 @@ abbreviated name, a result nobody reads, a call written inside another call. The
 ## Install the compiler
 
 The compiler runs on Windows and on Linux, on x64 processors. One line downloads it, about 40 MB, and puts it in a folder that is on your `PATH` already.
+On Windows:
+
+```powershell
+cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.tar.gz | tar -xzf -"
+```
+
 On Linux:
 
 ```bash
 curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
 ```
 
-The build for Windows follows. Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still
+Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still
 changes. To update, run the line of a [newer build](https://github.com/Mortaro/spite/releases). To remove it, delete that one file.
 
 ### Build it from its source
