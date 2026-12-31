@@ -4186,6 +4186,39 @@ as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet,
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
 
+## A new list of numbers is written in place
+
+A loop that fills a new list of numbers knows, once its [room is set aside](#a-loop-that-fills-sets-its-room-aside-once), where each
+number goes: pass `index` writes item `index`. So it needs no `append` that compares the count with the room and raises it.
+
+```gdscript piece
+func numbered(count: Integer): List<Integer> {
+    var made = List<Integer>()
+    var index = 0
+    while index < count {
+        made.append(index)
+        index = index + 1
+    }
+    return made
+}
+```
+
+`filled_rooms/in_place.spite` asks for the room of all items before the loop, turns the `append` into a plain write at `index`, and sets the
+count once, after the loop. Without a call and a comparison per pass, such a loop is shorter, and it often
+[runs eight at a time](#a-counted-loop-over-numbers-runs-eight-at-a-time).
+
+**When it applies:** where the room is set aside for one list, with one `append` in the loop's own body, and
+
+- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index;
+- the list is a local made empty, and the counter is set to 0, in the block the loop stands in. Nothing between the two and the loop
+  names either, and the loop names the list only in the `append`. So nothing can read the list while its count is behind. A pass that
+  halts leaves a list nobody can reach, and freeing a list of numbers does not look at the count.
+
+**When it does not apply,** the room is set aside as above and each `append` stays.
+
+**What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
+the loop, where it halted in one of its passes.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
