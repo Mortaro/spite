@@ -1,6 +1,7 @@
 uses console = Console()
 uses build = Build()
 uses program = Program()
+uses reloader = HotReload()
 
 var teller = Teller()
 var apple = Apple()
@@ -8,7 +9,7 @@ var shown = ""
 
 var _most_rounds = 1200
 var _pause = 50
-var _rounds_to_tell = 40
+var _rounds_to_tell = 5
 
 func Changing() {
     var pause = Duration(_pause, 'milliseconds')
@@ -25,7 +26,7 @@ func Changing() {
             save("taken_changing", "changing")
             saves = 1
         }
-        if saves == 1 and was_refused() {
+        if saves == 1 and was_refused {
             since_the_refusal = since_the_refusal + 1
         }
         if saves == 1 and since_the_refusal == _rounds_to_tell {
@@ -46,12 +47,8 @@ func told_by_new_code(): String {
     return "new {teller.cost_of("four")}, weight {apple.weight}"
 }
 
-func was_refused(): Boolean {
-    var path = build.program.joined(".spite/build/changing.compile_server.log")
-    var log = File(path)
-    fallback log.exists()
-    var text = log.read_as_string()
-    return text != null and text.contains("status 1")
+func get_was_refused(): Boolean {
+    return reloader.last_answer.contains("running code may still call it")
 }
 
 func save(from: String, name: String) {
