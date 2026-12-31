@@ -1,0 +1,32 @@
+uses panel = Panel()
+
+var _lamps = List<Lamp>()
+
+func test_a_chain_given_another_objects_attribute_is_one_loop() {
+    light_the_lamps()
+    var goal = Dial(2)
+    var found = _lamps.filter_is_lit().find_by_brightness(goal.level)
+    crash found and found.name == "second"
+    crash panel.touched.level == 2
+    crash panel.told == ["is_lit first", "brightness first", "is_lit second", "brightness second"]
+}
+
+func test_a_chain_given_what_its_step_changes_is_one_loop() {
+    light_the_lamps()
+    var found = _lamps.filter_is_lit().find_by_brightness(panel.touched.level)
+    crash found == null
+    crash panel.touched.level == 3
+    crash panel.told == ["is_lit first", "brightness first", "is_lit second", "brightness second", "is_lit third", "brightness third"]
+}
+
+func light_the_lamps() {
+    panel.touched = Dial(0)
+    panel.told = List<String>()
+    _lamps = List<Lamp>()
+    var first = Lamp("first", 1)
+    _lamps.append(first)
+    var second = Lamp("second", 2)
+    _lamps.append(second)
+    var third = Lamp("third", 3)
+    _lamps.append(third)
+}

@@ -14,13 +14,11 @@ var walked_function: Model.FunctionModel? = null
 var waiting_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var built = List<HighIntermediaryRepresentation.HighFunction>()
 var is_waiting = false
-var kept_chains = List<String>()
+var copied_chains = List<String>()
 var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var maps_apart = MapsApart(no_high, chain, proving)
 var changing_member = ""
-var kept_because = ""
-var walks_a_copy = false
 var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
 
@@ -133,14 +131,11 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     crash chain.steps.first
     var first_class = context.program.class_named(chain.steps.first.function.owner)
     crash first_class
-    walks_a_copy = false
-    var walked: Compiler.Value? = null
-    if can_be_joined(first_class) {
-        walked = walked_list(first, first_class)
-    }
-    if walked == null {
-        note_a_chain_kept(first_class)
-        return
+    var walked = first
+    var walks_a_copy = may_change_its_list(first_class)
+    if walks_a_copy {
+        walked = copied(first, first_class)
+        note_a_copy(first_class)
     }
     var fused = fused_function(chain.steps, first_class)
     if not walks_a_copy {
@@ -163,16 +158,9 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func walked_list(first: Compiler.Value, first_class: Model.ClassModel): Compiler.Value? {
-    if not walks_a_copy {
-        return first
-    }
-    var copying = first_class.function_named(library_members.list_copy)
-    if copying == null or not chain.is_the_librarys(copying) {
-        changing_member = library_members.list_copy
-        kept_because = "is not the library's, and a step may change the list the chain walks"
-        return null
-    }
+func copied(first: Compiler.Value, first_class: Model.ClassModel): Compiler.Value {
+    var copying = first_class.function_named(library_members.list_copy_to_walk)
+    crash copying
     building.need(copying)
     var no_arguments = List<Compiler.Value>()
     var made = HighIntermediaryRepresentation.Values.Call(copying, first, no_arguments, "", "")
@@ -181,58 +169,36 @@ func walked_list(first: Compiler.Value, first_class: Model.ClassModel): Compiler
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func can_be_joined(first_class: Model.ClassModel): Boolean {
+func may_change_its_list(first_class: Model.ClassModel): Boolean {
     var index = 0
     while index < chain.steps.count {
-        fallback step_can_be_joined(index, first_class)
+        if step_may_change_the_list(index, first_class) {
+            return true
+        }
         index = index + 1
     }
-    return true
+    return false
 }
 
 # ../../../documentation/proofs.md#a-fused-chain-leaves-its-first-list
-func step_can_be_joined(index: Integer, first_class: Model.ClassModel): Boolean {
+func step_may_change_the_list(index: Integer, first_class: Model.ClassModel): Boolean {
     var step = chain.steps[index]
     var call = chain.calls[index]
     crash step and call
     if index > 0 {
+        changing_member = step.function.written_name
         var given = chain.worked_out_first(index)
         var no_functions = List<Model.FunctionModel>()
         if not given.is_empty and not proving.leaves_the_list(given, no_functions, first_class) {
-            walks_a_copy = true
+            return true
         }
     }
-    if step.only_counts {
-        return true
-    }
+    fallback not step.only_counts
     var copy = AskedCopy(step, call.arguments)
     var asked = copy.statements()
-    if not copy.asks_something {
-        return true
-    }
+    fallback copy.asks_something
     changing_member = copy.shown_name
-    kept_because = "may change the list the chain walks"
-    if not proving.leaves_the_list(asked, copy.called, first_class) {
-        walks_a_copy = true
-    }
-    kept_because = "may change what a later step is given"
-    return leaves_what_is_given_after(index, asked)
-}
-
-# ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
-func leaves_what_is_given_after(index: Integer, asked: List<Compiler.Statement>): Boolean {
-    var step = chain.steps[index]
-    crash step and walked_function
-    var later = index + 1
-    while later < chain.steps.count {
-        var step_after = chain.steps[later]
-        var given = chain.arguments_worked_out(later)
-        fallback proving.leaves(asked, step.function.key, given, walked_function.key)
-        var started = step_after.worked_out_at_the_start().map(chain.evaluated)
-        fallback proving.leaves(asked, step.function.key, started, step_after.function.key)
-        later = later + 1
-    }
-    return true
+    return not proving.leaves_the_list(asked, copy.called, first_class)
 }
 
 # ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
@@ -262,20 +228,16 @@ func fused_function(steps: List<Step>, first_class: Model.ClassModel): Model.Fun
 }
 
 # ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
-func note_a_chain_kept(first_class: Model.ClassModel) {
+func note_a_copy(first_class: Model.ClassModel) {
     crash walking
     crash walked_function
-    var walked_key = walked_function.key
-    if not chained_program.keys_keeping_a_chain.contains(walked_key) {
-        chained_program.keys_keeping_a_chain.append(walked_key)
-    }
     fallback walked_function.declaration
     var path = walked_function.declaration.path
-    var kept_text = "a chain over a `{first_class.shown}` runs step by step: '{changing_member}' {kept_because}, so each step works on its own copy"
-    var kept_key = "{path}:{walking.line}:{kept_text}"
-    fallback not kept_chains.contains(kept_key)
-    kept_chains.append(kept_key)
-    chained_program.unfused_chain_paths.append(path)
-    chained_program.unfused_chain_lines.append(walking.line)
-    chained_program.unfused_chain_texts.append(kept_text)
+    var copy_text = "a chain over a `{first_class.shown}` walks a copy of it: '{changing_member}' may change the list"
+    var copy_key = "{path}:{walking.line}:{copy_text}"
+    fallback not copied_chains.contains(copy_key)
+    copied_chains.append(copy_key)
+    chained_program.copied_chain_paths.append(path)
+    chained_program.copied_chain_lines.append(walking.line)
+    chained_program.copied_chain_texts.append(copy_text)
 }

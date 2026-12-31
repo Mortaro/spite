@@ -1590,19 +1590,21 @@ The first line calls `is_lit` then `brightness` on the first lamp, then on the s
 you can observe: the order, and that order is the rule. Each element's members and functions run before the next
 element's, whether or not they print or write, so one that prints shows it. What you pass to a later step
 (`.find_by_size(limit * 2)`) is worked out before the first element, so when that stops the program, no member has run.
+It stays what it was then, also when an earlier step changes it: `lamps.filter_and_count().find_by_size(counted)`, where
+`and_count` writes `counted`, looks for the number `counted` held before the first lamp. To look for the new one, write
+two lines.
 
 These steps run after each other, each on its own list:
 
 - a step that asks more of its list than each item in turn, such as `sort_by` or a `sum()` that starts from the first
   item. The steps before it are still one loop
-- a step given something an earlier step may change, such as `lamps.filter_and_count().find_by_size(counted)` where
-  `and_count` writes `counted`. This holds whether or not that step also changes the list the chain walks
 - a walk that answers nothing, `each(f)` and `each_`
 - your own function of `List` that calls something or reads an attribute in the same pass after it appended an item.
 
 A step may change the list the chain walks: append to it, remove from it or write one of its items. The chain is still
 one loop, over a copy of the list made before the first element, so every item the list held then is visited once, in
-the order above, and what was added is not.
+the order above, and what was added is not. The optimisation report lists these under "Chains that walk a copy". A list
+nothing in the chain can change is never copied.
 
 ### Short loops on known counts are unrolled
 

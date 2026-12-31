@@ -9595,15 +9595,17 @@ The steps the fused call replaced are not compiled when nothing else calls them
 
 The fused loop reads the first list in place when nothing its steps run or are given can change
 that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). Where one may
-append to it, remove from it or write its items, the receiver of the fused call is the library's `copy` of the first
+append to it, remove from it or write its items, the receiver of the fused call is the library's `_copy_to_walk` of the first
 list, which nothing else holds, so the order stays the language's
 (`tests/lists/a_chain_over_a_list_its_member_appends_to`, `..._removes_from`, `..._writes_an_item_of`). The call is
 marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
 
-A chain stays step by step when a step may write what a later step is given, which a copy can't help, and the
-optimisation report lists it under "Chains run step by step". So does a chain that would need a copy when the program
-replaced `List.copy`. The copy is made before the arguments, which change nothing, since the compiler refuses a call or a
-getter that does something there; the proof reads by class, so it may still ask for a copy no argument needs.
+Whether a chain is one loop never depends on a proof (mortaro/spite#1714): a proof that can't be made costs a copy, and the
+order is the same. The optimisation report lists such a chain under "Chains that walk a copy". `_copy_to_walk` is a function
+of its own, so a program that replaces `List.copy` changes neither the order nor the items a chain visits
+(`tests/lists/.programs/a_chain_walks_every_item_beside_an_own_copy`). The copy is made before the arguments, which change
+nothing, since the compiler refuses a call or a getter that does something there; the proof reads by class, so it may still
+ask for a copy no argument needs.
 
 Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
 speed-up (`tests/style/fused_order`, `tests/reloading/fused_order_hot_reload`, `tests/failure/fused_order_crash`). The loop holds no member's
@@ -9616,9 +9618,6 @@ loop never goes past the count the list had when it started
 
 **Where a chain ends:**
 
-- The arguments of a later step, and what its function starts with, are worked out before the loop. A chain stays apart
-  when a step before it may write what they read
-  ([proofs.md](proofs.md#what-a-later-step-is-given-is-worked-out-first)).
 - A walk that answers nothing, `each(f)`, `each_` or one of the program's own, runs on the list the steps before it made,
   so what it writes changes no answer of theirs, and it may run in bands
   (`tests/other_languages/a_walk_without_an_answer_waits_for_the_chain`).

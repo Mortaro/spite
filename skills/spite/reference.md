@@ -566,7 +566,7 @@ its read is the error everywhere.
   subscribed) and never copies the class; any other use keeps the count, and the count that knows the cycle frees it.
 - A chain, `teams.filter_active().map_lead().sum_age()` or `book.values().filter(is_open).count`, runs as one loop with no list in between,
   element by element: each element's members and passed functions run before the next element's, even ones that print, and that order is the rule.
-  An argument (`.find_by_size(limit + 1)`) is worked out before the first item; a chain whose earlier step may change what it reads runs step by step. A chain whose step may change the list it walks is still one loop, over a copy of the list as it was.
+  An argument (`.find_by_size(limit + 1)`) is worked out before the first item and keeps that value when an earlier step changes what it reads; to read the changed value, write two lines. A chain whose step may change the list it walks is still one loop, over a copy of the list as it was.
   Your own template on `List` joins when it answers something and is one loop over every item that asks nothing else of
   the list. `each_` answers nothing: `teams.filter_active().each_grow()` asks every team first, then grows them.
 - To remove many elements, never call `remove_at` or `remove_swapping` in a loop: `creatures.remove_where_dead()`

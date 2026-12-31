@@ -5206,11 +5206,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   nothing (mortaro/spite#240).
 - **Buys**: the chain runs as one loop over the first list read in place
   ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
-- **Falls back**: the one loop walks a copy of the first list, made by the library's `List.copy` before the call, so
-  the order and the answer are those of a chain over a list nothing changes. The chain runs step by step, and the
-  optimisation report lists it under "Chains run step by step", only when a copy can't help: see
-  [the next rules](#what-a-later-step-is-given-is-worked-out-first),
-  [optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop).
+- **Falls back**: the one loop walks a copy of the first list, made by the library's `List._copy_to_walk` before the call, so
+  the order and the answer are those of a chain over a list nothing changes. The optimisation report lists the chain under
+  "Chains that walk a copy".
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each step of a chain it would
   fuse, with the step's loop as `AskedCopy` writes it out for this call;
   it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
@@ -5241,21 +5239,15 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 - **Status**: built.
 - **Rule**: the arguments of a later step, and the values its function starts with, are worked out before the chain's
-  loop. That is sound when nothing the steps before it do for an item reaches a write of what those values read: an
-  attribute, or the items of a list, read by the value itself or by a getter it calls. What a value both reads and
-  writes itself, as a text being built does, does not count. A write to an object the step has just made does not count
-  either, since the value cannot read that object. Working the values out must leave the first list alone as well.
+  loop, and a step that writes what they read changes nothing about them. This is the language's rule and asks for no
+  proof (mortaro/spite#1714), so the order is the same whatever a step writes. Working the values out must leave the first
+  list alone, or the loop walks a copy of it.
 - **A halt does not count**: `limit * 1000` may stop the program, and then it stops before the first element's members
   run, in every build. No question here asks what a range proof found, since that may differ between builds (D5324).
 - **Buys**: `lamps.filter_is_lit().find_by_size(limit * 2)` is one loop.
-- **Falls back**: each step on its own copy, and the optimisation report names the step that may change what a later one
-  is given.
-- **Lives in**: `proofs/chains_leave_their_list` (`read_by`, `leaves`). A write is asked after three times, and only while
-  the answer is yes: of the assignments the first question read; of a study that skips what goes into new objects; and,
-  for a value that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A list
-  [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
-  those places is written, so a member that appends to another list of the same class leaves the value as it was.
-- **Checked by**: tests/generics/a_step_changes_what_a_later_step_is_given, tests/proofs/every_step_of_a_chain_keeps_its_order,
+- **Lives in**: `fused_chains/pass.spite`.
+- **Checked by**: tests/lists/a_chains_order_does_not_depend_on_what_a_step_is_given,
+  tests/generics/a_step_changes_what_a_later_step_is_given, tests/proofs/every_step_of_a_chain_keeps_its_order,
   tests/numbers/a_sum_that_does_not_fit_stops_before_the_chain, tests/lists/a_chain_of_passed_functions_changes_its_list.
 
 ### A map may wait for the steps before it
@@ -5267,12 +5259,16 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
     and makes no object of a class with a `drop()`. A taken `fallback` is only noted, so it is allowed as long as the map's
     function takes none and the build doesn't print them.
   - The map's function is pure, and it leaves alone what those steps read, a `drop()` it may run included.
+    A write is asked after three times, and only while the answer is yes: of the assignments; of a study that skips what goes
+    into new objects; and, for a step that reads `names.count` or `names[0]`, by the lists themselves (`FollowedLists`). A
+    list [followed](#a-followed-list-tells-only-its-own-changes) through every place that holds it changes only where one of
+    those places is written, so a function that appends to another list of the same class leaves the step as it was.
 - **Buys**: [the map runs in bands over a long list](optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
 - **Falls back**: the chain is one loop at every length.
 - **A step and the map's function may stop the program.** Neither shows anything before, so the program stops either way. Of
   two calls that would stop, either may be the one reported, as in
   [any band](optimizations.md#a-walk-given-a-named-function-runs-in-bands).
-- **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`), asked by `fused_chains/maps_apart.spite` only for a chain that
+- **Lives in**: `proofs/chains_leave_their_list` (`WaitingMaps`, and `leaves` for what the steps read), asked by `fused_chains/maps_apart.spite` only for a chain that
   ends in a map given a named function. The study of the program's bodies is made for the first such chain.
 - **Checked by**: tests/optimizing/a_map_waits_only_for_steps_nobody_sees.
 

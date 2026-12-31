@@ -661,12 +661,11 @@ is found, and the save compiles everything only when there is one:
 ### A reload asks again which chains are one loop
 
 [A chain of loops over lists is one loop](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop) in every build, since that decides the order in which its members are
-called. The loop calls the members and the passed functions and holds none of their code, so a changed member is swapped alone. Three things are asked again:
+called. The loop calls the members and the passed functions and holds none of their code, so a changed member is swapped alone. Two things are asked again:
 
 - If a member now changes the list, the chain has to walk a copy of it: the loop is taken apart as below and merged
-  anew over the copy. Where a member now changes what a later step is given, it has to run step by step, and the answer
-  is `full`.
-- If it no longer does, the functions with chains run step by step, noted as `keys_keeping_a_chain`, are asked again and swapped in as one loop.
+  anew over the copy. If it no longer does, the copy stays until the function with the chain is built again. A member that
+  now changes what a later step is given changes nothing about the loop.
 - The loop does hold a copy of each step's own body (`HighFunction.merged_from` names the steps). When a save changes a step that the program added to `List`, `TakenApart`
   forgets the loops made from it, writes their calls as the steps again and notes the callers in `keys_keeping_a_chain`. The same pass then merges them anew,
   or leaves them step by step if the step is no such loop any more. The `copy` a loop walked is taken off
