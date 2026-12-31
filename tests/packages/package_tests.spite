@@ -784,6 +784,12 @@ func test_windows_namespace_refused_on_linux() {
     crash program.is_refused(["windows_namespace_refused_on_linux.spite:4: error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library (in WindowsNamespaceRefusedOnLinux.WindowsNamespaceRefusedOnLinux)"])
 }
 
+func test_a_reached_uses_of_the_other_system_is_refused() {
+    var program = Compiled("packages", "a_reached_uses_of_the_other_system_is_refused")
+    program.flags = ["--target-operating-system=linux"]
+    crash program.is_refused(["a_reached_uses_of_the_other_system_is_refused.spite:2: error: 'Windows' is the standard library's namespace for Windows, and this program is built for linux, whose library has no 'Windows': code that names 'Windows.' builds only for Windows, with '--target-operating-system=windows'; for every system, reach it through a class of the standard library"])
+}
+
 func test_a_crash_asks_a_class_behind_a_link() {
     var program = Started("packages", "a_crash_asks_a_class_behind_a_link")
     crash program.stops(["Tom", "a dog Rex", "spite: the program stopped at a_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:20 in ACrashAsksAClassBehindALink.show, site 1fc7d0d4 (stall is null)", "spite.frame\ta_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:20\tACrashAsksAClassBehindALink\tshow", "spite.frame\ta_crash_asks_a_class_behind_a_link/a_crash_asks_a_class_behind_a_link.spite:16\tACrashAsksAClassBehindALink\tACrashAsksAClassBehindALink"])
