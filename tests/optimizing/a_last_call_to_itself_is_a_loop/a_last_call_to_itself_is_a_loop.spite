@@ -1,0 +1,154 @@
+# ../../../compiler/documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+
+var _deep: Long = 3000000
+var _summed: Long = 4500001500000
+var _start: Long = 27
+var _steps_from_there = 111
+var _visits = 0
+var _seen = List<Long>()
+
+func test_a_last_call_goes_three_million_deep() {
+    var summed = sum_down(_deep, 0)
+    crash summed == _summed
+    crash not step_down(_deep)
+    crash _deep == _visits
+}
+
+func sum_down(left: Long, total: Long): Long {
+    if left <= 0 {
+        return total
+    }
+    return sum_down(left - 1, total + left)
+}
+
+func step_down(left: Long): Boolean {
+    fallback left > 0
+    _visits = _visits + 1
+    return step_down(left - 1)
+}
+
+func test_a_last_call_that_answers_nothing() {
+    note_down(3)
+    crash _seen == [3, 2, 1]
+    note_the_end(_deep)
+    crash _seen.last == 5
+}
+
+func note_down(left: Long) {
+    fallback left > 0
+    _seen.append(left)
+    note_down(left - 1)
+}
+
+func note_the_end(left: Long) {
+    if left > 5 {
+        note_the_end(left - 1)
+    } else {
+        _seen.append(left)
+    }
+}
+
+func test_a_last_call_in_a_branch() {
+    crash is_even(_deep)
+    crash not is_even(_deep + 1)
+    var steps = steps_of(_start, 0)
+    crash steps == _steps_from_there
+}
+
+func is_even(number: Long): Boolean {
+    if number > 1 {
+        return is_even(number - 2)
+    }
+    return number == 0
+}
+
+func steps_of(number: Long, steps: Integer): Integer {
+    if number == 1 {
+        return steps
+    }
+    if number % 2 == 0 {
+        return steps_of(number / 2, steps + 1)
+    }
+    var tripled = number * 3
+    return steps_of(tripled + 1, steps + 1)
+}
+
+func test_arguments_that_trade_places() {
+    var swapped = swapped_after(3, "a", "b")
+    crash swapped == "ba"
+    var divisor = common_divisor(12, 18)
+    crash divisor == 6
+}
+
+func swapped_after(count: Integer, first: String, second: String): String {
+    if count == 0 {
+        return "{first}{second}"
+    }
+    return swapped_after(count - 1, second, first)
+}
+
+func common_divisor(first: Integer, second: Integer): Integer {
+    if second == 0 {
+        return first
+    }
+    return common_divisor(second, first % second)
+}
+
+func test_objects_handed_on() {
+    var chain: Link? = null
+    var index = 0
+    while index < 4 {
+        chain = Link(index, chain)
+        index = index + 1
+    }
+    crash chain
+    var last = last_of(chain)
+    crash last.number == 0
+    crash chain.number == 3
+    var start = [0]
+    var gathered = gathered_down(3, start)
+    crash gathered == [0, 3, 2, 1]
+    crash start == [0]
+}
+
+func last_of(link: Link): Link {
+    if link.next {
+        return last_of(link.next)
+    }
+    return link
+}
+
+func gathered_down(count: Integer, found: List<Integer>): List<Integer> {
+    if count == 0 {
+        return found
+    }
+    var more = found.copy()
+    more.append(count)
+    return gathered_down(count - 1, more)
+}
+
+func test_a_call_that_is_not_the_last_thing_stays() {
+    var total = sum_of(100)
+    crash total == 5050
+    var numbers = List<Integer>()
+    down_and_up(2, numbers)
+    crash numbers == [2, 1, 1, 2]
+}
+
+func sum_of(left: Integer): Integer {
+    fallback left != 0
+    return left + sum_of(left - 1)
+}
+
+func down_and_up(left: Integer, numbers: List<Integer>) {
+    fallback left > 0
+    numbers.append(left)
+    down_and_up(left - 1, numbers)
+    numbers.append(left)
+}
+
+func test_a_call_on_another_object_stays() {
+    var first = Link(1, null)
+    var second = Link(2, first)
+    crash second.count_from(0) == 2
+}

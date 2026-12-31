@@ -143,6 +143,25 @@ func doubled(value: $value_type): String {
 
 What you can observe: nothing but the time, and a branch that could not be built for a class is not refused.
 
+### A call to itself that ends a function is a loop
+
+When the last thing a function does is call itself on the same object, the call becomes a jump to its start. The function
+then works like a `while` loop and takes no more room however deep it goes.
+
+```gdscript piece
+func sum_down(left: Long, total: Long): Long {
+    if left <= 0 {
+        return total
+    }
+    return sum_down(left - 1, total + left)
+}
+```
+
+What you can observe: `sum_down` goes three million deep without running out of room, and a crash report names it once
+instead of `repeated=`. Nothing may come after the call: `return left + sum_of(left - 1)` still adds afterwards, so it
+stays a call. It stays one too when the function makes or hands on something with a `drop()`, or something that may
+hold one, such as the list that `print` is given, and in a program that takes changes while it runs.
+
 ### Walks over classes, values and members are unrolled
 
 A walk whose list is known while compiling is no loop in the program: the compiler writes one call per element.

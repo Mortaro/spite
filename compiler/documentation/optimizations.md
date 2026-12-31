@@ -264,6 +264,37 @@ A build that swaps code (`--hot-reload`, `--repl`) leaves them out the same way,
 default by what the code after it writes. It asks again on every reload
 ([hot_reload.md](hot_reload.md#a-reload-asks-again-which-defaults-a-constructor-leaves-out), mortaro/spite#802).
 
+## A call to itself that ends a function is a loop
+
+A function whose last act is to call itself on the same object needs nothing of its own any more, so the call is a jump
+to its start:
+
+```gdscript piece
+func sum_down(left: Long, total: Long): Long {
+    if left <= 0 {
+        return total
+    }
+    return sum_down(left - 1, total + left)
+}
+```
+
+The pass `high_optimization_passes/last_calls` writes the body as a loop before every other high pass, so they see an
+ordinary loop: `while not left <= 0`, with the arguments worked out into names of their own (`handed$on1`) and then given to
+the parameters, and `return total` after it. A function that doesn't start with such a way out gets a loop that only its
+own `return`s leave.
+
+- **Where the call stands**: in a `return`, or as the last thing of a function that answers nothing; at the end of any
+  branch, as long as nothing the function still does comes after it. What stands behind an `if` whose other branch
+  leaves moves into the branch that goes on.
+- **It stays a call** when an object that a `drop()` cleans up, or something that holds one, is made in the function or
+  handed on: the loop would let it go before the next round, and the call only after it. `HeldDrops` says which types
+  may hold one. A list of a `type` may hold any class that fits it, so a function that prints stays a call for now. It stays one too when a list that stands in the frame is handed on, since the next round writes its own
+  there, when it is called on another object, and in a build that swaps functions while they run, since the next call
+  must reach the new one.
+- **What a crash shows**: the rounds share one frame, so a report names the function once and has no `repeated=` for
+  them. How many rounds there were isn't kept, since counting them would cost each round.
+- **Checked by**: tests/optimizing/a_last_call_to_itself_is_a_loop.
+
 ## A making that runs to its end on what it makes is quiet
 
 ```gdscript
