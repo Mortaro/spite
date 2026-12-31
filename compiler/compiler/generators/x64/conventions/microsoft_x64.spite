@@ -1,24 +1,43 @@
-# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention-table
-func table(): Generators.X64.CallingConvention {
-    var made = Generators.X64.CallingConvention()
-    made.argument_registers.append(1)
-    made.argument_registers.append(2)
-    made.argument_registers.append(8)
-    made.argument_registers.append(9)
-    made.kept_registers.append(3)
-    made.kept_registers.append(6)
-    made.kept_registers.append(7)
-    made.kept_registers.append(12)
-    made.kept_registers.append(13)
-    made.kept_registers.append(14)
-    made.kept_registers.append(15)
-    made.scratch_registers.append(10)
-    made.scratch_registers.append(9)
-    made.scratch_registers.append(8)
-    made.first_kept_decimal = 6
-    made.shadow_space = 32
-    made.decimal_argument_registers = 4
-    made.arguments_share_positions = true
-    made.decimals_ride_in_whole_registers = true
-    return made
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+
+var argument_registers: List<Integer> = [1, 2, 8, 9]
+var kept_registers: List<Integer> = [3, 6, 7, 12, 13, 14, 15]
+var scratch_registers: List<Integer> = [10, 9, 8]
+var first_kept_decimal = 6
+var shadow_space = 32
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func places_of(
+    count: Integer,
+    decimal_sizes: List<Integer>,
+    _struct_words: List<Integer>,
+): Generators.X64.ArgumentPlaces {
+    var places = Generators.X64.ArgumentPlaces()
+    while places.all.count < count {
+        var index = places.all.count
+        var register = argument_registers[index]
+        if register == null {
+            var stacked = index - argument_registers.count
+            places.on_the_stack(shadow_space / 8 + stacked)
+        } else if index < decimal_sizes.count and decimal_sizes[index] != 0 {
+            places.in_both(register, index)
+        } else {
+            places.in_a_register(register)
+        }
+    }
+    return places
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func make_a_foreign_call_ready(_encoder: Generators.X64.Encoder, _decimal_count: Integer) { }
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_argument(size: Integer, _decimal_sizes: List<Integer>): List<Integer>? {
+    fallback size == 1 or size == 2 or size == 4 or size == 8
+    return [0]
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func words_of_an_answer(size: Integer, decimal_sizes: List<Integer>): List<Integer>? {
+    return words_of_an_argument(size, decimal_sizes)
 }

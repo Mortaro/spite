@@ -4,7 +4,7 @@ var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var no_shape = Direct()
 var no_allocation = Allocation.Registers()
 var no_keeping = PlainBlocks()
-var no_convention = CallingConvention()
+var no_convention: CallingConvention = No.Convention()
 var emitter = Emitter(no_program, no_shape, no_allocation, no_keeping, no_convention)
 var no_code = Buffer()
 var spans = FunctionSpans(emitter, no_code)
@@ -32,8 +32,6 @@ var known_names = Model.ReloadNames()
 var address: Long
 
 var _breakpoint_padding: Byte = 204
-var _headers_before_the_code: Long = 4096
-var _entries_after_the_record = 40
 
 func ReloadLibrary(starting_spans: FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
     spans = starting_spans
@@ -55,7 +53,7 @@ func written(): Boolean {
     }
     copy_the_code()
     copied_keys.each(relocate)
-    write_the_unwinding()
+    emitter.system.write_the_unwinding(this)
     write_the_slots()
     var reports_faults = host.states.contains("table.places")
     if reports_faults {
@@ -221,22 +219,9 @@ func function_address(callee: String, caller: String): Long {
 # ../../../documentation/hot_reload.md#system-functions-a-reload-adds
 # ../../../documentation/architecture.md#the-targets
 func imported(from_the_library: Boolean, name: String): Long {
-    var table = host.imports
-    var other = host.library_imports
-    if from_the_library {
-        table = host.library_imports
-        other = host.imports
-    }
-    var found = table[name]
-    if found != null {
-        return found
-    }
-    if emitter.system.imports_share_one_table {
-        var found_in_the_other = other[name]
-        if found_in_the_other != null {
-            return found_in_the_other
-        }
-        table = host.imports
+    var running = emitter.system.running_import(host, from_the_library, name)
+    if running != null {
+        return running
     }
     var library = emitter.system.reload_library_of(from_the_library)
     while data.filled_bytes % 8 != 0 {
@@ -248,7 +233,7 @@ func imported(from_the_library: Boolean, name: String): Long {
     import_cells.append(cell)
     import_libraries.append(library)
     import_names.append(name)
-    table[name] = cell
+    emitter.system.keep_an_import(host, from_the_library, name, cell)
     return cell
 }
 
@@ -365,81 +350,6 @@ func write_the_slots() {
         data.write_long_little_endian_at(place_in_data, value)
         index = index + 1
     }
-}
-
-# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
-func write_the_unwinding() {
-    fallback emitter.system.unwinds_by_tables
-    var newest = host.states["table.unwind"]
-    var handler = host.stubs["_frame_handler"]
-    fallback newest != null
-    fallback handler != null
-    var described = emitter.state.unwind.numbers_by_start()
-    var swapped = UnwindTables()
-    var index = 0
-    while index < copied_keys.count {
-        var key = copied_keys[index]
-        describe_a_copy(key, described, swapped)
-        index = index + 1
-    }
-    while data.filled_bytes % 8 != 0 {
-        data.append(0)
-    }
-    var previous: Long = 0
-    var known = host.states["table.unwind.reload"]
-    if known != null {
-        previous = known
-    }
-    var base = host.text_base - _headers_before_the_code
-    var placed = code_room + data.filled_bytes
-    var record: Long = address + placed
-    var count: Long = swapped.entry_count
-    data.append_long_little_endian(previous)
-    data.append_long_little_endian(address)
-    data.append_long_little_endian(address + code_room)
-    data.append_long_little_endian(count)
-    data.append_long_little_endian(base)
-    var code_at = distance_from(base, address)
-    var entries_at = distance_from(base, record + _entries_after_the_record)
-    var handler_at = distance_from(base, handler)
-    var table = emitter.system.unwind_tables_of(swapped, code_at, entries_at, handler_at)
-    var copied = 0
-    while copied < table.filled_bytes {
-        var read = table[copied]
-        data.append(read)
-        copied = copied + 1
-    }
-    new_states["table.unwind.reload"] = placed
-    slot_writes.append(newest)
-    slot_writes.append(record)
-}
-
-func describe_a_copy(key: String, described: Dictionary<Integer, Integer>, swapped: UnwindTables) {
-    var span = spans.span_of(key)
-    crash span != null
-    var start = spans.starts[span]
-    var placed = copy_starts[key]
-    var delta = copy_deltas[key]
-    crash start != null
-    crash placed != null
-    crash delta != null
-    var number = described[start]
-    fallback number != null
-    var tables = emitter.state.unwind
-    var end = tables.ends[number]
-    var prologue = tables.prologues[number]
-    var allocated = tables.allocations[number]
-    crash end != null
-    crash prologue != null
-    crash allocated != null
-    swapped.add_a_function(placed, end + delta, start + prologue + delta - placed, allocated)
-}
-
-func distance_from(base: Long, place: Long): Integer {
-    var distance = place - base
-    var near: Integer? = distance
-    crash near != null
-    return near
 }
 
 # ../../../documentation/hot_reload.md#crash-reports-inside-reloaded-code

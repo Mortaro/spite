@@ -6,8 +6,6 @@ var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
 var fault_unblocking = List<Integer>()
-var imports_share_one_table = false
-var unwinds_by_tables = true
 
 var _flags_none = "31 D2"
 var _from_the_system_folder = "31 D2 41 B8 00 08 00 00"
@@ -70,6 +68,29 @@ func reload_library_of(from_the_library: Boolean): String {
     return names.reload_kernel_library
 }
 
+# ../../../documentation/hot_reload.md#system-functions-a-reload-adds
+func running_import(host: Model.ReloadHost, from_the_library: Boolean, name: String): Long? {
+    if from_the_library {
+        return host.library_imports[name]
+    }
+    return host.imports[name]
+}
+
+# ../../../documentation/hot_reload.md#system-functions-a-reload-adds
+func keep_an_import(host: Model.ReloadHost, from_the_library: Boolean, name: String, cell: Long) {
+    if from_the_library {
+        host.library_imports[name] = cell
+        return
+    }
+    host.imports[name] = cell
+}
+
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func write_the_unwinding(library: Generators.X64.ReloadLibrary) {
+    var unwinding = SwappedUnwinding(library)
+    unwinding.write()
+}
+
 func emit_the_start(state: Generators.X64.EmitterState) {
     thread_slots.emit_the_routines(state)
 }
@@ -85,16 +106,6 @@ func entry_offset(state: Generators.X64.EmitterState): Integer {
 }
 
 # ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
-func unwind_tables_of(
-    tables: Generators.X64.UnwindTables,
-    text_address: Integer,
-    table_address: Integer,
-    handler_address: Integer,
-): Buffer {
-    var information = UnwindInformation(tables)
-    return information.written(text_address, table_address, handler_address)
-}
-
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func call_a_primitive(name: String) {

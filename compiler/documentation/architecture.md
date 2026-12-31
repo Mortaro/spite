@@ -649,8 +649,8 @@ replaces code and state the build cannot see:
 | `keeps_the_call_forms` | `function_lowering.spite` | true: a reload compares how a function is called |
 | `counts_singletons_in_places` | `function_lowering.spite` ([a place that can only hold singletons isn't counted](optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted)) | true: a reload can put another object there |
 
-`struct_words_in_registers` is not the mode but the target: how many words of a struct passed by value its calling convention
-puts in registers ([the convention table](#a-foreign-call-follows-the-convention-table)).
+`struct_passing` is not the mode but the target: its calling convention, which says as which words a struct passed by value
+goes on ([a foreign call follows the convention](#a-foreign-call-follows-the-convention)).
 
 `checks_the_memory` is not the mode but the `--debug-memory` option: the lowering counts and checks every allocation and
 reports the memory at the end.
@@ -1261,7 +1261,7 @@ asks the plan for (`BuildPlan.target()`, from `--target-operating-system`). Ther
 (`windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite`) that names the system's convention, what it refuses,
 its `SystemEmitting` and its executable writer. No other code asks which system it builds for (D1709). Every piece of logic is written once, in the low IR or in
 `generators/x64`, and a target's folder holds only what truly differs per system (D5058): its calling convention
-(a table), its system calls, its executable format and how it is loaded, and its unwinding and crash handling.
+(a class), its system calls, its executable format and how it is loaded, and its unwinding and crash handling.
 `generators/x64` holds the instruction encoding (`Encoder`, `Fixup`, the divisions by a constant `Magic` and
 `UnsignedMagic`), the vector kernels, the register allocation, and the whole emitter: `Emitter`, its state, every
 instruction, the crash rescues, the first-call stub, the function spans, the unwind tables and the allocator of small
@@ -1270,12 +1270,14 @@ the shared emitter through one contract, `X64.SystemEmitting` (`x64/x64.spite`),
 (`windows_x64/windows_emitting.spite`, `linux_x64/linux_emitting.spite`) and hands the emitter once
 (`Emitter.take_the_system`): the start routine and the system routines a Linux build writes, the step a function
 called from C takes first, the entry, a thread primitive's and a C runtime routine's system name, a system library's
-import, what runs right before a foreign call (its arguments follow the convention table,
-[below](#a-foreign-call-follows-the-convention-table)), and the bytes a crash rescue runs
+import, what runs right before a foreign call (its arguments follow the convention,
+[below](#a-foreign-call-follows-the-convention)), and the bytes a crash rescue runs
 first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
-from, whether imports and library functions share one table, and whether the system walks frames by tables and how
-they are written ([below](#the-unwind-data-of-swapped-code)). The emitter holds the system, never its state, so
-nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
+from, where the running program keeps that function's address (`running_import`, `keep_an_import`: on Linux imports
+and library functions share one table), and the unwinding of its code (`write_the_unwinding`,
+[below](#the-unwind-data-of-swapped-code)). It answers no Boolean that shared code would ask: a flag that is true on
+one system and false on the other is an `if` for a system under another name (mortaro/spite#1682). The emitter holds
+the system, never its state, so nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
 its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
 from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
 writes only what is its own around it, through the same `DataLayout`'s bytes (`word`, `dword`, `qword`, `write_padded`): its headers, its import tables (Windows' import descriptors, Linux's table of
@@ -1298,35 +1300,39 @@ once and code run alone call. Their counts
 decided once for every target, as every decision about parallelism is (D4431):
 a target's folder holds only the primitives of threads (starting one, its block, its waits and wakes).
 
-The allocator never names a register a convention decides. It reads the target's `X64.CallingConvention`, a table
-the target names (`x64/conventions/microsoft_x64.spite` for Windows, `x64/conventions/system_v.spite` for Linux): the registers that carry the first arguments, the registers a
-call keeps (in the order values take them), the scratch registers a value may hold where nothing it lives through
-calls, the first decimal register a call keeps (16 when none is kept), the room a caller leaves above its
-arguments (the shadow space), how many decimal registers carry arguments, and whether a whole number and a decimal
-argument share one position (Windows: the third argument is `r8` or `xmm2`, whichever its kind) or are counted apart
-(System V). `x64/frames.spite` takes the parameters and passes the arguments from that table alone.
+The allocator never names a register a convention decides. It asks the target's `X64.CallingConvention`, a class
+the target names (`x64/conventions/microsoft_x64.spite` for Windows, `x64/conventions/system_v.spite` for Linux). Its
+lists and numbers are the registers that carry the first arguments, the registers a call keeps (in the order values take
+them), the scratch registers a value may hold where nothing it lives through calls, the first decimal register a call
+keeps (16 when none is kept) and the room a caller leaves above its arguments (the shadow space). Everything a
+convention decides is a function of its class.
 
-#### A foreign call follows the convention table
+#### A foreign call follows the convention
 
-A convention describes a call, not a system, so both tables live in `x64/conventions/` and a target only names the
-one it uses. `Frames.pass_foreign_arguments` passes a C function's arguments from the table alone: with shared
-positions (Microsoft x64) every argument takes its position's whole-number register or the stack above the shadow
-space, and a decimal among the first `decimal_argument_registers` also goes into its `xmm` register, copied from its
-whole-number register when the table says a decimal rides in both (`decimals_ride_in_whole_registers`, as Windows
-wants for a variadic function); counted apart (System V) the whole numbers take the next whole-number register, the
-decimals the next `xmm` register, and the rest go on the stack in order. When the table says a call tells its count
-of decimal registers (`tells_the_decimal_count`, System V for a variadic function), `al` holds it before the call.
-The internal convention of Spite's own calls is the same table read by `pass_arguments` and `take_the_parameters`.
+A convention describes a call, not a system, so both classes live in `x64/conventions/` and a target only names the
+one it uses. `places_of` answers where each argument goes, an `X64.ArgumentPlaces` with a register, a decimal register or a
+place on the stack for each. `x64/frames.spite` only moves the values there, for a call to C (`pass_foreign_arguments`),
+for a call between Spite functions (`pass_arguments`) and for what a function that C calls is given (`take_the_parameters`):
+
+- **Microsoft x64:** every argument takes its position's whole-number register or the stack above the shadow space. A
+  decimal among the first four also goes into its position's `xmm` register, copied from the whole-number register, as
+  Windows wants for a variadic function.
+- **System V:** the whole numbers take the next whole-number register, the decimals the next of eight `xmm` registers, and
+  the rest go on the stack in order.
+
+`make_a_foreign_call_ready` writes what the convention needs right before a call: with System V `al` holds the count of
+decimal registers, for a variadic function, and Microsoft x64 needs nothing.
 
 A struct passed by value (`DynamicLibrary.CValue<Point>`) is laid out in a room first (`ForeignStructs.laid_out`), and the
-table's `struct_words_in_registers` says how it goes on. The lowering reads it as a setting of the plan, which takes it from
-the target's table, so no stage asks which system it builds for:
+convention says how it goes on: `words_of_an_argument` and `words_of_an_answer` answer the words it is split into, or null
+when the address of the room goes instead. The lowering asks them of a setting of the plan (`struct_passing`), which is
+the target's convention, so no stage asks which system it builds for:
 
-- **0 (Microsoft x64):** a struct of 1, 2, 4 or 8 bytes is one whole-number argument, any other is the address of the room.
+- **Microsoft x64:** a struct of 1, 2, 4 or 8 bytes is one whole-number argument, any other is the address of the room.
   An answer comes back the same way: in `rax`, or through a room whose address goes first.
-- **2 (System V):** the struct goes as its words of eight bytes, each an argument of its own. A word that holds only decimals
+- **System V:** the struct goes as its words of eight bytes, each an argument of its own. A word that holds only decimals
   is a decimal (`decimal_sizes`), any other a whole number. `CallAt.struct_words` says how many words belong together, and
-  `Frames.stacked_by_kind` keeps them together: all in registers, or all on the stack when there are more than two or when a
+  `SystemV.places_of` keeps them together: all in registers, or all on the stack when there are more than two or when a
   register for one of them is missing. What follows may still take the registers left. An answer of up to two words comes back
   in `rax` and `rdx`, its decimal words in `xmm0` and `xmm1`, each kind counted apart (`CallAt.answer_decimal_size` and
   `second_answer_decimal_size`; the emitter puts the two words in `rax` and `rdx`, where a pair of answers always is). A larger
@@ -1559,10 +1565,10 @@ program runs, so the `ForeignAddress` instruction also holds the `DynamicLibrary
 `linux_x64` holds what Linux does differently (D5058). `executable_and_linkable_format.spite`
 writes a static ELF64 executable at a fixed address (headers and code read and run, data read and write, data nothing
 writes read only, a stack that never runs, and section headers for the tools). Its functions take System V arguments
-(`x64/conventions/system_v.spite`, which `x64/frames.spite` reads: the whole numbers and decimals counted apart, the stacked ones
+(`x64/conventions/system_v.spite`, which `x64/frames.spite` asks: the whole numbers and decimals counted apart, the stacked ones
 above the return address; a resumable function's frame comes in `rdi`, the first argument register), and a foreign
 function's arguments go the same way, with `al` the count of decimal registers
-([A foreign call follows the convention table](#a-foreign-call-follows-the-convention-table)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
+([A foreign call follows the convention](#a-foreign-call-follows-the-convention)). What the lowering and the shared machine code ask of the system is a system primitive (`heap_block`, `written`,
 `pause` ..., [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own)); none names a Windows function, and the stack guard by what it is (`stack rearm_the_guard`; the maths are Spite code, D4813;
 no shared code names a system library or a C function, D4802): in a Linux build each is a routine of the target (`system_routines.spite`),
 written with system calls, called the way the runtime routines call them (`rcx`, `rdx`, `r8`, `r9`) and keeping
@@ -1846,8 +1852,8 @@ that one.
 
 Windows ends a program without a word when a fault, left to a foreign library, meets a frame it knows nothing of, so
 the code of a reload brings the same data as the executable's; Linux walks frames by their frame pointers and needs
-none (`SystemEmitting.unwinds_by_tables`). The reload library (`reload_library.spite`) writes an
-unwind record for the functions it copies: the address of the record before it, where its code starts and ends, how
+none, so its `write_the_unwinding` is empty. Windows' (`windows_x64/swapped_unwinding.spite`) writes an
+unwind record into the reload library for the functions it copies: the address of the record before it, where its code starts and ends, how
 many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
 reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
 `table.unwind`. At its start the program names `_swapped_function_entry` to the system

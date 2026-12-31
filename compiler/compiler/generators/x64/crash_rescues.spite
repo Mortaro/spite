@@ -187,7 +187,7 @@ func emit_the_rescued_call() {
 func emit_the_rescued_check_point() {
     var start = encoder.position
     state.rescued_check_point = start
-    var point = first_argument
+    var point = first_argument()
     emit(_stack_lowered)
     address_into(encoder.rax, state.program.rescue_swap_label)
     emit(_rax_record_armed)
@@ -246,7 +246,7 @@ func emit_the_disarming() {
 }
 
 # ../../../documentation/architecture.md#the-targets
-func get_first_argument(): Integer {
+func first_argument(): Integer {
     var register = state.convention.argument_registers[0]
     crash register != null
     return register
@@ -256,7 +256,7 @@ func get_first_argument(): Integer {
 func call_the_function_value() {
     var receiver = state.convention.argument_registers[1]
     crash receiver != null
-    var function_value = first_argument
+    var function_value = first_argument()
     encoder.move_register(_r10, function_value)
     encoder.move_register(function_value, receiver)
     emit(_r10_called)

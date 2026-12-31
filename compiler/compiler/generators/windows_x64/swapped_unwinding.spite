@@ -1,0 +1,82 @@
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+
+var library: Generators.X64.ReloadLibrary
+
+var _headers_before_the_code: Long = 4096
+var _entries_after_the_record = 40
+
+func SwappedUnwinding(starting_library: Generators.X64.ReloadLibrary) {
+    library = starting_library
+}
+
+# ../../../documentation/architecture.md#the-unwind-data-of-swapped-code
+func write() {
+    var newest = library.host.states["table.unwind"]
+    var handler = library.host.stubs["_frame_handler"]
+    fallback newest != null
+    fallback handler != null
+    var described = library.emitter.state.unwind.numbers_by_start()
+    var swapped = Generators.X64.UnwindTables()
+    var index = 0
+    while index < library.copied_keys.count {
+        var key = library.copied_keys[index]
+        describe_a_copy(key, described, swapped)
+        index = index + 1
+    }
+    var data = library.data
+    while data.filled_bytes % 8 != 0 {
+        data.append(0)
+    }
+    var previous: Long = 0
+    var known = library.host.states["table.unwind.reload"]
+    if known != null {
+        previous = known
+    }
+    var address = library.address
+    var base = library.host.text_base - _headers_before_the_code
+    var placed = library.code_room + data.filled_bytes
+    var record: Long = address + placed
+    var count: Long = swapped.entry_count
+    data.append_long_little_endian(previous)
+    data.append_long_little_endian(address)
+    data.append_long_little_endian(address + library.code_room)
+    data.append_long_little_endian(count)
+    data.append_long_little_endian(base)
+    var code_at = distance_from(base, address)
+    var entries_at = distance_from(base, record + _entries_after_the_record)
+    var handler_at = distance_from(base, handler)
+    var information = UnwindInformation(swapped)
+    var table = information.written(code_at, entries_at, handler_at)
+    data.append_buffer(table, 0, table.filled_bytes)
+    library.new_states["table.unwind.reload"] = placed
+    library.slot_writes.append(newest)
+    library.slot_writes.append(record)
+}
+
+func describe_a_copy(key: String, described: Dictionary<Integer, Integer>, swapped: Generators.X64.UnwindTables) {
+    var span = library.spans.span_of(key)
+    crash span != null
+    var start = library.spans.starts[span]
+    var placed = library.copy_starts[key]
+    var delta = library.copy_deltas[key]
+    crash start != null
+    crash placed != null
+    crash delta != null
+    var number = described[start]
+    fallback number != null
+    var tables = library.emitter.state.unwind
+    var end = tables.ends[number]
+    var prologue = tables.prologues[number]
+    var allocated = tables.allocations[number]
+    crash end != null
+    crash prologue != null
+    crash allocated != null
+    swapped.add_a_function(placed, end + delta, start + prologue + delta - placed, allocated)
+}
+
+func distance_from(base: Long, place: Long): Integer {
+    var distance = place - base
+    var near: Integer? = distance
+    crash near != null
+    return near
+}

@@ -54,8 +54,20 @@ type ExecutableLayout {
     add_the_imports: Function<Model.ReloadHost, Nothing>
 }
 
+type CallingConvention {
+    argument_registers: List<Integer>
+    kept_registers: List<Integer>
+    scratch_registers: List<Integer>
+    first_kept_decimal: Integer
+    shadow_space: Integer
+    places_of: Function<Integer, List<Integer>, List<Integer>, ArgumentPlaces>
+    make_a_foreign_call_ready: Function<Encoder, Integer, Nothing>
+    words_of_an_argument: Function<Integer, List<Integer>, List<Integer>?>
+    words_of_an_answer: Function<Integer, List<Integer>, List<Integer>?>
+}
+
 type Target {
-    convention_table: Function<CallingConvention>
+    convention: Function<CallingConvention>
     what_it_cannot_build: Function<LowIntermediaryRepresentation.LoweredProgram, Validators.Answer>
     system_for: Function<EmitterState, SystemEmitting>
     writer_of: Function<Emitter, Buffer, ExecutableLayout>
@@ -63,16 +75,16 @@ type Target {
 
 type SystemEmitting {
     fault_unblocking: List<Integer>
-    imports_share_one_table: Boolean
-    unwinds_by_tables: Boolean
     reload_library_of: Function<Boolean, String>
+    running_import: Function<Model.ReloadHost, Boolean, String, Long?>
+    keep_an_import: Function<Model.ReloadHost, Boolean, String, Long, Nothing>
+    write_the_unwinding: Function<ReloadLibrary, Nothing>
     emit_the_start: Function<EmitterState, Nothing>
     emit_the_system_routines: Function<EmitterState, Nothing>
     start_a_function: Function<EmitterState, String, Nothing>
     entry_offset: Function<EmitterState, Integer>
     call_a_primitive: Function<String, Nothing>
     words_of_a_primitive: Function<String, Integer, Integer>
-    unwind_tables_of: Function<UnwindTables, Integer, Integer, Integer, Buffer>
     routine_name: Function<String, String, Integer, String>
     imports_from_the_system: Function<EmitterState, LowIntermediaryRepresentation.Instructions.ForeignAddress, Boolean>
     is_always_the_same_library: Function<EmitterState, LowIntermediaryRepresentation.Instructions.ForeignAddress, Boolean>
