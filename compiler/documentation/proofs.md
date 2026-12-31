@@ -4203,7 +4203,8 @@ refuses nothing (D1781).
 - **Example**: in `steps.append(step)` called with `'double'` and `'halve'` only, `if step == 'forbidden'` and its
   branch leave the program, however many items the list gets.
 - **Falls back**: the test runs. That is so when the list is passed on, copied, given a name, watched (`subscribe`) or
-  read by a function the proof does not name, and in a program that
+  read by a function the proof does not name, when its items
+  [are written in its declaration](optimizations.md#a-list-of-constants-nothing-changes-is-made-once), and in a program that
   [replaces a function of `List`](#a-program-that-replaces-a-function-of-a-list-keeps-its-own).
 - **Lives in**: `high_optimization_passes/passed_constants/listed_items.spite`.
 - **Checked by**: tests/optimizing/a_value_a_list_never_holds_is_not_tested, tests/programs/listed_values.

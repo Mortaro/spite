@@ -6,6 +6,7 @@ var plain_reads = Dictionary<String, Integer>()
 var replaced = Dictionary<String, Boolean>()
 var sets = Dictionary<String, ValueSet>()
 var are_the_librarys = false
+var rebuilt = Dictionary<String, Model.FunctionModel>()
 var adding = [
     library_members.list_append
     library_members.list_prepend
@@ -69,7 +70,8 @@ func note_a_write(written: HighIntermediaryRepresentation.Statements.Assign.Attr
 
 func holds_only_what_is_added(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
-    return are_the_librarys and not replaced.contains(key) and reads[key] == plain_reads[key]
+    fallback are_the_librarys and not replaced.contains(key) and not rebuilt.contains(key)
+    return reads[key] == plain_reads[key]
 }
 
 func items_of(attribute: Model.AttributeModel): ValueSet {
