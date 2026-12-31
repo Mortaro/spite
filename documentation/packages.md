@@ -439,22 +439,6 @@ A package may pin others. If you publish a package, name its dependencies by the
 others. In a package pinned from your disk, a path to another repository starts at the package's own repository and not at the copy, so it works the
 same whether you build the package or a program that pins it. A `load` without a commit starts at the copy, and can't leave it.
 
-This program loads a folder of Spite's own repository as it was at one commit:
-
-```gdscript title=pinned_widgets/pinned_widgets.spite entry
-uses console = Console()
-
-func PinnedWidgets() {
-    load "../../../..@26e6476/tests/namespaces_load/package"
-    var widget = Widgets.Widget("gadget", 3)
-    var description = widget.describe()
-    console.print(description)
-}
-```
-```output
-gadget x3
-```
-
 ### Two versions of one repository
 
 If your program and a plugin pin the same repository at different commits, both get one package:

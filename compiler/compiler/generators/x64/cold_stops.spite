@@ -91,6 +91,7 @@ func defer_a_stop(
     state.cold_sources.append(source)
     state.cold_immediates.append(immediate)
     state.cold_blocks.append(state.current_block_index)
+    state.cold_places.append(state.current_block_place)
 }
 
 func emit_the_cold_stops() {
@@ -110,6 +111,7 @@ func emit_the_cold_stops() {
     state.cold_sources.clear()
     state.cold_immediates.clear()
     state.cold_blocks.clear()
+    state.cold_places.clear()
 }
 
 # ../../../documentation/optimizations.md#what-only-a-crash-runs-is-written-small
@@ -150,6 +152,9 @@ func emit_the_cold_stop_at(index: Integer) {
     var cold_block = state.cold_blocks[index]
     crash cold_block != null
     state.allocation.state.current_block = cold_block
+    var place = state.cold_places[index]
+    crash place != null
+    state.current_block_place = place
     crash arithmetic
     crash check
     crash kind != null
@@ -200,7 +205,14 @@ func stop_not_fitting(
     var signs = List<Integer>()
     signs.append(sign)
     signs.append(sign)
-    runtime_routines.stop_with_pieces(texts, numbers, signs)
+    var walked_line = line_to_walk_from(check)
+    runtime_routines.stop_with_pieces(texts, numbers, signs, walked_line, check.frames)
+}
+
+# ../../../documentation/optimizations.md#a-stop-inside-the-library-names-the-programs-lines
+func line_to_walk_from(check: LowIntermediaryRepresentation.Instructions.Check): Integer {
+    fallback check.path.starts_with("standard_library://")
+    return check.line
 }
 
 func owner_of(check: LowIntermediaryRepresentation.Instructions.Check): String {
@@ -233,5 +245,6 @@ func stop_dividing_by_zero(check: LowIntermediaryRepresentation.Instructions.Che
     texts.append("spite: '{check.shown}' divided by zero, at {check.path}:{check.line} in {owner}\n")
     var no_numbers = List<Integer>()
     var no_signs = List<Integer>()
-    runtime_routines.stop_with_pieces(texts, no_numbers, no_signs)
+    var walked_line = line_to_walk_from(check)
+    runtime_routines.stop_with_pieces(texts, no_numbers, no_signs, walked_line, check.frames)
 }

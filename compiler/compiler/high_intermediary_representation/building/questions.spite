@@ -139,8 +139,18 @@ func asks_a_question(template: Model.FunctionModel): Boolean {
 
 func holds_a_function_value(name: String): Boolean {
     var held = context.current_class.attribute_named(name)
-    fallback held
-    return held.attribute_type.kind == 'function'
+    if held {
+        return held.attribute_type.kind == 'function'
+    }
+    return is_a_kept_function(name)
+}
+
+# ../../../documentation/hot_reload.md#lines-typed-at-the-repl
+func is_a_kept_function(name: String): Boolean {
+    fallback context.current_class.key == "Spite.Session"
+    var getter = context.current_class.getter_of(name)
+    fallback getter and getter.answer
+    return getter.answer.kind == 'function'
 }
 
 func value_call_of(invoked: Compiler.Value, written: List<Compiler.Expression>): Compiler.Value {

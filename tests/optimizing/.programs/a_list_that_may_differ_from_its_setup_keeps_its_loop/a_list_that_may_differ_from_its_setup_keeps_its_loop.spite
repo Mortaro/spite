@@ -1,0 +1,83 @@
+# ../../../../compiler/documentation/optimizations.md#a-walk-over-a-list-its-setup-filled-calls-each-item-directly
+
+type Step {
+    applied: Function<Tally, Nothing>
+}
+
+uses console = Console()
+uses program = Program()
+
+var given = [5]
+
+func AListThatMayDifferFromItsSetupKeepsItsLoop() {
+    var late = LateStage()
+    var added = Adding()
+    late.register(added)
+    var branch = BranchStage()
+    var eager = EagerStage()
+    var growing = GrowingStage()
+    var first = TwiceStage()
+    var second = TwiceStage()
+    var index = 0
+    while index < given.count {
+        var start = given[index]
+        var late_tally = Tally()
+        late_tally.total = start
+        late.walk_all(late_tally)
+        var branch_tally = Tally()
+        branch_tally.total = start
+        branch.walk_all(branch_tally)
+        var growing_tally = Tally()
+        growing_tally.total = start
+        growing.walk_all(growing_tally)
+        growing.walk_all(growing_tally)
+        var eager_tally = Tally()
+        eager_tally.total = start
+        eager.walk_all(eager_tally)
+        var first_tally = Tally()
+        first_tally.total = start
+        first.walk_all(first_tally)
+        var second_tally = Tally()
+        second_tally.total = start + 95
+        second.walk_all(second_tally)
+        console.print(late_tally.total, branch_tally.total, growing_tally.total)
+        console.print(eager.seen_while_filling, eager_tally.total)
+        console.print(first_tally.total, second_tally.total)
+        index = index + 1
+    }
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var high_path: Path? = "{stem}.high_ir.txt"
+    crash high_path
+    var text = File(high_path).read_as_string()
+    crash text != null
+    count_the_loops(text, "LateStage")
+    count_the_loops(text, "BranchStage")
+    count_the_loops(text, "GrowingStage")
+    count_the_loops(text, "EagerStage")
+    count_the_loops(text, "TwiceStage")
+}
+
+func count_the_loops(text: String, stage: String) {
+    var lines = text.split("\n")
+    var walking = "{stage}.walk_all("
+    var inside = false
+    var is_there = false
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            inside = line.contains(walking)
+        }
+        if inside {
+            is_there = true
+        }
+        if inside and line.trimmed.starts_with("while ") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    console.print("{stage}: there {is_there}, loops left {found}")
+}

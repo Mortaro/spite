@@ -450,6 +450,9 @@ func RepeatedBranchError() {
 'source.slice(0, 3)' is computed in both branches: compute it once before the 'if'
 ```
 
+The call stays in both branches when the condition changes something it reads, since computing it before the `if` would give another
+answer. In `if reader.skip(2) { reader.read(4) } else { reader.read(4) }`, `skip` moves the reader on, so both reads must wait for it.
+
 **A function is called on something with a name.** Name a calculation before you call something on its result:
 
 ```gdscript title=computed_receiver_error/computed_receiver_error.spite entry error

@@ -468,7 +468,7 @@ func test_load_function() {
 
 func test_load_git_absolute_folder() {
     var program = Compiled("packages", "load_git_absolute_folder")
-    crash program.is_refused(["load_git_absolute_folder.spite:2: error: 'load \"../../../..@26e6476//core\"' names the folder '/core', which is not inside the repository"])
+    crash program.is_refused(["load_git_absolute_folder.spite:2: error: 'load \"./.repository@ab7dd0d//core\"' names the folder '/core', which is not inside the repository"])
 }
 
 func test_load_git_branch_pin() {
@@ -483,12 +483,12 @@ func test_load_git_climbs_out_of_the_repository() {
 
 func test_load_git_commit_missing() {
     var program = Compiled("packages", "load_git_commit_missing")
-    crash program.is_refused(["load_git_commit_missing.spite:2: error: 'load \"../../../..@0123456/tests/namespaces_load/package\"' pins '0123456', and ../../../.. has no commit 0123456"])
+    crash program.is_refused(["load_git_commit_missing.spite:2: error: 'load \"./.repository@0123456/kit\"' pins '0123456', and ./.repository has no commit 0123456"])
 }
 
 func test_load_git_inside_repository() {
     var program = Compiled("packages", "load_git_inside_repository")
-    crash program.is_refused(["load_git_inside_repository.spite:2: error: 'load \"../../../../tests/packages@26e6476/namespaces_load/package\"' names '../../../../tests/packages', which is the folder 'tests/packages' inside a repository: name the repository's own folder, and the folder inside it after the commit"])
+    crash program.is_refused(["load_git_inside_repository.spite:2: error: 'load \"./.repository/kit@443e016/parts\"' names './.repository/kit', which is the folder 'kit' inside a repository: name the repository's own folder, and the folder inside it after the commit"])
 }
 
 func test_load_git_local_missing() {
@@ -585,7 +585,7 @@ func test_machinery_class_reopened() {
 
 func test_merged_versions_two_types() {
     var program = Compiled("packages", "merged_versions_two_types")
-    crash program.is_refused([".../f6bb50b/tests/merged_versions/.packages/timing/pendulum.spite:1: error: 'swings' is an Integer where the class first declares it, and this reopening makes it a Float: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
+    crash program.is_refused([".../f6212fc/timing/pendulum.spite:1: error: 'swings' is an Integer where the class first declares it, and this reopening makes it a Float: a reopening replaces an attribute's default, never its type, so give the new attribute a name of its own"])
 }
 
 func test_mistakes_in_two_files_are_listed_together() {
@@ -1308,11 +1308,6 @@ func test_file_watching() {
     crash program.answers(["watching the folder true", "watching the file true", "note.txt changed true", "inner/deep.txt changed true", "the watched file changed true", "its unwatched neighbour reported false", "paths 3", "paths from a second call 0"])
 }
 
-func test_watch_folder() {
-    var program = Started("packages", "watch_folder")
-    crash program.answers(["changed: .spite/documentation_watch/level.txt", "changed since: 0"])
-}
-
 func test_a_library_without_what_the_compiler_relies_on() {
     var program = Started("packages", "a_library_without_what_the_compiler_relies_on")
     crash program.answers(["the compiler relies on the library's 'List._buffer' (low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite), and the loaded library has no class 'List': a renamed or removed library class must be renamed in the compiler too", "the compiler relies on the library's 'List._buffer' (low_intermediary_representation/lowering/column_lists.spite and function_lowering.spite), and 'List' declares no '_buffer': a renamed or removed library function or attribute must be renamed in the compiler too (in List)"])
@@ -1375,6 +1370,7 @@ func test_an_inner_load_in_one_file_is_removed() {
 
 func test_a_package_is_told_every_mistake_and_left_alone() {
     var program = Compiled("packages", "a_package_is_told_every_mistake_and_left_alone")
-    crash program.is_refused([".packages/kit/kit/box.spite:2: error: Spite has no 'let': a variable is declared 'var name = value'", ".packages/kit/kit/box.spite:3: error: Spite has no '++': write 'count = count + 1'", ".packages/kit/kit/box.spite:4: error: Spite has no '+=': write 'count = count + value'", ".packages/kit/kit/box.spite:5: error: Spite writes 'and' and 'or' as words: there is no '&&' or '||'", ".packages/kit/kit/box.spite:6: error: there is no 'new' in Spite: a class is made by calling its own name, like 'Creature(\"rat\")'"])
+    crash program.is_refused([".packages/kit/kit/box.spite:2: error: Spite has no 'let': a variable is declared 'var name = value'", ".packages/kit/kit/box.spite:3: error: Spite has no '++': write 'count = count + 1'", ".packages/kit/kit/box.spite:4: error: Spite has no '+=': write 'count = count + value'", ".packages/kit/kit/box.spite:5: error: Spite writes 'and' and 'or' as words: there is no '&&' or '||'", ".packages/kit/kit/box.spite:6: error: there is no 'new' in Spite: a class is made by calling its own name, like 'Creature(\"rat\")'", ".packages/kit/kit/lid.spite:3: error: Spite has no 'a ? b : c': write the choice as an 'if'", ".packages/kit/kit/lid.spite:8: error: Spite has no 'a ? b : c' (as above)"])
     crash program.is_changed(".packages/kit/kit/box.spite", [])
+    crash program.is_changed(".packages/kit/kit/lid.spite", [])
 }

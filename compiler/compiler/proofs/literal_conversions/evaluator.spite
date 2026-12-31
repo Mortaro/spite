@@ -17,6 +17,7 @@ var running_line = 0
 var steps = 0
 var depth = 0
 var counts_its_steps = true
+var met_the_outside = false
 
 var _most_steps_of_a_literal = 1000000
 var _deepest = 200
@@ -37,6 +38,7 @@ func answer_of(call: HighIntermediaryRepresentation.Values.Call): Held? {
     steps = 0
     depth = 0
     stopped_at = ""
+    met_the_outside = false
     running_name = ""
     running_line = 0
     frame = Frame(nothing)
@@ -121,11 +123,16 @@ func run_a_local_assignment(assigned: HighIntermediaryRepresentation.Statements.
 func run_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     var holder = evaluated(written.object)
     var object = numbers.object_in(holder)
-    if object == null or object.is_seen_from_outside {
+    if object == null {
         failed = true
         return
     }
     var held = evaluated(written.value)
+    if object.is_seen_from_outside {
+        met_the_outside = true
+        failed = failed or held.kind == 'object'
+        return
+    }
     object.held_attributes[written.attribute.name] = held
 }
 
@@ -293,14 +300,27 @@ func local_read(read: HighIntermediaryRepresentation.Values.LocalRead): Held {
 func attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Held {
     var holder = evaluated(read.object)
     var object = numbers.object_in(holder)
-    if object == null or object.is_seen_from_outside {
+    if object == null {
         return given_up()
+    }
+    if object.is_seen_from_outside {
+        return read_outside(read)
     }
     var held = object.held_attributes[read.attribute.name]
     if held {
         return held
     }
     return attribute_default(object, read.attribute.name)
+}
+
+# ../../../documentation/proofs.md#a-cast-literal-is-a-t
+func read_outside(read: HighIntermediaryRepresentation.Values.AttributeRead): Held {
+    var is_a_number = read.value_type.kind == 'scalar' and not read.value_type.is_nullable
+    if not is_a_number {
+        return given_up()
+    }
+    met_the_outside = true
+    return Held('unknown')
 }
 
 func chunks_of(class_key: String): Dictionary<String, List<Compiler.Statement>> {
@@ -546,6 +566,10 @@ func operated_with(operation: HighIntermediaryRepresentation.Values.MachineOpera
 func operated_on(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Held, right: Held): Held? {
     crash operation.left
     var left_type = operation.left.value_type.name
+    var is_unknown = left.kind == 'unknown' or right.kind == 'unknown'
+    if is_unknown and operation.value_type.kind == 'scalar' {
+        return Held('unknown')
+    }
     if left.kind == 'whole' and right.kind == 'whole' {
         return numbers.whole_operated(operation.operator, left.whole, right.whole, left_type, operation.value_type.name)
     }
@@ -643,7 +667,7 @@ func converted(conversion: HighIntermediaryRepresentation.Values.Conversion): He
         return given_up()
     }
     var given_type = conversion.converted.value_type
-    if given_type.kind == 'enumeration' and kind == 'widen' {
+    if held.kind == 'unknown' or given_type.kind == 'enumeration' and kind == 'widen' {
         return held
     }
     var answer = numbers.cast(held, given_type.name, conversion.value_type.name)

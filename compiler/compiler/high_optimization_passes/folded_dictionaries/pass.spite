@@ -60,7 +60,8 @@ func find_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func declares_the_made(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
-    return statement.name == written.made_name
+    var is_named_so = statement.name == written.made_name or statement.name == written.dictionary_name
+    return is_named_so and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
 }
 
 func find_inside(statement: Compiler.Statement) {
@@ -92,7 +93,10 @@ func find_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 }
 
 func fold_at(block: HighIntermediaryRepresentation.Statements.Block, index: Integer) {
-    var removed = written.keys.count + 2
+    var removed = written.keys.count + 1
+    if names_the_made(block, index + removed) {
+        removed = removed + 1
+    }
     var kept = List<Compiler.Statement>()
     var position = 0
     while position < block.statements.count {
@@ -110,6 +114,13 @@ func fold_at(block: HighIntermediaryRepresentation.Statements.Block, index: Inte
     building.replaced(written.setter)
     fallback written.constructor
     building.replaced(written.constructor)
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded
+func names_the_made(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Boolean {
+    var statement = block.statements[index]
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == written.dictionary_name
+    return is_named(statement.value, written.made_name)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {

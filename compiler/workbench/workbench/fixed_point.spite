@@ -9,6 +9,8 @@ uses leftovers = Leftovers()
 var _work = checkout.root.joined("compiler/.spite/fixed_point")
 var _most_rounds = 4
 var _last_lines = 20
+var _bytes_in_a_megabyte: Long = 1000000
+var _most_megabytes = 200
 
 # ../../documentation/workbench.md#build-the-compiler-with-itself
 func run(): Boolean {
@@ -28,6 +30,7 @@ func run(): Boolean {
         fallback made
         if disk.are_the_same(previous, made) and has_the_same_map(previous, made) {
             console.print("fixed point: round {round} writes the same bytes as the compiler that built it")
+            fallback is_small_enough(made)
             keep(first, made, installs)
             return true
         }
@@ -38,7 +41,11 @@ func run(): Boolean {
     return false
 }
 
+# ../../documentation/workbench.md#a-compiler-without-its-names
 func has_the_same_map(first: Path, second: Path): Boolean {
+    if not checkout.has_a_map(first) {
+        return true
+    }
     var first_map = checkout.map_of(first)
     var second_map = checkout.map_of(second)
     return disk.are_the_same(first_map, second_map)
@@ -85,6 +92,22 @@ func made_by(compiler: Path, round: Integer): Path? {
 }
 
 # ../../documentation/workbench.md#what-is-installed
+func is_small_enough(made: Path): Boolean {
+    var size = disk.size_of(made)
+    var megabytes = size / _bytes_in_a_megabyte
+    if fits(size) {
+        console.print("it takes {megabytes} MB")
+        return true
+    }
+    console.print("it takes {megabytes} MB, and a compiler stays under {_most_megabytes} MB: nothing was installed")
+    return false
+}
+
+func fits(size: Long): Boolean {
+    return size < _bytes_in_a_megabyte * _most_megabytes
+}
+
+# ../../documentation/workbench.md#what-is-installed
 func keep(first: Path, made: Path, installs: Boolean) {
     var made_map = checkout.map_of(made)
     if not installs {
@@ -95,18 +118,23 @@ func keep(first: Path, made: Path, installs: Boolean) {
         console.print("it is {_work}/fixed.exe, and nothing was installed")
         return
     }
+    var first_map = checkout.map_of(first)
     if disk.are_the_same(first, made) {
+        if not checkout.has_a_map(first) {
+            disk.copy_file(made_map, first_map)
+        }
         console.print("the installed compiler is already the fixed point of this source")
         return
     }
     var number = highest_replaced() + 1
-    var first_map = checkout.map_of(first)
     var replaced_file: Path? = "{first}.replaced{number}"
     crash replaced_file
     disk.move_file(first, replaced_file)
-    var another_replaced_file: Path? = "{first_map}.replaced{number}"
-    crash another_replaced_file
-    disk.move_file(first_map, another_replaced_file)
+    if checkout.has_a_map(first) {
+        var another_replaced_file: Path? = "{first_map}.replaced{number}"
+        crash another_replaced_file
+        disk.move_file(first_map, another_replaced_file)
+    }
     disk.copy_file(made, first)
     disk.copy_file(made_map, first_map)
     console.print("installed {first}; the compiler before it is {first}.replaced{number}")
