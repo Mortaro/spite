@@ -5,6 +5,19 @@ var whole_reads = 0
 var mentions = 0
 var read_at: AbstractSyntaxTree.Shapes.Markup.Attribute? = null
 
+func must_run_after(): List<Class> {
+    return [ReplacedDefault.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/values_and_types.md#named-numbers
 func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
     var found = List<Diagnostics.Problem>()

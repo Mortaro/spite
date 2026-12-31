@@ -1,5 +1,19 @@
 var rule = Validators.AbstractSyntaxTree.Constructions.Validator()
 
+func must_run_after(): List<Class> {
+    return [ConversionParameter.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func fixed(walk: AbstractSyntaxTree.Walk, class_name: String): List<Diagnostics.Problem> {
     var found = List<Diagnostics.Problem>()

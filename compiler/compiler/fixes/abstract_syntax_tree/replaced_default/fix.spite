@@ -2,6 +2,20 @@ var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.ReplacedDefault.Validator()
 var questions: Symbols.FileQuestions? = null
 
+func must_run_after(): List<Class> {
+    return [MisplacedComment.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'declarations' or being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    questions = being_fixed.questions
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../documentation/fixes.md#a-default-the-constructor-replaces-is-removed
 func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
     var found = List<Diagnostics.Problem>()
