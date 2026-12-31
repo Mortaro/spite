@@ -1,0 +1,47 @@
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+
+var reads = 0
+var calls = 0
+var fits = true
+
+var _parameter: String
+var _given: Model.FunctionModel
+
+func GivenReads(starting_parameter: String, starting_given: Model.FunctionModel) {
+    _parameter = starting_parameter
+    _given = starting_given
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == _parameter {
+        reads = reads + 1
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall and is_the_given(value.called) {
+        calls = calls + 1
+        fits = fits and takes(value.arguments) and answers(value.value_type)
+    }
+    return value
+}
+
+func is_the_given(called: Compiler.Value?): Boolean {
+    return called.class == HighIntermediaryRepresentation.Values.LocalRead and called.name == _parameter
+}
+
+func takes(arguments: List<Compiler.Value>): Boolean {
+    fallback arguments.count == _given.parameters.count
+    var index = 0
+    while index < arguments.count {
+        var parameter = _given.parameters[index]
+        fallback parameter and not parameter.is_variadic
+        fallback arguments[index].value_type.is_the_same_as(parameter.parameter_type)
+        index = index + 1
+    }
+    return true
+}
+
+func answers(wanted: Model.Type): Boolean {
+    if _given.answer == null {
+        return wanted.is_nothing
+    }
+    return wanted.is_the_same_as(_given.answer)
+}

@@ -225,6 +225,9 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
 2. `fused_chains`: a `List` function called on the list another one gathers is one call to
    a function that holds both loops as one ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
+   Then `given_functions`, in a build that does not hold the program for a reload: a function of the program that calls in a loop
+   the function it is given gets a copy for each function named at a call
+   ([optimizations.md](optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands)).
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
    `passed_walks.spite`), runs in bands when its passes write only what they alone reach.

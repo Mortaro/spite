@@ -1,5 +1,8 @@
 uses console = Console()
 uses program = Program()
+uses build = Build()
+
+var heights = List<Integer>()
 
 var _many = 500
 
@@ -16,8 +19,11 @@ func AWalkGivenAFunctionRunsInBands() {
     var height = seedlings.sum_height()
     console.print("height:", height)
     var written = low_form()
-    var is_banded = written.contains("visit_given$band") or written.contains("visit$known0$band")
+    var is_banded = written.contains("visit$given1$band")
     console.print("runs in bands:", is_banded)
+    seedlings.visit(note)
+    console.print("noted in order:", heights[0], heights.count)
+    print_the_report()
 }
 
 func visit_given(seedlings: List<Seedling>) {
@@ -26,6 +32,27 @@ func visit_given(seedlings: List<Seedling>) {
 
 func tend(seedling: Seedling) {
     seedling.grow()
+}
+
+func note(seedling: Seedling) {
+    seedling.grow()
+    heights.append(seedling.height)
+}
+
+func print_the_report() {
+    var report_path: Path? = "{build.program}/.spite/reports/optimization_report.md"
+    crash report_path
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("given `note`") {
+            console.print(line)
+        }
+        index = index + 1
+    }
 }
 
 func low_form(): String {

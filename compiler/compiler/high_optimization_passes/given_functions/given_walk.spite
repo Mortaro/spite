@@ -1,0 +1,90 @@
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+
+var _parameter: Model.ParameterModel
+var _receiver_name: String
+var _built: HighIntermediaryRepresentation.HighFunction
+var _place: Integer
+var _given: Model.FunctionModel
+var _receiver_type: Model.Type
+
+func GivenWalk(
+    starting_built: HighIntermediaryRepresentation.HighFunction,
+    starting_place: Integer,
+    starting_given: Model.FunctionModel,
+    starting_receiver_type: Model.Type,
+) {
+    _built = starting_built
+    _place = starting_place
+    _given = starting_given
+    _receiver_type = starting_receiver_type
+    var parameter = starting_built.function.parameters[starting_place]
+    crash parameter
+    _parameter = parameter
+    _receiver_name = "{parameter.name}$receiver"
+}
+
+func can_be_copied(): Boolean {
+    var assigning = HighIntermediaryRepresentation.AssignedNames()
+    var assigned = assigning.assigned_in(_built.body)
+    fallback not assigned.contains(_parameter.name)
+    var found = reads_in(_built.body)
+    return found.fits and found.reads == found.calls and calls_it_in_a_loop(_built.body)
+}
+
+func reads_in(block: HighIntermediaryRepresentation.Statements.Block): GivenReads {
+    var found = GivenReads(_parameter.name, _given)
+    var reading = HighOptimizationPasses.Rewriting(found)
+    reading.rewrite_block(block)
+    return found
+}
+
+func calls_it_in_a_loop(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    return block.statements.any(is_a_loop_that_calls_it)
+}
+
+func is_a_loop_that_calls_it(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return calls_it_in_a_loop(statement)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.While
+    return reads_in(statement.body).calls > 0
+}
+
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+func copied(number: Integer): HighIntermediaryRepresentation.HighFunction {
+    var function = _built.function.copy()
+    function.name = "{_built.function.name}$given{number}"
+    function.is_synthetic = true
+    function.parameters = _built.function.parameters.copy()
+    function.parameters[_place] = Model.ParameterModel(_receiver_name, _receiver_type, false)
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var body = copying.block_of(_built.body)
+    var made = HighIntermediaryRepresentation.HighFunction(function, body)
+    made.is_from_the_source = _built.is_from_the_source
+    return made
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        var called = value.called
+        if called.class == HighIntermediaryRepresentation.Values.LocalRead and called.name == _parameter.name {
+            var receiver = HighIntermediaryRepresentation.Values.LocalRead(_receiver_type, _receiver_name)
+            var arguments = value.arguments.copy()
+            return HighIntermediaryRepresentation.Values.Call(_given, receiver, arguments, "", "")
+        }
+    }
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    return copying.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
