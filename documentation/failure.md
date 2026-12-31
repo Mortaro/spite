@@ -330,7 +330,6 @@ func IndexReadsDoc() {
     }
     var ages = Dictionary<String, Integer>()
     ages["ada"] = 36
-    crash ages["ada"] != null
     console.print("ada is", ages["ada"])
 }
 ```
@@ -353,8 +352,8 @@ What proves an index:
 | `var sizes = [3, 5, 8]` | `sizes[0]` to `sizes[2]` |
 | `var count = names.count`, then `while index < count` | `names[index]` in the loop |
 
-It holds until the list may get shorter or the index changes. It is for the library's `List`. A `Dictionary` and classes of your own need a check for
-each read.
+It holds until the list may get shorter or the index changes. It is for the library's `List`. A key you wrote into a local
+`Dictionary` is there too, like `ages["ada"]` above. Every other key, and classes of your own, need a check for each read.
 
 Mind what a bound leaves out. `while index < names.count and index < ages.count` stops at the shorter list without a word. If both must be as long, loop
 over one and write `crash index < ages.count` for the other.
