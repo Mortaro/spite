@@ -1,7 +1,7 @@
 # ../../../documentation/proofs.md#lists-that-share-their-parts
 
 var attribute_slots = AttributeSlots()
-var context: Context
+var state = ReflectionState()
 
 var _no_slots = List<String>()
 var _sets = SlotSets(_no_slots)
@@ -9,8 +9,8 @@ var _part_fillers = Dictionary<Integer, HighIntermediaryRepresentation.HighFunct
 var _own_sets = Dictionary<String, Integer>()
 var _places = Dictionary<String, Integer>()
 
-func ReachLists(starting_context: Context) {
-    context = starting_context
+func ReachLists(starting_state: ReflectionState) {
+    state = starting_state
 }
 
 func name_of_a_list(question: String, key: String): String {
@@ -24,7 +24,7 @@ func name_of_a_slot(slot: String): String {
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
 func is_listed(slot: String): Boolean {
     var owner_key = attribute_slots.owner_of(slot)
-    var owner = context.program.class_named(owner_key)
+    var owner = state.context.program.class_named(owner_key)
     crash owner
     var name = attribute_slots.name_of(slot)
     return owner.listed_attribute_named(name) != null
@@ -32,7 +32,7 @@ func is_listed(slot: String): Boolean {
 
 # ../../../documentation/proofs.md#what-a-function-reads-and-writes
 func filler_named(list_model: Model.ClassModel, name: String): HighIntermediaryRepresentation.HighFunction {
-    var known = context.reach_fillers[name]
+    var known = state.context.reach_fillers[name]
     if known and list_model.function_named(name) {
         return known
     }
@@ -58,9 +58,9 @@ func new_filler(list_model: Model.ClassModel, name: String): HighIntermediaryRep
     list_model.declared_functions.append(made)
     var body = HighIntermediaryRepresentation.Statements.Block(0)
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
-    context.synthetic_functions.append(function)
-    context.reach_fillers[name] = function
-    context.reach_filler_slots[name] = ""
+    state.context.synthetic_functions.append(function)
+    state.context.reach_fillers[name] = function
+    state.context.reach_filler_slots[name] = ""
     return function
 }
 
@@ -75,8 +75,8 @@ func call_of(
 
 # ../../../documentation/proofs.md#lists-that-share-their-parts
 func write(facts: Facts) {
-    fallback not context.reach_asked.is_empty
-    var asked_keys = context.reach_asked.map(key_of)
+    fallback not state.context.reach_asked.is_empty
+    var asked_keys = state.context.reach_asked.map(key_of)
     facts.study(asked_keys)
     var listed = facts.program_slots().filter(is_listed)
     listed.each(check_a_slot)
@@ -85,8 +85,8 @@ func write(facts: Facts) {
     ordered.each(note_an_own_slot)
     var reaches = AttributeReaches(_sets, facts)
     var index = 0
-    while index < context.reach_asked.count {
-        var function = context.reach_asked[index]
+    while index < state.context.reach_asked.count {
+        var function = state.context.reach_asked[index]
         var key = function.key
         write_a_list("reads", function, reaches.read_sets[key])
         write_a_list("written", function, reaches.written_sets[key])
@@ -100,7 +100,7 @@ func key_of(function: Model.FunctionModel): String {
 
 func check_a_slot(slot: String) {
     var name = name_of_a_slot(slot)
-    crash context.reach_fillers.contains(name)
+    crash state.context.reach_fillers.contains(name)
 }
 
 func note_an_own_slot(slot: String) {
@@ -117,7 +117,7 @@ func note_an_own_slot(slot: String) {
 func write_a_list(question: String, function: Model.FunctionModel, reached: Integer?) {
     var key = function.key
     var name = name_of_a_list(question, key)
-    var filler = context.reach_fillers[name]
+    var filler = state.context.reach_fillers[name]
     crash filler
     var set = 0
     if reached != null {
@@ -142,7 +142,7 @@ func add_a_part(
     set: Integer,
 ) {
     fallback set > 0
-    var list_model = context.program.class_named(holder.function.owner)
+    var list_model = state.context.program.class_named(holder.function.owner)
     crash list_model
     var list_type = list_model.type_of_an_instance()
     var own = HighIntermediaryRepresentation.Values.ThisRead(list_type)
@@ -155,7 +155,7 @@ func filler_of(set: Integer, list_model: Model.ClassModel): HighIntermediaryRepr
     if _sets.is_one_slot(set) {
         var slot = _sets.slot_of(set)
         var name = name_of_a_slot(slot)
-        var of_a_slot = context.reach_fillers[name]
+        var of_a_slot = state.context.reach_fillers[name]
         crash of_a_slot
         return of_a_slot
     }
@@ -233,7 +233,7 @@ func place_among(owners: List<String>, owner: String): Integer {
 
 func note_a_place(slot: String) {
     var owner_key = attribute_slots.owner_of(slot)
-    var owner = context.program.class_named(owner_key)
+    var owner = state.context.program.class_named(owner_key)
     crash owner
     var name = attribute_slots.name_of(slot)
     _places[slot] = owner.listed_index_of(name)
