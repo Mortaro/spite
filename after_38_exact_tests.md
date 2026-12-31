@@ -2,8 +2,8 @@
 
 You are a fresh session with a branch of your own. Read `how_to_work.md` on this branch first, above all the parts dated 2026-12-30. What is different today:
 
-- **Your base is `landing_38`**, not `next`: `git fetch origin landing_38 && git reset --hard origin/landing_38` on your own branch before anything else. It holds 62 pull requests that land today. Open your pull request against `landing_38`, as a draft, with your first push.
-- Get the offered compiler with `spite-update`. If it refuses the source of `landing_38` although you changed nothing, say so in your pull request, write your tests and your analysis first, and run `spite-update` again an hour later: the compiler of this base is being built and is offered then.
+- **Your base is `next`**, which is the same as `master`: landing 38 is out. Open your pull request against `next`, as a draft, with your first push. `landing_41` on GitHub holds the work that lands after it: look there with `git diff origin/next...origin/landing_41 -- FILE` before you design a change, but don't build on it.
+- Get the compiler of the latest release, as `how_to_work.md` says at its top. It is the compiler of your base.
 - The tests are in `tests/`, as `tests/README.md` shows. Everything is tested on the Linux machine you run on: that is why you have this work. Name in "Where it ran" what still has to run on Windows.
 - Every commit ends with `Co-authored-by: Claude MODEL <noreply@anthropic.com>`, with the model you really are.
 - An issue may be partly done: look at `git log --oneline --grep='#N'` and at its ticked boxes, and at the newest rows of `decisions/DECISIONS.md` about it. The newest decision wins.

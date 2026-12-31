@@ -3,7 +3,7 @@
 You are a fresh session with a branch of your own. Read `how_to_work.md` on this branch first, above all the parts dated 2026-12-30. What is different today:
 
 - **Your base is `next`**, which is the same as `master`: landing 38 is out. Open your pull request against `next`, as a draft, with your first push. `landing_41` on GitHub holds the work that lands after it: look there with `git diff origin/next...origin/landing_41 -- FILE` before you design a repair, but don't build on it.
-- Get the offered compiler with `spite-update`. It is the compiler of your base.
+- Get the compiler of the latest release, as `how_to_work.md` says at its top. It is the compiler of your base.
 - Everything is tested on the Linux machine you run on: that is why you have this work. Name in "Where it ran" what still has to run on Windows.
 - Every commit ends with `Co-authored-by: Claude MODEL <noreply@anthropic.com>`, with the model you really are. The owner decided that.
 - Check first that neither is done or replaced: `git log --oneline --grep='#N'`, the newest rows of `decisions/DECISIONS.md`. The newest decision wins.
