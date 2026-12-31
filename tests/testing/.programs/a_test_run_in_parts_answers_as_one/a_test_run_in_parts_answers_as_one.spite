@@ -8,14 +8,19 @@ func ATestRunInPartsAnswersAsOne() {
     compare("writing", ["writing.spite", "shelves/shelf_tests.spite"])
     compare("healing", ["healing.spite", "first/first_tests.spite", "second/second_tests.spite", "shared.spite"])
     compare("mistaken", ["mistaken.spite", "first/first_tests.spite", "second/second_tests.spite"])
+    compare("placing", ["placing.spite", "crate.spite", "watching/watch_tests.spite", "filling/fill_tests.spite"])
+    compare("unplaced", ["unplaced.spite", "crate.spite", "watching/watch_tests.spite"])
+    var one_test = printed_by("placing", "1", "--test=WatchTests")
+    console.print("one test of placing:")
+    console.print(one_test)
 }
 
 func compare(name: String, files: List<String>) {
     var before = texts_of(name, files)
-    var alone = printed_by(name, "1000")
+    var alone = printed_by(name, "1000", "--test")
     var alone_sources = texts_of(name, files)
     write_back(name, files, before)
-    var in_parts = printed_by(name, "1")
+    var in_parts = printed_by(name, "1", "--test")
     var sources_in_parts = texts_of(name, files)
     console.print("{name}:")
     console.print(alone)
@@ -67,10 +72,10 @@ func was_split(name: String): Boolean {
     return File(second).exists() or File(third).exists()
 }
 
-func printed_by(name: String, tests_in_a_part: String): String {
+func printed_by(name: String, tests_in_a_part: String, flag: String): String {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var running = Process(compiler, ["--test"])
+    var running = Process(compiler, [flag])
     running.working_directory = "{build.program}/programs/{name}"
     running.environment_variables["SPITE_TESTS_IN_A_PART"] = tests_in_a_part
     running.with_errors = true

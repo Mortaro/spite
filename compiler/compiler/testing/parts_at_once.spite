@@ -201,6 +201,7 @@ func finds_an_unread_attribute(): Boolean {
     _judges = true
     var read = Dictionary<String, Boolean>()
     var unread = List<String>()
+    var told_by = Dictionary<String, Integer>()
     var number = 0
     while number < parts.count {
         var name = part.judged_name(number)
@@ -208,7 +209,7 @@ func finds_an_unread_attribute(): Boolean {
         var lines = text.split("\n")
         var index = 0
         while index < lines.count {
-            note_a_judgement(lines[index], read, unread)
+            note_a_judgement(lines[index], number, read, unread, told_by)
             index = index + 1
         }
         number = number + 1
@@ -219,9 +220,7 @@ func finds_an_unread_attribute(): Boolean {
     while place_index < unread.count {
         var place = unread[place_index]
         if not read.contains(place) and not _judged.contains(place) {
-            var names = place.split("|")
-            crash names.first != null
-            var tested_by = plan.part_that_tests(names.first)
+            var tested_by = part_that_judges(place, told_by)
             if owner < 0 {
                 owner = tested_by
             }
@@ -243,15 +242,33 @@ func finds_an_unread_attribute(): Boolean {
     return true
 }
 
-func note_a_judgement(line: String, read: Dictionary<String, Boolean>, unread: List<String>) {
+func part_that_judges(place: String, told_by: Dictionary<String, Integer>): Integer {
+    var number = told_by[place]
+    if number != null {
+        return number
+    }
+    var names = place.split("|")
+    crash names.first != null
+    return plan.part_that_tests(names.first)
+}
+
+func note_a_judgement(
+    line: String,
+    number: Integer,
+    read: Dictionary<String, Boolean>,
+    unread: List<String>,
+    told_by: Dictionary<String, Integer>,
+) {
     var pieces = line.split("\t")
     fallback pieces.count == 2
     var place = pieces[1]
     if pieces[0] == "read" {
         read[place] = true
-    } else {
-        unread.append(place)
+        return
     }
+    unread.append(place)
+    fallback pieces[0] == "unplaced"
+    told_by[place] = number
 }
 
 # ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts

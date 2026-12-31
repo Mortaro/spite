@@ -1084,6 +1084,14 @@ only the defaults built for the attributes the class has at the end.
 A class read while the build runs may tag one that is filled already, and that one's file grows (`Live.Watches.grown`). The files stay as they were read when a
 checkpoint is put back, so what they grew by is filled into the models again (`TreeStanding.grown_by_reading`, `Instances.fill_the_growth_again`).
 
+### A tree read is judged by every test
+
+`crate.tree_node` is an error when nothing in the program places a `Crate` in a tree (`Builder.judge_the_tree_reads`). In a test run the placement may stand in
+another test than the read. So a run of some tests (`--test=name`) judges no such read, as it judges
+[no attribute](proofs.md#a-test-run-builds-only-what-its-tests-call). When a large run [is compiled in parts](settings_and_plan.md#a-large-test-run-is-compiled-in-parts), each part writes
+down the classes it placed and the reads it couldn't judge. A class no part placed is judged by the part with the read, which is compiled once more by itself
+and tells the error. Checked by tests/testing/a_test_run_in_parts_answers_as_one (`placing` and `unplaced`).
+
 ### A note is told once a build
 
 A note is printed when it is found, so what a first pass built and put back (the wrapped functions, the late questions,
