@@ -156,21 +156,15 @@ func note_what_stays(
     found: AbstractSyntaxTree.Walk.Found.Expression,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    fallback collects and member.is_a_class_name and not is_passed(member)
+    fallback collects and member.is_a_class_name
+    var index = 0
+    while index < passed.count {
+        fallback passed[index] !== member
+        index = index + 1
+    }
     var dotted = dotted_name_of(member)
     left_names.append(dotted)
     left_lines.append(found.line)
-}
-
-func is_passed(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Boolean {
-    var index = 0
-    while index < passed.count {
-        if passed[index] === member {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 func rewrite_a_written_class(
