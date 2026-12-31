@@ -1259,6 +1259,24 @@ link of a chain while building would cost text as long as the chain for each lin
 points to is the one it was built from; a fix that rewrites the tree restarts the compile, so the text never shows a
 later tree.
 
+## The systems
+
+The compiler knows its systems in one place, `generators/systems.spite`: an enum with a value for each, and beside it what every other place asks. `target_of`
+answers the target, or nothing when the compiler writes no program for that system. `executable_ending_of` says how a program's file name ends, and `namespace_of`
+what its C libraries are called in Spite. The library's folder of a system is named like the system. The target and the namespace are a `switch` over the enum, so a
+system without them refuses the build of the compiler. A name that is no system, or a system without a target, is an error for whoever asks for it, and never
+another system (mortaro/spite#1678).
+
+A new system brings this, and nothing else:
+
+1. Its value in that enum, the cases the compiler then asks for, and what ends a program's file name there, if anything does.
+2. A folder in `generators/` with what differs there ([what a target's folder holds](#what-a-targets-folder-holds)): the `X64.Target`, its `SystemEmitting`, the
+   writer of its executables, and which of its calls come back at once. If it passes values to C in a way of its own, a table in
+   `generators/x64/conventions/` too.
+3. A folder in `standard_library/` that loads `common` and has a body for [each function shared code asks for](systems.md#the-list).
+4. A folder in `compiler/systems/`, once the compiler itself has to run there, and the branch of `Compiler()` that loads it. Where the compiler runs is
+   `build.target_operating_system`: `git grep "build.target_operating_system" -- compiler` lists the other places that ask.
+
 ## The targets
 
 A target is a folder of `generators/` (`windows_x64`, `linux_x64`), chosen once by which one `compiler/compiler.spite`
@@ -1423,8 +1441,7 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 | `windows_x64/windows_x64.spite`, `linux_x64/linux_x64.spite` | the system as an `X64.Target`: the convention it uses (Microsoft x64 or System V, both in `x64/conventions/`), what it refuses before writing (Linux: `refusals.spite`), its `SystemEmitting` and its executable writer. `x64/generator.spite` is the one generator: the plan gives it the target (`BuildPlan.target()`, `generator_for(low)`), and it makes the emitter, hands it the system, writes the executable and, for a build that swaps code, the reload host or the reload library |
 | `windows_x64/windows_emitting.spite` | Windows' `SystemEmitting`: the entry, kernel32's and the C runtime's names, and an import of a system library by name |
 | `linux_x64/linux_emitting.spite` | Linux's `SystemEmitting`: `_start` and the system routines, the C library's thread adoption before a foreign call and for a function called from C, and the fault signals a crash rescue unblocks |
-| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810), and which of them come back at once, for [the proof of endless loops](proofs.md#a-loop-that-can-never-end-is-an-error) |
-| `linux_x64/system_names.spite` | which system calls come back at once, for the same proof |
+| `windows_x64/system_names.spite` | the names of kernel32's and the C runtime's functions and libraries (D4810) |
 | `linux_x64/system_routines.spite` | the routines a Windows build imports from kernel32, written with Linux system calls (`clone` threads, futex locks and waits, `mmap`, signals and their stacks) |
 | `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
 | `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |

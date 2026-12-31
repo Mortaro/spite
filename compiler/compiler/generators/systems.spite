@@ -1,0 +1,100 @@
+# ../../documentation/architecture.md#the-systems
+
+enum System {
+    'windows'
+    'linux'
+    'mac'
+}
+
+var names = List<String>()
+var swaps_code = false
+
+func Systems() {
+    System.values.each(note_the_name)
+}
+
+func note_the_name(system: System) {
+    names.append(system)
+}
+
+# ../../documentation/architecture.md#the-systems
+func target_of(name: String): X64.Target? {
+    var system: System? = name
+    fallback system
+    switch system {
+        'windows': return WindowsX64()
+        'linux': return linux()
+        'mac': return null
+    }
+}
+
+func linux(): X64.Target {
+    var target = LinuxX64()
+    target.carries_every_routine = swaps_code
+    return target
+}
+
+# ../../documentation/architecture.md#the-systems
+func is_written(name: String): Boolean {
+    return target_of(name) != null
+}
+
+# ../../documentation/architecture.md#the-systems
+func written_names(): List<String> {
+    return names.filter(is_written)
+}
+
+func told(some_names: List<String>, before_the_last: String): String {
+    var others = some_names.copy()
+    var last = others.remove_last()
+    crash last != null
+    var listed = others.join(", ")
+    return "{listed} {before_the_last} {last}"
+}
+
+# ../../documentation/architecture.md#the-systems
+func calls_that_come_back(): List<String> {
+    var calls = List<String>()
+    var index = 0
+    while index < names.count {
+        var target = target_of(names[index])
+        if target {
+            target.calls_that_come_back.each(calls.append)
+        }
+        index = index + 1
+    }
+    return calls
+}
+
+# ../../documentation/architecture.md#a-file-beside-the-executable
+func executable_ending_of(name: String): String {
+    var target = target_of(name)
+    fallback target
+    return target.executable_ending
+}
+
+# ../../documentation/architecture.md#a-file-beside-the-executable
+func without_the_ending(executable: String): String {
+    var index = 0
+    while index < names.count {
+        var ending = executable_ending_of(names[index])
+        if not ending.is_empty and executable.ends_with(ending) {
+            var stem = executable.slice(0, executable.length - ending.length)
+            crash stem != null
+            return stem
+        }
+        index = index + 1
+    }
+    return executable
+}
+
+# ../../../documentation/foreign_libraries.md#the-windows-and-linux-namespaces
+func namespace_of(name: String): String {
+    var system: System? = name
+    fallback system
+    switch system {
+        'windows': return "Windows"
+        'linux': return "Linux"
+        'mac': return "Mac"
+    }
+}

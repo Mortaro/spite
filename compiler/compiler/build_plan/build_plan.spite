@@ -309,12 +309,11 @@ func block_keeping(low: LowIntermediaryRepresentation.LoweredProgram): Generator
 
 # ../../documentation/architecture.md#the-targets
 func target(): Generators.X64.Target {
-    if environment.target_operating_system != "linux" {
-        return Generators.WindowsX64()
-    }
-    var linux = Generators.LinuxX64()
-    linux.carries_every_routine = swaps
-    return linux
+    var systems = Generators.Systems()
+    systems.swaps_code = swaps
+    var found = systems.target_of(environment.target_operating_system)
+    crash found
+    return found
 }
 
 # ../../documentation/architecture.md#a-file-beside-the-executable
@@ -325,11 +324,8 @@ func executable_ending(): String {
 
 # ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
 func calls_that_come_back(): List<String> {
-    var windows_names = Generators.WindowsX64.SystemNames()
-    var linux_names = Generators.LinuxX64.SystemNames()
-    var names = windows_names.calls_that_come_back.copy()
-    linux_names.calls_that_come_back.each(names.append)
-    return names
+    var systems = Generators.Systems()
+    return systems.calls_that_come_back()
 }
 
 # ../../documentation/architecture.md#a-call-shape-and-a-value-allocation-are-chosen-by-the-plan
