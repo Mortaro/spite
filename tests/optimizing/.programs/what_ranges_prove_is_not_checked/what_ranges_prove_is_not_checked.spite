@@ -1,0 +1,129 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var numbers = List<Integer>()
+var alphabet = "abcdefghijklmnop"
+
+var _hundred = 100
+
+# ../../../../compiler/documentation/optimizations.md#arithmetic-whose-operands-bounds-prove-it-fits-is-not-checked
+func WhatRangesProveIsNotChecked() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(60)
+    var measured: List<Function<Integer, Integer>> = [
+        scaled
+        open
+        letter
+        filled
+        twice
+        counted_down
+        eighths
+        largest
+        turned
+    ]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "WhatRangesProveIsNotChecked"
+    var bounded = code.low("{name}.scaled")
+    code.tell("checks of a product between known bounds", bounded, "check that it fits")
+    var any = code.low("{name}.open")
+    code.tell("checks of a product of any number", any, "check that it fits")
+    var masked = code.low("{name}.letter")
+    var tests = code.how_many(masked, "    if r")
+    var calls = code.how_many(masked, ".byte_at(")
+    console.print("tests of a place that a mask keeps in range:", tests + calls)
+    var rereading = code.low("{name}.twice")
+    code.tell("tests of a place that is read twice", rereading, "    if r")
+    var going_down = code.low("{name}.counted_down")
+    code.tell("calls to itself as its last act", going_down, ".counted_down(")
+    var parting = code.low("{name}.eighths")
+    var divisions = code.how_many(parting, " divide ")
+    var rests = code.how_many(parting, " remainder ")
+    console.print("divisions by eight:", divisions + rests)
+    var picking = code.low_loop("{name}.largest")
+    code.tell("jumps to pick the larger of two", picking, "    if r")
+    var turning = code.low("{name}.turned")
+    code.tell("turns of the bits of a number", turning, " rotate_right ")
+}
+
+# ../../../../compiler/documentation/optimizations.md#arithmetic-a-range-proves-is-not-checked
+# ../../../../compiler/documentation/optimizations.md#a-named-bound-proves-what-its-number-proves
+# ../../../../compiler/documentation/optimizations.md#arithmetic-whose-operands-bounds-prove-it-fits-is-not-checked
+func scaled(wanted: Integer): Integer {
+    var floor = wanted.maximum(0)
+    var bounded = floor.minimum(_hundred)
+    return bounded * 1000
+}
+
+func open(wanted: Integer): Integer {
+    return wanted * 1000
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-test-its-operands-bounds-decide-is-answered-while-compiling
+func letter(wanted: Integer): Integer {
+    var place = wanted.shifted_right(2).bits_and(15)
+    return alphabet.byte_at(place)
+}
+
+func filled(wanted: Integer): Integer {
+    while numbers.count < wanted {
+        numbers.append(numbers.count)
+    }
+    return numbers.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-test-a-dominating-test-already-made-is-not-made-again
+func twice(wanted: Integer): Integer {
+    var place = wanted - 5
+    crash numbers[place] != null
+    return numbers[place] * 2
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+func counted_down(wanted: Integer): Integer {
+    if wanted < 4 {
+        return wanted
+    }
+    return counted_down(wanted - 4)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-remainder-by-a-power-of-two-tested-against-zero-is-a-mask
+# ../../../../compiler/documentation/optimizations.md#a-number-never-negative-divided-by-a-power-of-two-is-a-shift
+func eighths(wanted: Integer): Integer {
+    if wanted % 8 == 0 {
+        return 3
+    }
+    var part = wanted.bits_and(63)
+    return part / 8 + part % 8
+}
+
+# ../../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func largest(wanted: Integer): Integer {
+    var most = 0
+    var index = 0
+    while index < wanted {
+        var number = index * 71 % 100
+        if number > most {
+            most = number
+        }
+        index = index + 1
+    }
+    return most
+}
+
+# ../../../../compiler/documentation/optimizations.md#two-shifts-that-meet-are-a-rotation
+func turned(wanted: Integer): Integer {
+    var mixed: UnsignedInteger = wanted.bits_and(63)
+    var right = mixed.shifted_right(7)
+    var left = mixed.shifted_left(25)
+    return right.bits_or(left) % 100
+}
