@@ -3,6 +3,14 @@ func test_a_getter_answering_another_class_does_not_fit() {
     crash program.is_refused(["a_getter_answering_another_class_does_not_fit.spite:10: error: 'AGetterAnsweringAnotherClassDoesNotFit.Geometry' does not fit type 'Any': its getter 'get_part' answers an AGetterAnsweringAnotherClassDoesNotFit.Wheel, but the type needs an AGetterAnsweringAnotherClassDoesNotFit.Part (in AGetterAnsweringAnotherClassDoesNotFit.AGetterAnsweringAnotherClassDoesNotFit)"])
 }
 
+func test_a_new_getter_is_read_by_its_callers_at_once() {
+    var program = Compiled("getters", "a_new_getter_is_read_by_its_callers_at_once")
+    crash program.is_healed(["lamp.spite:11: fixed: 'is_bright()' gives a value that is already there, so it is the getter 'get_is_bright': renamed it and wrote 4 of its calls as reads (in ANewGetterIsReadByItsCallersAtOnce.Lamp.is_bright)", "room.spite:7: fixed: 'told()' gives a value that is already there, so it is the getter 'get_told': renamed it and wrote 1 of its calls as reads (in ANewGetterIsReadByItsCallersAtOnce.Room.told)", "lamp.spite:15: fixed: 'shown()' gives a value that is already there, so it is the getter 'get_shown': renamed it and wrote 1 of its calls as reads (in ANewGetterIsReadByItsCallersAtOnce.Lamp.shown)"])
+    crash program.is_changed("a_new_getter_is_read_by_its_callers_at_once.spite", ["-     var is_lit = lamp.is_bright()", "+     var is_lit = lamp.is_bright", "-     if lamp.is_bright() \{", "+     if lamp.is_bright \{", "-     var told = room.told()", "-     var shown = lamp.shown()", "+     var told = room.told", "+     var shown = lamp.shown"])
+    crash program.is_changed("room.spite", ["- func told(): String \{", "-     var is_seen = not lamp.is_bright()", "+ func get_told(): String \{", "+     var is_seen = not lamp.is_bright"])
+    crash program.is_changed("lamp.spite", ["- func is_bright(): Boolean \{", "+ func get_is_bright(): Boolean \{", "- func shown(): String \{", "-     if is_bright() \{", "+ func get_shown(): String \{", "+     if is_bright \{"])
+}
+
 func test_a_getter_called_in_a_copy_is_read_there() {
     var program = Compiled("getters", "a_getter_called_in_a_copy_is_read_there")
     crash program.is_healed(["goose.spite:3: fixed: 'sound()' gives a value that is already there, so it is the getter 'get_sound': renamed it (in AGetterCalledInACopyIsReadThere.Goose.sound)", "duck.spite:3: fixed: 'sound()' gives a value that is already there, so it is the getter 'get_sound' (as above)"])

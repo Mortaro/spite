@@ -2129,7 +2129,7 @@ program on under its own name, is never judged.
 - **Buys**: a rename never leaves a line behind that only some of its copies can read.
 - **Falls back**: the functions stay functions.
 - **Lives in**: `proofs/getters_give_what_is_there/copied_calls.spite`, from the calls that `building/context.spite`
-  notes (`note_a_copied_call`); the error in `validators/high_intermediary_representation/getter_answer`.
+  notes (`note_a_call_with_no_arguments`); the error in `validators/high_intermediary_representation/getter_answer`.
 - **Checked by**: tests/getters/a_getter_called_in_a_copy_is_read_there, tests/unions/union_named_outside,
   tests/getters/a_getter_read_in_a_copy_beside_another_getter.
 
