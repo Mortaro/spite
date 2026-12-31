@@ -6,6 +6,20 @@ var class_name = ""
 var function_name = ""
 var found = List<Diagnostics.Problem>()
 
+func must_run_after(): List<Class> {
+    return [SameTagBranches.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'tagged'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    fallback being_fixed.symbols
+    var added = fixed(being_fixed.tree, being_fixed.class_name, being_fixed.symbols)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/markup.md#a-prop-says-what-differs-from-the-default
 func fixed(
     starting_file: AbstractSyntaxTree.Shapes.SourceFile,

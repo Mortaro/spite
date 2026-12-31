@@ -9,6 +9,21 @@ var table = Symbols.SymbolTable(no_folders)
 var questions = Symbols.FileQuestions(table, "")
 var class_name = ""
 
+func must_run_after(): List<Class> {
+    return [ConstructorArgument.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    fallback being_fixed.questions
+    var walked_file = being_fixed.fresh_walk()
+    var added = fixed(walked_file, being_fixed.class_name, being_fixed.questions)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/reflection.md#an-instance-indexed-by-a-declaration
 func fixed(
     walk: AbstractSyntaxTree.Walk,

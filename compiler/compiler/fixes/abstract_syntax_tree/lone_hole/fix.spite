@@ -9,6 +9,21 @@ var function_name = ""
 var line = 0
 var questions: Symbols.FileQuestions? = null
 
+func must_run_after(): List<Class> {
+    return [RepeatedKey.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    questions = being_fixed.questions
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
 func fixed_after_building(
     walk: AbstractSyntaxTree.Walk,
