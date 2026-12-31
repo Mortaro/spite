@@ -15,7 +15,7 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var built = child.joined(".spite/build")
     make_a_folder(built)
     var quick_file = child.joined("quick.spite")
-    write_a_text(quick_file, "func Quick() \{ }\n")
+    write_a_text(quick_file, "uses console = Console()\n\nfunc Quick() \{\n    console.print(\"quick\")\n}\n")
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
@@ -28,7 +28,7 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var watching = Process(compiler, words)
     watching.working_directory = child
     var run_lock = built.joined("run.lock")
-    watching.environment_variables["SPITE_RUN_LOCK"] = "{run_lock}"
+    watching.environment_variables["SPITE_RUN_LOCK"] = run_lock
     var watching_path = built.joined("quick.compile_server_watch_WATCHED")
     write_a_text(watching_path, "WATCHED")
     var run_file = File(run_lock)
@@ -40,14 +40,16 @@ func HotReloadAWatcherWaitsWhileTheRunOrItsProgramLives() {
     var mark = mark_file.lock()
     crash mark
     run.unlock()
-    console.print("the run is over and the program lives, so the watcher stays:", is_there(watching_path))
+    var stays = is_there(watching_path)
+    console.print("the run is over and the program lives, so the watcher stays:", stays)
     mark.unlock()
     var pause = Duration(_look_milliseconds, 'milliseconds')
     while is_there(watching_path) {
         program.sleep(pause)
     }
     var stop_path = built.joined("quick.compile_server_stop_WATCHED")
-    console.print("the program ended, so the watcher told the keeper to stop:", is_there(stop_path))
+    var told = is_there(stop_path)
+    console.print("the program ended, so the watcher told the keeper to stop:", told)
 }
 
 func make_a_folder(path: Path) {

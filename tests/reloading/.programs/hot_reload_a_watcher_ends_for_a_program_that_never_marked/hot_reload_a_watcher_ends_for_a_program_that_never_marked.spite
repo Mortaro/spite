@@ -4,7 +4,7 @@ uses build = Build()
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func HotReloadAWatcherEndsForAProgramThatNeverMarked() {
-    var child: Path? = "{build.program}/watched"
+    var child: Path? = "{build.program}/quick"
     crash child
     remove_the_folder(child)
     make_a_folder(child)
@@ -13,7 +13,7 @@ func HotReloadAWatcherEndsForAProgramThatNeverMarked() {
     var built = child.joined(".spite/build")
     make_a_folder(built)
     var quick_file = child.joined("quick.spite")
-    write_a_text(quick_file, "func Quick() \{ }\n")
+    write_a_text(quick_file, "uses console = Console()\n\nfunc Quick() \{\n    console.print(\"quick\")\n}\n")
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
@@ -26,7 +26,7 @@ func HotReloadAWatcherEndsForAProgramThatNeverMarked() {
     var watching = Process(compiler, words)
     watching.working_directory = child
     var run_lock = built.joined("run.lock")
-    watching.environment_variables["SPITE_RUN_LOCK"] = "{run_lock}"
+    watching.environment_variables["SPITE_RUN_LOCK"] = run_lock
     var run_file = File(run_lock)
     crash run_file.write_string("")
     var code = watching.run()
@@ -38,8 +38,11 @@ func HotReloadAWatcherEndsForAProgramThatNeverMarked() {
     ]
     var index = 0
     while index < left.count {
-        var left_path = built.joined(left[index])
-        console.print(left[index], "is left:", is_there(left_path))
+        var name: Path? = left[index]
+        crash name
+        var left_path = built.joined(name)
+        var is_left = is_there(left_path)
+        console.print(name, "is left:", is_left)
         index = index + 1
     }
 }
