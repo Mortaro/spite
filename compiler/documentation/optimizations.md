@@ -552,7 +552,8 @@ so a list whose objects nothing else hands out still holds them [inside its stor
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
-`Dictionary` has. From the copy to the end of its block nothing writes anything: no attribute, no list, no bytes of
+`Dictionary` has. From the copy to the end of its block nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
+copy holds no object of (`tally.total = tally.total + copies.sum_total()`): no other attribute, no list, no bytes of
 a buffer, in the statements or in any function they call (or any `drop()` a release could run), and nothing calls a
 function value or a foreign function or makes a function value; a name declared before the copy is assigned only
 a number, a `Boolean` or an enum, and a `return` answers only one of those, so nothing of the copy outlives it. A
@@ -569,8 +570,8 @@ nothing; the program has no frame work, the function does not wait, and the buil
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
-the docs ask for it as little as possible); and so is every copy in a block that writes anything at all, even to an object the copy never
-reaches.
+the docs ask for it as little as possible); and so is every copy in a block that writes a list, a text or an object kept in an attribute, or
+a number of one of the copied classes, even to an object the copy never reaches.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, and the time: every value read through
 the copy is the original's, which nothing changes while the copy lives.

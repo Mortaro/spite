@@ -1,0 +1,58 @@
+uses console = Console()
+uses program = Program()
+
+var orders = List<Order>()
+var tally = Tally()
+
+var _rounds = 100
+
+func ACopyBesideWritesToAnotherClassMakesNoObject() {
+    while orders.count < 5 {
+        var made = orders.count
+        var order = Order(made)
+        orders.append(order)
+    }
+    var round = 0
+    while round < _rounds {
+        count_beside()
+        count_in_a_call()
+        round = round + 1
+    }
+    console.print("counted beside:", tally.total, tally.asked)
+    console.print("objects made for a copy:", tally.made)
+    var changed = change_the_original()
+    crash orders.first
+    console.print("the original changes:", changed, orders.first.total)
+    var kept = keep_it()
+    console.print("kept:", kept, tally.last_seen == null)
+}
+
+func count_beside() {
+    var before = program.live_allocations()
+    var copied = orders.deep_copy()
+    tally.asked = tally.asked + 1
+    tally.made = program.live_allocations() - before
+    tally.total = tally.total + copied.sum_total()
+}
+
+func count_in_a_call() {
+    var copied = orders.deep_copy()
+    tally.count_one()
+    tally.total = tally.total + copied.count
+}
+
+func change_the_original(): Integer {
+    var copied = orders.deep_copy()
+    crash orders.first
+    orders.first.total = 50
+    return copied.sum_total()
+}
+
+func keep_it(): Integer {
+    var copied = orders.deep_copy()
+    tally.last_seen = copied
+    crash orders.first
+    orders.first.total = 70
+    crash tally.last_seen
+    return tally.last_seen.sum_total()
+}
