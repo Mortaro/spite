@@ -9203,7 +9203,8 @@ the walk writes, takes no `fallback`, and weighs enough for bands.
 as that loop, in the high representation only: the list and the function's receiver are read once into names of
 their own (`walk$list1`, `walk$receiver1`), as the call read them once, and each position reads its element
 (`_read_value`, or for a range `_value_at$made`, `from + position * step`, a function the compiler writes on `Range`)
-and calls the function directly. A `map` makes its answer list first and fills it to the walk's count with the
+and calls the function directly. A `map` makes its answer list first and fills it to the walk's count, asked once
+(`walk$total`), with the
 first element's answer, computed in order; each later position then writes its answer into its own slot
 (`set_at`), the only write outside the pass the proof allows besides the walked list's own slot. These names and the
 loop stand in a block of their own, so the hold on the list ends with the walk: a list replaced later in the same

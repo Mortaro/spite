@@ -5998,7 +5998,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   of the same name never hides it. A read the builder folds away, as `leaf.size` in `leaf.size.class == Integer`, still
   counts (`HighFunction.dropped_reads`): the source names the attribute, so removing it would leave a file that no
   longer compiles. A folded read of a walk's item (`x.attributes[attribute].value.class`) does not: no line names the
-  attribute, and the walk is one shorter without it (`AttributeRead.is_of_a_walk`). A function no call reaches counts the same way, from the functions
+  attribute, and the walk is one shorter without it (`AttributeRead.is_of_a_walk`). What a crash report shows is no read:
+  the report of a failing `crash` lists the class's attributes, so the statements from the report's first
+  (`Declare.starts_a_report`) to its `Stop` are not walked. A function no call reaches counts the same way, from the functions
   `Builder.check_the_unreached` builds before it puts them back (`HighProgram.checked_functions`) in a build that
   checks every function (`--validate-unreached`); in any other build it is not built, so it counts from the syntax tree as below. Code the
   builder does not build still counts from the syntax tree: a bare name as its own class's attribute, and `x.name`

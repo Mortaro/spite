@@ -5,7 +5,6 @@ uses build = Build()
 var root: Path = ".spite/load_git_pin_inside_a_copy"
 var copy_folder = ""
 var copy_label = ""
-var copy_path = ""
 
 func LoadGitPinInsideACopy() {
     reset()
@@ -153,7 +152,7 @@ func make_widget_repository(text: String): String {
     return head("{root}/repo")
 }
 
-func find_the_copy(commit: String) {
+func find_the_copy() {
     var git_path: Path? = "{root}/app/.spite/git"
     crash git_path
     var git_folder = Directory(git_path)
@@ -163,18 +162,17 @@ func find_the_copy(commit: String) {
     while index < entries.count {
         var found = entries[index]
         switch found {
-            Directory: note_copy(found, commit)
+            Directory: note_copy(found)
             File: console.print("a file beside the copies:", found.file_name)
         }
         index = index + 1
     }
 }
 
-func note_copy(folder: Directory, commit: String) {
+func note_copy(folder: Directory) {
     fallback folder.folder_name.starts_with("repo_")
     copy_folder = folder.path
     copy_label = folder.folder_name
-    copy_path = "{folder.path}/{commit}"
 }
 
 func forget_the_copy() {

@@ -132,7 +132,7 @@ func UnusedError() {
 'forgotten' is never read: remove it
 ```
 
-Only reading counts. A variable that is written and never read is unused too:
+Only reading counts, and what a [crash report](failure.md#what-a-crash-reports) shows of an object is no read. A variable that is written and never read is unused too:
 
 ```gdscript title=written_not_read/written_not_read.spite entry error
 uses console = Console()
