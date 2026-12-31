@@ -1,0 +1,50 @@
+uses console = Console()
+uses build = Build()
+
+var c_runtime = DynamicLibrary()
+
+var _past_four_bytes: Long = 5000000000
+
+func OneSourceCallsAcLong() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "ucrtbase.dll"
+    }
+    var opened = c_runtime.load_file(file_name)
+    crash opened
+    c_runtime.declarations["absolute"] = DynamicLibrary.FunctionDeclaration(
+        "labs",
+        [DynamicLibrary.Argument("number", DynamicLibrary.CLong)],
+        DynamicLibrary.CLong,
+    )
+    c_runtime.declarations["number_in"] = DynamicLibrary.FunctionDeclaration(
+        "strtol",
+        [
+            DynamicLibrary.Argument("text", DynamicLibrary.CString)
+            DynamicLibrary.Argument("end", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("base", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CLong,
+    )
+    var positive = absolute(-7)
+    var read = number_in("-12345")
+    console.print(positive, read)
+    if build.target_operating_system == "windows" {
+        var too_large = absolute(_past_four_bytes)
+        console.print(too_large)
+    }
+}
+
+func absolute(number: Long): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["absolute"])
+    call.arguments["number"] = number
+    return call.call()
+}
+
+func number_in(text: String): Long {
+    var call = DynamicLibrary.Call(c_runtime.declarations["number_in"])
+    call.arguments["text"] = text
+    call.arguments["end"] = 0
+    call.arguments["base"] = 10
+    return call.call()
+}

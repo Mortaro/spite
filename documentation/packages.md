@@ -56,7 +56,8 @@ An enum, a union or a `type` belongs to the class that declares it. Other classe
 ## A class of its own folder is named plainly
 
 Inside a folder, its classes are named without it. In `sidebar/editor.spite` you write `Picker()` and not `Sidebar.Picker()`. The longer
-form is for where the short name would mean something else.
+form is for where the short name would mean something else. The compiler writes the short name for you, except before
+`.nested_classes.each(...)`, where the two [walk different folders](reflection.md#a-walk-over-every-folder-of-a-name).
 
 ## Monkey patching (mods)
 

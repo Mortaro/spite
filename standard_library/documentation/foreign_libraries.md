@@ -88,7 +88,7 @@ These name C's types in a declaration. You give and get ordinary values, and the
 | Class | In C | You use |
 |---|---|---|
 | `DynamicLibrary.CInt` | `int` | `Integer` |
-| `DynamicLibrary.CLong` | `long`, with 32 bits on Windows and 64 on Linux | `Integer` or `Long` |
+| `DynamicLibrary.CLong` | `long`, with 32 bits on Windows and 64 on Linux | `Long`, on every system. On Windows one that doesn't fit 4 bytes **stops the program** |
 | `DynamicLibrary.CSize` | `size_t` | `Long`. One below 0 **stops the program** |
 | `DynamicLibrary.CBool` | `BOOL`, 4 bytes | `Boolean` |
 | `DynamicLibrary.CPointer` | any pointer or handle | `Long` |

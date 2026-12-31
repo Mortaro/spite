@@ -2097,10 +2097,16 @@ folder's class the code names, `Part.nested_classes.each(make)`, `make` is compi
 `Part.Wheel()` in the other. A copy is not one of the class's `.functions`; the function itself is compiled only
 when something calls it with an object known at run time or takes it as a value.
 
+### A walk over every folder of a name
+
 A walk written with a folder's dotted name walks every folder class whose dotted name ends in that name: in a program
 with `system/mover.spite` and `extra/system/painter.spite`, `System.nested_classes.each(show)` hands `show` both
 `Probe.System.Mover` and `Probe.Extra.System.Painter`, so systems spread over several folders named `system` are
 walked as one.
+
+So the two ways to write one folder walk different sets: inside a class `Fixes`, `Tree.nested_classes.each(show)` also walks every other
+folder named `tree`, and `Fixes.Tree.nested_classes.each(show)` only those whose dotted name ends in `.Fixes.Tree`. The compiler therefore
+never [shortens](packages.md#a-class-of-its-own-folder-is-named-plainly) the path of such a walk: each is walked as written.
 
 ### A member named while compiling is known
 

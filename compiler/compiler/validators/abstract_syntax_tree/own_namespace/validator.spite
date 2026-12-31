@@ -11,8 +11,10 @@ func check(
     taken: List<String>,
     before: AbstractSyntaxTree.Tokens.Token.Kind,
     after: AbstractSyntaxTree.Tokens.Token.Kind,
+    called_after: List<String>,
 ): Validators.Answer {
     var answer = Validators.Answer()
+    fallback not walks_a_folder(called_after)
     var found = class_named_by(written, table, from_namespace)
     fallback found
     var library = Mapping.LibraryFile()
@@ -133,4 +135,11 @@ func joined_between(parts: List<String>, start: Integer, end: Integer): String {
         index = index + 1
     }
     return taken_parts.join(".")
+}
+
+# ../../../../../documentation/reflection.md#a-walk-over-every-folder-of-a-name
+func walks_a_folder(called_after: List<String>): Boolean {
+    var library = Symbols.LibraryMembers()
+    var listing = library.written(library.class_nested_classes)
+    return called_after.count > 1 and called_after[0] == listing and called_after[1] == library.list_each
 }

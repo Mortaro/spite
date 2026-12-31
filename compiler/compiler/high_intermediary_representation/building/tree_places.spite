@@ -350,6 +350,11 @@ func default_of_the_place(owner: Model.ClassModel, line: Integer): Compiler.Stat
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
 func note_a_placement(call: Compiler.Value) {
+    if call.class == HighIntermediaryRepresentation.Values.MakeObject {
+        fallback call.value_type.name == tree_names.gathering_class
+        judge_the_holder(call.arguments.first)
+        return
+    }
     fallback call.class == HighIntermediaryRepresentation.Values.Call
     var name = call.function.name
     if name == "add_child" and call.function.owner == tree_names.gathering_class {
@@ -431,14 +436,28 @@ func judge_a_placement(call: HighIntermediaryRepresentation.Values.Call) {
     var index = 0
     while index < trees.count {
         var named = trees[index]
-        judge_the_fit(call.receiver, named)
-        judge_the_fit(call.arguments.first, named)
+        var holds = true
+        judge_the_fit(call.receiver, named, holds)
+        holds = false
+        judge_the_fit(call.arguments.first, named, holds)
         index = index + 1
     }
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps
-func judge_the_fit(place: Compiler.Value?, named: String) {
+func judge_the_holder(place: Compiler.Value?) {
+    var trees = context.current_class.file.trees
+    var index = 0
+    while index < trees.count {
+        var named = trees[index]
+        var holds = true
+        judge_the_fit(place, named, holds)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/markup.md#a-tree-the-language-keeps
+func judge_the_fit(place: Compiler.Value?, named: String, holds: Boolean) {
     var placed = object_in(place)
     fallback placed
     fallback placed.value_type.kind == 'object' or placed.value_type.kind == 'union'
@@ -456,6 +475,12 @@ func judge_the_fit(place: Compiler.Value?, named: String) {
     if wanted.kind == 'shape' {
         var placed_type = placed.value_type.present()
         fitting.filled_shape(placed_type, wanted)
+        return
+    }
+    if holds {
+        var holder_rule = Validators.HighIntermediaryRepresentation.TreeHolder.Validator()
+        var holder_answer = holder_rule.check(context, placed.value_type, named)
+        context.tell(holder_answer)
         return
     }
     var mismatch = Validators.HighIntermediaryRepresentation.TypeMismatch.Validator()

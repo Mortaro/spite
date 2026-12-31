@@ -202,6 +202,9 @@ Where it matters exactly which C type is meant, name it:
 `DynamicLibrary.CInt` is an `int`, `DynamicLibrary.CString` a `const char*`, `DynamicLibrary.CPointer` any pointer or handle
 ([all of them](../standard_library/documentation/foreign_libraries.md#dynamiclibrarycint-dynamiclibraryclong-dynamiclibrarycsize-dynamiclibrarycbool-dynamiclibrarycpointer-dynamiclibrarycstring-dynamiclibrarycwidestring-dynamiclibrarycvalue)).
 
+`DynamicLibrary.CLong` is C's `long`, 4 bytes on Windows and 8 on Linux, and takes and answers a `Long` on both, so one source calls `labs` or `strtol` on
+either. On Windows a number that doesn't fit 4 bytes stops the program, naming the argument.
+
 You don't cast anything yourself. Values are cast when you fill an argument and when you use the result:
 
 ```gdscript title=c_classes/c_classes.spite entry system=windows
