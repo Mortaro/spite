@@ -5769,6 +5769,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   is the one the called function would have asked for.
 - **Falls back**: the lock, taken again by its owner, which only counts how often it has it. That is so for a called function that
   may wait, in a function that can be resumed, and in a copy made for a band.
+  A copy for a band is lowered again from the function, so it calls the version with the lock where the function calls the one
+  without. `band_copies.spite` (`copy_a_called`) therefore copies both.
 - **What it costs**: a function that is called both from outside and from a locked function is written twice. The copy with
   the lock is left out when nothing else calls it.
 - **Lives in**: `calls.spite` (`is_under_its_own_lock`).
