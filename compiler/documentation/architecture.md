@@ -65,8 +65,10 @@ a reload (`--hot-reload` or a session's reload, which keep the whole program for
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
 `--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers it
-keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
-forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
+keeps and the guards noted for the proofs, which hold it (`Context.let_go_of_its_readers`), the high program forgets the
+studies it keeps that hold it (its assignments, its singleton writes and the locks its waits found over bands), and a pass
+that keeps a walk made with itself (`Rewriting(this)`) forgets it when the walk ends. One such pair is enough to keep the
+whole high program until the executable is written.
 
 The low side goes the same way: a pass is let go when it has run, with everything it noted, and a function that leaves the
 program (`LoweredProgram.leave_out`) keeps its key and its place, which the function map and a crash report read, and
