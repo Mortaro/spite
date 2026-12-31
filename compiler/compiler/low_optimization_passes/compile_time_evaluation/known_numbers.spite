@@ -1,0 +1,168 @@
+# ../../../documentation/optimizations.md#a-call-given-known-numbers-gets-its-own-copy-of-the-callee
+
+var operands = LowOptimizationPasses.Operands()
+var deciding = Dictionary<String, List<Integer>>()
+var constants = Dictionary<Integer, Long>()
+var written = Dictionary<Integer, Boolean>()
+
+func positions_worth_knowing(callee: LowIntermediaryRepresentation.LowFunction): List<Integer> {
+    var known = deciding[callee.key]
+    if known != null {
+        return known
+    }
+    var found = tested_again_and_again(callee)
+    deciding[callee.key] = found
+    return found
+}
+
+func tested_again_and_again(callee: LowIntermediaryRepresentation.LowFunction): List<Integer> {
+    var again = blocks_run_again(callee)
+    var found = List<Integer>()
+    var parameter = 0
+    while parameter < callee.parameter_count {
+        var decimal_size = callee.parameter_decimal_sizes[parameter]
+        var is_a_number = decimal_size == null or decimal_size == 0
+        if is_a_number and decides_there(callee, parameter, again) and not is_written(callee, parameter) {
+            found.append(parameter)
+        }
+        parameter = parameter + 1
+    }
+    return found
+}
+
+func blocks_run_again(callee: LowIntermediaryRepresentation.LowFunction): List<Boolean> {
+    var unrolling = Unrolling(callee)
+    var everywhere = List<Boolean>()
+    var again = List<Boolean>()
+    var calls_itself = calls_the_function(callee, callee.key)
+    var index = 0
+    while index < callee.blocks.count {
+        everywhere.append(true)
+        again.append(calls_itself)
+        index = index + 1
+    }
+    unrolling.find_the_loops(everywhere)
+    index = 0
+    while index < again.count {
+        if stands_in_a_loop(unrolling, index) {
+            again[index] = true
+        }
+        index = index + 1
+    }
+    return again
+}
+
+func stands_in_a_loop(unrolling: Unrolling, block_index: Integer): Boolean {
+    var loop = 0
+    while loop < unrolling.bodies.count {
+        var body = unrolling.bodies[loop]
+        if body[block_index] == true {
+            return true
+        }
+        loop = loop + 1
+    }
+    return false
+}
+
+func calls_the_function(callee: LowIntermediaryRepresentation.LowFunction, key: String): Boolean {
+    var block_index = 0
+    while block_index < callee.blocks.count {
+        var block = callee.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == key {
+                return true
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func decides_there(
+    callee: LowIntermediaryRepresentation.LowFunction,
+    parameter: Integer,
+    again: List<Boolean>,
+): Boolean {
+    note_the_constants(callee)
+    var block_index = 0
+    while block_index < callee.blocks.count {
+        var block = callee.blocks[block_index]
+        if again[block_index] == true and a_branch_asks(block, parameter) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func a_branch_asks(block: LowIntermediaryRepresentation.LowBlock, parameter: Integer): Boolean {
+    var answers = List<Integer>()
+    answers.append(parameter)
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+            var is_first = instruction.left == parameter and constants.contains(instruction.right)
+            var is_second = instruction.right == parameter and constants.contains(instruction.left)
+            if is_first or is_second {
+                answers.append(instruction.target)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
+            return answers.contains(instruction.condition)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func constants_of(lowered: LowIntermediaryRepresentation.LowFunction): Dictionary<Integer, Long> {
+    note_the_constants(lowered)
+    return constants
+}
+
+func note_the_constants(lowered: LowIntermediaryRepresentation.LowFunction) {
+    constants = Dictionary<Integer, Long>()
+    written = Dictionary<Integer, Boolean>()
+    var block_index = 0
+    while block_index < lowered.blocks.count {
+        var block = lowered.blocks[block_index]
+        block.instructions.each(note_what_it_writes)
+        block_index = block_index + 1
+    }
+}
+
+func note_what_it_writes(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        if written.contains(register) {
+            constants.remove_at(register)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.class_key.is_empty {
+            constants[register] = instruction.number
+        }
+        written[register] = true
+        index = index + 1
+    }
+}
+
+func is_written(lowered: LowIntermediaryRepresentation.LowFunction, register: Integer): Boolean {
+    var block_index = 0
+    while block_index < lowered.blocks.count {
+        var block = lowered.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            operands.read(instruction)
+            if operands.defines.contains(register) {
+                return true
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    return false
+}

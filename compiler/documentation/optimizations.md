@@ -5053,6 +5053,39 @@ list or an attribute is not followed. The proof is [proofs.md](proofs.md#a-split
 
 What a moron can observe: the time, and the copies, named `<function>$split<n>`, in the executable's function map.
 
+## A call given known numbers gets its own copy of the callee
+
+A call that hands a function a number written in the program (a number, a `Boolean`, an enum value or `null`) gets a
+copy of the function made for that number, when the function asks for that number again and again: it tests the
+parameter inside a loop, or anywhere when it calls itself (mortaro/spite#81). A test asked once a call is not worth
+a second function, and a small function is inlined anyway, which decides it.
+
+- **What is copied**: the callee is not resumable, holds at most 400 instructions, never writes the parameter, and
+  a branch asks the parameter itself or compares it with a constant. The copy is evaluated like any function and
+  kept only when that decided a branch. Calls that hand on the same numbers share one copy. A program gets at most 64.
+- **A function that calls itself**: a call inside the copy that hands on the same parameter, or the same number,
+  goes to the copy, so the whole recursion runs without the test. The copies of
+  [a class split by a constant attribute](#a-class-is-split-where-a-constant-attribute-decides-its-branches) do the
+  same when they hand on the same object.
+- **What stays**: a number worked out while running, a decimal number, and a call through a function value.
+
+```gdscript piece
+func summed(from: Integer, is_squared: Boolean): Integer {
+    fallback from > 0
+    var added = from
+    if is_squared {
+        added = from * from % 1000
+    }
+    var first = summed(from / 2 - 1, is_squared)
+    var second = summed(from / 3 - 1, is_squared)
+    return (first + second + added) % 1000
+}
+```
+
+`summed(count, true)` and `summed(count, false)` are two functions, and neither asks for `is_squared`.
+What a moron can observe: the time, and the copies, named `<function>$given<n>`, in the executable's function map.
+The proof is [proofs.md](proofs.md#a-copy-made-for-a-number-is-only-given-that-number).
+
 ## What the evaluation while compiling stops at
 
 The evaluation while compiling (`low_optimization_passes/compile_time_evaluation`) has budgets, not round limits: past
