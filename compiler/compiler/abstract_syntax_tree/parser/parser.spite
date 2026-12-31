@@ -20,6 +20,8 @@ var lost = false
 var comment_places = CommentPlaces()
 var numbers_are_the_compilers = false
 var bit_marks: BitMarks? = null
+var has_read_a_change = false
+var calls_read = 0
 var depth = 0
 var path: String
 var namespace: String
@@ -851,6 +853,12 @@ func load_statement(): Compiler.WrittenStatement {
 }
 
 func simple_statement(line: Integer): Compiler.WrittenStatement {
+    if starts_a_step {
+        var before = Change(this)
+        return before.before_the_target(line)
+    }
+    var start = position
+    var calls_before = calls_read
     var value = expression()
     if check('equals') {
         step()
@@ -859,9 +867,44 @@ func simple_statement(line: Integer): Compiler.WrittenStatement {
         assigned.line = line
         return assigned
     }
+    if starts_a_change and calls_read == calls_before {
+        var after = Change(this)
+        return after.after_the_target(line, start, value)
+    }
     var written = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
     written.line = line
     return written
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func get_starts_a_change(): Boolean {
+    fallback bit_marks
+    var first = current
+    var second = tokens[position + 1]
+    fallback second and second.line == first.line and second.column == first.column + 1
+    var kind = first.kind
+    var is_a_sum = kind == 'plus' or kind == 'minus'
+    var is_a_product = kind == 'star' or kind == 'slash' or kind == 'percent'
+    var is_compound = second.kind == 'equals' and (is_a_sum or is_a_product)
+    return is_compound or is_a_sum and second.kind == kind
+}
+
+func get_starts_a_step(): Boolean {
+    fallback starts_a_change
+    var first = current
+    var second = tokens[position + 1]
+    crash second
+    return second.kind == first.kind
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func read_again(start: Integer): Compiler.Expression {
+    crash bit_marks
+    var again = Parser(path, namespace, tokens)
+    again.position = start
+    again.use_line = use_line
+    again.bit_marks = bit_marks.for_another_reading()
+    return again.postfix_expression()
 }
 
 func block(): AbstractSyntaxTree.Shapes.Statements.Block {
@@ -1151,7 +1194,7 @@ func sum_expression(): Compiler.Expression {
     while keep_going {
         var kind = current.kind
         var adds = kind == 'plus' or kind == 'minus'
-        if adds and (starts_a_line or follows_a_sign) {
+        if adds and (starts_a_line or follows_a_sign or starts_a_change) {
             adds = false
         }
         if adds {
@@ -1171,7 +1214,7 @@ func product_expression(): Compiler.Expression {
     while keep_going {
         var kind = current.kind
         var scales = kind == 'star' or kind == 'slash' or kind == 'percent'
-        if scales and not follows_a_sign {
+        if scales and not follows_a_sign and not starts_a_change {
             step()
             var right = negated_expression()
             value = binary_of(value, kind, right)
@@ -1353,6 +1396,7 @@ func call_after(
     var arguments = List<Compiler.Expression>()
     read_arguments(arguments)
     closing_parenthesis_expected('arguments_close')
+    calls_read = calls_read + 1
     var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression(before, generic_arguments, arguments)
     call.line = before.line
     call.column = before.column

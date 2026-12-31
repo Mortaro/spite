@@ -1,4 +1,4 @@
-var two_mark_forms = ["->", "--", "-=", "++", "+=", "**", "*=", "//", "/*", "/=", "&&", "||"]
+var two_mark_forms = ["->", "--", "-=", "++", "+=", "**", "*=", "//", "/*", "/=", "%=", "&&", "||"]
 var second_marks: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
     'greater'
     'greater_or_equal'
@@ -14,6 +14,7 @@ var told_words = List<String>()
 var skipped_to_line = 0
 var skipped_to_column = 0
 var borrowed = Validators.AbstractSyntaxTree.BorrowedWord.Validator()
+var bit_functions = {"&": "bits_and", "|": "bits_or", "^": "bits_exclusive_or"}
 
 var _first_capital_code = 65
 var _last_capital_code = 90
@@ -132,7 +133,7 @@ func check_a_token(
         check_a_number(path, token, found)
     } else if kind == 'name' or kind == 'class_name' {
         check_a_word(path, tokens, index, comments, found)
-    } else if kind == 'minus' or kind == 'plus' or kind == 'star' or kind == 'slash' {
+    } else if kind == 'minus' or kind == 'plus' or kind == 'star' or kind == 'slash' or kind == 'percent' {
         check_a_pair(path, token, next, found)
     }
 }
@@ -159,7 +160,7 @@ func check_a_pair(
     next: AbstractSyntaxTree.Tokens.Token,
     found: List<Diagnostics.Problem>,
 ) {
-    fallback second_marks.contains(next.kind)
+    fallback not token.is_read_as_a_change and second_marks.contains(next.kind)
     fallback next.line == token.line and next.column == token.column + 1
     var second = next.lexeme.slice(0, 1)
     crash second != null
@@ -284,11 +285,10 @@ func unreadable_text(written: String): String {
     if written == "&Type" {
         return "Spite has no '&Type': every class, list and text is passed by reference already, so write the type alone"
     }
-    if written == "++" {
-        return "Spite has no '++': write 'count = count + 1'"
-    }
-    if written == "--" {
-        return "Spite has no '--': write 'count = count - 1'"
+    if written == "++" or written == "--" {
+        var sign = written.slice(0, 1)
+        crash sign != null
+        return change_text(written, sign, "1")
     }
     return unreadable_other(written)
 }
@@ -309,9 +309,19 @@ func unreadable_other(written: String): String {
     if is_compound {
         var operator = written.slice(0, 1)
         crash operator != null
-        return "Spite has no '{written}': write 'count = count {operator} value'"
+        var function = bit_functions[operator]
+        if function != null {
+            return "Spite has no '{written}': write 'target = target.{function}(value)'"
+        }
+        return change_text(written, operator, "value")
     }
     return "'{written}' is not something Spite reads: write it in words"
+}
+
+# ../../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func change_text(written: String, operator: String, value: String): String {
+    var way = "a value is changed on a line of its own, as 'target = target {operator} {value}'"
+    return "Spite has no '{written}': {way}, where 'target' holds no call"
 }
 
 func exponent_text(written: String): String {

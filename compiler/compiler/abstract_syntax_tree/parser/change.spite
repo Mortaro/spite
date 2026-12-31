@@ -1,0 +1,81 @@
+var parser: Parser
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func Change(starting_parser: Parser) {
+    parser = starting_parser
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func before_the_target(line: Integer): Compiler.WrittenStatement {
+    var sign = parser.advance()
+    parser.step()
+    var start = parser.position
+    var calls_before = parser.calls_read
+    var target = parser.postfix_expression()
+    if parser.calls_read != calls_before {
+        var unread = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(target)
+        unread.line = line
+        return unread
+    }
+    var end = parser.position
+    return stepped(line, start, end, sign, target)
+}
+
+# ../../../documentation/fixes.md#a-change-written-with-the-signs-of-another-language
+func after_the_target(line: Integer, start: Integer, target: Compiler.Expression): Compiler.WrittenStatement {
+    var end = parser.position
+    var sign = parser.advance()
+    var second = parser.advance()
+    if second.kind == 'equals' {
+        var value = parser.expression()
+        return changed(line, start, end, sign, "{sign.lexeme}=", target, value)
+    }
+    return stepped(line, start, end, sign, target)
+}
+
+func stepped(
+    line: Integer,
+    start: Integer,
+    end: Integer,
+    sign: AbstractSyntaxTree.Tokens.Token,
+    target: Compiler.Expression,
+): Compiler.WrittenStatement {
+    var one = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "1")
+    one.written = "1"
+    one.line = sign.line
+    one.column = sign.column
+    return changed(line, start, end, sign, "{sign.lexeme}{sign.lexeme}", target, one)
+}
+
+func changed(
+    line: Integer,
+    start: Integer,
+    end: Integer,
+    sign: AbstractSyntaxTree.Tokens.Token,
+    operator: String,
+    target: Compiler.Expression,
+    value: Compiler.Expression,
+): Compiler.WrittenStatement {
+    sign.is_read_as_a_change = true
+    var again = parser.read_again(start)
+    var computed = parser.binary_of(again, sign.kind, value)
+    var written = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, computed)
+    written.line = line
+    written.written_operator = operator
+    written.written_target = words_between(start, end)
+    parser.has_read_a_change = true
+    return written
+}
+
+func words_between(start: Integer, end: Integer): String {
+    var words = List<String>()
+    var index = start
+    while index < end {
+        var token = parser.tokens[index]
+        crash token
+        var word = token.as_written
+        words.append(word)
+        index = index + 1
+    }
+    return words.join(" ")
+}
