@@ -991,3 +991,15 @@ func test_what_many_functions_read_takes_little_room() {
     program.flags = ["--development", "--hot-reload=false"]
     crash program.answers(["395", "step_0 100 part_0 100 part_99", "step_1 99 part_1 99 part_99", "step_2 98 part_2 98 part_99", "copy 100 part_0 100 part_99", "deep_copy 100 part_0 100 part_99", "small true"])
 }
+
+func test_a_call_in_an_argument_that_may_not_move_is_refused() {
+    var program = Compiled("functions", "a_call_in_an_argument_that_may_not_move_is_refused")
+    crash program.is_refused([
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:14: error: 'widest()' is called inside an argument of 'fits', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var widest_length = widest()', and pass 'widest_length'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:20: error: 'widest()' is called inside an argument of 'fits', on the right of 'and', so it runs only after 'wanted == 3' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 3' in front of this line, then 'var widest_length = widest()' on a line of its own, and pass 'widest_length'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:22: error: 'widest()' is called inside an argument of 'fits', in an 'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var widest_length_2 = widest()', and pass 'widest_length_2'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:25: error: 'widest()' is called inside an argument of 'fits', on the right of 'or', so it runs only after 'wanted == 4' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 4' in front of this line, then 'var widest_length_3 = widest()' on a line of its own, and pass 'widest_length_3'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:32: error: 'widened()' is called inside an argument of 'place', after something on the same line that it may change: compute it first on a line of its own, 'var widened_y = widened()', and pass 'widened_y', below what has to be read before it"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:36: error: 'widened()' is called inside an argument of 'console.print', after another call on the same line: compute it first on a line of its own, 'var widened_value = widened()', and pass 'widened_value', below what has to run before it"
+    ])
+}

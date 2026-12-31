@@ -266,3 +266,28 @@ func test_a_key_that_was_never_written() {
     var program = Compiled("dictionaries", "a_key_that_was_never_written")
     crash program.is_refused(["a_key_that_was_never_written.spite:5: error: 'points[\"platinum\"]' is never there: the dictionary written out as 'points' holds no key 'platinum', only 'gold', 'silver'", "a_key_that_was_never_written.spite:6: error: 'points[\"bronze\"]' is never there: the dictionary written out as 'points' holds no key 'bronze', only 'gold', 'silver'"])
 }
+
+func test_a_call_in_a_key_moves_to_a_line_of_its_own() {
+    var program = Started("dictionaries", "a_call_in_a_key_moves_to_a_line_of_its_own")
+    program.fixes = [
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:7: fixed: 'following()' was called inside the index of 'ages'; computed it first on a line of its own, 'var following_index = following()', and wrote 'following_index'"
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:8: fixed: 'following()' was called inside the index of 'ages'; computed it first on a line of its own, 'var following_index_2 = following()', and wrote 'following_index_2'"
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:9: fixed: 'name_of(1)' was called inside the index of 'ages'; computed it first on a line of its own, 'var name_index = name_of(1)', and wrote 'name_index'"
+    ]
+    crash program.answers([
+        "4"
+        "2 ages"
+    ])
+    var rewritten = Compiled("dictionaries", "a_call_in_a_key_moves_to_a_line_of_its_own")
+    crash rewritten.is_changed("a_call_in_a_key_moves_to_a_line_of_its_own.spite", [
+        "-     ages[following()] = 4"
+        "-     ages[following()] = 5"
+        "-     var age = ages[name_of(1)]"
+        "+     var following_index = following()"
+        "+     ages[following_index] = 4"
+        "+     var following_index_2 = following()"
+        "+     ages[following_index_2] = 5"
+        "+     var name_index = name_of(1)"
+        "+     var age = ages[name_index]"
+    ])
+}
