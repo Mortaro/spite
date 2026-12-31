@@ -91,7 +91,7 @@ func test_a_basket_takes_no_negative_count() {
 }
 ```
 
-`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. A line `allocations: A frees: A` wants as many
+`answers` wants a program that runs to its end, `stops` one that doesn't. Both compare what it prints, line by line, and `...` stands for any text. A line number of the library is written `...` too, since it moves with every change there. A line `allocations: A frees: A` wants as many
 objects freed as made, whatever the number. The program must compile without a word,
 or with exactly the lines in `program.fixes`.
 
