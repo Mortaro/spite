@@ -1,0 +1,59 @@
+type Named {
+    name: String
+}
+
+uses console = Console()
+uses program = Program()
+
+var kept = List<Named>()
+var total = 0
+
+func TypedCopiesThatCallEachOtherAreOne() {
+    var path = program.executable_path()
+    crash path != null
+    var times = path.length % 1 + 40
+    var cat = Cat()
+    var dog = Dog()
+    keep(cat, times)
+    keep(dog, times)
+    var first = kept[0]
+    crash first and kept.last
+    console.print(first.name, kept.last.name, kept.count, total)
+    var stem = path.replace(".exe", "")
+    var map_path = "{stem}.functions"
+    var text_path: Path? = map_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var copies = lines.count_where(is_a_copy_of_keep)
+    console.print("functions for keep:", copies)
+}
+
+# ../../../../compiler/documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func keep(named: Named, times: Integer) {
+    if times > 20 {
+        keep_too(named, times - 1)
+        keep_too(named, times - 17)
+        return
+    }
+    kept.append(named)
+    total = total % 100 * 3 + times
+}
+
+func keep_too(named: Named, times: Integer) {
+    if times > 10 {
+        keep(named, times - 2)
+        keep(named, times - 19)
+        return
+    }
+    total = total % 100 * 5 + times
+    kept.append(named)
+}
+
+func is_a_copy_of_keep(line: String): Boolean {
+    fallback not line.contains("\tfolded into ")
+    var fields = line.split("\t")
+    fallback fields[2] != null
+    return fields[2].starts_with("TypedCopiesThatCallEachOtherAreOne.keep")
+}

@@ -1,13 +1,13 @@
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
+var equal_data = EqualData()
 var folded = FoldedKeys()
 var pinned = List<String>()
 var shows_places = false
-var first_of = Dictionary<String, String>()
-var folded_this_round = false
-var signatures = List<String>()
-var count_of_shape = Dictionary<String, Integer>()
+var groups = FoldedKeys()
+var members = Dictionary<String, Boolean>()
+var split_this_round = false
 var joins_the_copies = false
 var candidates = Dictionary<String, Boolean>()
 
@@ -17,27 +17,26 @@ func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
 }
 
-# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
 func transformed() {
     shows_places = program.place_table >= 0 or program.call_table >= 0
     note_the_pinned()
     if joins_the_copies {
         program.lowered_functions.each(note_a_copy)
     }
-    program.lowered_functions.each(count_its_shape)
-    var written = program.lowered_functions.map(signature_of)
-    signatures = written
-    folded_this_round = true
-    while folded_this_round {
-        folded_this_round = false
-        first_of = Dictionary<String, String>()
-        program.lowered_functions.each_with_index(note_a_pinned_signature)
-        program.lowered_functions.each_with_index(fold_if_seen)
-        if folded_this_round {
-            var written_again = program.lowered_functions.map_with_index(signature_after_a_round)
-            signatures = written_again
-        }
+    var alike = program.lowered_functions.filter(is_foldable)
+    fallback not alike.is_empty
+    equal_data.read(program)
+    var shapes = alike.map(shape_of)
+    group(alike, shapes)
+    split_this_round = true
+    while split_this_round {
+        split_this_round = false
+        alike = alike.filter(is_a_member)
+        var texts = alike.map(text_of)
+        group(alike, texts)
     }
+    alike.each(fold_into_its_group)
     fallback not folded.is_empty
     var left = List<LowIntermediaryRepresentation.LowFunction>()
     var index = 0
@@ -53,6 +52,70 @@ func transformed() {
         index = index + 1
     }
     program.lowered_functions = left
+}
+
+# ../../../documentation/optimizations.md#functions-that-only-call-each-other-are-folded-too
+func group(functions: List<LowIntermediaryRepresentation.LowFunction>, signatures: List<String>) {
+    var first_of = Dictionary<String, String>()
+    var count_of = Dictionary<String, Integer>()
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        var signature = signatures[index]
+        crash signature != null
+        var counted = count_of[signature]
+        if counted != null {
+            count_of[signature] = counted + 1
+        } else {
+            count_of[signature] = 1
+        }
+        if pinned.contains(function.key) and not first_of.contains(signature) {
+            first_of[signature] = function.key
+        }
+        index = index + 1
+    }
+    var made = FoldedKeys()
+    var together = Dictionary<String, Boolean>()
+    index = 0
+    while index < functions.count {
+        var function = functions[index]
+        var signature = signatures[index]
+        crash signature != null
+        if not first_of.contains(signature) {
+            first_of[signature] = function.key
+        }
+        var first = first_of[signature]
+        crash first != null
+        if first != function.key {
+            made.folds(function.key, first)
+        }
+        if count_of[signature] != 1 {
+            together[function.key] = true
+        }
+        index = index + 1
+    }
+    split_this_round = together.count != functions.count or made.kept_for.count != groups.kept_for.count
+    groups = made
+    members = together
+}
+
+func is_a_member(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    return members.contains(function.key)
+}
+
+func fold_into_its_group(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback groups.is_folded(function.key) and not pinned.contains(function.key)
+    var kept = groups.kept_key(function.key)
+    folded.folds(function.key, kept)
+}
+
+func text_of(function: LowIntermediaryRepresentation.LowFunction): String {
+    var text = FunctionText(groups, equal_data, shows_places)
+    text.joins_the_copies = joins_the_copies
+    text.is_split = program.split_parameter_keys.contains(function.key)
+    var written = text.written(function)
+    var first = groups.kept_key(function.key)
+    return "{first}\n{written}"
 }
 
 func note_the_pinned() {
@@ -73,70 +136,7 @@ func note_a_copy(function: LowIntermediaryRepresentation.LowFunction) {
     candidates[written] = true
 }
 
-func note_a_pinned_signature(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback pinned.contains(function.key)
-    var signature = signatures[index]
-    crash signature != null
-    fallback not signature.is_empty
-    fallback not first_of.contains(signature)
-    first_of[signature] = function.key
-}
-
-func fold_if_seen(function: LowIntermediaryRepresentation.LowFunction, index: Integer) {
-    fallback not pinned.contains(function.key) and not folded.is_folded(function.key)
-    var signature = signatures[index]
-    crash signature != null
-    fallback not signature.is_empty
-    var kept = first_of[signature]
-    if kept != null {
-        if kept != function.key {
-            folded.folds(function.key, kept)
-            folded_this_round = true
-        }
-    } else {
-        first_of[signature] = function.key
-    }
-}
-
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
-func signature_of(function: LowIntermediaryRepresentation.LowFunction): String {
-    fallback is_foldable(function) and shares_its_shape(function)
-    var text = FunctionText(folded, shows_places)
-    text.joins_the_copies = joins_the_copies
-    text.is_split = program.split_parameter_keys.contains(function.key)
-    return text.written(function)
-}
-
-# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
-func signature_after_a_round(function: LowIntermediaryRepresentation.LowFunction, index: Integer): String {
-    fallback not folded.is_folded(function.key)
-    var signature = signatures[index]
-    crash signature != null
-    if not signature.is_empty and function.blocks.any(names_a_folded_one) {
-        return signature_of(function)
-    }
-    return signature
-}
-
-# ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
-func count_its_shape(function: LowIntermediaryRepresentation.LowFunction) {
-    fallback is_foldable(function)
-    var shape = shape_of(function)
-    var counted = count_of_shape[shape]
-    if counted != null {
-        count_of_shape[shape] = counted + 1
-    } else {
-        count_of_shape[shape] = 1
-    }
-}
-
-func shares_its_shape(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    var shape = shape_of(function)
-    var counted = count_of_shape[shape]
-    crash counted != null
-    return counted > 1
-}
-
 func shape_of(function: LowIntermediaryRepresentation.LowFunction): String {
     var instructions = 0
     var index = 0
@@ -146,24 +146,6 @@ func shape_of(function: LowIntermediaryRepresentation.LowFunction): String {
         index = index + 1
     }
     return "{function.parameter_count} {function.register_count} {function.blocks.count} {instructions}"
-}
-
-func names_a_folded_one(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    return block.instructions.any(is_of_a_folded_one)
-}
-
-func is_of_a_folded_one(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return folded.is_folded(instruction.function)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        return folded.is_folded(instruction.function)
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
-        return folded.is_folded(instruction.entry)
-    }
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Check
-    return folded.is_folded(instruction.owner)
 }
 
 func is_foldable(function: LowIntermediaryRepresentation.LowFunction): Boolean {

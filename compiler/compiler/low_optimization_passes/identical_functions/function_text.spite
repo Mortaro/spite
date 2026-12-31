@@ -1,6 +1,7 @@
 # ../../../documentation/optimizations.md#identical-functions-are-folded-into-one
 
 var folded = FoldedKeys()
+var equal_data = EqualData()
 var own_key = ""
 var pieces = List<String>()
 var joins_the_copies = false
@@ -8,8 +9,9 @@ var is_split = false
 var region_numbers = Dictionary<String, Integer>()
 var shows_places: Boolean
 
-func FunctionText(starting_folded: FoldedKeys, starting_shows_places: Boolean) {
+func FunctionText(starting_folded: FoldedKeys, starting_equal_data: EqualData, starting_shows_places: Boolean) {
     folded = starting_folded
+    equal_data = starting_equal_data
     shows_places = starting_shows_places
 }
 
@@ -100,7 +102,7 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.Call: return call_text(instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: return call_at_text(instruction)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return "foreign {instruction.target} {instruction.library} {instruction.name} {instruction.file_name} {instruction.line} {instruction.holder}"
-        LowIntermediaryRepresentation.Instructions.DataAddress: return "data {instruction.target} {instruction.label}"
+        LowIntermediaryRepresentation.Instructions.DataAddress: return data_text(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return function_address_text(instruction)
         LowIntermediaryRepresentation.Instructions.Allocate: return allocate_text(instruction)
         LowIntermediaryRepresentation.Instructions.Retain: return "retain {instruction.object} {instruction.is_atomic}"
@@ -125,6 +127,12 @@ func instruction_text(instruction: Compiler.Instruction): String {
         LowIntermediaryRepresentation.Instructions.VectorLoop: return vector_loop_text(instruction)
         LowIntermediaryRepresentation.Instructions.Select: return "select {instruction.target} {instruction.condition} {instruction.when_true} {instruction.when_false}"
     }
+}
+
+# ../../../documentation/optimizations.md#functions-that-differ-in-where-equal-data-sits
+func data_text(address: LowIntermediaryRepresentation.Instructions.DataAddress): String {
+    var label = equal_data.first_label_of(address.label)
+    return "data {address.target} {label}"
 }
 
 func constant_text(known: LowIntermediaryRepresentation.Instructions.Constant): String {

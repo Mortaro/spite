@@ -10051,9 +10051,9 @@ Once every other low pass has run, the compiler compares the functions it is abo
 instruction and field by field, and keeps one of each group that is the same: two instances of a generic class over
 classes of the same layout (`Column<Position>` and `Column<Velocity>` when both hold the same attributes), two classes
 with the same helper, two versions of one package. Every call, function value and thread start then goes to the one
-kept, and the others are not written. A call compares by the function it reaches once folded, and a call of the
-function itself as "itself", so two functions that each call themselves fold together, and so do their callers in a
-second round. An overflow check inlined from a function compares by the function it names once folded too, so two
+kept, and the others are not written. A call compares by the group the function it reaches is in, so two functions
+that each call themselves fold together, and [so do two that only call each other](#functions-that-only-call-each-other-are-folded-too),
+and all their callers. An overflow check inlined from a function compares by the function it names once folded too, so two
 typed copies that inlined two folded copies of `List.append` fold (`tests/classes/typed_copies_alike_are_one`), and an
 overflow there is reported in the kept copy.
 
@@ -10064,22 +10064,20 @@ meet the same place, and which place holds the room of a list (the marks on rare
 (`FunctionText.region_text`, mortaro/spite#506).
 
 **What a round costs:** only a function with a twin in shape (as many parameters, registers, blocks and instructions
-as another one) is compared at all (`Pass.shares_its_shape`). The long functions, which would have the longest texts,
-almost never have one. The texts the functions are compared by are written at once, on every thread
-(`Pass.signature_of`, a `map`). The next round writes again only the texts of functions that name a folded one, since no
-other text can have changed.
+as another one) is compared at all (`Pass.shape_of`). The long functions, which would have the longest texts,
+almost never have one. The texts the functions are compared by are written at once, on every thread (`Pass.text_of`, a
+`map`), and a function that is alone in its group after a round isn't written again.
 
 **When it applies:** to every function of an ordinary build. Where the executable reports places (a native fault's
 report or a crash's call lines), each function's place and each block's place are compared too, so only functions of
 one place (the instances of one generic function) fold.
 
-**When it does not:** a function that differs in an instruction, a constant, an offset, a data label or a class number
-is kept; so is a function that can be resumed, one a proof left facts on, and the entry. The copies the compile-time
+**When it does not:** a function that differs in an instruction, a constant, an offset, the data it reads or a class
+number is kept; so is a function that can be resumed, one a proof left facts on, and the entry. The copies the compile-time
 evaluation makes of one function for each known closure it is passed (`count_where$known0` to `$known19` for a
 `count(is_current)` in an unrolled loop) fold back into one, and so do the free functions of classes that hold
-nothing counted (`_free_Long`, `_free_Integer` and the rest). Two functions that only
-call each other do not fold (folding goes by rounds from functions that are equal already). A `--hot-reload` build and
-the REPL fold nothing, since each function there must be replaceable on its own.
+nothing counted (`_free_Long`, `_free_Integer` and the rest). A `--hot-reload` build and the REPL fold nothing, since each
+function there must be replaceable on its own.
 
 **What a moron can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
 debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
@@ -10100,6 +10098,41 @@ func IdenticalFunctionsFold() {
 
 with `Left` and `Right` each declaring the same `func doubled(number: Integer): Integer { return number * 2 }`: the
 executable holds one `doubled`, and both calls reach it (`tests/functions/identical_functions_fold`).
+
+### Functions that only call each other are folded too
+
+Two copies of a pair that call each other are the same, though neither can be shown first:
+
+```gdscript piece
+func keep(named: Named, times: Integer) {
+    if times > 0 {
+        keep_too(named, times - 1)
+        return
+    }
+    kept.append(named)
+}
+
+func keep_too(named: Named, times: Integer) {
+    if times > 1 {
+        keep(named, times - 2)
+        return
+    }
+    total = total + 1
+    keep(named, 0)
+}
+```
+
+Called with a `Cat` and with a `Dog`, each function has two copies, and the first copy of `keep` calls the first copy of
+`keep_too`. So the compiler starts from the other end: all functions of one shape are in one group, and a round splits each
+group by what its functions do, where a call counts as the group it reaches. A function that is alone leaves. When a
+round splits nothing, the functions of a group do the same, whichever of them they call, and one of each group is
+written (`Pass.group`, `tests/classes/typed_copies_that_call_each_other_are_one`).
+
+### Functions that differ in where equal data sits
+
+A text written twice in a program lies in its data twice, each under a label of its own, so two copies of a function that
+prints it would differ in that label. Data that never changes and holds no address is compared by its bytes instead
+(`EqualData`, `tests/classes/typed_copies_with_equal_texts_are_one`). The kept function reads its own copy.
 
 ### Copies per type that are the same are joined first
 
