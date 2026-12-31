@@ -50,6 +50,31 @@ func check_a_found_crash(
     return rules.mistake_at(context, line, text)
 }
 
+# ../../../../documentation/proofs.md#a-question-about-a-key-a-written-dictionary-lacks-is-refused
+func check_a_missing_key(
+    context: HighIntermediaryRepresentation.Building.Context,
+    branch: HighIntermediaryRepresentation.Statements.If,
+    holds: Boolean,
+    why: String,
+): Validators.Answer {
+    var site = HighIntermediaryRepresentation.Building.CheckSite("decided condition", context)
+    site.keyword = "if"
+    site.written = branch.written_condition
+    site.holds = holds
+    site.source = why
+    if not branch.leaves_unless.is_empty {
+        site.keyword = "fallback"
+        site.written = branch.leaves_unless
+        site.holds = not holds
+    }
+    fallback not site.written.is_empty
+    fallback site.keyword == "if" or not site.holds
+    var words = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
+    var text = words.words_of_a_decided_condition(site)
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake_at(context, branch.line, text)
+}
+
 # ../../../../documentation/proofs.md#a-walk-over-known-classes-is-decided-while-compiling
 func walked_place_of(function: Model.FunctionModel): String {
     var binding = function.binding_or_empty()

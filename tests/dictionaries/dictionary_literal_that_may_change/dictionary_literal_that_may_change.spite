@@ -1,0 +1,52 @@
+# ../../../compiler/documentation/proofs.md#a-question-about-a-key-a-written-dictionary-lacks-is-refused
+
+func test_dictionary_literal_that_gains_a_key() {
+    var points = {"gold": 3, "silver": 2}
+    points["platinum"] = 9
+    crash points["platinum"]
+    crash points["platinum"] == 9
+}
+
+func test_dictionary_literal_that_loses_a_key() {
+    var points = {"gold": 3, "silver": 2}
+    points.remove_at("gold")
+    var told = "lost"
+    if points["gold"] {
+        told = "still there"
+    }
+    crash told == "lost"
+}
+
+func test_dictionary_literal_that_is_passed_on() {
+    var points = {"gold": 3, "silver": 2}
+    fill(points)
+    crash points["platinum"]
+    crash points["platinum"] == 7
+}
+
+func fill(points: Dictionary<String, Integer>) {
+    points["platinum"] = 7
+}
+
+func test_dictionary_literal_whose_read_has_a_name() {
+    var points = {"gold": 3, "silver": 2}
+    var found = points["platinum"]
+    var told = "not found"
+    if found {
+        told = "found"
+    }
+    crash told == "not found"
+    crash points["gold"] == 3
+}
+
+func test_dictionary_literal_asked_beside_another_question() {
+    var points = {"gold": 3, "silver": 2}
+    crash is_enough(3, points["gold"])
+    crash not is_enough(1, points["gold"])
+}
+
+func is_enough(count: Integer, gold: Integer?): Boolean {
+    var points = {"gold": 3, "silver": 2}
+    fallback count > 2 or points["platinum"]
+    return gold == points["gold"]
+}

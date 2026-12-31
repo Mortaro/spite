@@ -175,7 +175,8 @@ A local made from a dictionary literal whose keys are all text or all whole numb
 literals, and that its function only ever reads with a key written out (`points["gold"]`) is never made: each read is
 the value written for that key. The read keeps its type, a `T?`, so `crash points["gold"]` and `if` narrow it as they
 would, and after the `crash` the read is the value itself. A read of a key the literal does not have is known to be
-`null`, so a `crash` on it is a compile error.
+`null`, so a `crash`, a `fallback` or an `if` that asks for it is a compile error, which names the key and the keys
+there are.
 
 ```gdscript piece
 func points_for(golds: Integer, silvers: Integer): Integer {

@@ -5,6 +5,8 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var known_values: HighIntermediaryRepresentation.Closed.KnownValues? = null
 var reasons = List<String>()
+var held_reads = List<HighIntermediaryRepresentation.Statements.Declare>()
+var asks_for_a_missing_key = false
 var undecided_depth = 0
 var may_have_left = false
 var has_left = false
@@ -59,6 +61,7 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     undecided_depth = 0
     may_have_left = false
     has_left = false
+    held_reads.clear()
     if known_values {
         known_values.enter(function)
     }
@@ -74,8 +77,19 @@ func check_a_block(
     while index < block.statements.count and not has_left {
         var statement = block.statements[index]
         check_a_statement(statement, function)
+        note_a_held_read(statement)
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-question-about-a-key-a-written-dictionary-lacks-is-refused
+func note_a_held_read(statement: Compiler.Statement) {
+    if statement.class != HighIntermediaryRepresentation.Statements.Declare {
+        held_reads.clear()
+        return
+    }
+    fallback statement.name.starts_with("compared_")
+    held_reads.append(statement)
 }
 
 func check_a_statement(statement: Compiler.Statement, function: HighIntermediaryRepresentation.HighFunction) {
@@ -121,7 +135,9 @@ func check_an_if(
         var current = link
         link = null
         reasons = List<String>()
+        asks_for_a_missing_key = false
         var decided = decided_of_a_branch(current)
+        check_a_missing_key(current, decided)
         if not current.crashes_unless.is_empty {
             check_a_crash(current, decided, function)
         } else if decided == 1 {
@@ -136,6 +152,15 @@ func check_an_if(
         }
     }
     undecided_depth = undecided_depth - opened
+}
+
+# ../../../documentation/proofs.md#a-question-about-a-key-a-written-dictionary-lacks-is-refused
+func check_a_missing_key(branch: HighIntermediaryRepresentation.Statements.If, decided: Integer) {
+    fallback asks_for_a_missing_key and decided >= 0 and branch.crashes_unless.is_empty
+    var why = reasons.join("; ")
+    var rule = Validators.HighIntermediaryRepresentation.FoldedCrash.Validator()
+    var answer = rule.check_a_missing_key(context, branch, decided == 1, why)
+    context.tell_and_go_on(answer)
 }
 
 func checked_up_to_the_next_link(
@@ -173,8 +198,12 @@ func is_worked_out_to_stop(branch: HighIntermediaryRepresentation.Statements.If)
 }
 
 func decided_of_a_branch(branch: HighIntermediaryRepresentation.Statements.If): Integer {
+    var decided = -1
     if branch.decided_condition {
-        return decided_of(branch.decided_condition)
+        decided = decided_of(branch.decided_condition)
+    }
+    if decided >= 0 {
+        return decided
     }
     return decided_of(branch.condition)
 }
@@ -243,12 +272,26 @@ func decided_negation(negation: HighIntermediaryRepresentation.Values.Negation):
 
 func decided_presence(test: HighIntermediaryRepresentation.Values.PresenceTest): Integer {
     var tested = test.tested
+    if tested.class == HighIntermediaryRepresentation.Values.LocalRead {
+        tested = held_read_of(tested.name)
+    }
+    if tested == null {
+        return -1
+    }
     fallback tested.class != HighIntermediaryRepresentation.Values.NullConstant
     if tested.class == HighIntermediaryRepresentation.Values.Call and not tested.missing_key.is_empty {
         add_a_reason(tested.missing_key)
+        asks_for_a_missing_key = true
         return 0
     }
     return -1
+}
+
+# ../../../documentation/proofs.md#a-question-about-a-key-a-written-dictionary-lacks-is-refused
+func held_read_of(name: String): Compiler.Value? {
+    var held = held_reads.find_by_name(name)
+    fallback held
+    return held.value
 }
 
 func add_a_reason(reason: String) {
