@@ -1,0 +1,61 @@
+var real_time = RealTime()
+
+var _port_nobody_listens_at = 1
+
+# ../../../../../documentation/testing.md#a-test-never-waits-for-a-sleep
+func test_beside_a_process() {
+    var child = Process("nothing_is_run", [])
+    crash child.command == "nothing_is_run"
+    crash real_time.is_kept("a_process")
+}
+
+func test_beside_a_server() {
+    var server = Tcp.Server()
+    crash server.listen_locally(0)
+    crash real_time.is_kept("a_server")
+    server.close()
+}
+
+func test_beside_a_connection() {
+    var client = Tcp.Client()
+    crash not client.connect_locally(_port_nobody_listens_at)
+    crash real_time.is_kept("a_connection")
+}
+
+func test_beside_a_server_of_datagrams() {
+    var server = Udp.Server()
+    crash server.open_locally(0)
+    crash real_time.is_kept("datagrams")
+    server.close()
+}
+
+func test_beside_a_watcher() {
+    var folder = Directory("checks")
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    crash real_time.is_kept("a_watcher")
+}
+
+func test_beside_a_locked_file() {
+    var held = File("held.txt")
+    var locked = held.lock()
+    crash locked
+    crash real_time.is_kept("a_lock")
+    locked.unlock()
+}
+
+func test_beside_a_function_handed_to_c() {
+    var handed = ForeignCallback(compared)
+    crash handed.address != 0
+    crash real_time.is_kept("a_callback")
+}
+
+func test_beside_a_library_of_its_own() {
+    var library = DynamicLibrary()
+    crash not library.load_file("no_such_library")
+    crash real_time.is_kept("a_library")
+}
+
+func compared(_left: Long, _right: Long): Integer {
+    return 0
+}

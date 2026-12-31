@@ -1,0 +1,17 @@
+uses clock = Clock()
+uses console = Console()
+uses program = Program()
+
+# ../../../../documentation/testing.md#a-test-never-waits-for-a-sleep
+func AProgramATestStartsSleepsAsWritten() {
+    var a_second = Duration(1, 'seconds')
+    var half_a_second = Duration(500, 'milliseconds')
+    var started = clock.now()
+    program.sleep(a_second)
+    var note = File("note.txt")
+    crash note.write_string("slept")
+    var written = note.last_written()
+    crash written
+    crash note.remove()
+    console.print("the sleep was a real one:", written - started >= half_a_second)
+}
