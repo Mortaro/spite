@@ -51,9 +51,34 @@ func test_a_test_without_a_crash() {
     crash program.is_refused(["checks/prices.spite:3: error: 'test_an_amount_is_added' has no 'crash' that it always reaches, so it could pass without checking anything: write what has to be true, like 'crash total == 3' (in ATestWithoutACrash.Checks.Prices.test_an_amount_is_added)"])
 }
 
+func test_a_guard_on_several_classes_narrows() {
+    var program = Started("testing", "a_guard_on_several_classes_narrows")
+    crash program.answers([
+        "size 2"
+        "size 3"
+        "rounded Circle"
+        "rounded Square"
+        "corners 4"
+        "both passes square"
+        "corners 3"
+        "both passes triangle"
+        "named circle"
+        "named square"
+        "sizes [2, 30, 0]"
+        "there 4"
+        "there 3"
+        "insisted 2"
+    ])
+}
+
+func test_a_guard_on_several_classes_refuses_what_a_class_lacks() {
+    var program = Compiled("testing", "a_guard_on_several_classes_refuses_what_a_class_lacks")
+    crash program.is_refused(["a_guard_on_several_classes_refuses_what_a_class_lacks.spite:21: error: an AGuardOnSeveralClassesRefusesWhatAClassLacks.Triangle has no attribute or function 'size' (in AGuardOnSeveralClassesRefusesWhatAClassLacks.show)"])
+}
+
 func test_an_or_of_class_tests_refuses_what_a_class_lacks() {
     var program = Compiled("testing", "an_or_of_class_tests_refuses_what_a_class_lacks")
-    crash program.is_refused(["holder.spite:17: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Holder cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Circle is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Circle declares no 'Circle(from: AnOrOfClassTestsRefusesWhatAClassLacks.Holder)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Holder.show)", "pen.spite:22: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Triangle cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded declares no 'Rounded(from: AnOrOfClassTestsRefusesWhatAClassLacks.Triangle)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Pen.draw)"])
+    crash program.is_refused(["holder.spite:17: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Holder cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Circle is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Circle declares no 'Circle(from: AnOrOfClassTestsRefusesWhatAClassLacks.Holder)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Holder.show)", "pen.spite:22: error: an AnOrOfClassTestsRefusesWhatAClassLacks.Triangle cannot be used where an AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded is needed: a value is cast to the class a place wants through that class's cast constructor, and AnOrOfClassTestsRefusesWhatAClassLacks.Pen.Rounded declares no 'Rounded(from: AnOrOfClassTestsRefusesWhatAClassLacks.Triangle)' (in AnOrOfClassTestsRefusesWhatAClassLacks.Pen.draw)", "holder.spite:16: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'held.class == Circle or held.class == Holder'; wrote 'fallback held.class == Circle or held.class == Holder' and moved the code it ran left (in AnOrOfClassTestsRefusesWhatAClassLacks.Holder.show)"])
 }
 
 func test_class_test_never_true() {
