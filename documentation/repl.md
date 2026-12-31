@@ -313,6 +313,12 @@ combat/attack.spite:15: error: 'targets' may be missing: ... (in Combat.Attack.s
 `void:` names the errors that are gone. The last line always says everything that is left, or `no errors`. The answer to a line that you type or send to the port
 has every error in full, also the old ones.
 
+An [attribute that nobody reads](style.md#nothing-unused) doesn't hold up a save, because the code that reads a new one is often still to be written. It is told as an error with
+its line, and the save goes in, whether the attribute is public or private. The error is gone once something reads the attribute.
+
+Nothing is removed for it while the program runs: the next start and a release build judge it as always. A program with `--repl` or `--repl-port` isn't asked, since a line that you
+type may read any attribute.
+
 ### Changing a class's attributes
 
 When you add, remove or rename an attribute or give it another type, every object of the class is changed. An attribute with the same name and type keeps its
