@@ -1,5 +1,6 @@
 singleton
 
+uses console = Console()
 uses program = Program()
 
 var _low = List<String>()
@@ -54,12 +55,21 @@ func has_function(name: String): Boolean {
 
 func loop(name: String): List<String> {
     var lines = machine(name)
+    return longest_loop(lines)
+}
+
+func low_loop(name: String): List<String> {
+    var lines = low(name)
+    return longest_loop(lines)
+}
+
+func longest_loop(lines: List<String>): List<String> {
     var starts = Dictionary<String, Integer>()
     var first = 0
     var last = -1
     var index = 0
     while index < lines.count {
-        var line = lines[index]
+        var line = without_notes(lines[index])
         if line.starts_with("  block ") {
             var number = line.replace("  block ", "").split(",").first
             crash number != null
@@ -86,6 +96,15 @@ func loop(name: String): List<String> {
     return inside
 }
 
+func without_notes(line: String): String {
+    if line.contains("condition=") or line.contains(" | block=") {
+        var bare = line.split(" | ").first
+        crash bare != null
+        return bare
+    }
+    return line
+}
+
 func how_many(lines: List<String>, mark: String): Integer {
     var found = 0
     var index = 0
@@ -97,6 +116,40 @@ func how_many(lines: List<String>, mark: String): Integer {
         index = index + 1
     }
     return found
+}
+
+func tell(words: String, lines: List<String>, mark: String) {
+    var found = how_many(lines, mark)
+    console.print("{words}: {found}")
+}
+
+func bytes_of_an_object(lines: List<String>, class_name: String): Integer {
+    var index = 0
+    var size = ""
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains("class_key={class_name} ") {
+            var after = line.split(" = allocate ").last
+            crash after
+            var register = after.split(" ").first
+            crash register
+            size = "    {register} = "
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if size != "" and line.starts_with(size) {
+            var written = line.replace(size, "").split(" ").first
+            crash written
+            var number: Integer? = written
+            crash number != null
+            return number
+        }
+        index = index + 1
+    }
+    return 0
 }
 
 func most_bytes(lines: List<String>, mark: String): Integer {
@@ -152,6 +205,10 @@ func begins_on(lines: List<String>, bytes: Integer): Boolean {
 
 func get_every_low_line(): List<String> {
     return _low
+}
+
+func get_every_machine_line(): List<String> {
+    return _machine
 }
 
 func unknown(number: Integer): Integer {

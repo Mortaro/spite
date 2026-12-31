@@ -1,0 +1,76 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+# ../../../../compiler/documentation/optimizations.md#a-crashs-report-is-a-cold-call
+func WhatOnlyACrashNeedsStandsApart() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [halved, quartered, thirded]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "WhatOnlyACrashNeedsStandsApart"
+    var has_report = code.has_function("{name}.halved$cold0")
+    console.print("the report is a function of its own:", has_report)
+    var halving = code.low("{name}.halved")
+    code.tell("texts made beside the test", halving, " = allocate ")
+    var path = program.executable_path()
+    crash path != null
+    var place: Path? = path
+    crash place
+    var bytes = File(place).read_as_buffer()
+    crash bytes
+    var letter = code.unknown(4)
+    var words = times_written(bytes, "a{letter}_only_reports_know > 3")
+    console.print("times the condition stands in the executable: {words}")
+    var names = times_written(bytes, "a{letter}_only_reports_know")
+    console.print("times a name that three reports tell stands there: {names}")
+}
+
+func times_written(bytes: Buffer, text: String): Integer {
+    var wanted: Buffer = text
+    var first = wanted[0]
+    crash first != null
+    var found = 0
+    var index = 0
+    while index < bytes.filled_bytes {
+        if bytes[index] == first and stands_at(bytes, wanted, index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func stands_at(bytes: Buffer, wanted: Buffer, start: Integer): Boolean {
+    var index = 0
+    while index < wanted.filled_bytes {
+        fallback bytes[start + index] == wanted[index]
+        index = index + 1
+    }
+    return true
+}
+
+func halved(a4_only_reports_know: Integer): Integer {
+    crash a4_only_reports_know > 3
+    return a4_only_reports_know / 2
+}
+
+func quartered(a4_only_reports_know: Integer): Integer {
+    crash a4_only_reports_know > 4
+    return a4_only_reports_know / 4
+}
+
+func thirded(a4_only_reports_know: Integer): Integer {
+    crash a4_only_reports_know > 5
+    return a4_only_reports_know / 3
+}

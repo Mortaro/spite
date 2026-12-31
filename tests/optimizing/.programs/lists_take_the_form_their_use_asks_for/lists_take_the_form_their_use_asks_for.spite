@@ -1,0 +1,203 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var known = List<String>()
+var waiting = List<Integer>()
+var costs = Dictionary<Integer, Integer>()
+
+# ../../../../compiler/documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
+func ListsTakeTheFormTheirUseAsksFor() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [met, drained, searched, improved, weighed, shown, counted, summed]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ListsTakeTheFormTheirUseAsksFor"
+    var meeting = code.low("{name}.met")
+    var asks = code.how_many(meeting, "_find_slot(")
+    console.print("a list only searched and added to is asked by its index:", asks > 0)
+    var draining = code.low("{name}.drained")
+    var starts = code.how_many(draining, "in List_of_Integer._start")
+    console.print("a list taken from its front keeps where it starts:", starts > 0)
+    var searching = code.low("{name}.searched")
+    var orders = code.how_many(searching, "Step._orders")
+    console.print("a list its smallest item is taken from is a heap:", orders > 0)
+    var improving = code.low("{name}.improved")
+    code.tell("takes of the smallest value of a dictionary that is a heap", improving, ".remove_at$smallest_by_value(")
+    var weighing = code.low("{name}.weighed")
+    code.tell("lists of known size on the heap", weighing, " = allocate ")
+    code.tell("counts of such a list", weighing, "retain ")
+    var showing = code.low("{name}.shown")
+    code.tell("lists made only to be walked", showing, " = allocate ")
+    var counting = code.low_of_every("Dictionary_of_Integer_and_Integer.")
+    var hashes = code.how_many(counting, " = 6364136223846793005")
+    console.print("a number that is a key is hashed by one multiplication:", hashes > 0)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-list-used-as-a-set-keeps-a-hash-index
+func met(wanted: Integer): Integer {
+    var again = 0
+    var index = 0
+    while index < wanted {
+        var name = "stone {index % 7}"
+        if known.contains(name) {
+            again = again + 1
+        } else {
+            known.append(name)
+        }
+        index = index + 1
+    }
+    return again
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-list-used-as-a-queue-keeps-where-it-starts
+func drained(wanted: Integer): Integer {
+    waiting.append(1)
+    var total = 0
+    while not waiting.is_empty {
+        var next = waiting.remove_first()
+        crash next != null
+        total = total + next
+        if next < wanted * 100 {
+            waiting.append(next * 2)
+        }
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
+func searched(wanted: Integer): Integer {
+    var open = List<Step>()
+    var index = 0
+    while index < wanted {
+        var step = Step(index, 1.0 * (index * 7 % 11))
+        open.append(step)
+        index = index + 1
+    }
+    var total = 0
+    while open.count > 3 {
+        var next = cheapest(open)
+        total = total * 3 % 1000 + next.node
+    }
+    return total
+}
+
+func cheapest(open: List<Step>): Step {
+    var chosen = 0
+    var index = 1
+    while index < open.count {
+        var step = open[index]
+        var best = open[chosen]
+        crash best
+        if step.estimate < best.estimate {
+            chosen = index
+        }
+        index = index + 1
+    }
+    var taken = open[chosen]
+    crash taken
+    open.remove_at(chosen)
+    return taken
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-dictionary-used-as-a-priority-queue-is-kept-as-a-heap
+func improved(wanted: Integer): Integer {
+    var index = 0
+    while index < wanted {
+        costs[index % 13] = index * 5 % 17
+        index = index + 1
+    }
+    var total = 0
+    while costs.count > 0 {
+        total = total * 3 % 1000 + nearest()
+    }
+    return total
+}
+
+func nearest(): Integer {
+    var nodes = costs.keys()
+    var best = nodes[0]
+    crash best != null
+    var best_cost = costs[best]
+    crash best_cost != null
+    var index = 1
+    while index < nodes.count {
+        var node = nodes[index]
+        var cost = costs[node]
+        crash cost != null
+        if cost < best_cost {
+            best = node
+            best_cost = cost
+        }
+        index = index + 1
+    }
+    costs.remove_at(best)
+    return best
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func weighed(wanted: Integer): Integer {
+    var weights = [wanted, 3, 2, 1]
+    var total = 0
+    var index = 0
+    while index < weights.count {
+        total = total + weights[index] * wanted
+        index = index + 1
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-list-made-only-to-be-walked-is-never-made
+func shown(wanted: Integer): Integer {
+    var step = Step(wanted, 2.0)
+    var steps = [step]
+    show_all(steps)
+    return costs.count
+}
+
+func show_all(steps: List<Step>) {
+    steps.each(show)
+}
+
+func show(step: Step) {
+    costs[step.node] = step.node
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-dictionary-hashes-a-key-once-cheaply
+# ../../../../compiler/documentation/optimizations.md#a-dictionary-keyed-by-numbers-hashes-the-numbers
+func counted(wanted: Integer): Integer {
+    var table = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < wanted {
+        table[index * 7] = index * index
+        index = index + 1
+    }
+    var found = table[21]
+    crash found != null
+    return found
+}
+
+func summed(wanted: Integer): Integer {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < wanted {
+        numbers.append(index)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < numbers.count {
+        total = total + numbers[index]
+        index = index + 1
+    }
+    return total
+}

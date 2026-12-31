@@ -1,0 +1,79 @@
+uses console = Console()
+uses code = WrittenCode()
+
+# ../../../../compiler/documentation/optimizations.md#bytes-are-copied-in-one-block
+func RunsOfBytesAreOneStep() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(40)
+    var record = Buffer()
+    var index = 0
+    while index < wanted {
+        var small: Byte? = index
+        crash small != null
+        record.append(small)
+        index = index + 1
+    }
+    var measured: List<Function<Buffer, Integer>> = [repeated, read, gathered, opened]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(record)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "RunsOfBytesAreOneStep"
+    var repeating = code.low("{name}.repeated")
+    code.tell("block copies, one of the buffer and one of the bytes appended one by one", repeating, " copy r")
+    var slicing = code.low("String.slice")
+    code.tell("block copies of a slice", slicing, " copy r")
+    var reading = code.low("{name}.read")
+    code.tell("numbers whose bytes are turned round as they are loaded", reading, ", swapped")
+    code.tell("objects made to turn them round", reading, " = allocate ")
+    var gathering = code.low("{name}.gathered")
+    code.tell("blocks for bytes that stay in the function", gathering, " = allocate ")
+}
+
+# ../../../../compiler/documentation/optimizations.md#bytes-are-copied-in-one-block
+# ../../../../compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func repeated(record: Buffer): Integer {
+    var output = record.copy()
+    var from = output.filled_bytes - 4
+    var index = 0
+    while index < 100 {
+        var copied = output[from + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
+    }
+    return output.filled_bytes
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-number-read-from-bytes-is-one-load
+func read(record: Buffer): Integer {
+    var first = record.read_integer_big_endian_at(4)
+    var second = record.read_integer_big_endian_at(8)
+    crash first and second
+    return second - first
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
+func gathered(record: Buffer): Integer {
+    var kept = Buffer()
+    var index = 0
+    while index < record.filled_bytes and index < 16 {
+        var one = record[index]
+        kept.append(one)
+        index = index + 3
+    }
+    return kept.filled_bytes
+}
+
+func opened(record: Buffer): Integer {
+    var closed = Buffer()
+    record.append_buffer(closed, 0, 0)
+    return closed.filled_bytes + record.filled_bytes
+}

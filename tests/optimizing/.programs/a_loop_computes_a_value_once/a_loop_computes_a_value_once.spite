@@ -1,0 +1,161 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var width = 1.5
+var height = 2.0
+var total = 0.0
+var speed = 0.0
+var across = 0.0
+var down = 0.0
+
+# ../../../../compiler/documentation/optimizations.md#what-a-loop-does-not-change-is-computed-before-it
+func ALoopComputesAValueOnce() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(12)
+    var numbers = List<Float>()
+    var index = 0
+    while index < wanted {
+        numbers.append(0.5 * index)
+        index = index + 1
+    }
+    var measured: List<Function<List<Float>, Float>> = [squares, scaled, gathered, fallen, travelled, arrived, picked]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ALoopComputesAValueOnce"
+    var squaring = code.low_loop("{name}.squares")
+    code.tell("an item used twice is read", squaring, "in List_of_Float.[]")
+    var reading = code.loop("{name}.squares")
+    code.tell("steps that only work out the address of an item", reading, ", bits_64 signed")
+    var scaling = code.low_loop("{name}.scaled")
+    code.tell("one item scaled and compared takes decimal steps", scaling, " decimal, ")
+    var gathering = code.low_loop("{name}.gathered")
+    code.tell("a total is read and written in the loop", gathering, "in {name}.total")
+    var falling = code.low("{name}.fallen")
+    code.tell("a speed just written is read", falling, "signed false, in {name}.speed")
+    var travelling = code.loop("{name}.travelled")
+    var steps = code.steps(travelling)
+    console.print("three sums and a counter take eight steps at most:", steps.count <= 8)
+    var arriving = code.loop("{name}.arrived")
+    code.tell("decimal sums when one of three is read", arriving, " decimal, ")
+    var picking = code.low("{name}.picked")
+    var jumps = lonely_jumps(picking)
+    console.print("blocks that only jump on: {jumps}")
+}
+
+func lonely_jumps(lines: List<String>): Integer {
+    var found = 0
+    var is_first = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if is_first and line.starts_with("    jump to block") {
+            found = found + 1
+        }
+        is_first = line.starts_with("  block ")
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+# ../../../../compiler/documentation/optimizations.md#an-address-sum-is-the-addressing-mode
+func squares(numbers: List<Float>): Float {
+    var sum = 0.0
+    var index = 0
+    while index < numbers.count {
+        sum = sum + numbers[index] * numbers[index]
+        index = index + 1
+    }
+    return sum
+}
+
+# ../../../../compiler/documentation/optimizations.md#an-operand-the-evaluation-knows-is-written-as-a-constant
+# ../../../../compiler/documentation/optimizations.md#a-register-that-only-ever-holds-one-constant-is-that-constant
+# ../../../../compiler/documentation/optimizations.md#what-a-loop-does-not-change-is-computed-before-it
+func scaled(numbers: List<Float>): Float {
+    var highest = 0.0
+    var index = 0
+    while index < numbers.count {
+        var size = numbers[index] * (width * height + width)
+        if size > highest {
+            highest = size
+        }
+        index = index + 1
+    }
+    return highest
+}
+
+# ../../../../compiler/documentation/optimizations.md#an-attribute-a-loop-updates-lives-in-a-register-until-the-loop-ends
+func gathered(numbers: List<Float>): Float {
+    total = 0.0
+    var index = 0
+    while index < numbers.count {
+        total = total * 0.5 + numbers[index]
+        index = index + 1
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-value-stored-is-read-back-from-its-register
+# ../../../../compiler/documentation/optimizations.md#a-write-to-one-attribute-keeps-what-was-read-from-another
+func fallen(numbers: List<Float>): Float {
+    speed = speed - 9.5 * 0.5
+    across = across + 0.5 * numbers.count
+    down = down + speed * 0.5
+    return down + across
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-copy-of-a-value-that-never-changes-is-the-value
+# ../../../../compiler/documentation/optimizations.md#a-value-computed-only-to-be-copied-is-computed-in-place
+# ../../../../compiler/documentation/optimizations.md#a-copy-is-read-through-wherever-it-still-holds
+# ../../../../compiler/documentation/optimizations.md#straight-runs-of-blocks-are-one-block
+# ../../../../compiler/documentation/optimizations.md#a-value-overwritten-before-it-is-read-is-not-computed
+func travelled(numbers: List<Float>): Float {
+    var place = Place(0.0, 0.0, 0.0)
+    var step = Place(1.0, 0.5, 0.25)
+    var index = 0
+    while index < numbers.count {
+        place = place.moved(step)
+        index = index + 1
+    }
+    return place.x + place.y + place.z
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-value-nobody-reads-is-not-computed
+func arrived(numbers: List<Float>): Float {
+    var place = Place(0.0, 0.0, 0.0)
+    var step = Place(1.0, 0.5, 0.25)
+    var index = 0
+    while index < numbers.count {
+        place = place.moved(step)
+        index = index + 1
+    }
+    return place.y
+}
+
+# ../../../../compiler/documentation/optimizations.md#jumps-to-jumps-go-straight-to-the-end
+# ../../../../compiler/documentation/optimizations.md#a-block-nothing-reaches-leads-nowhere
+func picked(numbers: List<Float>): Float {
+    var shape = 0.0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > 1.0 {
+            if numbers[index] > 3.0 {
+                shape = shape * 1.5
+            }
+        } else {
+            shape = shape + 1.0
+        }
+        index = index + 1
+    }
+    return shape
+}
