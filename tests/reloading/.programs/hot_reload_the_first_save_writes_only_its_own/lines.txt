@@ -36,12 +36,19 @@ func lowered_by_the_save(): String {
     var log = file_beside("compile_server.log").read_as_string()
     crash log != null
     var lines = log.split("\n")
-    var found = lines.filter(is_a_lowered_greeter)
-    return found.join("; ")
+    var lowered = lines.filter(is_a_lowering)
+    var names = lowered.join(", ")
+    var writes_the_greeting = names.contains("Lines.Greeter.get_greeting")
+    var fills = names.split(", ").filter(is_a_fill)
+    return "wrote the greeting: {writes_the_greeting}, descriptions filled again: {fills.count}"
 }
 
-func is_a_lowered_greeter(line: String): Boolean {
-    return line.starts_with("lowered ") and line.contains("Greeter")
+func is_a_lowering(line: String): Boolean {
+    return line.starts_with("lowered ")
+}
+
+func is_a_fill(name: String): Boolean {
+    return name.contains("._fill_")
 }
 
 func file_beside(extension: String): File {
