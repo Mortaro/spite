@@ -3,9 +3,21 @@ func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         if low.is_selected(function.key) {
-            var pass = Pass(function)
-            low.lowered_functions[index] = pass.transformed()
+            low.lowered_functions[index] = shared(function)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#what-is-computed-from-a-shared-value-is-shared-too
+func shared(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var pass = Pass(function)
+    var settled = pass.transformed()
+    while pass.feeds_another_computation {
+        var propagating = LowOptimizationPasses.CopyPropagation.Pass(settled)
+        var propagated = propagating.transformed()
+        pass = Pass(propagated)
+        settled = pass.transformed()
+    }
+    return settled
 }

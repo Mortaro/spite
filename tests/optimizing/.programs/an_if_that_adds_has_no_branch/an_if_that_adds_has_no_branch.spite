@@ -1,0 +1,129 @@
+uses console = Console()
+uses program = Program()
+
+var _value_count = 1000
+var _spread = 101
+
+# ../../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func AnIfThatAddsHasNoBranch() {
+    var values = List<Integer>()
+    var decimals = List<Double>()
+    var floats = List<Float>()
+    var index = 0
+    while index < _value_count {
+        var value = index * 7 % _spread
+        values.append(value)
+        var half: Double = 0.5 * value
+        decimals.append(half)
+        var quarter: Float = 0.25 * value
+        floats.append(quarter)
+        index = index + 1
+    }
+    var counted = count_above(values)
+    var most = most_of(values)
+    var summed = sum_above(decimals)
+    var lowered = lower_by(floats)
+    console.print("answers:", counted, most, summed, lowered)
+    var none = List<Double>()
+    none.append(1.0)
+    var minus_zero: Double = -1.0 * 0.0
+    var kept = add_the_large(minus_zero, none)
+    console.print("a skipped sum keeps its sign:", kept)
+    _show("count_above")
+    _show("most_of")
+    _show("sum_above")
+    _show("lower_by")
+    _show("add_the_large")
+}
+
+func count_above(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > 50 {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func most_of(values: List<Integer>): Integer {
+    var most = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > most {
+            most = values[index]
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func sum_above(values: List<Double>): Double {
+    var sum: Double = 0.0
+    var index = 0
+    while index < values.count {
+        if values[index] > 25.0 {
+            sum = sum + values[index]
+        }
+        index = index + 1
+    }
+    return sum
+}
+
+func lower_by(values: List<Float>): Float {
+    var left = 9000.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value < 12.0 {
+            left = left - value
+        }
+        index = index + 1
+    }
+    return left
+}
+
+func add_the_large(start: Double, values: List<Double>): Double {
+    var sum = start
+    var index = 0
+    while index < values.count {
+        if values[index] > 25.0 {
+            sum = sum + values[index]
+        }
+        index = index + 1
+    }
+    return sum
+}
+
+func _show(name: String) {
+    var steps = _function_named(name)
+    var tests = steps.split("\n    if r").count - 1
+    console.print(name, "tests besides the loop's:", tests - 1)
+}
+
+func _function_named(name: String): String {
+    var functions = _low_ir().split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with("AnIfThatAddsHasNoBranch.{name}: ") {
+            return function
+        }
+        index = index + 1
+    }
+    crash name.is_empty
+    return ""
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
