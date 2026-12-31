@@ -293,21 +293,25 @@ func read_text() {
     while not at_end {
         var code = code_here
         if ends_a_line(code) {
-            keep_unread('text', text_since(opened), "", start, column_here)
+            var written = text_since(opened)
+            keep_unread('text', written, "", start, column_here)
             return
         }
         if code == 34 {
-            close_text(start, column_here, text_since(opened))
+            var written = text_since(opened)
+            close_text(start, column_here, written)
             return
         }
         if code == 92 and escape_ends_the_line {
-            keep_unread('text', text_since(opened), "", line, column_here)
+            var written = text_since(opened)
+            keep_unread('text', written, "", line, column_here)
             return
         }
         if code == _open_brace_code {
             var end = end_of_hole
             if end < 0 {
-                keep_unread('hole', text_since(opened), "", line, column_here)
+                var written = text_since(opened)
+                keep_unread('hole', written, "", line, column_here)
                 var length = source.length
                 move_to(length)
                 return
@@ -317,7 +321,8 @@ func read_text() {
             pass_inside_text(code)
         }
     }
-    keep_unread('text', text_since(opened), "", start, column_here)
+    var written = text_since(opened)
+    keep_unread('text', written, "", start, column_here)
 }
 
 # ../../../documentation/reading.md#a-long-text-is-taken-as-it-stands
