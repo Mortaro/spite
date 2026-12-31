@@ -20,6 +20,8 @@ func is_a_made_list(context: Context, value: Compiler.Value): Boolean {
 }
 
 func answers_a_new_list(context: Context, call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var added = AddedFunctions()
+    fallback not added.may_hand_its_list_on(context, call.function)
     var owner = context.program.class_named(call.function.owner)
     fallback owner
     var library = Mapping.LibraryFile()
@@ -49,7 +51,7 @@ func hand_on_a_list(context: Context, value: Compiler.Value?) {
 func hand_on_the_lists_of(context: Context, value: Compiler.Value?) {
     fallback value
     switch value {
-        HighIntermediaryRepresentation.Values.Call: hand_on_the_arguments(context, value.receiver, value.arguments)
+        HighIntermediaryRepresentation.Values.Call: hand_on_the_lists_of_a_call(context, value)
         HighIntermediaryRepresentation.Values.ShapeCall: hand_on_the_arguments(context, value.receiver, value.arguments)
         HighIntermediaryRepresentation.Values.Function.ValueCall: hand_on_the_arguments(context, value.called, value.arguments)
         HighIntermediaryRepresentation.Values.MakeObject: hand_on_each(context, value.arguments)
@@ -100,6 +102,15 @@ func left_operation_of(
     var left = operation.left
     fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
     return left
+}
+
+func hand_on_the_lists_of_a_call(context: Context, call: HighIntermediaryRepresentation.Values.Call) {
+    hand_on_the_arguments(context, call.receiver, call.arguments)
+    var shrunk = ShrunkLists()
+    fallback call.receiver and shrunk.holds_items(call.function.owner)
+    var added = AddedFunctions()
+    fallback added.may_hand_its_list_on(context, call.function)
+    hand_on_a_list(context, call.receiver)
 }
 
 func hand_on_the_arguments(context: Context, receiver: Compiler.Value?, arguments: List<Compiler.Value>) {

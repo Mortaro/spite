@@ -185,7 +185,8 @@ A call that writes some other list, such as one it makes for itself or a list of
 A list that this function made, and never handed to a call, kept in an attribute or gave another name, is reached by no
 call that doesn't name it. So `crash steps.last` stands across `fill(others)`, although `fill` appends to a list of the
 same type. A call that names the list, a list handed over at any place in the function, and a second name for it
-(`var alias = steps`) all take the proof back as before.
+(`var alias = steps`) all take the proof back as before. So does calling a function that your program added to `List` or
+`Dictionary`, when that function hands on, keeps or answers `this`.
 
 ```gdscript title=a_list_no_call_reaches/a_list_no_call_reaches.spite entry
 uses console = Console()
