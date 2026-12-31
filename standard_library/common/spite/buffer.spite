@@ -17,6 +17,7 @@ var _lowest_second_after_lowest_four_byte_lead = 144
 var _highest_second_before_surrogates = 159
 var _highest_second_below_largest_code_point = 143
 var _bits_of_a_byte = 255
+var _shortest_run_worth_a_copy = 32
 
 func Buffer(starting_reserved_bytes: Integer) {
     crash starting_reserved_bytes >= 0
@@ -748,4 +749,17 @@ func _utf8_highest_second(lead: Integer): Integer {
         return _highest_second_below_largest_code_point
     }
     return _highest_continuation_byte
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func _holds_the_run(target: Buffer, start: Integer, wanted: Integer): Boolean {
+    fallback wanted >= _shortest_run_worth_a_copy and start >= 0 and start < filled_bytes
+    return target === this or start <= filled_bytes - wanted
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+func _append_the_run(other: Buffer, start: Integer, wanted: Integer) {
+    var kept = filled_bytes
+    filled_bytes = kept + wanted
+    _copy_forward(kept, other, start, wanted)
 }

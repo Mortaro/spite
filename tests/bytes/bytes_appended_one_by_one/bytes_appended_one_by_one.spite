@@ -1,0 +1,112 @@
+# ../../../compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
+
+var _long = 1000
+
+func test_a_run_longer_than_its_distance_repeats() {
+    var output: Buffer = "abcdef"
+    repeat(output, 2, 7)
+    crash text_of(output) == "abcdefefefefe"
+    var longer: Buffer = "abc"
+    repeat(longer, 3, 38)
+    crash text_of(longer) == "abcabcabcabcabcabcabcabcabcabcabcabcabcab"
+    var one: Buffer = "x"
+    repeat(one, 1, _long)
+    crash one.filled_bytes == _long + 1
+    crash one[_long] == one[0]
+}
+
+func test_a_run_that_does_not_reach_itself() {
+    var output: Buffer = "abcdef"
+    repeat(output, 6, 3)
+    repeat(output, 9, 9)
+    repeat(output, 4, 0)
+    crash text_of(output) == "abcdefabcabcdefabc"
+}
+
+func repeat(output: Buffer, distance: Integer, length: Integer) {
+    var from = output.filled_bytes - distance
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
+    }
+}
+
+func test_a_run_whose_byte_is_written_twice() {
+    var output: Buffer = "abc"
+    repeat_what_is_there(output, 3, 5)
+    crash text_of(output) == "abcabcab"
+}
+
+func repeat_what_is_there(output: Buffer, distance: Integer, length: Integer) {
+    var from = output.filled_bytes - distance
+    var index = 0
+    while index < length {
+        crash output[from + index] != null
+        output.append(output[from + index])
+        index = index + 1
+    }
+}
+
+func test_a_run_from_another_buffer() {
+    var output: Buffer = "ab"
+    var other: Buffer = "0123456789"
+    crash take(output, other, 3, 4)
+    crash text_of(output) == "ab3456"
+    crash text_of(other) == "0123456789"
+}
+
+func test_a_long_run_from_another_buffer() {
+    var output: Buffer = "ab"
+    var other: Buffer = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJ"
+    crash take(output, other, 5, 40)
+    crash text_of(output) == "ab56789abcdefghijklmnopqrstuvwxyzABCDEFGHI"
+    crash not take(output, other, 5, 60)
+    crash output.filled_bytes == 83
+}
+
+func test_a_run_that_ends_too_early_keeps_what_there_was() {
+    var output: Buffer = "ab"
+    var other: Buffer = "0123456789"
+    crash not take(output, other, 8, 4)
+    crash text_of(output) == "ab89"
+    crash not take(output, other, -1, 4)
+    crash not take(output, other, 10, 1)
+    crash text_of(output) == "ab89"
+    crash take(output, other, 10, 0)
+    crash not take(output, output, 4, 2)
+    crash text_of(output) == "ab89"
+}
+
+func take(output: Buffer, other: Buffer, start: Integer, length: Integer): Boolean {
+    var index = 0
+    while index < length {
+        var copied = other[start + index]
+        fallback copied != null
+        output.append(copied)
+        index = index + 1
+    }
+    return true
+}
+
+func test_a_run_whose_index_is_read_after_it() {
+    var output: Buffer = "ab"
+    var other: Buffer = "0123456789"
+    var index = 2
+    while index < 5 {
+        var copied = other[index]
+        crash copied != null
+        output.append(copied)
+        index = index + 1
+    }
+    crash index == 5
+    crash text_of(output) == "ab234"
+}
+
+func text_of(bytes: Buffer): String {
+    var text: String? = bytes
+    crash text != null
+    return text
+}
