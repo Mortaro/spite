@@ -35,6 +35,7 @@ var _trail_bytes = 1088
 var _trail_key = "_trail_note"
 var _flights_table_size = 80
 var _longest_fill_as_code = 16
+var _functions_in_a_part = 1024
 
 func Lowering(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -472,10 +473,18 @@ func write_the_whole_class_objects() {
 # ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
 func lower_the_built_functions() {
     var wanted_functions = high.functions_to_lower
-    var units = wanted_functions.map(lowered_alone)
     var joining = UnitJoin(program, singleton_slots, layout)
-    awaited.look()
-    units.each(joining.join)
+    var part = List<HighIntermediaryRepresentation.HighFunction>()
+    var place = 0
+    while place < wanted_functions.count {
+        var function = wanted_functions[place]
+        part.append(function)
+        place = place + 1
+        if part.count == _functions_in_a_part or place == wanted_functions.count {
+            lower_a_part(part, joining)
+            part = List<HighIntermediaryRepresentation.HighFunction>()
+        }
+    }
     var index = 0
     while index < joining.wanted_makers.count {
         var wanted = joining.wanted_makers[index]
@@ -483,6 +492,13 @@ func lower_the_built_functions() {
         joining.join(made)
         index = index + 1
     }
+}
+
+# ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
+func lower_a_part(part: List<HighIntermediaryRepresentation.HighFunction>, joining: UnitJoin) {
+    var units = part.map(lowered_alone)
+    awaited.look()
+    units.each(joining.join)
 }
 
 # ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit

@@ -231,7 +231,7 @@ func Compiler() {
     }
     reached("lowering")
     var lowered = lowered_from(high)
-    if not outputs.reads_the_sources_after() {
+    if high.is_worth_letting_go and not outputs.reads_the_sources_after() {
         outputs.let_go_of_the_sources()
         high = high.with_only_its_crash_sites()
     }
@@ -286,6 +286,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     command_line.take_the_build(model)
     model.reload_host = command_line.reload_host
     model.running = command_line.running_program()
+    model.reads_functions_again = environment.swaps_code
     outputs.take_the_sources(symbols, model)
     reached("building")
     var built_constants = command_line.build_constants()
