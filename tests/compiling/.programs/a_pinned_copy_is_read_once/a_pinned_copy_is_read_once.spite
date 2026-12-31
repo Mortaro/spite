@@ -44,9 +44,10 @@ func write_the_repository() {
     write_file(wrench, "var size = 5\n")
     var picture = kit.joined("picture.bin")
     run("head", ["-c", "{large}", "/dev/zero"], picture)
-    git(repository, ["init", "--quiet"])
-    git(repository, ["add", "."])
-    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "first"])
+    load "../../../.shared/own_repository"
+    var new_repository = OwnRepository(repository)
+    new_repository.begin()
+    new_repository.commit("first")
 }
 
 func write_a_program(name: Path, loads: String) {
@@ -111,14 +112,6 @@ func make_directory(path: Path) {
 func write_file(path: Path, text: String) {
     var file = File(path)
     crash file.write_string(text)
-}
-
-func git(folder: Path, arguments: List<String>) {
-    var process = Process("git", arguments)
-    process.working_directory = folder
-    var code = process.run()
-    crash code != null
-    crash code == 0
 }
 
 func head(folder: Path): String {
