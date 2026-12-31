@@ -1,4 +1,11 @@
 var doubled_words = {"&": "and", "|": "or"}
+var ends_a_value: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
+    'name'
+    'class_name'
+    'integer_literal'
+    'close_parenthesis'
+    'close_bracket'
+]
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func check(
@@ -23,10 +30,17 @@ func check(
         answer.fix = "write 'not' for '!'"
     } else if piece.written == ";" and not code_follows {
         answer.fix = "remove the ';' that ends the line"
-    } else if piece.written == "&" and after.kind == 'class_name' and after.line == piece.line {
+    } else if piece.written == "&" and after.kind == 'class_name' and after.line == piece.line and not follows_a_value(tokens, place) {
         answer.fix = "write '{after.lexeme}' for '&{after.lexeme}'"
     }
     return answer
+}
+
+# ../../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func follows_a_value(tokens: List<AbstractSyntaxTree.Tokens.Token>, place: Integer): Boolean {
+    var before = tokens[place - 1]
+    fallback before
+    return ends_a_value.contains(before.kind)
 }
 
 func pairs_with_the_next(unread: List<AbstractSyntaxTree.Tokens.Unreadable>, index: Integer): Boolean {

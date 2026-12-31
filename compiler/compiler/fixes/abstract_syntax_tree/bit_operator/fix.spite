@@ -1,0 +1,57 @@
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var class_name = ""
+var found_problems = List<Diagnostics.Problem>()
+
+# ../../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    walk = starting_walk
+    class_name = starting_class_name
+    found_problems = List<Diagnostics.Problem>()
+    walk.expressions.each(fix_found)
+    return found_problems
+}
+
+func fix_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var name = called_name(expression)
+        tell(found, expression, expression.written_operator, name)
+        expression.written_operator = ""
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        tell(found, expression, expression.written_operator, expression.name)
+        expression.written_operator = ""
+    }
+}
+
+func called_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return callee.name
+}
+
+func tell(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    expression: Compiler.Expression,
+    operator: String,
+    function: String,
+) {
+    fallback not operator.is_empty
+    walk.mark_changed_at(found)
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    var written = printer.text()
+    var reason = "bits are functions on the whole numbers"
+    if operator == "**" {
+        reason = "write a function of the number"
+    }
+    var problem = Diagnostics.Problem(
+        walk.file.path,
+        found.line,
+        "Spite has no '{operator}': {reason}; wrote '{written}'",
+    )
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_fix = true
+    problem.adds(function)
+    found_problems.append(problem)
+}

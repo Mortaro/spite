@@ -19,6 +19,7 @@ var holes = List<Hole>()
 var lost = false
 var comment_places = CommentPlaces()
 var numbers_are_the_compilers = false
+var bit_marks: BitMarks? = null
 var depth = 0
 var path: String
 var namespace: String
@@ -1105,12 +1106,12 @@ func get_comparison_operator(): AbstractSyntaxTree.Tokens.Token.Kind {
 
 # ../../../../documentation/collections.md#a-range-of-numbers
 func range_expression(): Compiler.Expression {
-    var from = sum_expression()
+    var from = bits_expression()
     if not check('dot_dot') {
         return from
     }
     var written = advance()
-    var to = sum_expression()
+    var to = bits_expression()
     var library = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
     library.is_a_class_name = true
     library.line = written.line
@@ -1135,13 +1136,22 @@ func range_expression(): Compiler.Expression {
     return made
 }
 
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func bits_expression(): Compiler.Expression {
+    if bit_marks {
+        var bits = Bits(this, bit_marks)
+        return bits.expression_from(bit_marks.loosest)
+    }
+    return sum_expression()
+}
+
 func sum_expression(): Compiler.Expression {
     var value = product_expression()
     var keep_going = true
     while keep_going {
         var kind = current.kind
         var adds = kind == 'plus' or kind == 'minus'
-        if adds and starts_a_line {
+        if adds and (starts_a_line or follows_a_sign) {
             adds = false
         }
         if adds {
@@ -1160,7 +1170,8 @@ func product_expression(): Compiler.Expression {
     var keep_going = true
     while keep_going {
         var kind = current.kind
-        if kind == 'star' or kind == 'slash' or kind == 'percent' {
+        var scales = kind == 'star' or kind == 'slash' or kind == 'percent'
+        if scales and not follows_a_sign {
             step()
             var right = negated_expression()
             value = binary_of(value, kind, right)
@@ -1172,6 +1183,10 @@ func product_expression(): Compiler.Expression {
 }
 
 func negated_expression(): Compiler.Expression {
+    if bit_marks and bit_marks.inverts_at(position) {
+        var inverting = Bits(this, bit_marks)
+        return inverting.inverted_expression()
+    }
     if check('minus') {
         var sign = advance()
         if not goes_deeper() {
@@ -1183,7 +1198,12 @@ func negated_expression(): Compiler.Expression {
         comes_back()
         return unary_of('minus', operand, sign)
     }
-    return postfix_expression()
+    var value = postfix_expression()
+    if bit_marks and bit_marks.raises_at(position) {
+        var raising = Bits(this, bit_marks)
+        return raising.raised_expression(value)
+    }
+    return value
 }
 
 func postfix_expression(): Compiler.Expression {
@@ -1201,6 +1221,7 @@ func postfix_expression(): Compiler.Expression {
 }
 
 func after_primary(before: Compiler.Expression): Compiler.Expression? {
+    fallback not follows_a_sign
     var kind = current.kind
     switch kind {
         'dot': return member_after(before)
@@ -1840,7 +1861,14 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_parser = Parser(path, namespace, hole_tokens)
     hole_parser.depth = depth
     hole_parser.use_line = use_line
+    if bit_marks {
+        hole_parser.bit_marks = bit_marks.for_a_hole(position - 1, hole_tokens, hole_lexer.unread)
+    }
     var value = hole_parser.expression_of_a_hole()
+    var marks = hole_parser.bit_marks
+    if marks {
+        marks.forget_what_was_read()
+    }
     var hole = Hole(hole_tokens, hole_lexer.unread, hole_parser.unfit)
     holes.append(hole)
     hole_parser.holes.each(keep_a_hole)
@@ -1859,6 +1887,12 @@ func expression_of_a_hole(): Compiler.Expression {
 
 func keep_a_hole(hole: Hole) {
     holes.append(hole)
+}
+
+# ../../../documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func get_follows_a_sign(): Boolean {
+    fallback bit_marks
+    return bit_marks.has_a_piece_before(position)
 }
 
 func get_starts_a_line(): Boolean {
