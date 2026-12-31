@@ -65,11 +65,27 @@ func channel_of(argument: Compiler.Expression?): Float? {
 func check_a_question_mark(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.LiteralSite,
+    left_out: Proofs.LeftOutCode,
 ): Validators.Answer {
+    fallback not another_system_needs_it(context, site, left_out)
     fallback not site.does_not_convert and is_always_there(context, site)
     var fixable = Validators.Answer()
     fixable.fix = "take the '?' away"
     return fixable
+}
+
+# ../../../../documentation/proofs.md#a-correction-another-system-needs-otherwise-is-not-written
+func another_system_needs_it(
+    context: HighIntermediaryRepresentation.Building.Context,
+    site: HighIntermediaryRepresentation.Building.LiteralSite,
+    left_out: Proofs.LeftOutCode,
+): Boolean {
+    fallback not context.open_functions.is_empty
+    left_out.read(context)
+    if site.attribute {
+        return left_out.gives(site.attribute.name)
+    }
+    return left_out.may_give(site.function, site.local_name)
 }
 
 func is_always_there(
