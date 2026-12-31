@@ -19,6 +19,8 @@ var root_namesakes = List<RootNamesake>()
 var repository = ""
 var repository_looked_for = false
 var linked_sources = LinkedSources()
+var loaded_files = List<String>()
+var files_loaded_now = List<String>()
 var changes = 0
 
 func add_root(path: String, loaded_from: String, line: Integer) {
@@ -805,6 +807,37 @@ func note_a_source(path: String) {
     var library = LibraryFile()
     fallback not library.holds(path) and not path.contains(".spite/git/")
     linked_sources.note(path)
+}
+
+# ../../../documentation/repl.md#a-scratch-pad
+func add_a_loaded_file(path: String) {
+    fallback not holds_a_class_file_at(path)
+    crash roots.first
+    var written = names.last_segment(path)
+    var spite_extension_length = 6
+    var length = written.length
+    var base_name = written.slice(0, length - spite_extension_length)
+    crash base_name != null
+    var named = Validators.Mapping.FileName.Validator()
+    var named_answer = named.check_the_spelling(path, base_name)
+    named_answer.tell()
+    var simple_name = names.class_name_of(base_name)
+    var namespace = names.joined(roots.first.key_prefix, simple_name)
+    if is_the_folders_own(roots.first, simple_name) {
+        namespace = roots.first.key_prefix
+    }
+    var known: List<ClassFile> = []
+    var held = classes_by_namespace[namespace]
+    if held != null {
+        known = held
+    }
+    var loading = Validators.Mapping.LoadedFile.Validator()
+    var loading_answer = loading.check_the_class(path, simple_name, known)
+    loading_answer.tell()
+    var mapped = ClassFile(namespace, simple_name, path)
+    roots.first.files.append(mapped)
+    add_to_the_class(namespace, mapped)
+    loaded_files.append(path)
 }
 
 func map_file(folder: MappedFolder, file_name: String) {

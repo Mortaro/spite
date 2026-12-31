@@ -157,6 +157,29 @@ Ogre roars louder!
 The path starts at the program's folder. Objects, singletons and your `var`s stay. Until you load a file that you have saved, lines are refused, and the
 answer names the file.
 
+### A scratch pad
+
+`spite --repl` needs no program. In a folder that holds none, it starts an empty one, which it keeps in `.spite/scratch_pad`. That is a place to try
+something out:
+
+```text
+spite> 6 * 7
+42
+```
+
+`load` also takes a file from anywhere else, with its whole path or a path from the folder you started in:
+
+```text
+spite> load "../games/monster.spite"
+loaded ../games/monster.spite
+spite> var ogre = Monster("Ogre", 70)
+spite> ogre.roar()
+Ogre roars!
+```
+
+Its class is there until the program ends, as if the file lay in the program's folder. `load` brings that one file, so load the classes that it uses too.
+The file itself is never moved or changed. To take what you have saved in it since, load it again.
+
 ## Remote: `--repl-port`
 
 Every plain `spite` listens on a port of your own computer. It takes the first free one from 41000 on and says which. To choose it yourself:

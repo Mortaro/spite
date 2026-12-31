@@ -27,11 +27,11 @@ func check(high: HighIntermediaryRepresentation.HighProgram) {
         file_index = file_index + 1
     }
     high.reload_is_unchanged = high.reload_changed_files.is_empty
-    check_the_loaded_files(high)
+    check_the_loaded_files(high, host)
 }
 
 # ../../../../documentation/repl.md#loading-what-you-changed
-func check_the_loaded_files(high: HighIntermediaryRepresentation.HighProgram) {
+func check_the_loaded_files(high: HighIntermediaryRepresentation.HighProgram, host: Model.ReloadHost) {
     crash high.context
     var flags = high.context.build_constants
     fallback high.context.plan.checks_the_loaded_files
@@ -41,7 +41,8 @@ func check_the_loaded_files(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < high.reload_changed_files.count {
         var path = high.reload_changed_files[index]
-        if not library.is_typed_code(path) {
+        var is_known = host.file_digests.contains(path)
+        if is_known and not library.is_typed_code(path) {
             changed.append(path)
         }
         index = index + 1
