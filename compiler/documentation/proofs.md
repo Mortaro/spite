@@ -2532,6 +2532,27 @@ every build.
 - **Checked by**: tests/packages/crash_over_a_preloaded_file, tests/failure/crash_over_what_a_function_answers; tests/testing/a_crash_over_known_values_that_holds_runs,
   tests/failure/a_crash_the_compiler_cannot_work_out_runs.
 
+### A call that stops over a preloaded file is worked out
+
+- **Status**: built (mortaro/spite#466).
+- **Rule**: the run of [the section above](#a-crash-over-a-preloaded-file-is-worked-out) follows a call too. If a line runs every time its function does, every
+  local it names is known, a preloaded file stands behind one of them, and the run comes to a `crash` that is false, the line is refused:
+
+  ```gdscript
+  var knight = Model(text)
+  var helmet = knight.object("helmt_3_01")
+  ```
+
+  `Model` keeps the parts it read from the file, `object` looks the name up and has `crash place != null`. The mistake names the call with what it was
+  given, `object("helmt_3_01")`, and the `crash` it comes to.
+- **Sure**: a `crash` counts only while the run has followed no condition it couldn't work out. After one, the program may have left before.
+- **Never runs an effect**, and **falls back** like the section above: the call stays, and its `crash` is asked when the program runs.
+- **Known**: an object such as `knight` counts while each other line that names it is one the run can follow, as above. A line that hands nothing on is one of
+  them, and so is a line that stops.
+- **Buys**: a part, a table or a text that a program asks its own files for by a wrong name is found when the program is built.
+- **Lives in**: `high_intermediary_representation/closed` (`sure_stop.spite`, noted by `makings.spite`), asked by `proofs/folded_crashes`.
+- **Checked by**: tests/packages/a_call_that_stops_over_a_preloaded_file, tests/packages/a_call_that_may_stop_over_a_preloaded_file_runs.
+
 ### A crash only a name reaches
 
 - **Status**: built (mortaro/spite#1295).
