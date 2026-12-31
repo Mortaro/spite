@@ -8,6 +8,20 @@ var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 
+func must_run_after(): List<Class> {
+    return [SingleRound.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/control_flow.md#an-if-inside-an-if-is-one-and
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found = List<Diagnostics.Problem>()

@@ -1,0 +1,58 @@
+enum Moment {
+    'parsed'
+    'paths'
+    'declarations'
+    'checked'
+    'tagged'
+    'regrouped'
+}
+
+var questions: Symbols.FileQuestions? = null
+var symbols: Symbols.SymbolTable? = null
+var parsing: Compiler.AbstractSyntaxTree? = null
+var text = ""
+var found = Diagnostics.Report()
+var tree: AbstractSyntaxTree.Shapes.SourceFile
+var class_name: String
+var moment: Moment
+
+var _walk: AbstractSyntaxTree.Walk? = null
+
+func FileBeingFixed(
+    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_class_name: String,
+    starting_moment: Moment,
+) {
+    tree = starting_tree
+    class_name = starting_class_name
+    moment = starting_moment
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func walk(): AbstractSyntaxTree.Walk {
+    if _walk == null {
+        _walk = AbstractSyntaxTree.Walk(tree)
+    }
+    crash _walk
+    return _walk
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func fresh_walk(): AbstractSyntaxTree.Walk {
+    forget_the_walk()
+    return walk()
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func forget_the_walk() {
+    _walk = null
+}
+
+# ../../documentation/architecture.md#a-fix-on-the-tree
+func write_the_text(changed: String) {
+    text = changed
+    fallback parsing and symbols
+    parsing = parsing.again(changed)
+    tree = symbols.file_reading.tree_of(parsing)
+    forget_the_walk()
+}

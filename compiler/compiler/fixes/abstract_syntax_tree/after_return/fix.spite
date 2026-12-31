@@ -4,6 +4,22 @@ var path = ""
 var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 
+func must_run_after(): List<Class> {
+    return [DeclarationOrder.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.fresh_walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+    fallback not added.is_empty
+    being_fixed.forget_the_walk()
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     path = walk.file.path

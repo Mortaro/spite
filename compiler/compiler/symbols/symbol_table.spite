@@ -4,6 +4,7 @@ uses fixes = Fixes()
 uses gathering = Diagnostics.Gathering()
 uses awaited = Diagnostics.Awaited()
 uses environment = Environment()
+uses tree_fixes = TreeFixes()
 var program = Program()
 
 var wraps_functions = false
@@ -131,20 +132,13 @@ func read_one_class(class_file: Mapping.ClassFile) {
     var tree = parsed_once(parsing, class_file, is_generated)
     fallback not gathering.has_failed(reading_check)
     if may_rewrite(class_file.path, is_generated) {
-        var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix(this, tree, class_file.simple_name)
-        var undoubled = doubled.shortened(parsing.tokens, text)
-        if not doubled.found_problems.is_empty {
-            parsing = parsing.again(undoubled)
-            tree = file_reading.tree_of(parsing)
-            doubled.found_problems.each(parsing.token_fixes.append)
-        }
-        var own_namespace = Fixes.AbstractSyntaxTree.OwnNamespace.Fix(this, tree, class_file.simple_name)
-        var plain = own_namespace.shortened(parsing.tokens, undoubled)
-        if not own_namespace.found_problems.is_empty {
-            parsing = parsing.again(plain)
-            tree = file_reading.tree_of(parsing)
-            doubled.found_problems.each(parsing.token_fixes.append)
-            own_namespace.found_problems.each(parsing.token_fixes.append)
+        var shorter = tree_fixes.with_shorter_paths(this, class_file.simple_name, tree, parsing, text)
+        var shortened = shorter.found.problems
+        if not shortened.is_empty {
+            crash shorter.parsing
+            parsing = shorter.parsing
+            tree = shorter.tree
+            shortened.each(parsing.token_fixes.append)
         }
     }
     fallback not gathering.has_failed(reading_check)
@@ -235,9 +229,8 @@ func fixed_text(
     parsing: AbstractSyntaxTree,
     kept_fixes: Cache.FixedFiles,
 ): String {
-    var fixing = Fixes.AbstractSyntaxTree.EveryFix()
     if not may_rewrite(class_file.path, is_generated) {
-        return fixing.regrouped_text(this, class_file, text, tree, is_generated, parsing)
+        return tree_fixes.regrouped_text(this, class_file, text, tree, is_generated, parsing)
     }
     return fixes.fixed_text(class_file, text, tree, parsing, kept_fixes, this)
 }

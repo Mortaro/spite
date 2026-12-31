@@ -10,6 +10,21 @@ var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
 var class_name = ""
 
+func must_run_after(): List<Class> {
+    return [OwnStorage.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    fallback being_fixed.questions
+    var walked_file = being_fixed.fresh_walk()
+    var added = fixed(walked_file, being_fixed.class_name, being_fixed.questions)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/classes_and_files.md#singletons
 func fixed(
     walk: AbstractSyntaxTree.Walk,

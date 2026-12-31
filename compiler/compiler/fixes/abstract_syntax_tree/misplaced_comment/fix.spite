@@ -1,5 +1,25 @@
 var rule = Validators.AbstractSyntaxTree.MisplacedComment.Validator()
 
+func must_run_after(): List<Class> {
+    return [ConversionAnswer.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    fallback being_fixed.moment == 'checked' or being_fixed.moment == 'regrouped'
+    fallback not being_fixed.tree.misplaced_comments.is_empty
+    if being_fixed.moment == 'checked' {
+        return true
+    }
+    var ordering = Validators.AbstractSyntaxTree.DeclarationOrder.Validator()
+    var answer = ordering.check_the_order(being_fixed.tree, being_fixed.class_name)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/style.md#comments-are-links
 func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
     var found = List<Diagnostics.Problem>()
