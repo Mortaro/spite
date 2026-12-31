@@ -288,43 +288,54 @@ func read_generic_name() {
 func read_text() {
     var start = line
     var column_here = column
-    var content = ""
     step()
+    var opened = position
     while not at_end {
         var code = code_here
         if ends_a_line(code) {
-            keep_unread('text', content, "", start, column_here)
+            keep_unread('text', text_since(opened), "", start, column_here)
             return
         }
         if code == 34 {
-            close_text(start, column_here, content)
+            close_text(start, column_here, text_since(opened))
             return
         }
         if code == 92 and escape_ends_the_line {
-            keep_unread('text', content, "", line, column_here)
+            keep_unread('text', text_since(opened), "", line, column_here)
             return
         }
         if code == _open_brace_code {
             var end = end_of_hole
             if end < 0 {
-                keep_unread('hole', content, "", line, column_here)
+                keep_unread('hole', text_since(opened), "", line, column_here)
                 var length = source.length
                 move_to(length)
                 return
             }
-            content = read_hole_text(content, end)
+            move_to(end + 1)
         } else {
-            content = read_inside_text(code, content)
+            pass_inside_text(code)
         }
     }
-    keep_unread('text', content, "", start, column_here)
+    keep_unread('text', text_since(opened), "", start, column_here)
 }
 
-func read_inside_text(code: Integer, content: String): String {
+# ../../../documentation/reading.md#a-long-text-is-taken-as-it-stands
+func text_since(opened: Integer): String {
+    var content = source.slice(opened, position)
+    crash content != null
+    return content
+}
+
+func pass_inside_text(code: Integer) {
     if code == 92 {
-        return read_escape_pair(content)
+        move_to(position + 2)
+        return
     }
-    return read_one_letter(content)
+    var letter_rune = source[position]
+    crash letter_rune
+    var letter: String = letter_rune
+    move_to(position + letter.length)
 }
 
 func close_text(start: Integer, column_here: Integer, content: String) {
@@ -335,20 +346,6 @@ func close_text(start: Integer, column_here: Integer, content: String) {
 func get_escape_ends_the_line(): Boolean {
     var code = code_after(1)
     return ends_a_line(code) or code == -1
-}
-
-func read_escape_pair(content: String): String {
-    var pair = source.slice(position, position + 2)
-    crash pair != null
-    move_to(position + 2)
-    return "{content}{pair}"
-}
-
-func read_hole_text(content: String, end: Integer): String {
-    var raw = source.slice(position, end + 1)
-    crash raw != null
-    move_to(end + 1)
-    return "{content}{raw}"
 }
 
 func read_one_letter(content: String): String {

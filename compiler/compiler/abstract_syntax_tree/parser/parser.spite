@@ -2,7 +2,7 @@ var position = 0
 var text_line = 0
 var raw = ""
 var cursor = 0
-var literal = ""
+var literal_start = 0
 var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
 var names = Mapping.Names()
 var null_tests = NullTest()
@@ -1714,7 +1714,7 @@ func read_type_path(path: List<String>) {
 func text_pieces_of(starting_raw: String): List<AbstractSyntaxTree.Shapes.Expressions.TextPiece> {
     raw = starting_raw
     pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
-    literal = ""
+    literal_start = 0
     cursor = 0
     while cursor < raw.length {
         read_text_piece()
@@ -1730,19 +1730,12 @@ func text_pieces_of(starting_raw: String): List<AbstractSyntaxTree.Shapes.Expres
 func read_text_piece() {
     var code = raw.byte_at(cursor)
     if code == 92 {
-        read_escape_piece()
+        cursor = cursor + 2
     } else if code == _open_brace_code {
         read_hole_piece()
     } else {
         read_plain_piece()
     }
-}
-
-func read_escape_piece() {
-    var pair = raw.slice(cursor, cursor + 2)
-    crash pair != null
-    literal = "{literal}{pair}"
-    cursor = cursor + 2
 }
 
 func read_hole_piece() {
@@ -1754,21 +1747,23 @@ func read_hole_piece() {
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece("", hole)
     pieces.append(piece)
     cursor = end + 1
+    literal_start = cursor
 }
 
 func read_plain_piece() {
     var letter_rune = raw[cursor]
     crash letter_rune
     var letter: String = letter_rune
-    literal = "{literal}{letter}"
     cursor = cursor + letter.length
 }
 
+# ../../../documentation/reading.md#a-long-text-is-taken-as-it-stands
 func flush_literal() {
-    fallback not literal.is_empty
+    fallback cursor > literal_start
+    var literal = raw.slice(literal_start, cursor)
+    crash literal != null
     var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(literal, null)
     pieces.append(piece)
-    literal = ""
 }
 
 func get_end_of_hole(): Integer {
