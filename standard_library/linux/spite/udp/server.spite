@@ -6,7 +6,6 @@ var _datagrams = 524290
 var _user_datagram = 17
 var _ipv6_level = 41
 var _ipv6_only = 26
-var _system_address_size = 28
 var _interrupted = -4
 
 func _start_sockets() {
@@ -61,20 +60,9 @@ func _close_handle() {
     _system.close(handle)
 }
 
-func _local_port(): Integer? {
+func _note_the_bound_address(address: Buffer, length_slot: Buffer): Boolean {
     var socket = _socket()
-    var address = Buffer(_system_address_size)
-    var index = 0
-    while index < _system_address_size {
-        address.append(0)
-        index = index + 1
-    }
-    var length_slot = Buffer(4)
-    length_slot.append_integer_little_endian(_system_address_size)
-    var asked = _system.socket_name(socket, address, length_slot)
-    fallback asked == 0
-    var bound = IpAddress()
-    return bound._system_port(address)
+    return _system.socket_name(socket, address, length_slot) == 0
 }
 
 func _socket(): Integer {

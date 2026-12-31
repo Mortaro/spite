@@ -162,7 +162,7 @@ calendar of the system, and Linux opens none.
 - `_connect_address(address, length)`: whether the other side answered.
 - `_receive_into(room, bytes)`: waits for bytes and answers how many came; 0 when the other side closed, less than 0 for an error or when the time is up.
 - `_send_from(room, bytes)`: how many bytes went out; less than 0 for an error.
-- `_receive_now(room, bytes)`: the same without waiting: less than 0 when nothing is there yet, 0 when it closed or broke.
+- `_would_wait(received)`: whether what `_receive_into` just answered only says that nothing is there yet. `false` when it closed or broke.
 - `_limit_waits(milliseconds)`: how long reading and writing may wait; 0 means without end.
 - `_close_handle()`: closes the socket.
 
@@ -209,7 +209,7 @@ calendar of the system, and Linux opens none.
 - `_send(address, length, room, count)`: how many bytes went out; less than 0 for an error.
 - `_receive_from(room, count, sender)`: waits for a message, writes who sent it, and answers its length; less than 0 for an error.
 - `_close_handle()`: closes the socket.
-- `_local_port()`: the port it got; `null` for an error.
+- `_note_the_bound_address(address, length_slot)`: writes the address it got into the first room, and its length into the second; `false` for an error.
 
 ### Window
 
