@@ -33,7 +33,7 @@ func comparison_on_the_left(binary: Shapes.Expressions.BinaryExpression): Shapes
 }
 
 # ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
-func orders_an_answer(): Boolean {
+func get_orders_an_answer(): Boolean {
     var index = 1
     while index < operators.count {
         if is_an_order_at(index) {
@@ -52,12 +52,12 @@ func is_an_order_at(index: Integer): Boolean {
 }
 
 # ../../../documentation/functions_and_operators.md#comparisons-beside-each-other
-func called_twice(): Compiler.Expression? {
+func get_called_twice(): Compiler.Expression? {
     var index = 1
     while index < operators.count {
         var middle = operands[index]
         var is_read_twice = is_an_order_at(index - 1) and is_an_order_at(index)
-        if is_read_twice and not is_plain(middle) {
+        if is_read_twice and plain_copy_of(middle) == null {
             return middle
         }
         index = index + 1
@@ -65,21 +65,87 @@ func called_twice(): Compiler.Expression? {
     return null
 }
 
-func is_plain(expression: Compiler.Expression?): Boolean {
+func plain_copy_of(expression: Compiler.Expression?): Compiler.Expression? {
     fallback expression
     switch expression {
-        Shapes.Expressions.IdentifierExpression: return true
-        Shapes.Expressions.LiteralExpression: return true
-        Shapes.Expressions.TextLiteral: return not expression.pieces.any(holds_a_value)
-        Shapes.Expressions.MemberExpression: return is_plain(expression.target)
-        Shapes.Expressions.IndexExpression: return is_plain(expression.target) and is_plain(expression.index)
-        Shapes.Expressions.BinaryExpression: return is_plain(expression.left) and is_plain(expression.right)
-        Shapes.Expressions.UnaryExpression: return is_plain(expression.operand)
-        Shapes.Expressions.CallExpression: return false
-        Shapes.Expressions.ListLiteral: return false
-        Shapes.Expressions.DictionaryLiteral: return false
-        Shapes.Expressions.EntryLiteral: return false
+        Shapes.Expressions.IdentifierExpression: return copied_name(expression)
+        Shapes.Expressions.LiteralExpression: return copied_literal(expression)
+        Shapes.Expressions.TextLiteral: return copied_text(expression)
+        Shapes.Expressions.MemberExpression: return copied_member(expression)
+        Shapes.Expressions.IndexExpression: return copied_index(expression)
+        Shapes.Expressions.BinaryExpression: return copied_binary(expression)
+        Shapes.Expressions.UnaryExpression: return copied_unary(expression)
+        Shapes.Expressions.CallExpression: return null
+        Shapes.Expressions.ListLiteral: return null
+        Shapes.Expressions.DictionaryLiteral: return null
+        Shapes.Expressions.EntryLiteral: return null
     }
+}
+
+func copied_name(name: Shapes.Expressions.IdentifierExpression): Compiler.Expression {
+    var copy = Shapes.Expressions.IdentifierExpression(name.name)
+    copy.is_a_class_name = name.is_a_class_name
+    copy.line = name.line
+    copy.column = name.column
+    return copy
+}
+
+func copied_literal(literal: Shapes.Expressions.LiteralExpression): Compiler.Expression {
+    var copy = Shapes.Expressions.LiteralExpression(literal.kind, literal.text)
+    copy.written = literal.written
+    copy.line = literal.line
+    copy.column = literal.column
+    return copy
+}
+
+func copied_text(text: Shapes.Expressions.TextLiteral): Compiler.Expression? {
+    fallback not text.pieces.any(holds_a_value)
+    var copy = Shapes.Expressions.TextLiteral(text.pieces)
+    copy.line = text.line
+    copy.column = text.column
+    return copy
+}
+
+func copied_member(member: Shapes.Expressions.MemberExpression): Compiler.Expression? {
+    var target = plain_copy_of(member.target)
+    fallback target
+    var copy = Shapes.Expressions.MemberExpression(target, member.name)
+    copy.is_a_class_name = member.is_a_class_name
+    copy.line = member.line
+    copy.column = member.column
+    return copy
+}
+
+func copied_index(read: Shapes.Expressions.IndexExpression): Compiler.Expression? {
+    var target = plain_copy_of(read.target)
+    fallback target
+    var index = plain_copy_of(read.index)
+    fallback index
+    var copy = Shapes.Expressions.IndexExpression(target, index)
+    copy.line = read.line
+    copy.column = read.column
+    return copy
+}
+
+func copied_binary(binary: Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    var left = plain_copy_of(binary.left)
+    fallback left
+    var right = plain_copy_of(binary.right)
+    fallback right
+    var copy = Shapes.Expressions.BinaryExpression(left, binary.operator, right)
+    copy.is_in_brackets = binary.is_in_brackets
+    copy.line = binary.line
+    copy.column = binary.column
+    return copy
+}
+
+func copied_unary(unary: Shapes.Expressions.UnaryExpression): Compiler.Expression? {
+    var operand = plain_copy_of(unary.operand)
+    fallback operand
+    var copy = Shapes.Expressions.UnaryExpression(unary.operator, operand)
+    copy.line = unary.line
+    copy.column = unary.column
+    return copy
 }
 
 func holds_a_value(piece: Shapes.Expressions.TextPiece): Boolean {
@@ -132,7 +198,8 @@ func pair_at(index: Integer): Shapes.Expressions.BinaryExpression {
     var right = operands[index + 1]
     crash left and operator and right
     if index > 0 and is_an_order_at(index - 1) {
-        var again = left.deep_copy()
+        var again = plain_copy_of(left)
+        crash again
         return binary_of(again, operator, right)
     }
     return binary_of(left, operator, right)
