@@ -276,7 +276,7 @@ Spite has no 'for'
 ```
 
 **A loop that a template can say is that template.** Walking a list from start to end to do one thing with each item, such as calling a
-function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or `items.map_names()`. Counting numbers is
+function, adding up or collecting, is `names.each(show)`, `items.sum_price()` or `items.map_name()`. Counting numbers is
 `(1..count).map(square)` ([ranges](collections.md#a-range-of-numbers)). Write a `while` for a loop that does more.
 
 **A loop must be able to end.** `while true` is an error, and so is a loop whose condition nothing in the loop changes, not in the

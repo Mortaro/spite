@@ -621,10 +621,8 @@ func check_an_append(
     }
     var member = member_read(context, appended_text)
     fallback not member.is_empty and not is_a_test_of_each(context, member)
-    var plural = member.plural
-    fallback not is_a_member(context, plural)
     note_a_read_of_each(context, member)
-    refuse(context, "collect each one's '{member}'", "var {result} = {listed}.map_{plural}()")
+    refuse(context, "collect each one's '{member}'", "var {result} = {listed}.map_{member}()")
 }
 
 # ../../../../../documentation/collections.md#passing-a-function-for-each-element
@@ -847,15 +845,13 @@ func check_a_member_test(context: HighIntermediaryRepresentation.Building.Contex
     if not mapped.is_empty {
         var appended = mapped_member(context, mapped, action)
         fallback not appended.is_empty
-        var plural = appended.plural
-        fallback not is_a_member(context, plural)
         if not _calls_the_program {
             note_a_read_of_each(context, appended)
         }
         refuse(
             context,
             "collect '{appended}' of the ones whose '{member}' holds",
-            "var {mapped} = {listed}.filter_{member}().map_{plural}()",
+            "var {mapped} = {listed}.filter_{member}().map_{appended}()",
         )
         return
     }
@@ -983,13 +979,6 @@ func member_read(context: HighIntermediaryRepresentation.Building.Context, text:
     var member_type = member_type_of(context, member)
     fallback member_type
     return member
-}
-
-# ../../../../documentation/fixes.md#a-member-with-the-plurals-name
-func is_a_member(context: HighIntermediaryRepresentation.Building.Context, name: String): Boolean {
-    var element_class = element_class_of(context)
-    fallback element_class
-    return element_class.attribute_named(name) or element_class.function_named(name) or element_class.function_named("get_{name}")
 }
 
 # ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
