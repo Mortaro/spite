@@ -70,13 +70,11 @@ func read_a_sibling(sibling: Compiler.WrittenStatement, kept: KeptDictionary) {
     var index = 0
     while index < walk.expressions.count {
         var found = walk.expressions[index]
-        crash found
-        var expression = found.expression
-        crash expression
-        if is_named(expression, kept.written_name) {
+        crash found.expression
+        if is_named(found.expression, kept.written_name) {
             mentions = mentions + 1
         }
-        if reads_it_in_place(expression, kept.written_name) {
+        if reads_it_in_place(found.expression, kept.written_name) {
             kept_to_itself = kept_to_itself + 1
         }
         index = index + 1
@@ -122,10 +120,8 @@ func note_the_stores(walk: AbstractSyntaxTree.Walk, kept: KeptDictionary) {
     var index = 0
     while index < walk.statements.count {
         var found = walk.statements[index]
-        crash found
-        var statement = found.statement
-        crash statement
-        note_a_store_of(statement, kept)
+        crash found.statement
+        note_a_store_of(found.statement, kept)
         index = index + 1
     }
 }
@@ -265,7 +261,6 @@ func is_kept_to_itself(receiver: Compiler.Value?, line: Integer): Boolean {
     var index = 0
     while index < context.scope.kept_dictionaries.count {
         var kept = context.scope.kept_dictionaries[index]
-        crash kept
         if kept.internal_name == receiver.name and kept.function_key == context.current_function.key and kept.is_kept_at(line) {
             return true
         }
