@@ -1,5 +1,5 @@
 /* The foreign library of tests/a_fault_on_a_thread_c_made_names_no_c_call. It needs the C library on Linux:
-   zig cc -shared -target x86_64-windows-gnu -O1 -s -nostdlib -Wl,--no-entry -o fixture.dll fixture.c -lkernel32
+   x86_64-w64-mingw32-gcc -shared -O1 -s -nostdlib -Wl,--entry,_DllMainCRTStartup -o fixture.dll fixture.c -lkernel32
    gcc -shared -fPIC -O1 -s -o fixture.so fixture.c -lpthread */
 #ifdef _WIN32
 #define EXPORTED __declspec(dllexport)
