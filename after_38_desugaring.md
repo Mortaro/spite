@@ -17,4 +17,4 @@ You are a fresh session with a branch of your own. Read `how_to_work.md` on this
 
 Then look at how fast a build is before and after, and stop there: the forms themselves follow one by one, in pull requests of their own. For the first of them, write into "Left" which one you would take and why.
 
-mortaro/spite#1627 (fixes on the tree share one type) is in work beside you: change nothing in `compiler/compiler/fixes/`.
+mortaro/spite#1627 (fixes on the tree share one type) is done on `landing_41`, and mortaro/spite#1624 (`+=` on the tree) is in work beside you: change nothing in `compiler/compiler/fixes/` and nothing in the parser. How `landing_41` finds and orders its fixes (`compiler/compiler/tree_fixes.spite`, `FixOrder`, decisions D5653 and D5654) is the shape for your folder too: look at it there.
