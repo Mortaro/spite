@@ -468,6 +468,9 @@ func show() {
   framework that asks `part.satisfies_type(Shop.Component)` finds your components, and not a class that only happens to have the same functions.
 - **A class without a `tree_node` can stand in any tree** where it fits, such as a plain `Label`. One that declares `TreeNode<Stage.Piece>` stands only in a tree of
   `Stage.Piece`.
+- **The object that holds the others stands in their tree.** A class with `var tree_node: TreeNode<Crate>` can't place a `Crate` under itself, by a tag, a
+  brace or `append_child`, since it isn't a `Crate` and `crate.tree_node.parent` would answer it. Declare a type that both fit,
+  `type Piece { tree_node: TreeNode<Shelf.Piece> }`, and `TreeNode<Shelf.Piece>` on the class.
 - **A tree lives as long as its topmost object.** An object holds what stands below it, and not what is above. Of a tree whose top nobody holds any more,
   a part that you still hold goes on as the top of its own tree, and its `tree_node.parent` is `null`.
 
