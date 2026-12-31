@@ -1631,39 +1631,7 @@ func reads_quietly(tested: Compiler.Value): Boolean {
         read = inner
         inner = converted_in(read)
     }
-    return reads_only_attributes(read, quiet_conditions)
-}
-
-# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
-func reads_only_attributes(read: Compiler.Value?, quiet_conditions: QuietConditions): Boolean {
-    fallback read
-    if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return reads_only_attributes(read.object, quiet_conditions)
-    }
-    if read.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        fallback read.arguments.is_empty and every_member_stores_it(read)
-        return reads_only_attributes(read.receiver, quiet_conditions)
-    }
-    return quiet_conditions.is_a_quiet_condition(read)
-}
-
-func every_member_stores_it(read: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
-    var receiver = read.receiver
-    fallback receiver and receiver.value_type.kind == 'union'
-    var names = Model.AccessorNames()
-    var member = names.name_as_read(read.member.name)
-    var fitting = Fitting(context, values)
-    var united = fitting.union_model_of(receiver.value_type)
-    var index = 0
-    while index < united.members.count {
-        var held = united.members[index]
-        fallback context.has_a_class(held)
-        var model = context.class_of(held)
-        var getter = model.getter_of(member)
-        fallback model.attribute_named(member) and (getter == null or getter.is_written_by_the_compiler)
-        index = index + 1
-    }
-    return true
+    return quiet_conditions.reads_only_attributes(read, context, values)
 }
 
 func converted_in(value: Compiler.Value): Compiler.Value? {
