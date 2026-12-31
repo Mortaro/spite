@@ -9,7 +9,8 @@ This page shows how such a class looks, and then lists every form the compiler t
 ## The folder
 
 Each form is one class, and its file is named after it. `desugaring.spite` finds the classes by their folder, so a new one is
-registered nowhere. Every class answers the same three questions:
+registered nowhere. The folder is handed to a function, because `Written.nested_classes` written out also walks every other folder of that
+name (D704). Every class answers the same three questions:
 
 ```gdscript piece
 func takes(met: Desugaring.MetForm): Boolean {
@@ -48,8 +49,8 @@ type, and each time gets a plain form of its own.
 A class writes only plain Spite, or forms that a class after it takes. So it always ends. A `fallback` with several parts becomes
 several with one part, and only then is each of them an `if`. The first class that takes a form gets it.
 
-The order follows from `must_run_after` (`form_order.spite`), and where that says nothing, from the names. Classes that wait for
-each other stop the compiler, with their names.
+The order follows from `must_run_after` (`form_order.spite`), and where that says nothing, from how the folder is read: files by name, then
+folders by name. Classes that wait for each other stop the compiler, with their names.
 
 A class may write its own form again for something smaller: a list of lists becomes `Json` by turning each inner list into `Json`.
 
@@ -65,7 +66,7 @@ collects lines while it writes makes a `Writer` for each form.
 it writes `plain_forms.txt` in the same folder, with each written form of the program beside its plain one:
 
 ```text
-TextTemplates: Shop.shown, line 20
+TextTemplates: Shop.shown, line 22
 "{count} of {item.name}"
 is written as
 "".sum(Spite.String(count)).sum(" of ").sum(item.name)
@@ -73,6 +74,8 @@ is written as
 
 Its first lines name the classes in their order. A function made for a type, as for `Json`, is shown whole, with the type that its `Converted` or `Answer` stands
 for. Forms inside the library are left out.
+
+The tests in `tests/compiling/` hold such a text for every class, and one for the order.
 
 ## What the lists below count
 

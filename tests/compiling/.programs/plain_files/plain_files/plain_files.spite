@@ -1,9 +1,10 @@
 uses console = Console()
-uses program = Program()
+uses environment = Environment()
 uses build = Build()
 
-# ../../../../compiler/documentation/desugaring.md#the-written-half
-func AWholeFileBecomesPlain() {
+# ../../../../../compiler/documentation/desugaring.md#the-written-half
+func PlainFiles() {
+    load "../spite"
     var lamp = Lamp()
     var kind: String = lamp.kind
     console.print(kind)
@@ -11,20 +12,19 @@ func AWholeFileBecomesPlain() {
     var label = board.tree_node.find_first_child(Label)
     crash label
     console.print(label.shown)
-    var asked = program.arguments.first
-    crash asked
-    show_both(asked)
+    show_both(environment.shown)
 }
 
 func show_both(name: String) {
-    show("{build.program}/{name}")
+    var written: Path? = "{build.program}/{name}"
+    var plain: Path? = "{build.program}/.spite/plain/{name}"
+    crash written and plain
+    show(written)
     console.print("is written as")
-    show("{build.program}/.spite/plain/{name}")
+    show(plain)
 }
 
-func show(written_path: String) {
-    var path: Path? = written_path
-    crash path
+func show(path: Path) {
     var text = File(path).read_as_string()
     crash text != null
     console.print(text.trimmed)

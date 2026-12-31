@@ -871,3 +871,114 @@ func test_the_cache_is_cleaned_of_what_is_old() {
     var program = Started("compiling", "the_cache_is_cleaned_of_what_is_old")
     crash program.answers(["a pack unused for 31 days stays: false", "one that old and used today stays: true", "one of 29 days stays: true", "the tree of a compiler unused for 31 days stays: false", "the tree of one used today stays: true", "past a folder left behind the small packs are joined: true", "the folder left behind stays: false"])
 }
+
+func test_the_plain_forms_have_a_program_that_runs() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    crash program.answers(["2 of rope 11 0", "2", "2", "2", "rope rope [7]"])
+}
+
+func test_the_forms_become_plain_in_one_order() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=once"]
+    crash program.answers(["once for a file: Tags EnumConversions Members", "once for a copy of a function: ListForms TextTemplates VariadicCalls BytesReading BytesWriting JsonReading JsonWriting FallbackParts Fallbacks ArgumentCasts JsonOrNull"])
+}
+
+func test_a_text_template_becomes_a_sum() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=TextTemplates: PlainForms.Shop"]
+    crash program.answers(["TextTemplates: PlainForms.Shop.shown, line 22", "\"\{count} of \{item.name}\"", "is written as", "\"\".sum(Spite.String(count)).sum(\" of \").sum(item.name)"])
+}
+
+func test_a_variadic_call_becomes_a_list() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=VariadicCalls: PlainForms.Shop.open"]
+    crash program.answers(["VariadicCalls: PlainForms.Shop.open, line 12", "(few, sum, none)", "is written as", "([few, sum, none])", "VariadicCalls: PlainForms.Shop.open, line 13", "(\"a\", \"b\")", "is written as", "([\"a\", \"b\"])", "VariadicCalls: PlainForms.Shop.open, line 17", "(texts.count)", "is written as", "([texts.count])"])
+}
+
+func test_an_argument_cast_becomes_a_call() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=ArgumentCasts:"]
+    crash program.answers(["ArgumentCasts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+}
+
+func test_a_fallback_of_two_parts_becomes_two() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=FallbackParts:"]
+    crash program.answers(["FallbackParts: PlainForms.Shop.sum_above, line 26", "fallback count > 0 and limit > count", "is written as", "fallback count > 0", "fallback limit > count"])
+}
+
+func test_a_fallback_becomes_an_if() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=Fallbacks: PlainForms.S"]
+    crash program.answers(["Fallbacks: PlainForms.Shop.sum_above, line 26", "fallback count > 0", "is written as", "if not count > 0 \{", "    Spite.Asserts().failed(\"spite.fallback\t...\tplain_forms/shop.spite:26\tShop\tsum_above\treturned=0\", false)", "    return 0", "}", "Fallbacks: PlainForms.Shop.sum_above, line 26", "fallback limit > count", "is written as", "if not limit > count \{", "    Spite.Asserts().failed(\"spite.fallback\t...\tplain_forms/shop.spite:26\tShop\tsum_above\treturned=0\", false)", "    return 0", "}"])
+}
+
+func test_a_list_form_becomes_a_member_of_the_list() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=ListForms:"]
+    crash program.answers(["ListForms: List_of_Integer._map_to_String", "func _map_to_String(function: Spite.Function<$element_type, Answer>): List<Answer> \{", "    var mapped = List<Answer>()", "    var index = 0", "    while index < _length \{", "        var item = _read_value(index)", "        var answered = function(item)", "        mapped.append(answered)", "        index = index + 1", "    }", "    return mapped", "}", "ListForms: PlainForms.Shop.open, line 16", "List<Integer>.map with String", "is written as", "_map_to_String"])
+}
+
+func test_a_cast_to_json_becomes_a_function() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=JsonWriting: Json.Json_from_PlainForms"]
+    crash program.answers(["JsonWriting: Json.Json_from_PlainForms_Item", "func Json(from: Converted): Json \{", "    var members = Dictionary<String, Json>()", "    var name_json = json_holding(from.attributes[\"name\"].value)", "    members[\"name\"] = name_json", "    var price_json: Json = from.attributes[\"price\"].value", "    members[\"price\"] = price_json", "    var made = Json()", "    made.value = members", "    return made", "}"])
+}
+
+func test_a_nullable_in_a_json_list_becomes_a_function() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=JsonOrNull:"]
+    crash program.answers(["JsonOrNull: Json.json_or_null_of_Integer", "func json_or_null_of_Integer(from: Converted?): Json \{", "    if from != null \{", "        return from", "    }", "    return Json()", "}", "JsonOrNull: PlainForms.Shop.write_and_read, line 40", "Integer? as Json", "is written as", "json_or_null_of_Integer"])
+}
+
+func test_a_cast_from_json_becomes_a_function() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=JsonReading: PlainForms"]
+    crash program.answers(["JsonReading: PlainForms.Item.Item_from_Json", "func Item(from: Spite.Json): Converted? \{", "    var spite_members = from._members_or_null()", "    fallback spite_members != null", "    var spite_names = spite_members.keys()", "    var spite_values = spite_members.values()", "    var spite_made = Item()", "    var name_spite_json = from._member_named(spite_names, spite_values, \"name\")", "    if name_spite_json != null \{", "        var name_spite_read = name_spite_json.read_String(name_spite_json)", "        fallback name_spite_read != null", "        spite_made.name = name_spite_read", "    }", "    var price_spite_json = from._member_named(spite_names, spite_values, \"price\")", "    if price_spite_json != null \{", "        var price_spite_read = price_spite_json.read_Integer(price_spite_json)", "        fallback price_spite_read != null", "        spite_made.price = price_spite_read", "    }", "    return spite_made", "}", "JsonReading: PlainForms.Shop.write_and_read, line 41", "Json as PlainForms.Item", "is written as", "Item_from_Json"])
+}
+
+func test_a_cast_to_bytes_becomes_a_function() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=BytesWriting:"]
+    crash program.answers(["BytesWriting: Buffer.append_form_of_PlainForms_Item", "func append_form_of_PlainForms_Item(from: Converted) \{", "    _append_text(from.attributes[\"name\"].value)", "    append_integer_little_endian(from.attributes[\"price\"].value)", "}", "BytesWriting: Buffer.Buffer_from_PlainForms_Item", "func Buffer(from: Converted): Buffer \{", "    var made = Buffer(16)", "    made.append_form_of_PlainForms_Item(from)", "    return made", "}", "BytesWriting: PlainForms.Shop.write_and_read, line 42", "PlainForms.Item as Buffer", "is written as", "Buffer_from_PlainForms_Item"])
+}
+
+func test_a_cast_from_bytes_becomes_a_function() {
+    var program = Started("compiling", "plain_forms")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=BytesReading:"]
+    crash program.answers(["BytesReading: Buffer.make_PlainForms_Item", "func make_PlainForms_Item(): Converted \{", "    return $answer()", "}", "BytesReading: Buffer.fill_PlainForms_Item", "func fill_PlainForms_Item(made: Converted, at: Integer, depth: Integer): Integer? \{", "    fallback depth <= 1000", "    var place = at", "    var name_start = _end_of_count_at(place)", "    fallback name_start != null", "    var name_count = _read_count_between(place, name_start)", "    fallback name_count != null", "    var name_read = read_string_at(name_start, name_count)", "    fallback name_read != null", "    place = name_start + name_count", "    made.name = name_read", "    var price_read = read_integer_little_endian_at(place)", "    fallback price_read != null", "    place = place + 4", "    made.price = price_read", "    return place", "}", "BytesReading: Buffer.read_PlainForms_Item", "func read_PlainForms_Item(): Converted? \{", "    var place = 0", "    var made_read = make_PlainForms_Item()", "    var made_end = fill_PlainForms_Item(made_read, place, 1)", "    fallback made_end != null", "    place = made_end", "    fallback place == filled_bytes", "    return made_read", "}", "BytesReading: PlainForms.Item.Item_from_Buffer", "func Item(from: Spite.Buffer): Converted? \{", "    return from.read_PlainForms_Item()", "}", "BytesReading: PlainForms.Shop.write_and_read, line 43", "Buffer as PlainForms.Item", "is written as", "Item_from_Buffer"])
+}
+
+func test_a_tag_becomes_calls() {
+    var program = Started("compiling", "plain_files")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=board.spite"]
+    crash program.answers(["warm", "3", "func Board() \{", "    <Label shown=\{3} />", "}", "is written as", "# ../../board.spite", "", "var _tree_place: Tree.Place? = null", "", "# ../../board.spite", "func Board() \{", "    var label_2 = Label(_tree_place)", "    label_2.shown = 3", "    _tree_place.place_child(label_2._tree_place, 1)", "}", "", "# ../../board.spite", "func equals(_other: Board): Boolean \{", "    return true", "}", "", "# ../../board.spite", "func copy(): Board \{", "    return _copy_of_this()", "}", "", "# ../../board.spite", "func deep_copy(): Board \{", "    return _deep_copy_of_this()", "}", "", "# ../../board.spite", "func jsx_place_alone() \{", "    if not _tree_place \{", "        _tree_place = Tree.Place(this, null)", "    }", "}", "", "# ../../board.spite", "func jsx_place_under(jsx_above: Tree.Place?) \{", "    _tree_place = Tree.Place(this, jsx_above)", "}"])
+}
+
+func test_an_enum_from_a_text_becomes_ifs() {
+    var program = Started("compiling", "plain_files")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=lamp.spite"]
+    crash program.answers(["warm", "3", "enum Kind \{", "    'warm'", "    'cold'", "}", "", "var kind: Kind = 'warm'", "is written as", "# ../../lamp.spite", "", "enum Kind \{", "    'warm'", "    'cold'", "}", "", "var kind: Kind = 'warm'", "", "# ../../lamp.spite", "func String(from: Kind): Spite.String \{", "    if from.equals('warm') \{", "        return \"warm\"", "    }", "    return \"cold\"", "}", "", "# ../../lamp.spite", "func Kind(from: Spite.String): Kind? \{", "    if from.equals(\"warm\") \{", "        return 'warm'", "    }", "    if from.equals(\"cold\") \{", "        return 'cold'", "    }", "    return null", "}", "", "# ../../lamp.spite", "func get_kind(): Kind \{", "    return attributes[\"kind\"].value", "}", "", "# ../../lamp.spite", "func set_kind(value: Kind) \{", "    attributes[\"kind\"].value = value", "}", "", "# ../../lamp.spite", "func equals(other: Lamp): Boolean \{", "    return this === other or attributes[\"kind\"].value == other.attributes[\"kind\"].value", "}", "", "# ../../lamp.spite", "func copy(): Lamp \{", "    return _copy_of_this()", "}", "", "# ../../lamp.spite", "func deep_copy(): Lamp \{", "    return _deep_copy_of_this()", "}"])
+}
+
+func test_a_class_gets_the_members_nobody_wrote() {
+    var program = Started("compiling", "plain_files")
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=label.spite"]
+    crash program.answers(["warm", "3", "var shown = 0", "is written as", "# ../../label.spite", "", "var shown = 0", "", "var _tree_place: Tree.Place? = null", "", "# ../../label.spite", "func get_shown(): Integer \{", "    return attributes[\"shown\"].value", "}", "", "# ../../label.spite", "func set_shown(value: Integer) \{", "    attributes[\"shown\"].value = value", "}", "", "# ../../label.spite", "func equals(other: Label): Boolean \{", "    return this === other or attributes[\"shown\"].value.equals(other.attributes[\"shown\"].value)", "}", "", "# ../../label.spite", "func copy(): Label \{", "    return _copy_of_this()", "}", "", "# ../../label.spite", "func deep_copy(): Label \{", "    return _deep_copy_of_this()", "}", "", "# ../../label.spite", "func jsx_place_alone() \{", "    if not _tree_place \{", "        _tree_place = Tree.Place(this, null)", "    }", "}", "", "# ../../label.spite", "func jsx_place_under(jsx_above: Tree.Place?) \{", "    _tree_place = Tree.Place(this, jsx_above)", "}"])
+}

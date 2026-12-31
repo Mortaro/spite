@@ -11,9 +11,9 @@ var running = ""
 # ../../documentation/desugaring.md#see-the-plain-forms
 func keep(met: MetForm) {
     if met.plain and met.written {
-        var written = Printers.Spite.ExpressionPrinter(met.written)
-        var plain = Printers.Spite.ExpressionPrinter(met.plain)
-        note(met, written.text(), plain.text())
+        var written = expression_text(met.written)
+        var plain = expression_text(met.plain)
+        note(met, written, plain)
     } else if met.guards.count > 1 {
         keep_the_guards(met)
     } else if met.kind == 'fallback' {
@@ -28,66 +28,63 @@ func keep(met: MetForm) {
     }
 }
 
+func expression_text(expression: Compiler.Expression): String {
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    return printer.text()
+}
+
+func statement_text(statement: Compiler.WrittenStatement): String {
+    var printer = Printers.Spite.StatementPrinter(statement)
+    return printer.text()
+}
+
 func arguments_text(arguments: List<Compiler.Expression>): String {
-    var texts = List<String>()
-    var index = 0
-    while index < arguments.count {
-        var argument = arguments[index]
-        var printer = Printers.Spite.ExpressionPrinter(argument)
-        var text = printer.text()
-        texts.append(text)
-        index = index + 1
-    }
+    var texts = arguments.map(expression_text)
     var joined = texts.join(", ")
     return "({joined})"
 }
 
+func guard_text(guard: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): String {
+    return statement_text(guard)
+}
+
 func keep_the_guards(met: MetForm) {
     crash met.statement
-    var written = Printers.Spite.StatementPrinter(met.statement)
-    var plain = List<String>()
-    var index = 0
-    while index < met.guards.count {
-        var guard = met.guards[index]
-        var printer = Printers.Spite.StatementPrinter(guard)
-        var text = printer.text()
-        plain.append(text)
-        index = index + 1
-    }
+    var written = statement_text(met.statement)
+    var plain = met.guards.map(guard_text)
     var joined = plain.join("\n")
-    note(met, written.text(), joined)
+    note(met, written, joined)
 }
 
 func keep_a_fallback(met: MetForm) {
     crash met.statement
     crash met.statement.condition
-    var written = Printers.Spite.StatementPrinter(met.statement)
+    var written = statement_text(met.statement)
     var failed = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', met.statement.condition)
     var branch = AbstractSyntaxTree.Shapes.Statements.Block(met.branch)
     var plain = AbstractSyntaxTree.Shapes.Statements.IfStatement(failed, branch, null)
-    var printer = Printers.Spite.StatementPrinter(plain)
-    note(met, written.text(), printer.text())
+    var shown_plain = statement_text(plain)
+    note(met, written, shown_plain)
 }
 
 func asked_function(met: MetForm): String {
-    var held = "String"
+    var source = "String"
     if met.held {
-        held = met.context.shown(met.held)
+        source = met.context.shown(met.held)
     }
-    var owner = "Json"
+    var target = "Json"
     if met.owner {
-        owner = met.owner.shown
+        target = met.owner.shown
     }
     if met.kind == 'list_form' {
-        return "{owner}.{met.name} with {held}"
+        return "{target}.{met.name} with {source}"
     }
     if met.kind == 'json_reading' {
-        return "Json as {held}"
+        source = "Json"
+    } else if met.kind == 'bytes_reading' {
+        source = "Buffer"
     }
-    if met.kind == 'bytes_reading' {
-        return "Buffer as {held}"
-    }
-    return "{held} as {owner}"
+    return "{source} as {target}"
 }
 
 # ../../documentation/desugaring.md#see-the-plain-forms
