@@ -1,0 +1,22 @@
+uses build = Build()
+uses tally = Tally()
+
+func open_and_let_go(value: Integer) {
+    var library_name = "ucrtbase.dll"
+    if build.target_operating_system == "linux" {
+        library_name = "libc.so.6"
+    }
+    var library = DynamicLibrary()
+    var opened = library.load_file(library_name)
+    crash opened
+    library.declarations["larger"] = DynamicLibrary.FunctionDeclaration(
+        "abs",
+        [DynamicLibrary.Argument("number", Integer)],
+        Integer,
+    )
+    var call = DynamicLibrary.Call(library.declarations["larger"])
+    call.arguments["number"] = 0 - value
+    var answered = call.call()
+    fallback answered == value
+    tally.add_one()
+}

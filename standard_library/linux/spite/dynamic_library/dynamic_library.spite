@@ -111,12 +111,14 @@ func _open_library(path: String): Long {
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#opening-a-library
 func _forget_the_unused() {
-    var unused = _system_linker.unused()
+    var unused = _system_linker.take_out_the_unused()
+    var tables = unused.keys()
     var index = 0
-    while index < unused.count {
-        var table = unused[index]
+    while index < tables.count {
+        var table = tables[index]
         crash table.class == Long
-        var linked = _system_linker.forget(table)
+        var linked = unused[table]
+        crash linked != null
         _discard(table, linked)
         index = index + 1
     }

@@ -1,0 +1,37 @@
+uses console = Console()
+uses tally = Tally()
+uses build = Build()
+
+var fixture = DynamicLibrary()
+
+var _threads = 4
+var _openings = 100
+
+# ../../../../documentation/foreign_libraries.md#opening-a-library
+func ThreadsThatOpenOneLibraryAtOnce() {
+    var fixture_file = "fixture.dll"
+    if build.target_operating_system == "linux" {
+        fixture_file = "fixture.so"
+    }
+    var opened = fixture.load_file(fixture_file)
+    crash opened
+    fixture.declarations["report_from_threads"] = DynamicLibrary.FunctionDeclaration(
+        "report_from_threads",
+        [
+            DynamicLibrary.Argument("threads", Integer)
+            DynamicLibrary.Argument("calls", Integer)
+            DynamicLibrary.Argument("report", Long)
+            DynamicLibrary.Argument("context", Long)
+        ],
+        Nothing,
+    )
+    var opener = Opener()
+    var opening = ForeignCallback(opener.open_and_let_go, 'context_first')
+    var call = DynamicLibrary.Call(fixture.declarations["report_from_threads"])
+    call.arguments["threads"] = _threads
+    call.arguments["calls"] = _openings
+    call.arguments["report"] = opening.address
+    call.arguments["context"] = opening.context
+    call.call()
+    console.print("opened and called:", tally.called)
+}
