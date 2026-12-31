@@ -39,10 +39,9 @@ func read_a_path(path: String) {
     note_placed(tree)
     var index = 0
     while index < written.tree_tags.count {
-        var tag = written.tree_tags[index]
-        var line = written.tree_tag_lines[index]
-        crash line != null
-        tree.note_a_tree_tag(tag, line)
+        var noted = written.tree_tags[index]
+        var tag = noted.name
+        tree.note_a_tree_tag(tag, noted.line)
         var tagged = watches.class_tree_of(tag, tree)
         if tagged {
             give_a_place(tagged)
@@ -220,7 +219,7 @@ func tree_below(tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     var index = 0
     while index < tree.tree_tags.count {
         var tag = tree.tree_tags[index]
-        var found = tree_of_a_tag(tag, tree)
+        var found = tree_of_a_tag(tag.name, tree)
         if not found.is_empty {
             return found
         }
@@ -277,11 +276,9 @@ func check_its_tags(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var index = 0
     while index < tree.tree_tags.count {
         var tag = tree.tree_tags[index]
-        var line = tree.tree_tag_lines[index]
-        crash line != null
         visited = List<String>()
-        var held = tree_of_a_tag(tag, tree)
-        var answer = rule.check(tree.path, line, tag, held, own)
+        var held = tree_of_a_tag(tag.name, tree)
+        var answer = rule.check(tree.path, tag.line, tag.name, held, own)
         answer.tell()
         index = index + 1
     }

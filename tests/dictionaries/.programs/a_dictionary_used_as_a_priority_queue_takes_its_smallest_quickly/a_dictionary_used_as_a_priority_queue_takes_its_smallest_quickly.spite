@@ -1,5 +1,5 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var width = 300
 var height = 300
@@ -14,8 +14,6 @@ var by_key = Dictionary<Integer, Float>()
 var plain_by_key = Dictionary<Integer, Float>()
 var open = Dictionary<Integer, Float>()
 var plain_open = Dictionary<Integer, Float>()
-var slowest_share = 3
-var allowed_milliseconds = 30
 var steps_in_a_run = 20000
 var zero = 0.0
 var seed: Long = 7
@@ -37,23 +35,15 @@ func ADictionaryUsedAsAPriorityQueueTakesItsSmallestQuickly() {
     var smaller_key = same_takes_by_key()
     console.print("same takes:", first, last, smaller_key)
     make_the_walls()
-    var started = clock.elapsed()
     var found = path_length(0, width - 1)
     var kept_takes = takes
-    var between = clock.elapsed()
     var plain_found = plain_path_length(0, width - 1)
     var plain_takes = takes
-    var ended = clock.elapsed()
-    var kept_time = between - started
-    var plain_time = ended - between
-    var kept_milliseconds = kept_time.total('milliseconds')
-    var plain_milliseconds = plain_time.total('milliseconds')
-    var allowed = plain_milliseconds + allowed_milliseconds
-    var is_quick = kept_milliseconds * slowest_share <= allowed
+    var is_a_heap = _function_holds("path_length", "remove_at$smallest_by_value") and not _function_holds("plain_path_length", "remove_at$smallest_by_value")
     var same_takes = kept_takes == plain_takes
     console.print("path", found, plain_found)
     console.print("same takes in a search:", same_takes)
-    console.print("quick:", is_quick)
+    console.print("kept as a heap:", is_a_heap)
 }
 
 func next_number(): Long {
@@ -480,4 +470,32 @@ func guess(cell: Integer, to: Integer): Float {
     }
     var distance: Float? = across + down
     return distance * _heuristic_scale
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "ADictionaryUsedAsAPriorityQueueTakesItsSmallestQuickly.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

@@ -24,6 +24,7 @@ var types_of_values = List<String>()
 var held_items = Dictionary<String, String>()
 var held_children = Validators.AbstractSyntaxTree.HeldChildren.Validator()
 var function_name = ""
+var key_tag = ""
 var tree_names = TreeNames()
 var file: AbstractSyntaxTree.Shapes.SourceFile
 var library: AbstractSyntaxTree.LibraryTypes
@@ -806,8 +807,8 @@ func take_from(element: AbstractSyntaxTree.Shapes.Markup.Element, name: String, 
     crash statements.first
     crash statements.first.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statements.first.value
     live.generated.carry_a_prop_number(written_key, statements.first.value)
+    key_tag = element.tag
     statements.each(note_a_key_comparison)
-    file.live_key_tags.append(element.tag)
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
@@ -839,8 +840,8 @@ func take_back_as(element: AbstractSyntaxTree.Shapes.Markup.Element, site: Strin
     var statements = taken_sites.taking(element, site, above)
     statements.each(place)
     fallback element.written_attributes.find_by_name("key")
+    key_tag = element.tag
     statements.each(note_the_taken_key)
-    file.live_key_tags.append(element.tag)
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
@@ -859,7 +860,8 @@ func note_a_key_comparison(statement: Compiler.WrittenStatement) {
     crash compared
     fallback compared.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and compared.value
     fallback compared.value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    file.live_keys.append(compared.value)
+    var comparison = AbstractSyntaxTree.Shapes.KeyComparison(compared.value, key_tag)
+    file.live_keys.append(comparison)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps

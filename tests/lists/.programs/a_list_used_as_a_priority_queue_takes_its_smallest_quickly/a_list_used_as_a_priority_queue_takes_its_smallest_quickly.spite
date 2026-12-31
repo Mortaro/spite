@@ -1,5 +1,5 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var width = 600
 var height = 600
@@ -7,8 +7,6 @@ var walls = List<Integer>()
 var best = List<Integer>()
 var takes: Long = 0
 var waiting = List<Item>()
-var slowest_share = 3
-var allowed_milliseconds = 30
 
 var _take_spread: Long = 31
 var _take_wrap: Long = 1000000007
@@ -16,23 +14,15 @@ var _take_wrap: Long = 1000000007
 # ../../../../compiler/documentation/optimizations.md#a-list-used-as-a-priority-queue-is-kept-as-a-heap
 func AListUsedAsAPriorityQueueTakesItsSmallestQuickly() {
     make_the_walls()
-    var started = clock.elapsed()
     var found = path_length(0, width - 1)
     var kept_takes = takes
-    var between = clock.elapsed()
     var plain_found = plain_path_length(0, width - 1)
     var plain_takes = takes
-    var ended = clock.elapsed()
-    var kept_time = between - started
-    var plain_time = ended - between
-    var kept_milliseconds = kept_time.total('milliseconds')
-    var plain_milliseconds = plain_time.total('milliseconds')
-    var allowed = plain_milliseconds + allowed_milliseconds
-    var is_quick = kept_milliseconds * slowest_share <= allowed
+    var is_a_heap = _function_holds("path_length", "remove_at$smallest_by_estimate") and not _function_holds("plain_path_length", "remove_at$smallest_by_estimate")
     var same_takes = kept_takes == plain_takes
     console.print("path", found, plain_found)
     console.print("same takes:", same_takes)
-    console.print("quick:", is_quick)
+    console.print("kept as a heap:", is_a_heap)
     taken_by_rank()
 }
 
@@ -250,4 +240,32 @@ func take_the_smallest(): String {
     crash taken
     waiting.remove_at(chosen)
     return taken.name
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "AListUsedAsAPriorityQueueTakesItsSmallestQuickly.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

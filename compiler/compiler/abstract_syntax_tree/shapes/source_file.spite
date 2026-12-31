@@ -10,19 +10,14 @@ var namesakes = List<String>()
 var held_markup = false
 var takes_back = false
 var live_watches = List<String>()
-var live_unfollowed = List<String>()
-var live_unfollowed_lines = List<Integer>()
+var live_unfollowed = List<LiveNote>()
 var live_unheard = List<String>()
-var live_attributes = List<String>()
-var live_attribute_types = List<String>()
-var live_writes = List<String>()
-var live_writes_lines = List<Integer>()
-var live_keys = List<Expressions.BinaryExpression>()
-var live_key_tags = List<String>()
+var live_attributes = List<WatchedAttribute>()
+var live_writes = List<LiveNote>()
+var live_keys = List<KeyComparison>()
 var stands_in_a_tree = false
 var is_placed = false
-var tree_tags = List<String>()
-var tree_tag_lines = List<Integer>()
+var tree_tags = List<TreeTag>()
 var trees = List<String>()
 var reads_its_place_while_made = false
 var rewrites = AbstractSyntaxTree.Walk.Rewrites()
@@ -52,11 +47,12 @@ func declarations_count(): Integer {
 func note_a_tree_tag(tag: String, line: Integer) {
     var index = 0
     while index < tree_tags.count {
-        fallback tree_tags[index] != tag or tree_tag_lines[index] != line
+        var noted = tree_tags[index]
+        fallback noted.name != tag or noted.line != line
         index = index + 1
     }
-    tree_tags.append(tag)
-    tree_tag_lines.append(line)
+    var written = TreeTag(tag, line)
+    tree_tags.append(written)
 }
 
 # ../../../../documentation/markup.md#a-tree-the-language-keeps

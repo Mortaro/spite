@@ -1,34 +1,23 @@
 uses console = Console()
-uses clock = Clock()
 uses program = Program()
 
 var long_count = 1000000
 var short_count = 100000
 var short_rounds = 10
-var slowest_times = 3
-var allowed_milliseconds = 40
 var waiting = List<Job>()
 var jobs_made = 50000
 
 func AListUsedAsAQueueTakesFromItsFront() {
     var before = program.live_allocations()
-    var started = clock.elapsed()
     var long_total = drained(long_count)
-    var between = clock.elapsed()
     var short_total = 0
     var round = 0
     while round < short_rounds {
         short_total = short_total + drained(short_count)
         round = round + 1
     }
-    var ended = clock.elapsed()
-    var long_taken = between - started
-    var short_taken = ended - between
-    var long_milliseconds = long_taken.total('milliseconds')
-    var short_milliseconds = short_taken.total('milliseconds')
-    var allowed = short_milliseconds * slowest_times + allowed_milliseconds
-    var takes_linear_time = long_milliseconds <= allowed
-    console.print(long_total, short_total, takes_linear_time)
+    var is_a_queue = _function_holds("drained", "remove_first$queue") and _function_holds("jobs_drained", "remove_first$queue")
+    console.print(long_total, short_total, is_a_queue)
     var jobs_total = jobs_drained()
     console.print("jobs", jobs_total)
     var after = program.live_allocations()
@@ -154,4 +143,32 @@ func get_held_in_a_list(): String {
     var counted = held.count
     crash held.first != null
     return "{taken} {counted} {held.first}"
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "AListUsedAsAQueueTakesFromItsFront.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

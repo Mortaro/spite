@@ -1,5 +1,18 @@
 uses build = Build()
 
+func test_a_release_build_keeps_the_front_of_a_drained_list() {
+    var program = Started("other_languages", "a_list_is_drained_from_its_front")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["299996 the front is kept: true"])
+}
+
+func test_a_development_build_keeps_the_front_of_a_drained_list() {
+    var program = Started("other_languages", "a_list_is_drained_from_its_front")
+    program.copies_in = ".copies/second"
+    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    crash program.answers(["299996 the front is kept: true"])
+}
+
 func test_a_blocks_end_lets_go_of_a_borrowed_local() {
     var program = Compiled("other_languages", "a_blocks_end_lets_go_of_a_borrowed_local")
     crash program.is_refused(["a_blocks_end_lets_go_of_a_borrowed_local.spite:21: error: 'keeper.current' was proven before line 17, where 'swap_the_resources(...)', which reaches 'ABlocksEndLetsGoOfABorrowedLocal.Resource.drop', may assign 'current' again, so this read would use what the call left there, unproven: prove 'keeper.current' again after that line (in ABlocksEndLetsGoOfABorrowedLocal.name_after)", "resource.spite:8: error: 'drop' only gives things back to C, but this changes 'current' of another object: do it in a function called by name before the object goes (in ABlocksEndLetsGoOfABorrowedLocal.Resource.drop)"])
@@ -700,4 +713,36 @@ func test_borrowed_match() {
 func test_function_waits_asked_again() {
     var program = Started("other_languages", "function_waits_asked_again")
     crash program.answers([])
+}
+
+# ../../compiler/documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func test_bit_signs_between_comparisons() {
+    var program = Compiled("other_languages", "bit_signs_between_comparisons")
+    crash program.is_refused(["bit_signs_between_comparisons.spite:6: error: Spite has no '&': bits are functions on the whole numbers, 'bits_and(mask)', and 'and' joins conditions"])
+}
+
+# ../../compiler/documentation/fixes.md#bits-written-with-the-signs-of-another-language
+func test_bit_signs_stand_anywhere() {
+    var program = Started("other_languages", "bit_signs_stand_anywhere")
+    program.fixes = [
+        "bit_signs_stand_anywhere.spite:4: fixed: Spite has no '|': bits are functions on the whole numbers; wrote '6.bits_or(8)' (in BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:9: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(open)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:10: fixed: Spite has no '^': bits are functions on the whole numbers; wrote 'both.bits_exclusive_or(low)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:11: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'open.shifted_left(3)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:13: fixed: Spite has no '&' (as above)"
+        "bit_signs_stand_anywhere.spite:16: fixed: Spite has no '>>': bits are functions on the whole numbers; wrote 'flags.shifted_right(1)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:17: fixed: Spite has no '|': bits are functions on the whole numbers; wrote 'flags.shifted_left(2).bits_or(low)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:17: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'flags.shifted_left(2)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:18: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(open.bits_inverted)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:18: fixed: Spite has no '~': bits are functions on the whole numbers; wrote 'open.bits_inverted' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:19: fixed: Spite has no '|': bits are functions on the whole numbers; wrote 'flags.bits_or(both)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:21: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(3)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:22: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'open.shifted_left(1)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:22: fixed: Spite has no '^': bits are functions on the whole numbers; wrote 'flags.bits_exclusive_or(-1)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:22: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(open + 1)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:24: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(5)' (in BitSignsStandAnywhere.BitSignsStandAnywhere)"
+        "bit_signs_stand_anywhere.spite:30: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'value.bits_or(8).bits_and(12)' (in BitSignsStandAnywhere.masked)"
+        "bit_signs_stand_anywhere.spite:30: fixed: Spite has no '|': bits are functions on the whole numbers; wrote 'value.bits_or(8)' (in BitSignsStandAnywhere.masked)"
+    ]
+    crash program.answers(["4 15 32", "open", "high", "the hole holds 3 29 3 15", "[8, -8, 5]", "12"])
 }

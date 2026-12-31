@@ -3408,6 +3408,17 @@ every build.
   kept between builds, so a second one with one changed file takes as long (13.5 s and 14.8 s, both with two other
   checks or a build beside them).
 
+### The back-reference study lets go of its summaries
+
+- **Status**: built (mortaro/spite#684).
+- **Rule**: once every function was judged, the study keeps its answers and lets go of the summaries they came from.
+- **How**: `learn` ends with `let_go_of_the_summaries`. What is asked later (which attributes hold no count, which
+  slots a function closes, why a link counts) is read from the answers alone. Only a hot reload reads a changed
+  function again (`read_again`) and places the summaries of the functions it calls, so a build that reloads keeps
+  them (`ProgramModel.reads_functions_again`).
+- **Why**: the study learns when the lowering starts, which is where a build holds the most, and the summaries stayed
+  until the build ended. For the compiler's own source they are about 1.4 million stores with a text for each end.
+
 ### The back-reference study ends
 
 - **Status**: built.
@@ -4527,7 +4538,7 @@ refuses nothing (D1781).
   items changed), tests/lists/lists_used_as_sets (a 100,000-item set answers `contains` about as fast as a 1,000-item one,
   and a list that stops being a set keeps its answers), tests/lists/a_list_handed_through_a_type_keeps_its_index (a list handed
   through a `type` two classes fill is searched as fast as one handed straight to a class),
-  tests/lists/a_shortened_list_keeps_its_index (a set that is truncated is searched as fast as a small one, and answers
+  tests/lists/a_shortened_list_keeps_its_index (a set that is truncated keeps its index, and answers
   the same after the truncate), tests/programs/set_searched_in_bands (a set only bands search
   keeps its plain `contains` and answers the same every run), tests/optimizing/set_indexed_alone_is_asked_in_bands (a set
   searched alone and by every band, with an index and with none yet, answers the same, and the bands' search builds
@@ -4589,7 +4600,7 @@ refuses nothing (D1781).
 - **Falls back**: the list as written, each `remove_first` moving every item behind it; nothing is refused.
 - **Lives in**: `proofs/set_lists` (`Places.is_a_queue`, `Proof.note_a_queue_use`), read by the high pass
   `queued_lists` right after `indexed_lists`.
-- **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops take linear time, a queue of
+- **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops go through the queue form, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
   tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
   front without moving the rest),

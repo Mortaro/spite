@@ -334,15 +334,15 @@ func report(printed: String, value: Compiler.Expression) {
 func note_the_writes(printed: String, line: Integer) {
     fallback not written_texts.is_empty
     var first = written_texts[0]
-    file.live_writes.append("{printed}|{first}")
-    file.live_writes_lines.append(line)
+    var write = AbstractSyntaxTree.Shapes.LiveNote(printed, first, line)
+    file.live_writes.append(write)
 }
 
 func note_unfollowed(printed: String, line: Integer) {
     var first = unfollowed_texts[0]
     crash first != null
-    file.live_unfollowed.append("{printed}|{first}")
-    file.live_unfollowed_lines.append(line)
+    var unfollowed = AbstractSyntaxTree.Shapes.LiveNote(printed, first, line)
+    file.live_unfollowed.append(unfollowed)
 }
 
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
@@ -1379,11 +1379,23 @@ func needs_a_handle(name: String): Boolean {
     return true
 }
 
+func watched_attributes(): List<AbstractSyntaxTree.Shapes.WatchedAttribute> {
+    var listed = List<AbstractSyntaxTree.Shapes.WatchedAttribute>()
+    var index = 0
+    while index < watched.count {
+        var type_text = watched_types[index]
+        crash type_text != null
+        var attribute = AbstractSyntaxTree.Shapes.WatchedAttribute(watched[index], type_text)
+        listed.append(attribute)
+        index = index + 1
+    }
+    return listed
+}
+
 # ../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func add_the_members() {
     fallback not pieces.is_empty or reassembles
-    file.live_attributes = watched.copy()
-    file.live_attribute_types = watched_types.copy()
+    file.live_attributes = watched_attributes()
     if generated.next_line == 0 {
         generated.next_line = generated.last_line() + 1
     }

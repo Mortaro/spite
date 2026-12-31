@@ -1,25 +1,14 @@
 uses console = Console()
-uses clock = Clock()
+uses program = Program()
 
 var searches = 3000000
 var asked_kinds = 8
-var slowest_percent = 125
-var whole_percent = 100
-var allowed_milliseconds = 20
 
 func SmallSetSearchedInALoop() {
-    var started = clock.elapsed()
     var set_found = searched_in_sets
-    var between = clock.elapsed()
     var plain_found = searched_plainly
-    var ended = clock.elapsed()
-    var set_taken = between - started
-    var plain_taken = ended - between
-    var set_milliseconds = set_taken.total('milliseconds')
-    var plain_milliseconds = plain_taken.total('milliseconds')
-    var allowed = plain_milliseconds * slowest_percent / whole_percent + allowed_milliseconds
-    var costs_no_more = set_milliseconds <= allowed
-    console.print(set_found, plain_found, costs_no_more)
+    var is_indexed = _function_holds("SmallSetSearchedInALoop", "_index_paid_for$set")
+    console.print(set_found, plain_found, is_indexed)
 }
 
 func get_searched_in_sets(): Integer {
@@ -131,4 +120,32 @@ func is_listed_plainly(word: String, index: Integer): Boolean {
         words[0] = word
     }
     return words.contains(word)
+}
+
+func _function_holds(function_name: String, mark: String): Boolean {
+    var start = "SmallSetSearchedInALoop.{function_name}: "
+    var functions = "\n{_low_ir()}".split("\nfunction ")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.starts_with(start) {
+            return function.contains(mark)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var low_path = "{path}.low_ir.txt"
+    if path.ends_with(".exe") {
+        low_path = path.replace(".exe", ".low_ir.txt")
+    }
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
 }

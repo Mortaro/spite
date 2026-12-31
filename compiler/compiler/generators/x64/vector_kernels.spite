@@ -24,6 +24,8 @@ var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
 var _unpack_high_quadwords_opcode = 109
+var _widen_bytes_to_doublewords_opcode = 49
+var _broadcast_doubleword_opcode = 88
 var _move_into_vector_opcode = 110
 var _shuffle_doublewords_opcode = 112
 var _shift_doublewords_by_immediate_opcode = 114
@@ -304,7 +306,7 @@ func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boole
         index = 0
         while index < looping.setup.count {
             var carried_step = looping.setup[index]
-            if carried_step.operation == 'zero' {
+            if carried_step.operation != 'broadcast' {
                 physicals[carried_step.target * 4 + copy_index] = take(free, next)
                 next = next + 1
             }
@@ -644,6 +646,10 @@ func emit_a_setup_step(step: LowIntermediaryRepresentation.Vector.Step) {
         }
         return
     }
+    if step.operation == 'places' {
+        lay_out_the_places(step)
+        return
+    }
     var target = physical_of(step.target, 0)
     var long = is_long(step.target)
     var source_xmm = -1
@@ -694,7 +700,42 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
         'copy': emit_a_copy(step, copy)
         'broadcast': return
         'zero': return
+        'places': return
+        'count': emit_a_count(step, copy)
     }
+}
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func lay_out_the_places(step: LowIntermediaryRepresentation.Vector.Step) {
+    var long = is_long(step.target)
+    var place: Long = 0
+    var copy = 0
+    while copy < unroll {
+        var packed: Long = 0
+        var lane = 0
+        while lane < lanes {
+            var shifted = place.shifted_left(lane * 8)
+            packed = packed.bits_or(shifted)
+            place = place + 1
+            lane = lane + 1
+        }
+        var target = physical_of(step.target, copy)
+        encoder.move_immediate(encoder.rdx, packed)
+        encoder.vector_registers(1, 1, true, false, _move_into_vector_opcode, target, 0, encoder.rdx)
+        encoder.vector_registers(2, 1, false, long, _widen_bytes_to_doublewords_opcode, target, 0, target)
+        copy = copy + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#the-counter-is-a-number-too
+func emit_a_count(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
+    var target = physical_of(step.target, copy)
+    var places = physical_of(step.left, copy)
+    var long = is_long(step.target)
+    var adding = added_code(false)
+    encoder.vector_registers(1, 1, false, false, _move_into_vector_opcode, target, 0, encoder.rax)
+    encoder.vector_registers(2, 1, false, long, _broadcast_doubleword_opcode, target, 0, target)
+    encoder.vector_registers(1, 1, false, long, adding, target, target, places)
 }
 
 func emit_a_load(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {

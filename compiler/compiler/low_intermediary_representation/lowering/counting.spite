@@ -601,6 +601,10 @@ func note_a_drop_point(of_type: Model.Type, register: Integer) {
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place
 func note_the_drop(instruction: Compiler.Instruction) {
+    if not state.program.settings.keeps_the_drop_places {
+        leave_out_the_place(instruction)
+        return
+    }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and instruction.dropping == null {
         instruction.dropping = drop_site(instruction.object, null, _kept)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free and instruction.dropping == null {
@@ -614,6 +618,17 @@ func note_the_drop(instruction: Compiler.Instruction) {
     fallback instruction.function == "_release" and instruction.arguments.count == 1
     var released = instruction.arguments[0]
     instruction.dropping = drop_site(released, null, _last_use)
+}
+
+# ../../../documentation/architecture.md#a-drop-carries-its-place
+func leave_out_the_place(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+        instruction.dropping = null
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free {
+        instruction.dropping = null
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        instruction.dropping = null
+    }
 }
 
 # ../../../documentation/architecture.md#a-drop-carries-its-place

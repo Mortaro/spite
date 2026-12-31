@@ -174,7 +174,7 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 
 The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
 How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
-compare a time are being changed.
+compare a time are being changed. `style/only_time_is_timed` lists the tests that read a clock, so a new one says why it does.
 
 ### No script of one system
 

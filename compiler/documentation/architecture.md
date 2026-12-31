@@ -65,8 +65,17 @@ a reload (`--hot-reload` or a session's reload, which keep the whole program for
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
 `--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers it
-keeps, which hold it (`Context.let_go_of_its_readers`), and a pass that keeps a walk made with itself (`Rewriting(this)`)
-forgets it when the walk ends. One such pair kept the whole high program until the executable was written.
+keeps and the guards noted for the proofs, which hold it (`Context.let_go_of_its_readers`), the high program forgets the
+studies it keeps that hold it (its assignments, its singleton writes and the locks its waits found over bands), and a pass
+that keeps a walk made with itself (`Rewriting(this)`) forgets it when the walk ends. One such pair is enough to keep the
+whole high program until the executable is written. With five of them cut, and what the low side lets go of below, a release
+build of the compiler by itself on Linux with 4 processors peaks at 3.3 GB instead of 5.0 GB (2026-12-31).
+Freeing takes time: a program of 600 functions, whose build holds 180 MB, took 5 % longer. So a program of fewer than 4,096
+built functions keeps the high side until the compiler ends (`HighProgram.is_worth_letting_go`).
+
+The low side goes the same way: a pass is let go when it has run, with everything it noted, and a function that leaves the
+program (`LoweredProgram.leave_out`) keeps its key and its place, which the function map and a crash report read, and
+lets go of its body. Only `--optimization-report` still reads such a body, so a build that writes one keeps it.
 
 ## A stage's passes
 
@@ -2628,7 +2637,8 @@ an unreached holder and a value handed uncounted to its keeper). A function `unr
 inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--low-ir` prints each as `| site: ...` and each proven
 one as `proven, no drop written: ...`; `--optimization-report` lists those of the program's own files under "Drop
 places". The sites are read only by those printers: no pass decides anything from them, so the program built is the
-same with or without them.
+same with or without them. So a build that writes neither leaves them out (`LoweringSettings.keeps_the_drop_places`):
+the compiler's own build held a million of them with their texts (mortaro/spite#684).
 
 ### The list let go at exit
 

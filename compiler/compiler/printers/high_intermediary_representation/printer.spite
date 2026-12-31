@@ -15,7 +15,6 @@ var _masked_fields = [
     "name"
     "switch_line"
     "number"
-    "folded_number"
     "written"
     "written_condition"
     "whole"
@@ -26,10 +25,6 @@ var _masked_fields = [
     "is_worked_out_while_compiling"
     "not_worked_out"
     "is_proven_to_fit"
-    "left_lowest"
-    "left_highest"
-    "right_lowest"
-    "right_highest"
 ]
 
 func Printer(starting_function: HighIntermediaryRepresentation.HighFunction) {
@@ -279,8 +274,8 @@ func operation_left_link_of(
 
 func link_text(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: String, right: String): String {
     var source = "{left} {operation.operator} {right}"
-    if operation.is_folded {
-        return "({operation.folded_number} folded from {source})"
+    if operation.folded {
+        return "({operation.folded.number} folded from {source})"
     }
     var proven = proof_text(operation)
     return "({source}{proven})"
@@ -424,6 +419,14 @@ func value_fields_text(value: Compiler.Value): String {
     var joined = shown_fields.join(" ")
     shown_fields = outer
     return "\{{joined}}"
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func range_text(range: Proofs.Ranges.NumberRange): String {
+    if masks_constants {
+        return "\{range}"
+    }
+    return "{range.lowest}..{range.highest}"
 }
 
 func value_list_fields_text(listed: List<Compiler.Value>): String {
