@@ -1,7 +1,11 @@
+uses standard_library = Mapping.StandardLibrary()
+
 var state = EmitterState()
 var encoder = Encoder()
 var fixups = Fixups(state)
 var runtime_routines = RuntimeRoutines(state)
+
+var _divides_by_zero = 2
 
 func ColdStops(starting_state: EmitterState) {
     state = starting_state
@@ -91,28 +95,12 @@ func defer_a_stop(
 }
 
 func emit_the_cold_stops() {
+    emit_the_shared_stop()
     var index = 0
     while index < state.cold_jumps.count {
-        var at = state.cold_jumps[index]
-        var arithmetic = state.cold_arithmetics[index]
-        var check = state.cold_checks[index]
-        var kind = state.cold_kinds[index]
-        var target = state.cold_targets[index]
-        var source = state.cold_sources[index]
-        var immediate = state.cold_immediates[index] == true
-        var cold_block = state.cold_blocks[index]
-        crash cold_block != null
-        state.allocation.state.current_block = cold_block
-        var place = state.cold_places[index]
-        crash place != null
-        state.current_block_place = place
-        crash arithmetic
-        crash check
-        crash kind != null
-        crash target != null
-        crash source != null
-        fixups.patch_here(at)
-        emit_a_cold_stop(arithmetic, check, kind, target, source, immediate)
+        if not shares_its_stop(index) {
+            emit_the_cold_stop_at(index)
+        }
         index = index + 1
     }
     state.cold_jumps.clear()
@@ -126,6 +114,57 @@ func emit_the_cold_stops() {
     state.cold_places.clear()
 }
 
+# ../../../documentation/optimizations.md#what-only-a-crash-runs-is-written-small
+func emit_the_shared_stop() {
+    var is_shared = false
+    var index = 0
+    while index < state.cold_jumps.count {
+        if shares_its_stop(index) {
+            var at = state.cold_jumps[index]
+            fixups.patch_here(at)
+            is_shared = true
+        }
+        index = index + 1
+    }
+    fallback is_shared
+    var texts = ["spite: a whole number does not fit its type, in {state.current_key}\n"]
+    var no_numbers = List<Integer>()
+    var no_signs = List<Integer>()
+    var no_calls = List<String>()
+    runtime_routines.stop_with_pieces(texts, no_numbers, no_signs, 0, no_calls)
+}
+
+func shares_its_stop(index: Integer): Boolean {
+    fallback state.is_reached_by_stops_alone_here
+    var check = state.cold_checks[index]
+    crash check
+    return state.cold_kinds[index] != _divides_by_zero and check.path.starts_with(standard_library.shown_root)
+}
+
+func emit_the_cold_stop_at(index: Integer) {
+    var at = state.cold_jumps[index]
+    crash at != null
+    var arithmetic = state.cold_arithmetics[index]
+    var check = state.cold_checks[index]
+    var kind = state.cold_kinds[index]
+    var target = state.cold_targets[index]
+    var source = state.cold_sources[index]
+    var immediate = state.cold_immediates[index] == true
+    var cold_block = state.cold_blocks[index]
+    crash cold_block != null
+    state.allocation.state.current_block = cold_block
+    var place = state.cold_places[index]
+    crash place != null
+    state.current_block_place = place
+    crash arithmetic
+    crash check
+    crash kind != null
+    crash target != null
+    crash source != null
+    fixups.patch_here(at)
+    emit_a_cold_stop(arithmetic, check, kind, target, source, immediate)
+}
+
 func emit_a_cold_stop(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
     check: LowIntermediaryRepresentation.Instructions.Check,
@@ -134,7 +173,7 @@ func emit_a_cold_stop(
     source: Integer,
     immediate: Boolean,
 ) {
-    if kind == 2 {
+    if kind == _divides_by_zero {
         stop_dividing_by_zero(check)
         return
     }

@@ -7193,6 +7193,28 @@ is not taken while the program runs on.
 runs its loop as one straight run with the bound test of `values[pick]` jumping out to the report. **What a program
 can observe:** nothing but time.
 
+## What only a crash runs is written small
+
+A crash report is a fixed part of every program. It runs at most once, just before the program ends, so its time doesn't count
+and its size does. A function that [only a stop reaches](proofs.md#a-function-only-a-stop-reaches-is-written-small) is
+built for size:
+
+- a [short loop on a known count](#short-loops-on-known-counts-are-unrolled) stays a loop, so `append("stack-overflow")`
+  doesn't become fourteen copies of the code that adds one letter;
+- a call is only replaced by the function's code where that makes the program no longer, or where it's the only call.
+- the overflow checks of the library's own code in such a function share one stop, which names the function. A check of
+  the program's own code keeps its stop, with the numbers and the line, also in a function only a `crash` calls.
+
+```gdscript piece
+func open_the_door(key: Integer) {
+    crash key == 7
+}
+```
+
+The text that says what `key` was is put together by such functions. **What a program can observe:** nothing but the size of
+its file. The report has the same words. **When it does not apply:** a function that the program also calls while it runs,
+such as `List.append`, is built once, for speed. A development build runs no pass over the lowered program.
+
 ## What rarely runs is written after the function
 
 The processor's fastest memory for code is small and holds whole lines of 64 bytes. Code that almost never runs, in the

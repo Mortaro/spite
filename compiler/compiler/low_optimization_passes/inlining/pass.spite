@@ -414,11 +414,17 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     var own_size = size_of(function)
     caller_size = own_size
     knows_the_made = false
+    var is_kept_small = function.is_reached_by_stops_alone
     room_left = own_size + _room_in_loops
+    if is_kept_small {
+        room_left = 0
+    }
     takes_the_rest = false
     ran_out_of_room = false
     var inlined = inlined_calls(function, 0)
-    room_left = own_size / _part_outside_loops + _room_outside_loops
+    if not is_kept_small {
+        room_left = own_size / _part_outside_loops + _room_outside_loops
+    }
     takes_the_rest = true
     inlined = inlined_calls(function, inlined)
     function.leaves_a_call_out = ran_out_of_room and not is_late
@@ -517,6 +523,7 @@ func guarded_call(
     instruction: LowIntermediaryRepresentation.Instructions.Call,
 ): Boolean {
     fallback not instruction.is_guarded and instruction.target < 0 and instruction.presence < 0
+    fallback not function.is_reached_by_stops_alone
     fallback not inlinable.contains(instruction.function) and instruction.function != function.key
     var callee = every_function[instruction.function]
     fallback callee
