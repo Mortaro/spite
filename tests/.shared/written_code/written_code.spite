@@ -152,6 +152,21 @@ func bytes_of_an_object(lines: List<String>, class_name: String): Integer {
     return 0
 }
 
+func bytes_of_functions(start: String): Integer {
+    var total = 0
+    var index = 0
+    while index < _machine.count {
+        var parts = _machine[index].split(" ")
+        if parts.count > 3 and parts[0] == "function" and parts[1].starts_with(start) {
+            var bytes: Integer? = parts[2]
+            crash bytes != null
+            total = total + bytes
+        }
+        index = index + 1
+    }
+    return total
+}
+
 func most_bytes(lines: List<String>, mark: String): Integer {
     var most = 0
     var index = 0
@@ -167,6 +182,31 @@ func most_bytes(lines: List<String>, mark: String): Integer {
     }
     crash most > 0
     return most
+}
+
+func bytes_of_the_frame(lines: List<String>): Integer {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var wide = line.split(" 48 81 ec ")
+        var narrow = line.split(" 48 83 ec ")
+        if wide.count > 1 and wide[1] {
+            return number_of(wide[1], 0) + number_of(wide[1], 3) * 16 * 16
+        }
+        if narrow.count > 1 and narrow[1] {
+            return number_of(narrow[1], 0)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func number_of(digits: String, place: Integer): Integer {
+    var known = "0123456789abcdef"
+    var sixteens = known.index_of("{digits[place]}")
+    var ones = known.index_of("{digits[place + 1]}")
+    crash ones != null and sixteens != null
+    return sixteens * 16 + ones
 }
 
 func holds_bytes(lines: List<String>, mark: String, wanted: String): Boolean {
@@ -196,11 +236,8 @@ func begins_on(lines: List<String>, bytes: Integer): Boolean {
     crash line != null
     var place = line.split(": ").first
     crash place != null
-    var digits = "0123456789abcdef"
-    var ones = digits.index_of("{place[place.length - 1]}")
-    var sixteens = digits.index_of("{place[place.length - 2]}")
-    crash ones != null and sixteens != null
-    return (sixteens * 16 + ones) % bytes == 0
+    var last_digits = number_of(place, place.length - 2)
+    return last_digits % bytes == 0
 }
 
 func get_every_low_line(): List<String> {

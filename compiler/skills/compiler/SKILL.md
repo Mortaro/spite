@@ -554,6 +554,8 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 - They are proven again on every compilation from the code as it stands. When the proof fails, the code runs as written.
 - They are decided at compile time and never change what a program prints or answers, the order of its errors included.
 - They follow shapes, not names. One that knows `List.append` by name is a special case.
+- Each comes with a test that reads the low IR or counts, never only with a measured time (D5557): [how to write
+  one](../../../tests/README.md#a-test-that-reads-the-optimised-code).
 - Plain code that is slow or uses too much memory is an issue for the compiler, never a reason to write the program, the
   library or the compiler differently.
 - How the compiler lays a class out in memory is its [secret shape](../../documentation/secret_shapes.md), what the file declares
