@@ -184,7 +184,29 @@ func test_a_call_that_ended_during_a_wait_in_place_is_seen() {
 
 func test_calls_that_stand_still_are_told() {
     var program = Started("functions", "calls_that_stand_still_are_told")
-    crash program.stops(["the bell hangs: true", "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)", "..."])
+    var wanted = [
+        "the bell hangs: true"
+        "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
+        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:9\tCallsThatStandStillAreTold.Safe\tclose"
+        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:17\tCallsThatStandStillAreTold.Safe\tclose"
+        "spite.frame\tcalls_that_stand_still_are_told/runner.spite:14\tCallsThatStandStillAreTold.Runner\trun"
+        "spite.frame\tcalls_that_stand_still_are_told/depot.spite:9\tCallsThatStandStillAreTold.Depot\tsend"
+        "spite.frame\tcalls_that_stand_still_are_told/depot.spite:17\tCallsThatStandStillAreTold.Depot\tsend"
+        "spite.frame\tcalls_that_stand_still_are_told/worker.spite:12\tCallsThatStandStillAreTold.Worker\twork"
+        "spite.frame\tcalls_that_stand_still_are_told/calls_that_stand_still_are_told.spite:16\tCallsThatStandStillAreTold\tCallsThatStandStillAreTold"
+    ]
+    if build.development {
+        wanted = [
+            "the bell hangs: true"
+            "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
+            "spite.frame\tcalls_that_stand_still_are_told/safe.spite:17\tCallsThatStandStillAreTold.Safe\tclose"
+            "spite.frame\tcalls_that_stand_still_are_told/runner.spite:14\tCallsThatStandStillAreTold.Runner\trun"
+            "spite.frame\tcalls_that_stand_still_are_told/depot.spite:17\tCallsThatStandStillAreTold.Depot\tsend"
+            "spite.frame\tcalls_that_stand_still_are_told/worker.spite:12\tCallsThatStandStillAreTold.Worker\twork"
+            "spite.frame\tcalls_that_stand_still_are_told/calls_that_stand_still_are_told.spite:16\tCallsThatStandStillAreTold\tCallsThatStandStillAreTold"
+        ]
+    }
+    crash program.stops(wanted)
 }
 
 func test_check_of_a_returned_local() {
