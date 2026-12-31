@@ -139,7 +139,7 @@ path folder by folder and would find nothing (tests/packages/merged_versions).
 | the words of a text, counted to compare a fixed file with the file it was | `abstract_syntax_tree/words.spite` |
 | the shapes of the tree | `abstract_syntax_tree/shapes/` |
 | walking a tree | `abstract_syntax_tree/walk/` |
-| tags | `abstract_syntax_tree/markup/`, `symbols/desugaring.spite`, `symbols/live/` |
+| tags | `abstract_syntax_tree/markup/`, `desugaring/written/tags/`, `symbols/desugared_files.spite`, `symbols/live/` |
 | the library members the compiler names | `symbols/library_members.spite`, `symbols/library_names.spite` |
 | cast constructors that [wait for the class they take](architecture.md#a-cast-constructor-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
 | the digest of each file read, for the next start | `symbols/read_digests.spite` |

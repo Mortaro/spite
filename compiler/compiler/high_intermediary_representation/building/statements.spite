@@ -1,3 +1,4 @@
+uses desugaring = Desugaring()
 uses gathering = Diagnostics.Gathering()
 
 var state: StatementsState
@@ -1366,16 +1367,17 @@ func build_fallback(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStat
     note_a_check_of_a_plain_value(statement.condition, "fallback")
     note_a_repeated_check(statement.condition, statement.line)
     note_a_proven_divisor(statement.condition, statement.line)
-    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
-    var guards = fallbacks.guards_of(statement)
-    if guards.count < 2 {
+    var met = Desugaring.MetForm('fallback_parts', state.context, state.values)
+    met.statement = statement
+    desugaring.desugar(met)
+    if met.guards.count < 2 {
         var whole_holds = build_a_guard(statement, true)
         state.context.removes_a_plain_check = false
         fallback whole_holds
         return
     }
     state.context.removes_a_plain_check = false
-    crashes.build_each_part(statement, guards)
+    crashes.build_each_part(statement, met.guards)
 }
 
 func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement, is_whole: Boolean): Boolean {
@@ -1419,15 +1421,18 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
         failed_line = statement.line
     }
     var failed = HighIntermediaryRepresentation.Statements.Block(failed_line)
-    var fallbacks = HighIntermediaryRepresentation.Desugaring.Fallbacks(state)
     var is_decided_by_the_build = is_folded_away and state.context.reads_the_build_since(build_reads_before)
     var notes_the_failure = not is_decided_by_the_build and not leaves_a_walk_copy(condition)
-    var plain = fallbacks.failure_branch(statement, notes_the_failure)
-    var noting = fallbacks.notes
+    var met = Desugaring.MetForm('fallback', state.context, state.values)
+    met.state = state
+    met.statement = statement
+    met.notes_the_failure = notes_the_failure
+    desugaring.desugar(met)
+    var noting = met.notes
     var log_start = state.context.logged_calls.count
-    crashes.build_a_failure_branch(plain, failed)
+    crashes.build_a_failure_branch(met.branch, failed)
     state.context.leave_behind_from(log_start)
-    if fallbacks.is_refused {
+    if met.is_refused {
         var refused = HighIntermediaryRepresentation.Statements.Return(null, 0)
         failed.statements.append(refused)
     }

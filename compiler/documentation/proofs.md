@@ -59,7 +59,7 @@ used.
 | `PresenceSite` | `values.spite` (`note_a_maybe_null`, `note_a_maybe_null_type`), `statements.spite` (`note_a_maybe_boolean`) | a value that may be null where a value is needed: its type, the value (for the list read it came from), what was wanted, the member or operator | `proofs/present_values` |
 | `CheckSite` | `statements.spite` (`note_a_proven_check`, `note_a_proven_read_check`, `note_a_check_of_a_plain_value`, `note_a_narrowed_copy`) | the check written and what the scope says already proved it, the checked type, the copy and its source | `proofs/proven_checks` |
 | `CheckSite` | `assignments.spite` (`note_an_undone_loop_check`, `note_an_undone_path`) | a path assigned a value that may be null inside a loop: whether it was narrowed before the loop and read in it, or whether the end of the body left it narrowed | `proofs/loop_narrowings` |
-| `GuardSite` | `desugaring/fallbacks.spite` (`plain_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
+| `GuardSite` | `desugaring/typed/fallbacks.spite` (`plain_return`), `statements.spite` (`note_a_terminal_if`) | a guard `fallback` with no "nothing" to answer, or an `if` that may be the last statement | `proofs/guard_asserts` |
 | `SwitchSite` | `switches.spite` | a switch's cases and members | `proofs/switch_cover` |
 
 `building/function_entry.spite` puts a proof back inside the function of a site (its class, its function, its line,
@@ -1406,7 +1406,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   ([failure.md](../../documentation/failure.md#fallback-is-a-guard)).
 - **Buys**: a guard written once, whose answer the answer type states.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
-- **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
+- **Lives in**: `desugaring/typed/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
   judging every `fallback` whose answer type has no such value and every `if` the builder recorded
   (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
 - **Checked by**: tests/failure/fallback_answers, tests/enums/default_answer_enum,

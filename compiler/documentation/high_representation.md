@@ -130,8 +130,8 @@ own source is the measurement of D4891 made again with every record.
 ## The typed desugar
 
 Most short forms become plain Spite while a file is read ([tags](reading.md#what-desugaring-a-tag-keeps-in-mind)). Some
-of them can't, because their plain form depends on types that are only known here. The builder asks `desugaring/` for the
-plain form when it meets one, and builds that instead.
+of them can't, because their plain form depends on types that are only known here. The builder asks
+[`desugaring/typed/`](desugaring.md#the-typed-half) for the plain form when it meets one, and builds that instead.
 
 The plain form is made of the shapes of the syntax tree, but it is never put into the file's tree. So a fix or a formatter
 can't write it into your file, and two copies of a generic function each get their own. Each node carries `is_desugared`, so
@@ -250,7 +250,7 @@ by `String.sum`. The holes are built first, as written, and the type of each dec
 is. Any other value is `String(x)`, which the builder builds as the hole's text: the `String(from:)` of its class, an
 enum's name, and for a `T?` or a value shown through `Printable` the conversion of the class it holds when the program
 runs, so a null shows `null` through `String(from: Null)`. A template that opens with a hole starts from an empty text,
-`"".sum(String(x))`, and so does a lone hole, `"{x}"`, which makes a text of its own. `desugaring/text_templates.spite`
+`"".sum(String(x))`, and so does a lone hole, `"{x}"`, which makes a text of its own. `desugaring/typed/text_templates.spite`
 writes the plain form, and the text between tags of markup is a template too and goes the same way.
 
 The plain form has no line of its own, so it is built on the line of the code around it. Each written hole stands for the
@@ -271,7 +271,7 @@ faster knows it by the shape of its loop, so the same loop written by hand is ju
 
 ### A cast to JSON or bytes is an ordinary function
 
-When a value meets a `Json` and its class declares no cast constructor for it, the builder asks `desugaring/` for one: an ordinary function on `Json`, one for each type
+When a value meets a `Json` and its class declares no cast constructor for it, the builder asks `desugaring/typed/` for one: an ordinary function on `Json`, one for each type
 that a program really converts, with one line or two for each public attribute. It is Spite text, signature and all, and the type it converts is called `Converted`
 in it, as a list form calls its type `Answer`. For a class with a `name` and a `score` it is:
 
@@ -288,7 +288,7 @@ func Json(from: Converted): Json {
 }
 ```
 
-`desugaring/json/writing.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
+`desugaring/typed/json_writing/writer.spite` writes these lines. `desugaring/written_conversions.spite` parses the signature, reads it with `Reading.read_as_a_typed_form`, which
 binds `Converted` to the converted type, and gives the function its body once the lines are written. So the function is known before its lines are, which is what lets
 a class hold itself, and from then on it is built like a function that the program wrote. A hand-written cast constructor of the same name is found first and replaces it
 (`DefaultConversions.declared_conversion_of`). The line for `score` is a cast like any other, so a class inside a class, a class with a cast constructor of its own, a union,
@@ -301,7 +301,7 @@ means is [below](#what-the-mark-of-a-made-conversion-means).
 Whether a type has a form at all is asked once, from the type that the program converts, before anything is written. The classes that were walked are kept in the `Context`,
 so the cast constructors of the classes inside don't walk them again.
 
-Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/json/reading.spite` writes it:
+Reading a `Json` is the same the other way round, a function on the class that is read. `desugaring/typed/json_reading/writer.spite` writes it:
 
 ```gdscript inside
 func Player(from: Spite.Json): Converted? {
@@ -325,7 +325,7 @@ The assignment is an ordinary one, so the class's setter runs. `read_Integer` is
 a file that might know it under another name. The function on the class names the library's `Spite.Json`, which no class of the program hides. The names begin with
 `spite_` or end with `_spite_...`, so they never meet a name of the class. The text of JSON is read by `Json.Parsing` and written by `Json`.
 
-Bytes are written and read by functions on `Buffer`, one for each type that is met (`desugaring/bytes_writing.spite`, `desugaring/bytes_reading.spite`):
+Bytes are written and read by functions on `Buffer`, one for each type that is met (`desugaring/typed/bytes_writing/`, `desugaring/typed/bytes_reading/`):
 
 ```gdscript inside
 func append_form_of_Player(from: Converted) {
@@ -442,7 +442,6 @@ The representation is data. What a proof or pass finds out is kept beside it, in
 | a value: the other one | `building/values.spite` |
 | one concern each: calls, operators, conversions, templates, reflection | `building/` |
 | the copy of a function for the types it is called with | `building/typed_copies.spite` |
-| the typed desugar | `desugaring/` |
 | the representation | `statements/`, `values/`, `high_function.spite`, `high_program.spite` |
 
 ---

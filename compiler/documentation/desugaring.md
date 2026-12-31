@@ -1,34 +1,104 @@
 # Forms that become plain Spite
 
 A short form is a shorter way to write something Spite can already say. The compiler turns it into the longer code early, and no later
-stage needs to know that the short form was there. This page lists every form the compiler still treats specially, and says which of
-them could become plain Spite too.
+stage needs to know that the short form was there. So the first question about a new form is: can plain Spite say it? Then it is a class
+in `compiler/compiler/desugaring/`.
 
-## What the lists count
+This page shows how such a class looks, and then lists every form the compiler treats specially, with those that have no class yet.
+
+## The folder
+
+Each form is one class, and its file is named after it. `desugaring.spite` finds the classes by their folder, so a new one is
+registered nowhere. Every class answers the same three questions:
+
+```gdscript piece
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'fallback'
+}
+
+func must_run_after(): List<Class> {
+    return [FallbackParts]
+}
+
+func desugar(met: Desugaring.MetForm) {
+    met.plain = plain_form_of(met.written)
+}
+```
+
+`takes` says which form is the class's own, `desugar` writes the plain form, and `must_run_after` names the classes that write this
+form.
+
+### The written half
+
+`written/` works on a whole file, before anything is known about types. Each class changes the file's tree. Nothing of it reaches the
+file on disk.
+
+A file passes through at two moments. When it is `'read'`, its tags become calls. Once the rules have looked at it, it is `'checked'`,
+and the members nobody wrote are added.
+
+### The typed half
+
+`typed/` works while a function is built, since these plain forms depend on types. The builder is the walk: when it meets a short form,
+it hands it to `Desugaring.desugar`, and builds the plain form that comes back.
+[The typed desugar](high_representation.md#the-typed-desugar) shows each written form beside its plain one. A generic function is built once for each
+type, and each time gets a plain form of its own.
+
+### The order
+
+A class writes only plain Spite, or forms that a class after it takes. So it always ends. A `fallback` with several parts becomes
+several with one part, and only then is each of them an `if`. The first class that takes a form gets it.
+
+The order follows from `must_run_after` (`form_order.spite`), and where that says nothing, from the names. Classes that wait for
+each other stop the compiler, with their names.
+
+A class may write its own form again for something smaller: a list of lists becomes `Json` by turning each inner list into `Json`.
+
+### What a class is handed
+
+`Desugaring.MetFile` holds a file's tree, and `Desugaring.MetForm` one form: what was written, the types it met, and room for the plain
+form. The class itself keeps nothing, because one object of it serves the whole compile, and a form may stand inside another. A class that
+collects lines while it writes makes a `Writer` for each form.
+
+## See the plain forms
+
+`--final-classes=<folder> --desugar` writes each file of the written half as it is after its tags, its conversions and its members. For the typed half
+it writes `plain_forms.txt` in the same folder, with each written form of the program beside its plain one:
+
+```text
+TextTemplates: Shop.shown, line 20
+"{count} of {item.name}"
+is written as
+"".sum(Spite.String(count)).sum(" of ").sum(item.name)
+```
+
+Its first lines name the classes in their order. A function made for a type, as for `Json`, is shown whole, with the type that its `Converted` or `Answer` stands
+for. Forms inside the library are left out.
+
+## What the lists below count
 
 "After building" is every stage that reads the finished program: `proofs/`, `high_optimization_passes/`,
 `low_intermediary_representation/`, `low_optimization_passes/`, `generators/` and `outputs/`. A number like 15 / 29 means that 29 lines in 15 files
 there ask about the form. They were counted on 31 December 2026 with the words in the last table, so anyone can count again.
 0 is the goal: a form that nothing after building knows.
 
-## Forms that are plain Spite already
+## Forms with a class
 
-These have a class that writes the plain form. Where a later stage still asks, the plain form exists and only the question is left to remove.
+What each class writes is plain Spite. Where a later stage still asks, the plain form exists and only the question is left to remove.
 
 | Form | Its plain form | Written by | After building | Who still asks, and why |
 |---|---|---|---|---|
-| a tag | calls that make and place objects | `abstract_syntax_tree/markup/` | 5 / 20 | passes that find an object by its tag name, and `--final-classes` |
-| a getter, a setter, `equals`, `copy`, `deep_copy` nobody wrote | the function, written out | `symbols/written/members.spite` | 4 / 6 | proofs that let a made member do what a written one may not |
-| an enum from a text or a number | a chain of `if` | `symbols/written/enum_conversions.spite` | 0 / 0 | |
-| `"a {x}"` | `"a ".sum(String(x))` | `text_templates.spite` | 15 / 29 | passes that make joins faster. They [read the shape](architecture.md#a-join-is-read-from-its-shape), so a hand-written sum gains the same |
-| `fallback` | an `if` that notes and returns | `fallbacks.spite` | 15 / 18 | most know the call to `Spite.Asserts.failed`; three files ask for marks that only a `fallback` gets |
-| `shout("a", "b")` for `...words` | `shout(["a", "b"])` | `variadic_calls.spite` | 0 / 0 | |
-| an argument its parameter casts | `show(String(index))` | `argument_casts.spite` | 0 / 0 | |
-| `map`, `map_with_index`, `sum_by`, `filter_file` | a member of the list, one for each answer | `list_forms.spite` | 4 / 5 | two proofs know `sum_by` by name |
-| an object cast to or from `Json` | a function on `Json` | `json/` | 0 / 0 | |
-| an object cast to or from `Buffer` | a function | `bytes_writing.spite`, `bytes_reading.spite` | 0 / 0 | |
+| a tag | calls that make and place objects | `written/tags/` | 5 / 20 | passes that find an object by its tag name, and `--final-classes` |
+| a getter, a setter, `equals`, `copy`, `deep_copy` nobody wrote | the function, written out | `written/members.spite` | 4 / 6 | proofs that let a made member do what a written one may not |
+| an enum from a text or a number | a chain of `if` | `written/enum_conversions.spite` | 0 / 0 | |
+| `"a {x}"` | `"a ".sum(String(x))` | `typed/text_templates.spite` | 15 / 29 | passes that make joins faster. They [read the shape](architecture.md#a-join-is-read-from-its-shape), so a hand-written sum gains the same |
+| `fallback` | an `if` that notes and returns | `typed/fallback_parts.spite`, `typed/fallbacks.spite` | 15 / 18 | most know the call to `Spite.Asserts.failed`; three files ask for marks that only a `fallback` gets |
+| `shout("a", "b")` for `...words` | `shout(["a", "b"])` | `typed/variadic_calls.spite` | 0 / 0 | |
+| an argument its parameter casts | `show(String(index))` | `typed/argument_casts.spite` | 0 / 0 | |
+| `map`, `map_with_index`, `sum_by`, `filter_file` | a member of the list, one for each answer | `typed/list_forms.spite` | 4 / 5 | two proofs know `sum_by` by name |
+| an object cast to or from `Json` | a function on `Json` | `typed/json_writing/`, `typed/json_or_null.spite`, `typed/json_reading/` | 0 / 0 | |
+| an object cast to or from `Buffer` | a function | `typed/bytes_writing/`, `typed/bytes_reading/` | 0 / 0 | |
 
-## Forms that plain Spite can say
+## Forms without a class that plain Spite can say
 
 These are still built by hand in `high_intermediary_representation/building/`. Each could be a class of its own.
 
@@ -104,6 +174,16 @@ They are extended regular expressions for `git grep -E`, asked in the six folder
 | singletons | `is_singleton` |
 | rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` |
 | C calls, kept values | `ForeignCall`, `Values.Conversion\b` |
+
+## Where to look
+
+| What | In `compiler/compiler/desugaring/` |
+|---|---|
+| the types and the walk through the classes | `desugaring.spite` |
+| the order | `form_order.spite` |
+| what a class is handed | `met_file.spite`, `met_form.spite` |
+| `plain_forms.txt` | `shown_forms.spite` |
+| functions for `Json` and `Buffer`, parsed from text | `written_conversions.spite`, `byte_forms.spite` |
 
 ---
 

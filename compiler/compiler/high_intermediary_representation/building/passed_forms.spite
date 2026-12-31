@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -49,11 +51,15 @@ func mapped_call(
     var wanted = mapped_function_type(element, given_signature.answer, with_index)
     var fitting = Fitting(context, values)
     var fitted = fitting.fitted(function, wanted)
-    var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
-    var mapping = forms.map_member(owner, given_signature.answer, with_index)
+    var met = Desugaring.MetForm('list_form', context, values)
+    met.owner = owner
+    met.name = name
+    met.held = given_signature.answer
+    desugaring.desugar(met)
+    crash met.made
     var arguments = List<Compiler.Value>()
     arguments.append(fitted)
-    return HighIntermediaryRepresentation.Values.Call(mapping, receiver, arguments, "", "")
+    return HighIntermediaryRepresentation.Values.Call(met.made, receiver, arguments, "", "")
 }
 
 # ../../../../documentation/collections.md#a-range-of-numbers

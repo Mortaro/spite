@@ -1,0 +1,45 @@
+# ../../../documentation/desugaring.md#the-typed-half
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'json_or_null'
+}
+
+# ../../../documentation/desugaring.md#the-order
+func must_run_after(): List<Class> {
+    return [JsonWriting]
+}
+
+# ../../../documentation/desugaring.md#the-typed-half
+func desugar(met: Desugaring.MetForm) {
+    crash met.held
+    var context = met.context
+    var model = context.program.class_named("Json")
+    crash model
+    var source_name = met.held.name.replace(".", "_")
+    var name = "json_or_null_of_{source_name}"
+    var known = model.function_named(name)
+    if known {
+        met.made = known
+        return
+    }
+    var answer = "Json"
+    var decimals = HighIntermediaryRepresentation.Building.HeldDecimals(context)
+    if decimals.may_hold_one(met.held) {
+        answer = "Json?"
+    }
+    var written = Desugaring.WrittenConversions(context)
+    var taken = written.type_text(met.held)
+    var made = written.helper(model, name, met.held, "(from: {taken}): {answer}")
+    var lines = List<String>()
+    lines.append("if from != null \{")
+    if met.held.kind == 'object' and met.held.name == "String" {
+        lines.append("var made = Json()")
+        lines.append("made.value = from")
+        lines.append("return made")
+    } else {
+        lines.append("return from")
+    }
+    lines.append("}")
+    lines.append("return Json()")
+    written.fill(made, lines)
+    met.made = made
+}

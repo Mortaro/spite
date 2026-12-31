@@ -1,0 +1,224 @@
+uses environment = Environment()
+
+# ../../../documentation/desugaring.md#the-typed-half
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'fallback'
+}
+
+# ../../../documentation/desugaring.md#the-order
+func must_run_after(): List<Class> {
+    return [FallbackParts]
+}
+
+# ../../../documentation/desugaring.md#the-typed-half
+func desugar(met: Desugaring.MetForm) {
+    crash met.state and met.statement
+    if met.notes_the_failure {
+        var noting = noted_failure(met.state, met.statement)
+        if noting {
+            met.branch.append(noting)
+            met.notes = true
+        }
+    }
+    var leaving = plain_return(met, met.state, met.statement)
+    fallback not met.is_refused
+    met.branch.append(leaving)
+}
+
+func noted_failure(
+    state: HighIntermediaryRepresentation.Building.StatementsState,
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+): Compiler.WrittenStatement? {
+    var symbols = state.context.resolver.state.symbols
+    var path = state.context.path
+    var is_traced = environment.keeps_every_fallback
+    fallback not symbols.is_library_path(path) and (state.context.current_function.answer or is_traced)
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var ring = crashes.assert_ring()
+    fallback ring
+    var site = crashes.site_line(statement.condition, statement.line, "spite.fallback")
+    var answered = answered_by_a_fallback(state)
+    var site_text = text_literal("{site}\treturned={answered}")
+    var streams = flag_literal(is_traced)
+    var spite = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("Spite")
+    spite.is_a_class_name = true
+    var named_ring = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(spite, "Asserts")
+    named_ring.is_a_class_name = true
+    var no_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var no_arguments = List<Compiler.Expression>()
+    var made_ring = AbstractSyntaxTree.Shapes.Expressions.CallExpression(named_ring, no_generic_arguments, no_arguments)
+    made_ring.is_desugared = true
+    var failing = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(made_ring, "failed")
+    var arguments = List<Compiler.Expression>()
+    arguments.append(site_text)
+    arguments.append(streams)
+    var called_generic_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    var called = AbstractSyntaxTree.Shapes.Expressions.CallExpression(failing, called_generic_arguments, arguments)
+    called.is_desugared = true
+    called.answer_is_dropped = true
+    var noting = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(called)
+    noting.line = statement.line
+    return noting
+}
+
+func answered_by_a_fallback(state: HighIntermediaryRepresentation.Building.StatementsState): String {
+    var answered = "nothing"
+    if state.context.current_function.answer {
+        answered = answered_by(state, state.context.current_function.answer)
+    }
+    return answered
+}
+
+# ../../../../documentation/failure.md#what-a-crash-reports
+func answered_by(state: HighIntermediaryRepresentation.Building.StatementsState, answer: Model.Type): String {
+    if answer.is_nullable {
+        return "null"
+    }
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var shown = state.context.shown(answer)
+    if crashes.is_a_collection(answer, shown) {
+        return "empty"
+    }
+    if answer.kind == 'scalar' {
+        return scalar_answered_by(answer)
+    }
+    if answer.name == "String" {
+        return "\"\""
+    }
+    var described_names = HighIntermediaryRepresentation.Building.DescribedNames()
+    var named = described_names.simple_name_of(shown)
+    return "{named}()"
+}
+
+func scalar_answered_by(answer: Model.Type): String {
+    if answer.name == "Boolean" {
+        return "false"
+    }
+    return "0"
+}
+
+# ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
+func plain_return(
+    met: Desugaring.MetForm,
+    state: HighIntermediaryRepresentation.Building.StatementsState,
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+): Compiler.WrittenStatement {
+    var leaving = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(null)
+    if state.context.current_function.answer == null {
+        return leaving
+    }
+    var answer: Model.Type = state.context.current_function.answer
+    if answer.is_nullable {
+        leaving.value = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+        return leaving
+    }
+    var crashes = HighIntermediaryRepresentation.Building.Crashes(state)
+    var shown = state.context.shown(answer)
+    if crashes.is_a_collection(answer, shown) or is_built_with_no_arguments(state.context, answer) {
+        leaving.value = default_of(state, answer)
+        return leaving
+    }
+    var site = HighIntermediaryRepresentation.Building.GuardSite('default', state.context)
+    site.condition = statement.condition
+    state.context.note_a_guard_site(site)
+    met.is_refused = true
+    return leaving
+}
+
+func default_of(
+    state: HighIntermediaryRepresentation.Building.StatementsState,
+    answer: Model.Type,
+): Compiler.Expression? {
+    if answer.kind == 'scalar' {
+        return scalar_default_of(answer)
+    }
+    if answer.name == "String" {
+        return text_literal("")
+    }
+    crash state.context.current_function.declaration
+    crash state.context.current_function.declaration.result
+    var named: AbstractSyntaxTree.Shapes.Types.NamedType = state.context.current_function.declaration.result
+    var callee = class_named_by(named)
+    var no_arguments = List<Compiler.Expression>()
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, named.arguments, no_arguments)
+    made.is_desugared = true
+    return made
+}
+
+func scalar_default_of(answer: Model.Type): Compiler.Expression {
+    if answer.name == "Boolean" {
+        return flag_literal(false)
+    }
+    var kind: AbstractSyntaxTree.Tokens.Token.Kind = 'integer_literal'
+    var text = "0"
+    if answer.name == "Float" or answer.name == "Double" {
+        kind = 'decimal_literal'
+        text = "0.0"
+    }
+    var zero = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression(kind, text)
+    zero.is_desugared = true
+    return zero
+}
+
+# ../../../documentation/high_representation.md#a-fallback-is-an-if-that-notes-and-returns
+func class_named_by(named: AbstractSyntaxTree.Shapes.Types.NamedType): Compiler.Expression {
+    var first = named.path[0]
+    crash first != null
+    var identifier = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(first)
+    identifier.is_a_class_name = is_a_class_name(first)
+    var callee: Compiler.Expression = identifier
+    var index = 1
+    while index < named.path.count {
+        var part = named.path[index]
+        crash not part.is_empty
+        var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(callee, part)
+        member.is_a_class_name = is_a_class_name(part)
+        callee = member
+        index = index + 1
+    }
+    return callee
+}
+
+func is_a_class_name(name: String): Boolean {
+    fallback not name.is_empty
+    var code = name.byte_at(0)
+    return code >= 65 and code <= 90
+}
+
+func is_built_with_no_arguments(context: HighIntermediaryRepresentation.Building.Context, answer: Model.Type): Boolean {
+    if answer.kind == 'scalar' {
+        return true
+    }
+    fallback answer.kind == 'object'
+    if answer.name == "String" {
+        return true
+    }
+    fallback context.has_a_class(answer)
+    var model = context.class_of(answer)
+    fallback not model.is_singleton
+    var index = 0
+    while index < model.declared_functions.count {
+        var function = model.declared_functions[index]
+        fallback not function.is_a_constructor or function.parameters.count <= 0
+        index = index + 1
+    }
+    return true
+}
+
+func flag_literal(holds: Boolean): Compiler.Expression {
+    if holds {
+        return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    }
+    return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+}
+
+# ../../../documentation/high_representation.md#a-fallback-is-an-if-that-notes-and-returns
+func text_literal(text: String): Compiler.Expression {
+    var escaped = text.replace("\\", "\\\\")
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(escaped, null)
+    var pieces = List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>()
+    pieces.append(piece)
+    var text = AbstractSyntaxTree.Shapes.Expressions.TextLiteral(pieces)
+    text.is_desugared = true
+    return text
+}

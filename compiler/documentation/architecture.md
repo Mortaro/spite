@@ -25,8 +25,8 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            for it, each read through abstract_syntax_tree's `run` (lexed, parsed,
                                            fixed by fixes/abstract_syntax_tree, written by `Fixes.Fixes` through
                                            printers/spite's Printer and read again, its tags desugared
-                                           by abstract_syntax_tree/markup, and the members every class has
-                                           written into it by symbols/written_members: each attribute's getter
+                                           by desugaring/written/tags, and the members every class has
+                                           written into it by desugaring/written: each attribute's getter
                                            and setter, equals, copy and deep_copy, as plain Spite a written member
                                            of the same name replaces); then
                                            validators/abstract_syntax_tree; once every class is read, fixes/symbols,
@@ -36,7 +36,8 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            answer of a standard library function (validators/mapping/reopened_type,
                                            reopened_parameters and reopened_answer, comparing the resolved types),
                                            before the library's own code is built on it
-    high_intermediary_representation       every reached function built (building only builds)
+    high_intermediary_representation       every reached function built (building only builds); a short form that
+                                           depends on types is made plain by desugaring/typed on the way
     proofs                                 the proofs, in their order (below), the rules of
                                            validators/abstract_syntax_tree that need the built program among them
     fixes                                  the fixes found while or after building written, and the compile
@@ -624,6 +625,7 @@ finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages
 | high pass | `high_optimization_passes/<pass>/pass.spite` (class `Pass`) and its helpers |
 | low pass | `low_optimization_passes/<pass>/<pass>.spite` (the entry the stage registers, named for the folder) and `pass.spite` (class `Pass`, the per-function work), with its helpers; some folders hold several entries (D1923) |
 | proof | `proofs/<proof>/proof.spite` (class `Proof`) and its helpers |
+| [short form](desugaring.md) | `desugaring/written/` or `desugaring/typed/`, one class for one form, in a folder of its own when it needs helpers. Helpers of several forms stand in `desugaring/` |
 | validator rule | `validators/<layer>/<rule>/validator.spite` (class `Validator` with a `check*` or a `refuse*`) and nothing else; `every_rule.spite` in the layer |
 | fix rule | `fixes/<layer>/<rule>/fix.spite` (class `Fix`), and `every_fix.spite` in the layer; `fixes/fixes.spite` writes |
 | printer | `printers/<printer>/printer.spite` (class `Printer`) |
@@ -1840,7 +1842,7 @@ it waits for, its answer and its presence); the resolver makes its class model w
 have no body (`is_written_by_the_compiler`), so a call to one is an ordinary call. Only
 the stand-in for a null in a shape (`Spite.Absent`) has high functions the builder writes.
 
-A member a program can see (call, wrap, look up, reflect, reload) is never made here: symbols/written_members writes
+A member a program can see (call, wrap, look up, reflect, reload) is never made here: desugaring/written/members.spite writes
 it into the class's tree right after reading (D5019), and from then on nothing knows it was written for the program.
 What plain Spite cannot say stays the builder's, reached from those members as helpers no program sees: the object a
 `copy()` makes without its constructor and the copy table of a `deep_copy()` (`_copy_of_this` and

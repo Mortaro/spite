@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -382,9 +384,12 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, expe
         }
         index = index + 1
     }
-    var templates = HighIntermediaryRepresentation.Desugaring.TextTemplates()
-    var plain = templates.plain_template(literal, hole_types, context)
-    var built = values.built_value_of(plain, null)
+    var met = Desugaring.MetForm('text_template', context, values)
+    met.written = literal
+    met.hole_types = hole_types
+    desugaring.desugar(met)
+    crash met.plain
+    var built = values.built_value_of(met.plain, null)
     context.let_go_of_prebuilt_after(kept_count)
     var path_texts = PathTexts(context)
     path_texts.note_a_join(literal, built)

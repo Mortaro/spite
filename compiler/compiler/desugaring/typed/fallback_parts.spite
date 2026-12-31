@@ -1,0 +1,43 @@
+# ../../../documentation/desugaring.md#the-typed-half
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'fallback_parts'
+}
+
+# ../../../documentation/desugaring.md#the-order
+func must_run_after(): List<Class> {
+    return [BytesReading, JsonReading, JsonWriting]
+}
+
+# ../../../documentation/desugaring.md#the-typed-half
+func desugar(met: Desugaring.MetForm) {
+    crash met.statement
+    var parts = List<Compiler.Expression>()
+    gather_the_parts(met.statement.condition, parts)
+    var symbols = met.context.resolver.state.symbols
+    if parts.count < 2 or symbols.is_library_path(met.context.path) {
+        met.guards.append(met.statement)
+        return
+    }
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(part)
+        guard.line = met.statement.line
+        guard.column = met.statement.column
+        if part.line == met.statement.line {
+            guard.column = part.column
+        }
+        met.guards.append(guard)
+        index = index + 1
+    }
+}
+
+func gather_the_parts(condition: Compiler.Expression?, parts: List<Compiler.Expression>) {
+    fallback condition
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'and' {
+        gather_the_parts(condition.left, parts)
+        gather_the_parts(condition.right, parts)
+        return
+    }
+    parts.append(condition)
+}

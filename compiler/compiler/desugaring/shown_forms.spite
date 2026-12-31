@@ -1,0 +1,120 @@
+# ../../documentation/desugaring.md#see-the-plain-forms
+
+singleton
+
+uses environment = Environment()
+
+var known = Dictionary<String, Boolean>()
+var lines = List<String>()
+var running = ""
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func keep(met: MetForm) {
+    if met.plain and met.written {
+        var written = Printers.Spite.ExpressionPrinter(met.written)
+        var plain = Printers.Spite.ExpressionPrinter(met.plain)
+        note(met, written.text(), plain.text())
+    } else if met.guards.count > 1 {
+        keep_the_guards(met)
+    } else if met.kind == 'fallback' {
+        keep_a_fallback(met)
+    } else if met.kind == 'variadic_call' {
+        var written = arguments_text(met.arguments)
+        var plain = arguments_text(met.plain_arguments)
+        note(met, written, plain)
+    } else if met.made {
+        var asked = asked_function(met)
+        note(met, asked, met.made.name)
+    }
+}
+
+func arguments_text(arguments: List<Compiler.Expression>): String {
+    var texts = List<String>()
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        var printer = Printers.Spite.ExpressionPrinter(argument)
+        var text = printer.text()
+        texts.append(text)
+        index = index + 1
+    }
+    var joined = texts.join(", ")
+    return "({joined})"
+}
+
+func keep_the_guards(met: MetForm) {
+    crash met.statement
+    var written = Printers.Spite.StatementPrinter(met.statement)
+    var plain = List<String>()
+    var index = 0
+    while index < met.guards.count {
+        var guard = met.guards[index]
+        var printer = Printers.Spite.StatementPrinter(guard)
+        var text = printer.text()
+        plain.append(text)
+        index = index + 1
+    }
+    var joined = plain.join("\n")
+    note(met, written.text(), joined)
+}
+
+func keep_a_fallback(met: MetForm) {
+    crash met.statement
+    crash met.statement.condition
+    var written = Printers.Spite.StatementPrinter(met.statement)
+    var failed = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', met.statement.condition)
+    var branch = AbstractSyntaxTree.Shapes.Statements.Block(met.branch)
+    var plain = AbstractSyntaxTree.Shapes.Statements.IfStatement(failed, branch, null)
+    var printer = Printers.Spite.StatementPrinter(plain)
+    note(met, written.text(), printer.text())
+}
+
+func asked_function(met: MetForm): String {
+    var held = "String"
+    if met.held {
+        held = met.context.shown(met.held)
+    }
+    var owner = "Json"
+    if met.owner {
+        owner = met.owner.shown
+    }
+    if met.kind == 'list_form' {
+        return "{owner}.{met.name} with {held}"
+    }
+    if met.kind == 'json_reading' {
+        return "Json as {held}"
+    }
+    if met.kind == 'bytes_reading' {
+        return "Buffer as {held}"
+    }
+    return "{held} as {owner}"
+}
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func keep_a_function(made: Model.FunctionModel) {
+    fallback environment.desugar and made.declaration
+    var printer = Printers.Spite.DeclarationPrinter(made.declaration)
+    var text = printer.text()
+    add("{running}: {made.owner}.{made.name}\n{text}\n")
+}
+
+func note(met: MetForm, written: String, plain: String) {
+    var symbols = met.context.resolver.state.symbols
+    fallback not symbols.is_library_path(met.context.path)
+    var place = "{running}: {met.context.current_class.shown}.{met.context.shown_function_name}, line {met.context.line}"
+    add("{place}\n{written}\nis written as\n{plain}\n")
+}
+
+func add(text: String) {
+    fallback known[text] == null
+    known[text] = true
+    lines.append(text)
+}
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func shown(written_order: List<String>, typed_order: List<String>): String {
+    var written_names = written_order.join(" ")
+    var typed_names = typed_order.join(" ")
+    var forms = lines.join("\n")
+    return "once for a file: {written_names}\nonce for a copy of a function: {typed_names}\n\n{forms}"
+}
