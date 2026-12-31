@@ -1,0 +1,93 @@
+uses console = Console()
+
+# ../../../../compiler/documentation/proofs.md#a-range-proves-arithmetic-fits
+func ACountOfThePassesIsNotChecked() {
+    var values = List<Integer>()
+    var index = 0
+    while index < 1000 {
+        values.append(index % 97)
+        index = index + 1
+    }
+    var of_all = count_all(values)
+    var of_the_large = count_the_large(values)
+    var up_or_down = count_up_or_down(values)
+    var by_two = count_by_two(values)
+    var in_rounds = count_in_rounds(values)
+    console.print("answers:", of_all, of_the_large, up_or_down, by_two, in_rounds)
+    var report: Path = ".spite/reports/counts.md"
+    var written = File(report).read_as_string()
+    crash written != null
+    var lines = written.lines()
+    lines.each(_show_a_kept_check)
+}
+
+func count_all(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        counted = counted + 1
+        index = index + 1
+    }
+    return counted
+}
+
+func count_the_large(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > 50 {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func count_up_or_down(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > 50 {
+            counted = counted + 1
+        } else {
+            counted = counted - 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func count_by_two(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        if values[index] > 50 {
+            counted = counted + 2
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func count_in_rounds(values: List<Integer>): Integer {
+    var counted = 0
+    var index = 0
+    while index < values.count {
+        var inner = 0
+        while inner < values.count {
+            if values[inner] > 95 {
+                counted = counted + 1
+            }
+            inner = inner + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
+
+func _show_a_kept_check(line: String) {
+    fallback line.contains("keeps its overflow check")
+    var parts = line.split("): ")
+    crash parts.count > 1
+    console.print(parts[1])
+}

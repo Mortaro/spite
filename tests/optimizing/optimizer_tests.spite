@@ -479,7 +479,7 @@ func test_a_path_through_an_item_that_may_be_missing_is_not_counted() {
 func test_a_pick_between_decimals_has_no_branch() {
     var program = Started("optimizing", "a_pick_between_decimals_has_no_branch")
     program.flags = ["--release", "--low-ir"]
-    crash program.answers(["answers: 499.5 899 249.75", "odd values: -0 nan 0", "picks: true false true true"])
+    crash program.answers(["answers: 499.5 899 249.75", "odd values: -0 nan 0", "picks: true true true true"])
 }
 
 func test_a_place_that_can_only_hold_singletons_is_not_counted() {
@@ -636,6 +636,12 @@ func test_a_thread_that_stays_asleep_gives_its_large_blocks_back() {
     var program = Started("optimizing", "a_thread_that_stays_asleep_gives_its_large_blocks_back")
     program.flags = ["--low-ir"]
     crash program.answers(["right lists: 64", "right lists: 64", "right lists: 64", "a thread naps, then gives its blocks back, then sleeps: true"])
+}
+
+func test_a_count_of_the_passes_is_not_checked() {
+    var program = Started("optimizing", "a_count_of_the_passes_is_not_checked")
+    program.flags = ["--release", "--optimization-report=.spite/reports/counts.md"]
+    crash program.answers(["answers: 1000 460 -80 920 10000", "`counted + 2` keeps its overflow check: 'counted' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`counted + 1` keeps its overflow check: 'counted' runs from 0 to 2147483647, so the answer may not fit in an Integer"])
 }
 
 func test_a_total_that_adds_in_a_branch_is_not_checked() {
