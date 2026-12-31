@@ -1,0 +1,26 @@
+# ../../../documentation/optimizations.md#what-a-repeat-makes-equal-is-shared-too
+func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) {
+            low.lowered_functions[index] = settled(function)
+        }
+        index = index + 1
+    }
+}
+
+func settled(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var shared = function
+    var shares = true
+    while shares {
+        var sharing = Pass(shared)
+        shared = sharing.transformed()
+        shares = sharing.has_shared
+        if shares {
+            var propagating = LowOptimizationPasses.CopyPropagation.Pass(shared)
+            shared = propagating.transformed()
+        }
+    }
+    return shared
+}

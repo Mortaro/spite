@@ -6270,6 +6270,14 @@ A constant other than zero repeated in a block is one register too (a `Vector3`'
 register, not three); zero is left alone, since a whole `0` and a decimal `0.0` share its bits and would then share
 a register neither kind can keep.
 
+### What a repeat makes equal is shared too
+
+mortaro/spite#144. An item read a second time (`crash values[at] ...`, then `values[at]`) repeats a chain: the place
+times four, the list's storage plus that, and the load. One look finds only the first step, since the second reads
+another register until the first is a copy. So the last sharing of a cleaning, and the one before the settled bounds,
+look again after the copies were propagated, until a look shares nothing (`SettledShares`). Every look that goes on
+turned at least one computation into a copy, which is never shared again, so it ends.
+
 It does not apply to checked arithmetic, a division or a comparison (which is better made again just before the
 branch that reads its flags), nor across blocks to a computation whose answer's register is written more than once
 or in a function of more than 400 blocks. A load the compiler knows never changes (see [a singleton the entry class makes is never tested

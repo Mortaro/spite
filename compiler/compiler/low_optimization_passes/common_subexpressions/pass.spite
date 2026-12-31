@@ -26,6 +26,7 @@ var most_flowing = 128
 var largest_function = 400
 var defining = List<Compiler.Instruction?>()
 var checked_defining = List<Boolean>()
+var has_shared = false
 
 var _largest_integer: Long = 2147483647
 var _largest_unsigned_integer: Long = 4294967295
@@ -253,6 +254,7 @@ func rewrite_the_step(step: Integer, block_index: Integer, earlier: Integer) {
     var target = steps.targets[step]
     crash block and place != null and target != null
     block.instructions[place] = LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
+    has_shared = true
 }
 
 func add_to_the_flowing(key: Integer, target: Integer) {
@@ -500,6 +502,7 @@ func share_in_block(block: LowIntermediaryRepresentation.LowBlock) {
         if found >= 0 and target >= 0 and found != target {
             var shared = LowIntermediaryRepresentation.Instructions.Copy(target, found)
             block.instructions[index] = shared
+            has_shared = true
             forget_the_writes(instruction)
             forget_the_register(target)
         } else {

@@ -1,0 +1,67 @@
+uses console = Console()
+uses program = Program()
+
+var shelf = Shelf()
+
+# ../../../../compiler/documentation/optimizations.md#what-a-repeat-makes-equal-is-shared-too
+func AnItemTestedAndReadAgainIsReadOnce() {
+    var index = 0
+    while index < 40 {
+        shelf.values.append(index * 7 % 31)
+        index = index + 1
+    }
+    var total = total_of(100)
+    console.print("total:", total)
+    var changed = shelf.doubled_where_it_is_large(3)
+    console.print("written between:", changed)
+    var reads = item_reads_in("total_of")
+    console.print("reads of an item in the loop:", reads)
+}
+
+func total_of(rounds: Integer): Long {
+    var total: Long = 0
+    var round = 0
+    var at = 0
+    while round < rounds {
+        total = total + weight_of(shelf.values, at)
+        at = at + 1
+        if at == shelf.values.count {
+            at = 0
+        }
+        round = round + 1
+    }
+    return total
+}
+
+func weight_of(values: List<Integer>, at: Integer): Integer {
+    crash at < values.count and at >= 0
+    if values[at] > 15 {
+        return values[at] * 3
+    }
+    return values[at] + 1
+}
+
+func item_reads_in(name: String): Integer {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var is_inside = false
+    var found = 0
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.contains(".{name}:")
+        }
+        if is_inside and line.contains(" = bits_32 at ") and line.contains("in List_of_Integer.[]") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
