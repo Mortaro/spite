@@ -34,7 +34,7 @@ system in the same way, so before you call the system yourself, look whether `Fi
 
 The usual way is to give the library a class of its own that opens it and declares its functions. The rest of your program then sees only Spite:
 
-```gdscript title=kernel32/kernel32.spite entry
+```gdscript title=kernel32/kernel32.spite entry system=windows
 singleton
 
 var _library = DynamicLibrary()
@@ -416,7 +416,7 @@ If C keeps it and calls it later, or from another thread, the program stops with
 
 `ForeignCallback(function, where_context)` makes a function that C can keep. Give C its `.address`:
 
-```gdscript title=device/device.spite entry
+```gdscript title=device/device.spite entry system=windows
 var vulkan = DynamicLibrary()
 var _messenger: ForeignCallback? = null
 

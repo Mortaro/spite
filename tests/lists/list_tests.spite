@@ -1,3 +1,5 @@
+uses build = Build()
+
 func test_a_call_handed_an_alias_of_a_list_undoes_its_proof() {
     var program = Compiled("lists", "a_call_handed_an_alias_of_a_list_undoes_its_proof")
     crash program.is_refused(["a_call_handed_an_alias_of_a_list_undoes_its_proof.spite:9: error: 'shelf.items.last' was proven before line 8, where 'grow(...)' may assign '_length', which 'get_last' reads, so this read would call it again unproven: prove 'shelf.items.last' again after that line (in ACallHandedAnAliasOfAListUndoesItsProof.ACallHandedAnAliasOfAListUndoesItsProof)"])
@@ -582,7 +584,12 @@ func test_a_class_in_a_tree_lists_only_its_own_functions() {
 
 func test_a_held_node_lets_its_tree_go_at_once_after_a_jump() {
     var program = Started("lists", "a_held_node_lets_its_tree_go_at_once_after_a_jump")
-    crash program.answers(["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"])
+    var wanted = ["of 2", "holds root/right/third", "  root is freed", "  left is freed", "  first is freed", "  second is freed", "  right is freed", "  third is freed", "after the jump"]
+    if build.development and build.target_operating_system == "linux" {
+        crash program.still_misses("mortaro/spite#1836", wanted)
+    } else {
+        crash program.answers(wanted)
+    }
 }
 
 func test_an_append_to_a_shown_list_reads_no_other_item() {

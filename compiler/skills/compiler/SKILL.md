@@ -540,8 +540,15 @@ how each change came about.
    later is a new pull request. If it isn't ready, say which test fails.
 7. **Whoever lands it reads the change** ([how](reviewing.md)), joins it with the others that are ready, and builds and tests them as one. A change with a
    step back, a covered symptom or a weakened test stays out, with a comment that says what is missing. The rest lands without it.
-8. **The credit stays with the model that did the work.** Each commit names the model that wrote it, and the text of the pull request begins with
-   it: `Written by Claude Haiku 5.5`. Join with a merge, never a squash. A repair by somebody else is a commit of its own.
+8. **Every commit names its author**, the model and version that wrote it, as its last line:
+
+   ```text
+   Co-authored-by: Claude Haiku 5.5 <noreply@anthropic.com>
+   ```
+
+   Write the name you run as, not the one of this example. The owner wants this line in every commit, also when the tool you work in leaves it
+   out by default, and a hook refuses a commit without it. The text of the pull request begins with the same name: `Written by Claude Haiku 5.5`.
+   Join with a merge, never a squash, so each commit keeps its author. A repair by somebody else is a commit of its own.
 
 ## Changing what the cache keeps
 
