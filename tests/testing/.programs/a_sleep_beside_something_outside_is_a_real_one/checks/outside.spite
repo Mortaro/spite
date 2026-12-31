@@ -1,3 +1,5 @@
+uses counted = Counted()
+
 var real_time = RealTime()
 
 var _port_nobody_listens_at = 1
@@ -45,7 +47,7 @@ func test_beside_a_locked_file() {
 }
 
 func test_beside_a_function_handed_to_c() {
-    var handed = ForeignCallback(compared)
+    var handed = ForeignCallback(counted.compared, 'no_context')
     crash handed.address != 0
     crash real_time.is_kept("a_callback")
 }
@@ -54,8 +56,4 @@ func test_beside_a_library_of_its_own() {
     var library = DynamicLibrary()
     crash not library.load_file("no_such_library")
     crash real_time.is_kept("a_library")
-}
-
-func compared(_left: Long, _right: Long): Integer {
-    return 0
 }
