@@ -9193,6 +9193,25 @@ func blend(seed: Integer): Double {
 `var left = mixer.blend(3)` then `var right = mixer.blend(5)` start `left` on a pool thread and run `right` on the
 calling thread.
 
+### Independent calls run at once wherever they stand
+
+The calls needn't stand side by side (mortaro/spite#218):
+
+```gdscript piece
+var left = mixer.blend(3)
+console.print("mixing")
+var right = mixer.blend(5)
+```
+
+`left` is started, the line is printed, `right` runs on the calling thread, and `left` is joined where it's read. Nothing changes its place, so
+nothing that the program shows does either. A statement may stand between two calls when it reads no name that one of them gives a value to, and
+
+- it declares a number that it works out alone, without anything that could halt; or
+- none of the calls before it may halt, and it isn't an assignment and holds no `return` and no `crash`. If one of them could halt, its report would now come after what the
+  statement shows, so such calls stay in order.
+
+A light call between two heavy ones is such a declaration as well, if it can't halt.
+
 **When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
