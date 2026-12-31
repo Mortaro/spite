@@ -1077,7 +1077,8 @@ long chain still reads each left side once, as below. The building itself reads 
   when `QuietConditions` proves that it runs nothing (`Operators.note_a_quiet_join`), so a call before the test still
   runs, and a test whose own read may run something (a getter) stays an error that says so. A read an earlier check narrowed
   (`next.part` after `fallback next`) runs nothing either, and neither does a read through a union whose classes all store the
-  attribute (`plant.weight`). It isn't so through a `type`, which a class with a getter can still fill after the test was built. `value == Class` whose answer is known is written so at once, with no `.class` in between.
+  attribute (`plant.weight`). It isn't so through a `type`, which a class with a getter can still fill after the test was built.
+  `value == Class` whose answer is known is written so at once, with no `.class` in between.
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
   A class test the type answers, after such a write, is left to that rule's refusal, and proving the value first (`fallback holder.figure`) forgets the class.
@@ -1121,7 +1122,9 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/failure/crash_on_plain_local, tests/conditions/known_fact_inside_its_if, tests/proofs/known_fact_divisor,
   tests/proofs/known_fact_next_line, tests/unused/known_fact_class_never, tests/testing/class_test_never_true, tests/proofs/known_fact_class_again,
   tests/lists/proven_element_by_count, tests/lists/proven_element_by_earlier_check,
-  tests/proofs/check_always_holds, tests/functions/check_of_a_returned_local, tests/proofs/check_of_a_copied_local.
+  tests/proofs/check_always_holds, tests/functions/check_of_a_returned_local, tests/proofs/check_of_a_copied_local,
+  tests/testing/a_class_test_reads_its_attribute, tests/testing/a_class_test_behind_links_and_a_union,
+  tests/testing/a_class_test_a_getter_of_a_union_answers.
 
 ### A check another build needs stays
 
