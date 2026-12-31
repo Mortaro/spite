@@ -1,5 +1,7 @@
 uses build = Build()
 
+var _fewest_compared = 500
+
 func test_a_body_record_names_what_it_missed() {
     var program = Started("compiling", "a_body_record_names_what_it_missed")
     crash program.answers(["body_reads: ended with 0", "body reads counted, 0 missed", "body_reads,drop_a_read: ended with 0", "a record missed what it read: Reads.Reads", "body reads counted, 1 missed", "body_read: ended with 1", "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables"])
@@ -558,6 +560,13 @@ func test_compiler_skips_dot_folders() {
 func test_compilers_of_both_systems_share_a_cache() {
     var program = Started("compiling", "compilers_of_both_systems_share_a_cache")
     crash program.answers(["both say the same source: true"])
+}
+
+func test_shared_code_is_lowered_alike() {
+    var both = BothSystems("compiling", "shared_code_is_lowered_alike")
+    var differing = both.what_differs()
+    crash differing == ["DynamicLibrary.drop"]
+    crash both.compared > _fewest_compared
 }
 
 func test_compiles_started_at_once_fetch_a_pin_once() {

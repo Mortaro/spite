@@ -1,0 +1,56 @@
+type Shape {
+    name: String
+    area: Double
+}
+
+uses console = Console()
+
+var shapes = List<Shape>()
+var by_letter = Dictionary<String, List<String>>()
+
+# ../../../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
+func SharedCodeIsLoweredAlike() {
+    var square = Square("square", 2.5)
+    var disc = Disc("disc", 1.5)
+    shapes.append(square)
+    shapes.append(disc)
+    shapes.each(show)
+    var words = ["cactus", "spider", "cave", "stone"]
+    words.each(note)
+    var letters = by_letter.keys()
+    var index = 0
+    while index < letters.count {
+        var letter = letters[index]
+        var found = by_letter[letter]
+        crash found != null
+        console.print("{letter}: {found.join(", ")}")
+        index = index + 1
+    }
+    var json: Json = {"count": 3, "names": ["ada", "alan"]}
+    var written: String? = json
+    crash written != null
+    console.print(written)
+    var longest = words.sort_by(length_of).last
+    crash longest != null
+    var shouted = longest.upper_case
+    console.print(shouted)
+}
+
+func show(shape: Shape) {
+    console.print("{shape.name} {shape.area}")
+}
+
+func note(word: String) {
+    var letter = word.slice(0, 1)
+    crash letter != null
+    var known = by_letter[letter]
+    if known == null {
+        by_letter[letter] = [word]
+        return
+    }
+    known.append(word)
+}
+
+func length_of(word: String): Integer {
+    return word.length
+}

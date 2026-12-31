@@ -22,6 +22,19 @@ Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` a
 `DynamicLibrary.CLong` is made from an `Integer` on Windows and from a `Long` on Linux, because C's `long` differs. `TimeZone.drop` stands on Windows alone: it closes the
 calendar of the system, and Linux opens none.
 
+## One program is lowered alike for every system
+
+What a system does in its own way stands in that system's files. So a program built for Windows and for Linux is the same in the [low representation](low_representation.md),
+function by function, but for the functions in those files, the constructor of a class that has such a file, and what the compiler writes by itself (`_start`, and the
+functions that free an object by its class). Numbers may differ: a class has another number on each system, since each system has classes of its own.
+
+The test `shared_code_is_lowered_alike` builds one program for both systems on one computer and compares every function that both have, about 900 of them. It uses a development
+build, in which no function is copied into another. A function of the program or of `standard_library/common` that differs is named. Today only
+`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`.
+
+If the test names another one, a rule of one system has got into shared code: the size of a struct that goes to C by value was one (mortaro/spite#1655). Such a rule
+belongs in a system's file, or into the target the compiler reads.
+
 ## The list
 
 ### Clock

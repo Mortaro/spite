@@ -1,0 +1,114 @@
+# ../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
+
+var compared = 0
+var topic: String
+var name: String
+
+var _library: Path = "../standard_library"
+
+func BothSystems(starting_topic: String, starting_name: String) {
+    topic = starting_topic
+    name = starting_name
+}
+
+func what_differs(): List<String> {
+    var on_windows = lowered_for("windows")
+    var on_linux = lowered_for("linux")
+    var found = List<String>()
+    var keys = on_windows.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if on_linux.contains(key) {
+            compared = compared + 1
+            if on_windows[key] != on_linux[key] and not belongs_to_a_system(key) {
+                found.append(key)
+            }
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func lowered_for(system: String): Dictionary<String, String> {
+    var program = Compiled(topic, name)
+    program.keeps_what_is_built = true
+    program.flags = ["--development", "--low-ir", "--hot-reload=false", "--target-operating-system={system}"]
+    crash program.is_built()
+    var path = program.project_folder().joined(".spite/build")
+    var file_name: Path? = "{name}.low_ir.txt"
+    crash file_name
+    var text_path = path.joined(file_name)
+    var written = File(text_path).read_as_string()
+    crash written != null
+    program.remove_what_is_built()
+    return functions_of(written)
+}
+
+func functions_of(written: String): Dictionary<String, String> {
+    var found = Dictionary<String, String>()
+    var parts = without_numbers(written).split("\nfunction ")
+    var index = 1
+    while index < parts.count {
+        var lines = parts[index].split("\n")
+        crash lines.first != null
+        var key = lines.first.split(":")[0]
+        crash key != null
+        var bare = lines.map(what_it_does)
+        found[key] = bare.join("\n")
+        index = index + 1
+    }
+    return found
+}
+
+func what_it_does(line: String): String {
+    var said = line.split(" | ")[0]
+    crash said != null
+    return said
+}
+
+func without_numbers(written: String): String {
+    var answers = Answers()
+    var kept = written.replace("bits_16", "bits_short").replace("bits_32", "bits_half").replace("bits_64", "bits_whole")
+    return answers.without_digits(kept)
+}
+
+func belongs_to_a_system(key: String): Boolean {
+    if key.starts_with("_") {
+        return true
+    }
+    var parts = key.replace("Spite.", "").split(".")
+    var function = parts.remove_last()
+    fallback function != null and parts.last != null
+    var is_made_by_the_class = function == parts.last or function == "_attribute_defaults"
+    var folders = parts.map(snake_case_of)
+    var stem = folders.join("/")
+    var last_folder = folders.last
+    crash last_folder != null
+    var places = [
+        "windows/spite/{stem}.spite"
+        "windows/spite/{stem}/{last_folder}.spite"
+        "linux/spite/{stem}.spite"
+        "linux/spite/{stem}/{last_folder}.spite"
+    ]
+    var index = 0
+    while index < places.count {
+        var place: Path? = places[index]
+        crash place
+        var file_path = _library.joined(place)
+        var file = File(file_path)
+        if file.exists() {
+            var source = file.read_as_string()
+            crash source != null
+            if is_made_by_the_class or source.contains("func {function}(") {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func snake_case_of(word: String): String {
+    return word.snake_case
+}
