@@ -2309,6 +2309,12 @@ for: four for each small block let go of since, and one for each 256 bytes of la
 come to as many. Objects that go little by little add up until then, so at most a quarter as many blocks again wait as the
 last sweep left. It costs one counter in the thread's state, written by a sweep alone.
 
+A sweep ends by setting the counts of every chunk and page it kept back to zero, and nothing is decided by the count of a
+chunk's first page. So `tests/other_languages/a_growing_list_does_not_look_for_free_chunks_again_and_again` writes a one
+there, and a zero says that a sweep passed. It asks for ten lists of four million numbers beside the kept objects, and
+none may sweep. The system's count of touched pages would not do, since it also grows when other programs need the memory
+(mortaro/spite#1887).
+
 **When it does not apply:** a chunk with a block still live, or one another thread let go of and the owner has
 not taken back, stays; a thread that never asks for a large block never sweeps; a sweep walks the thread's free
 lists once to count and once to keep, so it waits until the thread has asked for an eighth of what it holds again.

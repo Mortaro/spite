@@ -1,6 +1,7 @@
 uses console = Console()
 
 var _memory = ProcessMemory()
+var _looks = LookWitness()
 var _made_points = 4000000
 var _kept_each = 64
 var _large_lists = 10
@@ -9,13 +10,15 @@ var _batches = 8
 var _bytes_that_may_stay: Long = 100000000
 
 func AGrowingListDoesNotLookForFreeChunksAgainAndAgain() {
-    var before = pages_touched_by_large_lists()
     var kept = points_left(_made_points, _kept_each)
     crash numbers_to(1).count == _numbers_in_a_list
-    var after = pages_touched_by_large_lists()
-    console.print("large lists leave the free blocks alone:", kept.count, after < before * 2)
+    var looked = lists_that_looked()
+    console.print("kept:", kept.count, "large lists that looked at the free blocks:", looked, "of", _large_lists)
     var held_before = _memory.bytes_held()
+    _looks.mark()
     let_go_batch_by_batch()
+    var cleared = _looks.marks_cleared()
+    console.print("a look clears the marks:", cleared > 0)
     var held_after = _memory.bytes_held()
     console.print("what goes little by little goes back:", held_after - held_before < _bytes_that_may_stay)
     crash kept.last
@@ -34,15 +37,18 @@ func let_go_batch_by_batch() {
     }
 }
 
-func pages_touched_by_large_lists(): Long {
-    var before = _memory.pages_touched()
+func lists_that_looked(): Integer {
+    var looked = 0
     var index = 0
     while index < _large_lists {
-        _memory.put_every_page_aside()
+        _looks.mark()
         crash numbers_to(index).count == _numbers_in_a_list
+        if _looks.marks_cleared() > 0 {
+            looked = looked + 1
+        }
         index = index + 1
     }
-    return _memory.pages_touched() - before
+    return looked
 }
 
 func numbers_to(first: Integer): List<Integer> {

@@ -1,0 +1,112 @@
+# ../../../../compiler/documentation/optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system
+
+uses build = Build()
+
+var _c_library = DynamicLibrary()
+var _made_lists = 4000
+var _numbers_in_a_list = 24
+var _bytes_in_a_chunk: Long = 65536
+var _bytes_in_a_page: Long = 4096
+var _first_page_count: Long = 32
+var _bytes_in_a_count = 4
+var _lists = List<List<Long>>()
+var _marked = List<Long>()
+
+func LookWitness() {
+    var name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        name = "msvcrt.dll"
+    }
+    crash _c_library.load_file(name)
+    _c_library.declarations["address"] = DynamicLibrary.FunctionDeclaration(
+        "memmove",
+        [
+            DynamicLibrary.Argument("target", List<Long>)
+            DynamicLibrary.Argument("source", List<Long>)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Long,
+    )
+    _c_library.declarations["read"] = DynamicLibrary.FunctionDeclaration(
+        "memmove",
+        [
+            DynamicLibrary.Argument("target", List<Integer>)
+            DynamicLibrary.Argument("source", Long)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Nothing,
+    )
+    _c_library.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "memmove",
+        [
+            DynamicLibrary.Argument("target", Long)
+            DynamicLibrary.Argument("source", List<Integer>)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Nothing,
+    )
+    keep_every_second_list()
+    find_the_chunks()
+}
+
+func mark() {
+    _marked.each(write_a_mark)
+}
+
+func marks_cleared(): Integer {
+    return _marked.count(is_cleared)
+}
+
+func keep_every_second_list() {
+    var made = List<List<Long>>()
+    while made.count < _made_lists {
+        var numbers = List<Long>()
+        while numbers.count < _numbers_in_a_list {
+            numbers.append(made.count)
+        }
+        made.append(numbers)
+        if made.count % 2 == 0 {
+            _lists.append(numbers)
+        }
+    }
+}
+
+func find_the_chunks() {
+    var index = 0
+    while index < _lists.count {
+        var address = address_of(_lists[index])
+        var place = address % _bytes_in_a_chunk
+        var chunk = address - place
+        if place < _bytes_in_a_page and not _marked.contains(chunk) {
+            _marked.append(chunk)
+        }
+        index = index + 1
+    }
+}
+
+func address_of(numbers: List<Long>): Long {
+    var asking = DynamicLibrary.Call(_c_library.declarations["address"])
+    asking.arguments["target"] = numbers
+    asking.arguments["source"] = numbers
+    asking.arguments["size"] = 0
+    return asking.call()
+}
+
+func write_a_mark(chunk: Long) {
+    var one = [1]
+    var writing = DynamicLibrary.Call(_c_library.declarations["write"])
+    writing.arguments["target"] = chunk + _first_page_count
+    writing.arguments["source"] = one
+    writing.arguments["size"] = _bytes_in_a_count
+    writing.call()
+}
+
+func is_cleared(chunk: Long): Boolean {
+    var found = [2]
+    var reading = DynamicLibrary.Call(_c_library.declarations["read"])
+    reading.arguments["target"] = found
+    reading.arguments["source"] = chunk + _first_page_count
+    reading.arguments["size"] = _bytes_in_a_count
+    reading.call()
+    return found[0] == 0
+}
