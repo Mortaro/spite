@@ -10076,8 +10076,9 @@ one place (the instances of one generic function) fold.
 number is kept; so is a function that can be resumed, one a proof left facts on, and the entry. The copies the compile-time
 evaluation makes of one function for each known closure it is passed (`count_where$known0` to `$known19` for a
 `count(is_current)` in an unrolled loop) fold back into one, and so do the free functions of classes that hold
-nothing counted (`_free_Long`, `_free_Integer` and the rest). A `--hot-reload` build and the REPL fold nothing, since each
-function there must be replaceable on its own.
+nothing counted (`_free_Long`, `_free_Integer` and the rest). Two functions that only
+call each other fold [as well](#functions-that-only-call-each-other-are-folded-too). A `--hot-reload` build and
+the REPL fold nothing, since each function there must be replaceable on its own.
 
 **What a moron can observe:** nothing a program prints. Two function values of folded functions compare equal, and a
 debugger names the kept function. The `.functions` map still lists every folded function, with the kept one's span
