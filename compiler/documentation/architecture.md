@@ -2107,7 +2107,8 @@ The types differ by one function so that the proofs keep them apart. A call thro
 so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
 would be lost. A fix of the first two folders fits `TreeFix` too, so the run over all of them holds every fix.
 [fix_order.spite](../compiler/fix_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
-hold counts as run.
+hold counts as run. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
+describe every class a program names, which made this compiler a tenth larger.
 
 [`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what both get: the tree, the class's name, the
 questions or symbols of the moment, and the walk they share. A fix that needs a walk over the tree as it now stands takes

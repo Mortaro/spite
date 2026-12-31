@@ -24,16 +24,16 @@ uses fix_order = FixOrder()
 
 var _reading = List<ReadingFix>()
 var _reading_made = List<ReadingFix>()
-var _reading_parts = List<Class>()
-var _reading_waits = List<List<Class>>()
+var _reading_names = List<String>()
+var _reading_waits = List<List<String>>()
 var _asked = List<AskedFix>()
 var _asked_made = List<AskedFix>()
-var _asked_parts = List<Class>()
-var _asked_waits = List<List<Class>>()
+var _asked_names = List<String>()
+var _asked_waits = List<List<String>>()
 var _placed = List<TreeFix>()
 var _made = List<TreeFix>()
-var _parts = List<Class>()
-var _waits = List<List<Class>>()
+var _names = List<String>()
+var _waits = List<List<String>>()
 
 # ../documentation/fixes.md#bits-written-with-the-signs-of-another-language
 func fix_the_signs(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String): List<Diagnostics.Problem> {
@@ -122,7 +122,7 @@ func regrouped_text(
 func run_while_reading(being_fixed: Fixes.FileBeingFixed) {
     if _reading.is_empty {
         Fixes.WhileReading.nested_classes.each(open_reading)
-        var order = fix_order.placed(_reading_parts, _reading_waits)
+        var order = fix_order.placed(_reading_names, _reading_waits)
         order.each(place_reading)
     }
     var index = 0
@@ -142,8 +142,10 @@ func open_reading(folder: Class) {
 func add_reading(part: Class) {
     var fix = part()
     _reading_made.append(fix)
-    _reading_parts.append(part)
-    var waits = fix.must_run_after()
+    var name = part.name_with_outer_classes
+    _reading_names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
     _reading_waits.append(waits)
 }
 
@@ -157,7 +159,7 @@ func place_reading(index: Integer) {
 func run_before_asking(being_fixed: Fixes.FileBeingFixed) {
     if _asked.is_empty {
         Fixes.BeforeAsking.nested_classes.each(open_asked)
-        var order = fix_order.placed(_asked_parts, _asked_waits)
+        var order = fix_order.placed(_asked_names, _asked_waits)
         order.each(place_asked)
     }
     var index = 0
@@ -177,8 +179,10 @@ func open_asked(folder: Class) {
 func add_asked(part: Class) {
     var fix = part()
     _asked_made.append(fix)
-    _asked_parts.append(part)
-    var waits = fix.must_run_after()
+    var name = part.name_with_outer_classes
+    _asked_names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
     _asked_waits.append(waits)
 }
 
@@ -194,7 +198,7 @@ func run(being_fixed: Fixes.FileBeingFixed) {
         Fixes.WhileReading.nested_classes.each(open)
         Fixes.BeforeAsking.nested_classes.each(open)
         Fixes.AbstractSyntaxTree.nested_classes.each(open)
-        var order = fix_order.placed(_parts, _waits)
+        var order = fix_order.placed(_names, _waits)
         order.each(place)
     }
     var index = 0
@@ -214,8 +218,10 @@ func open(folder: Class) {
 func add(part: Class) {
     var fix = part()
     _made.append(fix)
-    _parts.append(part)
-    var waits = fix.must_run_after()
+    var name = part.name_with_outer_classes
+    _names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
     _waits.append(waits)
 }
 
