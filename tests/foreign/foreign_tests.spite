@@ -694,8 +694,19 @@ func test_library_pages_are_true() {
     crash program.answers(["the library's pages describe everything it has, and nothing else"])
 }
 
+func test_an_overflow_in_c_on_a_thread_c_made_is_reported() {
+    var program = Started("foreign", "an_overflow_in_c_on_a_thread_c_made_is_reported")
+    crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=fixture...+0x...\tforeign=call_itself\tlibrary=fixture...\tfrom=an_overflow_in_c_on_a_thread_c_made_is_reported/runner.spite:35", "spite.caller\tAnOverflowInCOnAThreadCMadeIsReported.Runner.run"])
+}
+
+func test_an_overflow_in_a_library_without_the_c_library_is_reported() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("foreign", "an_overflow_in_a_library_without_the_c_library_is_reported")
+    program.flags = ["--release"]
+    crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=fixture.so+0x...\tforeign=call_itself\tlibrary=fixture.so\tfrom=an_overflow_in_a_library_without_the_c_library_is_reported/an_overflow_in_a_library_without_the_c_library_is_reported.spite:16", "spite.caller\tAnOverflowInALibraryWithoutTheCLibraryIsReported.AnOverflowInALibraryWithoutTheCLibraryIsReported", "spite.caller\t_start"])
+}
+
 func test_an_overflow_in_a_foreign_call_is_reported() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "an_overflow_in_a_foreign_call_is_reported")
     program.flags = ["--release"]
     crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=...\tforeign=GetFileAttributesA\tlibrary=...\tfrom=an_overflow_in_a_foreign_call_is_reported/an_overflow_in_a_foreign_call_is_reported.spite:29", "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"])
