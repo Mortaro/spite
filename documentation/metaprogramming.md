@@ -277,7 +277,7 @@ The error says what is wrong with the walk. The value may be `null`, the functio
 attribute:
 
 ```text
-shapes.spite:15: error: 'value.attributes.each(show_number)' walks a 'Shapes.Styling?', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if' (in Shapes.show_styled)
+shapes.spite:15: error: 'value.attributes.each(show_number)' walks a 'Shapes.Styling?', which may be null, and a walk needs the value whose attributes it lists: prove it present first, with 'fallback' or an 'if'
 ```
 
 ### Asking a question while compiling

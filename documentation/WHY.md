@@ -201,7 +201,7 @@ func check_system(system: Class) {
 and the program no longer builds:
 
 ```text
-game.spite:10: error: 'crash system.has_function("update")' always halts over Game.System.Weather: its condition is decided while compiling and is false, ... (in Game.check_system)
+game.spite:10: error: 'crash system.has_function("update")' always halts over Game.System.Weather: its condition is decided while compiling and is false, ...
 ```
 
 The error names the rule and the class that broke it, and it costs nothing at run time. A framework can hold you to

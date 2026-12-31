@@ -319,7 +319,7 @@ func never_called(): Integer {
 
 ```bash
 $ spite --validate-unreached
-game.spite:9: error: this class has no function 'missing_function' (in Game.never_called)
+game.spite:9: error: this class has no function 'missing_function'
 ```
 
 Run it before you share a change. Three things to know:
@@ -467,7 +467,7 @@ same.
 
 An error says where, what and, if there is one, the way to write it:
 
-    <path>:<line>: error: <message> (in <Class>.<function>)
+    <path>:<line>: error: <message>
 
 The exit code is then 1. A mistake in a flag is told before anything is read:
 
@@ -505,12 +505,19 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 
 ### The same mistake elsewhere is one short line
 
-A mistake is told in full once. The next places with the same mistake only get their line:
+A mistake is told in full once, with what to write instead. The next places with the same mistake get a line of their own that
+says what is wrong there, without the advice:
 
 ```text
-combat/attack.spite:12: error: unknown type 'Dictionry' (in Arena.Combat.Attack.strike)
-combat/arrow.spite:8: error: unknown type 'Dictionry' (as above)
+combat/attack.spite:12: error: 'targets' may be missing: narrow it first with 'fallback targets'
+combat/arrow.spite:8: error: 'targets' may be missing
 ```
+
+### A line names its file from the folder of the command
+
+The path of a line starts at the folder where you ran `spite`, so you can open it from there. A file outside that folder has its
+whole path. The class and the function aren't named, since the file and the line say it. Only the copy of a class or a function
+for one type is: `(in Shelf<Book>.add)`, because the same line can be right for another type.
 
 ### A check ends with the count of errors left
 

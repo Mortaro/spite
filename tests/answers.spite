@@ -3,6 +3,8 @@
 uses build = Build()
 
 var _voided_mark = "void: "
+var _repeated_mark = " (as above)"
+var _place_mark = " (in "
 var _freed_alike = "allocations: A frees: A"
 
 func are_the_same(got: List<String>, wanted: List<String>): Boolean {
@@ -100,7 +102,26 @@ func is_the_count(line: String): Boolean {
     return true
 }
 
+# README.md#what-the-compiler-says
 func line_matches(got: String, wanted: String): Boolean {
+    var bare = without_its_place(wanted)
+    return is_the_line(got, wanted) or bare != wanted and is_the_line(got, bare)
+}
+
+# README.md#what-the-compiler-says
+func without_its_place(wanted: String): String {
+    if wanted.ends_with(_repeated_mark) {
+        return wanted.replace(_repeated_mark, "")
+    }
+    var pieces = wanted.split(_place_mark)
+    if pieces.count < 2 or not wanted.ends_with(")") {
+        return wanted
+    }
+    crash pieces.remove_last() != null
+    return pieces.join(_place_mark)
+}
+
+func is_the_line(got: String, wanted: String): Boolean {
     if wanted == _freed_alike {
         return frees_what_it_allocates(got)
     }

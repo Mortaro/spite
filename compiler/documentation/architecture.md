@@ -1943,7 +1943,7 @@ moved.
 `Gathering.add` prints each problem it keeps at once (`show`), unless the compile server, a walk that gathers (`goes_on`, whose problems a speculative build may take back) or a question asked of the
 compiler gathers them (`streams`), and notes its printed line in `.spite/shown_lines.txt` (`Diagnostics.ShownLines`).
 The first process of a compile empties that file; the compile a fix restarts reads it and prints no line twice. A mistake whose words were printed already is printed as one short line (`line_to_print`: the
-place, the words before the advice, `(as above)`). `Fixes.tell` prints its `fixed:` and `note:` lines through
+place and the words before the advice). `Fixes.tell` prints its `fixed:` and `note:` lines through
 `print_once` too, so neither repeats. `tell` prints what is left unprinted, then `void: <places>` for the printed
 errors the last compile no longer found (an error a fix resolved), then the count, `N errors`. The order is the order
 found (D5233, D5236). An error on a line a fix waits for is not printed: a line is

@@ -187,7 +187,27 @@ func compile() {
     crash _exit_code != null and said != null
     var forward = said.replace("\r", "").replace("\\", "/")
     var here = forward.replace("{working_folder()}/{copy_folder()}/", "")
-    _printed = here.split("\n")
+    var lines = here.split("\n")
+    if project_folder() == copy_folder() {
+        _printed = lines
+        return
+    }
+    _printed = lines.map(from_the_copy)
+}
+
+# README.md#a-program-beside-its-spite-folder
+func from_the_copy(line: String): String {
+    var words = line.replace(_format_mark, "").split(": ")
+    crash words.first != null
+    var place = words.first
+    var is_a_place = place.contains(".spite") and not place.contains(" ") and not place.contains("://")
+    if not is_a_place or place.starts_with("{name}/") or place.starts_with("/") or place.starts_with("..") {
+        return line
+    }
+    if line.starts_with(_format_mark) {
+        return "{_format_mark}{name}/{place}"
+    }
+    return "{name}/{line}"
 }
 
 func arguments_for_the_compiler(): List<String> {

@@ -153,7 +153,7 @@ The line runs inside the program, so it can read, change and call whatever the p
 **3. Make a mistake.** Write `golt` instead of `gold`, and save:
 
 ```text
-hero.spite:6: error: 'golt' is not a local, an attribute or a function of 'Arena.Hero' (in Arena.Hero.fight)
+hero.spite:6: error: 'golt' is not a local, an attribute or a function of 'Arena.Hero'
 1 error
 health 993 gold 11
 ```

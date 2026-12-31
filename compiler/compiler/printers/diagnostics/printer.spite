@@ -1,5 +1,6 @@
 uses standard = Mapping.StandardLibrary()
 uses root_keys = Mapping.RootKeys()
+uses paths_from_here = Mapping.PathsFromHere()
 
 var report = Diagnostics.Report()
 var lines = List<String>()
@@ -39,7 +40,8 @@ func place_of(problem: Diagnostics.Problem): String {
     if not problem.typed_line.is_empty {
         return "{problem.typed_line}: "
     }
-    var path = standard.shown(problem.file_path)
+    var library_path = standard.shown(problem.file_path)
+    var path = paths_from_here.shown(library_path)
     if problem.line <= 0 {
         return "{path}: "
     }
@@ -56,8 +58,11 @@ func constructor_of(class_name: String): String {
     return key_names.last_piece_of(class_name, ".")
 }
 
+# ../../../../documentation/compiler.md#a-line-names-its-file-from-the-folder-of-the-command
 func inside_of(problem: Diagnostics.Problem): String {
     fallback not problem.class_name.is_empty
+    var is_a_copy = problem.class_name.contains("<")
+    fallback is_a_copy or problem.line <= 0 or problem.file_path.is_empty
     fallback problem.typed_line.is_empty
     if problem.is_among_the_attributes {
         return " (in {problem.class_name}.)"
