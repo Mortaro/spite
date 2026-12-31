@@ -1,0 +1,72 @@
+uses console = Console()
+uses program = Program()
+
+var watched = WatchedCompile()
+
+var _folder: Path = ".spite/many_lists"
+var _lists = 8000
+var _checks = 300
+var _kilobyte: Long = 1024
+var _most_megabytes: Long = 1000
+
+# ../../../../compiler/documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
+func AFunctionThatMakesManyListsCompilesInLittleMemory() {
+    load "../../../../compiler/workbench/spite"
+    load "../../../../compiler/workbench/workbench"
+    write_the_program()
+    var megabytes = most_memory_of_the_compile() / _kilobyte / _kilobyte
+    var was_seen = megabytes > 0
+    var is_little = megabytes < _most_megabytes
+    console.print("its memory was seen: {was_seen}, and stayed below {_most_megabytes} MB: {is_little}")
+    if not is_little {
+        console.print("it took {megabytes} MB")
+    }
+}
+
+func most_memory_of_the_compile(): Long {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--build", "--release", "--hot-reload=false", "--executable-path=built.exe"])
+    compiling.working_directory = _folder
+    compiling.with_errors = true
+    crash compiling.start()
+    var most = watched.most_memory_seen()
+    var built = _folder.joined("built.exe")
+    crash File(built).exists()
+    return most
+}
+
+func write_the_program() {
+    var names = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
+    var made = List<String>()
+    while made.count < _lists {
+        made.append("List<Integer>()")
+    }
+    var all = made.join(", ")
+    var lines = ["uses console = Console()", "", "func ManyLists() \{", "    var lists = [{all}]"]
+    var questions = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        lines.append("    var {name} = List<Integer>()")
+        questions.append("{name}.count > lists.count")
+        index = index + 1
+    }
+    var question = questions.join(" and ")
+    index = 0
+    while index < _checks {
+        lines.append("    if {question} \{")
+        lines.append("        console.print(lists.count)")
+        lines.append("    }")
+        index = index + 1
+    }
+    lines.append("}")
+    lines.append("")
+    var folder = Directory(_folder)
+    crash not folder.exists() or folder.remove_all()
+    crash folder.create()
+    var path = _folder.joined("many_lists.spite")
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string(text)
+}
