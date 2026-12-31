@@ -136,9 +136,25 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 
 ### A test about one system
 
-Everything general runs on both systems, as one test with one answer. A test of something only one system has, such as one of its libraries, begins with
+Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
+numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own.
+
+### No clock decides whether something works
+
+A test asks what happened, not how long it took. A busy computer makes a right program late, and a fast one hides a wrong one.
+
+| What you want to know | Ask |
+| --- | --- |
+| an optimisation was applied | the low representation or the optimization report |
+| a list isn't walked | a count of reads, steps or allocations |
+| a reload compiled only what changed | the server's log |
+| something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
+
+The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Older tests](https://github.com/mortaro/spite/issues/1855) that still
+compare a time are being changed.
 
 ### A test that listens
 
