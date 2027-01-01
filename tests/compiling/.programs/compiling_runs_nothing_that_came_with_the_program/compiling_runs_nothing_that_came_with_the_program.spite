@@ -24,8 +24,7 @@ func a_repository_beside_the_program() {
     var commit = make_engine(engine_path, "from the engine")
     var place_path = root.joined("beside/engine/.gitattributes")
     write_file(place_path, "* filter=stranger\n")
-    git(engine_path, ["add", "."])
-    git(engine_path, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "two"])
+    commit_again(engine_path, "two")
     commit = head(engine_path)
     var marker_path = root.joined("beside/marker.txt")
     var marker = absolute(marker_path)
@@ -60,10 +59,12 @@ func a_repository_that_left_files_out() {
 }
 
 func a_repository_around_the_program() {
+    load "../../../.shared/own_repository"
     var shop_path = root.joined("around/shop")
     make_directories(shop_path)
     var around_path = root.joined("around")
-    git(around_path, ["init", "--quiet"])
+    var around = OwnRepository(around_path)
+    around.begin()
     var marker_path = root.joined("around/marker.txt")
     var marker = absolute(marker_path)
     git(around_path, ["config", "core.fsmonitor", "echo ran > '{marker}'; false"])
@@ -315,6 +316,12 @@ func commit_all(folder: Path) {
     var new_repository = OwnRepository(folder)
     new_repository.begin()
     new_repository.commit("first")
+}
+
+func commit_again(folder: Path, message: String) {
+    load "../../../.shared/own_repository"
+    var repository = OwnRepository(folder)
+    repository.commit(message)
 }
 
 func head(folder: Path): String {

@@ -1,0 +1,125 @@
+uses program = Program()
+
+var _written = WrittenDivisors()
+var _last_divisor = 1000
+var _at = 0
+var _is_beside_a_multiple = false
+var _asked_integer = 0
+var _asked_long: Long = 0
+var _dividend = 0
+var _long_dividend: Long = 0
+var _divisors = List<Integer>()
+
+func DivisorsWrittenAsConstants() {
+    var nothing = program.command_line().split("#").count - 1
+    var next = 2 + nothing
+    while next <= _last_divisor {
+        _divisors.append(next)
+        next = next + 1
+    }
+}
+
+func test_every_divisor_to_a_thousand_written_into_an_integer() {
+    var smallest = Integer.Smallest()
+    var largest = Integer.Largest()
+    divide_an_integer(smallest)
+    divide_an_integer(smallest + 1)
+    divide_an_integer(-1)
+    divide_an_integer(0)
+    divide_an_integer(1)
+    divide_an_integer(largest)
+    _is_beside_a_multiple = true
+    divide_an_integer(smallest + _last_divisor)
+    divide_an_integer(largest)
+    _is_beside_a_multiple = false
+}
+
+func test_every_divisor_to_a_thousand_written_into_a_long() {
+    var smallest = Long.Smallest()
+    var largest = Long.Largest()
+    divide_a_long(smallest)
+    divide_a_long(smallest + 1)
+    divide_a_long(-1)
+    divide_a_long(0)
+    divide_a_long(1)
+    divide_a_long(largest)
+    _is_beside_a_multiple = true
+    divide_a_long(smallest + _last_divisor)
+    divide_a_long(largest)
+    _is_beside_a_multiple = false
+}
+
+func divide_an_integer(dividend: Integer) {
+    _asked_integer = dividend
+    _at = 0
+    _written.attributes.each(divide_the_integer_by)
+    crash _at == _divisors.count
+}
+
+func divide_a_long(dividend: Long) {
+    _asked_long = dividend
+    _at = 0
+    _written.attributes.each(divide_the_long_by)
+    crash _at == _divisors.count
+}
+
+func divide_the_integer_by(attribute: Attribute<Integer>) {
+    var dividend = next_integer()
+    integers_agree(
+        dividend / attribute.value,
+        dividend % attribute.value,
+        dividend / -attribute.value,
+        dividend % -attribute.value,
+    )
+}
+
+func divide_the_long_by(attribute: Attribute<Integer>) {
+    var dividend = next_long()
+    longs_agree(
+        dividend / attribute.value,
+        dividend % attribute.value,
+        dividend / -attribute.value,
+        dividend % -attribute.value,
+    )
+}
+
+func next_integer(): Integer {
+    var divisor = _divisors[_at]
+    crash divisor != null
+    _dividend = _asked_integer
+    if _is_beside_a_multiple {
+        _dividend = _asked_integer - _asked_integer % divisor - 1
+    }
+    return _dividend
+}
+
+func next_long(): Long {
+    var divisor = _divisors[_at]
+    crash divisor != null
+    _long_dividend = _asked_long
+    if _is_beside_a_multiple {
+        _long_dividend = _asked_long - _asked_long % divisor - 1
+    }
+    return _long_dividend
+}
+
+func integers_agree(quotient: Integer, remainder: Integer, quotient_below: Integer, remainder_below: Integer) {
+    var divisor = _divisors[_at]
+    crash divisor != null
+    crash quotient == _dividend / divisor
+    crash remainder == _dividend % divisor
+    crash quotient_below == _dividend / -divisor
+    crash remainder_below == _dividend % -divisor
+    _at = _at + 1
+}
+
+func longs_agree(quotient: Long, remainder: Long, quotient_below: Long, remainder_below: Long) {
+    var found = _divisors[_at]
+    crash found != null
+    var divisor: Long = found
+    crash quotient == _long_dividend / divisor
+    crash remainder == _long_dividend % divisor
+    crash quotient_below == _long_dividend / -divisor
+    crash remainder_below == _long_dividend % -divisor
+    _at = _at + 1
+}

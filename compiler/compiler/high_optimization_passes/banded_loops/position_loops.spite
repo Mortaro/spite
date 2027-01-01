@@ -632,8 +632,20 @@ func note_in_order(
     list_class: Model.ClassModel,
     reason: String,
 ) {
-    fallback listed_weight >= weights.lightest_banded
+    fallback listed_weight >= weights.lightest_banded or calls_what_it_is_given(loop)
     list_in_order(loop, list_class, reason)
+}
+
+# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
+func calls_what_it_is_given(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    fallback walked_function and not walked_function.given_texts.is_empty
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var inside = walk.values_in(loop.body)
+    return inside.any(is_a_call_through_a_value)
+}
+
+func is_a_call_through_a_value(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
 }
 
 # ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
@@ -653,7 +665,7 @@ func list_in_order(
     reason: String,
 ) {
     fallback not is_collecting and counted_rounds == null
-    if walked_function and not walked_function.given_walk.is_empty {
+    if walked_function and (walked_function.given_by_name or calls_what_it_is_given(loop)) {
         list_a_given_walk(walked_function, reason)
         return
     }
@@ -675,16 +687,18 @@ func list_a_given_walk(walk: HighIntermediaryRepresentation.HighFunction, reason
     var index = 0
     while index < walk.given_paths.count {
         var line = walk.given_lines[index]
+        var text = walk.given_texts[index]
         crash line != null
+        crash text != null
         program.ordered_loop_paths.append(walk.given_paths[index])
         program.ordered_loop_lines.append(line)
-        program.ordered_loop_texts.append("{walk.given_walk} runs in order: {reason}")
+        program.ordered_loop_texts.append("{text} runs in order: {reason}")
         index = index + 1
     }
 }
 
 func get_is_named_in_the_report(): Boolean {
-    if walked_function and not walked_function.given_walk.is_empty {
+    if walked_function and not walked_function.given_texts.is_empty {
         return true
     }
     return not library.holds(owner.file.path)

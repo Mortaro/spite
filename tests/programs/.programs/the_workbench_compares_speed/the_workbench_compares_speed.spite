@@ -24,6 +24,7 @@ func TheWorkbenchComparesSpeed() {
     judge("faster", _faster)
     judge("overlapping", _overlapping)
     compare_one_compiler_with_itself()
+    compare_with_a_slower_one()
 }
 
 func judge(name: String, taken: List<Integer>) {
@@ -55,4 +56,31 @@ func compare_one_compiler_with_itself() {
     var comparing = Workbench.SpeedComparison()
     var is_good = comparing.run()
     console.print("one compiler twice is good enough: {is_good}")
+}
+
+func compare_with_a_slower_one() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, ["--build", "--hot-reload=false", "--executable-path=../slower_one.exe"])
+    building.working_directory = ".tried/slower/slower_compiler"
+    building.with_errors = true
+    crash building.run() == 0
+    var map: Path? = _map_of(compiler)
+    crash map
+    var text = File(map).read_as_string()
+    crash text != null
+    crash File(".tried/slower/slower_one.functions").write_string(text)
+    environment.old_compiler = compiler
+    environment.new_compiler = ".tried/slower/slower_one.exe"
+    environment.slower = 0
+    var comparing = Workbench.SpeedComparison()
+    var is_good = comparing.run()
+    console.print("a slower compiler is good enough: {is_good}")
+}
+
+func _map_of(compiler: String): String {
+    if compiler.ends_with(".exe") {
+        return compiler.replace(".exe", ".functions")
+    }
+    return "{compiler}.functions"
 }

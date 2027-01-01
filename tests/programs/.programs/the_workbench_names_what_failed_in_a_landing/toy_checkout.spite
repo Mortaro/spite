@@ -4,9 +4,10 @@ uses disk = Workbench.Disk()
 uses checkout = Workbench.Checkout()
 
 var _root: Path = ".spite/toy"
-var _author = ["-c", "user.name=toy", "-c", "user.email=toy@example.com"]
 
 func make() {
+    load "../../../.shared/own_repository"
+    var repository = OwnRepository(_root)
     disk.clear_folder(_root)
     var library_folder: Path = "../../../../standard_library"
     var library_copy = _root.joined("standard_library")
@@ -21,20 +22,22 @@ func make() {
     write("tests/hasty/hasty_tests.spite", "func test_haste() \{\n    var count = 1\n    count += 1\n    crash count == 2\n}\n")
     write("tests/moody/moody_tests.spite", "")
     write(".gitignore", ".spite/\n")
-    git(["init", "--quiet"])
-    keep("a calm start")
+    repository.begin()
+    repository.commit("a calm start")
     write(
         "tests/moody/moody_tests.spite",
         "uses program = Program()\n\nfunc test_mood() \{\n    crash program.environment(\"MOOD\") == \"good\"\n}\n",
     )
-    keep("a moody topic")
+    repository.commit("a moody topic")
 }
 
 # ../../../../compiler/documentation/workbench.md#what-a-test-run-corrects
 func take_the_corrections() {
-    git(["apply", "compiler/.spite/landing/corrections/tests_hasty_development.txt"])
-    git(["add", "--all"])
-    git(["commit", "--quiet", "--amend", "--no-edit"])
+    load "../../../.shared/own_repository"
+    var repository = OwnRepository(_root)
+    repository.git(["apply", "compiler/.spite/landing/corrections/tests_hasty_development.txt"])
+    repository.git(["add", "--all"])
+    repository.git(["commit", "--quiet", "--amend", "--no-edit"])
 }
 
 func write(place: Path, text: String) {
@@ -42,19 +45,6 @@ func write(place: Path, text: String) {
     var folder = path.parent()
     disk.make_folder(folder)
     disk.write(path, text)
-}
-
-func keep(message: String) {
-    git(["add", "--all"])
-    git(["commit", "--quiet", "--message", message])
-}
-
-func git(words: List<String>) {
-    var every = _author.copy()
-    words.each(every.append)
-    var running = Process("git", every)
-    running.working_directory = _root
-    crash running.run() == 0
 }
 
 # ../../../../compiler/documentation/workbench.md#started-again-after-a-stop

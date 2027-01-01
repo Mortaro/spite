@@ -9430,7 +9430,9 @@ function given is named where the call is written, and takes and answers exactly
 **When it does not apply:** a build that holds the program for a reload, and the library's own functions, whose walks have
 [a way of their own](#a-walk-given-a-named-function-runs-in-bands). A walk of the program that is [written like the library's
 `each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from a local
-or an attribute calls the function as written. **What a program can observe:** the time.
+or an attribute calls the function as written, and the report says that too, at the place of the call
+(`` `visit` given `step` runs in order: it calls a function value it cannot name ``). It says so whatever the walk weighs, since
+nobody knows what the function weighs. **What a program can observe:** the time.
 
 ## A walk is known by its loop
 
@@ -9930,7 +9932,7 @@ its object could list different functions (mortaro/spite#1208).
 
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/templates/every_listing_names_the_setters_of_a_template,
+**Checked by:** tests/reflection/every_listing_names_the_setters_of_a_template,
 tests/templates/every_listing_names_the_getters_of_a_template, tests/templates/function_values.
 
 ## A listed equals is built when something calls it

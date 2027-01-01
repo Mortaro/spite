@@ -11,9 +11,7 @@ func AGitLoadTheMachineCannotDo() {
     write_the_repository()
     var repository_path = root.joined("repo")
     commit = answer_of(repository_path, ["rev-parse", "--short=7", "HEAD"])
-    git(repository_path, ["checkout", "--quiet", "-b", "deadbee"])
-    write_class("tools", "wrench", "var size = 5\n")
-    save_all(repository_path)
+    save_on_a_branch("deadbee")
     branch_commit = answer_of(repository_path, ["rev-parse", "HEAD"])
     build_without_git()
     build_without_a_user_folder()
@@ -165,17 +163,23 @@ func show_the_errors(said: String) {
 }
 
 func write_the_repository() {
-    var repository = root.joined("repo")
-    make_directory(repository)
+    load "../../../.shared/own_repository"
+    var folder = root.joined("repo")
+    make_directory(folder)
+    var repository = OwnRepository(folder)
     write_class("kit", "widget", "var size = 3\n")
-    git(repository, ["init", "--quiet"])
-    git(repository, ["config", "core.autocrlf", "false"])
-    save_all(repository)
+    repository.begin()
+    repository.git(["config", "core.autocrlf", "false"])
+    repository.commit("saved")
 }
 
-func save_all(repository: Path) {
-    git(repository, ["add", "."])
-    git(repository, ["-c", "user.name=spite", "-c", "user.email=spite@example.com", "commit", "--quiet", "-m", "saved"])
+func save_on_a_branch(branch: String) {
+    load "../../../.shared/own_repository"
+    var folder = root.joined("repo")
+    var repository = OwnRepository(folder)
+    repository.git(["checkout", "--quiet", "-b", branch])
+    write_class("tools", "wrench", "var size = 5\n")
+    repository.commit("saved")
 }
 
 func write_class(folder: String, name: String, text: String) {
@@ -209,14 +213,6 @@ func write_file(path: Path?, text: String) {
     crash path
     var file = File(path)
     crash file.write_string(text)
-}
-
-func git(folder: Path, arguments: List<String>) {
-    var process = Process("git", arguments)
-    process.working_directory = folder
-    var code = process.run()
-    crash code != null
-    crash code == 0
 }
 
 func answer_of(folder: Path, arguments: List<String>): String {
