@@ -366,7 +366,7 @@ function's, then the parameter it fills, or `index`:
 Arithmetic and attributes stay where they are, as in `ages[ages.count - 1]`.
 
 Where a line of its own would change when the call runs, how often, or what it finds, it's an error that tells you the name. That's so in the condition of a
-`while`, in an `else if`, right of an `and` or an `or`, after another call on the line, and after a value that the call may change:
+`while`, in an `else if`, in a `case`, right of an `and` or an `or`, after another call on the line, and after a value that the call may change:
 
 ```gdscript title=call_argument_error/call_argument_error.spite entry error
 uses console = Console()

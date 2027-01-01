@@ -61,6 +61,14 @@ func move_the_calls(
 }
 
 func move(statement_found: AbstractSyntaxTree.Walk.Found.Statement, inner: AbstractSyntaxTree.InnerCalls.InnerCall) {
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(inner.name)
+    named.line = line
+    if inner.has_its_line {
+        put_the_name(inner, named)
+        crash found.last
+        found.last.adds(inner.name)
+        return
+    }
     crash statement_found.statement and statement_found.holder
     var printer = Printers.Spite.ExpressionPrinter(inner.call)
     var written = printer.text()
@@ -71,8 +79,6 @@ func move(statement_found: AbstractSyntaxTree.Walk.Found.Statement, inner: Abstr
     if tree !== walked.file {
         insert_where_it_is_written(tree, statement_found, local)
     }
-    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(inner.name)
-    named.line = line
     put_the_name(inner, named)
     var text = said(inner, written)
     var problem = Diagnostics.Problem(walked.file.path, line, text)

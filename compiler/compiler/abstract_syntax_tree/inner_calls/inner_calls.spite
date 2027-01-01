@@ -45,6 +45,8 @@ func read(statement_found: AbstractSyntaxTree.Walk.Found.Statement): List<InnerC
     crash statement_found.statement
     if statement_found.holder == null {
         hindrance = 'no_line'
+    } else if statement_found.is_in_a_case {
+        hindrance = 'a_case'
     }
     read_the_lines(statement_found)
     switch statement_found.statement {
@@ -335,6 +337,12 @@ func decided(
     read_before: List<String>,
 ): InnerCall {
     var inner = InnerCall(call, place)
+    var earlier = moved_already(call)
+    if earlier {
+        inner.name = earlier.name
+        inner.has_its_line = true
+        return inner
+    }
     inner.choice = choice
     var wanted = wanted_name(inner)
     inner.reason = reason_of(call, wanted, before_the_call, read_before)
@@ -346,6 +354,19 @@ func decided(
         taken.append(inner.name)
     }
     return inner
+}
+
+# ../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func moved_already(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): InnerCall? {
+    var index = 0
+    while index < found.count {
+        var earlier = found[index]
+        if earlier.call === call and earlier.may_move {
+            return earlier
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func reason_of(
