@@ -11,6 +11,10 @@ var _set_used = 16
 var _set_filled = 24
 var _suspect_threshold = 200
 var _left = 208
+var _walked_for_nothing = 216
+var _may_walk_for_nothing = 224
+var _kept_by_the_last = 232
+var _always_walked_at_once = 4096
 var _square_share = 256
 var _suspect_growth = 4
 var _collecting = 48
@@ -58,6 +62,7 @@ func write(table_size: Integer) {
     write_the_let_go()
     write_the_drop_point()
     write_the_drop_point_at_once()
+    write_the_search_at_once()
     write_the_when_due()
     write_the_find()
     write_the_add()
@@ -82,6 +87,9 @@ func write_nothing_to_do() {
     machine.answered_nothing()
     machine.finish()
     machine.begin("_cycle_drop_point_at_once", 0)
+    machine.answered_nothing()
+    machine.finish()
+    machine.begin("_cycle_search_at_once", 0)
     machine.answered_nothing()
     machine.finish()
 }
@@ -109,16 +117,55 @@ func write_the_drop_point() {
 # ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
 func write_the_drop_point_at_once() {
     machine.begin("_cycle_drop_point_at_once", 0)
+    var nothing_passed = machine.none_listed()
+    machine.called_for_nothing("_cycle_search_at_once", nothing_passed)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func write_the_search_at_once() {
+    machine.begin("_cycle_search_at_once", 0)
     var base = record()
     if lowering.state.program.uses_threads {
         var threads = CycleThreads(machine)
         threads.return_unless_alone(base)
     }
+    wait_as_any_other_when_it_walked_enough(base)
     machine.stored_number(base, _left, 0)
+    machine.stored_number(base, _kept_by_the_last, 0)
     var no_arguments = machine.none_listed()
     machine.called_for_nothing("_cycle_when_due", no_arguments)
+    note_what_was_walked_for_nothing(base)
     machine.answered_nothing()
     machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func wait_as_any_other_when_it_walked_enough(base: Integer) {
+    var walked_so_far = machine.loaded(base, _walked_for_nothing)
+    var may_walk = machine.loaded(base, _may_walk_for_nothing)
+    var is_enough = machine.compared('greater', walked_so_far, may_walk)
+    var searching = machine.opened_when(is_enough)
+    var no_arguments = machine.none_listed()
+    machine.called_for_nothing("_cycle_drop_point", no_arguments)
+    machine.answered_nothing()
+    machine.closed(searching)
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func note_what_was_walked_for_nothing(base: Integer) {
+    var kept_count = machine.loaded(base, _kept_by_the_last)
+    var walked_before = machine.loaded(base, _walked_for_nothing)
+    var walked_since = machine.sum_of(walked_before, kept_count)
+    machine.stored(base, _walked_for_nothing, walked_since)
+    var twice = machine.sum_of(kept_count, kept_count)
+    var allowed = machine.plus_number(twice, _always_walked_at_once)
+    var allowed_before = machine.loaded(base, _may_walk_for_nothing)
+    var is_more = machine.compared('greater', allowed, allowed_before)
+    var raising = machine.opened_when(is_more)
+    machine.stored(base, _may_walk_for_nothing, allowed)
+    machine.closed(raising)
 }
 
 func write_the_when_due() {
@@ -785,6 +832,7 @@ func write_the_collect() {
     var walked_count = machine.loaded(base, _grays + 8)
     var freed = machine.loaded(base, _whites + 8)
     var kept_count = machine.difference_of(walked_count, freed)
+    machine.stored(base, _kept_by_the_last, kept_count)
     var four = machine.constant_of(4)
     var quarter = machine.quotient_of(kept_count, four)
     var squared = machine.product_of(kept_count, kept_count)
