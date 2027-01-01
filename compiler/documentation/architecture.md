@@ -1472,6 +1472,18 @@ with [one walk over the value's blocks](optimizations.md#a-value-spilled-outside
 `split gains: 5120 values walked once each, 8210 depths, 0 differ`. With 0 the registers are given out as the plain way gives them, so the machine code is the same.
 The test `one_walk_finds_what_a_split_saves_at_every_depth` runs it.
 
+### Counting the walks
+
+How long a build takes says little in a test, since another computer or another program beside it changes it. So the `walks`
+[check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts how often a study asked its question, and a test compares the numbers:
+
+```text
+holders: 84 values followed, 0 of them again, 16 parameters followed, 0 of them again
+```
+
+A question walked again means that the time grows faster than the program
+([a question that runs in circles](optimizations.md#a-question-that-runs-in-circles-is-walked-once)).
+
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on

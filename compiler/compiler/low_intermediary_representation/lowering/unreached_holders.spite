@@ -19,12 +19,8 @@ var built = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var callers = Dictionary<String, List<CallSite>>()
 var occurrences = Dictionary<String, List<Occurrence>>()
 var readers = Dictionary<String, List<String>>()
-var kept = Dictionary<String, Boolean>()
-var keeping = Dictionary<String, Boolean>()
-var kept_by_none_so_far = Dictionary<String, Boolean>()
-var unreached = Dictionary<String, Boolean>()
-var reaching = Dictionary<String, Boolean>()
-var unreached_so_far = Dictionary<String, Boolean>()
+var keeping = CircleWalk()
+var reaching = CircleWalk()
 var owned = Dictionary<String, Boolean>()
 var stored_otherwise = Dictionary<String, Boolean>()
 var made_by = Dictionary<String, List<String>>()
@@ -33,7 +29,6 @@ var shape_members = List<String>()
 var shape_calls = List<String>()
 var taken = List<String>()
 var follows_parameters = true
-var assumed = false
 var current_key = ""
 var current_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var current_occurrences = List<Occurrence>()
@@ -180,6 +175,11 @@ func is_held_only_by_frames(key: String, name: String): Boolean {
     }
     var alone = [name]
     return not holds_any(alone, found)
+}
+
+# ../../../documentation/architecture.md#counting-the-walks
+func get_told_walks(): String {
+    return "holders: {keeping.walked} values followed, {keeping.walked_again} of them again, {reaching.walked} parameters followed, {reaching.walked_again} of them again"
 }
 
 func sets_by_reflection(key: String): Boolean {
@@ -794,24 +794,20 @@ func only_its_owner_holds(holder_mark: String, attribute: Model.AttributeModel):
 # ../../../documentation/optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle
 func is_kept(key: String, index: Integer): Boolean {
     var memo_key = "{key}#{index}"
-    if kept.contains(memo_key) {
-        return kept[memo_key] == true
+    var known = keeping.answer_of(memo_key)
+    if known != null {
+        return known
     }
     var function = built[key]
     if function == null {
         return index != 0 or not is_written_in_place(key)
     }
-    if keeping.contains(memo_key) or kept_by_none_so_far.contains(memo_key) {
-        assumed = true
-        return false
-    }
     var found_occurrences = occurrences[key]
     if found_occurrences == null {
         return true
     }
-    keeping[memo_key] = true
-    var outer_assumed = assumed
-    assumed = false
+    fallback not keeping.comes_back_to(memo_key)
+    keeping.begin(memo_key)
     var name = _this
     if index > 0 {
         var parameter = function.function.parameters[index - 1]
@@ -820,17 +816,7 @@ func is_kept(key: String, index: Integer): Boolean {
     }
     var aliases = aliases_of(name, found_occurrences)
     var answer = holds_any(aliases, found_occurrences)
-    keeping.remove_at(memo_key)
-    if answer or not assumed or keeping.is_empty {
-        kept[memo_key] = answer
-    } else {
-        kept_by_none_so_far[memo_key] = true
-    }
-    if keeping.is_empty {
-        kept_by_none_so_far = Dictionary<String, Boolean>()
-        assumed = false
-    }
-    assumed = assumed or outer_assumed
+    keeping.end(memo_key, answer)
     return answer
 }
 
@@ -875,31 +861,19 @@ func parameter_is_unreached(key: String, index: Integer): Boolean {
     fallback follows_parameters and may_follow(key)
     fallback not is_kept(key, index)
     var memo_key = "{key}@{index}"
-    if unreached.contains(memo_key) {
-        return unreached[memo_key] == true
+    var known = reaching.answer_of(memo_key)
+    if known != null {
+        return not known
     }
-    if reaching.contains(memo_key) or unreached_so_far.contains(memo_key) {
-        assumed = true
+    if reaching.comes_back_to(memo_key) {
         return true
     }
     var sites = callers[key]
     fallback sites != null and not sites.is_empty
-    reaching[memo_key] = true
-    var outer_assumed = assumed
-    assumed = false
-    var answer = every_site_passes_an_unheld(sites, index)
-    reaching.remove_at(memo_key)
-    if not answer or not assumed or reaching.is_empty {
-        unreached[memo_key] = answer
-    } else {
-        unreached_so_far[memo_key] = true
-    }
-    if reaching.is_empty {
-        unreached_so_far = Dictionary<String, Boolean>()
-        assumed = false
-    }
-    assumed = assumed or outer_assumed
-    return answer
+    reaching.begin(memo_key)
+    var is_unreached = every_site_passes_an_unheld(sites, index)
+    reaching.end(memo_key, not is_unreached)
+    return is_unreached
 }
 
 func every_site_passes_an_unheld(sites: List<CallSite>, index: Integer): Boolean {

@@ -1,0 +1,65 @@
+# ../../../documentation/optimizations.md#a-question-that-runs-in-circles-is-walked-once
+
+var walked = 0
+
+var _answers = Dictionary<String, Boolean>()
+var _open = List<String>()
+var _places = Dictionary<String, Integer>()
+var _earliest = List<Integer>()
+
+func answer_of(question: String): Boolean? {
+    return _answers[question]
+}
+
+# ../../../documentation/optimizations.md#a-question-that-runs-in-circles-is-walked-once
+func comes_back_to(question: String): Boolean {
+    var place = _places[question]
+    fallback place != null
+    lead_back_to(place)
+    return true
+}
+
+func begin(question: String) {
+    var place = _open.count
+    _places[question] = place
+    _earliest.append(place)
+    _open.append(question)
+    walked = walked + 1
+}
+
+# ../../../documentation/optimizations.md#a-question-that-runs-in-circles-is-walked-once
+func end(question: String, is_found: Boolean) {
+    var earliest = _earliest.remove_last()
+    crash earliest != null
+    if is_found {
+        settle_from(0, true)
+        return
+    }
+    var place = _places[question]
+    crash place != null
+    if earliest < place {
+        lead_back_to(earliest)
+        return
+    }
+    settle_from(place, false)
+}
+
+func get_walked_again(): Integer {
+    return walked - _answers.count
+}
+
+func lead_back_to(place: Integer) {
+    var last = _earliest.count - 1
+    var earliest = _earliest[last]
+    fallback earliest != null and place < earliest
+    _earliest[last] = place
+}
+
+func settle_from(first: Integer, answer: Boolean) {
+    while _open.count > first {
+        var question = _open.remove_last()
+        crash question != null
+        _places.remove_at(question)
+        _answers[question] = answer
+    }
+}
