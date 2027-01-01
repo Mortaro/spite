@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+
+var _folder: Path = ".spite/shop"
+
+# ../../../../compiler/documentation/proofs.md#a-test-run-builds-only-what-its-tests-call
+func AFunctionNoTestReachesIsNotBuilt() {
+    write_the_shop()
+    show_what_is_built("--test")
+    show_what_is_built("--test=test_a_sum")
+}
+
+func show_what_is_built(asked: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var testing = Process(compiler, [asked, "--high-ir", library])
+    testing.working_directory = _folder
+    testing.with_errors = true
+    var code = testing.run()
+    console.print("{asked} ended with {code}")
+    var text_path = _folder.joined(".spite/build/shop_test.high_ir.txt")
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    lines.each(show_a_function_of_the_shop)
+}
+
+func show_a_function_of_the_shop(line: String) {
+    fallback line.starts_with("function Shop.") and not line.contains("._")
+    var words = line.split("(")
+    var named = words[0]
+    console.print(named)
+}
+
+func write_the_shop() {
+    write_a_file(
+        "shop.spite",
+        [
+            "func test_a_sum() \{"
+            "    var till = Till()"
+            "    crash till.added(2, 3) == 5"
+            "}"
+            ""
+            "func test_a_difference() \{"
+            "    var till = Till()"
+            "    crash till.without(5, 3) == 2"
+            "}"
+        ],
+    )
+    write_a_file(
+        "till.spite",
+        [
+            "func added(left: Integer, right: Integer): Integer \{"
+            "    return left + right"
+            "}"
+            ""
+            "func without(left: Integer, right: Integer): Integer \{"
+            "    return left - right"
+            "}"
+            ""
+            "func counted_by_nobody(): Integer \{"
+            "    var drawer = Drawer()"
+            "    return drawer.coins"
+            "}"
+        ],
+    )
+    write_a_file("drawer.spite", ["var coins = 7"])
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string("{text}\n")
+}
