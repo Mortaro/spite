@@ -1,0 +1,90 @@
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+
+var fallbacks = List<NotedFallback>()
+var handed_on_from = List<String>()
+var may_answer_null = false
+var may_answer_false = false
+var function: HighIntermediaryRepresentation.HighFunction
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func AnsweredExits(starting_function: HighIntermediaryRepresentation.HighFunction) {
+    function = starting_function
+    read_a_block(function.body)
+}
+
+func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        read_a_statement(statement, block, index)
+        index = index + 1
+    }
+}
+
+func read_a_statement(
+    statement: Compiler.Statement,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: read_an_if(statement, block, place)
+        HighIntermediaryRepresentation.Statements.While: read_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Return: read_a_return(statement.value)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+func read_an_if(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    place: Integer,
+) {
+    var noted = NotedFallback(branch, block, place)
+    if noted.is_a_noted_fallback(branch) {
+        fallbacks.append(noted)
+        return
+    }
+    read_a_block(branch.then_branch)
+    read_a_block(branch.else_branch)
+}
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func read_a_return(value: Compiler.Value?) {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        handed_on_from.append(value.function.key)
+        return
+    }
+    if not is_always_true(value) {
+        may_answer_false = true
+    }
+    if not is_always_there(value) {
+        may_answer_null = true
+    }
+}
+
+func is_always_there(value: Compiler.Value): Boolean {
+    if is_a_constant(value) or value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return true
+    }
+    return not value.value_type.is_nullable and value.value_type.kind == 'object'
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.TextConstant or value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+}
+
+func is_always_true(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return not value.text.is_empty
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return value.number != 0
+}

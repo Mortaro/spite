@@ -1,0 +1,31 @@
+uses console = Console()
+
+var members = List<Member>()
+var denied = 0
+
+func AFallbackThatReadsWhatItWasNotGivenIsListed() {
+    join("ana", "admin")
+    join("bea", "")
+    var index = 0
+    while index < members.count {
+        if may_edit(members[index]) {
+            console.print("{members[index].name} edits")
+        } else {
+            denied = denied + 1
+        }
+        index = index + 1
+    }
+    crash denied == 0
+}
+
+func join(name: String, role: String) {
+    var member = Member()
+    member.name = name
+    member.role = role
+    members.append(member)
+}
+
+func may_edit(member: Member): Boolean {
+    fallback not member.role.is_empty
+    return member.role == "admin" or member.role == "editor"
+}

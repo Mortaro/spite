@@ -6561,6 +6561,43 @@ reads every attribute it fills, in every class it reaches. What only that functi
   a_call_after_a_condition_that_changes_something,
   repeated_branch_call_chain, switch_chain, switch_chain_else_if, switch_chain_or, lone_hole and its variants.
 
+## A crash report lists the fallbacks that help
+
+A taken `fallback` notes its place for the crash report ([failure.md](../../documentation/failure.md#what-a-crash-reports)),
+and the ring keeps the last 32. A line helps only when it says where a value went missing. Two proofs take out the notes
+that can't say that, in every build, so a development and a release build print the same report. With
+`--trace-fallbacks` they don't run, and every line is printed (D5641). They live in `proofs/useful_fallbacks`, and run
+after the other proofs, where they see every call of the program. A build that swaps single functions into a running
+program doesn't run them: there a function is translated alone and keeps all of its notes.
+
+### A fallback that only hands on is listed where the value went missing
+
+- **Status**: built.
+- **Rule**: `fallback user` after `var user = find(name)`, or `fallback find(name)`, doesn't note its place when every
+  way `find` can answer what the `fallback` refuses is itself noted: a noted `fallback`, or `return` of a call to a
+  function that is such a function too. Any other `return` counts when it can't answer that: a `fallback` about presence
+  takes an object that is there, a constant or an object it makes; one about truth takes a constant that isn't `0`,
+  `false` or `""`. A function that calls itself counts, since a taken answer began at a way out that isn't a call.
+- **Buys**: one line for one missing value. `find` returned `null` is listed, and `city_of` and `label_of` that only
+  handed it on are not (tests/failure/a_fallback_that_hands_on_is_listed_once).
+- **Falls back**: the line stays, as where `find` ends with a plain `return null`
+  (tests/failure/a_fallback_after_a_plain_null_is_listed).
+- **Lives in**: `proofs/useful_fallbacks/passed_on.spite`, with `answered_exits.spite` for the ways out of each
+  function and `noted_fallback.spite` for what a noted `fallback` tests.
+
+### A fallback whose answer is asked at once is not listed
+
+- **Status**: built.
+- **Rule**: a function whose every call is asked about in place (`if is_small(number) {`, `while`, `not`, a comparison
+  of its answer), never kept, never handed on by a `fallback`, a `return` or a branch that leaves, and never named as a
+  function value, doesn't note the `fallback`s whose condition reads only its parameters and constants. Such a
+  `fallback` answers a question about what it was given: nothing went missing in it.
+- **Buys**: a loop that asks a question thousands of times doesn't push the line that explains the crash out of the
+  ring (tests/failure/a_fallback_asked_at_once_is_not_listed).
+- **Falls back**: a `fallback` that reads an attribute, a list, a dictionary or a call stays, since it may be where a
+  value went missing even when the caller only asks (tests/failure/a_fallback_that_reads_what_it_was_not_given_is_listed).
+- **Lives in**: `proofs/useful_fallbacks/handled_at_once.spite`.
+
 ## Every loop in a proof settles with no round limit
 
 A proof that repeats a step until a round changes nothing has no round limit (#495, #576): a limit that stops it
