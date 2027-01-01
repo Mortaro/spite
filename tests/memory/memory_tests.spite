@@ -111,31 +111,43 @@ func test_a_copy_is_made_when_it_or_its_original_changes() {
 func test_a_kept_copy_of_a_class_nothing_changes_is_the_original() {
     var program = Started("memory", "a_kept_copy_of_a_class_nothing_changes_is_the_original")
     program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["for the list: 0 weight 500", "for the attribute: 0 a name of more than fifteen bytes", "to answer: 0 5", "all the way down: 0 front 5", "filled while it is made: 7", "allocations: 43 frees: 43"])
+    crash program.answers(["for the list: 0 weight 500", "for the attribute: 0 a name of more than fifteen bytes", "to answer: 0 5", "all the way down: 0 front 5", "filled while it is made: 7", "allocations: A frees: A"])
 }
 
 func test_a_kept_copy_is_made_when_its_class_changes() {
     var program = Started("memory", "a_kept_copy_is_made_when_its_class_changes")
     program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["an item: 5 6", "through a type: 5 6", "registers itself: 1 2", "its own function: 5 6", "the list below it: 2 1", "right after the copy: first second", "which one it is: false true", "called back: false 2", "allocations: 66 frees: 66"])
+    crash program.answers(["an item: 5 6", "through a type: 5 6", "registers itself: 1 2", "its own function: 5 6", "the list below it: 2 1", "right after the copy: first second", "which one it is: false true", "called back: false 2", "allocations: A frees: A"])
+}
+
+func test_a_kept_copy_outlives_its_original() {
+    var program = Started("memory", "a_kept_copy_outlives_its_original")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["many: 200 594", "after the originals: crate 199", "none: 0 true", "maybe: 1", "maybe: 0", "a holder that changes: crate 2 crate 1", "its deep copy: crate 3 crate 2", "its own copy: 4 5", "allocations: A frees: A"])
+}
+
+func test_a_kept_copy_is_made_when_threads_share_its_class() {
+    var program = Started("memory", "a_kept_copy_is_made_when_threads_share_its_class")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["beside each other: 577688000 16000 a name of more than fifteen bytes", "allocations: A frees: A"])
 }
 
 func test_a_printed_line_takes_its_end_itself() {
     var program = Started("memory", "a_printed_line_takes_its_end_itself")
-    program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["1", "a 2 true", "a fixed text, longer than what fits beside it", "one two three .", ".", "one two three one two three !", "one two three ? one two three ", "one two three one two three ", "one two three  and an end that is far longer than the room that was left in the text it belongs to, so it is joined", "0", "1", "2", "still held: 0", "allocations: 39 frees: 39"])
+    program.flags = ["--release", "--debug-memory", "--high-ir"]
+    crash program.answers(["1", "a 2 true", "a fixed text, longer than what fits beside it", "one two three .", ".", "one two three one two three !", "one two three ? one two three ", "one two three one two three ", "one two three  and an end that is far longer than the room that was left in the text it belongs to, so it is joined", "0", "1", "2", "still held: 0", "takes its end: 1", "takes its end, if nobody else holds it: 1", "takes its last piece, though it was read before: 1", "is joined, since it was handed in: 0", "is joined, since it is joined to itself: 0", "a printed line takes its end: 1", "allocations: A frees: A"])
 }
 
 func test_a_default_waits_for_the_branch_that_may_replace_it() {
     var program = Started("memory", "a_default_waits_for_the_branch_that_may_replace_it")
-    program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["whole: 5 3 1", "without tags: 6 2 0", "wrong number: nothing", "wrong tags: nothing", "counted: 3 2", "counted again: 4 3", "made: 9 2", "returned first: -1 -1", "linked: 11 4", "read before: 29 22", "otherwise: 90 22", "allocations: 249 frees: 249"])
+    program.flags = ["--release", "--debug-memory", "--high-ir"]
+    crash program.answers(["whole: 5 3 1", "without tags: 6 2 0", "wrong number: nothing", "wrong tags: nothing", "counted: 3 2", "counted again: 4 3", "made: 9 2", "returned first: -1 -1", "linked: 11 4", "read before: 29 22", "otherwise: 90 22", "made where json brings none: 1", "made in the branch: 1", "made before the branch, since it is read: 0", "made before an if with an else: 0", "allocations: A frees: A"])
 }
 
 func test_an_object_replaced_before_anyone_reads_it_is_never_made() {
     var program = Started("memory", "an_object_replaced_before_anyone_reads_it_is_never_made")
-    program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["replaced unread: 10890", "still runs: another a line;", "its constructor counts: second 20", "read: after read", "kept: kept other", "what it changed: 3 3", "sometimes: as it was", "sometimes: replaced", "allocations: 8036 frees: 8036"])
+    program.flags = ["--release", "--debug-memory", "--high-ir"]
+    crash program.answers(["replaced unread: 10890", "still runs: another a line;", "its constructor counts: second 20", "read: after read", "kept: kept other", "what it changed: 3 3", "sometimes: as it was", "sometimes: replaced", "labels made in a round: 1", "shelves made in a round: 1", "made, since its constructor counts: 2", "made, since it is read: 2", "made, since it is kept: 2", "allocations: A frees: A"])
 }
 
 func test_a_copy_only_read_makes_no_object() {

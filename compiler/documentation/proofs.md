@@ -5366,10 +5366,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a `Buffer` below it keeps the copy.
 - **The rest** is asked as for [a copy nothing changes while it lives](#a-copy-nothing-changes-is-the-original): no `drop()`, no back reference, no cycle, no question which object it is, and
   [no other thread counts](#no-other-thread-counts-a-class) the class.
-- **Falls back**: the copy, as written.
+- **Falls back**: the copy, as written. A program that copies a list of objects all the way down keeps every copy, since the table such a copy needs asks which object is which.
 - **Lives in**: the speed proof `proofs/classes_nothing_changes`, which writes down the functions that answer their own object (`HighProgram.copies_of_the_unchanged`). It reads the program once, and only if the program
   copies a class that could be meant. The high pass `kept_copies` right after it puts the original in the place of each call.
-- **Checked by**: tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original and tests/memory/a_kept_copy_is_made_when_its_class_changes.
+- **Checked by**: tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original, tests/memory/a_kept_copy_outlives_its_original, tests/memory/a_kept_copy_is_made_when_its_class_changes
+  and tests/memory/a_kept_copy_is_made_when_threads_share_its_class.
 
 ### A fused chain leaves its first list
 
