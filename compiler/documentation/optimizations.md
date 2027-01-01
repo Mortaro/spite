@@ -1648,7 +1648,7 @@ grows on the stack or the heap. `_free_{key}` still lets go of the two children 
 - at least two attributes hold the class itself, and no other attribute and no list of it leads back to the class;
 - no store in the program can close a cycle through the class, and no parent is kept by its children.
 
-**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()`.
+**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()` (`tests/programs`, `free_a_deep_structure` asks for both).
 
 **What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `drop()` could show.
 
