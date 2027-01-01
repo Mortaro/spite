@@ -6,6 +6,7 @@ var registers = Proofs.BoundsProvenBySignedTests.Study(function)
 var operands = LowOptimizationPasses.Operands()
 var largest_function = 400
 var longest_path = 16
+var held = HeldRegisters(function, nests, registers)
 
 var _copied = 0
 var _going_on = -1
@@ -23,6 +24,7 @@ func note_the_loops() {
     registers.register_total = function.register_count
     registers.read_the_definitions()
     registers.find_the_never_negative()
+    held = HeldRegisters(function, nests, registers)
     headers.each(note_a_loop)
 }
 
@@ -53,7 +55,7 @@ func note_a_loop(header: Integer) {
     fallback registers.is_never_negative(counter) and stays_through(header, compared.right)
     var limited = LowIntermediaryRepresentation.LimitedLoop(header, entering, counter, compared.right)
     follow_the_path(limited, branch.when_true)
-    fallback not limited.limits.is_empty
+    fallback not limited.limits.is_empty and held.leaves_one_free(header)
     function.limited_loops.append(limited)
 }
 
@@ -134,7 +136,7 @@ func belongs_to_the_path(limited: LowIntermediaryRepresentation.LimitedLoop, blo
     var block = function.blocks[block_index]
     crash block
     _copied = _copied + block.instructions.count
-    fallback _copied <= longest_path and block.instructions.all(may_stand_twice)
+    fallback _copied <= longest_path and block.instructions.all(held.runs_in_place)
     return not registers.writes_between(block_index, 0, block.instructions.count, limited.counter, limited.counter)
 }
 
@@ -185,14 +187,4 @@ func next_on_the_path(block_index: Integer): Integer {
         return last.block
     }
     return -1
-}
-
-func may_stand_twice(instruction: Compiler.Instruction): Boolean {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load or instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        return true
-    }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Check or instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
-        return true
-    }
-    return instruction.class == LowIntermediaryRepresentation.Instructions.Branch or operands.is_pure(instruction)
 }

@@ -1683,8 +1683,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   asked, and no way leads from there back into the loop: inside it no register is spent on the counts.
 - **Needs**: an index that is never negative and isn't written before the test, two counts that are made before the loop, and a loop without another
   loop in it. Up to 16 instructions may stand between the loop's test and the last test of a count, since they are written twice.
+  And a register for the limit: at most seven whole numbers and addresses are held at the same time anywhere in the loop, four when it calls something.
 - **Buys**: [a second list is tested before the loop](optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop), and a third one with it.
-- **Falls back**: the pass keeps its tests.
+- **Falls back**: the pass keeps its tests. In a loop that fills its registers they cost less than a total that has to wait in the frame.
 - **Lives in**: the low proof `proofs/limits_before_the_loop`, which notes the loops for the pass `low_optimization_passes/limited_loops`.
 - **Checked by**: tests/optimizing/a_second_list_is_tested_before_the_loop.
 
