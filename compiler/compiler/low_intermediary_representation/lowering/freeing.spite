@@ -1023,23 +1023,31 @@ func call_the_drop(dropping: Model.FunctionModel, object: Integer) {
 }
 
 func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
+    release_at(attribute, object, 0)
+}
+
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder
+func release_at(attribute: Model.AttributeModel, object: Integer, before: Integer) {
     var inside = links.parts_inside_a_part(attribute)
     if not inside.is_empty {
-        var values = Values(lowering.state)
-        var at = layout.offset_of(attribute)
-        var part = values.the_part_inside(object, at)
-        release_each(inside, part.value)
+        var at = before + layout.offset_of(attribute)
+        release_each(inside, object, at)
         return
     }
     fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
-    var offset = layout.offset_of(attribute)
+    var offset = before + layout.offset_of(attribute)
     var held = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, object, offset, 'bits_64', true, "", false)
     lowering.emit(loaded)
     var two_words = TwoWordValues(lowering.state)
-    two_words.note_the_old_class_word(object, attribute, held, "")
+    var holder = object
+    if before > 0 and layout.class_word_offset_of(attribute) >= 0 {
+        var values = Values(lowering.state)
+        holder = values.the_part_inside(object, before).value
+    }
+    two_words.note_the_old_class_word(holder, attribute, held, "")
     if layout.is_back(attribute) {
         var slot = layout.back_slot_of(attribute)
         var site = attribute_site(
@@ -1055,11 +1063,11 @@ func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
 }
 
 # ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
-func release_each(attributes: List<Model.AttributeModel>, object: Integer) {
+func release_each(attributes: List<Model.AttributeModel>, object: Integer, before: Integer) {
     var index = 0
     while index < attributes.count {
         var attribute = attributes[index]
-        release_an_attribute(attribute, object)
+        release_at(attribute, object, before)
         index = index + 1
     }
 }
