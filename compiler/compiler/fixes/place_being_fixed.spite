@@ -1,0 +1,148 @@
+enum Kind {
+    'accessor_call'
+    'answered_class_test'
+    'attribute'
+    'attribute_type'
+    'byte_list'
+    'called_attribute'
+    'called_type'
+    'caller_function'
+    'check'
+    'class_test_on_a_value'
+    'compared_through'
+    'comparison'
+    'condition'
+    'conversion_by_name'
+    'copied_value'
+    'decided_condition'
+    'decimal_points'
+    'drop'
+    'fitted_check'
+    'functions'
+    'generic_arguments'
+    'getter'
+    'handed_on_function'
+    'if_before_the_empty_answer'
+    'if_run'
+    'if_statement'
+    'inner_calls'
+    'joined_path'
+    'last_if'
+    'literal_call'
+    'local'
+    'local_type'
+    'loop'
+    'misspelt_member'
+    'named_attribute'
+    'named_type'
+    'negated_order'
+    'operator_call'
+    'path_text'
+    'plain_function'
+    'presence_test'
+    'preset_numbers'
+    'preset_read'
+    'question_mark'
+    'read_through'
+    'rest_case'
+    'returned_local'
+    'same_instance_call'
+    'side_of_a_condition'
+    'singletons'
+    'statement'
+    'switch_exception'
+    'symbol_literal'
+    'text_beside_an_enum'
+    'text_for_a_symbol'
+    'text_slot'
+    'unanswered_map'
+    'unbuilt_class_test'
+    'unread_attribute'
+    'written_generics'
+}
+
+var is_fixed = false
+var holds_fewer_statements = false
+var answer: Validators.Answer? = null
+var name = ""
+var text = ""
+var said = ""
+var path = ""
+var class_name = ""
+var written: Compiler.Expression? = null
+var written_anew: Compiler.Expression? = null
+var receiver: Compiler.Expression? = null
+var call: AbstractSyntaxTree.Shapes.Expressions.CallExpression? = null
+var member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression? = null
+var read: AbstractSyntaxTree.Shapes.Expressions.MemberExpression? = null
+var binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
+var literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression? = null
+var text_literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral? = null
+var list_literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral? = null
+var statement: Compiler.WrittenStatement? = null
+var declaration: Compiler.Declaration? = null
+var named: AbstractSyntaxTree.Shapes.Types.NamedType? = null
+var tree: AbstractSyntaxTree.Shapes.SourceFile? = null
+var walk: AbstractSyntaxTree.Walk? = null
+var replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>? = null
+var first_type: Model.Type? = null
+var second_type: Model.Type? = null
+var owner: Model.ClassModel? = null
+var values: HighIntermediaryRepresentation.Building.Values? = null
+var built: Compiler.Value? = null
+var check_site: HighIntermediaryRepresentation.Building.CheckSite? = null
+var answered_test: HighIntermediaryRepresentation.Building.AnsweredTest? = null
+var guard_site: HighIntermediaryRepresentation.Building.GuardSite? = null
+var literal_site: HighIntermediaryRepresentation.Building.LiteralSite? = null
+var path_site: HighIntermediaryRepresentation.Building.PathTextSite? = null
+var joined_local: HighIntermediaryRepresentation.Building.JoinedLocal? = null
+var through: HighIntermediaryRepresentation.Building.Compared.Through? = null
+var copies: HighIntermediaryRepresentation.Building.DeclaredCopies? = null
+var alone: HighIntermediaryRepresentation.Building.SoleHolder? = null
+var judge: HighIntermediaryRepresentation.MovedCalls? = null
+var if_run: Proofs.GuardAsserts.IfRun? = null
+var local_uses: Proofs.FittedChecks.LocalUses? = null
+var text_flow: Proofs.PathTexts.Flow? = null
+var text_slot: Proofs.PathTexts.TextSlot? = null
+var left_out: Proofs.LeftOutCode? = null
+var problem: Diagnostics.Problem? = null
+var rest_case: Validators.HighIntermediaryRepresentation.RestCase.Validator? = null
+var switch_chain: Validators.HighIntermediaryRepresentation.SwitchChain.Validator? = null
+var switch_exception: Validators.HighIntermediaryRepresentation.SwitchException.Validator? = null
+var template_walk: Validators.HighIntermediaryRepresentation.TemplateWalk.Validator? = null
+var decimal_points: Validators.AbstractSyntaxTree.DecimalPoint.Validator? = null
+var preset_numbers: Validators.AbstractSyntaxTree.EsotericNumbers.Validator? = null
+var state: NameResolution.ResolutionState? = null
+var here: NameResolution.Place? = null
+var symbols: Symbols.SymbolTable? = null
+var kind: Kind
+var context: HighIntermediaryRepresentation.Building.Context?
+
+# ../../documentation/architecture.md#a-fix-after-building
+func PlaceBeingFixed(starting_kind: Kind, starting_context: HighIntermediaryRepresentation.Building.Context?) {
+    kind = starting_kind
+    context = starting_context
+}
+
+# ../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func take_a_check(site: HighIntermediaryRepresentation.Building.CheckSite) {
+    check_site = site
+    kind = 'check'
+    if site.kind == 'copy' {
+        kind = 'copied_value'
+        return
+    }
+    if site.kind == 'decided_condition' {
+        kind = 'decided_condition'
+        return
+    }
+    if site.kind == 'answered_class_test' {
+        kind = 'answered_class_test'
+        return
+    }
+    fallback site.test
+    var answered = HighIntermediaryRepresentation.Building.AnsweredTest(site)
+    fallback answered.kept
+    kind = 'side_of_a_condition'
+    answered_test = answered
+}
