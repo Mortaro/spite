@@ -2,14 +2,14 @@
 
 var reason = ""
 var step: Step
-var high: HighIntermediaryRepresentation.HighProgram
+var in_order: InOrder
 
 var _library_members = Symbols.LibraryMembers()
 var _language_names = Model.LanguageNames()
 
-func QuietStep(starting_step: Step, starting_high: HighIntermediaryRepresentation.HighProgram) {
+func QuietStep(starting_step: Step, starting_in_order: InOrder) {
     step = starting_step
-    high = starting_high
+    in_order = starting_in_order
 }
 
 func is_quiet(): Boolean {
@@ -68,6 +68,9 @@ func look_at_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
     while link {
         var current = link
         look_at_a_value(current.condition)
+        if current.then_branch.only_ends_the_program {
+            note("it may stop the program at an item the merged loop would leave out")
+        }
         look_at_the_block(current.then_branch)
         link = current.else_if
         if link == null {
@@ -119,11 +122,7 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         call.arguments.each(look_at_a_value)
         return
     }
-    if high.waits and high.waits.waits(call.function.key) {
-        note("it waits in '{call.function.written_name}'")
-        return
-    }
-    note("it calls '{call.function.written_name}', which may print or write")
+    note(in_order.reason_of_a_call(call.function))
 }
 
 func look_at_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {

@@ -7,6 +7,7 @@ var originals = Dictionary<String, Model.FunctionModel>()
 var answered = Dictionary<String, HighIntermediaryRepresentation.Values.Call>()
 var refused = List<String>()
 var loop_members = List<String>()
+var refusals = Dictionary<String, Model.FunctionModel>()
 var is_waiting = false
 var high: HighIntermediaryRepresentation.HighProgram
 var building: HighOptimizationPasses.FunctionBuilding
@@ -15,6 +16,7 @@ var chain: Chain
 var _library = Mapping.LibraryFile()
 var _uses = HighIntermediaryRepresentation.Ownership.Uses()
 var _reads_of_its_object = 0
+var _first_own_call: Model.FunctionModel? = null
 var _is_asked: Boolean
 
 func ProgramSteps(
@@ -194,6 +196,7 @@ func member_for(function: Model.FunctionModel): Model.FunctionModel? {
     crash list_class
     if reads_its_object(plain.body) or _uses.in_block(plain.body, first.name) >= _uses.many {
         refused.append(key)
+        note_a_refusal(key)
         return null
     }
     var made = member_of(function, plain, list_class)
@@ -267,8 +270,15 @@ func call_it_answers(
     return call
 }
 
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func note_a_refusal(key: String) {
+    fallback _first_own_call
+    refusals[key] = _first_own_call
+}
+
 func reads_its_object(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     _reads_of_its_object = 0
+    _first_own_call = null
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_block(body)
     return _reads_of_its_object > 0
@@ -277,6 +287,15 @@ func reads_its_object(body: HighIntermediaryRepresentation.Statements.Block): Bo
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.ThisRead {
         _reads_of_its_object = _reads_of_its_object + 1
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and _first_own_call == null and is_its_object(value.receiver) {
+        _first_own_call = value.function
     }
     return value
+}
+
+func is_its_object(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_its_object(value.object)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.ThisRead
 }
