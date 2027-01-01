@@ -4540,9 +4540,10 @@ Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
 
 ```gdscript piece
 var wide = filled()[index].wide
+console.print(wide)
 ```
 
-`filled()` makes a list that only this statement holds. An item that is a pointer gets a count before the list is let go. An item that
+`filled()` makes a list that only the first statement holds. An item that is a pointer gets a count before the list is let go. An item that
 lies in the list has nothing to count, so the list is let go when the statement is done, or the call the item is read for.
 
 Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
