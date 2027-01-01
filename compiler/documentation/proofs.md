@@ -2722,7 +2722,7 @@ every build.
 - **A larger file**: one over 100000 bytes counts as 25000 of them. So a program that reads the head of each block and steps over the rest, as one
   does that looks for a part in a `.blend`, is followed through a file of any size up to 100 MB, and one that reads every byte isn't. Runs
   over larger files that gave up share 4 million steps in a build; after them no larger file is asked, so a program that
-  carries a long text pays for it once and not at every `crash`.
+  carries a long text pays for it once and not at every `crash`. Giving up is never an error: the same `crash` is then asked while the program runs.
 - **Two texts of other bytes are two objects**: `written == name` asks first if both are the same object. Of two constant texts that isn't known, since
   equal ones are kept once, unless their bytes differ.
 - **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
