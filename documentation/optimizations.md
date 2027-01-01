@@ -1592,7 +1592,8 @@ element's, whether or not they print or write, so one that prints shows it. What
 (`.find_by_size(limit * 2)`) is worked out before the first element, so when that stops the program, no member has run.
 It stays what it was then, also when an earlier step changes it: `lamps.filter_and_count().find_by_size(counted)`, where
 `and_count` writes `counted`, looks for the number `counted` held before the first lamp. To look for the new one, write
-two lines.
+two lines. The lines your own function of `List` has above its loop run before the first element too, one step after the
+other, also when they print.
 
 These steps run after each other, each on its own list:
 

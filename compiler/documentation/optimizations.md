@@ -9674,7 +9674,7 @@ after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) 
 
 | Question | It holds when |
 | --- | --- |
-| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, from values that [have no effect](proofs.md#what-a-step-starts-with-has-no-effect) |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, whatever the values do: they are [worked out first](proofs.md#what-a-later-step-is-given-is-worked-out-first) |
 | Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
 
 A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
@@ -9731,8 +9731,8 @@ list, which nothing else holds, so the order stays the language's
 marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
 
 What a step writes never decides whether a chain is one loop (mortaro/spite#1714): a proof that can't be made costs a copy, and the
-order is the same. One question still decides it, for a function a program adds to `List`:
-[whether what it starts with has an effect](proofs.md#what-a-step-starts-with-has-no-effect).
+order is the same. Nor does what a step does before its loop: the values every step starts with are
+[worked out before the first item](proofs.md#what-a-later-step-is-given-is-worked-out-first), also when that prints or waits.
 The optimisation report lists a chain over a copy under "Chains that walk a copy". `_copy_to_walk` is a function
 of its own, so a program that replaces `List.copy` changes neither the order nor the items a chain visits
 (`tests/lists/.programs/a_chain_walks_every_item_beside_an_own_copy`). The copy is made before the arguments, which change

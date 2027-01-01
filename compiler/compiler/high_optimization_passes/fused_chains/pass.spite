@@ -185,13 +185,12 @@ func step_may_change_the_list(index: Integer, first_class: Model.ClassModel): Bo
     var step = chain.steps[index]
     var call = chain.calls[index]
     crash step and call
-    if index > 0 {
-        changing_member = step.function.written_name
-        var given = chain.worked_out_first(index)
-        var no_functions = List<Model.FunctionModel>()
-        if not given.is_empty and not proving.leaves_the_list(given, no_functions, first_class) {
-            return true
-        }
+    var worked_out = chain.worked_out_first(index)
+    var first_copy = AskedCopy(step, call.arguments)
+    var given = first_copy.values_worked_out(worked_out)
+    changing_member = step.function.written_name
+    if first_copy.asks_something and not proving.leaves_the_list(given, first_copy.called, first_class) {
+        return true
     }
     fallback not step.only_counts
     var copy = AskedCopy(step, call.arguments)
