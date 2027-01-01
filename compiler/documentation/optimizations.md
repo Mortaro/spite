@@ -4613,13 +4613,13 @@ list holds a pointer to it.
 The storage of a list moves each time it grows, and a large item makes that move cost more than the separate object did. The worst case is a list
 whose length nobody knows before, filled once and read once. With 50,000 items in such a list:
 
-| Bytes of an item | Apart | Whole in the storage |
-| --- | --- | --- |
-| 80 | 1.57 ms | 1.57 ms |
-| 104 | 1.90 ms | 2.05 ms |
-| 192 | 3.19 ms | 4.44 ms |
+| Bytes of an item | Apart | Whole in the storage | Instructions apart | Instructions whole |
+| --- | --- | --- | --- | --- |
+| 72 | 1.57 ms | 1.57 ms | 11.5 million | 9.3 million |
+| 96 | 1.90 ms | 2.05 ms | 12.4 million | 11.3 million |
+| 184 | 3.19 ms | 4.44 ms | 15.5 million | 18.5 million |
 
-Reading a list of 192 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms). It is only faster when the length is known before
+Reading a list of 184 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms). It is only faster when the length is known before
 the list is filled (2.74 ms and 2.21 ms), and the limit doesn't look at that yet.
 Checked by tests/optimizing/an_item_with_a_part_lies_whole_only_while_it_is_small.
 
