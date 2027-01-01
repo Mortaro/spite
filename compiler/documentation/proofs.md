@@ -5498,6 +5498,34 @@ everywhere, each for a reason:
 - **Checked by**: tests/memory/a_desk_lends_its_open_page, tests/memory/a_copied_desk_keeps_its_open_page,
   tests/memory/an_attribute_its_list_lets_go_of_is_counted.
 
+### Another list's items may be replaced
+
+- **Status**: built (mortaro/spite#106).
+- **Rule**: [an attribute that only holds an item of its holder's
+  list](optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted) needs that one list to keep the item. A
+  call that may let an item go (`remove_at`, `clear`, `pages[index] = page`) only matters on a list that can be the same one, by the groups of
+  [Two lists that never meet are told apart](#two-lists-that-never-meet-are-told-apart). With `drafts.remove_at(0)` somewhere in the program,
+  `desk.open` stays uncounted as long as `drafts` and `desk.pages` can never be one list.
+- **How**: every call on a list, and every function of a list taken as a value, is noted with the value it is called on. A list's own function counts as letting go when it, or one it
+  calls on its own list, writes or forgets an item. The groups are worked out only for an attribute that nothing else refuses.
+- **Falls back**: the attribute is counted. So it is when the list leaves the compiler's sight, when it may be the one that is changed, and when a function of the list class
+  changes the items of another list than its own.
+- **Lives in**: `high_optimization_passes/lent_attributes/replaced_items.spite`.
+- **Checked by**: tests/memory/a_desk_beside_a_list_that_shrinks_lends_its_page,
+  tests/memory/a_list_that_shrinks_under_another_name_counts_its_open_page.
+
+### An item replaced right before the attribute is given one
+
+- **Status**: built (mortaro/spite#106).
+- **Rule**: `pages[index] = page` lets the old item go, and the attribute may still point at it. That doesn't matter when the next thing the function does is
+  `open = pages[index]` on the same object: nothing reads `open` in between, and giving it an item releases nothing. Only the
+  `crash pages[index]` that proves the item may stand between the two.
+- **Falls back**: the attribute is counted: when anything else stands between, when `pages` didn't begin as a list of its own in each object (`shelf.pages` is
+  one list for two desks, and only one of them is given the new page), and when the list tells somebody of its changes, since that code would run in between.
+- **Lives in**: `high_optimization_passes/lent_attributes/given_next.spite`, asked by `replaced_items.spite` (`gives_an_item_again`).
+- **Checked by**: tests/memory/a_page_replaced_and_opened_at_once_is_not_counted,
+  tests/memory/two_desks_that_share_a_list_keep_their_open_page.
+
 ### No other thread touches a singleton
 
 - **Status**: built, by the order of the passes (mortaro/spite#198).

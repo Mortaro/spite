@@ -1,0 +1,73 @@
+# ../../../documentation/proofs.md#an-item-replaced-right-before-the-attribute-is-given-one
+
+var gets: HighIntermediaryRepresentation.ListGets
+var candidates: Dictionary<String, String>
+
+func GivenNext(
+    starting_gets: HighIntermediaryRepresentation.ListGets,
+    starting_candidates: Dictionary<String, String>,
+) {
+    gets = starting_gets
+    candidates = starting_candidates
+}
+
+func after_each(statements: List<Compiler.Statement>): List<String> {
+    var given = List<String>()
+    fallback statements.any(gives_an_item)
+    var next = ""
+    var index = statements.count - 1
+    while index >= 0 {
+        given.append(next)
+        var statement = statements[index]
+        crash statement
+        if gives_an_item(statement) {
+            next = given_by(statement)
+        } else if not only_asks_for_an_item(statement) {
+            next = ""
+        }
+        index = index - 1
+    }
+    given.reverse()
+    return given
+}
+
+func gives_an_item(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback candidates.contains(statement.attribute.key) and is_on_this(statement.object)
+    var value = statement.value
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'proven'
+    return reads_an_item_plainly(value.converted)
+}
+
+func given_by(statement: Compiler.Statement): String {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return statement.attribute.key
+}
+
+func only_asks_for_an_item(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If and statement.only_reports_a_crash
+    fallback statement.else_branch == null
+    var condition = statement.condition
+    fallback condition.class == HighIntermediaryRepresentation.Values.Negation
+    var negated = condition.negated
+    fallback negated.class == HighIntermediaryRepresentation.Values.PresenceTest
+    return reads_an_item_plainly(negated.tested)
+}
+
+func reads_an_item_plainly(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and gets.is_a_plain_get(value)
+    var list = value.receiver
+    fallback list.class == HighIntermediaryRepresentation.Values.AttributeRead and is_on_this(list.object)
+    return is_a_plain_index(value.arguments[0])
+}
+
+func is_a_plain_index(index: Compiler.Value?): Boolean {
+    if index.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_on_this(index.object)
+    }
+    return index.class == HighIntermediaryRepresentation.Values.LocalRead or index.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func is_on_this(object: Compiler.Value?): Boolean {
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead
+}
