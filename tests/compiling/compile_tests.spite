@@ -906,7 +906,15 @@ func test_the_forms_become_plain_in_one_order() {
     program.copies_in = ".copies/the_order"
     program.flags = ["--inspect=desugared-classes"]
     program.arguments = ["--shown=once"]
-    crash program.answers(["once for a file: Tags EnumConversions Members", "once for a copy of a function: ListForms TextTemplates VariadicCalls BytesReading BytesWriting JsonReading JsonWriting FallbackParts Fallbacks ArgumentCasts JsonOrNull"])
+    crash program.answers(["once for a file: Tags EnumConversions Members", "once for a copy of a function: AttributeDefaults ListForms TextTemplates VariadicCalls BytesReading BytesWriting JsonReading JsonWriting FallbackParts Fallbacks Casts JsonOrNull"])
+}
+
+func test_a_default_becomes_a_line_of_the_constructor() {
+    var program = Started("compiling", "plain_forms")
+    program.copies_in = ".copies/attribute_defaults"
+    program.flags = ["--inspect=desugared-classes"]
+    program.arguments = ["--shown=AttributeDefaults: PlainForms.Shop"]
+    crash program.answers(["AttributeDefaults: PlainForms.Shop, line 1", "uses console = Console()", "is written as", "attributes[\"console\"].value = Console()", "AttributeDefaults: PlainForms.Shop, line 3", "var item = Item()", "is written as", "attributes[\"item\"].value = Item()", "AttributeDefaults: PlainForms.Shop, line 4", "var prices = [3, 4]", "is written as", "attributes[\"prices\"].value = [3, 4]", "AttributeDefaults: PlainForms.Shop, line 5", "var stock: Integer? = null", "is written as", "attributes[\"stock\"].value = null"])
 }
 
 func test_a_text_template_becomes_a_sum() {
@@ -929,8 +937,16 @@ func test_an_argument_cast_becomes_a_call() {
     var program = Started("compiling", "plain_forms")
     program.copies_in = ".copies/argument_casts"
     program.flags = ["--inspect=desugared-classes"]
-    program.arguments = ["--shown=ArgumentCasts:"]
-    crash program.answers(["ArgumentCasts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+    program.arguments = ["--shown=Casts: PlainForms.Shop"]
+    crash program.answers(["Casts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+}
+
+func test_a_cast_becomes_a_call_at_every_place() {
+    var program = Started("compiling", "plain_casts")
+    program.copies_in = ".copies/every_cast"
+    program.flags = ["--inspect=desugared-classes"]
+    program.arguments = ["--shown=Casts: PlainCasts.Ticket"]
+    crash program.answers(["Casts: PlainCasts.Ticket.open, line 14", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 15", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 16", "seat", "is written as", "PlainCasts.Ticket.Row(seat)", "Casts: PlainCasts.Ticket.open, line 17", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 18", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 20", "name", "is written as", "PlainCasts.Owner(name)", "Casts: PlainCasts.Ticket.get_numbered, line 28", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket._attribute_defaults, line 9", "seat", "is written as", "Spite.String(seat)"])
 }
 
 func test_a_fallback_of_two_parts_becomes_two() {

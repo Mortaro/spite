@@ -35,7 +35,7 @@ Some things are simpler in the high representation than in the language:
 - `a[b]` is a call of `get_at(b)`, and `a[b] = c` one of `set_at(b, c)`.
 - `crash` and a failed check are one statement, `Stop`, with the text it prints.
 - An argument is fitted to its parameter by the two types alone (widened, made nullable, put into a union), a cast with a
-  plain call [as that call](#an-argument-cast-is-its-plain-call). Where the value came from decides only how it is counted,
+  plain call [as that call](#a-cast-is-its-plain-call). Where the value came from decides only how it is counted,
   never what is passed.
 
 ### A function is built the same whatever was built before it
@@ -194,9 +194,9 @@ so a site, and a trace line, names the part that failed. A fallback in the libra
 `shout("a", "b")`, where `shout` takes `...words: List<String>`, is `shout(["a", "b"])`. From there on `words` is an ordinary
 `List`. The number of arguments is judged on the written call before that.
 
-### An argument cast is its plain call
+### A cast is its plain call
 
-An argument that its parameter casts is handed as the conversion call it means, written into the copy being built:
+A value that the place it goes to casts is handed as the conversion call it means, written into the copy being built:
 
 | Written | The parameter takes | Plain form |
 | --- | --- | --- |
@@ -205,6 +205,9 @@ An argument that its parameter casts is handed as the conversion call it means, 
 | `take_number(shade)` | `Integer`, `shade` a `Shade` | `take_number(Spite.Integer(shade))` |
 | `paint(2)`, `paint(text)` | `Shade` of the class `Game`, `text` a `String` | `paint(Game.Shade(2))`, `paint(Game.Shade(text))` |
 | `paint(text)` | `Color`, which declares `Color(from: String)` | `paint(Game.Color(text))` |
+| `var label: String = index` | | `var label: String = Spite.String(index)` |
+| `label = index`, `return index` | `label` and the answer a `String` | `label = Spite.String(index)`, `return Spite.String(index)` |
+| `[index, "b"]`, `{"a": index}` | items that are `String` | `[Spite.String(index), "b"]`, `{"a": Spite.String(index)}` |
 
 The class is named by its whole name, with `Spite.` before a class of the library, so a program's own `String` or `Long`
 never stands in for it; when that name would find another class from here, the argument stays as written. The plain call is
@@ -219,9 +222,10 @@ plain form and sees that a call is made: `while` over `numbers` calling `take_lo
 
 #### What the builder still fits
 
-These argument casts have no plain call the stage can write, so the builder's fitting adds them, as it does for every other
-place a value meets a type (a `var`, a `return`, an item of a list):
+These casts have no plain call the stage can write, so the builder's fitting adds them:
 
+- **A number for another number in a `var` or an assignment.** `short = whole` may cut the value there, or answers `null` in a
+  `Short?`, and `Short(whole)` refuses it.
 - **A value handed to a `type` or a union.** A `type` and a union make no object, so `Printable(x)` is no call; the value
   is handed in as it is.
 - **A null answer.** `T` where `T?` is wanted, and `T?` where a proof says it is there, change no value, so there is no call
@@ -426,6 +430,23 @@ write of the defaults found outside the block counts as a write after the making
 making leaves out, the fills of a reload) is marked as well. The defaults a constructor replaces are taken out of its
 own block, and `HighFunction.defaults_left_out` names them. The lowering sets `lowers_the_defaults` while it lowers
 the block.
+
+### A default is a write to its storage
+
+`var label = "a {size}"` is built as the line a constructor would write:
+
+```gdscript inside
+attributes["label"].value = "a {size}"
+```
+
+It writes the storage, so no setter runs and no wrapper of one. `desugaring/typed/attribute_defaults.spite` writes the line, and the builder builds it
+like any other assignment. Only these stay as they were, because no line says them:
+
+- **An attribute without a default** starts empty, also one whose type has no `null`.
+- **The place of an object in a tree of tags** is filled by a call the compiler makes.
+- **An attribute of `Build` that was given on the command line** takes that value instead of the written one.
+
+A default is a little stricter than the same line in a constructor: a number that may be null isn't turned into 0.
 
 ## What the later stages record on it
 

@@ -1,0 +1,23 @@
+uses console = Console()
+uses environment = Environment()
+uses build = Build()
+
+var _plain_casts: Path = ".spite/build/desugared_classes/plain_casts/plain_forms.txt"
+
+func PlainCasts() {
+    load "../spite"
+    var ticket = Ticket()
+    if environment.shown.is_empty {
+        ticket.open()
+        return
+    }
+    var path = build.program.joined(_plain_casts)
+    var text = File(path).read_as_string()
+    crash text != null
+    text.split("\n\n").each(show_the_wanted)
+}
+
+func show_the_wanted(form: String) {
+    fallback form.starts_with(environment.shown)
+    console.print(form.trimmed)
+}
