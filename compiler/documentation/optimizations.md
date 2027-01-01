@@ -799,6 +799,14 @@ holds for every value a mask with 63 can give.
 **What a program can observe:** nothing but time; a test the bounds do not decide still runs and still halts with
 the same report.
 
+### A branch the ranges decide leaves no block behind
+
+A branch that becomes a jump leaves the other way unreached. The bounds are settled a last time after the last jump
+threading (`checked_ranges/settled_ranges`), so the pass clears the blocks that only the other way reached itself, in the
+functions where it took a branch, instead of leaving them to be written into the executable: in the workbench they were
+1,377 instructions in 150 functions, found by [another turn](architecture.md#another-turn-for-every-pass) of the jump
+threading. Checked by tests/optimizing/a_branch_the_ranges_decide_leaves_no_block_behind.
+
 ## A proven read tests only its bounds
 
 `values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
