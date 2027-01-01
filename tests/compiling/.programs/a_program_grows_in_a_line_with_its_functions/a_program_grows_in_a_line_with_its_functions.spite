@@ -1,0 +1,90 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _most_for_a_step = 1600
+
+# ../../../../compiler/documentation/architecture.md#counting-what-each-pass-adds
+func AProgramGrowsInALineWithItsFunctions() {
+    var small = most_instructions(8)
+    var middle = most_instructions(16)
+    var large = most_instructions(32)
+    var early = (middle - small) / 8
+    var late = (large - middle) / 16
+    console.print("every step adds instructions:", early > 0 and late > 0)
+    console.print("a late step adds no more than an early one and a quarter:", late <= early + early / 4)
+    console.print("a step stays below its limit:", late < _most_for_a_step)
+}
+
+func most_instructions(steps: Integer): Integer {
+    var folder_name: Path? = "steps_{steps}"
+    var file_name: Path? = "steps_{steps}.spite"
+    crash folder_name and file_name
+    var folder = build.program.joined(folder_name)
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    var path = folder.joined(file_name)
+    var text = chain_of(steps)
+    crash File(path).write_string(text)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "program_growth"
+    var code = building.run()
+    crash code == 0
+    var printed = building.read_output_as_string()
+    crash printed
+    var most = 0
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var counted = instructions_in(lines[index])
+        if counted > most {
+            most = counted
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func instructions_in(line: String): Integer {
+    fallback line.starts_with("program growth: ") and line.contains(" instructions, ")
+    var words = line.split(" ")
+    var counted_word = words[4]
+    crash counted_word
+    var counted: Integer? = counted_word
+    crash counted
+    return counted
+}
+
+func chain_of(steps: Integer): String {
+    var text = "uses console = Console()\n\nfunc Steps{steps}() \{\n    var numbers = [3, 5, 7]\n    var total = total_{steps}(numbers)\n    console.print(total)\n}\n"
+    text = "{text}\nfunc step_0(number: Integer): Integer \{\n    return number % 30 + 1\n}\n"
+    text = "{text}\nfunc total_0(numbers: List<Integer>): Integer \{\n    return numbers.count\n}\n"
+    var step = 1
+    while step <= steps {
+        text = "{text}{step_of(step)}{total_of(step)}"
+        step = step + 1
+    }
+    return text
+}
+
+func step_of(step: Integer): String {
+    var before = step - 1
+    var first = "var first = step_{before}(number + {step % 2 + 1})"
+    var second = "var second = step_{before}(first)"
+    return "\nfunc step_{step}(number: Integer): Integer \{\n    {first}\n    {second}\n    return (first + second) % 1000\n}\n"
+}
+
+func total_of(step: Integer): String {
+    var start = "var total = total_{step - 1}(numbers)\n    var index = 0"
+    var inside = "total = (total + step_{step}(numbers[index])) % 1000\n        index = index + 1"
+    return "\nfunc total_{step}(numbers: List<Integer>): Integer \{\n    {start}\n    while index < numbers.count \{\n        {inside}\n    }\n    return total\n}\n"
+}

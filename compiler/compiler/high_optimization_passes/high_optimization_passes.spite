@@ -7,17 +7,20 @@ type HighOptimizationPass {
 }
 
 uses awaited = Diagnostics.Awaited()
+uses growth = Diagnostics.ProgramGrowth()
 
 # ../../documentation/architecture.md#how-a-pass-gets-its-place
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
     var found = PassesInOrder<HighOptimizationPass>()
     found.find(HighOptimizationPasses)
+    growth.look_at_the_high(high, "the building")
     while not found.passes.is_empty {
         var pass = found.passes.remove_first()
         crash pass
         var built_before = high.built_functions.count
         if pass.should_run(high) {
             pass.optimized(high)
+            growth.look_at_the_high(high, pass.class.name_with_outer_classes)
         }
         awaited.look()
         if high.built_functions.count < built_before {

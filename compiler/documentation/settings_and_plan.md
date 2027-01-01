@@ -307,6 +307,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `counted_work` | [puts counters into the executable](#the-work-a-program-does-is-counted), and it tells what each function did |
 | `compile_work` | [tells at the end what the compile had to do](#what-a-compile-had-to-do) |
 | `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
+| `program_growth` | [counts the functions and their size after each pass](architecture.md#counting-what-each-pass-adds) |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. `counted_work` is the one that changes the executable, because counting is what it's for. A word that isn't a check is an error that names

@@ -1660,6 +1660,44 @@ written last, after every other pass (`low_optimization_passes/released_in_place
 
 What a moron can observe: the time, and a larger executable where releases are many.
 
+### Code that runs once takes no copies
+
+Written in place, a release is up to sixteen instructions instead of a call, and in a program that looks for cycles the end of every statement that lets go of
+something asks for them in place too. That pays where code runs often. Code that runs once at most keeps the calls (`low_optimization_passes/run_once.spite`): what
+the program starts with, and every function that is named in one place in the whole program, when that place is itself such code and stands outside every loop.
+A function whose address is taken, or that two places call, may run often and is written in place as before.
+
+```gdscript title=shop/shop.spite entry
+uses console = Console()
+
+var _shelves = ["bread", "milk", "tea"]
+
+func Shop() {
+    fill_the_shelves()
+}
+
+func fill_the_shelves() {
+    var index = 0
+    while index < _shelves.count {
+        var label = "shelf {index}: {_shelves[index]}"
+        console.print(label)
+        index = index + 1
+    }
+    var closing = "open with {index} shelves"
+    console.print(closing)
+}
+```
+```output
+shelf 0: bread
+shelf 1: milk
+shelf 2: tea
+open with 3 shelves
+```
+
+`Shop` and `fill_the_shelves` run once, so what they let go of outside the loop, such as `closing`, is a call. In the loop, `label` is counted down in place.
+
+A large program starts by describing its classes, one function after the other, and lets go of a text or a list in every line of them.
+
 ## Freeing a chain takes no stack per link
 
 The free function the compiler writes for a class runs the object's `drop()`, lets go of what the object holds and
@@ -3646,8 +3684,12 @@ func entries(): Integer {
 `Ledger`'s class object is still filled at its first read, by the same constructors with the same arguments, so nothing
 a program reads about a class is different. A class nobody asks for costs its rows and no time.
 
-**When it does not apply:** a fill with a statement or a value of another kind (a function value, a decimal
-number) stays code, and so does a fill of a release with at most 16 statements.
+In a program with a `Test`, or one that builds a `Spite.Call`, each `FunctionDeclaration` also holds a function value that calls it on an
+instance given later. Its row names `_bind_<function>`, which makes that value. What the compiler knows by then, such as whether a class keeps
+state, is a number in the row.
+
+**When it does not apply:** a fill with a statement or a value of another kind (a function value that is bound to an object, a decimal
+number) stays code, and so does a fill of a release with at most 16 statements. One such value keeps the whole fill as code.
 
 **What a program can observe:** a smaller executable
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
@@ -7965,6 +8007,22 @@ them. So a running total lost its register to a value used once (mortaro/spite#1
 - **What a program can observe:** only time.
 
 Lives in `generators/x64/loop_depths.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
+
+## A set of blocks is a mark on each
+
+To see what it would save to hold a value in a register in some blocks and in its slot in the others, the allocator asks for every block of the value which of the
+two it is. Each block has a number (`generators/x64/marked_blocks.spite`), and a set is the blocks with the newest one: a new set is a new number, with nothing to
+make and nothing to let go of. A list searched for every block took the square of the blocks, and a dictionary made for every question took a third of the time.
+
+The blocks of a value stand in its list once each, in the order of the layout. Only a parameter's first block stands there twice, so the one comparison of
+`is_the_first_again` is enough to count each once.
+
+## A holder that would lose too much is left at once
+
+A value without a register asks those that have one whether they [would give it up](#a-value-that-barely-uses-a-loop-gives-its-register-to-one-that-does) in
+the blocks it wants. One agrees only when it loses less than the other gains. What it loses only grows with each block that is added, so the adding ends as soon as it
+reaches the gain (`Splits.gave_way`). In a function of some thousand blocks nearly every holder is left after a few, where each was added up to its last block,
+for every value, every loop depth and every register.
 
 ## A result takes the register of the operand it ends
 

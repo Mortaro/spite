@@ -3,6 +3,7 @@
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var next_register = 0
 var record = -1
+var run_once = LowOptimizationPasses.RunOnce()
 var among_threads: Boolean
 
 var _others = 256
@@ -27,7 +28,9 @@ func expanded(): LowIntermediaryRepresentation.LowFunction {
     next_register = function.register_count
     var block_index = 0
     while block_index < function.blocks.count {
-        split_at_a_drop_point(block_index)
+        if not run_once.rests(function.key, block_index) {
+            split_at_a_drop_point(block_index)
+        }
         block_index = block_index + 1
     }
     function.register_count = next_register

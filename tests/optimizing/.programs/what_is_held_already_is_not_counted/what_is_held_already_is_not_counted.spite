@@ -5,6 +5,17 @@ uses rules = Rules()
 var parts = List<Part>()
 var rows = List<List<Part>>()
 var box = Box()
+var runs_once = false
+var releases_in_once = 0
+var releases_in_often = 0
+
+var _run_once = [
+    "function _start:"
+    "function Environment.Environment:"
+    "function Spite.Settings.check:"
+    "function WhatIsHeldAlreadyIsNotCounted.WhatIsHeldAlreadyIsNotCounted"
+    "function WhatIsHeldAlreadyIsNotCounted.counts_after_asking"
+]
 
 # ../../../../compiler/documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func WhatIsHeldAlreadyIsNotCounted() {
@@ -54,9 +65,24 @@ func WhatIsHeldAlreadyIsNotCounted() {
     var frees = code.how_many(written, " = _free_")
     var searches = code.how_many(written, " = _free_by_class(")
     console.print("a known class is freed directly:", frees > 0 and searches == 0)
-    var whole = code.every_low_line
-    var releases = code.how_many(whole, " = _release(")
-    console.print("calls only to take a count down:", releases)
+    code.every_low_line.each(note_a_release)
+    console.print("calls only to take a count down, in code that may run often:", releases_in_often)
+    console.print("and in code that runs once:", releases_in_once > 0)
+}
+
+# ../../../../compiler/documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func note_a_release(line: String) {
+    if line.starts_with("function ") {
+        runs_once = _run_once.any(line.contains)
+        return
+    }
+    fallback line.contains(" = _release(")
+    if runs_once {
+        releases_in_once = releases_in_once + 1
+        return
+    }
+    releases_in_often = releases_in_often + 1
+    console.print("called in code that may run often:", line)
 }
 
 func say_the_counts(name: String) {

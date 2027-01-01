@@ -1,0 +1,44 @@
+uses console = Console()
+uses program = Program()
+
+var _most_lines = 150
+
+# ../../../../compiler/documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+func AClassWhoseFunctionsACallRunsIsATable() {
+    var shelf = Shelf()
+    var functions = Shelf.functions.values()
+    var index = 0
+    while index < functions.count {
+        var declaration = functions[index]
+        if declaration.name.starts_with("fill_") {
+            var call = Call(declaration, shelf)
+            call.call()
+        }
+        index = index + 1
+    }
+    console.print(shelf.filled, Shelf.is_stateful, Box.is_stateful)
+    tell_about("Shelf")
+}
+
+func tell_about(class_name: String) {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var start = text.index_of("function Spite.Class._fill_AClassWhoseFunctionsACallRunsIsATable.{class_name}:")
+    crash start != null
+    var rest = text.slice(start, text.length)
+    crash rest != null
+    var end = rest.index_of("\n\n")
+    crash end != null
+    var body = rest.slice(0, end)
+    crash body != null
+    var lines = body.split("\n").count
+    if lines > _most_lines {
+        console.print("the description has {lines} lines")
+    }
+    console.print("a table:", lines <= _most_lines)
+}
