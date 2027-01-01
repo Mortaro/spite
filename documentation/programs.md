@@ -443,7 +443,7 @@ A build knows only itself. If the client has to know what the server writes, let
 
 ### The operating system: `operating_system` and `target_operating_system`
 
-`build.target_operating_system` is the system the program is built for, `"windows"` or `"linux"`, and `build.operating_system` the one
+`build.target_operating_system` is the system the program is built for, `'windows'` or `'linux'`, and `build.operating_system` the one
 the compiler runs on. An `if` on them leaves only one branch in the program:
 
 ```gdscript title=target_system/target_system.spite entry
@@ -452,7 +452,7 @@ uses build = Build()
 
 func TargetSystem() {
     var target = build.target_operating_system
-    var known = target == "windows" or target == "linux" or target == "mac"
+    var known = target == 'windows' or target == 'linux'
     console.print("known system", known)
     console.print("compiled for this machine", target == build.operating_system)
 }

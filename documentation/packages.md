@@ -363,7 +363,7 @@ It can stand under an `if`, as long as the condition only uses [`Build`](program
 uses build = Build()
 
 func Engine() {
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         load "../plugins/windows_renderer"
     }
 }

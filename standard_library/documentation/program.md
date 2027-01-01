@@ -128,7 +128,7 @@ uses build = Build()
 
 func WhichSystem() {
     var path_separator = "/"
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         path_separator = "\\"
     }
     console.print(path_separator.length, build.development)
@@ -147,7 +147,7 @@ each one does.
 
 | Attribute | What it says |
 |---|---|
-| `build.target_operating_system` | the system it is built for: `"windows"` or `"linux"` |
+| `build.target_operating_system` | the system it is built for: `'windows'` or `'linux'` |
 | `build.operating_system` | the system it was built on |
 | `build.program` | the folder of the program, as a [`Path`](files.md#path): `build.program.joined("notes.txt")` is a file in it |
 | `build.development` | whether this is a build for working on the program, not for others to use |
@@ -167,7 +167,7 @@ uses build = Build()
 
 func HowItWasBuilt() {
     var target = build.target_operating_system
-    var is_known = target == "windows" or target == "linux"
+    var is_known = target == 'windows' or target == 'linux'
     console.print("built for a known system:", is_known)
     console.print(build.hot_reload, build.repl, build.debug_memory, build.trace_fallbacks)
 }

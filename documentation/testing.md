@@ -187,7 +187,7 @@ test always comes by: also in a function that the test always calls, but not in 
 uses build = Build()
 
 func test_only_on_linux() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var lines = read_the_mounted_folders()
     crash not lines.is_empty
 }

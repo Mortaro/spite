@@ -15,9 +15,9 @@ func SystemQuestion(starting_context: Context, starting_values: Values, starting
 # ../../../../documentation/foreign_libraries.md#declaring-a-foreign-function
 func is_always_so(condition: Compiler.Expression?): Boolean {
     fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    var asked = text_of_the_system(condition.left)
+    var asked = name_of_the_system(condition.left)
     fallback asked != null
-    var wanted = names.text_of(condition.right)
+    var wanted = name_of(condition.right)
     fallback wanted != null
     if condition.operator == 'equal_equal' {
         return asked == wanted
@@ -29,14 +29,21 @@ func is_always_so(condition: Compiler.Expression?): Boolean {
 func rules_out(condition: Compiler.Expression?): Boolean {
     fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
     fallback condition.operator == 'equal_equal' or condition.operator == 'not_equal'
-    var asked = text_of_the_system(condition.left)
+    var asked = name_of_the_system(condition.left)
     fallback asked != null
-    var wanted = names.text_of(condition.right)
+    var wanted = name_of(condition.right)
     fallback wanted != null
     return not is_always_so(condition)
 }
 
-func text_of_the_system(written: Compiler.Expression?): String? {
+func name_of(written: Compiler.Expression?): String? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'symbol_literal' {
+        return written.text
+    }
+    return names.text_of(written)
+}
+
+func name_of_the_system(written: Compiler.Expression?): String? {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback written.name == "target_operating_system"
     fallback written.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
@@ -46,6 +53,10 @@ func text_of_the_system(written: Compiler.Expression?): String? {
     fallback held.callee.name == "Build"
     var reads = BuildSettingReads(context, values)
     var setting = reads.folded_setting_named(written.name)
-    fallback setting.class == HighIntermediaryRepresentation.Values.TextConstant
-    return setting.text
+    fallback setting.class == HighIntermediaryRepresentation.Values.WholeNumber
+    var systems = context.program.enum_of(setting.value_type)
+    fallback systems
+    var place = systems.numbers.index_of(setting.number)
+    fallback place != null
+    return systems.values[place]
 }

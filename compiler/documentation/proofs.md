@@ -1158,7 +1158,7 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A correction another system needs otherwise is not written
 
 - **Status**: built (mortaro/spite#1801).
-- **Rule**: a correction of the source that rests on what this build left out isn't written. After `if build.target_operating_system == "windows" { named = temporary }`
+- **Rule**: a correction of the source that rests on what this build left out isn't written. After `if build.target_operating_system == 'windows' { named = temporary }`
   a build for Linux sees `var named: Path? = "/tmp"` only ever hold a `Path`, but the `?` stays, since Windows gives it a value that may be missing. A
   function that only answers what is there on one system and calls something on the other keeps its name without `get_`.
 - **How**: both ask the functions [left open](#a-check-another-build-needs-stays). The `?` stays when an open function gives something to the local or

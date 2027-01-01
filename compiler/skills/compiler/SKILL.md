@@ -121,7 +121,7 @@ What to show for which kind of change, and how to run the tests: [Test the compi
 test shows nothing. Write down what you broke to see it fail.
 
 It runs on Windows and on Linux with one answer. Only a test about something one system has, such as one of its own libraries, begins with
-`fallback build.target_operating_system == "windows"` ([a test about one system](../../../tests/README.md#a-test-about-one-system)).
+`fallback build.target_operating_system == 'windows'` ([a test about one system](../../../tests/README.md#a-test-about-one-system)).
 
 The folder, the file, the class and the constructor of a program have the same name. Otherwise the compiler renames them for you, and the test
 is another one than you wrote.
