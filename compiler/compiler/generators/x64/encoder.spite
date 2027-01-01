@@ -10,8 +10,11 @@ var indexing = -1
 var scaling = 0
 var call_end = -1
 var near_jumps = NearJumps()
+var widens_the_frame_push = false
 
 var _no_operation_opcode = 144
+var _empty_register_prefix = 64
+var _push_rbp_opcode = 85
 var _operand_size_prefix = 102
 var _displacement_32_with_scaled_index_operands = 132
 var _move_load_opcode = 139
@@ -988,8 +991,22 @@ func compare_rdx_rax() {
     register_operation(57, rdx, rax)
 }
 
+# ../../../documentation/architecture.md#the-unwind-tables
+func get_frame_push_prefix(): Integer {
+    fallback widens_the_frame_push
+    return 1
+}
+
+# ../../../documentation/hot_reload.md#the-parts
+func push_the_frame() {
+    if widens_the_frame_push {
+        byte(_empty_register_prefix)
+    }
+    byte(_push_rbp_opcode)
+}
+
 func prologue(frame_size: Integer) {
-    byte(85)
+    push_the_frame()
     byte(72)
     byte(_move_store_opcode)
     byte(_rbp_from_rsp_operands)

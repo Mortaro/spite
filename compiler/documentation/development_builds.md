@@ -59,13 +59,13 @@ Leaving more to wait was tried. It made big programs start slower, because every
 
 ### A function waits for its first call
 
-In a build that swaps code every function starts with a jump through a slot
-([the parts of a hot reload](hot_reload.md#the-parts)). The slot of a waiting function leads to a stub. On the first call:
+A waiting function starts with a call of a stub, and the room for a jump lies before it
+([a function gets its jump when it changes](hot_reload.md#a-function-gets-its-jump-when-it-changes)). On the first call:
 
 1. The stub puts every register aside and asks the server for the function.
 2. The server compiles it, together with what it calls, up to 2000 functions, into a small library.
-3. The program loads the library the way it loads a reload, and the slot now leads to the real code.
-4. The stub puts the registers back and jumps there. The caller never notices.
+3. The program loads the library the way it loads a reload, and writes the jump to the real code over the function's start.
+4. The stub checks that the start now holds the jump, puts the registers back and returns to the start. The caller never notices.
 
 Only one thread asks at a time. Another thread that calls a waiting function waits, and usually finds it written by then.
 
@@ -74,7 +74,7 @@ says that it runs only beside its compile server.
 
 ## Two processes of one program
 
-A program may start itself again, as `spite --test` does for every test. The second process has all its slots on
+A program may start itself again, as `spite --test` does for every test. The second process has all its waiting functions on
 the stub, while the server believes that the functions the first one took are written. So the server keeps every library it
 handed out, by the address it was made for. A process that asks from an address already used gets that library again, answered
 as `behind`, and asks once more from its next address, until it has taken all of them in the same order.
@@ -84,7 +84,7 @@ as `behind`, and asks once more from its next address, until it has taken all of
 When new code crashes right after a save, the program puts the old code back
 ([hot reload](hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running)). The library with the bad code still
 lies at its address, and a second process must not run it. The server notices that the library was put back
-(`PutBacks`), writes it once more with the same code but no slot leading to it, and hands out that one. The libraries of the
+(`PutBacks`), writes it once more with the same code but no jump leading to it, and hands out that one. The libraries of the
 first calls that came after it were put back too, and are handed out the same way.
 
 ## Waiting functions and reloads

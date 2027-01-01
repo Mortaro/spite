@@ -212,7 +212,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     state.counts_alone_here = function.counts_alone
     state.is_reached_by_stops_alone_here = function.is_reached_by_stops_alone
     state.asks_for_work_here = state.program.pool_state >= 0 and state.asking_functions.contains(key)
-    encoder.align_to(state.call_shape.function_alignment)
+    state.call_shape.begin_a_function(encoder)
     state.function_offsets[key] = encoder.position
     state.span_keys.append(key)
     state.span_places[key] = function.place
@@ -228,7 +228,6 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
         shown_place = "-\t-\t-"
     }
     places.note_the_place(start, shown_place)
-    state.call_shape.start_a_function(key, encoder, state.program, state.data_fixups)
     system.start_a_function(state, function.key)
     var first_calls = FirstCalls(state, system)
     check_the_size()
@@ -238,7 +237,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
         end_the_marks()
         return
     }
-    var prologue_start = encoder.position - start
+    var prologue_start = encoder.position - start + encoder.frame_push_prefix
     write_the_body(function, allocated_ahead)
     state.function_ends[key] = encoder.position
     end_the_marks()

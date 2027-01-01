@@ -13,7 +13,7 @@ change, for the morons who use it. [Development builds](development_builds.md) e
    second process that keeps the whole compiled program in memory.
 2. The server reads the changed file, builds its functions again, and compares them with what the program runs.
 3. It writes the changed functions into a small library file, laid out for the place in memory where it will go.
-4. The program copies the library in and changes the **slots** of the changed functions, so that every call now reaches the new code.
+4. The program copies the library in and writes a **jump** at the start of each changed function, so that every call now reaches the new code.
 5. It settles the objects: new attributes get their values, and changed defaults reach the objects that still have the old ones.
 6. The server then proves the whole program with the new code. If a proof fails, the program prints the error.
 
@@ -21,13 +21,13 @@ The program never stands still for this. It asks, goes on with the code it has, 
 
 Most changes take this quick way. The others are compiled in full, by a compiler that the server starts, and are then swapped in in the same way.
 
-None of this is in a build without hot reload: no slots, no watcher and no reload code.
+None of this is in a build without hot reload: no room for a jump, no watcher and no reload code.
 
 ## The parts
 
-- **The slot.** Every function starts with a jump through eight bytes of data that hold the address of its body. Calls, function values and threads all go to
-  the function's start, so changing its slot redirects all of them. Functions are aligned to 32 bytes here, so that the code of one doesn't depend on where
-  it lands.
+- **The room for a jump.** Every function starts with its own code, and eight bytes of room lie before it. Calls, function values and threads all go to
+  the function's start, so the jump that a change writes there [redirects all of them](#a-function-gets-its-jump-when-it-changes). Functions start on 32 bytes
+  here, so that the code of one doesn't depend on where it lands.
 - **The manifest**, `<program>.build_host` with the changes in `<program>.reload_host`, says what the running program has. A reload is compiled against it.
 - **The reloader** is ordinary Spite in the standard library: `Spite.HotReload`, with a part for Windows. The compiler writes only
   `Spite.ReloadPoint`, which holds what differs from build to build: the folder, the flags, the folders to watch.
@@ -39,7 +39,7 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
   doesn't wait for the first reload, since each thread of a development build reserves 1 GB for its stack, and the system may place
   one there. Where something lies there already, it tries the next 63 places, 1 MB apart, which are all near enough too. A library is never
   unloaded, since a call may still be running in it and values may still point into it.
-- **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends` with a slot of its own,
+- **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends`,
   which a reload can change like any other. From then on, a `drop()` that loops or sleeps reaches no reload code any more.
 
 ## The manifest
@@ -48,7 +48,7 @@ One fact on each line, with tabs between the fields:
 
 | Line | Holds |
 |---|---|
-| `function <key> <start> <slot> <digest> <class>` | each function: where it starts, its slot, the digest of its machine code and its class |
+| `function <key> <start> <digest> <class>` | each function: where it starts, the digest of its machine code and its class |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
 | `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
@@ -95,7 +95,7 @@ the code that runs.
 ### What a reload never writes is read only
 
 A reload writes the state that the manifest names. It never writes constants without a name, such as the words of a crash or a decimal: a library brings its own copies
-of those it reads. So they lie in the read-only part of the executable (`read_only_labels` in `x64/slotted/`), and the system counts them as memory only when they are read. For
+of those it reads. So they lie in the read-only part of the executable (`read_only_labels` in `x64/patched/`), and the system counts them as memory only when they are read. For
 a large program that is tens of megabytes less at the start. A constant that the manifest names stays writable.
 
 ## A reload is refused when
@@ -116,8 +116,8 @@ The program then keeps all of its code.
 
 ### A function that takes other things is a new one
 
-A call goes through the slot, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
-of a function's parameters, or the type of its answer, the new body doesn't get the old slot. It gets a start and a slot of its own, like a function the program never
+A call goes to the function's start, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
+of a function's parameters, or the type of its answer, the old start gets no jump to the new body. The new body gets a start of its own, like a function the program never
 had (`RenewedFunctions`, mortaro/spite#1486):
 
 - **Code that still runs**, such as the program's own loop, and a function value that was taken before the save keep the old start. That leads to the old body.
@@ -129,7 +129,7 @@ that they changed places. A parameter that only gets a new name keeps the functi
 
 A setter, a constructor and a function of a generic class are functions like any other here.
 
-**What stays behind** is the old body and its eight bytes of slot, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
+**What stays behind** is the old body, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
 changed, and it doesn't grow while the program runs.
 
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
@@ -161,9 +161,44 @@ putting the attribute back lets the save in. These cases refuse, always only if 
 | whoever holds it as a function value | nothing counts who does |
 | a function that C calls back or that runs as started work, or what one of them calls | another thread may stand in it while the new code goes in |
 
+### A function gets its jump when it changes
+
+A function nobody changed runs as it is: its start is its own first instruction, as in a release build, and no call pays for a
+detour (D5434). The way is Microsoft's hot patching:
+
+- **The room.** The eight bytes before each start are padding that nothing runs, and the first instruction of each function is at
+  least two bytes long. A development build's frame begins with `push rbp`, so there it is written in its two-byte form, `40 55`.
+  A function that waits for its first call starts with its call of the stub, five bytes.
+- **The first change** of a function writes `jmp <new body>` into the last five bytes of the room, and then the two bytes
+  `EB F9` over the start: a short jump back into the room. Both land in one write.
+- **A later change** writes only the distance in the room. The start already leads there.
+- The new code lies in the room kept 1 GB above the program, so the distance fits in 32 bits, and the compile server refuses a
+  library whose jump would not reach (`the new code of '<key>' lands too far from the program to reach it`).
+
+A thread stops only at a check point or a wait, never inside the first two bytes of a function, and a thread that C calls back
+into goes through them whole or not at all, since two bytes inside one word are written at once. Every other thread is stopped
+while the jumps are written (`_stop_the_other_threads` around them, the same stop [a reload settles
+with](#a-reload-settles-with-every-other-thread-stopped)).
+
+Code is written through `_write_code`, the one part that each system does in its own way:
+
+- **Linux** never makes the page writable. It maps a fresh page, copies the running one into it with the jump, makes it runnable,
+  and moves it over the old one with `mremap`. A thread that runs there meanwhile runs the old page or the new one, both whole.
+- **Windows** makes the bytes writable and runnable for the write with `VirtualProtect`, writes them, makes them runnable and
+  readable again and flushes the instruction cache. A page there is never only writable, since the thread that writes may be running on
+  that very page.
+
+What stays in memory for a change is the page the jump was written into, once for each page. The program has no slot: a function that never
+changes costs nothing in writable memory.
+
+### A library is runnable or writable
+
+A library's code fills whole pages, and its data begins on the page after. The program maps the library writable, copies it in,
+and then makes its code runnable and no longer writable. Its data stays writable and never runs.
+
 ### System functions a reload adds
 
-New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any slot changes, the
+New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any jump is written, the
 program fills the cells with `LoadLibraryExW`, which looks only in the system's folder, and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
 [already has all of them](architecture.md#the-linux-target).
 
@@ -305,8 +340,8 @@ for an armed record of this thread, puts the registers back and goes on there.
 
 - **A line** runs through `_crashed_calling(...)`, which arms the record, calls the line, and answers whether it crashed. The report is printed as always and
   is also kept for the answer.
-- **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
-  addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
+- **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the bytes
+  its jumps replaced and the old manifest. If the new code crashes before the loop comes round again or its function returns, those bytes are
   written back, and the program goes on with the old code. A function called for the first time in between, such as one the crash report needs, is taken
   back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
@@ -779,7 +814,7 @@ Checked by tests/reloading/hot_reload_a_save_that_stores_a_new_object_into_a_bac
 
 ### A public function with another signature is swapped in
 
-A function whose parameters or answer changed is removed and added in one save, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one). A save
+A function whose parameters or answer changed is removed and added in one save, and [gets a start of its own](#a-function-that-takes-other-things-is-a-new-one). A save
 builds every function of the files it changed again, so their calls lead to the new one. Private functions are treated the same way. The answer is `full` if
 
 - a function in a file the save left alone still calls it (`RemovedFunctions.still_called`),

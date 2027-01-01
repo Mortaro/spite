@@ -778,6 +778,22 @@ func test_hot_reload_a_class_becomes_a_singleton() {
     crash program.answers(["shared: each its own 2", "shared: one for all 3", "exit 0"])
 }
 
+func test_hot_reload_writes_a_jump_only_into_a_changed_function() {
+    var program = Started("reloading", "hot_reload_writes_a_jump_only_into_a_changed_function")
+    crash program.answers([
+        "before a save: old kept",
+        "states named as slots: 0",
+        "before a save: said runs its own code, kept runs its own code",
+        "after one save: new kept",
+        "after one save: said jumps through its room, kept runs its own code",
+        "after two saves: newer kept",
+        "after two saves: said jumps through its room, kept runs its own code",
+        "the first save wrote the jump into the room and over the start",
+        "the second save changed only where the jump leads",
+        "exit 0",
+    ])
+}
+
 func test_hot_reload_a_crash_after_a_sleep_takes_the_save_back() {
     var program = Started("reloading", "hot_reload_a_crash_after_a_sleep_takes_the_save_back")
     crash program.answers(["before: old", "the compile server listens", "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload", "after: old", "exit 0"])

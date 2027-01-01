@@ -1696,17 +1696,17 @@ Two things a build that swaps code writes differently are implementations of one
 `value_allocation()`, D4531, mortaro/spite#863); no emitter, executable writer or allocator asks the mode:
 
 - **`CallShape`**: how a function starts and how a call of a shared routine is noted. `x64/direct/` starts a function
-  aligned to 16 bytes, notes nothing and keeps the constants and both tables read only. `x64/slotted/` aligns each
-  function to 32 bytes and starts it with `jmp [slot]`, a slot of eight bytes of data it names `slot.<key>`, and
-  keeps the slots and body offsets the executable fills and a reload library writes
-  ([hot_reload.md](hot_reload.md#the-parts)); it notes each call of a routine so a reload can find it, and keeps
-  writable [what a reload may write](hot_reload.md#what-a-reload-never-writes-is-read-only). A target writes a reload host when the shape wrote slots.
+  aligned to 16 bytes, notes nothing and keeps the constants and both tables read only. `x64/patched/` starts
+  each function on 32 bytes with eight bytes of room before it, and has the encoder write the frame's `push rbp` in two bytes, so that a
+  change can [write a jump over the start](hot_reload.md#a-function-gets-its-jump-when-it-changes); it notes each call of a routine so a reload can find it, and keeps
+  writable [what a reload may write](hot_reload.md#what-a-reload-never-writes-is-read-only). A target writes a reload host when the shape
+  writes jumps into functions.
 - **`ValueAllocation`**: `x64/allocation/registers.spite` allocates registers (`Allocation.allocate`);
   `x64/allocation/own_slots.spite` gives each value its own frame slot and stops there
   (`Allocation.give_each_value_its_slot`, [hot_reload.md](hot_reload.md#a-development-build-keeps-each-value-in-its-own-frame-slot)),
   as `allocate` does for a resumable function.
 
-A build that swaps code gets `Slotted` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
+A build that swaps code gets `Patched` and `OwnSlots`, a held development build `Direct` and `OwnSlots` (it is
 the same plain translation, mortaro/spite#946), and every other build `Direct` and `Registers`, which write the bytes
 a release build wrote before.
 
@@ -2110,7 +2110,7 @@ the code of a reload brings the same data as the executable's; Linux walks frame
 none, so its `write_the_unwinding` is empty. Windows' (`windows_x64/swapped_unwinding.spite`) writes an
 unwind record into the reload library for the functions it copies: the address of the record before it, where its code starts and ends, how
 many entries it holds, the executable's base, then the entries and what they point to, all counted from that base (the
-reload room lies less than 4 GiB above it). The last slot write puts the record at the head of the list, the state
+reload room lies less than 4 GiB above it). The last write of the library's data puts the record at the head of the list, the state
 `table.unwind`. At its start the program names `_swapped_function_entry` to the system
 (the primitive `unwind_finder`, Windows' `RtlInstallFunctionTableCallback`, `swapped_functions_writing.spite`) for the range from its base to the end of the
 room; the system asks it for an address no loaded file holds, and it walks the records and answers the entry, or

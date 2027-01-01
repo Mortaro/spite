@@ -2144,7 +2144,7 @@ byte on any number of threads.
   sees by itself that nothing reads an attribute any more (mortaro/spite#1410).
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
-  the program runs keeps them (`Slotted`), since a reload writes from them again.
+  the program runs keeps them (`Patched`), since a reload writes from them again.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
@@ -3810,8 +3810,8 @@ a large callee because it was the callee's only caller is itself copied only whe
 large body would be written once for each of them.
 
 A `--hot-reload` build inlines nothing, and neither evaluates calls while compiling nor writes a copy of a callee
-for a call: every call goes through the callee's slot, so a loop that is running when a reload swaps a function
-calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
+for a call: every call goes to the callee's start, where a reload writes its jump, so a loop that is running when a reload swaps a function
+calls the new code at its next pass ([hot_reload.md](hot_reload.md#a-function-gets-its-jump-when-it-changes)).
 
 What a moron can observe: nothing in the output. The executable holds the callee once per call site.
 
@@ -11641,8 +11641,8 @@ Everything that exists to look inside a running program is compiled only into th
 
 - `--repl` and `--repl-port`: everything `--hot-reload` carries but the watcher, the console
   `Spite.ReadEvaluatePrintLoop` and the session `Spite.Session`, with the allocation counts a line may read.
-- `--hot-reload` (or `hot_reload = true` in `build.spite`): `Spite.HotReload` and `Spite.ReloadPoint`, a slot per
-  function that its first instruction jumps through, functions aligned to 32 bytes, the manifest's names of the data,
+- `--hot-reload` (or `hot_reload = true` in `build.spite`): `Spite.HotReload` and `Spite.ReloadPoint`, eight bytes of
+  room for a jump before each function, functions aligned to 32 bytes, the manifest's names of the data,
   and the check point at the end of each loop's pass.
 - `--debug-memory`: the four counts of allocations, frees and live objects and bytes, and the report of what leaked.
   An ordinary build keeps the counts only when the program reads `live_allocations()` or `live_bytes()`.
