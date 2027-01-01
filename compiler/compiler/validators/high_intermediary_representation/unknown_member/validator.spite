@@ -17,8 +17,49 @@ func check_a_function(
     if not advice.is_empty {
         return mistake(context, advice)
     }
+    var lacking = lacking_in_a_guard(context, shown, name)
+    if lacking.count > 1 {
+        var listed = joined_with_and(lacking)
+        return mistake(context, "{listed} have no attribute or function '{name}'")
+    }
     var article = every_rule.article_of(shown)
     return mistake(context, "{article} {shown} has no attribute or function '{name}'")
+}
+
+# ../../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func lacking_in_a_guard(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    name: String,
+): List<String> {
+    var lacking = List<String>()
+    var classes = context.classes_of_a_guard
+    if not classes.contains(shown) {
+        return lacking
+    }
+    var names = classes.keys()
+    var index = 0
+    while index < names.count {
+        var named = names[index]
+        var model = classes[named]
+        crash model
+        var getter = model.function_named("get_{name}")
+        var has_it = model.attribute_named(name) or model.function_named(name) or getter
+        if not has_it {
+            var article = every_rule.article_of(named)
+            lacking.append("{article} {named}")
+        }
+        index = index + 1
+    }
+    return lacking
+}
+
+func joined_with_and(named: List<String>): String {
+    var others = named.copy()
+    var last = others.remove_last()
+    crash last
+    var listed = others.join(", ")
+    return "{listed} and {last}"
 }
 
 # ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
