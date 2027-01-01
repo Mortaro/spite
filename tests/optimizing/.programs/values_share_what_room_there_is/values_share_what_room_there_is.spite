@@ -1,3 +1,4 @@
+uses build = Build()
 uses console = Console()
 uses code = WrittenCode()
 
@@ -6,6 +7,7 @@ var numbers = List<Integer>()
 var _of_the_frame = "ff ff ff"
 var _hardly_ever = 77777
 var _bytes_of_a_small_frame = 160
+var _bytes_windows_calls_add = 48
 
 # ../../../../compiler/documentation/optimizations.md#values-whose-lives-do-not-overlap-share-a-frame-slot
 func ValuesShareWhatRoomThereIs() {
@@ -26,7 +28,11 @@ func say_what_is_written() {
     var name = "ValuesShareWhatRoomThereIs"
     var working = code.machine("{name}.one_after_another")
     var bytes = code.bytes_of_the_frame(working)
-    console.print("values one after another take a small frame:", bytes <= _bytes_of_a_small_frame)
+    var room = _bytes_of_a_small_frame
+    if build.target_operating_system == "windows" {
+        room = room + _bytes_windows_calls_add
+    }
+    console.print("values one after another take a small frame:", bytes <= room)
     var going = code.loop("{name}.sometimes")
     var is_counted_there = code.holds_bytes(going, " less r", _of_the_frame)
     console.print("a call that rarely runs keeps the counter in the frame:", is_counted_there)
