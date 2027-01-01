@@ -5,6 +5,12 @@ var _memory_status_size = 64
 var _bytes_in_a_megabyte: Long = 1048576
 var _timer_all_access = 2031619
 var _longest_classic_path = 260
+var _hearing: ForeignCallback? = null
+var _asked_event: Long = 0
+var _control_c = 0
+var _control_break = 1
+var _forever: Long = 4294967295
+var _wait_for_any = 0
 
 func _end_process(code: Integer) {
     kernel.exit_process(code)
@@ -28,8 +34,51 @@ func sleep(duration: Duration) {
         _sleep_for(milliseconds)
         return
     }
-    _wait_on_the_timer(timer, milliseconds)
+    if _hearing == null {
+        _wait_on_the_timer(timer, milliseconds)
+    } else {
+        _wait_on_the_timer_or_the_ask(timer, milliseconds)
+    }
     _close_handle(timer)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _hear_asks_to_close() {
+    var no_value: Long = 0
+    _asked_event = kernel.create_event(no_value, 1, 0, no_value)
+    crash _asked_event != 0
+    var hearing = ForeignCallback(_told_to_close_by_the_console, 'no_context')
+    var handled = kernel.set_console_control_handler(hearing.address, 1)
+    fallback handled != 0
+    _hearing = hearing
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _told_to_close_by_the_console(kind: Integer): Integer {
+    fallback not _is_asked
+    _is_asked = true
+    kernel.set_event(_asked_event)
+    if kind == _control_c or kind == _control_break {
+        return 1
+    }
+    _sleep_for(_forever)
+    return 1
+}
+
+func _wait_on_the_timer_or_the_ask(timer: Long, milliseconds: Long) {
+    fallback not _is_asked
+    var no_value: Long = 0
+    var due = Buffer(8)
+    due.append_long_little_endian(milliseconds * -10000)
+    var set = _set_waitable_timer(timer, due, 0, no_value, no_value, 0)
+    if set == 0 {
+        _sleep_for(milliseconds)
+        return
+    }
+    var handles = Buffer(16)
+    handles.append_long_little_endian(timer)
+    handles.append_long_little_endian(_asked_event)
+    kernel.wait_for_multiple_objects(2, handles, _wait_for_any, _forever)
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#rooms

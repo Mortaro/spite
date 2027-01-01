@@ -176,6 +176,14 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
 - `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
+  Once the program hears asks to close, it ends when one comes (only where the compiler doesn't write a sleep of its own in its place), and doesn't wait once one came. Linux waits in `poll` for a pipe that the handler writes
+  one byte into and nobody reads, so a sleep on any thread wakes, also when the signal came just before the wait. Windows waits for its timer or for the
+  event the handler sets.
+- `_hear_asks_to_close()`: starts hearing that the program is [asked to close](../../documentation/programs.md#asked-to-close). Linux sets a handler for
+  `SIGINT`, `SIGTERM` and `SIGHUP` with `SA_RESETHAND`, so the second signal ends the program as it always did. The handler sets a `Boolean` and
+  writes a byte it was given beforehand into a pipe that never waits. A signal can come in the middle of an allocation, so the handler may make nothing: in a release build that call makes nothing, and a development build leaves it out, since its sleep doesn't wait for the pipe. Windows sets a console control handler, which runs on a thread of its own: it sets the flag and an event, and answers
+  `false` to a second ask, so the system ends the program. After closing the console, logging off or shutting down the system ends the program as soon
+  as the handler returns, so there the handler waits until the program ends.
 - `working_directory()`: the folder the program runs in, as a `Path` written with `/`; `null` when it is gone.
 - `executable_path()`: the program's own file, as a `Path` written with `/`; `null` when the system can't say.
 - `_executable_ending()`: what a program's file name ends in: `.exe` on Windows, nothing on Linux.

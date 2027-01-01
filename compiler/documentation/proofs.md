@@ -2115,11 +2115,13 @@ The names and places of all skipped tests are written into the text that `Spite.
   written by functions the compiler makes), except the value it starts with, the copy of an object, and writing the value that keeps the loop going
   (`running = true` in `while running`). A local is changed only by the loop itself.
 - **What counts as a way out**: a `return`, a `crash`, ending the program, a call into C of the program's own, and work on another thread that may do
-  one of these. A program that hands a function to C is not judged.
+  one of these. A program that hands one of its own functions to C is not judged. A function of the standard library that C calls back, such as
+  the one that hears that the program is [asked to close](../../documentation/programs.md#asked-to-close), doesn't count: its writes are read like
+  any other's.
 - **Hot reload and the REPL**: an attribute may be set from the prompt or by a saved line while the loop runs, so there a loop over an attribute is
   allowed, as the loop that never waits is. A loop over a local is refused everywhere, since the running loop keeps its local.
 - **Cost**: the functions of the program are read once more, only when a loop waits and has no way out.
-- **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`) and `ways_out`.
+- **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`, and `library_functions` for the callbacks) and `ways_out`.
 - **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing and loops_that_wait_for_what_changes.
 
 ### A name a preloaded folder doesn't have is refused

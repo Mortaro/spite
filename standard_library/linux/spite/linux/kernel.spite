@@ -543,6 +543,15 @@ func Kernel() {
         ],
         DynamicLibrary.CLong,
     )
+    _library.declarations["set_signal_action"] = DynamicLibrary.FunctionDeclaration(
+        "sigaction",
+        [
+            DynamicLibrary.Argument("signal", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("action", Buffer),
+            DynamicLibrary.Argument("old_action", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
@@ -1056,6 +1065,15 @@ func write_text(file: Integer, text: String, size: Long): Long {
     call.arguments["file"] = file
     call.arguments["text"] = text
     call.arguments["size"] = size
+    return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md
+func set_signal_action(signal: Integer, action: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["set_signal_action"])
+    call.arguments["signal"] = signal
+    call.arguments["action"] = action
+    call.arguments["old_action"] = 0
     return call.call()
 }
 

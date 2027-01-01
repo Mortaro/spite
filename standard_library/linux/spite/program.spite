@@ -1,8 +1,22 @@
 # https://github.com/mortaro/spite/blob/master/documentation/compiler.md#linux-builds
 
 uses _system = Linux.Kernel()
+uses _build = Build()
 
 var _longest_path = 4096
+var _asks_to_close = [2, 15, 1]
+var _hearing: ForeignCallback? = null
+var _restarted_and_heard_once: Long = 2415919104
+var _nanoseconds_per_millisecond: Long = 1000000
+var _milliseconds_per_second: Long = 1000
+var _monotonic_clock = 1
+var _longest_wait = 86400000
+var _interrupted = -4
+var _readable = 1
+var _closed_on_execute_and_never_waiting = 526336
+var _wake_reading = -1
+var _wake_writing = -1
+var _wake_byte = Buffer(1)
 
 func _end_process(code: Integer) {
     _system.exit(code)
@@ -16,7 +30,81 @@ func sleep(duration: Duration) {
     if _jumps_over_sleeps() {
         fallback not _jumps_over(milliseconds)
     }
-    _system.rest(milliseconds)
+    if _hearing == null {
+        _system.rest(milliseconds)
+        return
+    }
+    _rest_until_asked(milliseconds)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _hear_asks_to_close() {
+    var ends = Buffer(8)
+    ends._take_zeroed(8)
+    var piped = _system.pipe(ends, _closed_on_execute_and_never_waiting)
+    crash piped == 0
+    var reading = ends.read_integer_little_endian_at(0)
+    var writing = ends.read_integer_little_endian_at(4)
+    crash reading != null and writing != null
+    _wake_reading = reading
+    _wake_writing = writing
+    _wake_byte.append(1)
+    var hearing = ForeignCallback(_signalled_to_close, 'no_context')
+    _hearing = hearing
+    var index = 0
+    while index < _asks_to_close.count {
+        var action = Buffer(32)
+        action.append_long_little_endian(hearing.address)
+        action.append_long_little_endian(_restarted_and_heard_once)
+        action.append_long_little_endian(0)
+        action.append_long_little_endian(0)
+        var signal = _asks_to_close[index]
+        crash signal != null
+        var heard = _system.set_signal_action(signal, action)
+        crash heard == 0
+        index = index + 1
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _signalled_to_close(_signal: Integer) {
+    _is_asked = true
+    fallback not _build.development
+    var written = _system.write_from(_wake_writing, _wake_byte, 1)
+    fallback written == 1
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _rest_until_asked(milliseconds: Long) {
+    var waiting = Buffer(8)
+    waiting.append_integer_little_endian(_wake_reading)
+    waiting.append_integer_little_endian(_readable)
+    var one_file: Long = 1
+    var end = _milliseconds_now() + milliseconds
+    var left = milliseconds
+    while not _is_asked and left > 0 {
+        var part = _longest_wait
+        if left < _longest_wait {
+            var counted: Integer? = left
+            crash counted != null
+            part = counted
+        }
+        var waited = _system.poll(waiting, one_file, part)
+        crash waited >= 0 or waited == _interrupted
+        fallback waited <= 0
+        left = end - _milliseconds_now()
+    }
+}
+
+func _milliseconds_now(): Long {
+    var time = Buffer(16)
+    time._take_zeroed(16)
+    var asked = _system.clock_time(_monotonic_clock, time)
+    crash asked == 0
+    var seconds = time.read_long_little_endian_at(0)
+    var nanoseconds = time.read_long_little_endian_at(8)
+    crash seconds != null and nanoseconds != null
+    return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
 }
 
 func working_directory(): Path? {

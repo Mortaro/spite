@@ -1,0 +1,29 @@
+uses build = Build()
+
+# ../../documentation/programs.md#asked-to-close
+func test_a_program_asked_to_close_sees_it_and_ends_on_the_second_ask() {
+    fallback build.target_operating_system == 'linux'
+    var program = Started("programs", "asked_to_close")
+    program.flags = ["--release"]
+    crash program.stops(["asked at first: false", "the sleep ended, asked: true", "a sleep after the ask doesn't wait"])
+}
+
+func test_a_program_that_reads_the_ask_hears_it_in_a_development_build() {
+    fallback build.target_operating_system == 'linux'
+    var program = Started("programs", "hears_asks_to_close")
+    program.flags = ["--development", "--low-ir"]
+    crash program.stops(["hears asks: true", "asked at first: false", "the loop saw the ask"])
+}
+
+func test_a_program_that_never_asks_carries_nothing_and_ends_at_once() {
+    fallback build.target_operating_system == 'linux'
+    var program = Started("programs", "never_asked_to_close")
+    program.flags = ["--development", "--low-ir"]
+    crash program.stops(["hears asks: false"])
+}
+
+# ../../compiler/documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func test_a_loop_beside_an_ask_to_close_is_still_judged() {
+    var program = Compiled("programs", "a_loop_beside_an_ask_to_close_is_still_judged")
+    crash program.is_refused(["a_loop_beside_an_ask_to_close_is_still_judged.spite:10: error: once this loop starts, it only waits, forever: nothing ever sets 'running' to false, and nothing there leaves the loop or ends the program: change it where the loop should end, or leave with a 'return'"])
+}
