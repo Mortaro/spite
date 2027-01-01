@@ -10796,6 +10796,7 @@ has the same two operands as before, and a `Double` rounds as it did.
   number worked out for the item with the outer counter. The sum changes only where they are equal. That `if` may be a jump or
   [no branch any more](#an-if-that-only-adds-or-picks-a-value-has-no-branch).
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
+  A `console.print` in the outer loop is enough to refuse: once it is built in, it writes its text to memory the pass can't name.
   What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
 - Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
 
