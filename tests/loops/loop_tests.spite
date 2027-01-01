@@ -416,3 +416,17 @@ func test_loops_that_wait_for_what_changes() {
     var program = Started("loops", "loops_that_wait_for_what_changes")
     crash program.answers(["set by a function", "read from json", "set by a walk", "counted elsewhere", "closed before it began", "all ended 4"])
 }
+
+# ../../compiler/documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func test_a_loop_that_adds_pieces_sets_their_room_aside() {
+    var program = Started("loops", "a_loop_that_adds_pieces_sets_their_room_aside")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["NEW"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func test_a_room_that_cannot_be_is_not_asked_for() {
+    var program = Started("loops", "a_room_that_cannot_be_is_not_asked_for")
+    program.flags = ["--release"]
+    crash program.stops(["added: 8 true", "added: 16 true", "added: 24 true", "spite: the program stopped at a_room_that_cannot_be_is_not_asked_for/a_room_that_cannot_be_is_not_asked_for.spite:10 in ARoomThatCannotBeIsNotAskedFor.ARoomThatCannotBeIsNotAskedFor, site ... (index=3, _passes=600000000)", "spite.frame\ta_room_that_cannot_be_is_not_asked_for/a_room_that_cannot_be_is_not_asked_for.spite:10\tARoomThatCannotBeIsNotAskedFor\tARoomThatCannotBeIsNotAskedFor"])
+}

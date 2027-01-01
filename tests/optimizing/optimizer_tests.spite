@@ -1939,7 +1939,7 @@ func test_an_attribute_only_its_bytes_know_has_no_slot() {
 func test_a_sum_made_twice_is_checked_once() {
     var program = Started("optimizing", "a_sum_made_twice_is_checked_once")
     program.flags = ["--release", "--low-ir", "--machine-code"]
-    crash program.stops(["answers: 12004 -43014", "answers: 12004 -43014", "answers: 12003 -43014", "answers: 16 -14", "sums checked in twice: 1", "sums checked in before_a_branch: 1", "sums checked in changed: 2", "sums checked in in_a_branch: 2", "spite: 'left + right' does not fit in an Integer (2147483647 + 1), at a_sum_made_twice_is_checked_once/a_sum_made_twice_is_checked_once.spite:32 in ASumMadeTwiceIsCheckedOnce.twice"])
+    crash program.stops(["answers: 12004 -43014", "answers: 12004 -43014", "answers: 12003 -43014", "answers: 16 -14", "sums checked in twice: 1", "sums checked in before_a_branch: 1", "sums checked in changed: 2", "sums checked in in_a_branch: 2", "spite: 'left + right' does not fit in an Integer (2147483647 + 1), at a_sum_made_twice_is_checked_once/a_sum_made_twice_is_checked_once.spite:33 in ASumMadeTwiceIsCheckedOnce.twice"])
 }
 
 # ../../compiler/documentation/optimizations.md#values-live-in-registers
@@ -1947,4 +1947,53 @@ func test_base64_keeps_its_values_in_registers() {
     var program = Started("optimizing", "base64_keeps_its_values_in_registers")
     program.flags = ["--release", "--low-ir", "--machine-code"]
     crash program.answers(["encoded: 4000 true", "it writes four letters in each pass: true", "values read from the frame are few: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func test_a_part_that_is_only_read_copies_nothing() {
+    var program = Started("optimizing", "a_part_that_is_only_read_copies_nothing")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["sums: 26112000 tails: -40983 commas: 1000 names: 50", "edges of bytes: 0 0 255 -1", "edges of a text: 0 true false false true", "allocations: NEW frees: NEW"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_bytes_may_change() {
+    var program = Started("optimizing", "a_part_is_copied_when_bytes_may_change")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["the whole is written: 8 100", "the whole grows: 60 99", "a call writes the whole: 3 1", "the part is written: 141 5", "written later in the loop: 3 50", "another part: 20 another whole: 71", "kept: 4 31 0", "answered: 24 40 0", "a text grows: true", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_a_wait_changes_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_a_wait_changes_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["frame 1: 0 0 now 1", "frame 2: 1 1 now 2", "frame 3: 2 2 now 3", "frame 4: 3 3 now 4", "seen: 124", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func test_two_bytes_of_a_number_are_read_from_the_number() {
+    var program = Started("optimizing", "two_bytes_of_a_number_are_read_from_the_number")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["two bytes of four: [null, -17768, -9030, -292, null] [10240, 61035]", "parts of eight: [1985229328, -1164413356, -19088744, null] [16, -2, null]", "walked: 540160", "the other way around: -17700", "buffers made: 1"])
+}
+
+# ../../compiler/documentation/proofs.md#the-range-of-a-register
+func test_a_number_changed_on_the_way_is_still_never_negative() {
+    var program = Started("optimizing", "a_number_changed_on_the_way_is_still_never_negative")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["answers: 0 0 9", "answers: 0 0 9", "answers: 5 0 12", "divisions left in rounded: 0", "remainders left in rounded: 2", "divisions left in lowered: 0", "remainders left in lowered: 2", "divisions left in capped: 1", "remainders left in capped: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_new_buffer_is_written_in_place() {
+    var program = Started("optimizing", "a_new_buffer_is_written_in_place")
+    program.flags = ["--release", "--high-ir"]
+    crash program.answers(["NEW"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_small_buffer_filled_by_a_written_count_takes_no_memory() {
+    var program = Started("optimizing", "a_small_buffer_filled_by_a_written_count_takes_no_memory")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["summed: 996576", "allocations: 9 frees: 9"])
 }

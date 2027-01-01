@@ -196,10 +196,13 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
     crash block
     var instruction = block.instructions[at]
     crash instruction
+    if site_range(block_index, at) and computed_low >= 0 {
+        return true
+    }
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return instruction.number >= 0
         LowIntermediaryRepresentation.Instructions.Copy: return is_marked(instruction.source, never_negative)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return adds_never_negatives(instruction, never_negative)
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return stays_never_negative(instruction, never_negative)
         LowIntermediaryRepresentation.Instructions.Check: return false
         LowIntermediaryRepresentation.Instructions.Compare: return false
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return false
@@ -240,6 +243,16 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
 func is_marked(register: Integer, never_negative: List<Boolean>): Boolean {
     fallback register >= 0 and register < register_total
     return never_negative[register] == true
+}
+
+func stays_never_negative(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    never_negative: List<Boolean>,
+): Boolean {
+    if arithmetic.operator == 'divide' and not arithmetic.wraps {
+        return is_marked(arithmetic.left, never_negative) and ranges.is_known(arithmetic.right) and ranges.low_of(arithmetic.right) >= 1
+    }
+    return adds_never_negatives(arithmetic, never_negative)
 }
 
 func adds_never_negatives(
@@ -702,13 +715,29 @@ func learn_a_shared(register: Integer) {
         var at = site_indexes[index]
         crash block_index != null
         crash at != null
-        fallback site_range(block_index, at)
+        fallback what_a_write_adds(register, block_index, at)
         low = smaller(low, computed_low)
         high = larger(high, computed_high)
         at_site = at_site + 1
     }
     fallback low <= high
     learn(register, low, high)
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-register
+func what_a_write_adds(register: Integer, block_index: Integer, at: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var instruction = block.instructions[at]
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        if instruction.when_false == register and instruction.when_true != register {
+            return range_at(block_index, instruction.when_true)
+        }
+        if instruction.when_true == register and instruction.when_false != register {
+            return range_at(block_index, instruction.when_false)
+        }
+    }
+    return site_range(block_index, at)
 }
 
 func learn(register: Integer, low: Long, high: Long) {

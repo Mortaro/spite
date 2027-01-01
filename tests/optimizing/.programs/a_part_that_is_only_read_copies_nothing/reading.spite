@@ -1,0 +1,70 @@
+var _part = 2048
+var _letters = 40
+
+func summed(bytes: Buffer, at: Integer): Integer {
+    var part = bytes.read_buffer_at(at, _part)
+    fallback part != null
+    var total = 0
+    var index = 0
+    while index < part.filled_bytes {
+        total = total + part[index]
+        index = index + 1
+    }
+    return total
+}
+
+func tail(bytes: Buffer, from: Integer): Integer {
+    var part = bytes.slice(from)
+    fallback part != null
+    var total = part.filled_bytes
+    var first = part.read_integer_little_endian_at(0)
+    if first {
+        total = total + first % 1000
+    }
+    var beyond = part.read_short_big_endian_at(total)
+    if beyond == null and not part.is_empty {
+        total = total + 1
+    }
+    return total
+}
+
+func last_of(bytes: Buffer, from: Integer): Integer {
+    var part = bytes.slice(from)
+    fallback part != null
+    var last = part[part.filled_bytes - 1]
+    if last == null {
+        return -1
+    }
+    return last
+}
+
+func commas(text: String, at: Integer): Integer {
+    var part = text.slice(at, at + _letters)
+    fallback part != null
+    var found = 0
+    var index = 0
+    while index < part.length {
+        if part[index] == "," {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_named(text: String, at: Integer): Boolean {
+    var part = text.slice(at, at + 4)
+    fallback part != null
+    return part == "añ," or part.starts_with(",") and part.ends_with("ñ")
+}
+
+func is_empty_at(text: String, at: Integer): Boolean {
+    var part = text.slice(at, text.length)
+    return part != null and part.is_empty
+}
+
+func first_rune_at(text: String, at: Integer): Boolean {
+    var part = text.slice(at, at + 2)
+    fallback part != null
+    return part[0] == "ñ"
+}

@@ -1,0 +1,65 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _spread: UnsignedInteger = 4000000000
+var _small: UnsignedInteger = 4097
+var _held: UnsignedInteger = 0
+var _modulus = 1000
+var _workers: List<Function<Integer>> = [rounded, lowered, capped]
+
+# ../../../../compiler/documentation/proofs.md#the-range-of-a-register
+func ANumberChangedOnTheWayIsStillNeverNegative() {
+    load "../../../.shared/written_code"
+    _workers.each(show_what_it_answers)
+    show_its_divisions("rounded")
+    show_its_divisions("lowered")
+    show_its_divisions("capped")
+}
+
+func show_what_it_answers(worker: Function<Integer>) {
+    _held = 1
+    var none = worker()
+    _held = _small
+    var small = worker()
+    _held = _spread
+    var large = worker()
+    console.print("answers:", none, small, large)
+}
+
+func show_its_divisions(name: String) {
+    var steps = code.low("ANumberChangedOnTheWayIsStillNeverNegative.{name}")
+    code.tell("divisions left in {name}", steps, " divide ")
+    code.tell("remainders left in {name}", steps, " remainder ")
+}
+
+func rounded(): Integer {
+    var wide: Long = _held
+    var quotient = wide % 8388608 / 8192
+    while wide % 3 == 0 {
+        quotient = quotient + 1
+        wide = wide + quotient
+    }
+    return quotient % 16
+}
+
+func lowered(): Integer {
+    var wide: Long = _held
+    var quotient = wide % 8388608 / 8192
+    if wide % 3 == 0 {
+        quotient = quotient - 1000
+    }
+    return quotient % 16
+}
+
+func capped(): Integer {
+    var most: Long = 5
+    var wide: Long = _held
+    while wide > 1 {
+        var seen = wide / 8 % _modulus
+        if seen > most {
+            most = seen
+        }
+        wide = wide / 3
+    }
+    return most % 16
+}

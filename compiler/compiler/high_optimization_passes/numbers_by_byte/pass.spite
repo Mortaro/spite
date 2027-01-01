@@ -9,6 +9,7 @@ var spoiled = List<String>()
 var reads = Dictionary<String, Integer>()
 var byte_reads = Dictionary<String, Integer>()
 var is_replacing = false
+var parts = PartsOfNumbers(program)
 
 var _byte_read_name = Symbols.LibraryMembers().number_byte_at
 var _item_read_name = Model.LanguageNames().get_at_name
@@ -21,8 +22,10 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
     building = HighOptimizationPasses.FunctionBuilding(high)
+    parts = PartsOfNumbers(high)
     var built = high.built_functions.copy()
     built.each(read_from_numbers_in)
+    parts.made.each(parts.add_to_its_class)
     building.build_the_needed()
 }
 
@@ -132,10 +135,27 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func byte_read_from_a_name(value: Compiler.Value): String? {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.owner == "Buffer" and value.function.name == _item_read_name
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner == "Buffer"
     fallback value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
-    return value.receiver.name
+    var name = value.receiver.name
+    var declaration = made_from_numbers[name]
+    fallback declaration and reading_from(declaration, value.function)
+    return name
+}
+
+func reading_from(
+    declaration: HighIntermediaryRepresentation.Statements.Declare,
+    function: Model.FunctionModel,
+): Model.FunctionModel? {
+    var number_type = declaration.declared_type
+    var number = number_of(declaration)
+    if number {
+        number_type = number.value_type
+    }
+    if function.name == _item_read_name {
+        return byte_read_of(number_type)
+    }
+    return parts.read_of(number_type, function)
 }
 
 func replaced(value: Compiler.Value): Compiler.Value {
@@ -150,9 +170,11 @@ func replaced(value: Compiler.Value): Compiler.Value {
     if declaration == null {
         return value
     }
-    var reading = byte_read_of(declaration.declared_type)
+    var reading = reading_from(declaration, value.function)
     crash reading
-    building.need(reading)
+    if value.function.name == _item_read_name {
+        building.need(reading)
+    }
     var number = HighIntermediaryRepresentation.Values.LocalRead(declaration.declared_type, name)
     return HighIntermediaryRepresentation.Values.Call(reading, number, value.arguments, "", "")
 }

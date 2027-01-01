@@ -1,0 +1,79 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _unsigned: UnsignedInteger = 4000000000
+var _negative: Long = -81985529216486896
+var _pattern = -19088744
+
+# ../../../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func TwoBytesOfANumberAreReadFromTheNumber() {
+    load "../../../.shared/written_code"
+    var shorts = shorts_of(_pattern)
+    var unsigned = unsigned_shorts_of(_unsigned)
+    console.print("two bytes of four:", shorts, unsigned)
+    var halves = halves_of(_negative)
+    var tinies = tinies_of(_negative)
+    console.print("parts of eight:", halves, tinies)
+    var walked = 0
+    var round = 0
+    while round < 5 {
+        walked = walked + digest_of(round * _pattern / 7)
+        round = round + 1
+    }
+    console.print("walked:", walked)
+    var turned = turned_around(_pattern)
+    console.print("the other way around:", turned)
+    var steps = code.low_of_every("TwoBytesOfANumberAreReadFromTheNumber")
+    code.tell("buffers made", steps, "Buffer.Buffer(")
+}
+
+func shorts_of(value: Integer): List<Short?> {
+    var bytes: Buffer = value
+    return [
+        bytes.read_short_little_endian_at(-1)
+        bytes.read_short_little_endian_at(0)
+        bytes.read_short_little_endian_at(1)
+        bytes.read_short_little_endian_at(2)
+        bytes.read_short_little_endian_at(3)
+    ]
+}
+
+func unsigned_shorts_of(value: UnsignedInteger): List<UnsignedShort?> {
+    var bytes: Buffer = value
+    return [bytes.read_unsigned_short_little_endian_at(0), bytes.read_unsigned_short_little_endian_at(2)]
+}
+
+func halves_of(value: Long): List<Integer?> {
+    var bytes: Buffer = value
+    return [
+        bytes.read_integer_little_endian_at(0)
+        bytes.read_integer_little_endian_at(2)
+        bytes.read_integer_little_endian_at(4)
+        bytes.read_integer_little_endian_at(5)
+    ]
+}
+
+func tinies_of(value: Long): List<Tiny?> {
+    var bytes: Buffer = value
+    return [bytes.read_tiny_at(0), bytes.read_tiny_at(7), bytes.read_tiny_at(8)]
+}
+
+func digest_of(value: Integer): Integer {
+    var bytes: Buffer = value
+    var digest = 0
+    var at = 0
+    while at < 4 {
+        var two = bytes.read_unsigned_short_little_endian_at(at)
+        var first = bytes[at]
+        if two != null and first != null {
+            digest = digest + two - first
+        }
+        at = at + 1
+    }
+    return digest
+}
+
+func turned_around(value: Integer): Short? {
+    var bytes: Buffer = value
+    return bytes.read_short_big_endian_at(1)
+}

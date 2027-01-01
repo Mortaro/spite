@@ -1,0 +1,221 @@
+# ../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var copies = Part.Copies(high)
+var makers = Dictionary<String, Part.Maker>()
+var refused = Dictionary<String, Boolean>()
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var integer = Model.Type('scalar', "Integer")
+var parts_made = 0
+
+# ../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func should_run(program: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return program.is_optimized and program.collections_are_the_librarys
+}
+
+# ../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func optimized(program: HighIntermediaryRepresentation.HighProgram) {
+    fallback program.waits and program.assignments
+    fallback program.waits.started.is_empty
+    fallback not program.another_thread_counts("Buffer") and not program.another_thread_counts("String")
+    high = program
+    copies = Part.Copies(program)
+    makers = Dictionary<String, Part.Maker>()
+    refused = Dictionary<String, Boolean>()
+    var built_before = program.built_functions.copy()
+    built_before.each(look_in_a_function)
+    copies.made.each(copies.add_to_its_class)
+}
+
+func look_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    crash high.waits
+    var key = built.function.key
+    fallback not high.waits.resumable.contains(key) and not high.waits.waits_itself.contains(key)
+    parts_made = 0
+    look_in_a_block(built.body)
+}
+
+func look_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        read_where_it_stands(block, index)
+        if index < block.statements.count {
+            look_in_a_statement(block.statements[index])
+        }
+        index = index + 1
+    }
+}
+
+func look_in_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        look_in_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        look_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        look_in_a_block(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            look_in_a_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func read_where_it_stands(block: HighIntermediaryRepresentation.Statements.Block, at: Integer) {
+    var declared = block.statements[at]
+    fallback declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.hides == ""
+    var making = declared.value
+    fallback making.class == HighIntermediaryRepresentation.Values.Call
+    fallback making.receiver and is_a_plain_read(making.receiver)
+    var maker = maker_of(making.function)
+    fallback maker and declared.declared_type.name == maker.part_class
+    var later = statements_after(block.statements, at)
+    fallback stays_the_same(declared.name, later)
+    var number = parts_made + 1
+    var whole_name = "___whole_{number}"
+    var owner = high.model.class_named(maker.part_class)
+    crash owner
+    var whole_type = owner.type_of_an_instance()
+    var whole = HighIntermediaryRepresentation.Values.LocalRead(whole_type, whole_name)
+    var reading = Part.Reading(copies, declared.name, whole, "___start_{number}", "___count_{number}")
+    var copying = HighOptimizationPasses.BodyCopy(reading)
+    var rewritten = copying.statements_of(later)
+    fallback reading.reads_only_the_part
+    parts_made = number
+    block.statements.truncate(at)
+    declare_the_part(block.statements, declared, maker, reading)
+    rewritten.each(block.statements.append)
+    high.replaced_functions.append(making.function)
+}
+
+func statements_after(statements: List<Compiler.Statement>, at: Integer): List<Compiler.Statement> {
+    var later = List<Compiler.Statement>()
+    var index = at + 1
+    while index < statements.count {
+        var statement = statements[index]
+        later.append(statement)
+        index = index + 1
+    }
+    return later
+}
+
+func is_a_plain_read(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_a_plain_read(value.object)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func maker_of(function: Model.FunctionModel): Part.Maker? {
+    fallback function.owner == "Buffer" or function.owner == "String"
+    var key = function.key
+    var known = makers[key]
+    if known {
+        return known
+    }
+    fallback not refused.contains(key)
+    refused[key] = true
+    fallback function.declaration and library.holds(function.declaration.path)
+    var built = copies.body_of(function)
+    fallback built
+    var maker = Part.Maker(built)
+    fallback maker.only_copies_a_part()
+    maker.write_the_places()
+    crash maker.counting and maker.starting
+    copies.made.append(maker.counting)
+    copies.made.append(maker.starting)
+    makers[key] = maker
+    return maker
+}
+
+# ../../../documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func stays_the_same(part: String, later: List<Compiler.Statement>): Boolean {
+    crash high.assignments
+    var reads = Part.Reads(part)
+    var last = -1
+    var asked = 0
+    while asked < later.count {
+        if reads.reads_in(later[asked]) {
+            last = asked
+        }
+        asked = asked + 1
+    }
+    var running = List<Compiler.Statement>()
+    var index = 0
+    while index <= last {
+        var statement = later[index]
+        crash statement
+        reads.add_what_runs_beside(statement, running)
+        index = index + 1
+    }
+    var watched = ["Buffer.$bytes", "String.{library_members.buffer}"]
+    return high.assignments.leaves_alone(running, 0, watched)
+}
+
+func declare_the_part(
+    statements: List<Compiler.Statement>,
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    maker: Part.Maker,
+    reading: Part.Reading,
+) {
+    var making = declared.value
+    crash making.class == HighIntermediaryRepresentation.Values.Call and making.receiver
+    crash maker.counting and maker.starting and reading.whole.class == HighIntermediaryRepresentation.Values.LocalRead
+    declare(statements, reading.whole.name, reading.whole.value_type, making.receiver, declared.line)
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < making.arguments.count {
+        var argument = making.arguments[index]
+        if argument.class != HighIntermediaryRepresentation.Values.WholeNumber {
+            var name = "{reading.start}_{index}"
+            declare(statements, name, argument.value_type, argument, declared.line)
+            argument = HighIntermediaryRepresentation.Values.LocalRead(argument.value_type, name)
+        }
+        arguments.append(argument)
+        index = index + 1
+    }
+    var counted = placed_by(maker.counting, reading.whole, arguments)
+    declare(statements, reading.count, integer, counted, declared.line)
+    var started = placed_by(maker.starting, reading.whole, arguments)
+    declare(statements, reading.start, integer, started, declared.line)
+}
+
+func declare(
+    statements: List<Compiler.Statement>,
+    name: String,
+    of_type: Model.Type,
+    value: Compiler.Value,
+    line: Integer,
+) {
+    var made = HighIntermediaryRepresentation.Statements.Declare(name, of_type, value, line, "")
+    statements.append(made)
+}
+
+func placed_by(
+    placing: HighIntermediaryRepresentation.HighFunction,
+    whole: Compiler.Value,
+    arguments: List<Compiler.Value>,
+): Compiler.Value {
+    var held = whole.copy()
+    var given = List<Compiler.Value>()
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        var own = argument.copy()
+        given.append(own)
+        index = index + 1
+    }
+    return HighIntermediaryRepresentation.Values.Call(placing.function, held, given, "", "")
+}

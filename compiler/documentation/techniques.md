@@ -47,6 +47,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | one of two functions called through a value | [A call through one of two functions tests which it is](optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is) | 1.85 s to 1.18 s |
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
+| a sum that is checked, made again from the same numbers | [A sum that was checked is not checked again](optimizations.md#a-sum-that-was-checked-is-not-checked-again) | Base64 of 50 MB: 1171 to 970 million instructions |
 
 ## Many threads
 

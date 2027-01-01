@@ -4287,6 +4287,44 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 **What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
 the loop, where it halted in one of its passes.
 
+## A part that is only read is read where it stands
+
+A part of a `Buffer` or a text (`slice`, `read_buffer_at`) is a copy: an object, and a block for its bytes. A program that only reads the
+part needs neither. It reads the bytes where they are, in the whole (D1714, mortaro/spite#111, mortaro/spite#225).
+
+```gdscript piece
+func summed(bytes: Buffer, at: Integer): Integer {
+    var part = bytes.read_buffer_at(at, 2048)
+    fallback part
+    var total = 0
+    var index = 0
+    while index < part.filled_bytes {
+        total = total + part[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+`high_optimization_passes/parts_in_place` keeps three values instead of the part: the whole, the place the part begins at and its count,
+which is -1 where the program would have got `null`. `part != null` asks the count, `part.filled_bytes` is the count, and each function
+that is called on the part, or given it, is called in a copy that takes the whole, the beginning and the count.
+
+`part/maker.spite` knows a function that makes a part by its shape: it answers `null` or a new object filled by one copied run of its own
+bytes. `part/reading.spite` writes the copies of the functions that read. What it finds no such reading for keeps the part as it was.
+
+**When it applies:** in a build that sees the whole program, to a part declared in a local that is never assigned again, when
+
+- each use of it asks whether it is there, reads its count, reads a number out of its bytes, or calls a function that does only that;
+- [nothing writes bytes while the part is read](proofs.md#nothing-writes-the-bytes-while-a-part-is-read).
+
+**When it does not apply,** the part is copied: when it is answered, kept in an attribute or a list, printed, changed, handed to a function
+value, or when a text is built or a buffer filled between its declaration and its last use.
+
+**What a program can observe:** the time, and fewer allocations.
+Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
+tests/optimizing/a_part_is_copied_when_a_wait_changes_bytes.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more
@@ -6541,9 +6579,14 @@ func digest_of(value: Integer): Integer {
 }
 ```
 
-When it does not apply: the name is given another value, or is used for anything but `bytes[index]` (its count, a slice, a typed
-read, a call it is handed to, a crash report that shows it), and in a development build. What a moron can observe: the
-time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number`.
+Two or four bytes at once (`bytes.read_short_little_endian_at(2)`) are read the same way. The pass copies the `Buffer`'s own function for the
+class of the number (`parts_of_numbers.spite`): the test that the bytes are inside asks the number's size, and the read is the number shifted down,
+then cut to the width with its sign. The copy gives `null` where the `Buffer`'s function does.
+
+When it does not apply: the name is given another value, or is used for anything but `bytes[index]` and those reads (its count, a slice, a read
+of bytes in the other order, a call it is handed to, a crash report that shows it), when the number is a `Float` or a `Double` and more than a byte
+is read, and in a development build. What a moron can observe: the
+time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number` and `two_bytes_of_a_number_are_read_from_the_number`.
 
 ## The stack guard is a call of the system
 
