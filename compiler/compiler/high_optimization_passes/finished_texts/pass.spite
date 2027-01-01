@@ -1,0 +1,163 @@
+# ../../../documentation/optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var appending = HighOptimizationPasses.AppendedTexts.Pass()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var answers_a_grown_text = List<String>()
+
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return high.is_optimized
+}
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    program = high
+    var growing = high.built_functions.filter(answers_what_it_grew)
+    answers_a_grown_text = growing.map(key_of)
+    fallback not answers_a_grown_text.is_empty
+    appending.program = high
+    appending.building = HighOptimizationPasses.FunctionBuilding(high)
+    var built = high.built_functions.copy()
+    built.each(finish_in)
+    appending.building.build_the_needed()
+}
+
+func key_of(built: HighIntermediaryRepresentation.HighFunction): String {
+    return built.function.key
+}
+
+func answers_what_it_grew(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    fallback not built.function.is_synthetic
+    var last = built.body.statements.last
+    fallback last.class == HighIntermediaryRepresentation.Statements.Return
+    fallback last.value.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback appending.is_plain_text(last.value.value_type)
+    var name = last.value.name
+    var statements = walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count {
+        if grows(statements[index], name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func grows(statement: Compiler.Statement, name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign
+    fallback statement.name == name
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    return statement.value.function.name == "_ready_to_grow$made"
+}
+
+func finish_in(built: HighIntermediaryRepresentation.HighFunction) {
+    finish_in_a_block(built.body)
+    var statements = walk.statements_in(built.body)
+    statements.each(finish_inside)
+}
+
+func finish_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        finish_in_a_block(statement.then_branch)
+        finish_in_a_block(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        finish_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        finish_in_a_block(statement)
+    }
+}
+
+func finish_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and holds_a_grown_text(statement) {
+            finish(statement.name, block, index + 1)
+        }
+        index = index + 1
+    }
+}
+
+func holds_a_grown_text(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback declared.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback appending.is_plain_text(declared.declared_type)
+    return answers_a_grown_text.contains(declared.value.function.key)
+}
+
+# ../../../documentation/optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself
+func finish(name: String, block: HighIntermediaryRepresentation.Statements.Block, from: Integer) {
+    var text = Proofs.ClassesNothingChanges.KeptName(name)
+    var index = from
+    var last = -1
+    while index < block.statements.count {
+        if text.is_named_in(block.statements[index]) {
+            last = index
+        }
+        index = index + 1
+    }
+    fallback last >= from
+    var statement = block.statements[last]
+    crash statement
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        take_in_a_call(statement, name)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        take_in_an_answer(statement, name)
+    }
+}
+
+func take_in_an_answer(answered: HighIntermediaryRepresentation.Statements.Return, name: String) {
+    fallback answered.value
+    var taken = taking_the_last(answered.value, name)
+    fallback taken
+    answered.value = taken
+}
+
+func take_in_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, name: String) {
+    fallback evaluated.waited == null
+    fallback evaluated.value.class == HighIntermediaryRepresentation.Values.Call
+    var call = evaluated.value
+    fallback call.receiver == null or is_plain(call.receiver, name)
+    var place = -1
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if not is_plain(argument, name) {
+            fallback place < 0
+            place = index
+        }
+        index = index + 1
+    }
+    fallback place >= 0
+    var joined = call.arguments[place]
+    crash joined
+    var taken = taking_the_last(joined, name)
+    fallback taken
+    call.arguments[place] = taken
+}
+
+func is_plain(value: Compiler.Value?, name: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value.name != name
+    }
+    var is_constant = value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_constant or value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+# ../../../documentation/optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself
+func taking_the_last(joined: Compiler.Value, name: String): Compiler.Value? {
+    crash program.context
+    var pieces = appending.pieces_after(name, joined)
+    fallback pieces.count == 1
+    var piece = pieces[0]
+    fallback piece and is_plain(piece, name) and appending.is_plain_text(piece.value_type)
+    crash appending.joining
+    var text_type = program.context.text()
+    var text_model = program.context.class_of(text_type)
+    var taking = Taking(program.context)
+    var taking_function = taking.taking_of(text_model, appending.joining)
+    var held = HighIntermediaryRepresentation.Values.LocalRead(text_type, name)
+    return HighIntermediaryRepresentation.Values.Call(taking_function, held, pieces, "", "")
+}

@@ -1,0 +1,73 @@
+uses console = Console()
+uses program = Program()
+
+var last = ""
+
+func APrintedLineTakesItsEndItself() {
+    console.print(1)
+    console.print("a", 2, true)
+    console.print("a fixed text, longer than what fits beside it")
+    var words = ["one", "two", "three"]
+    var ended = _ended(words, ".")
+    console.print(ended)
+    var nothing = List<String>()
+    var only_the_end = _ended(nothing, ".")
+    console.print(only_the_end)
+    var read_again = _ended_and_read_again(words)
+    console.print(read_again)
+    var kept = _ended_and_kept(words)
+    console.print(kept, last)
+    var alone = _ended_by_itself(words)
+    console.print(alone)
+    var long_end = " and an end that is far longer than the room that was left in the text it belongs to, so it is joined"
+    var long = _ended(words, long_end)
+    console.print(long)
+    _count_what_a_line_makes()
+}
+
+func _joined(words: List<String>): String {
+    var line = ""
+    var index = 0
+    while index < words.count {
+        line = "{line}{words[index]} "
+        index = index + 1
+    }
+    return line
+}
+
+func _ended(words: List<String>, end: String): String {
+    var line = _joined(words)
+    return "{line}{end}"
+}
+
+func _ended_and_read_again(words: List<String>): String {
+    var line = _joined(words)
+    var ended = _ended_line(line, "!")
+    return "{line}{ended}"
+}
+
+func _ended_line(line: String, end: String): String {
+    return "{line}{end}"
+}
+
+func _ended_and_kept(words: List<String>): String {
+    var line = _joined(words)
+    last = line
+    return "{line}?"
+}
+
+func _ended_by_itself(words: List<String>): String {
+    var line = _joined(words)
+    return "{line}{line}"
+}
+
+func _count_what_a_line_makes() {
+    var before = program.live_allocations()
+    var round = 0
+    while round < 3 {
+        console.print(round)
+        round = round + 1
+    }
+    var after = program.live_allocations()
+    console.print("still held:", after - before)
+}

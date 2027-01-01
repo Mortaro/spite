@@ -1,0 +1,75 @@
+# ../../../documentation/optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself
+
+var context: HighIntermediaryRepresentation.Building.Context
+
+func Taking(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+}
+
+func taking_of(text: Model.ClassModel, joining: Model.FunctionModel): Model.FunctionModel {
+    var name = "_take_the_last$made"
+    var known = text.function_named(name)
+    if known {
+        return known
+    }
+    var library_members = Symbols.LibraryMembers()
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context)
+    var text_type = text.type_of_an_instance()
+    var is_synthetic = true
+    var made = Model.FunctionModel(name, text.key, text_type, null, null, null, null, is_synthetic, false, false, false)
+    var parameter = Model.ParameterModel("piece", text_type, false)
+    made.parameters.append(parameter)
+    text.declared_functions.append(made)
+    var piece = HighIntermediaryRepresentation.Values.LocalRead(text_type, "piece")
+    var appending = forms.needed(text, library_members.string_append_text)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(text_type)
+    var appended_pieces = List<Compiler.Value>()
+    appended_pieces.append(piece)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, own, appended_pieces, "", "")
+    var taking = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
+    var same = HighIntermediaryRepresentation.Values.ThisRead(text_type)
+    var answered_same = HighIntermediaryRepresentation.Statements.Return(same, 0)
+    var with_room = HighIntermediaryRepresentation.Statements.Block(0)
+    with_room.statements.append(taking)
+    with_room.statements.append(answered_same)
+    var has_room = is_held_once_with_room(text)
+    var asked = HighIntermediaryRepresentation.Statements.If(has_room, with_room, null, 0, "")
+    var joined_pieces = List<Compiler.Value>()
+    var joined_piece = HighIntermediaryRepresentation.Values.LocalRead(text_type, "piece")
+    joined_pieces.append(joined_piece)
+    var start = HighIntermediaryRepresentation.Values.ThisRead(text_type)
+    var joined = HighIntermediaryRepresentation.Values.Call(joining, start, joined_pieces, "", "")
+    var answered_joined = HighIntermediaryRepresentation.Statements.Return(joined, 0)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    body.statements.append(asked)
+    body.statements.append(answered_joined)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(function)
+    return made
+}
+
+func is_held_once_with_room(text: Model.ClassModel): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(context)
+    var text_type = text.type_of_an_instance()
+    var integer = context.scalar_type("Integer")
+    var boolean = context.boolean()
+    var length = text.attribute_named(library_members.length)
+    var buffer = text.attribute_named(library_members.buffer)
+    crash length and buffer
+    var buffer_model = context.class_of(buffer.attribute_type)
+    var reserved = buffer_model.attribute_named(library_members.buffer_reserved_bytes)
+    crash reserved
+    var asking = forms.intrinsic(text, "_is_held_once$made", boolean)
+    var no_values = List<Compiler.Value>()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(text_type)
+    var is_held_once = HighIntermediaryRepresentation.Values.Call(asking, own, no_values, "", "")
+    var bytes = HighIntermediaryRepresentation.Values.AttributeRead(own, buffer)
+    var room = HighIntermediaryRepresentation.Values.AttributeRead(bytes, reserved)
+    var used = HighIntermediaryRepresentation.Values.AttributeRead(own, length)
+    var left = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'subtract', room, used, null)
+    var piece = HighIntermediaryRepresentation.Values.LocalRead(text_type, "piece")
+    var wanted = HighIntermediaryRepresentation.Values.AttributeRead(piece, length)
+    var fits = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'greater_or_equal', left, wanted, null)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', is_held_once, fits, null)
+}

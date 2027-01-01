@@ -874,6 +874,30 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a moron can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
+## A text nobody needs afterwards takes its last piece itself
+
+```gdscript piece
+func sentence(words: List<String>): String {
+    var line = joined(words)
+    return "{line}."
+}
+```
+
+`joined` lets a text grow in a loop and answers it, so that text has room left. `"{line}."` copied all of it into a new text, and let
+`line` go right after. Now the point goes into the room of `line` itself, and `line` is what the function answers. `console.print`
+does the same with the end of its line: a printed number made two texts and now makes one
+(tests/memory/a_printed_line_takes_its_end_itself).
+
+**When it applies:** when the program runs and the text is held only by this name and has room for the piece. Otherwise the two are
+joined as written, so it never costs more. The compiler writes that question into one function, `String._take_the_last$made`, and calls it
+(`high_optimization_passes/finished_texts`) for a local that holds the answer of a function that lets its own local [grow in place](#text-appended-to-itself-grows-in-place), where the join is the last line of its block
+that names the local: an answer, or one argument of a call whose others are names and constants.
+
+**When it does not apply:** more than one piece, a piece that is no text, a local read again afterwards or first made outside this block, and
+builds that are not optimised.
+
+**What a program can observe:** fewer allocations under `--debug-memory`.
+
 ## A text takes the room its bytes need
 
 A text whose length is known where it is made is made with room for its bytes and their ending zero, rounded up to 8
