@@ -337,12 +337,6 @@ func decided(
     read_before: List<String>,
 ): InnerCall {
     var inner = InnerCall(call, place)
-    var earlier = moved_already(call)
-    if earlier {
-        inner.name = earlier.name
-        inner.has_its_line = true
-        return inner
-    }
     inner.choice = choice
     var wanted = wanted_name(inner)
     inner.reason = reason_of(call, wanted, before_the_call, read_before)
@@ -354,19 +348,6 @@ func decided(
         taken.append(inner.name)
     }
     return inner
-}
-
-# ../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
-func moved_already(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): InnerCall? {
-    var index = 0
-    while index < found.count {
-        var earlier = found[index]
-        if earlier.call === call and earlier.may_move {
-            return earlier
-        }
-        index = index + 1
-    }
-    return null
 }
 
 func reason_of(

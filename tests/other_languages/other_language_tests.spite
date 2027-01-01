@@ -807,7 +807,13 @@ func test_a_bit_sign_in_a_changed_target_is_told_once() {
     crash program.is_refused([
         "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '&': bits are functions on the whole numbers; wrote '2.bits_and(3)'"
         "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: Spite has no '+='; wrote 'masks[2.bits_and(3)] = masks[2.bits_and(3)] + 1'"
-        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
+        "a_bit_sign_in_a_changed_target_is_told_once.spite:5: fixed: '2.bits_and(3)' was called inside the index of 'masks'; computed it first on a line of its own, 'var bits_and_index = 2.bits_and(3)', and wrote 'bits_and_index'"
+        "a_bit_sign_in_a_changed_target_is_told_once.spite:6: error: this value may be null (it is an Integer?): narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'"
+    ])
+    crash program.is_changed("a_bit_sign_in_a_changed_target_is_told_once.spite", [
+        "-     masks[2 & 3] += 1"
+        "+     var bits_and_index = 2.bits_and(3)"
+        "+     masks[2.bits_and(3)] = masks[bits_and_index] + 1"
     ])
 }
 
@@ -993,12 +999,13 @@ func test_a_choice_is_written_out_wherever_a_value_stands() {
 func test_a_choice_that_cant_be_written_out_is_refused() {
     var program = Compiled("other_languages", "a_choice_that_cant_be_written_out_is_refused")
     crash program.is_refused([
-        "a_choice_that_cant_be_written_out_is_refused.spite:5: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': an attribute starts with one value, and an 'if' in the constructor gives it the other"
-        "a_choice_that_cant_be_written_out_is_refused.spite:8: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': give a 'var' the one or the other with an 'if' in front of the 'while' and again at the end of its body, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:13: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of the whole chain that gives a 'var' the one or the other, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:16: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of this line that gives a 'var' the one or the other, and use its name here"
-        "a_choice_that_cant_be_written_out_is_refused.spite:19: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
-        "a_choice_that_cant_be_written_out_is_refused.spite:20: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
+        "a_choice_that_cant_be_written_out_is_refused.spite:10: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': an attribute starts with one value, and an 'if' in the constructor gives it the other"
+        "a_choice_that_cant_be_written_out_is_refused.spite:13: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': give a 'var' the one or the other with an 'if' in front of the 'while' and again at the end of its body, and use its name here"
+        "a_choice_that_cant_be_written_out_is_refused.spite:18: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of the whole chain that gives a 'var' the one or the other, and use its name here"
+        "a_choice_that_cant_be_written_out_is_refused.spite:21: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': write an 'if' in front of this line that gives a 'var' the one or the other, and use its name here"
+        "a_choice_that_cant_be_written_out_is_refused.spite:24: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
+        "a_choice_that_cant_be_written_out_is_refused.spite:25: error: Spite chooses between two values with an 'if', and has no 'a ? b : c'"
+        "a_choice_that_cant_be_written_out_is_refused.spite:33: error: Spite chooses between two values with an 'if', and has no 'a ? b : c': a case is one line, so call a function here that chooses with an 'if'"
     ])
 }
 

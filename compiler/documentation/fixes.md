@@ -166,7 +166,6 @@ inside out. Who makes a call, and the calls in its own arguments, go with it.
 - **The name** is the function's, then `index` or the name of the parameter: `widest()` given to `resize(width: Integer)` is `widest_width`. A `_` in front and
   an `_of` at the end are left out, and an ending that is there already isn't written twice. Where the values are taken as a list, or a function held in a
   value is called, the ending is `value`, and in a range too. A taken name gets a number, `widest_width_2`.
-  A call that `+=` has put into the target and the value gets one line for both.
 - **Nothing the program does may change.** The call stays, and the error names the free name, in the condition of a `while`, in an `else if`, right of an
   `and` or an `or`, where no line stands in front (an attribute's default, a `case`, a tag's children), and after another call of the statement that stays.
 - **What is read before the call** is read after it once the call moved. That is fine when the call has no effect, or when it can't assign any
