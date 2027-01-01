@@ -1043,7 +1043,7 @@ its read is the error everywhere.
   ([testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)).
 - Every way through a test reaches a `crash`, else it is an error under `--test`: write `crash price`, not `fallback price`, before the first
   check. `program.exit()` before it is refused too. A `crash` in a function the test always calls counts; one in a loop that may run zero times does not. A `fallback` decided
-  while compiling (`fallback build.target_operating_system == "linux"`) skips the test, counted as `skipped`.
+  while compiling (`fallback build.target_operating_system == 'linux'`) skips the test, counted as `skipped`.
 - Under `--test` a `program.sleep` doesn't wait: `clock.elapsed()` and `clock.now()` jump to its end, and calls that wait at once still wake in order. From the moment the test makes a
   `Process`, `Window` or `ForeignCallback`, opens a connection or a server, watches, writes or locks a file or loads a library of its own, it sleeps for real, and so it does while work runs on another thread.
 - `var tester = Test(Checks)` then `tester.run()` runs the tests of one folder (a `Class`; nested ones too, the entry class's not) from inside a program.

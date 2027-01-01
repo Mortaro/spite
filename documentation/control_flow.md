@@ -338,6 +338,36 @@ after the loop, like the goodbye here, always runs.
 ([failure.md](failure.md#narrowing-a-path)). After `while found == null { ... }`, `found` is there.
 Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
 
+
+### What a loop doesn't change stands before it
+
+A line that does the same in every pass stands before the `while`. Then it is clear at a glance that it doesn't depend on the pass:
+
+```gdscript title=before_the_loop/before_the_loop.spite entry
+uses console = Console()
+
+func BeforeTheLoop() {
+    show(["one", "two"], 2)
+}
+
+func show(words: List<String>, factor: Integer) {
+    fallback factor > 0
+    var is_large = factor > 1
+    var index = 0
+    while index < words.count {
+        console.print(words[index], is_large)
+        index = index + 1
+    }
+}
+```
+```output
+one true
+two true
+```
+
+A line stays in the loop when moving it could change the program. `factor * 2` is such a line: it stops the program when the number doesn't fit, so before the
+loop it would also stop a program whose loop never runs. So does a `fallback` with code after the loop: it would skip that code when there is nothing to walk.
+
 ## `switch` over a union
 
 A `switch` chooses by the class of a value. In each case the value is known to be of that class:

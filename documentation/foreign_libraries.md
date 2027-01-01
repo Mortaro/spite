@@ -246,7 +246,7 @@ var c_runtime = DynamicLibrary()
 
 func WideText() {
     var file_name = "libc.so.6"
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         file_name = "ucrtbase.dll"
     }
     crash c_runtime.load_file(file_name)
@@ -591,7 +591,7 @@ false
 - Linux: `Linux.Kernel`, `Linux.Ssl` and `Linux.Crypto`.
 
 They hold what the library needs and not everything that the system has. Code that reaches `Windows.` can only be built for Windows, and code that
-reaches `Linux.` only for Linux. A program for both asks first, with `fallback build.target_operating_system == "windows"`. What stands behind that is
+reaches `Linux.` only for Linux. A program for both asks first, with `fallback build.target_operating_system == 'windows'`. What stands behind that is
 left out of a build for Linux, and so is a `uses` at the top of the file that only this code reads.
 A class of your own may still be called `Windows` or `Linux`.
 

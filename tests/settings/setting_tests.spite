@@ -1,5 +1,92 @@
 uses build = Build()
 
+var _fixes_of_a_build_setting = [
+    "a_compared_build_setting_is_an_enum/../spite/build.spite:1: fixed: 'mood' was a text that the program only compares with fixed texts; wrote the enum 'Mood' with 'calm', 'angry'. A value that nothing compares with has to be added to it"
+    "a_compared_build_setting_is_an_enum/a_compared_build_setting_is_an_enum.spite:6: fixed: \"angry\" is a text, and a Mood has its values in single quotes; wrote 'angry'"
+]
+var _fixes_of_a_setting = [
+    "a_compared_setting_is_an_enum/../spite/environment.spite:1: fixed: 'level' was a text that the program only compares with fixed texts; wrote the enum 'Level' with 'low', 'high', 'middle', 'highest', 'broken'. A value that nothing compares with has to be added to it"
+    "a_compared_setting_is_an_enum/a_compared_setting_is_an_enum.spite:18: fixed: the parameter 'level' of 'words_for' holds the setting 'level', which is an enum; wrote 'level: Environment.Level'"
+    "a_compared_setting_is_an_enum/a_compared_setting_is_an_enum.spite:10: fixed: \"high\" is a text, and a Level has its values in single quotes; wrote 'high'"
+    "a_compared_setting_is_an_enum/meter.spite:14: fixed: \"broken\" is a text, and a Level has its values in single quotes; wrote 'broken'"
+    "a_compared_setting_is_an_enum/meter.spite:15: fixed: \"highest\" is a text, and a Level has its values in single quotes; wrote 'highest'"
+    "a_compared_setting_is_an_enum/meter.spite:16: fixed: '\"low\" == environment.level' compares a text with a Level, whose values stand in single quotes; wrote 'environment.level == 'low''"
+    "a_compared_setting_is_an_enum/meter.spite:5: fixed: \"low\" is a text, and a Level has its values in single quotes; wrote 'low'"
+    "a_compared_setting_is_an_enum/meter.spite:6: fixed: \"high\" is a text, and a Level has its values in single quotes; wrote 'high'"
+    "a_compared_setting_is_an_enum/meter.spite:7: fixed: \"middle\" is a text, and a Level has its values in single quotes; wrote 'middle'"
+    "a_compared_setting_is_an_enum/meter.spite:8: fixed: \"highest\" is a text, and a Level has its values in single quotes; wrote 'highest'"
+    "a_compared_setting_is_an_enum/meter.spite:9: fixed: \"broken\" is a text, and a Level has its values in single quotes; wrote 'broken'"
+    "a_compared_setting_is_an_enum/a_compared_setting_is_an_enum.spite:19: fixed: \"middle\" is a text, and a Level has its values in single quotes; wrote 'middle'"
+]
+var _fixes_with_a_taken_name = [
+    "an_enum_of_a_setting_finds_a_free_name/../spite/environment.spite:7: fixed: 'level' was a text that the program only compares with fixed texts; wrote the enum 'LevelKind' with 'low', 'high'. A value that nothing compares with has to be added to it"
+    "an_enum_of_a_setting_finds_a_free_name/an_enum_of_a_setting_finds_a_free_name.spite:6: fixed: \"high\" is a text, and a LevelKind has its values in single quotes; wrote 'high'"
+]
+
+func test_a_compared_build_setting_is_an_enum() {
+    var program = Started("settings", "a_compared_build_setting_is_an_enum")
+    program.fixes = _fixes_of_a_build_setting
+    crash program.answers(["calm false"])
+}
+
+func test_a_compared_build_setting_is_an_enum_in_the_file() {
+    var program = Compiled("settings", "a_compared_build_setting_is_an_enum")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_fixes_of_a_build_setting)
+}
+
+func test_a_compared_build_setting_refuses_another_value() {
+    var program = Compiled("settings", "a_compared_build_setting_is_an_enum")
+    program.copies_in = ".copies/refused"
+    program.flags = ["--mood=furious"]
+    crash program.is_refused(["a_compared_build_setting_is_an_enum/../spite/build.spite:1: fixed: 'mood' was a text that the program only compares with fixed texts; wrote the enum 'Mood' with 'calm', 'angry'. A value that nothing compares with has to be added to it", "error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"])
+}
+
+func test_a_compared_setting_is_an_enum() {
+    var program = Started("settings", "a_compared_setting_is_an_enum")
+    program.fixes = _fixes_of_a_setting
+    program.arguments = ["--level=middle"]
+    crash program.answers(["middle 5 false", "not middle: halfway", "halfway"])
+}
+
+func test_a_compared_setting_is_an_enum_in_the_file() {
+    var program = Compiled("settings", "a_compared_setting_is_an_enum")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_fixes_of_a_setting)
+    crash program.is_changed("spite/environment.spite", ["- var level = \"low\"", "- var workers = 2", "+ enum Level \{", "+     'low'", "+     'high'", "+     'middle'", "+     'highest'", "+     'broken'", "+ }", "+ var level: Level = 'low'", "+ var workers = 2", "+ "])
+}
+
+func test_a_compared_setting_refuses_another_value() {
+    var program = Started("settings", "a_compared_setting_is_an_enum")
+    program.fixes = _fixes_of_a_setting
+    program.copies_in = ".copies/refused"
+    program.arguments = ["--level=hihg"]
+    crash program.stops(["error: the setting Environment.level was given 'hihg', which is not one of its values: low, high, middle, highest, broken: write --level=low on the command line, or LEVEL=low in the environment or a .env file"])
+}
+
+func test_a_setting_used_as_a_text_stays_one() {
+    var program = Started("settings", "a_setting_used_as_a_text_stays_one")
+    program.arguments = ["--greeting=good evening"]
+    crash program.answers(["false false false", "false false", "false pictures", "false 12", "true", "false yes", "false 2", "false here"])
+}
+
+func test_a_setting_an_unread_file_takes_apart_stays_a_text() {
+    var program = Started("settings", "a_setting_an_unread_file_takes_apart_stays_a_text")
+    crash program.answers(["false"])
+}
+
+func test_an_enum_of_a_setting_finds_a_free_name() {
+    var program = Started("settings", "an_enum_of_a_setting_finds_a_free_name")
+    program.fixes = _fixes_with_a_taken_name
+    crash program.answers(["false false"])
+}
+
+func test_an_enum_of_a_setting_finds_a_free_name_in_the_file() {
+    var program = Compiled("settings", "an_enum_of_a_setting_finds_a_free_name")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_fixes_with_a_taken_name)
+}
+
 func test_a_check_on_a_build_setting_stays_in_development() {
     var program = Compiled("settings", "a_check_on_a_build_setting_stays_in_development")
     program.flags = ["--hot-reload"]
@@ -222,7 +309,7 @@ func test_unknown_compiler_flag() {
 }
 
 func test_a_linux_build_reports_an_abort() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("settings", "a_linux_build_reports_an_abort")
     crash program.stops(["before the abort", "spite.fault\tabort\t-\t-\t-\tcode=0x40000015\tat=libc.so.6+0x...\tforeign=abort\tlibrary=libc.so.6\tfrom=a_linux_build_reports_an_abort/a_linux_build_reports_an_abort.spite:19", "spite.caller\tALinuxBuildReportsAnAbort.abort_the_program", "spite.caller\tALinuxBuildReportsAnAbort.ALinuxBuildReportsAnAbort", "spite.caller\t_start"])
 }
@@ -449,7 +536,7 @@ func test_build_precedence() {
 
 func test_process_settings() {
     var program = Started("settings", "process_settings")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["[-script=a b] [-plain=x] [two words] [say \"hi\"] [C:\\a b\\]", "SPITE_GREETING=hello there", "0 found beside the child"])
         return
     }
@@ -462,14 +549,14 @@ func test_program_environment() {
 }
 
 func test_a_linux_build_is_not_reloaded() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Compiled("settings", "a_linux_build_is_not_reloaded")
     program.flags = ["--target-operating-system=linux", "--hot-reload"]
     crash program.is_refused(["error: '--target-operating-system=linux' builds a program for another system than this compiler's (windows), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
 }
 
 func test_a_windows_build_is_not_reloaded() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Compiled("settings", "a_windows_build_is_not_reloaded")
     program.flags = ["--target-operating-system=windows", "--hot-reload"]
     crash program.is_refused(["error: '--target-operating-system=windows' builds a program for another system than this compiler's (linux), and '--hot-reload' reloads a program this compiler runs: leave out one of them"])
@@ -487,7 +574,7 @@ func test_a_linux_build_crashes_with_its_words() {
 }
 
 func test_a_linux_build_opens_a_wayland_window() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("settings", "a_linux_build_opens_a_wayland_window")
     crash program.answers(["open true size 320 200", "title second title", "event scale_changed 0 0 2", "event resized 640 200 1", "size 640 200 scale 2", "handles true true", "open false", "exit 0"])
 }

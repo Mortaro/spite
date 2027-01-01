@@ -1309,7 +1309,12 @@ func judge_an_operator_function(
 ) {
     var templates = Templates(context, values)
     var operand_type = operand.value_type
-    fallback not operand_type.is_nullable and context.has_a_class(operand_type)
+    fallback not operand_type.is_nullable
+    if operand_type.kind == 'enumeration' {
+        judge_the_order_of_an_enum(operand_type, name, operator_text, needed)
+        return
+    }
+    fallback context.has_a_class(operand_type)
     var owner = context.class_of(operand_type)
     var function = owner.function_named(name)
     var template: Model.FunctionModel? = null
@@ -1320,6 +1325,14 @@ func judge_an_operator_function(
     var rule_answer = rule.check(context, operand_type, function, template, operator_text, needed)
     context.tell(rule_answer)
     rule_answer = rule.check_the_count(context, operand_type, function, operator_text, needed, wanted_count)
+    context.tell(rule_answer)
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func judge_the_order_of_an_enum(operand_type: Model.Type, name: String, operator_text: String, needed: String) {
+    fallback name == operator_function_name('less') or name == operator_function_name('greater')
+    var rule = Validators.HighIntermediaryRepresentation.OperatorFunction.Validator()
+    var rule_answer = rule.check(context, operand_type, null, null, operator_text, needed)
     context.tell(rule_answer)
 }
 
