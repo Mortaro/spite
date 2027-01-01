@@ -1,0 +1,37 @@
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+
+var statements: List<Compiler.Statement>
+var declare: HighIntermediaryRepresentation.Statements.Declare
+var read: HighIntermediaryRepresentation.Values.Call
+var list_key: String
+
+func HeldItem(
+    starting_statements: List<Compiler.Statement>,
+    starting_declare: HighIntermediaryRepresentation.Statements.Declare,
+    starting_read: HighIntermediaryRepresentation.Values.Call,
+    starting_list_key: String,
+) {
+    statements = starting_statements
+    declare = starting_declare
+    read = starting_read
+    list_key = starting_list_key
+}
+
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+func hold_the_list() {
+    var held = read.receiver
+    crash held
+    var name = "{declare.name}$list"
+    var naming = HighIntermediaryRepresentation.Statements.Declare(name, held.value_type, held, declare.line, "")
+    var place = place_of_the_read
+    statements.insert(place, naming)
+    read.receiver = HighIntermediaryRepresentation.Values.LocalRead(held.value_type, name)
+}
+
+func get_place_of_the_read(): Integer {
+    var index = 0
+    while index < statements.count and statements[index] !== declare {
+        index = index + 1
+    }
+    return index
+}

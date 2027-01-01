@@ -1,0 +1,128 @@
+# ../../../../compiler/documentation/optimizations.md#a-part-may-be-handed-to-a-function-that-only-reads-it
+
+uses console = Console()
+uses program = Program()
+
+var cards = List<Card>()
+var sheets = List<Sheet>()
+var pages = List<Page>()
+var doors = List<Door>()
+var gates = List<Gate>()
+var spots = List<Spot>()
+
+var _made = 1000
+
+func APartHandedToAReaderStaysInsideItsHolder() {
+    hand_out_the_corners()
+    keep_an_edge()
+    replace_a_mark()
+    throw_the_doors_away()
+    grow_while_a_part_is_read()
+}
+
+func hand_out_the_corners() {
+    var before = program.live_allocations()
+    var index = 0
+    var total = 0
+    while index < _made {
+        var card = Card(index)
+        total = total + distance(card.corner) + steps_to(card.corner, 3)
+        move(card.corner)
+        cards.append(card)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a card:", grown / _made)
+    crash cards[5]
+    console.print(total, cards[5].corner.x, cards[5].corner.y, cards[5].size)
+}
+
+func distance(point: Point): Integer {
+    return point.x * 2 + point.y
+}
+
+func steps_to(point: Point, left: Integer): Integer {
+    if left == 0 {
+        return distance(point)
+    }
+    return steps_to(point, left - 1) + point.x
+}
+
+func move(point: Point) {
+    point.x = point.x + 1
+}
+
+func keep_an_edge() {
+    var sheet = Sheet(6)
+    sheets.append(sheet)
+    keep(sheet.edge)
+    sheet.edge.x = 50
+    crash spots[0] and sheets[0]
+    sheets[0].size = 9
+    sheets = List<Sheet>()
+    console.print("a kept edge sees the change:", spots[0].x, spots[0].y, sheet.size)
+}
+
+func keep(spot: Spot) {
+    spots.append(spot)
+}
+
+func replace_a_mark() {
+    var page = Page(3)
+    pages.append(page)
+    var told = told_after_replacing(page.mark)
+    console.print("the old mark is read to the end:", told, page.mark.x, page.mark.y, page.size)
+}
+
+func told_after_replacing(mark: Mark): Integer {
+    crash pages[0]
+    pages[0].mark = Mark(40, 41)
+    return mark.x * 10 + mark.y
+}
+
+func throw_the_doors_away() {
+    var door = Door(2)
+    doors.append(door)
+    door = Door(3)
+    doors.append(door)
+    crash doors[0]
+    var told = told_after_throwing(doors[0].knob)
+    console.print("a knob outlives its door:", told, doors.count, door.size)
+}
+
+func told_after_throwing(knob: Knob): Integer {
+    doors = List<Door>()
+    var index = 0
+    var size = 0
+    while index < _made {
+        var card = Card(index)
+        cards.append(card)
+        size = size + card.size % 2
+        index = index + 1
+    }
+    return knob.x * 10 + knob.y + size
+}
+
+func grow_while_a_part_is_read() {
+    var gate = Gate(2)
+    gates.append(gate)
+    crash gates[0]
+    var told = told_after_growing(gates[0].hinge)
+    crash gates[0]
+    var turned = gates[0].hinge.turned(this)
+    console.print("a hinge is read while its list grows:", told, turned, gates.count, gate.size)
+}
+
+func told_after_growing(hinge: Hinge): Integer {
+    add_gates()
+    return hinge.x * 10 + hinge.y
+}
+
+func add_gates() {
+    var index = 0
+    while index < _made {
+        var gate = Gate(index)
+        gates.append(gate)
+        index = index + 1
+    }
+}

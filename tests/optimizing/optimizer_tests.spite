@@ -9,7 +9,43 @@ func test_a_counted_constant_list_makes_one_copy() {
 func test_an_object_changed_after_its_append_sits_in_its_list() {
     var program = Started("optimizing", "an_object_changed_after_its_append_sits_in_its_list")
     program.flags = ["--release"]
-    crash program.answers(["written after its append, it sits in its list: true", "called before and after its append, it sits in its list: true", "written after the list grew again, it sits in its list: false", "kept elsewhere too, it sits in its list: false", "marks 10000 599", "leaps 59700", "pairs 165520", "stays 79600", "one coin, three times 63"])
+    crash program.answers(["written after its append, it sits in its list: true", "called before and after its append, it sits in its list: true", "written after the list grew again, it sits in its list: true", "kept elsewhere too, it sits in its list: false", "marks 10000 599", "leaps 59700", "pairs 165520", "stays 79600", "one coin, three times 63"])
+}
+
+func test_an_item_outlives_the_place_of_its_list() {
+    var program = Started("optimizing", "an_item_outlives_the_place_of_its_list")
+    program.flags = ["--release"]
+    crash program.answers(["the boxes sit in their list: true", "a name: 22 0", "through another list: 2 4 0", "a call that throws the list away: 21 0", "a call that grows the list: 1001 2 40800", "a list nobody else holds: 200000 600000", "made from the one before: 39999800001 400001"])
+}
+
+func test_items_handed_to_a_reader_sit_in_their_list() {
+    var program = Started("optimizing", "items_handed_to_a_reader_sit_in_their_list")
+    program.flags = ["--release"]
+    crash program.answers(["walked by reflection, they sit in their list: true", "people 1043100", "handed on to a second function that writes them, they sit in their list: true", "coins 749000 749000", "kept by the function, they sit in their list: false", "kept mark 7", "a step while its list grows 1001 2000", "handed around in a circle, they sit in their list: true", "leaves 502500", "handing itself to a reader, they sit in their list: true", "lamps 1000000", "handing itself to one that keeps it, they sit in their list: false", "hung 8 0"])
+}
+
+func test_items_holding_texts_or_objects_sit_in_their_list() {
+    var program = Started("optimizing", "items_holding_texts_or_objects_sit_in_their_list")
+    program.flags = ["--release"]
+    crash program.answers(["allocations for a person with a text: 1", "a name as long as 1000 letters a name as long as 1000 letters nobody the name of number 999", "letters 21890", "left for each when they are given back: 0", "allocations for a house with an owner: 2", "both both the owner of house 5 5", "still there both", "the name of kept 0 changed 2000", "the name of kept 0 1000", "the name of passing 5", "an empty list 0 true", "a knot knot 1 knot 0", "one coat in two lists red"])
+}
+
+func test_an_object_read_after_its_list_grew_again() {
+    var program = Started("optimizing", "an_object_read_after_its_list_grew_again")
+    program.flags = ["--release"]
+    crash program.answers(["pairs 2167 752334 647682", "the last name of 5 the first name of 5 1000", "growers 1000 375250", "movers 499 125250 125249", "waiters 2001 8004", "read in every kind of statement, it sits in its list: true", "holding a text, it sits in its list: true", "written by what grows the list, it sits in its list: false", "read after the list was replaced, it sits in its list: false", "read in the condition of a loop, it sits in its list: false"])
+}
+
+func test_a_list_held_only_by_a_list_lies_in_its_slot() {
+    var program = Started("optimizing", "a_list_held_only_by_a_list_lies_in_its_slot")
+    program.flags = ["--release"]
+    crash program.answers(["rows of numbers, allocations for a row: 1", "total 18157948 8 1000", "given back: true 0", "grown in between 2000 304204", "from the row before 1001.5 1", "left before the append 4", "a row kept elsewhere 1 true 0", "empty rows, allocations for a row: 0", "one is filled later 1 0 2.5"])
+}
+
+func test_an_item_with_a_part_lies_whole_only_while_it_is_small() {
+    var program = Started("optimizing", "an_item_with_a_part_lies_whole_only_while_it_is_small")
+    program.flags = ["--release"]
+    crash program.answers(["allocations for a small item: 0", "44100 499500 499500", "allocations for a large item: 1", "44100 499500 3496500"])
 }
 
 func test_a_checked_operation_keeps_its_check_beside_it() {
@@ -1282,7 +1318,7 @@ func test_items_with_an_empty_list_run_in_bands() {
 func test_items_with_decimals_or_functions_sit_in_their_list() {
     var program = Started("optimizing", "items_with_decimals_or_functions_sit_in_their_list")
     program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["sums: 4495.5 1502501 8890", "a weight has its own memory: false", "a step has its own memory: false", "a label has its own memory: true"])
+    crash program.answers(["sums: 4495.5 1502501 8890", "a weight has its own memory: false", "a step has its own memory: false", "a label has its own memory: false"])
 }
 
 func test_jsx_generated_names_follow_tag_and_line() {

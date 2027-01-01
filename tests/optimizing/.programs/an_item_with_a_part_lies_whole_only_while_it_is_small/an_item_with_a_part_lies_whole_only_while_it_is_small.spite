@@ -1,0 +1,59 @@
+# ../../../../compiler/documentation/optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small
+
+uses console = Console()
+uses program = Program()
+
+var coins = List<Coin>()
+var towers = List<Tower>()
+var _made = 1000
+
+func AnItemWithAPartLiesWholeOnlyWhileItIsSmall() {
+    hold_small_items()
+    hold_large_items()
+}
+
+func hold_small_items() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var coin = Coin(index)
+        coins.append(coin)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a small item:", grown / _made)
+    var ages = 0
+    var worth = 0
+    var weight: Double = 0.0
+    index = 0
+    while index < coins.count {
+        ages = ages + coins[index].owner.age
+        worth = worth + coins[index].worth
+        weight = coins[index].weight + weight
+        index = index + 1
+    }
+    console.print(ages, worth, weight)
+}
+
+func hold_large_items() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var tower = Tower(index)
+        towers.append(tower)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a large item:", grown / _made)
+    var ages = 0
+    var worth = 0
+    var reach: Double = 0.0
+    index = 0
+    while index < towers.count {
+        ages = ages + towers[index].owner.age
+        worth = worth + towers[index].worth
+        reach = towers[index].weight + towers[index].reach + reach
+        index = index + 1
+    }
+    console.print(ages, worth, reach)
+}

@@ -1,0 +1,145 @@
+# ../../../../compiler/documentation/optimizations.md#an-object-read-after-its-list-grew-again
+
+uses console = Console()
+uses program = Program()
+
+var pairs = List<Pair>()
+var names = List<Name>()
+var growers = List<Grower>()
+var movers = List<Mover>()
+var waiters = List<Waiter>()
+
+var _made = 500
+var _largest = 1000003
+
+func AnObjectReadAfterItsListGrewAgain() {
+    var at_first = program.live_allocations()
+    read_in_every_kind_of_statement()
+    var after_pairs = program.live_allocations()
+    write_a_text()
+    var after_names = program.live_allocations()
+    grow_while_it_is_written()
+    var after_growers = program.live_allocations()
+    change_the_list_between()
+    var after_movers = program.live_allocations()
+    read_in_the_condition_of_a_loop()
+    var after_waiters = program.live_allocations()
+    tell("read in every kind of statement", after_pairs - at_first)
+    tell("holding a text", after_names - after_pairs - names.count)
+    tell("written by what grows the list", after_growers - after_names)
+    tell("read after the list was replaced", after_movers - after_growers)
+    tell("read in the condition of a loop", after_waiters - after_movers)
+}
+
+func tell(what: String, grown: Long) {
+    var sits_inside = grown < _made
+    console.print("{what}, it sits in its list:", sits_inside)
+}
+
+func read_in_every_kind_of_statement() {
+    var total: Long = 0
+    var index = 0
+    while index < _made {
+        var first = Pair(index)
+        pairs.append(first)
+        var second = Pair(first.size + 1)
+        pairs.append(second)
+        if first.size % 3 == 0 {
+            first.size = first.size + second.size
+        } else if index % 3 == 1 {
+            var third = Pair(index)
+            pairs.append(third)
+            first.swell(third.size)
+            total = total + first.size
+        } else {
+            second.size = first.size
+        }
+        var round = 0
+        while round < 2 {
+            var more = Pair(round)
+            pairs.append(more)
+            first.size = first.size + 1
+            more.size = more.size + first.size % 2
+            round = round + 1
+        }
+        total = total + first.size + sum_of(first, second)
+        index = index + 1
+    }
+    var place = 0
+    var order: Long = 0
+    while place < pairs.count {
+        var pair = pairs[place]
+        order = (order * 3 + pair.size) % _largest
+        place = place + 1
+    }
+    console.print("pairs", pairs.count, total, order)
+}
+
+func sum_of(first: Pair, second: Pair): Integer {
+    return first.size + second.size
+}
+
+func write_a_text() {
+    var index = 0
+    while index < _made {
+        var first = Name("the first name of {index}")
+        names.append(first)
+        var second = Name(first.written)
+        names.append(second)
+        first.written = "the last name of {index}"
+        index = index + 1
+    }
+    crash names[10] and names[11]
+    console.print(names[10].written, names[11].written, names.count)
+}
+
+func grow_while_it_is_written() {
+    var index = 0
+    while index < _made {
+        var first = Grower(index)
+        growers.append(first)
+        first.size = add_another(first.size)
+        index = index + 1
+    }
+    var total = growers.sum_size()
+    console.print("growers", growers.count, total)
+}
+
+func add_another(size: Integer): Integer {
+    var another = Grower(size)
+    growers.append(another)
+    return growers.count
+}
+
+func change_the_list_between() {
+    var total = 0
+    var index = 0
+    while index < _made {
+        var first = Mover(index)
+        movers.append(first)
+        if index == 0 {
+            movers = List<Mover>()
+        }
+        first.size = first.size + 1
+        total = total + first.size
+        index = index + 1
+    }
+    var left = movers.sum_size()
+    console.print("movers", movers.count, total, left)
+}
+
+func read_in_the_condition_of_a_loop() {
+    var index = 0
+    while index < _made {
+        var first = Waiter(index % 3)
+        waiters.append(first)
+        while first.size < 4 {
+            var another = Waiter(4)
+            waiters.append(another)
+            first.size = first.size + 1
+        }
+        index = index + 1
+    }
+    var total = waiters.sum_size()
+    console.print("waiters", waiters.count, total)
+}

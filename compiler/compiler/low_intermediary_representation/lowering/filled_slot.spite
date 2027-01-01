@@ -1,0 +1,100 @@
+# ../../../documentation/optimizations.md#an-object-is-finished-in-the-slot-it-will-have
+
+var library_members = Symbols.LibraryMembers()
+var place_of_the_append = -1
+var state: FunctionLoweringState
+var statements: List<Compiler.Statement>
+var place: Integer
+var name: String
+
+func FilledSlot(
+    starting_state: FunctionLoweringState,
+    starting_statements: List<Compiler.Statement>,
+    starting_place: Integer,
+    starting_name: String,
+) {
+    state = starting_state
+    statements = starting_statements
+    place = starting_place
+    name = starting_name
+}
+
+# ../../../documentation/optimizations.md#an-object-is-finished-in-the-slot-it-will-have
+func append_of_it(): HighIntermediaryRepresentation.Values.Call? {
+    var index = place + 1
+    while index < statements.count {
+        var appended = append_in(statements[index])
+        if appended {
+            place_of_the_append = index
+            return appended
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func append_in(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    var appended = statement.value
+    fallback appended.class == HighIntermediaryRepresentation.Values.Call
+    fallback appended.function.name == library_members.list_append and appended.arguments.count == 1
+    var given = appended.arguments[0]
+    fallback given.class == HighIntermediaryRepresentation.Values.LocalRead and given.name == name
+    return appended
+}
+
+# ../../../documentation/optimizations.md#an-object-is-finished-in-the-slot-it-will-have
+func may_be_filled_there(appended: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var between = statements_between()
+    if between.is_empty {
+        return true
+    }
+    fallback state.waits and state.assignments
+    fallback state.waits.started.is_empty and not state.waits.has_callbacks
+    var leaving = HighIntermediaryRepresentation.Statements.Block(0)
+    fallback not between.any(leaving.may_answer) and not between.any(names_an_item)
+    var list_key = appended.function.owner
+    var watched = ["[]{list_key}", "[+]{list_key}"]
+    fallback stays_the_same_list(appended.receiver, between, watched)
+    return state.assignments.leaves_alone(between, 0, watched)
+}
+
+func statements_between(): List<Compiler.Statement> {
+    var between = List<Compiler.Statement>()
+    var index = place + 1
+    while index < place_of_the_append {
+        var statement = statements[index]
+        crash statement
+        between.append(statement)
+        index = index + 1
+    }
+    return between
+}
+
+func names_an_item(statement: Compiler.Statement): Boolean {
+    var index = 0
+    while index < state.names_of_items.count {
+        var item = state.names_of_items[index]
+        if state.uses.in_statement(statement, item) > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func stays_the_same_list(receiver: Compiler.Value?, between: List<Compiler.Statement>, watched: List<String>): Boolean {
+    if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        watched.append(receiver.attribute.key)
+        return true
+    }
+    fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < between.count {
+        var statement = between[index]
+        var is_the_list = statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == receiver.name
+        fallback not is_the_list
+        index = index + 1
+    }
+    return true
+}

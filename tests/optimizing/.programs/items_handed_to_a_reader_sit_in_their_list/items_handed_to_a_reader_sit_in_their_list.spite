@@ -1,0 +1,209 @@
+# ../../../../compiler/documentation/optimizations.md#an-item-handed-to-a-function-that-only-reads-it
+
+uses console = Console()
+uses program = Program()
+
+var people = List<Person>()
+var coins = List<Coin>()
+var marks = List<Mark>()
+var steps = List<Step>()
+var leaves = List<Leaf>()
+var lamps = List<Lamp>()
+var bells = List<Bell>()
+var hung: Bell? = null
+var kept: Mark? = null
+var total: Long = 0
+
+var _made = 1000
+
+func ItemsHandedToAReaderSitInTheirList() {
+    walk_the_people()
+    hand_the_coins_on()
+    keep_a_mark()
+    grow_while_one_is_handed()
+    hand_around_in_a_circle()
+    light_the_lamps()
+    ring_the_bells()
+}
+
+func tell(what: String, grown: Long) {
+    var sits_inside = grown < _made
+    console.print("{what}, they sit in their list:", sits_inside)
+}
+
+func walk_the_people() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var person = Person(index % 90, index * 2)
+        people.append(person)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("walked by reflection", after - before)
+    index = 0
+    while index < people.count {
+        var person = people[index]
+        person.attributes.each(add)
+        index = index + 1
+    }
+    console.print("people", total)
+}
+
+func add(attribute: Attribute<Integer>) {
+    total = total + attribute.value
+}
+
+func hand_the_coins_on() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var coin = Coin(index)
+        coins.append(coin)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handed on to a second function that writes them", after - before)
+    var worth: Long = 0
+    index = 0
+    while index < coins.count {
+        worth = worth + worth_of(coins[index], index)
+        index = index + 1
+    }
+    var left = coins.sum_worth()
+    console.print("coins", worth, left)
+}
+
+func worth_of(coin: Coin, place: Integer): Integer {
+    if place % 2 == 0 {
+        return doubled(coin)
+    }
+    return coin.worth
+}
+
+func doubled(coin: Coin): Integer {
+    coin.worth = coin.worth * 2
+    return coin.worth
+}
+
+func keep_a_mark() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var mark = Mark(index)
+        marks.append(mark)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("kept by the function", after - before)
+    index = 0
+    while index < marks.count {
+        var mark = marks[index]
+        look_at(mark)
+        index = index + 1
+    }
+    marks = List<Mark>()
+    crash kept
+    console.print("kept mark", kept.size)
+}
+
+func look_at(mark: Mark) {
+    fallback mark.size == 7
+    kept = mark
+}
+
+func grow_while_one_is_handed() {
+    fill_the_steps()
+    crash steps[1]
+    lengthen(steps[1])
+    console.print("a step while its list grows", steps[1].size, steps.count)
+}
+
+func lengthen(step: Step) {
+    fill_the_steps()
+    step.size = step.size + 1000
+}
+
+func fill_the_steps() {
+    var index = 0
+    while index < _made {
+        var step = Step(index)
+        steps.append(step)
+        index = index + 1
+    }
+}
+
+func hand_around_in_a_circle() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var leaf = Leaf(index)
+        leaves.append(leaf)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handed around in a circle", after - before)
+    var fallen = 0
+    index = 0
+    while index < leaves.count {
+        var leaf = leaves[index]
+        fallen = fallen + fall(leaf, 3)
+        index = index + 1
+    }
+    console.print("leaves", fallen)
+}
+
+func fall(leaf: Leaf, times: Integer): Integer {
+    if times == 0 {
+        return leaf.size
+    }
+    return turn(leaf, times) + 1
+}
+
+func turn(leaf: Leaf, times: Integer): Integer {
+    return fall(leaf, times - 1)
+}
+
+func light_the_lamps() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var lamp = Lamp(index)
+        lamps.append(lamp)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handing itself to a reader", after - before)
+    var light = 0
+    index = 0
+    while index < lamps.count {
+        light = light + lamps[index].shown_by(this)
+        index = index + 1
+    }
+    console.print("lamps", light)
+}
+
+func light_of(lamp: Lamp): Integer {
+    return lamp.light * 2
+}
+
+func ring_the_bells() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var bell = Bell(index)
+        bells.append(bell)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handing itself to one that keeps it", after - before)
+    crash bells[8]
+    bells[8].hang_up(this)
+    bells = List<Bell>()
+    crash hung
+    console.print("hung", hung.tone, bells.count)
+}
+
+func hang(bell: Bell) {
+    hung = bell
+}

@@ -276,6 +276,12 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var counting = Counting(state)
     var writes_what_nothing_else_holds = value.owned
     crash writes_what_nothing_else_holds
+    copy_the_part_inside(object, attribute, value)
+    counting.release(value.value)
+}
+
+# ../../../documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
+func copy_the_part_inside(object: Integer, attribute: Model.AttributeModel, value: Lowered) {
     var offset = state.layout.offset_of(attribute)
     var part = the_part_inside(object, offset)
     var held = attribute.attribute_type.name
@@ -285,10 +291,9 @@ func store_the_part_inside(object: Integer, attribute: Model.AttributeModel, val
     var index = 0
     while index < model.declared_attributes.count {
         var copied = model.declared_attributes[index]
-        copy_a_number(value.value, part.value, copied)
+        copy_an_attribute(value.value, part.value, copied)
         index = index + 1
     }
-    counting.release(value.value)
 }
 
 func head_the_part(part: Integer, class_key: String) {
@@ -320,9 +325,15 @@ func make_the_part_inside(
     call_the_constructor(part.value, made)
 }
 
-func copy_a_number(from: Integer, into: Integer, copied: Model.AttributeModel) {
+func copy_an_attribute(from: Integer, into: Integer, copied: Model.AttributeModel) {
     var lowering = FunctionLowering(state)
     fallback state.layout.has_a_slot(copied)
+    if lowering.counts_in_a_place(copied.attribute_type) {
+        var counted = load_attribute_in(from, copied, copied.key)
+        var statements = Statements(state)
+        statements.store_an_attribute(into, copied, counted, copied.key)
+        return
+    }
     crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
     var width = lowering.width_of(copied.attribute_type)
@@ -447,17 +458,10 @@ func holds_only_a_number_or_its_room(attribute: Model.AttributeModel): Boolean {
 }
 
 func list_with_the_shared_room(class_key: String): Integer {
-    var library_members = Symbols.LibraryMembers()
     var lowering = FunctionLowering(state)
     var object = make_object_with(class_key, "")
-    var shared = shared_empty_room()
-    var owner = state.layout.program.class_named(class_key)
-    crash owner
-    var buffer = owner.attribute_named(library_members.buffer)
-    crash buffer
-    var offset = state.layout.offset_of(buffer)
-    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, shared, 'bits_64', "", false)
-    lowering.emit(stored)
+    var parts = PartsInside(lowering)
+    parts.start_with_the_shared_room(object, class_key)
     return object
 }
 

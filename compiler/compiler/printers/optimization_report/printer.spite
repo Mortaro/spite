@@ -492,6 +492,8 @@ func add_a_list_reference(list_key: String) {
 
 func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String {
     var language_names = Model.LanguageNames()
+    crash high.layout
+    var parts = HighIntermediaryRepresentation.CountedParts(high, high.layout)
     if element.is_nullable {
         return "an item may be null, and only an item that is always there is laid inline"
     }
@@ -501,12 +503,15 @@ func why_it_is_a_reference(element: Model.Type, held: Model.ClassModel): String 
     var index = 0
     while index < held.declared_attributes.count {
         var attribute = held.declared_attributes[index]
-        if not is_inline(attribute.attribute_type) {
+        if not is_inline(attribute.attribute_type) and not parts.may_lie_in_an_item(attribute) {
             var shown = shown_type(attribute.attribute_type)
             var article = article_of(shown)
             return "its attribute '{attribute.name}' is {article} {shown}, which cannot be laid inline"
         }
         index = index + 1
+    }
+    if not holds_only_numbers(held) {
+        return "'{held.shown}' holds nothing that can lead back to it and would fit inline, but a list holds its items inline only when every append is given an object made for it and its items are only read"
     }
     return "'{held.shown}' is made only of numbers and enum values and would fit inline, but a list holds its items inline only when every append is given an object made for it and its items are only read"
 }

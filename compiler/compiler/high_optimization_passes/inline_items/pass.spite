@@ -32,8 +32,15 @@ var live = List<String>()
 var loops_of_locals = Dictionary<String, Integer>()
 var loops_met = 0
 var loop_at_hand = 0
+var is_starting = false
 var appended_again = List<AppendedAndRead>()
 var read_after = List<AppendedAndRead>()
+var held_by_name = List<HeldItem>()
+var handed = HandedItems()
+var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
+var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+
+var _largest_whole_item = 80
 
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
     return starting_high.is_optimized and starting_high.collections_are_the_librarys
@@ -43,11 +50,13 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
     crash starting_high.layout
     layout = starting_high.layout
+    parts = HighIntermediaryRepresentation.CountedParts(high, layout)
     assignments = starting_high.assignments
     live = starting_high.embedding_live
     layout.inline_strides = found()
     layout.columnar = columnar
     read_after.each(read_from_the_list)
+    held_by_name.each(hold_the_list_of)
 }
 
 func found(): Dictionary<String, Integer> {
@@ -68,17 +77,19 @@ func found(): Dictionary<String, Integer> {
 }
 
 func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
-    fallback not refused.contains(list_key)
+    fallback not refused.contains(list_key) and handed.are_only_read(list_key)
     var element_key = elements[list_key]
     crash element_key != null
     var size = layout.made_size_of(element_key)
     var stride = (size + 7) / 8 * 8
     var element = high.model.class_named(element_key)
     crash element
+    var are_read_apart = not not_columnar.contains(list_key) and not handed.are_handed_whole(list_key)
+    var fits = are_read_apart and element.declared_attributes.all(fits_a_column)
     var holds_rooms = element.declared_attributes.any(is_a_room)
-    var fits = not not_columnar.contains(list_key) and element.declared_attributes.all(fits_a_column)
-    fallback not holds_rooms or fits
+    fallback fits or not holds_rooms or stride <= _largest_whole_item
     kept[list_key] = stride
+    layout.inline_elements[element_key] = true
     fallback fits
     columnar.append(list_key)
 }
@@ -134,6 +145,9 @@ func is_the_library_list(model: Model.ClassModel): Boolean {
 }
 
 func is_a_plain_class(model: Model.ClassModel): Boolean {
+    if is_the_library_list(model) {
+        return parts.is_a_row(model)
+    }
     var written = model.file.path.replace("\\", "/")
     fallback not library.holds(written) and not model.is_singleton and not high.static_classes.contains(model.key)
     fallback model.function_named(language_names.drop_name) == null and not layout.is_back_held(model.key)
@@ -144,7 +158,10 @@ func is_a_plain_class(model: Model.ClassModel): Boolean {
 func is_a_plain_attribute(attribute: Model.AttributeModel): Boolean {
     fallback not layout.holds_items_inside(attribute)
     var kind = attribute.attribute_type.kind
-    return kind == 'scalar' or kind == 'enumeration' or layout.is_embedded(attribute)
+    if kind == 'scalar' or kind == 'enumeration' or layout.is_embedded(attribute) {
+        return true
+    }
+    return parts.may_lie_in_an_item(attribute)
 }
 
 func rule_out(list_key: String) {
@@ -193,10 +210,12 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     appended_again = List<AppendedAndRead>()
     this_reads = 0
     allowed_this_reads = 0
+    function_at_hand = function.function
     count_a_block(function.body)
     walk_a_block(function.body)
     item_locals.each(check_an_item_local)
     appended_again.each(check_an_appended_local)
+    function.function.parameters.each(note_what_a_parameter_does)
     fallback is_an_element(owner_key) and this_reads != allowed_this_reads
     rule_out_the_lists_of(owner_key)
 }
@@ -213,6 +232,13 @@ func is_a_kept_list_function(model: Model.FunctionModel): Boolean {
 }
 
 func check_an_item_local(name: String) {
+    var element = made_locals[name]
+    crash element != null
+    fallback not is_only_read(name)
+    rule_out(element)
+}
+
+func is_only_read(name: String): Boolean {
     var read = read_counts[name]
     var allowed = allowed_counts[name]
     var found_read = 0
@@ -223,10 +249,16 @@ func check_an_item_local(name: String) {
     if allowed != null {
         found_allowed = allowed
     }
-    var element = made_locals[name]
-    crash element != null
-    fallback found_read != found_allowed or reassigned.contains(name)
-    rule_out(element)
+    return found_read == found_allowed and not reassigned.contains(name)
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func note_what_a_parameter_does(parameter: Model.ParameterModel) {
+    var of_type = parameter.parameter_type
+    fallback of_type.kind == 'object' and is_an_element(of_type.name)
+    var name = handed.name_in(function_at_hand.key, parameter.name)
+    var is_read = is_only_read(parameter.name)
+    handed.note_a_parameter(name, is_read)
 }
 
 # ../../../documentation/optimizations.md#an-object-read-after-its-append
@@ -247,6 +279,12 @@ func read_from_the_list(appended: AppendedAndRead) {
     var listing = high.model.class_named(appended.list_key)
     crash listing
     appended.read_it_from_the_list(listing)
+}
+
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+func hold_the_list_of(held: HeldItem) {
+    fallback layout.inline_strides.contains(held.list_key)
+    held.hold_the_list()
 }
 
 func count_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -479,13 +517,41 @@ func walk_a_declare(
     crash element != null
     made_locals[declare.name] = list_key
     item_locals.append(declare.name)
+    note_a_name_in(list_key, declare.name)
     crash assignments
     var watched = List<String>()
     watched.append("[]{list_key}")
     watched.append("[+]{list_key}")
     var after = at + 1
-    fallback not assignments.leaves_alone(statements, after, watched)
-    rule_out(list_key)
+    if not assignments.leaves_alone(statements, after, watched) {
+        rule_out(list_key)
+        return
+    }
+    note_a_list_that_may_go(statements, after, declare, list_key)
+}
+
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+func note_a_list_that_may_go(
+    statements: List<Compiler.Statement>,
+    after: Integer,
+    declare: HighIntermediaryRepresentation.Statements.Declare,
+    list_key: String,
+) {
+    crash assignments
+    var read = read_call_of(declare.value)
+    crash read
+    var way = WayToAList(list_key, reassigned, layout)
+    fallback not way.follows(read.receiver) or not assignments.leaves_alone(statements, after, way.watched)
+    var held = HeldItem(statements, declare, read, list_key)
+    held_by_name.append(held)
+}
+
+func read_call_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return read_call_of(value.converted)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
@@ -631,6 +697,7 @@ func appends_what_is_read_again(
     fallback appended.stands_beside_its_making and appended.can_be_read_again(assignments, reassigned)
     walk_a_value(call.receiver)
     made_locals[given.name] = list_key
+    note_a_name_in(list_key, given.name)
     appended_again.append(appended)
     return true
 }
@@ -688,7 +755,7 @@ func walk_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.Value: walk_a_function_value(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: walk_a_function_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: walk_a_value_in_a_chain(value)
-        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(walk_a_present)
+        HighIntermediaryRepresentation.Values.MakeObject: walk_what_is_handed(value, value.constructor, value.arguments)
         HighIntermediaryRepresentation.Values.Negation: walk_a_value(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: walk_both(value.made, value.number)
         HighIntermediaryRepresentation.Values.PresenceTest: walk_a_tested(value.tested)
@@ -750,7 +817,10 @@ func walk_a_conversion(conversion: HighIntermediaryRepresentation.Values.Convers
     if not moved.is_empty and conversion.kind != 'nullable' and conversion.kind != 'present' {
         rule_out(moved)
     }
+    var was_starting = is_starting
+    is_starting = was_starting or conversion.kind == 'into_handle'
     walk_a_value(conversion.converted)
+    is_starting = was_starting
 }
 
 func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
@@ -761,12 +831,96 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     var owner_key = call.function.owner
     keep_a_receiver_out_of_columns(call.receiver)
+    keep_what_moves_a_part_outside(call.receiver, call)
     if is_an_element(owner_key) {
+        keep_what_the_call_moves_outside(call)
         walk_an_object(call.receiver)
     } else {
         walk_a_value(call.receiver)
     }
-    call.arguments.each(walk_an_argument)
+    walk_what_is_handed(call, call.function, call.arguments)
+}
+
+func note_a_name_in(list_key: String, name: String) {
+    var held_name = handed.name_in(function_at_hand.key, name)
+    handed.note_a_name(list_key, held_name)
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func walk_what_is_handed(handing: Compiler.Value, function: Model.FunctionModel?, arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        keep_what_moves_a_part_outside(argument, handing)
+        if not hands_an_item(handing, function, index, argument) {
+            walk_an_argument(argument)
+        }
+        index = index + 1
+    }
+}
+
+func hands_an_item(
+    handing: Compiler.Value,
+    function: Model.FunctionModel?,
+    index: Integer,
+    argument: Compiler.Value,
+): Boolean {
+    fallback function and assignments and high.waits
+    var element = argument.value_type
+    fallback element.kind == 'object' and not element.is_nullable and is_an_element(element.name)
+    var key = function.key
+    fallback not high.waits.is_resumable(key) and not high.waits.blocks(key) and not is_starting
+    var parameter = function.parameters[index]
+    fallback parameter and not parameter.is_variadic
+    var taken_as = parameter.parameter_type
+    fallback taken_as.kind == 'object' and not taken_as.is_nullable and taken_as.name == element.name
+    var handed_to = handed.name_in(key, parameter.name)
+    if argument.class == HighIntermediaryRepresentation.Values.LocalRead {
+        allow(argument.name)
+        var held_name = handed.name_in(function_at_hand.key, argument.name)
+        handed.note_a_handing(held_name, handed_to)
+        return true
+    }
+    if argument.class == HighIntermediaryRepresentation.Values.ThisRead and function_at_hand.owner == element.name {
+        allowed_this_reads = allowed_this_reads + 1
+        note_this_handed_on(element.name, handed_to)
+        return true
+    }
+    var list_key = proven_read_list(argument)
+    fallback not list_key.is_empty and stays_while_it_is_used(argument, handing, list_key)
+    handed.note_a_handing(list_key, handed_to)
+    walk_a_proven_read(argument)
+    return true
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func note_this_handed_on(element_key: String, handed_to: String) {
+    var keys = elements.keys()
+    var index = 0
+    while index < keys.count {
+        var list_key = keys[index]
+        if elements[list_key] == element_key {
+            handed.note_a_handing(list_key, handed_to)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+func keep_what_the_call_moves_outside(call: HighIntermediaryRepresentation.Values.Call) {
+    var list_key = proven_read_list(call.receiver)
+    fallback not list_key.is_empty
+    fallback not stays_while_it_is_used(call.receiver, call, list_key)
+    rule_out(list_key)
+}
+
+func stays_while_it_is_used(item: Compiler.Value?, using: Compiler.Value, list_key: String): Boolean {
+    fallback assignments
+    var read = read_call_of(item)
+    crash read
+    var never_given_another = List<String>()
+    var way = WayToAList(list_key, never_given_another, layout)
+    return way.follows(read.receiver) and assignments.values_leave_alone([using], 0, way.watched)
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
@@ -778,7 +932,19 @@ func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     keep_out_of_columns(outer_list)
 }
 
+# ../../../documentation/optimizations.md#a-part-may-be-handed-to-a-function-that-only-reads-it
+func keep_what_moves_a_part_outside(part: Compiler.Value?, using: Compiler.Value) {
+    fallback part.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(part.attribute)
+    var list_key = proven_read_list(part.object)
+    if list_key.is_empty {
+        list_key = plainly_read_list(part.object)
+    }
+    fallback not list_key.is_empty and not stays_while_it_is_used(part.object, using, list_key)
+    rule_out(list_key)
+}
+
 func walk_an_argument(argument: Compiler.Value) {
+    keep_a_receiver_out_of_columns(argument)
     var list_key = proven_read_list(argument)
     if not list_key.is_empty {
         rule_out(list_key)
@@ -806,7 +972,7 @@ func walk_an_appended(call: HighIntermediaryRepresentation.Values.Call, list_key
     var element = elements[list_key]
     crash element != null
     if appended.class == HighIntermediaryRepresentation.Values.MakeObject and appended.value_type.name == element {
-        appended.arguments.each(walk_a_present)
+        walk_what_is_handed(appended, appended.constructor, appended.arguments)
         return
     }
     if appended.class == HighIntermediaryRepresentation.Values.LocalRead {

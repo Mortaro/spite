@@ -1,0 +1,125 @@
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+
+uses console = Console()
+uses program = Program()
+
+var _made = 1000
+var _last = 999
+
+func ItemsHoldingTextsOrObjectsSitInTheirList() {
+    hold_texts()
+    hold_objects()
+    keep_what_an_item_held()
+    hold_nothing()
+    an_object_that_leads_back()
+    an_object_held_elsewhere_too()
+}
+
+func tell(what: String, grown: Long) {
+    console.print("{what}:", grown / _made)
+}
+
+func hold_texts() {
+    var before = program.live_allocations()
+    var people = people_named("number")
+    var grown = program.live_allocations() - before
+    tell("allocations for a person with a text", grown)
+    crash people[7] and people[8] and people[9] and people[_last]
+    people[7].name = "a name as long as {_made} letters"
+    people[7].nickname = null
+    people[8].nickname = people[7].name
+    console.print(people[7].name, people[8].nickname, people[9].nickname, people[_last].name)
+    var letters = people.sum_letters()
+    console.print("letters", letters)
+    people = List<Person>()
+    var left = program.live_allocations() - before
+    tell("left for each when they are given back", left)
+}
+
+func people_named(word: String): List<Person> {
+    var people = List<Person>()
+    var index = 0
+    while index < _made {
+        var person = Person("the name of {word} {index}")
+        people.append(person)
+        index = index + 1
+    }
+    return people
+}
+
+func hold_objects() {
+    var before = program.live_allocations()
+    var houses = List<House>()
+    var index = 0
+    while index < _made {
+        var owner = Person("the owner of house {index}")
+        var house = House(owner, index)
+        houses.append(house)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("allocations for a house with an owner", grown)
+    crash houses.count > 5
+    var shared = houses[3].owner
+    houses[4].owner = shared
+    shared.name = "both"
+    console.print(houses[3].owner.name, houses[4].owner.name, houses[5].owner.name, houses[5].number)
+    houses = List<House>()
+    console.print("still there", shared.name)
+}
+
+func keep_what_an_item_held() {
+    var people = people_named("kept")
+    crash people[0]
+    var name = people[0].name
+    var index = 0
+    while index < _made {
+        var person = Person("another one, and not a short one, {index}")
+        people.append(person)
+        index = index + 1
+    }
+    people[0].name = "changed"
+    console.print(name, people[0].name, people.count)
+    people = people_named("new")
+    console.print(name, people.count)
+    crash people_named("passing")[5]
+    var passing = people_named("passing")[5].name
+    console.print(passing)
+}
+
+func hold_nothing() {
+    var people = List<Person>()
+    var is_missing = people[0] == null
+    console.print("an empty list", people.count, is_missing)
+}
+
+func an_object_that_leads_back() {
+    var knots = List<Knot>()
+    var index = 0
+    while index < 3 {
+        var knot = Knot("knot {index}")
+        knots.append(knot)
+        index = index + 1
+    }
+    crash knots[0] and knots[1]
+    knots[0].next = knots[1]
+    knots[1].next = knots[0]
+    var next = knots[0].next
+    crash next and next.next
+    console.print("a knot", next.name, next.next.name)
+}
+
+func an_object_held_elsewhere_too() {
+    var first = List<Coat>()
+    var second = List<Coat>()
+    var index = 0
+    while index < 3 {
+        var coat = Coat("coat {index}")
+        first.append(coat)
+        second.append(coat)
+        index = index + 1
+    }
+    crash first[1] and second[1]
+    first[1].colour = "red"
+    console.print("one coat in two lists", second[1].colour)
+}

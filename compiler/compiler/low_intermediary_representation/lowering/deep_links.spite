@@ -78,6 +78,36 @@ func releases_its_items(model: Model.ClassModel): Boolean {
     return buffer_attribute and length_attribute
 }
 
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func parts_inside_the_items(model: Model.ClassModel): List<Model.AttributeModel> {
+    var none = List<Model.AttributeModel>()
+    if layout.inline_stride_of(model.key) == 0 {
+        return none
+    }
+    var element = model.bound_types["$element_type"]
+    crash element
+    var item = high.model.class_named(element.name)
+    crash item
+    return item.declared_attributes.filter(releases_something_at)
+}
+
+func releases_something_at(attribute: Model.AttributeModel): Boolean {
+    return releases_an_attribute(attribute) or not parts_inside_a_part(attribute).is_empty
+}
+
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+func parts_inside_a_part(attribute: Model.AttributeModel): List<Model.AttributeModel> {
+    var none = List<Model.AttributeModel>()
+    if not layout.is_embedded(attribute) or layout.holds_items_inside(attribute) {
+        return none
+    }
+    var held = high.model.class_named(attribute.attribute_type.name)
+    if held == null {
+        return none
+    }
+    return held.declared_attributes.filter(releases_an_attribute)
+}
+
 func is_never_seen_freed(of_type: Model.Type): Boolean {
     var language_names = Model.LanguageNames()
     fallback of_type.kind == 'object' and not of_type.is_a_walked_name
@@ -199,9 +229,17 @@ func note_what_it_holds(key: String) {
     if element and releases_its_items(model) {
         add_the_classes_of(element, reached)
     }
+    var parts = parts_inside_the_items(model)
+    add_what_parts_hold(parts, reached)
+    add_what_parts_hold(model.declared_attributes, reached)
+}
+
+func add_what_parts_hold(attributes: List<Model.AttributeModel>, reached: List<String>) {
     var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
+    while index < attributes.count {
+        var attribute = attributes[index]
+        var inside = parts_inside_a_part(attribute)
+        add_what_parts_hold(inside, reached)
         if releases_an_attribute(attribute) {
             add_the_classes_of(attribute.attribute_type, reached)
         }

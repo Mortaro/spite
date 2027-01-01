@@ -2,11 +2,13 @@
 
 var library_members = Symbols.LibraryMembers()
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var by_place: ReadByPlace? = null
 var statements: List<Compiler.Statement>
 var appending: HighIntermediaryRepresentation.Statements.Evaluate
 var call: HighIntermediaryRepresentation.Values.Call
 var name: String
 var kept_name: String
+var place_name: String
 var list_key: String
 
 func AppendedAndRead(
@@ -21,6 +23,7 @@ func AppendedAndRead(
     call = starting_call
     name = starting_name
     kept_name = "{starting_name}$kept"
+    place_name = "{starting_name}$place"
     list_key = starting_list_key
 }
 
@@ -50,12 +53,24 @@ func get_stands_beside_its_making(): Boolean {
 
 # ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func can_be_read_again(assignments: HighIntermediaryRepresentation.Assignments, reassigned: List<String>): Boolean {
+    var after = statements_until_the_last_read()
+    if after.is_empty {
+        return true
+    }
     var watched = List<String>()
     watched.append("[]{list_key}")
     watched.append("[+]{list_key}")
     fallback watches_the_way_to(call.receiver, watched, reassigned)
-    var after = statements_until_the_last_read()
-    return assignments.leaves_alone(after, 0, watched)
+    if assignments.leaves_alone(after, 0, watched) {
+        return true
+    }
+    var unless_it_grows = watched.copy()
+    unless_it_grows.remove("[+]{list_key}")
+    fallback assignments.leaves_alone(after, 0, unless_it_grows)
+    var placed = ReadByPlace(name, watched, assignments)
+    fallback placed.each_read_is_done_at_once(after, 0)
+    by_place = placed
+    return true
 }
 
 func watches_the_way_to(place: Compiler.Value?, watched: List<String>, reassigned: List<String>): Boolean {
@@ -88,8 +103,13 @@ func statements_until_the_last_read(): List<Compiler.Statement> {
 
 # ../../../documentation/optimizations.md#an-object-read-after-its-append
 func read_it_from_the_list(listing: Model.ClassModel) {
-    var renaming = HighOptimizationPasses.Rewriting(this)
+    if by_place {
+        read_it_by_its_place(listing, by_place)
+        return
+    }
     var after = statements_until_the_last_read()
+    fallback not after.is_empty
+    var renaming = HighOptimizationPasses.Rewriting(this)
     after.each(renaming.rewrite_statement)
     var last = read_of_the_last_item(listing)
     var declared = HighIntermediaryRepresentation.Statements.Declare(
@@ -103,6 +123,30 @@ func read_it_from_the_list(listing: Model.ClassModel) {
     statements.insert(place, declared)
 }
 
+# ../../../documentation/optimizations.md#an-object-read-after-its-list-grew-again
+func read_it_by_its_place(listing: Model.ClassModel, placed: ReadByPlace) {
+    var last = place_of_the_last_item(listing)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(
+        place_name,
+        last.value_type,
+        last,
+        appending.line,
+        "",
+    )
+    var place = place_of_the_append + 1
+    statements.insert(place, declared)
+    placed.read_each_time(this, listing, statements, place + 1)
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-list-grew-again
+func declared_again(listing: Model.ClassModel, read_name: String): HighIntermediaryRepresentation.Statements.Declare {
+    var length = listing.attribute_named(library_members.length)
+    crash length
+    var place = HighIntermediaryRepresentation.Values.LocalRead(length.attribute_type, place_name)
+    var item = read_of_the_item(listing, place)
+    return HighIntermediaryRepresentation.Statements.Declare(read_name, item.value_type, item, appending.line, "")
+}
+
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
         return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, kept_name)
@@ -111,9 +155,13 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func read_of_the_last_item(listing: Model.ClassModel): HighIntermediaryRepresentation.Values.Call {
-    var reading = listing.function_named(library_members.list_read_value)
+    var last = place_of_the_last_item(listing)
+    return read_of_the_item(listing, last)
+}
+
+func place_of_the_last_item(listing: Model.ClassModel): HighIntermediaryRepresentation.Values.MachineOperation {
     var length = listing.attribute_named(library_members.length)
-    crash reading and length and call.receiver
+    crash length and call.receiver
     var counted_in = again(call.receiver)
     var counted = HighIntermediaryRepresentation.Values.AttributeRead(counted_in, length)
     var one = HighIntermediaryRepresentation.Values.WholeNumber(length.attribute_type, 1, false)
@@ -125,8 +173,14 @@ func read_of_the_last_item(listing: Model.ClassModel): HighIntermediaryRepresent
         null,
     )
     last.is_proven_to_fit = true
+    return last
+}
+
+func read_of_the_item(listing: Model.ClassModel, place: Compiler.Value): HighIntermediaryRepresentation.Values.Call {
+    var reading = listing.function_named(library_members.list_read_value)
+    crash reading and call.receiver
     var read_from = again(call.receiver)
-    return HighIntermediaryRepresentation.Values.Call(reading, read_from, [last], "", "")
+    return HighIntermediaryRepresentation.Values.Call(reading, read_from, [place], "", "")
 }
 
 func again(place: Compiler.Value): Compiler.Value {

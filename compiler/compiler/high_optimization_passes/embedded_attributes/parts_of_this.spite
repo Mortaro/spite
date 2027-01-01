@@ -1,4 +1,6 @@
 var only_parts = true
+var is_starting = false
+var called_on_this = List<String>()
 var owner: String
 
 func PartsOfThis(starting_owner: String) {
@@ -8,6 +10,7 @@ func PartsOfThis(starting_owner: String) {
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func uses_only_parts(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
     only_parts = true
+    called_on_this = List<String>()
     look_in_a_block(body)
     return only_parts
 }
@@ -88,7 +91,7 @@ func look_in(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(look_in_present)
         HighIntermediaryRepresentation.Values.MachineOperation: look_in_in_a_chain(value)
         HighIntermediaryRepresentation.Values.Negation: look_in(value.negated)
-        HighIntermediaryRepresentation.Values.Conversion: look_in(value.converted)
+        HighIntermediaryRepresentation.Values.Conversion: look_in_a_conversion(value)
         HighIntermediaryRepresentation.Values.ForeignCall: look_in_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Class.Membership: look_in_a_class_test(value)
         HighIntermediaryRepresentation.Values.PresenceTest: look_in_a_presence_test(value)
@@ -135,8 +138,20 @@ func look_in_left_link_of(
     return left
 }
 
+func look_in_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    var was_starting = is_starting
+    is_starting = was_starting or conversion.kind == 'into_handle'
+    look_in(conversion.converted)
+    is_starting = was_starting
+}
+
 func look_in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    look_in(call.receiver)
+    var is_on_this = call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead and call.function.owner == owner
+    if is_on_this and not is_starting {
+        called_on_this.append(call.function.key)
+    } else {
+        look_in(call.receiver)
+    }
     call.arguments.each(look_in_present)
 }
 

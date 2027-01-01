@@ -1,0 +1,139 @@
+# ../../../documentation/optimizations.md#an-object-read-after-its-list-grew-again
+
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var renamed = ""
+var made = 0
+var name: String
+var watched: List<String>
+var assignments: HighIntermediaryRepresentation.Assignments
+
+func ReadByPlace(
+    starting_name: String,
+    starting_watched: List<String>,
+    starting_assignments: HighIntermediaryRepresentation.Assignments,
+) {
+    name = starting_name
+    watched = starting_watched
+    assignments = starting_assignments
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-list-grew-again
+func each_read_is_done_at_once(statements: List<Compiler.Statement>, from: Integer): Boolean {
+    var index = from
+    while index < statements.count {
+        var statement = statements[index]
+        fallback is_read_at_once(statement)
+        index = index + 1
+    }
+    return true
+}
+
+func is_read_at_once(statement: Compiler.Statement): Boolean {
+    if uses.in_statement(statement, name) == 0 {
+        return true
+    }
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: return an_if_reads_at_once(statement)
+        HighIntermediaryRepresentation.Statements.While: return a_while_reads_at_once(statement)
+        HighIntermediaryRepresentation.Statements.Block: return each_read_is_done_at_once(statement.statements, 0)
+        HighIntermediaryRepresentation.Statements.Declare: return assignments.leaves_alone([statement], 0, watched)
+        HighIntermediaryRepresentation.Statements.Assign: return assignments.leaves_alone([statement], 0, watched)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return assignments.leaves_alone([statement], 0, watched)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return false
+        HighIntermediaryRepresentation.Statements.Evaluate: return assignments.leaves_alone([statement], 0, watched)
+        HighIntermediaryRepresentation.Statements.Return: return assignments.leaves_alone([statement], 0, watched)
+        HighIntermediaryRepresentation.Statements.Stop: return false
+    }
+}
+
+func an_if_reads_at_once(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    crash branch.condition
+    fallback assignments.values_leave_alone([branch.condition], 0, watched)
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        var is_read_late = current !== branch and uses.in_value(current.condition, name) > 0
+        fallback not is_read_late
+        fallback each_read_is_done_at_once(current.then_branch.statements, 0)
+        link = current.else_if
+        if link == null and current.else_branch {
+            fallback each_read_is_done_at_once(current.else_branch.statements, 0)
+        }
+    }
+    return true
+}
+
+func a_while_reads_at_once(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    fallback uses.in_value(loop.condition, name) == 0
+    return each_read_is_done_at_once(loop.body.statements, 0)
+}
+
+# ../../../documentation/optimizations.md#an-object-read-after-its-list-grew-again
+func read_each_time(
+    appended: AppendedAndRead,
+    listing: Model.ClassModel,
+    statements: List<Compiler.Statement>,
+    from: Integer,
+) {
+    var index = from
+    while index < statements.count {
+        var statement = statements[index]
+        if uses.in_statement(statement, name) > 0 {
+            if reads_it_itself(statement) {
+                made = made + 1
+                renamed = "{name}$read{made}"
+                var declared = appended.declared_again(listing, renamed)
+                statements.insert(index, declared)
+                index = index + 1
+                rename_in(statement)
+            }
+            read_each_time_inside(appended, listing, statement)
+        }
+        index = index + 1
+    }
+}
+
+func reads_it_itself(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        return uses.in_value(statement.condition, name) > 0
+    }
+    var holds_others = statement.class == HighIntermediaryRepresentation.Statements.While
+    return not holds_others and statement.class != HighIntermediaryRepresentation.Statements.Block
+}
+
+func rename_in(statement: Compiler.Statement) {
+    var renaming = HighOptimizationPasses.Rewriting(this)
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        statement.condition = renaming.rewritten_or_none(statement.condition)
+        return
+    }
+    renaming.rewrite_statement(statement)
+}
+
+func read_each_time_inside(appended: AppendedAndRead, listing: Model.ClassModel, statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        read_each_time(appended, listing, statement.body.statements, 0)
+        return
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        read_each_time(appended, listing, statement.statements, 0)
+        return
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    var link: HighIntermediaryRepresentation.Statements.If? = statement
+    while link {
+        var current = link
+        link = current.else_if
+        read_each_time(appended, listing, current.then_branch.statements, 0)
+        if link == null and current.else_branch {
+            read_each_time(appended, listing, current.else_branch.statements, 0)
+        }
+    }
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, renamed)
+    }
+    return value
+}

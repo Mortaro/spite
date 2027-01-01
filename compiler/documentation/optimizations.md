@@ -4397,9 +4397,10 @@ count no release can bring to zero, so the code that reads an item is the code t
 hold:
 
 - its element is a class of the program, not a singleton, with no `drop()`, held by no back reference, whose
-  attributes are all numbers, `Boolean`s or enums, or objects it holds inside it (see [an object only its holder
+  attributes are all numbers, `Boolean`s, enums, [texts or other
+  objects](#a-lists-objects-may-hold-texts-and-other-objects), or objects it holds inside it (see [an object only its holder
   holds lives inside it](#an-object-only-its-holder-holds-lives-inside-it)) when the list's objects can then sit in
-  one array per attribute (below);
+  one array per attribute (below) or are [small enough](#an-item-with-a-part-lies-whole-only-while-it-is-small);
 - every function of the list that the program can reach is its making, `append` (and what it calls to grow),
   `get_at`, or one whose body keeps the rules below: each item it reads
   (`var item = _read_value(index)`) is kept in a local that is only read for attributes, written for attributes or
@@ -4413,14 +4414,15 @@ hold:
   it](#an-object-read-after-its-append), or an object a literal makes in place. A local made before a loop that appends
   it is one object put in several slots, so it keeps the list of pointers;
 - every `list[index]` is tested (`if`, `crash`), read for an attribute or a call of the class, or kept in a local
-  that is only read for attributes, written for attributes or called on, and after which nothing in its block may
+  that is only read for attributes, written for attributes, called on or [handed to a function that only reads
+  it](#an-item-handed-to-a-function-that-only-reads-it), and after which nothing in its block may
   grow or write the list (the rule of [a name holding an item](#a-name-holding-an-item-or-an-attribute-is-not-counted));
 - no function of the element class lets `this` go anywhere but its own attributes and its own functions;
 - the list is never turned into a shape, a union or a function value, and no function of the list or the class is
   taken as a value.
 
 **What a program can observe:** only time and memory. A local made by a constructor and appended by the very next
-statement is made in the list's next slot (the list grows first, then the defaults and the constructor run on the
+statement, or [by a later one](#an-object-is-finished-in-the-slot-it-will-have), is made in the list's next slot (the list grows first, then the defaults and the constructor run on the
 slot, then the count grows by one), when neither the constructor nor the defaults can write the list's items or
 change which list the receiver is; any other object appended is made, copied into its slot and let go of, so
 `--debug-memory` counts it. The list's storage is larger by the objects it now holds.
@@ -4446,11 +4448,55 @@ The functions named above are the only ones the pass knows by name, each because
 filled with attributes of its own when it is made, `append` takes a fresh item in, and `get_at` hands one out (it is
 judged where it is called: `list[index]` is a place, a bare call hands the item on).
 
-**Not built:** an element holding text or objects, a template that reads
-its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
+**Not built:** a template that reads its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
 `remove_at`, ...).
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each stride in the layout.
+
+### A list's objects may hold texts and other objects
+
+```gdscript piece
+var person = Person("Ada")
+people.append(person)
+```
+
+`Person` has a `name`. The `Person` lies in the storage of `people`, and its slot holds a pointer to the text with a count of its own, as
+the object on its own would. So 1,000 persons are 1,000 allocations for the texts and 2 for the list, where the persons made 1,000 more.
+
+- **Put in.** An object made in the slot starts with its pointers empty, since the slot holds whatever lay there before. One that is copied
+  into the slot gets one more count on each thing it holds, and the object it was copied from lets go of its own.
+- **Grown.** The list copies its bytes and no count changes: the old place is never read again.
+- **Let go.** The function that frees the list walks the slots and lets go of what each one holds.
+
+What an item holds must [never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself), because the cycle collector
+looks at objects, and an item in its list isn't one.
+
+Checked by: tests/optimizing/items_holding_texts_or_objects_sit_in_their_list.
+
+### A list held only by another list lies in its slot
+
+```gdscript piece
+var row = List<Integer>()
+row.append(index)
+rows.append(row)
+```
+
+A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
+`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
+since a list of those has items of its own to let go of.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+
+### An object is finished in the slot it will have
+
+The row above is made, filled and only then appended. It is made in the next slot at once, so nothing is copied and nothing
+is made only to be let go of again. That is so when the statements between its making and its `append` can't
+grow the outer list, write its items, change which list it is, read another item of it through a name taken before, or leave
+the function, and when no call of the program runs beside another. Otherwise the object is made on its own and copied into its slot.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
 
 ### An object read after its append
 
@@ -4467,10 +4513,92 @@ any other, so it is an address in the list's storage, or a place in each of its 
 
 **When it applies:** the local is declared in the block that appends it, once, and is only read for attributes, written
 for attributes or called on, before the `append` and after it. From the `append` to the last line that names the
-object, nothing may grow or write a list of that class or change which list it is. Otherwise the list holds pointers,
-as before.
+object, nothing may grow or write a list of that class or change which list it is. When only growing is in the way, the object is
+[read by its place](#an-object-read-after-its-list-grew-again). Otherwise the list holds pointers, as before.
 
 Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
+
+### An object read after its list grew again
+
+```gdscript piece
+var first = Pair(index)
+pairs.append(first)
+var second = Pair(index)
+pairs.append(second)
+first.size = first.size + 1000
+```
+
+The second `append` may move the storage, so an address of `first` taken before it is worth nothing after it. The list only ever grows
+at its end, though, so `first` keeps its place in the order. The pass writes `var first$place = pairs._length - 1` after the first `append`, and
+each statement that reads `first` gets a name of its own right before it, `var first$read1 = pairs._read_value(first$place)`
+(`inline_items/read_by_place.spite`).
+
+**When it applies:** nothing between the `append` and the last line that names the object writes an item of such a list or changes
+which list it is, and no single statement both reads the object and may grow the list. The condition of a loop and of an `else if` may not
+read it, because no name can be given right before those.
+
+Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
+
+### A name that outlives the place of its list
+
+```gdscript piece
+var box = boxes[1]
+boxes = List<Box>()
+fill_something_else()
+total = total + box.width
+```
+
+`box` is an address in the storage of the list, and a count on it keeps nothing alive. When the last holder of the list lets go
+of it, the storage goes too, and `box` would read whatever lies there next. So the pass follows the way to the list (`this`, a local that is
+never given another value, the attributes and the items in between). When something between the read and the end of the block may
+change that way, the list gets a name of its own, `var box$list = boxes`, right before the read, and the item is read through it. That name
+holds the list, which stays as long as `box` does.
+
+A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
+write one of its items or change the way to it, the list holds pointers, as before.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An object made from an item is made before the list grows
+
+```gdscript piece
+first.settle()
+var second = Pair(index, first.size)
+pairs.append(second)
+```
+
+`second` would be [made in the next slot](#a-lists-objects-sit-inside-its-storage), so the list grows before `Pair(index, first.size)` is
+worked out, and `first` lies where the list was. An object whose constructor is handed anything of a named item is therefore made on its own
+and copied into its slot.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An item read out of a list nobody else holds
+
+```gdscript piece
+var wide = filled()[index].wide
+console.print(wide)
+```
+
+`filled()` makes a list that only the first statement holds. An item that is a pointer gets a count before the list is let go. An item that
+lies in the list has nothing to count, so the list is let go when the statement is done, or the call the item is read for.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An item handed to a function that only reads it
+
+```gdscript piece
+var person = people[index]
+person.attributes.each(add)
+```
+
+An item may be handed to a function when [that function only reads what it is
+handed](proofs.md#a-function-only-reads-what-it-is-handed), and when the call can't grow the list, write its items or
+change the way to it. The function gets the address of the slot, and reads the object there as it reads any other. A walk over
+an object's attributes [becomes such calls](#walks-over-classes-values-and-members-are-unrolled-while-compiling), one for each attribute, so a list
+of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The items are whole then, never in one array per attribute.
+
+Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
 ## A list's objects sit in one array per attribute
 
@@ -4493,11 +4621,6 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
 
-A list of such items is held this way only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
-replace, and a list filled once and read once spends more on growing that storage than it saves
-(`defaults_the_constructor_replaces_are_never_made`: 6.6 ms as pointers, 14.6 ms whole in the storage, 4.4 ms in
-one array per attribute).
-
 **What a program can observe:** only time and memory.
 
 ```gdscript piece
@@ -4518,6 +4641,25 @@ func sum_points(): Long {
 `point` is the position, and `point.down` and `point.across` are reads of two arrays.
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each such list in the layout.
+
+### An item with a part lies whole only while it is small
+
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
+list holds a pointer to it.
+
+The storage of a list moves each time it grows, and a large item makes that move cost more than the separate object did. The worst case is a list
+whose length nobody knows before, filled once and read once. With 50,000 items in such a list:
+
+| Bytes of an item | Apart | Whole in the storage | Instructions apart | Instructions whole |
+| --- | --- | --- | --- | --- |
+| 72 | 1.57 ms | 1.57 ms | 11.5 million | 9.3 million |
+| 96 | 1.90 ms | 2.05 ms | 12.4 million | 11.3 million |
+| 184 | 3.19 ms | 4.44 ms | 15.5 million | 18.5 million |
+
+Reading a list of 184 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms). It is only faster when the length is known before
+the list is filled (2.74 ms and 2.21 ms), and the limit doesn't look at that yet.
+Checked by tests/optimizing/an_item_with_a_part_lies_whole_only_while_it_is_small.
 
 ## A list used as a set keeps a hash index
 
@@ -10586,7 +10728,8 @@ The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
 from the functions the program can reach (a function made from a template only when something calls it):
 
-- the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
+- the held class is the program's own, holds only plain numbers, or [texts and objects that can never lead back to
+  it](#a-part-inside-its-holder-may-hold-texts-and-other-objects) (no nullable number, no type argument),
   has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
   parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
   own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
@@ -10596,10 +10739,12 @@ from the functions the program can reach (a function made from a template only w
   the place that keeps it is not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere
   else, when every call of that constructor hands it a new object: made in the call, or a local made in the same block and
   read only there;
+- or the write is one that [copies the holder](#a-copied-holder-copies-the-parts-inside-it);
 - the held class's constructor uses `this` only for its own attributes, so the new object is known nowhere else;
 - no call made on the attribute, and no value written into a part of it, can write the attribute meanwhile;
 - every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
-  the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
+  the class that uses `this` only for its own attributes), [an argument of a function that only reads
+  it](#a-part-may-be-handed-to-a-function-that-only-reads-it), or a name declared from it in a block that uses the name
   only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
   read through;
 - no reflection names either class.
@@ -10608,8 +10753,8 @@ A `Style` whose thirty attributes are `Length`s is one allocation, where it was 
 (`tests/style/an_object_only_its_holder_holds_lives_inside_it`).
 
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
-it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a
-second holder for one object, a class with objects or texts in it.
+it kept anywhere (a list, another attribute, an answer), compared, passed to a function that keeps it, a
+second holder for one object, a class that can lead back to itself.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (the object inside its holder is not one),
 and time. Nothing can tell the room from a separate object: nothing else ever holds it, so nothing can see it outlive
@@ -10619,6 +10764,43 @@ compiler".
 
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
+
+### A part inside its holder may hold texts and other objects
+
+```gdscript piece
+var customer: Customer
+
+func Order(name: String, age: Integer) {
+    customer = Customer(name, age)
+}
+```
+
+A `Customer` with a `name` lies inside its `Order` like one with only an `age`. The room holds the count on the text that the separate
+object held: freeing the `Order` lets go of the texts and objects in its rooms, and a later
+`order.customer = Customer(name, age)` takes the new ones, then lets go of the old ones. So 1,000 orders are one allocation each beside their
+names, where they were two.
+
+It holds only for what [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself), because the search for
+cycles doesn't look into a room. A class that lies in its holder holds its own objects by pointer: rooms are one deep, and the outermost one is taken.
+
+Checked by: tests/style/a_held_object_with_texts_lives_inside_its_holder.
+
+### A copied holder copies the parts inside it
+
+`shape.copy()` gives the copy the same corner, and a room can't be shared. When no function writes an attribute of the
+corner's class once it is made, two equal corners can't be told from one, so the copy gets a room of its own with the same
+values. When something does write one, the corner stays a pointer, and both shapes see the change.
+`shape.deep_copy()` makes a new corner anyway, so that one always lands in the room of the copy. A class that writes its own `deep_copy()` keeps its pointer.
+
+Checked by: tests/style/a_copied_holder_has_its_parts_inside_it.
+
+### A part may be handed to a function that only reads it
+
+`distance(shape.corner)` hands over the address of the room. That is right as long as the function uses its parameter only for its
+attributes, for calls of functions that keep nothing, or to hand it on to a function of the same kind, and as long as it can't
+replace the corner meanwhile. A function that waits, or one started beside the program, is refused, since the shape may be gone before it reads.
+
+Checked by: tests/style/a_part_handed_to_a_reader_stays_inside_its_holder.
 
 ### A part inside its holder is read at its place in the holder
 
