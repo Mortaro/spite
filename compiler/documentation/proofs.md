@@ -4327,7 +4327,9 @@ refuses nothing (D1781).
   attributes by the proof `proofs/steady_singleton_attributes`, the last of the high passes
   (`HighProgram.steady_singleton_attributes`), which `made_singletons` reads to mark the loads. Not in the
   inspectable builds.
-- **Checked by**: tests/singletons/singleton_attribute_reads, tests/singletons/steady_singleton_reads (output only).
+- **Checked by**: tests/singletons/singleton_attribute_reads, tests/singletons/steady_singleton_reads (output only),
+  tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted,
+  tests/optimizing/a_steady_object_of_this_in_a_local_that_changes_is_not_counted.
 
 ### A list's templates read their elements uncounted
 
