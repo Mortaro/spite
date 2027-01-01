@@ -482,7 +482,31 @@ func list_advice(name: String): String {
     if name == "pop" {
         return "List has no method 'pop': write 'remove_last()', or 'remove_first()' to take from the start"
     }
-    return ""
+    return plural_advice(name)
+}
+
+# ../../../../../documentation/metaprogramming.md#member-templates
+func plural_advice(name: String): String {
+    var templates = ["each_", "map_", "filter_", "count_", "any_", "all_", "sum_", "remove_where_"]
+    var prefix = ""
+    var index = 0
+    while index < templates.count {
+        if name.starts_with(templates[index]) {
+            prefix = templates[index]
+        }
+        index = index + 1
+    }
+    fallback not prefix.is_empty and name.ends_with("s")
+    var written = name.slice(prefix.length, name.length)
+    crash written != null
+    var exact = written.slice(0, written.length - 1)
+    crash exact != null
+    if written.ends_with("ies") {
+        var stem = written.slice(0, written.length - 3)
+        crash stem != null
+        exact = "{stem}y"
+    }
+    return "List has no function '{name}': a template takes the exact name of the member, and no plural is guessed, so for a member '{exact}' write '{prefix}{exact}()'"
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
