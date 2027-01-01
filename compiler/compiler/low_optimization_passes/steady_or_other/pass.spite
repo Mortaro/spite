@@ -9,6 +9,7 @@ enum MemberState {
 var operands = LowOptimizationPasses.Operands()
 var definition_counts = List<Integer>()
 var steady = List<Integer>()
+var starts = List<Integer>()
 var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
 var retained = Dictionary<Integer, Boolean>()
 var group = List<Integer>()
@@ -32,11 +33,10 @@ func Pass(
 func transform() {
     fallback not function.is_resumable and function.blocks.count <= largest_block_count
     find_the_steady_loads()
-    fallback not steady.is_empty
     var tried = List<Integer>()
     var index = 0
-    while index < steady.count {
-        var loaded = steady[index]
+    while index < starts.count {
+        var loaded = starts[index]
         if not tried.contains(loaded) {
             gather_a_group(loaded)
             if not group.any(tried.contains) {
@@ -53,10 +53,11 @@ func find_the_steady_loads() {
         definition_counts.append(0)
     }
     var loads = List<LowIntermediaryRepresentation.Instructions.Load>()
+    var index = 0
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        var index = 0
+        index = 0
         while index < block.instructions.count {
             var instruction = block.instructions[index]
             operands.read(instruction)
@@ -64,8 +65,7 @@ func find_the_steady_loads() {
             lets_this_go = lets_this_go or gives_this_away(instruction)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
                 copies.append(instruction)
-            }
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+            } else if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
                 retained[instruction.object] = true
             }
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and may_be_steady(instruction) {
@@ -81,13 +81,21 @@ func find_the_steady_loads() {
         found = steady.count
         take_the_steady_ones(loads)
     }
+    index = 0
+    while index < loads.count {
+        var loaded = loads[index]
+        if gives_a_steady_one(loaded) and not starts.contains(loaded.target) {
+            starts.append(loaded.target)
+        }
+        index = index + 1
+    }
 }
 
 func take_the_steady_ones(loads: List<LowIntermediaryRepresentation.Instructions.Load>) {
     var index = 0
     while index < loads.count {
         var loaded = loads[index]
-        if not steady.contains(loaded.target) and is_held_all_along(loaded) {
+        if definition_counts[loaded.target] == 1 and not steady.contains(loaded.target) and gives_a_steady_one(loaded) {
             steady.append(loaded.target)
         }
         index = index + 1
@@ -100,8 +108,8 @@ func may_be_steady(loaded: LowIntermediaryRepresentation.Instructions.Load): Boo
 }
 
 # ../../../documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
-func is_held_all_along(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback definition_counts[loaded.target] == 1
+func gives_a_steady_one(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback may_be_steady(loaded)
     return loaded.is_invariant or steady.contains(loaded.address) or is_kept_by_this(loaded)
 }
 
@@ -149,7 +157,7 @@ func gather_a_group(loaded: Integer) {
             if is_a_member(copy.source) and not is_a_member(copy.target) {
                 take_in(copy.target)
                 grew = true
-            } else if is_a_member(copy.target) and not is_a_member(copy.source) and steady.contains(copy.source) {
+            } else if is_a_member(copy.target) and not is_a_member(copy.source) and starts.contains(copy.source) {
                 take_in(copy.source)
                 grew = true
             }
@@ -270,13 +278,18 @@ func find_who_holds_another() {
     }
 }
 
+func is_a_steady_load(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
+    return gives_a_steady_one(instruction)
+}
+
 func note_another(instruction: Compiler.Instruction) {
-    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy and not is_a_steady_load(instruction)
     operands.read(instruction)
     var index = 0
     while index < operands.defines.count {
         var register = operands.defines[index]
-        if is_a_member(register) and not steady.contains(register) {
+        if is_a_member(register) {
             states[register] = 'sometimes_steady'
         }
         index = index + 1
@@ -386,6 +399,9 @@ func follow_what_is_held(instruction: Compiler.Instruction, written: List<Compil
 }
 
 func held_now(instruction: Compiler.Instruction, register: Integer, counted: Integer): Compiler.Instruction {
+    if is_a_steady_load(instruction) {
+        return LowIntermediaryRepresentation.Instructions.Constant(counted, 0)
+    }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and is_always_steady(instruction.source) {
         return LowIntermediaryRepresentation.Instructions.Constant(counted, 0)
     }
