@@ -12268,8 +12268,52 @@ the one before, such as a row of a contact solver, gains nothing: it is as slow 
 
 **What a program can observe:** nothing but time (`tests/optimizing/neighbouring_numbers_are_computed_in_pairs`).
 
-**Not built:** four numbers at once, `Double`s, a total of the products (`dot_product` adds in a fixed order), and pairs
-whose result is not written to neighbours.
+**Not built:** four numbers at once, `Double`s and a total of the products (`dot_product` adds in a fixed order). Pairs whose
+result is not written to neighbours are the next section.
+
+### Two neighbouring numbers stay side by side between blocks
+
+The pairs above start at two writes and end within one straight run. In a solver the numbers of a step live in registers
+and cross a test before they are written:
+
+```gdscript piece
+func push_apart(first: Spot, second: Spot, share: Float) {
+    var across = second.across - first.across
+    var along = second.along - first.along
+    var reach = across * across + along * along
+    fallback reach < share
+    var push_across = across * share
+    var push_along = along * share
+    first.across = first.across - push_across
+    first.along = first.along - push_along
+    second.across = second.across + push_across
+    second.along = second.along + push_along
+}
+```
+
+A second pass (`low_optimization_passes/paired_values`) starts at the reads instead. It takes two reads of 32-bit numbers
+side by side in one block as one read of eight bytes, then the same operation (`+`, `-`, `*`, `/`) on both halves of such a
+pair, anywhere in the function, as one operation on the pair. A pair made in one block is used in every block that block
+comes before on every path. The other side of an operation may be a pair, one number used for both halves, or two constants,
+and left stays left. Where both halves are written side by side, the pair is written with one instruction. Where a half is
+still needed alone, as `reach` needs `across * across`, it is read out of the pair: `r7 = lane 1 of r9`. The function above goes
+from 27 instructions in its low representation to 20.
+
+A group of pairs that hang together is written only where it saves at least two instructions, after every half read out
+and every number put in both halves has been counted. `measure_apart`, which only compares `across` with `along`, keeps its
+four reads: two reads and one subtraction saved cost two halves read out.
+
+A pair is made in the place where its last operand is ready, never after a half of it is read, so no read moves past the
+write it needed and no halt happens in another place. Two reads become one only when nothing between them may write the
+later one, and two writes only when nothing between them reads or writes what the first one wrote. Reads and writes of another
+thread's objects stay as they are. The same bits come out: each half is computed by the same instruction on the same two
+numbers, one number at a time, and no sum of a pair's halves is taken in another order.
+
+Counted in a small contact solver (`tests/counting/.programs/solver`, 40 rounds), the function that pushes touching bodies
+apart goes from 112,780 to 104,012 instructions, and no other function changes. Its speeds and places are `Vector3`s, whose
+`z` does not lie beside `y`, so only `x` and `y` form a pair.
+
+**What a program can observe:** nothing but time (`tests/optimizing/values_of_a_solver_are_computed_in_pairs`).
 
 ## A decimal sum is split into lanes only where every partial sum is exact
 
