@@ -28,12 +28,20 @@ type ProvenFix {
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
+type FileFix {
+    over_whole_files: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
 uses writer = Fixes()
 
 var _at_names = Fixes.PlacedFixes<NamedFix>()
 var _at_values = Fixes.PlacedFixes<ValueFix>()
 var _at_statements = Fixes.PlacedFixes<StatementFix>()
 var _walked = Fixes.PlacedFixes<ProvenFix>()
+var _over_files = Fixes.PlacedFixes<FileFix>()
 var _is_placed = false
 
 # ../../../documentation/architecture.md#a-fix-after-building
@@ -61,6 +69,12 @@ func run_after_the_walk(being_fixed: Fixes.PlaceBeingFixed) {
 }
 
 # ../../../documentation/architecture.md#a-fix-after-building
+func run_over_whole_files(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _over_files.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
 func place_the_fixes() {
     fallback not _is_placed
     _is_placed = true
@@ -69,6 +83,7 @@ func place_the_fixes() {
     _at_values.place_in_order()
     _at_statements.place_in_order()
     _walked.place_in_order()
+    _over_files.place_in_order()
 }
 
 func open(folder: Class) {
@@ -105,6 +120,13 @@ func add(part: Class) {
         var proven_kinds = proven.after_the_walk()
         _walked.add(proven, name, proven_waits, proven_kinds)
     }
+    if part.satisfies_type(FileFix) {
+        var whole = part()
+        var whole_earlier = whole.must_run_after()
+        var whole_waits = whole_earlier.map_name_with_outer_classes()
+        var whole_kinds = whole.over_whole_files()
+        _over_files.add(whole, name, whole_waits, whole_kinds)
+    }
 }
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
@@ -120,7 +142,7 @@ func fixed_a_walk(
         being_fixed.walk = walk
         being_fixed.class_name = class_name
         being_fixed.symbols = table
-        run_after_the_walk(being_fixed)
+        run_over_whole_files(being_fixed)
     }
     var functions = Fixes.PlaceBeingFixed('functions', null)
     functions.class_name = class_name
@@ -135,7 +157,7 @@ func fixed_a_walk(
     } else {
         return walk
     }
-    run_after_the_walk(functions)
+    run_over_whole_files(functions)
     if functions.holds_fewer_statements {
         return AbstractSyntaxTree.Walk(walk.file)
     }
@@ -168,7 +190,7 @@ func with_its_calls_moved(
     being_fixed.class_name = class_name
     being_fixed.judge = judge
     being_fixed.symbols = table
-    run_after_the_walk(being_fixed)
+    run_over_whole_files(being_fixed)
     crash being_fixed.walk
     return being_fixed.walk
 }
