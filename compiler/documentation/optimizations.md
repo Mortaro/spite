@@ -10583,7 +10583,8 @@ The decision is made for the whole program while compiling (the high pass
 `high_optimization_passes/embedded_attributes`),
 from the functions the program can reach (a function made from a template only when something calls it):
 
-- the held class is the program's own, holds only plain numbers (no object, text, nullable value or type argument),
+- the held class is the program's own, holds only plain numbers, or [texts and objects that can never lead back to
+  it](#a-part-inside-its-holder-may-hold-texts-and-other-objects) (no nullable number, no type argument),
   has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
   parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
   own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
@@ -10593,10 +10594,12 @@ from the functions the program can reach (a function made from a template only w
   the place that keeps it is not counted](#an-object-handed-to-the-place-that-keeps-it-is-not-counted)) and reads nowhere
   else, when every call of that constructor hands it a new object: made in the call, or a local made in the same block and
   read only there;
+- or the write is one that [copies the holder](#a-copied-holder-copies-the-parts-inside-it);
 - the held class's constructor uses `this` only for its own attributes, so the new object is known nowhere else;
 - no call made on the attribute, and no value written into a part of it, can write the attribute meanwhile;
 - every read of the attribute is a part of it (`item.owner.age`, `item.owner.age = 3`, or a call of a function of
-  the class that uses `this` only for its own attributes), or a name declared from it in a block that uses the name
+  the class that uses `this` only for its own attributes), [an argument of a function that only reads
+  it](#a-part-may-be-handed-to-a-function-that-only-reads-it), or a name declared from it in a block that uses the name
   only that way and in which nothing can write the attribute, the list slot or any attribute on the path it was
   read through;
 - no reflection names either class.
@@ -10605,8 +10608,8 @@ A `Style` whose thirty attributes are `Length`s is one allocation, where it was 
 (`tests/style/an_object_only_its_holder_holds_lives_inside_it`).
 
 **When it does not apply:** anything else refuses the attribute, which stays a counted pointer as before: a read of
-it kept anywhere (a list, another attribute, an answer), compared, passed to a function, copied with `copy()`, a
-second holder for one object, a class with objects or texts in it.
+it kept anywhere (a list, another attribute, an answer), compared, passed to a function that keeps it, a
+second holder for one object, a class that can lead back to itself.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (the object inside its holder is not one),
 and time. Nothing can tell the room from a separate object: nothing else ever holds it, so nothing can see it outlive
@@ -10616,6 +10619,43 @@ compiler".
 
 The vector loop runs while `index` is below both `from.count` and `into.count` (the bound of the write's check),
 sixteen items per pass; the loop as written finishes the last fifteen or fewer.
+
+### A part inside its holder may hold texts and other objects
+
+```gdscript piece
+var customer: Customer
+
+func Order(name: String, age: Integer) {
+    customer = Customer(name, age)
+}
+```
+
+A `Customer` with a `name` lies inside its `Order` like one with only an `age`. The room holds the count on the text that the separate
+object held: freeing the `Order` lets go of the texts and objects in its rooms, and a later
+`order.customer = Customer(name, age)` takes the new ones, then lets go of the old ones. So 1,000 orders are one allocation each beside their
+names, where they were two.
+
+It holds only for what [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself), because the search for
+cycles doesn't look into a room. A class that lies in its holder holds its own objects by pointer: rooms are one deep, and the outermost one is taken.
+
+Checked by: tests/style/a_held_object_with_texts_lives_inside_its_holder.
+
+### A copied holder copies the parts inside it
+
+`shape.copy()` gives the copy the same corner, and a room can't be shared. When no function writes an attribute of the
+corner's class once it is made, two equal corners can't be told from one, so the copy gets a room of its own with the same
+values. When something does write one, the corner stays a pointer, and both shapes see the change.
+`shape.deep_copy()` makes a new corner anyway, so that one always lands in the room of the copy. A class that writes its own `deep_copy()` keeps its pointer.
+
+Checked by: tests/style/a_copied_holder_has_its_parts_inside_it.
+
+### A part may be handed to a function that only reads it
+
+`distance(shape.corner)` hands over the address of the room. That is right as long as the function uses its parameter only for its
+attributes, for calls of functions that keep nothing, or to hand it on to a function of the same kind, and as long as it can't
+replace the corner meanwhile. A function that waits, or one started beside the program, is refused, since the shape may be gone before it reads.
+
+Checked by: tests/style/a_part_handed_to_a_reader_stays_inside_its_holder.
 
 ### A part inside its holder is read at its place in the holder
 

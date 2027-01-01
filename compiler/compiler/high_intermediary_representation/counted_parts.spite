@@ -1,27 +1,24 @@
-# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+# ../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
 
 var no_program = Model.ProgramModel()
-var high = HighIntermediaryRepresentation.HighProgram(no_program)
-var no_placing = HighIntermediaryRepresentation.Layout.Packed()
-var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
+var high = HighProgram(no_program)
+var no_placing = Layout.Packed()
+var layout = Layout(no_program, no_placing)
 var language_names = Model.LanguageNames()
 var known = Dictionary<String, Boolean>()
 
-func CountedParts(
-    starting_high: HighIntermediaryRepresentation.HighProgram,
-    starting_layout: HighIntermediaryRepresentation.Layout,
-) {
+func CountedParts(starting_high: HighProgram, starting_layout: Layout) {
     high = starting_high
     layout = starting_layout
 }
 
-# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+# ../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
 func may_lie_in_an_item(attribute: Model.AttributeModel): Boolean {
     fallback not layout.is_back(attribute) and not layout.is_lent(attribute) and layout.has_a_slot(attribute)
     return leads_to_an_end(attribute)
 }
 
-# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+# ../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
 func is_a_row(list: Model.ClassModel): Boolean {
     var element = list.bound_types["$element_type"]
     fallback element
@@ -29,7 +26,7 @@ func is_a_row(list: Model.ClassModel): Boolean {
     return class_leads_to_an_end(list.key) and not list.declared_attributes.any(layout.holds_items_inside)
 }
 
-# ../../../documentation/proofs.md#a-class-that-can-never-lead-back-to-itself
+# ../../documentation/proofs.md#a-class-that-can-never-lead-back-to-itself
 func leads_to_an_end(attribute: Model.AttributeModel): Boolean {
     if not layout.has_a_slot(attribute) {
         return true

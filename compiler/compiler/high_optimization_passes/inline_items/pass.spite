@@ -37,7 +37,7 @@ var appended_again = List<AppendedAndRead>()
 var read_after = List<AppendedAndRead>()
 var held_by_name = List<HeldItem>()
 var handed = HandedItems()
-var parts = CountedParts(high, layout)
+var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
@@ -48,7 +48,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
     crash starting_high.layout
     layout = starting_high.layout
-    parts = CountedParts(high, layout)
+    parts = HighIntermediaryRepresentation.CountedParts(high, layout)
     assignments = starting_high.assignments
     live = starting_high.embedding_live
     layout.inline_strides = found()
@@ -82,10 +82,8 @@ func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     var stride = (size + 7) / 8 * 8
     var element = high.model.class_named(element_key)
     crash element
-    var holds_rooms = element.declared_attributes.any(is_a_room)
     var are_read_apart = not not_columnar.contains(list_key) and not handed.are_handed_whole(list_key)
     var fits = are_read_apart and element.declared_attributes.all(fits_a_column)
-    fallback not holds_rooms or fits
     kept[list_key] = stride
     layout.inline_elements[element_key] = true
     fallback fits
@@ -829,6 +827,7 @@ func walk_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     var owner_key = call.function.owner
     keep_a_receiver_out_of_columns(call.receiver)
+    keep_what_moves_a_part_outside(call.receiver, call)
     if is_an_element(owner_key) {
         keep_what_the_call_moves_outside(call)
         walk_an_object(call.receiver)
@@ -848,6 +847,7 @@ func walk_what_is_handed(handing: Compiler.Value, function: Model.FunctionModel?
     var index = 0
     while index < arguments.count {
         var argument = arguments[index]
+        keep_what_moves_a_part_outside(argument, handing)
         if not hands_an_item(handing, function, index, argument) {
             walk_an_argument(argument)
         }
@@ -909,7 +909,19 @@ func keep_a_receiver_out_of_columns(receiver: Compiler.Value?) {
     keep_out_of_columns(outer_list)
 }
 
+# ../../../documentation/optimizations.md#a-part-may-be-handed-to-a-function-that-only-reads-it
+func keep_what_moves_a_part_outside(part: Compiler.Value?, using: Compiler.Value) {
+    fallback part.class == HighIntermediaryRepresentation.Values.AttributeRead and is_a_room(part.attribute)
+    var list_key = proven_read_list(part.object)
+    if list_key.is_empty {
+        list_key = plainly_read_list(part.object)
+    }
+    fallback not list_key.is_empty and not stays_while_it_is_used(part.object, using, list_key)
+    rule_out(list_key)
+}
+
 func walk_an_argument(argument: Compiler.Value) {
+    keep_a_receiver_out_of_columns(argument)
     var list_key = proven_read_list(argument)
     if not list_key.is_empty {
         rule_out(list_key)

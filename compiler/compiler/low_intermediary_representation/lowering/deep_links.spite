@@ -88,7 +88,24 @@ func parts_inside_the_items(model: Model.ClassModel): List<Model.AttributeModel>
     crash element
     var item = high.model.class_named(element.name)
     crash item
-    return item.declared_attributes.filter(releases_an_attribute)
+    return item.declared_attributes.filter(releases_something_at)
+}
+
+func releases_something_at(attribute: Model.AttributeModel): Boolean {
+    return releases_an_attribute(attribute) or not parts_inside_a_part(attribute).is_empty
+}
+
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+func parts_inside_a_part(attribute: Model.AttributeModel): List<Model.AttributeModel> {
+    var none = List<Model.AttributeModel>()
+    if not layout.is_embedded(attribute) {
+        return none
+    }
+    var held = high.model.class_named(attribute.attribute_type.name)
+    if held == null {
+        return none
+    }
+    return held.declared_attributes.filter(releases_an_attribute)
 }
 
 func is_never_seen_freed(of_type: Model.Type): Boolean {
@@ -213,15 +230,16 @@ func note_what_it_holds(key: String) {
         add_the_classes_of(element, reached)
     }
     var parts = parts_inside_the_items(model)
-    var part_index = 0
-    while part_index < parts.count {
-        var part = parts[part_index]
-        add_the_classes_of(part.attribute_type, reached)
-        part_index = part_index + 1
-    }
+    add_what_parts_hold(parts, reached)
+    add_what_parts_hold(model.declared_attributes, reached)
+}
+
+func add_what_parts_hold(attributes: List<Model.AttributeModel>, reached: List<String>) {
     var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
+    while index < attributes.count {
+        var attribute = attributes[index]
+        var inside = parts_inside_a_part(attribute)
+        add_what_parts_hold(inside, reached)
         if releases_an_attribute(attribute) {
             add_the_classes_of(attribute.attribute_type, reached)
         }

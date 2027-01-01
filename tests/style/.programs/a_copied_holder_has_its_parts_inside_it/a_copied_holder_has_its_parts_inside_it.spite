@@ -1,0 +1,65 @@
+# ../../../../compiler/documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
+
+uses console = Console()
+uses program = Program()
+
+var cards = List<Card>()
+var sheets = List<Sheet>()
+
+var _made = 1000
+
+func ACopiedHolderHasItsPartsInsideIt() {
+    copy_the_cards()
+    copy_the_sheets()
+    change_a_mark()
+    share_a_knob()
+}
+
+func copy_the_cards() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var card = Card(index)
+        var copied = card.copy()
+        copied.size = 1
+        cards.append(copied)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a copied card:", grown / _made)
+    crash cards[5]
+    var again = cards[5].copy()
+    again.corner = Point(8, 9)
+    console.print(cards[5].corner.x, cards[5].corner.y, cards[5].size, again.corner.x, again.corner.y)
+}
+
+func copy_the_sheets() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var sheet = Sheet(index)
+        var copied = sheet.deep_copy()
+        sheet.edge.x = 0
+        copied.edge.y = copied.edge.y + sheet.edge.x
+        sheets.append(copied)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a deeply copied sheet:", grown / _made)
+    crash sheets[5]
+    console.print(sheets[5].edge.x, sheets[5].edge.y, sheets[5].size)
+}
+
+func change_a_mark() {
+    var page = Page(3)
+    var copied = page.copy()
+    page.mark.x = 70
+    console.print("both see the change:", copied.mark.x, copied.mark.y, copied.size)
+}
+
+func share_a_knob() {
+    var door = Door(4)
+    var copied = door.deep_copy()
+    door.knob.x = 60
+    console.print("its own copy is the same knob:", copied.knob.x, copied.knob.y, copied.size)
+}

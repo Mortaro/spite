@@ -53,11 +53,14 @@ func get_stands_beside_its_making(): Boolean {
 
 # ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func can_be_read_again(assignments: HighIntermediaryRepresentation.Assignments, reassigned: List<String>): Boolean {
+    var after = statements_until_the_last_read()
+    if after.is_empty {
+        return true
+    }
     var watched = List<String>()
     watched.append("[]{list_key}")
     watched.append("[+]{list_key}")
     fallback watches_the_way_to(call.receiver, watched, reassigned)
-    var after = statements_until_the_last_read()
     if assignments.leaves_alone(after, 0, watched) {
         return true
     }
@@ -104,8 +107,9 @@ func read_it_from_the_list(listing: Model.ClassModel) {
         read_it_by_its_place(listing, by_place)
         return
     }
-    var renaming = HighOptimizationPasses.Rewriting(this)
     var after = statements_until_the_last_read()
+    fallback not after.is_empty
+    var renaming = HighOptimizationPasses.Rewriting(this)
     after.each(renaming.rewrite_statement)
     var last = read_of_the_last_item(listing)
     var declared = HighIntermediaryRepresentation.Statements.Declare(

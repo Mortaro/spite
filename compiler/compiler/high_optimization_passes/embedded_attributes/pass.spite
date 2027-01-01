@@ -5,6 +5,7 @@ var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var no_placing = HighIntermediaryRepresentation.Layout.Packed()
 var placed = HighIntermediaryRepresentation.Layout(model, no_placing)
+var parts = HighIntermediaryRepresentation.CountedParts(high, placed)
 var own_classes = Model.ProgramClasses()
 var gets = HighIntermediaryRepresentation.ListGets(model)
 var candidates = Dictionary<String, String>()
@@ -19,6 +20,8 @@ var current = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var assigned_here = List<String>()
 var depth = 0
 var studies_the_defaults = false
+var reading_functions = Dictionary<String, Boolean>()
+var is_starting = false
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
@@ -42,6 +45,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, String> {
     var none_found = Dictionary<String, String>()
     placed = layout
+    parts = HighIntermediaryRepresentation.CountedParts(high, layout)
     var holders = own_classes.of(model)
     holders.each(note_the_candidates_of)
     if candidates.is_empty {
@@ -69,7 +73,29 @@ func found(layout: HighIntermediaryRepresentation.Layout): Dictionary<String, St
         }
         index = index + 1
     }
-    return kept
+    return only_the_outermost(kept)
+}
+
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+func only_the_outermost(kept: Dictionary<String, String>): Dictionary<String, String> {
+    var outermost = Dictionary<String, String>()
+    var held_inside = kept.values()
+    var keys = kept.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var held = kept[key]
+        crash held != null
+        var dot = key.last_index_of(".")
+        crash dot != null
+        var holder = key.slice(0, dot)
+        crash holder != null
+        if not held_inside.contains(holder) {
+            outermost[key] = held
+        }
+        index = index + 1
+    }
+    return outermost
 }
 
 func is_made_alone(held: String): Boolean {
@@ -138,12 +164,16 @@ func is_a_plain_class(class_key: String, holder_key: String): Boolean {
     fallback held.function_named(language_names.drop_name) == null
     fallback own_classes.holds(held)
     fallback not held.declared_attributes.is_empty
-    return held.declared_attributes.all(is_a_plain_number)
+    return held.declared_attributes.all(may_lie_in_a_holder)
 }
 
-func is_a_plain_number(attribute: Model.AttributeModel): Boolean {
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+func may_lie_in_a_holder(attribute: Model.AttributeModel): Boolean {
     var of_type = attribute.attribute_type
-    return of_type.kind == 'scalar' and not of_type.is_nullable
+    if of_type.kind == 'scalar' {
+        return not of_type.is_nullable
+    }
+    return of_type.kind == 'object' and parts.may_lie_in_an_item(attribute)
 }
 
 func note_a_body(function: HighIntermediaryRepresentation.HighFunction) {
@@ -667,9 +697,18 @@ func parts_in_a_call(call: HighIntermediaryRepresentation.Values.Call, name: Str
     if keeps_nothing_of_this(call.function) {
         part_owner = call.function.owner
     }
-    var on_the_receiver = parts_in_object(call.receiver, part_owner, name, held)
-    var in_the_arguments = parts_in_values(call.arguments, name, held)
-    return on_the_receiver + in_the_arguments
+    var counted = parts_in_object(call.receiver, part_owner, name, held)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        part_owner = ""
+        if uses.is_the_local(argument, name) {
+            part_owner = class_only_read_at(call.function, index)
+        }
+        counted = counted + parts_in_object(argument, part_owner, name, held)
+        index = index + 1
+    }
+    return counted
 }
 
 func parts_in_values(values: List<Compiler.Value>, name: String, held: String): Integer {
@@ -709,6 +748,8 @@ func study_a_kept_write(
     var in_its_own_class = function.owner == written.attribute.owner
     var in_its_making = in_its_own_class and (function.is_a_constructor or studies_the_defaults)
     var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback not on_this or function.name != "_attribute_defaults" or given.class != HighIntermediaryRepresentation.Values.NullConstant
+    fallback not is_a_copy_of_the_part(written, key, held)
     if is_a_making_of(given, held) {
         if not (on_this and in_its_making) and high.another_thread_counts(written.attribute.owner) {
             refused.append(key)
@@ -727,6 +768,35 @@ func study_a_kept_write(
     }
     refused.append(key)
     study_value(given, "", statements)
+}
+
+# ../../../documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
+func is_a_copy_of_the_part(
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    key: String,
+    held: String,
+): Boolean {
+    var function = current.function
+    fallback function.is_synthetic and function.owner == written.attribute.owner
+    fallback written.object.class == HighIntermediaryRepresentation.Values.LocalRead
+    var given = written.value
+    if function.name == "_copy_of_this" {
+        fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead and given.attribute.key == key
+        return given.object.class == HighIntermediaryRepresentation.Values.ThisRead and never_changes(held)
+    }
+    fallback function.name == "_deep_copy_of_this" and given.class == HighIntermediaryRepresentation.Values.Call
+    var copying = given.function
+    fallback copying.is_synthetic and copying.name == "_deep_copy_of_this" and copying.owner == held
+    fallback given.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var copied = given.receiver
+    return copied.attribute.key == key and keeps_nothing_of_this(copying)
+}
+
+# ../../../documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
+func never_changes(class_key: String): Boolean {
+    var model_of_it = model.class_named(class_key)
+    fallback model_of_it and high.waits
+    return not model_of_it.declared_attributes.any(high.waits.is_assigned_after_making)
 }
 
 func is_a_making_of(value: Compiler.Value?, held: String): Boolean {
@@ -834,7 +904,7 @@ func study_value(value: Compiler.Value?, part_owner: String, statements: List<Co
         HighIntermediaryRepresentation.Values.ForeignCall: study_a_foreign_call(value, statements)
         HighIntermediaryRepresentation.Values.Class.Membership: study_a_class_test(value, statements)
         HighIntermediaryRepresentation.Values.PresenceTest: study_a_presence_test(value, statements)
-        HighIntermediaryRepresentation.Values.Conversion: study_value(value.converted, "", statements)
+        HighIntermediaryRepresentation.Values.Conversion: study_a_conversion(value, statements)
         HighIntermediaryRepresentation.Values.Function.Value: study_value(value.receiver, "", statements)
         HighIntermediaryRepresentation.Values.Function.ValueCall: study_a_value_call(value, statements)
         HighIntermediaryRepresentation.Values.NumberRoom: study_both(value.made, value.number, statements)
@@ -882,6 +952,16 @@ func study_value_left_link_of(
     return left
 }
 
+func study_a_conversion(
+    conversion: HighIntermediaryRepresentation.Values.Conversion,
+    statements: List<Compiler.Statement>,
+) {
+    var was_starting = is_starting
+    is_starting = was_starting or conversion.kind == 'into_handle'
+    study_value(conversion.converted, "", statements)
+    is_starting = was_starting
+}
+
 func study_a_read(
     read: HighIntermediaryRepresentation.Values.AttributeRead,
     part_owner: String,
@@ -897,12 +977,59 @@ func study_a_read(
 
 func study_a_call(call: HighIntermediaryRepresentation.Values.Call, statements: List<Compiler.Statement>) {
     var part_owner = ""
-    if keeps_nothing_of_this(call.function) {
+    if not is_starting and keeps_nothing_of_this(call.function) {
         part_owner = call.function.owner
     }
     keep_apart_a_part_replaced_meanwhile(call.receiver, call)
     study_value(call.receiver, part_owner, statements)
-    study_values(call.arguments, statements)
+    study_what_is_handed(call, statements)
+}
+
+# ../../../documentation/optimizations.md#a-part-may-be-handed-to-a-function-that-only-reads-it
+func study_what_is_handed(call: HighIntermediaryRepresentation.Values.Call, statements: List<Compiler.Statement>) {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var part_owner = ""
+        if argument.class == HighIntermediaryRepresentation.Values.AttributeRead and candidates.contains(argument.attribute.key) {
+            keep_apart_a_part_replaced_meanwhile(argument, call)
+            part_owner = class_only_read_at(call.function, index)
+        }
+        study_value(argument, part_owner, statements)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-part-may-be-handed-to-a-function-that-only-reads-it
+func class_only_read_at(function: Model.FunctionModel, position: Integer): String {
+    var nothing = ""
+    var function_key = function.key
+    var place = "{function_key}#{position}"
+    var known = reading_functions[place]
+    if known == null {
+        reading_functions[place] = false
+        known = only_reads_at(function, position)
+        reading_functions[place] = known
+    }
+    if known == false or is_starting {
+        return nothing
+    }
+    var parameter = function.parameters[position]
+    crash parameter
+    return parameter.parameter_type.name
+}
+
+func only_reads_at(function: Model.FunctionModel, position: Integer): Boolean {
+    var key = function.key
+    var body = bodies[key]
+    fallback body and high.waits
+    fallback not high.waits.is_resumable(key) and not high.waits.blocks(key)
+    var parameter = function.parameters[position]
+    fallback parameter and not parameter.is_variadic
+    var taken_as = parameter.parameter_type
+    fallback taken_as.kind == 'object' and not taken_as.is_nullable and candidates_hold(taken_as.name)
+    var name = parameter.name
+    return uses_only_parts(body.body, name, taken_as.name)
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it

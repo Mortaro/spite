@@ -1018,6 +1018,14 @@ func call_the_drop(dropping: Model.FunctionModel, object: Integer) {
 }
 
 func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
+    var inside = links.parts_inside_a_part(attribute)
+    if not inside.is_empty {
+        var values = Values(lowering.state)
+        var at = layout.offset_of(attribute)
+        var part = values.the_part_inside(object, at)
+        release_each(inside, part.value)
+        return
+    }
     fallback lowering.may_point(attribute.attribute_type) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute)
     fallback layout.has_a_slot(attribute)
@@ -1038,6 +1046,16 @@ func release_an_attribute(attribute: Model.AttributeModel, object: Integer) {
         releasing_site = attribute_site(attribute, "its holder is freed")
         release_known(held, attribute.attribute_type)
         releasing_site = no_site
+    }
+}
+
+# ../../../documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+func release_each(attributes: List<Model.AttributeModel>, object: Integer) {
+    var index = 0
+    while index < attributes.count {
+        var attribute = attributes[index]
+        release_an_attribute(attribute, object)
+        index = index + 1
     }
 }
 
@@ -1578,7 +1596,7 @@ func let_go_at_once(attribute: Model.AttributeModel) {
 }
 
 func goes_at_once(attribute: Model.AttributeModel): Boolean {
-    return layout.is_back(attribute) or links.is_never_seen_freed(attribute.attribute_type)
+    return layout.is_back(attribute) or layout.is_embedded(attribute) or links.is_never_seen_freed(attribute.attribute_type)
 }
 
 func leave_the_items_pending(model: Model.ClassModel, element: Model.Type, object: Integer) {

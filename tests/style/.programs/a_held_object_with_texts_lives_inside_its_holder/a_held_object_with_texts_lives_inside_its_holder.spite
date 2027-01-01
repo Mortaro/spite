@@ -1,0 +1,86 @@
+# ../../../../compiler/documentation/optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects
+
+uses console = Console()
+uses program = Program()
+
+var orders = List<Order>()
+var clubs = List<Club>()
+var hands = List<Hand>()
+
+var _made = 1000
+var _again = 50
+
+func AHeldObjectWithTextsLivesInsideItsHolder() {
+    var before = program.live_allocations()
+    make_the_orders()
+    replace_the_customers()
+    orders = List<Order>()
+    share_a_member()
+    close_a_ring()
+    var left = program.live_allocations() - before
+    console.print("nothing stays behind:", left < _again)
+}
+
+func make_the_orders() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var order = Order(index)
+        orders.append(order)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for an order:", grown / _made)
+    crash orders[7]
+    console.print(orders[7].customer.name, orders[7].customer.address.street, orders[7].customer.age, orders[7].total)
+}
+
+func replace_the_customers() {
+    crash orders[3] and orders[4]
+    var order = orders[3]
+    var before = program.live_allocations()
+    var index = 0
+    while index < _again {
+        var longer = "{order.customer.name}!"
+        order.customer = Customer(order.customer.age + 1, longer)
+        order.customer.nickname = "nick {index}"
+        order.customer.address.street = "{order.customer.address.street}, door {index}"
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("replacing takes nothing more:", grown < _again / 2)
+    console.print(
+        order.customer.name.length,
+        order.customer.nickname,
+        order.customer.address.street,
+        order.customer.age,
+    )
+    console.print(orders[4].customer.name, orders[4].customer.nickname, orders[4].customer.address.street)
+    var kept_name = order.customer.name
+    var kept_address = order.customer.address
+    order.customer = Customer(1, "new")
+    console.print(kept_name.length, kept_address.street, order.customer.name)
+}
+
+func share_a_member() {
+    var member = Member(5, "member of both")
+    var index = 0
+    while index < 2 {
+        var club = Club(index, member)
+        clubs.append(club)
+        index = index + 1
+    }
+    member.name = "renamed"
+    crash clubs[0] and clubs[1]
+    console.print(clubs[0].first.name, clubs[1].first.name, clubs[1].first.age, clubs[0].size)
+    clubs = List<Club>()
+}
+
+func close_a_ring() {
+    var hand = Hand(2)
+    hands.append(hand)
+    hand.ring.next = hand.ring
+    crash hands[0] and hands[0].ring.next
+    console.print(hands[0].ring.next.name, hands[0].finger)
+    hands = List<Hand>()
+}

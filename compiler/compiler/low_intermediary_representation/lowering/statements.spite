@@ -680,6 +680,10 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         counting.discard(object, assign.object.value_type)
         return
     }
+    if state.layout.is_embedded(assign.attribute) and wrote_a_part_without_making_one(object.value, assign) {
+        counting.discard(object, assign.object.value_type)
+        return
+    }
     var is_first = is_made_inside(assign) and (fresh or is_the_first_write_of_a_default(assign))
     if is_first and assign.value.class == HighIntermediaryRepresentation.Values.MakeObject {
         values.make_the_part_inside(object.value, assign.attribute, assign.value)
@@ -705,6 +709,28 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
         note_an_unreached_holder(object.value)
     }
     counting.discard(object, assign.object.value_type)
+}
+
+# ../../../documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
+func wrote_a_part_without_making_one(
+    object: Integer,
+    assign: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): Boolean {
+    var lowering = FunctionLowering(state)
+    var values = Values(state)
+    var attribute = assign.attribute
+    var given = assign.value
+    var offset = state.layout.offset_of(attribute)
+    if given.class == HighIntermediaryRepresentation.Values.NullConstant {
+        var parts = PartsInside(lowering)
+        parts.start_empty_at(object, offset, attribute.attribute_type.name)
+        return true
+    }
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead and given.attribute.key == attribute.key
+    var copied = lowering.lower_value(given)
+    crash not copied.owned
+    values.copy_the_part_inside(object, attribute, copied)
+    return true
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
