@@ -11,6 +11,9 @@ var last_change = Duration(0, 'nanoseconds')
 var _quiet_time = Duration(100, 'milliseconds')
 
 func watch_for_changes(target: Target): Boolean {
+    if _jumps_over_sleeps() {
+        _keeps_to_real_time()
+    }
     var target_path = target.path
     if _has_volumes() {
         fallback not target_path.is_on_a_volume
@@ -124,3 +127,8 @@ func _watch_folder(path: Path): Boolean
 func _collect()
 
 func _wait_for_event(waiting_at_most: Duration?)
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#a-test-never-waits-for-a-sleep
+func _jumps_over_sleeps(): Boolean
+
+func _keeps_to_real_time()

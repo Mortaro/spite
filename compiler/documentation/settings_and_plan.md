@@ -115,6 +115,7 @@ func get_swaps_code(): Boolean {
 | `reloads` | code for a program that already runs |
 | `has_a_running_program` | the same, once that program runs |
 | `starts_a_development_program` | a build that swaps code, when it starts a program |
+| `jumps_over_sleeps` | `--test` ([a test jumps over its sleeps](#a-test-jumps-over-its-sleeps)) |
 
 A getter reads the settings each time it is asked. So it is right after the program's `Build` was read, and in the compile server, which builds several
 times and changes `reload_at` in between.
@@ -230,6 +231,22 @@ needs only a few tests to have several parts.
 
 Two runs in one folder write the same executables, as before. A test process that finds no test of its name fails with `no test ran`, so a run
 whose programs were replaced by another run can't count such a test as passed.
+
+### A test jumps over its sleeps
+
+With `--test` the compiler's `Environment` answers `jumps_over_sleeps`. `Program.sleep` and `Clock` of the library ask
+`_jumps_over_sleeps()`, a function without a body. The builder answers it with `1` or `0` (`building/calls.spite`), so any other build has neither the question
+nor the code behind it.
+
+Two words of the program's data hold the time (`LoweredProgram.time_state`): the nanoseconds jumped so far, and whether the test keeps to real time. The low
+function `_time_jumps_over` (`lowering/time_jumps.spite`) adds a sleep to the first word and answers yes. It answers no, and the sleep is a real one:
+
+- after `_keeps_to_real_time()`, which the library calls wherever a program reaches something outside itself: a process, a window, a socket, a folder it
+  watches, a file it writes or locks, a function handed to a library
+- while the pool of threads has a work that isn't finished, since that work goes on in real time
+
+The scheduler of started calls has the jumped time in its ticks and asks the same function before it rests (`lowering/scheduling.spite`). It only rests when no
+call can go on, so jumping to the next wake-up keeps the order. Waiting for a helper thread never jumps.
 
 ### A loaded folder may reopen the test program
 

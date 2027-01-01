@@ -1,0 +1,26 @@
+uses build = Build()
+uses console = Console()
+uses program = Program()
+
+# ../../../../documentation/testing.md#a-test-never-waits-for-a-sleep
+func ATestJumpsInEveryPart() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var flags = ["--test"]
+    if not build.development {
+        flags.append("--release")
+    }
+    var running = Process(compiler, flags)
+    running.working_directory = "{build.program}/naps"
+    running.environment_variables["SPITE_TESTS_IN_A_PART"] = "1"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed != null
+    console.print(printed.trimmed)
+    console.print("ended with", code)
+    var second = File("naps/.spite/build/naps_test_2.functions")
+    var third = File("naps/.spite/build/naps_test_3.functions")
+    var had_several = second.exists() or third.exists()
+    console.print("it had several parts:", had_several)
+}

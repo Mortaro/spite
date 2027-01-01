@@ -30,7 +30,11 @@ func _read_clock(clock: Integer): Long {
     var seconds = _reading.read_long_little_endian_at(0)
     var nanoseconds = _reading.read_long_little_endian_at(8)
     crash seconds != null and nanoseconds != null
-    return seconds * 1000000000 + nanoseconds
+    var read = seconds * 1000000000 + nanoseconds
+    if _jumps_over_sleeps() {
+        read = read + _jumped_nanoseconds()
+    }
+    return read
 }
 
 func _clock_time(clock: Integer, time: Buffer): Integer {

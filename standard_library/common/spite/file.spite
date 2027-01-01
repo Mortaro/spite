@@ -252,6 +252,9 @@ func _write_buffer(bytes: Buffer, handle: Long): Long {
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
 func _opened_to_replace(): Long {
+    if _jumps_over_sleeps() {
+        _keeps_to_real_time()
+    }
     if _has_volumes() {
         var place = _place_on_a_volume()
         fallback not place
@@ -261,6 +264,9 @@ func _opened_to_replace(): Long {
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
 func _opened_to_append(count: Long): Long {
+    if _jumps_over_sleeps() {
+        _keeps_to_real_time()
+    }
     var handle = _open_handle("ab")
     fallback handle != 0
     var ready = _is_ready_to_append(handle, count)
@@ -315,6 +321,9 @@ func remove(): Boolean {
 }
 
 func lock(): LockedFile? {
+    if _jumps_over_sleeps() {
+        _keeps_to_real_time()
+    }
     fallback not _is_on_a_volume()
     var handle = _handle_to_lock()
     fallback handle != null
@@ -408,3 +417,8 @@ func _write_from(room: Buffer, bytes: Long, handle: Long): Long
 func _write_text(text: String, handle: Long): Long
 
 func _modified_nanoseconds_since_1970(): Long?
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#a-test-never-waits-for-a-sleep
+func _jumps_over_sleeps(): Boolean
+
+func _keeps_to_real_time()

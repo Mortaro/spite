@@ -32,6 +32,7 @@ var _abort_code: Long = 1073741845
 var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
+var _time_state_size = 16
 var _foreign_slots_size = 24
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
@@ -138,6 +139,10 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         program.call_table = program.data.count - 1
         program.name_state(program.call_table, "table.calls")
     }
+    if program.settings.jumps_over_sleeps {
+        program.time_state = zeroed_room(_time_state_size)
+        program.name_state(program.time_state, "time.jumped")
+    }
     read_the_preloaded_paths()
     if program.settings.checks_the_memory {
         program.fills_fresh_memory = true
@@ -186,6 +191,14 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
         var pool_writer = FunctionLowering(pool_writer_state)
         var pooling = PoolWriting(pool_writer)
         pooling.write_the_pool()
+    }
+    if program.settings.jumps_over_sleeps {
+        var time_writer_state = FunctionLoweringState()
+        time_writer_state.start_from(layout, program, singleton_slots)
+        var time_writer = FunctionLowering(time_writer_state)
+        var time_machine = MachineWriting(time_writer)
+        var time_jumps = TimeJumps(time_machine)
+        time_jumps.write_the_jump()
     }
     if program.watches_waits {
         var watch_writer_state = FunctionLoweringState()

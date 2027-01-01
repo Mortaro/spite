@@ -1,0 +1,20 @@
+uses clock = Clock()
+uses program = Program()
+
+var _half_a_second_in_milliseconds = 500
+
+# ../../../../README.md#no-clock-decides-whether-something-works
+func is_kept(beside: String): Boolean {
+    var path: Path? = "beside_{beside}.txt"
+    crash path
+    var note = File(path)
+    var a_second = Duration(1, 'seconds')
+    var half_a_second = Duration(_half_a_second_in_milliseconds, 'milliseconds')
+    var started = clock.now()
+    program.sleep(a_second)
+    crash note.write_string("slept")
+    var written = note.last_written()
+    crash written
+    crash note.remove()
+    return written - started >= half_a_second
+}

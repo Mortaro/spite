@@ -222,6 +222,8 @@ func test_every_test_starts_anew() {
   the program goes on.
 - **Tests run at the same time.** A test that writes a file uses a folder of its own, and one that listens takes a free port on `127.0.0.1`.
 - **Never compare a measured time.** The computer does other things too, so such a test fails now and then. Count something instead: how often a function ran, how much was read.
+- **Sleep as long as the program needs:** a test doesn't wait for `program.sleep`. Its clock jumps to the end, and an hour is over at once. Beside a process, a connection, a watcher, a
+  written file or foreign code it waits for real ([when](https://github.com/mortaro/spite/blob/master/documentation/testing.md#a-test-never-waits-for-a-sleep)).
 - **A test that fails now and then has found a fault,** in the program or in itself. Look for it, don't run the test again until it passes.
 - **Every way through a test reaches a `crash`,** or the compiler refuses it. So write `crash price`, not `fallback price`, for something that has to be there.
 - **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped. In the same way,
