@@ -1,0 +1,84 @@
+uses console = Console()
+uses build = Build()
+uses journal = Journal()
+
+var _kernel = DynamicLibrary()
+var _counters_size = 72
+var _in_use_place = 7
+var _many = 1000000
+var _settling_rounds = 3
+var _measured_rounds = 3
+var _allowed = 16000000
+
+func AHeldBackCallLetsGoOfWhatItHeldAfterTheJoin() {
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == 'linux' {
+        library_file = "fixture.so"
+    }
+    var opened = _kernel.load_file(library_file)
+    crash opened
+    _kernel.declarations["this_process"] = DynamicLibrary.FunctionDeclaration("GetCurrentProcess", [], Long)
+    _kernel.declarations["memory"] = DynamicLibrary.FunctionDeclaration(
+        "K32GetProcessMemoryInfo",
+        [
+            DynamicLibrary.Argument("process", Long)
+            DynamicLibrary.Argument("counters", List<Long>)
+            DynamicLibrary.Argument("size", Integer)
+        ],
+        Integer,
+    )
+    var sales = List<Sale>()
+    while sales.count < _many {
+        var sale = Sale(sales.count)
+        sales.append(sale)
+    }
+    tell_every_sale(sales, _settling_rounds)
+    var settled = memory_in_use()
+    tell_every_sale(sales, _measured_rounds)
+    var after = memory_in_use()
+    console.print("let go after each join: {after - settled < _allowed}")
+    print_report()
+}
+
+func tell_every_sale(sales: List<Sale>, rounds: Integer) {
+    var round = 0
+    while round < rounds {
+        sales.each_tell()
+        journal.report()
+        round = round + 1
+    }
+}
+
+func memory_in_use(): Long {
+    var asking = DynamicLibrary.Call(_kernel.declarations["this_process"])
+    var process: Long = asking.call()
+    var counters = List<Long>()
+    counters.append(_counters_size)
+    while counters.count <= _in_use_place {
+        counters.append(0)
+    }
+    var measuring = DynamicLibrary.Call(_kernel.declarations["memory"])
+    measuring.arguments["process"] = process
+    measuring.arguments["counters"] = counters
+    measuring.arguments["size"] = _counters_size
+    var answered: Integer = measuring.call()
+    crash answered != 0
+    return counters[_in_use_place]
+}
+
+func print_report() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("each_tell") or line.contains("`AHeldBackCallLetsGoOfWhatItHeldAfterTheJoin.Journal` takes") {
+            var parts = line.split("): ")
+            crash parts.last != null
+            console.print(parts.last)
+        }
+        index = index + 1
+    }
+}
