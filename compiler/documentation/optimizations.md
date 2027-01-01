@@ -2800,7 +2800,7 @@ no message yet
 A program that holds a thousand such messages and prints their `name` holds a thousand names and no story.
 
 `high_optimization_passes/filled_from_bytes` takes the write out of the fill (`Buffer.fill_Message`) when no built function reads the attribute, by its name
-or through a `type`. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
+or through a `type`, also where the value may be `null` and the fill asks a flag first. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
 writes the class as bytes too, or as `Json`, compares or walks it, reads every attribute there, and keeps them.
 
 An attribute whose default makes an object of the program's own class (`var inside = Message()`) goes as well when [making it only fills the object
