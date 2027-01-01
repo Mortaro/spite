@@ -1,0 +1,133 @@
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+
+var has_met_it = false
+var is_asked_only_sometimes = false
+var calls_before = false
+var reads_before = false
+var rule: Validators.AbstractSyntaxTree.Ternary.Validator
+var function_name: String
+var sought: AbstractSyntaxTree.Shapes.Expressions.CallExpression
+
+func Order(
+    starting_rule: Validators.AbstractSyntaxTree.Ternary.Validator,
+    starting_function_name: String,
+    starting_sought: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    rule = starting_rule
+    function_name = starting_function_name
+    sought = starting_sought
+}
+
+func may_go_first(value: Compiler.Expression?): Boolean {
+    read(value, false)
+    fallback has_met_it and not is_asked_only_sometimes and not calls_before
+    return not reads_before or not rule.holds_a_call(sought)
+}
+
+func read(expression: Compiler.Expression?, only_sometimes: Boolean) {
+    fallback expression and not has_met_it
+    if expression === sought {
+        has_met_it = true
+        is_asked_only_sometimes = only_sometimes
+        return
+    }
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: read_a_call(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: read_an_index(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: read_a_binary(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: read(expression.operand, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: read_a_member(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: note_a_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: read_a_text(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: read_each(expression.entries, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: read_each(expression.pairs, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: read_a_pair(expression, only_sometimes)
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+    }
+}
+
+func read_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, only_sometimes: Boolean) {
+    if call.is_a_choice {
+        read_each(call.arguments, true)
+        return
+    }
+    if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        read(call.callee.target, only_sometimes)
+    }
+    read_each(call.arguments, only_sometimes)
+    fallback not has_met_it
+    calls_before = true
+}
+
+func read_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression, only_sometimes: Boolean) {
+    read(member.target, only_sometimes)
+    note_a_read()
+}
+
+func read_an_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression, only_sometimes: Boolean) {
+    read(indexed.target, only_sometimes)
+    read(indexed.index, only_sometimes)
+    note_a_read()
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func read_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, only_sometimes: Boolean) {
+    var links = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+    var link: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = binary
+    var lowest = binary
+    while link {
+        links.append(link)
+        lowest = link
+        link = left_link_of(link)
+    }
+    read(lowest.left, only_sometimes)
+    var index = links.count - 1
+    while index >= 0 {
+        var current = links[index]
+        crash current
+        var is_a_joint = current.operator == 'and' or current.operator == 'or'
+        read(current.right, only_sometimes or is_a_joint)
+        index = index - 1
+    }
+}
+
+func left_link_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return left
+}
+
+func read_a_text(text: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, only_sometimes: Boolean) {
+    var index = 0
+    while index < text.pieces.count {
+        var piece = text.pieces[index]
+        read(piece.hole, only_sometimes)
+        index = index + 1
+    }
+}
+
+func read_each(expressions: List<Compiler.Expression>, only_sometimes: Boolean) {
+    var index = 0
+    while index < expressions.count {
+        var expression = expressions[index]
+        read(expression, only_sometimes)
+        index = index + 1
+    }
+}
+
+func read_a_pair(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral, only_sometimes: Boolean) {
+    read(entry.key, only_sometimes)
+    read(entry.value, only_sometimes)
+}
+
+func note_a_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression) {
+    fallback not rule.is_a_local(function_name, identifier)
+    note_a_read()
+}
+
+func note_a_read() {
+    fallback not has_met_it
+    reads_before = true
+}

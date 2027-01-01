@@ -77,6 +77,7 @@ shows you an error.
 | | `let`, `const`, `fn`, `def`, `nil`, `elif` | `var`, `var`, `func`, `func`, `null`, `else if` |
 | | `new Creature()`, `this.name`, `line;` | `Creature()`, `name`, `line` |
 | | `var cold = wait > 10 ? "long" : "short"` | a `var` and an `if` |
+| | `show(is_open ? 1 : 2)`, or wherever else a value stands | `var chosen` with an `if` in front, and `show(chosen)` |
 | | `value << 3`, `flags & mask`, `~flags`, wherever they stand | `value.shifted_left(3)`, `flags.bits_and(mask)`, `flags.bits_inverted` |
 | Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
 | | an `if` whose condition is known | the code that runs |

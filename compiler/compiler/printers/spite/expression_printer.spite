@@ -104,6 +104,9 @@ func call_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, outer
     if call.is_a_range_literal {
         return range_text(call, outer)
     }
+    if call.is_a_choice {
+        return choice_text(call, outer)
+    }
     if not call.bound_as.is_empty {
         return call.bound_as
     }
@@ -117,6 +120,14 @@ func range_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, oute
     var from = expression_text(call.arguments[0], range_rank + 1)
     var to = expression_text(call.arguments[1], range_rank + 1)
     return grouped_if("{from}..{to}", range_rank, outer)
+}
+
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func choice_text(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, outer: Integer): String {
+    var condition = expression_text(call.arguments[0], range_rank)
+    var chosen = expression_text(call.arguments[1], range_rank)
+    var otherwise = expression_text(call.arguments[2], 0)
+    return grouped_if("{condition} ? {chosen} : {otherwise}", 0, outer)
 }
 
 # ../../../../documentation/style.md#what-the-formatter-rewrites

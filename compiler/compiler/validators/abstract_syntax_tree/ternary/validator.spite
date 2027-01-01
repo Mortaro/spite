@@ -1,90 +1,236 @@
-var simple_kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = [
-    'name'
-    'integer_literal'
-    'decimal_literal'
-    'text_literal'
-    'symbol_literal'
-    'keyword_true'
-    'keyword_false'
-]
+var gathered = Validators.Answer()
+var walked: AbstractSyntaxTree.Walk
+var class_name: String
 
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Validators.Answer {
-    var question = tokens[index]
-    fallback question and question.kind == 'question'
-    var start = line_start(tokens, index)
-    var end = line_end(tokens, index)
-    fallback end == index + 3
-    var chosen = tokens[index + 1]
-    var colon = tokens[index + 2]
-    var otherwise = tokens[index + 3]
-    fallback chosen and colon and otherwise and colon.kind == 'colon'
-    fallback simple_kinds.contains(chosen.kind) and simple_kinds.contains(otherwise.kind)
-    var condition_start = condition_start_of(tokens, start)
-    fallback condition_start > start and condition_start < index
-    fallback not holds_a_question(tokens, condition_start, index)
-    var fixable = Validators.Answer()
-    fixable.fix = "write the choice as an 'if'"
-    return fixable
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func Validator(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String) {
+    walked = starting_walk
+    class_name = starting_class_name
 }
 
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func condition_start_of(tokens: List<AbstractSyntaxTree.Tokens.Token>, start: Integer): Integer {
-    var first = tokens[start]
-    var second = tokens[start + 1]
-    var third = tokens[start + 2]
-    if first == null or second == null {
-        return -1
-    }
-    if first.kind == 'keyword_return' {
-        return start + 1
-    }
-    if first.kind == 'name' and second.kind == 'equals' {
-        return start + 2
-    }
-    var declares = first.kind == 'keyword_variable' and second.kind == 'name'
-    if declares and third and third.kind == 'equals' {
-        return start + 3
-    }
-    return -1
+# ../../../../../documentation/control_flow.md#if
+func check(): Validators.Answer {
+    gathered = Validators.Answer()
+    walked.expressions.each(check_found)
+    return gathered
 }
 
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func line_start(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Integer {
-    var token = tokens[index]
-    crash token
-    var start = index
-    while start > 0 and is_on_the_line(tokens, start - 1, token.line) {
-        start = start - 1
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.is_a_choice
+    var way = "write an 'if' in front of this line that gives a 'var' the one or the other, and use its name here"
+    var holding = walked.statement_at(found.statement_place)
+    if holding == null {
+        way = "an attribute starts with one value, and an 'if' in the constructor gives it the other"
+    } else if holding.statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+        way = "give a 'var' the one or the other with an 'if' in front of the 'while' and again at the end of its body, and use its name here"
+    } else if is_an_else_if(holding.statement) {
+        way = "write an 'if' in front of the whole chain that gives a 'var' the one or the other, and use its name here"
     }
-    return start
+    var problem = Diagnostics.Problem(
+        walked.file.path,
+        found.line,
+        "Spite chooses between two values with an 'if', and has no 'a ? b : c': {way}",
+    )
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_among_the_attributes = found.function_name.is_empty
+    gathered.mistakes.append(problem)
 }
 
-func line_end(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer): Integer {
-    var token = tokens[index]
-    crash token
-    var end = index
-    while end + 1 < tokens.count and is_on_the_line(tokens, end + 1, token.line) {
-        end = end + 1
-    }
-    return end
-}
-
-func is_on_the_line(tokens: List<AbstractSyntaxTree.Tokens.Token>, index: Integer, line: Integer): Boolean {
-    var token = tokens[index]
-    fallback token
-    return token.line == line and token.kind != 'end_of_file'
-}
-
-func holds_a_question(tokens: List<AbstractSyntaxTree.Tokens.Token>, from: Integer, to: Integer): Boolean {
-    var index = from
-    while index < to {
-        var token = tokens[index]
-        crash token
-        if token.kind == 'question' or token.kind == 'colon' or token.kind == 'open_brace' {
+func is_an_else_if(asked: Compiler.WrittenStatement?): Boolean {
+    var index = 0
+    while index < walked.statements.count {
+        var candidate = walked.statements[index]
+        var statement = candidate.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and statement.else_if and statement.else_if === asked {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_a_return(choice: AbstractSyntaxTree.Choices.Choice): Validators.Answer {
+    var fixable = Validators.Answer()
+    fallback not choice.conditions.is_empty
+    fixable.fix = "return the one inside an 'if' and the other after it"
+    return fixable
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_a_declaration(
+    function_name: String,
+    declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    choice: AbstractSyntaxTree.Choices.Choice,
+): Validators.Answer {
+    fallback not choice.values.any(holds_a_choice)
+    var starts_with_its_last = starts_with_the_last(function_name, declared_type, choice)
+    fallback starts_with_its_last or may_be_turned(function_name, declared_type, choice)
+    var fixable = Validators.Answer()
+    fixable.fix = "give it the one value, and the other inside an 'if'"
+    return fixable
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func starts_with_the_last(
+    function_name: String,
+    declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    choice: AbstractSyntaxTree.Choices.Choice,
+): Boolean {
+    return may_start_with(function_name, declared_type, choice, choice.last, choice.values)
+}
+
+func may_be_turned(
+    function_name: String,
+    declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    choice: AbstractSyntaxTree.Choices.Choice,
+): Boolean {
+    fallback choice.values.count == 1
+    var chosen = choice.values[0]
+    var others = [choice.last]
+    return may_start_with(function_name, declared_type, choice, chosen, others)
+}
+
+func may_start_with(
+    function_name: String,
+    declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?,
+    choice: AbstractSyntaxTree.Choices.Choice,
+    first: Compiler.Expression,
+    others: List<Compiler.Expression>,
+): Boolean {
+    var is_a_name = first.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback is_a_name or is_a_plain_literal(first)
+    fallback not is_a_name or not choice.conditions.any(holds_a_call) or is_a_local(function_name, first)
+    if declared_type {
+        return true
+    }
+    var kinds = AbstractSyntaxTree.Choices.Kinds(walked, function_name)
+    return kinds.holds_every_one(first, others)
+}
+
+func is_a_plain_literal(expression: Compiler.Expression): Boolean {
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        fallback expression.operator == 'minus'
+        return expression.operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return not expression.pieces.any(holds_a_hole)
+    }
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+}
+
+func holds_a_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
+    return piece.hole != null
+}
+
+func is_a_local(function_name: String, expression: Compiler.Expression): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback walked.function_named(function_name)
+    return walked.names_a_local(function_name, expression.name)
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_an_assignment(
+    target: Compiler.Expression,
+    choice: AbstractSyntaxTree.Choices.Choice,
+    is_in_a_branch: Boolean,
+): Validators.Answer {
+    fallback not is_in_a_branch and not holds_a_call(target) and not choice.values.any(holds_a_choice)
+    fallback not shares_a_call(choice)
+    var fixable = Validators.Answer()
+    fixable.fix = "assign the one inside an 'if' and the other in its 'else'"
+    return fixable
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_a_call(choice: AbstractSyntaxTree.Choices.Choice, is_in_a_branch: Boolean): Validators.Answer {
+    fallback not is_in_a_branch and choice.values.all(is_a_call) and is_a_call(choice.last)
+    fallback not choice.values.any(holds_a_choice) and not holds_a_choice(choice.last) and not shares_a_call(choice)
+    var fixable = Validators.Answer()
+    fixable.fix = "call the one inside an 'if' and the other in its 'else'"
+    return fixable
+}
+
+func shares_a_call(choice: AbstractSyntaxTree.Choices.Choice): Boolean {
+    var written = List<String>()
+    var values = choice.values.copy()
+    values.append(choice.last)
+    var index = 0
+    while index < values.count {
+        var inside = calls_written_in(values[index])
+        if inside.any(written.contains) {
+            return true
+        }
+        inside.each(written.append)
+        index = index + 1
+    }
+    return false
+}
+
+func calls_written_in(expression: Compiler.Expression?): List<String> {
+    var found = List<String>()
+    var expressions = expressions_in(expression)
+    var index = 0
+    while index < expressions.count {
+        var held = expressions[index]
+        if held.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not held.is_a_choice {
+            var printer = Printers.Spite.ExpressionPrinter(held)
+            var written = printer.text()
+            if not found.contains(written) {
+                found.append(written)
+            }
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func expressions_in(expression: Compiler.Expression?): List<Compiler.Expression> {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var inside = AbstractSyntaxTree.Walk(no_file)
+    inside.read_expression(expression)
+    var found = List<Compiler.Expression>()
+    var index = 0
+    while index < inside.expressions.count {
+        var held = inside.expressions[index]
+        if held.expression {
+            found.append(held.expression)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func holds_a_call(expression: Compiler.Expression): Boolean {
+    return expressions_in(expression).any(is_a_call)
+}
+
+func holds_a_choice(expression: Compiler.Expression): Boolean {
+    return expressions_in(expression).any(is_a_choice)
+}
+
+func is_a_call(expression: Compiler.Expression): Boolean {
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and not expression.is_a_choice
+}
+
+func is_a_choice(expression: Compiler.Expression): Boolean {
+    return expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.is_a_choice
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_a_move(
+    function_name: String,
+    value: Compiler.Expression?,
+    written: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Validators.Answer {
+    var choice = AbstractSyntaxTree.Choices.Choice(written)
+    var declared = check_a_declaration(function_name, null, choice)
+    fallback declared.is_fixable
+    var search = AbstractSyntaxTree.Choices.Order(this, function_name, written)
+    fallback search.may_go_first(value)
+    var fixable = Validators.Answer()
+    fixable.fix = "give it a name on a line of its own first"
+    return fixable
 }

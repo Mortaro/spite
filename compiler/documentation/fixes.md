@@ -165,7 +165,7 @@ inside out. Who makes a call, and the calls in its own arguments, go with it.
 
 - **The name** is the function's, then `index` or the name of the parameter: `widest()` given to `resize(width: Integer)` is `widest_width`. A `_` in front and
   an `_of` at the end are left out, and an ending that is there already isn't written twice. Where the values are taken as a list, or a function held in a
-  value is called, the ending is `value`. A taken name gets a number, `widest_width_2`.
+  value is called, the ending is `value`, and in a range too. A taken name gets a number, `widest_width_2`.
 - **Nothing the program does may change.** The call stays, and the error names the free name, in the condition of a `while`, in an `else if`, right of an
   `and` or an `or`, where no line stands in front (an attribute's default, a `case`, a tag's children), and after another call of the statement that stays.
 - **What is read before the call** is read after it once the call moved. That is fine when the call has no effect, or when it can't assign any
@@ -277,6 +277,31 @@ is parsed before its spelling is judged, and a sign the parser had no place for 
 It is an error instead where no statement stands, as in a condition, an attribute's default or `{ }` in a tag, and when the target holds a call,
 as in `pick().count += 1`, since writing the target twice would call it twice: the call goes on a line of its own first. So is a `+=` whose next line is
 indented no deeper, since it has no value.
+
+### A choice between two values is an `if`
+
+The parser reads `a ? b : c` wherever a value may stand, in a file that it may repair and where the colon belonging to the question mark is there. It keeps it as
+a call marked with `is_a_choice`, whose arguments are the condition and the two values. The fix `fixes/while_reading/ternary` writes it out:
+
+| Written | Becomes |
+| --- | --- |
+| `return a ? b : c` | `return b` inside an `if`, and `return c` after it |
+| `size = a ? b : c` | an `if` and an `else` that each assign |
+| `var size = a ? b : c` | `var size = c`, and `size = b` inside an `if` |
+| `a ? run() : stop()` on its own | an `if` and an `else` that each call |
+| `show(a ? b : c)`, or in an index, a condition, a text's hole or a larger value | `var chosen` in front of the line, made like the `var` above |
+
+A choice inside the last value, `a ? b : d ? e : f`, becomes an `else if`, or one more `if` with a `return`.
+
+- **A `var` gets its type from the value it starts with.** So it starts with a number, a text, `true`, `false` or a name, and only when the other value fits that
+  type: `var size = ready ? 1 : 2.5` starts with `2.5`. If only the first value can stand there, the condition is turned around. A written type settles it.
+- **The order stays.** A choice inside a larger value moves only when no call stands before it, and when nothing was read before a call it holds itself.
+- **What is left is an error that says what to write**: in the condition of a `while`, in an `else if`, right of an `and` or an `or`, in an attribute's default,
+  in a tag, for two values whose type the file doesn't show, and for enum values where no type is written.
+
+`AbstractSyntaxTree.Choices` holds what the rule asks: `Choice` lists the conditions and values of a chain, `Kinds` tells the type a value shows, and `Order`
+what is worked out before it. `NamedChoice` makes the pieces around a choice anew instead of changing them: a parse that changed the attributes of a
+piece would undo what the compiler has proven about them across every parse.
 
 ### One call gets one fix
 
