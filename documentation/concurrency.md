@@ -30,6 +30,7 @@ Where the compiler can't prove that work is independent, the work runs in order.
 | Written | Runs at once |
 |---|---|
 | calls in a row | if none of them changes what another one uses, and each takes long enough |
+| file reads in a row | always |
 | `particles.each_step()` | if each step only changes its own item, and the list is long enough |
 | `particles.each(settle)`, `particles.map(measured)`, `particles.filter(is_rare)` | the same |
 | a `while` over the positions of a list | the same |
@@ -38,9 +39,17 @@ Where the compiler can't prove that work is independent, the work runs in order.
 Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see why a loop
 runs in order, build with `--optimization-report` ([compiler.md](compiler.md#read-what-was-not-optimised)).
 
-### Reads in a row wait in turn
+### Reads in a row start together
 
-Reading two files, one after the other, does just that.
+```gdscript piece
+var first = first_file.read_as_string()
+var second = second_file.read_as_string()
+console.print(first, second)
+```
+
+Files read one right after the other are read at the same time, and the next line finds both answers there. Nothing else may stand
+between them: a read that follows a write still sees what was written, and a read of a path that another read answered waits for
+that one. A read from the network waits where it is written.
 
 ### Calls in a row run at once
 

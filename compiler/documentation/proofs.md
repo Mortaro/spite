@@ -4616,7 +4616,7 @@ refuses nothing (D1781).
   writes reads it again.
 - **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
   items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
-  attribute at all. [Calls in a row that write apart](#calls-in-a-row-that-write-apart) do write attributes. But only the calls of one run stand between
+  attribute at all, and neither do [reads in a row](optimizations.md#reads-in-a-row-start-together), which make only what they answer. [Calls in a row that write apart](#calls-in-a-row-that-write-apart) do write attributes. But only the calls of one run stand between
   their start and their join, and what one of them writes no other one reads, so a loop inside one never sees another's writes. Every loop around them, and
   everything else that runs beside the function, still counts their writes: the study takes a started call as a call of the function that starts it. A row of what a function writes can't tell a copy from its original, so this is not asked while
   compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
@@ -6539,8 +6539,13 @@ in order there without `Loud` as well, since the shape could be another pass's i
 
 ### Reads in a row are independent
 
-- **Status**: missing. **Falls back**: the reads run one after another. **Checked by**: tests/unused/overlapped_reads
-  (output only).
+- **Status**: built for files (mortaro/spite#219), missing for network reads.
+- **Rule**: file reads side by side, none naming the answer of an earlier one and each handed only plain values, start together
+  and are joined in order after the last ([optimizations.md](optimizations.md#reads-in-a-row-start-together)). A read changes no
+  object of the program, so the reads are independent of each other, and nothing runs between the start and the join.
+- **Falls back**: a network read, or a read beside anything else, runs where it is written.
+- **Lives in**: `high_optimization_passes/overlapped_reads`.
+- **Checked by**: tests/optimizing/reads_in_a_row_start_together, tests/unused/overlapped_reads (what the reads answer).
 
 ## Other refusals built on an analysis
 

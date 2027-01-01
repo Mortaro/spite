@@ -10992,6 +10992,40 @@ cannot show runs in order.
 **What a program can observe:** the time, threads the pool starts, and which of two crashing pieces of work
 reports. Not in development builds, and not in the standard library.
 
+## Reads in a row start together
+
+mortaro/spite#219, D1715. Two or more declarations in a row, each `var name = file.read_as_string()`, `read_as_buffer()` or
+`read_buffer_at(...)` of a `File`, start together: every read but the last is started on the
+[pool](#pool-work-runs-on-a-thread-the-program-keeps) with the `into_handle` conversion, the last runs on the calling thread, and
+each started one is joined, in the written order, right after the last read. So the program waits for the slowest read and not for
+their sum, and the line after the reads finds every answer there.
+
+```gdscript piece
+var first = first_file.read_as_string()
+var second = second_file.read_as_string()
+var third = third_file.read_as_string()
+console.print(first, second, third)
+```
+
+`first` and `second` are started, `third` is read on the calling thread, and the two are joined before the line that prints.
+
+- **Only reads, side by side.** Nothing may stand between two of them: a write, a move or a removal of a file, or anything else,
+  ends the run. A read whose receiver or arguments name an answer of an earlier read in the run ends it too. The receiver and the
+  arguments are plain: a local, `this`, an attribute of one, a number or a text, so working them out earlier changes nothing.
+- **Why the output cannot change.** A read changes no object of the program, neither its `File` nor anything else: it makes the
+  `String` or `Buffer` it answers. Two reads of the same file read the same bytes, in either order. Nothing else runs between the
+  start and the join, so nothing the program shows moves, and every answer is there before the next line.
+- **What it costs:** one handle and one pool handoff per started read. **When it does not apply:** development builds, the standard
+  library, a read on a network connection (it reads into its connection's own buffer, so two on one connection must keep their order,
+  and the compiler doesn't know yet whether two names hold one connection), and a read that stands alone.
+
+The high pass `high_optimization_passes/overlapped_reads` rewrites `var first = first_file.read_as_string()` into a handle local
+`first$running` and a `var first` that joins it. It runs after `OverlappedWork`, whose rewritten runs it leaves as they are.
+
+**What a program can observe:** the time, and the threads the pool starts. Checked by
+`tests/optimizing/reads_in_a_row_start_together` (three reads in a row start two; a read whose path an earlier one answered, and
+reads on both sides of a write, keep their order) and `tests/unused/overlapped_reads` (what the reads answer).
+
 ## Calls in a row that write apart run at once
 
 ```gdscript piece

@@ -1,0 +1,74 @@
+uses console = Console()
+uses program = Program()
+
+func ReadsInARowStartTogether() {
+    var first_file = File(".spite/reads_first.txt")
+    var second_file = File(".spite/reads_second.txt")
+    var third_file = File(".spite/reads_third.txt")
+    crash first_file.write_string(".spite/reads_second.txt")
+    crash second_file.write_string("second")
+    crash third_file.write_string("third")
+    three_in_a_row(first_file, second_file, third_file)
+    one_names_the_other(first_file)
+    a_write_between(first_file, second_file)
+    var started_in_three_in_a_row = started_in("three_in_a_row")
+    console.print("started together in three_in_a_row:", started_in_three_in_a_row)
+    var started_in_one_names_the_other = started_in("one_names_the_other")
+    console.print("started together in one_names_the_other:", started_in_one_names_the_other)
+    var started_in_a_write_between = started_in("a_write_between")
+    console.print("started together in a_write_between:", started_in_a_write_between)
+}
+
+func three_in_a_row(first_file: File, second_file: File, third_file: File) {
+    var first = first_file.read_as_string()
+    var second = second_file.read_as_string()
+    var third = third_file.read_as_string()
+    crash first != null and second != null and third != null
+    console.print(first, second, third)
+}
+
+func one_names_the_other(first_file: File) {
+    var named = first_file.read_as_string()
+    crash named != null
+    var named_path: Path? = named
+    crash named_path
+    var second = File(named_path).read_as_string()
+    crash second != null
+    console.print(named, second)
+}
+
+func a_write_between(first_file: File, second_file: File) {
+    var before = first_file.read_as_string()
+    crash first_file.write_string("changed")
+    var after = first_file.read_as_string()
+    var other = second_file.read_as_string()
+    crash before != null and after != null and other != null
+    console.print(before, after, other)
+}
+
+func started_in(function_name: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var low_path: Path? = "{stem}.low_ir.txt"
+    crash low_path
+    var written = File(low_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var in_the_function = false
+    var was_found = false
+    var started = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            in_the_function = line.starts_with("function ReadsInARowStartTogether.{function_name}:")
+            was_found = was_found or in_the_function
+        } else if in_the_function and line.contains("address of _parallel_") {
+            started = started + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return started
+}

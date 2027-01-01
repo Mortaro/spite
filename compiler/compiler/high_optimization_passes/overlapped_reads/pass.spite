@@ -1,0 +1,199 @@
+# ../../../documentation/optimizations.md#reads-in-a-row-start-together
+
+uses environment = Environment()
+uses library_names = Symbols.LibraryNames()
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(no_high)
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var library = Mapping.LibraryFile()
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.OverlappedWork.Pass]
+}
+
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return environment.optimizes_the_program and high.is_optimized
+}
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    context = high.context
+    values = HighIntermediaryRepresentation.Building.Values(context)
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        var owner = context.program.class_named(function.function.owner)
+        if owner and not library.holds(owner.file.path) {
+            overlap_in_block(function.body)
+        }
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func overlap_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        overlap_inside(statement)
+        index = index + 1
+    }
+    var start = 0
+    while start < block.statements.count {
+        var count = reads_at(block, start)
+        if count >= 2 {
+            started_together(block, start, count)
+            start = start + 2 * count - 2
+        }
+        start = start + 1
+    }
+}
+
+func overlap_inside(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: overlap_in_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: overlap_in_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: overlap_in_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func overlap_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        overlap_in_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            overlap_in_block(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#reads-in-a-row-start-together
+func reads_at(block: HighIntermediaryRepresentation.Statements.Block, start: Integer): Integer {
+    var names = List<String>()
+    var index = start
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var read = read_at(block, index)
+        if read == null or reads_one_of(statement, names) {
+            return names.count
+        }
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            names.append(statement.name)
+        }
+        index = index + 1
+    }
+    return names.count
+}
+
+func reads_one_of(statement: Compiler.Statement, names: List<String>): Boolean {
+    var index = 0
+    while index < names.count {
+        if uses.in_statement(statement, names[index]) > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func read_at(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+): HighIntermediaryRepresentation.Values.Call? {
+    var statement = block.statements[index]
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var value = statement.value
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback library_names.file_reads.contains(value.function.key)
+    fallback is_plain(value.receiver) and value.arguments.all(is_plain)
+    return value
+}
+
+# ../../../documentation/optimizations.md#reads-in-a-row-start-together
+func is_plain(value: Compiler.Value?): Boolean {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return is_plain(value.object)
+    }
+    var is_a_name = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead
+    var is_a_constant = value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_a_name or is_a_constant
+}
+
+# ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func started_together(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, count: Integer) {
+    var joins = List<HighIntermediaryRepresentation.Statements.Declare>()
+    var index = start
+    while index < start + count - 1 {
+        var statement = block.statements[index]
+        var read = read_at(block, index)
+        if read and statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            var joining = start_on_the_pool(block, index, statement, read)
+            joins.append(joining)
+        }
+        index = index + 1
+    }
+    var place = start + count
+    var offset = 0
+    while offset < joins.count {
+        var at = place + offset
+        if at < block.statements.count {
+            block.statements.insert(at, joins[offset])
+        } else {
+            block.statements.append(joins[offset])
+        }
+        offset = offset + 1
+    }
+}
+
+func start_on_the_pool(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    read: HighIntermediaryRepresentation.Values.Call,
+): HighIntermediaryRepresentation.Statements.Declare {
+    var answer = read.value_type
+    var handle_type = context.resolver.monomorphiser.handle_of("Parallel", answer)
+    values.need_the_scheduler(handle_type)
+    building.need(read.function)
+    building.replaced(read.function)
+    var running_name = "{declared.name}$running"
+    var started = HighIntermediaryRepresentation.Values.Conversion(handle_type, 'into_handle', read, "")
+    var starting = HighIntermediaryRepresentation.Statements.Declare(
+        running_name,
+        handle_type,
+        started,
+        declared.line,
+        "",
+    )
+    block.statements[index] = starting
+    var running = HighIntermediaryRepresentation.Values.LocalRead(handle_type, running_name)
+    var joined = HighIntermediaryRepresentation.Values.Conversion(answer, 'join', running, "")
+    return HighIntermediaryRepresentation.Statements.Declare(
+        declared.name,
+        declared.declared_type,
+        joined,
+        declared.line,
+        "",
+    )
+}
