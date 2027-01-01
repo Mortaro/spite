@@ -28,6 +28,10 @@ func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, val
     fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
     fallback value.receiver.value_type.kind == 'object' and value.receiver.value_type.name == "String"
     var name = call.callee.name
+    if name == "slice" {
+        note('cut', call, value)
+        return
+    }
     var first = plain_text_at(call, 0)
     fallback first != null
     if name == "split" and call.arguments.count == 1 and (first == "/" or first == ".") {
@@ -38,6 +42,12 @@ func note_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, val
     if name == "ends_with" and is_an_ending(first) {
         value.asks_for_a_part = true
         note('ending', call, value)
+        return
+    }
+    if name == "replace" and is_an_ending(first) {
+        var ending = plain_text_at(call, 1)
+        fallback ending != null and (ending.is_empty or is_an_ending(ending))
+        note('cut', call, value)
         return
     }
     fallback name == "replace" and first == "\\\\"

@@ -1,9 +1,35 @@
+uses writer = Fixes()
+
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var replacing = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var rule = Validators.TreeRules.UnusedNames.Validator()
 var found_problems = List<Diagnostics.Problem>()
+
+func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['functions']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.replacing != null
+    return not being_fixed.replacing.is_empty
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.walk and being_fixed.replacing != null and being_fixed.tree
+    var renamed = fixed(being_fixed.walk, being_fixed.class_name, being_fixed.replacing)
+    var index = 0
+    while index < renamed.count {
+        var problem = renamed[index]
+        writer.found_later(being_fixed.tree, problem)
+        index = index + 1
+    }
+}
 
 # ../../../../../documentation/style.md#nothing-unused
 func fixed(
@@ -14,6 +40,7 @@ func fixed(
     walk = starting_walk
     class_name = starting_class_name
     replacing = starting_replacing
+    rule = Validators.TreeRules.UnusedNames.Validator()
     found_problems = List<Diagnostics.Problem>()
     walk.function_declarations.each(fix_function)
     return found_problems

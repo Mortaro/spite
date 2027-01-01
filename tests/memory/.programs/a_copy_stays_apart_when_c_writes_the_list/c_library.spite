@@ -1,0 +1,32 @@
+singleton
+
+uses build = Build()
+
+var _library = DynamicLibrary()
+var _integer_bytes = 4
+
+func CLibrary() {
+    var name = "msvcrt.dll"
+    if build.target_operating_system != 'windows' {
+        name = "libc.so.6"
+    }
+    var opened = _library.load_file(name)
+    crash opened
+    _library.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("numbers", List<Integer>)
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("count", Long)
+        ],
+        Nothing,
+    )
+}
+
+func clear(numbers: List<Integer>) {
+    var call = DynamicLibrary.Call(_library.declarations["fill"])
+    call.arguments["numbers"] = numbers
+    call.arguments["value"] = 0
+    call.arguments["count"] = numbers.count * _integer_bytes
+    call.call()
+}

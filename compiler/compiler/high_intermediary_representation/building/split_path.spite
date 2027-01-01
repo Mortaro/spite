@@ -52,18 +52,6 @@ func get_reads_it_at_once(): Boolean {
     return walk.expressions.any(is_the_last_of_the_call)
 }
 
-func get_last_read_at_once(): Compiler.Expression? {
-    var index = 0
-    while index < walk.expressions.count {
-        var found = walk.expressions[index]
-        if is_the_last_of_the_call(found) {
-            return found.expression
-        }
-        index = index + 1
-    }
-    return null
-}
-
 func is_the_last_of_the_call(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
     var member = found.expression
     fallback member.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
@@ -74,13 +62,4 @@ func is_the_last_of_the_holder(found: AbstractSyntaxTree.Walk.Found.Expression):
     var member = found.expression
     fallback not holder.is_empty and member.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     return member.name == "last" and walk.is_the_name(member.target, holder)
-}
-
-# ../../../../standard_library/documentation/files.md
-func may_be_the_name(flow: Proofs.PathTexts.Flow, value: Compiler.Value): Boolean {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.receiver
-    fallback flow.is_a_whole_path(value.receiver) and reads_it_at_once
-    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var text = call.callee.target
-    return text.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and text.pieces.count == 1
 }

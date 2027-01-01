@@ -3,16 +3,17 @@
 var objects: ObjectsThatStay
 var function: LowIntermediaryRepresentation.LowFunction
 
-var _entrances = List<Entrance>()
 var _asked = List<MadeInALoop>()
 var _counted = List<CountedLoop>()
 var _least_count: Long = 1024
 var _splits_a_loop = "$band_split"
 var _next_register: Integer
+var _entrances: LoopEntrances
 
 func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
     function = starting_function
     objects = ObjectsThatStay(function)
+    _entrances = LoopEntrances(function, objects.nests)
     _next_register = function.register_count
 }
 
@@ -41,7 +42,7 @@ func count_beforehand(made: MadeInALoop) {
 
 func ask_for(made: MadeInALoop) {
     fallback not _asked.any(made.takes_the_same_blocks_as)
-    var entrance = entrance_of(made.outermost)
+    var entrance = _entrances.entrance_of(made.outermost)
     fallback entrance
     _asked.append(made)
     if made.expected {
@@ -51,37 +52,11 @@ func ask_for(made: MadeInALoop) {
     }
 }
 
-func entrance_of(header: Integer): Entrance? {
-    var index = 0
-    while index < _entrances.count {
-        var known = _entrances[index]
-        if known.header == header {
-            return known
-        }
-        index = index + 1
-    }
-    var entering = blocks_entering(header)
-    fallback not entering.is_empty and entering.all(ends_with_a_jump)
-    var entrance = Entrance(header, entering)
-    _entrances.append(entrance)
-    return entrance
-}
-
-func enter_through(entrance: Entrance, block_index: Integer) {
-    var index = 0
-    while index < entrance.blocks.count {
-        var from = entrance.blocks[index]
-        lead_to(from, entrance.header, block_index)
-        index = index + 1
-    }
-    entrance.blocks.clear()
-}
-
 func count_before_the_loop(made: MadeInALoop, entrance: Entrance) {
     var left = new_register()
     var between = new_register()
-    var before = new_block()
-    enter_through(entrance, before)
+    var before = _entrances.new_block()
+    _entrances.enter_through(entrance, before)
     var before_block = function.blocks[before]
     crash before_block
     var first_left = LowIntermediaryRepresentation.Instructions.Constant(left, _least_count)
@@ -96,9 +71,9 @@ func count_before_the_loop(made: MadeInALoop, entrance: Entrance) {
 }
 
 func ask_before_the_loop(made: MadeInALoop, entrance: Entrance, expected: KnownCount) {
-    var before = new_block()
-    var asking = new_block()
-    enter_through(entrance, before)
+    var before = _entrances.new_block()
+    var asking = _entrances.new_block()
+    _entrances.enter_through(entrance, before)
     var before_block = function.blocks[before]
     crash before_block
     var coming = new_register()
@@ -130,55 +105,12 @@ func ask_before_the_loop(made: MadeInALoop, entrance: Entrance, expected: KnownC
     entrance.blocks.append(asking)
 }
 
-func blocks_entering(header: Integer): List<Integer> {
-    var entering = List<Integer>()
-    var coming = objects.nests.flow.predecessors_of(header)
-    var index = 0
-    while index < coming.count {
-        var from = coming[index]
-        if not objects.nests.holds(header, from) {
-            entering.append(from)
-        }
-        index = index + 1
-    }
-    return entering
-}
-
-func ends_with_a_jump(block_index: Integer): Boolean {
-    var block = function.blocks[block_index]
-    crash block
-    fallback block.instructions.last
-    return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump or block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
-}
-
-func lead_to(from: Integer, old_block: Integer, block_index: Integer) {
-    var block = function.blocks[from]
-    crash block
-    var last = block.instructions.remove_last()
-    crash last
-    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var when_true = last.when_true
-        if when_true == old_block {
-            when_true = block_index
-        }
-        var when_false = last.when_false
-        if when_false == old_block {
-            when_false = block_index
-        }
-        var test = LowIntermediaryRepresentation.Instructions.Branch(last.condition, when_true, when_false)
-        block.instructions.append(test)
-        return
-    }
-    var onward = LowIntermediaryRepresentation.Instructions.Jump(block_index)
-    block.instructions.append(onward)
-}
-
 func count_where_it_is_made(counted: CountedLoop) {
     var block = function.blocks[counted.made.block]
     crash block
     var at = place_of(counted.made.allocation, block)
-    var making = new_block()
-    var asking = new_block()
+    var making = _entrances.new_block()
+    var asking = _entrances.new_block()
     var making_block = function.blocks[making]
     crash making_block
     making_block.place = block.place
@@ -254,12 +186,6 @@ func ask_for_grouped_blocks(
     arguments.append(count)
     var grouping = LowIntermediaryRepresentation.Instructions.SystemPrimitive(answer, "free_blocks_grouped", arguments)
     block.instructions.append(grouping)
-}
-
-func new_block(): Integer {
-    var block = LowIntermediaryRepresentation.LowBlock()
-    function.blocks.append(block)
-    return function.blocks.count - 1
 }
 
 func new_register(): Integer {

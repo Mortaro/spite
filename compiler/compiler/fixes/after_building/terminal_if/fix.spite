@@ -3,14 +3,39 @@ uses writer = Fixes()
 var endings = AbstractSyntaxTree.Endings()
 var rule = Validators.HighIntermediaryRepresentation.GuardAssert.Validator()
 
+func at_a_recorded_site(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['last_if', 'if_before_the_empty_answer']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.guard_site
+    if being_fixed.kind == 'last_if' {
+        var last = rule.check_a_terminal_if(being_fixed.context, being_fixed.guard_site, being_fixed.text)
+        return last.is_fixable
+    }
+    var answer = rule.check_an_if_before_the_empty_answer(being_fixed.context, being_fixed.guard_site, being_fixed.text)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.guard_site
+    if being_fixed.kind == 'last_if' {
+        fixed(being_fixed.context, being_fixed.guard_site, being_fixed.text)
+        return
+    }
+    fixed_before_the_empty_answer(being_fixed.context, being_fixed.guard_site, being_fixed.text)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.GuardSite,
     written: String,
 ) {
-    var answer = rule.check_a_terminal_if(context, site, written)
-    fallback answer.is_fixable
     var tree = rule.tree_of_the_last_if(context, site)
     var statement = rule.terminal_if_of(site)
     crash tree and statement
@@ -36,8 +61,6 @@ func fixed_before_the_empty_answer(
     site: HighIntermediaryRepresentation.Building.GuardSite,
     written: String,
 ) {
-    var answer = rule.check_an_if_before_the_empty_answer(context, site, written)
-    fallback answer.is_fixable
     var tree = rule.tree_of_the_last_if(context, site)
     var returned = rule.empty_answer_after(site)
     crash tree and returned and site.statement

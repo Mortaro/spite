@@ -24,13 +24,44 @@ func InPlace(
 }
 
 func adds_one_number(appending: HighIntermediaryRepresentation.Statements.Block?): Boolean {
-    fallback appending and appending.statements.count == 3 and room.amount == 1
+    fallback appending and room.is_a_written_number and room.amount == 1
     fallback fill.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback fill.value.class == HighIntermediaryRepresentation.Values.Call
     fallback fill.value.function.parameters.count == 1
     var given = fill.value.function.parameters[0]
     fallback given.parameter_type.kind == 'scalar' and not given.parameter_type.is_nullable
+    if appending.statements.count == 5 {
+        return adds_one_byte(appending, given.name)
+    }
+    fallback appending.statements.count == 3
     return writes_the_number(appending.statements[1], given.name) and counts_it(appending.statements[2])
+}
+
+func adds_one_byte(appending: HighIntermediaryRepresentation.Statements.Block, given: String): Boolean {
+    var placed_at = appending.statements[0]
+    var raised = appending.statements[1]
+    var counting = appending.statements[3]
+    var writing = appending.statements[4]
+    fallback placed_at.class == HighIntermediaryRepresentation.Statements.Declare and is_the_count(placed_at.value)
+    fallback raised.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback raised.value.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback raised.value.operator == 'add' and is_the_local(raised.value.left, placed_at.name)
+    fallback raised.value.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    fallback raised.value.right.number == 1
+    fallback counting.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback counting.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback counting.attribute.name == room.count.name and is_the_local(counting.value, raised.name)
+    fallback writing.class == HighIntermediaryRepresentation.Statements.Evaluate and writing.waited == null
+    fallback writing.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback writing.value.function.name == library_members.buffer_write_byte_at
+    fallback writing.value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback writing.value.arguments.count == 2 and is_the_local(writing.value.arguments[0], placed_at.name)
+    writer = writing.value.function
+    return is_the_local(writing.value.arguments[1], given)
+}
+
+func is_the_local(value: Compiler.Value?, name: String): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name
 }
 
 func writes_the_number(statement: Compiler.Statement?, given: String): Boolean {
@@ -85,7 +116,16 @@ func makes_the_list(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == list.name
     fallback statement.frame_items == 0 and not statement.is_a_whole_list
     fallback statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
-    return statement.value.arguments.is_empty
+    return is_made_empty(statement.value.arguments)
+}
+
+func is_made_empty(arguments: List<Compiler.Value>): Boolean {
+    if arguments.is_empty {
+        return true
+    }
+    fallback room.count.owner == "Buffer" and arguments.count == 1
+    var reserved = arguments[0]
+    return reserved.class == HighIntermediaryRepresentation.Values.WholeNumber and reserved.number >= 0
 }
 
 func sets_the_counter_to_zero(statement: Compiler.Statement): Boolean {

@@ -1,0 +1,35 @@
+type Pair {
+    left: Card
+    right: Card
+}
+
+uses program = Program()
+
+var hand = List<Card>()
+var discard = List<Card>()
+var told = ""
+var frames_seen = 0
+
+var _frames_it_outlasts = 6
+
+func Player() {
+    while hand.count < 3 {
+        var card = Card("card {hand.count}")
+        hand.append(card)
+    }
+}
+
+func play() {
+    fallback hand.count > 2
+    var card = hand[0]
+    var pair = named_after_a_wait({left: hand[1], right: hand[2]})
+    told = "{card.title}, {pair}"
+}
+
+func named_after_a_wait(pair: Pair): String {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while frames_seen < _frames_it_outlasts {
+        program.sleep(one_millisecond)
+    }
+    return "{pair.left.title} beside {pair.right.title}"
+}

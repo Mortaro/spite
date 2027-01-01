@@ -110,6 +110,10 @@ func allow_for_bytes(bytes: Long) {
     allowed_steps = allowed_steps + bytes * _steps_for_a_byte
 }
 
+func get_has_run_out(): Boolean {
+    return has_failed and allowed_steps < steps
+}
+
 func forget_the_answers() {
     answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
     refused = Dictionary<String, Boolean>()
@@ -219,12 +223,30 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.ForeignCall: return failed()
         HighIntermediaryRepresentation.Values.Class.Membership: return failed()
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
-        HighIntermediaryRepresentation.Values.NumberRoom: return failed()
+        HighIntermediaryRepresentation.Values.NumberRoom: return room_of(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
         HighIntermediaryRepresentation.Values.Function.Fact: return answered_fact(value)
     }
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func room_of(room: HighIntermediaryRepresentation.Values.NumberRoom): Value {
+    var library_members = Symbols.LibraryMembers()
+    var number = value_of(room.number)
+    var held = value_of(room.made)
+    if held.object == null {
+        return unknown()
+    }
+    var storage = Bytes()
+    if number.kind == 'number' {
+        var cell = Cell(number, room.width, room.width)
+        storage.write(0, cell)
+    }
+    held.object.storage = storage
+    held.object.held_values[library_members.buffer_filled_bytes] = number_of(room.width)
+    return held
 }
 
 func answered_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): Value {
@@ -328,6 +350,7 @@ func lasting_value_of(given: Compiler.Value): Value {
     var outer_this = held_this
     var outer_steps = steps
     var outer_depth = depth
+    var outer_stop = sure_stop
     locals = Dictionary<String, Value>()
     declared_in = Dictionary<String, Integer>()
     held_this = null
@@ -341,7 +364,7 @@ func lasting_value_of(given: Compiler.Value): Value {
     depth = outer_depth
     if has_failed {
         has_failed = false
-        sure_stop = null
+        sure_stop = outer_stop
         return unknown()
     }
     if held.object and not held_texts.settle(held.object) {
@@ -543,6 +566,7 @@ func comes_to_an_end_alone(put_off: PutOffDefault): Boolean {
     var outer_used = singletons_made
     var outer_making = places.making
     var had_read_this = has_read_a_missing_this
+    var outer_stop = sure_stop
     steps = 0
     depth = 0
     singletons_made = List<HighIntermediaryRepresentation.Values.MakeObject>()
@@ -551,7 +575,7 @@ func comes_to_an_end_alone(put_off: PutOffDefault): Boolean {
     var held = value_of_a_default(put_off)
     var ends = held.kind == 'object' and not has_failed and singletons_made.is_empty and not has_read_a_missing_this
     has_failed = false
-    sure_stop = null
+    sure_stop = outer_stop
     steps = outer_steps
     depth = outer_depth
     singletons_made = outer_used
@@ -668,12 +692,23 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
     if not call.function.has_a_body {
         return intrinsic_answer(call, receiver, arguments)
     }
-    var is_another_class = receiver.object and call.function.owner != receiver.object.class_key
-    if is_another_class or receiver.kind != 'object' and receiver.kind != 'unknown' {
+    if not is_called_on(call, receiver) {
         return failed()
     }
     run(key, receiver, arguments)
     return run_answer
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func is_called_on(call: HighIntermediaryRepresentation.Values.Call, receiver: Value): Boolean {
+    if receiver.object {
+        return call.function.owner == receiver.object.class_key
+    }
+    if receiver.kind == 'number' and call.receiver {
+        var given = call.receiver.value_type
+        return given.kind == 'scalar' and not given.is_nullable and given.name == call.function.owner
+    }
+    return receiver.kind == 'unknown' or receiver.kind == 'object'
 }
 
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
@@ -853,7 +888,11 @@ func compared_objects(
     left: Value,
     right: Value,
 ): Value {
-    if left.object == null or right.object == null or left.object.is_constant and right.object.is_constant {
+    if left.object == null or right.object == null {
+        return unknown()
+    }
+    var are_constant = left.object.is_constant and right.object.is_constant
+    if are_constant and not hold_other_bytes(left.object, right.object) {
         return unknown()
     }
     var is_same = left.object === right.object
@@ -864,6 +903,13 @@ func compared_objects(
         return boolean_of(not is_same)
     }
     return unknown()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func hold_other_bytes(left: Object, right: Object): Boolean {
+    fallback left.storage and right.storage
+    fallback left.storage.content != null and right.storage.content != null
+    return left.storage.content != right.storage.content
 }
 
 func comparison_of(

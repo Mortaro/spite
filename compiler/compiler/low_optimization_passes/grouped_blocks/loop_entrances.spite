@@ -1,0 +1,86 @@
+# ../../../documentation/optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay
+
+var nests: LoopNests
+var function: LowIntermediaryRepresentation.LowFunction
+
+var _known = List<Entrance>()
+
+func LoopEntrances(starting_function: LowIntermediaryRepresentation.LowFunction, starting_nests: LoopNests) {
+    function = starting_function
+    nests = starting_nests
+}
+
+func entrance_of(header: Integer): Entrance? {
+    var index = 0
+    while index < _known.count {
+        var known = _known[index]
+        if known.header == header {
+            return known
+        }
+        index = index + 1
+    }
+    var entering = blocks_entering(header)
+    fallback not entering.is_empty and entering.all(ends_with_a_jump)
+    var entrance = Entrance(header, entering)
+    _known.append(entrance)
+    return entrance
+}
+
+func enter_through(entrance: Entrance, block_index: Integer) {
+    var index = 0
+    while index < entrance.blocks.count {
+        var from = entrance.blocks[index]
+        lead_to(from, entrance.header, block_index)
+        index = index + 1
+    }
+    entrance.blocks.clear()
+}
+
+func blocks_entering(header: Integer): List<Integer> {
+    var entering = List<Integer>()
+    var coming = nests.flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        var from = coming[index]
+        if not nests.holds(header, from) {
+            entering.append(from)
+        }
+        index = index + 1
+    }
+    return entering
+}
+
+func ends_with_a_jump(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    fallback block.instructions.last
+    return block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump or block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+}
+
+func lead_to(from: Integer, old_block: Integer, block_index: Integer) {
+    var block = function.blocks[from]
+    crash block
+    var last = block.instructions.remove_last()
+    crash last
+    if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+        var when_true = last.when_true
+        if when_true == old_block {
+            when_true = block_index
+        }
+        var when_false = last.when_false
+        if when_false == old_block {
+            when_false = block_index
+        }
+        var test = LowIntermediaryRepresentation.Instructions.Branch(last.condition, when_true, when_false)
+        block.instructions.append(test)
+        return
+    }
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(block_index)
+    block.instructions.append(onward)
+}
+
+func new_block(): Integer {
+    var block = LowIntermediaryRepresentation.LowBlock()
+    function.blocks.append(block)
+    return function.blocks.count - 1
+}

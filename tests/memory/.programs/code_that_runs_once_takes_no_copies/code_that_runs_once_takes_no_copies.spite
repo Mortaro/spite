@@ -1,0 +1,68 @@
+uses console = Console()
+uses program = Program()
+
+var names = ["north", "south", "east", "west"]
+
+# ../../../../compiler/documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func CodeThatRunsOnceTakesNoCopies() {
+    fill_once()
+    (0..2).each(fill_often)
+    called_from_two_places(1)
+    called_from_two_places(2)
+    tell_about("fill_once")
+    tell_about("fill_often")
+    tell_about("called_from_two_places")
+    tell_about("loop_once")
+    loop_once()
+}
+
+func fill_once() {
+    var first = "first {names.count}"
+    console.print(first)
+    var second = "second {names.count}"
+    console.print(second)
+    var third = "third {names.count}"
+    console.print(third)
+}
+
+func fill_often(turn: Integer) {
+    var first = "turn {turn} {names.count}"
+    console.print(first)
+    var second = "and {turn} {names.count}"
+    console.print(second)
+}
+
+func called_from_two_places(place: Integer) {
+    var first = "place {place} {names.count}"
+    console.print(first)
+    var second = "and {place} {names.count}"
+    console.print(second)
+}
+
+func loop_once() {
+    var turn = 0
+    while turn < names.count {
+        var label = "loop {turn} {names.count}"
+        console.print(label)
+        turn = turn + 3
+    }
+}
+
+func tell_about(function_name: String) {
+    var path = program.executable_path()
+    crash path
+    var text_path = path.with_extension("low_ir.txt")
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var start = text.index_of("function CodeThatRunsOnceTakesNoCopies.{function_name}:")
+    crash start != null
+    var rest = text.slice(start, text.length)
+    crash rest != null
+    var end = rest.index_of("\n\n")
+    crash end != null
+    var body = rest.slice(0, end)
+    crash body != null
+    var calls_it = body.contains(" = _release(")
+    var counts_in_place = body.contains(" = _free_")
+    console.print(function_name, "calls the release:", calls_it, "counts in place:", counts_in_place)
+}

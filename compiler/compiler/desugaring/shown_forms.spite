@@ -18,6 +18,8 @@ func keep(met: MetForm) {
         keep_the_guards(met)
     } else if met.kind == 'fallback' {
         keep_a_fallback(met)
+    } else if met.kind == 'attribute_default' {
+        keep_a_default(met)
     } else if met.kind == 'variadic_call' {
         var written = arguments_text(met.arguments)
         var plain = arguments_text(met.plain_arguments)
@@ -65,6 +67,17 @@ func keep_a_fallback(met: MetForm) {
     var plain = AbstractSyntaxTree.Shapes.Statements.IfStatement(failed, branch, null)
     var shown_plain = statement_text(plain)
     note(met, written, shown_plain)
+}
+
+func keep_a_default(met: MetForm) {
+    crash met.attribute and met.branch[0]
+    var symbols = met.context.resolver.state.symbols
+    fallback not symbols.is_library_path(met.context.path)
+    var printer = Printers.Spite.DeclarationPrinter(met.attribute)
+    var written = printer.text()
+    var plain = statement_text(met.branch[0])
+    var place = "{running}: {met.context.current_class.shown}, line {met.attribute.line}"
+    add("{place}\n{written}\nis written as\n{plain}\n")
 }
 
 func asked_function(met: MetForm): String {

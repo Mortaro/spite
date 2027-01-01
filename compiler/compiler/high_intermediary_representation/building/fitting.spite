@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -56,6 +58,53 @@ func into_a_union(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
 func fitted_value_of(expression: Compiler.Expression?, wanted: Model.Type): Compiler.Value {
     var value = values.value_of(expression, wanted)
     return fitted(value, wanted)
+}
+
+# ../../../documentation/high_representation.md#a-cast-is-its-plain-call
+func plainly_fitted_value_of(expression: Compiler.Expression?, wanted: Model.Type): Compiler.Value {
+    var value = values.value_of(expression, wanted)
+    return plainly_fitted(expression, value, wanted)
+}
+
+# ../../../documentation/high_representation.md#a-cast-is-its-plain-call
+func plainly_fitted(expression: Compiler.Expression?, value: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    var plain = plain_cast_of(expression, value, wanted)
+    if expression and plain {
+        return fitted_through(plain, expression, value, wanted)
+    }
+    return fitted(value, wanted)
+}
+
+# ../../../documentation/high_representation.md#a-cast-is-its-plain-call
+func plain_cast_of(expression: Compiler.Expression?, value: Compiler.Value, wanted: Model.Type): Compiler.Expression? {
+    var given = value.value_type
+    fallback expression and not given.is_the_same_as(wanted)
+    fallback not is_on_its_own_line or not are_both_numbers(given, wanted)
+    var met = Desugaring.MetForm('cast', context, values)
+    met.written = expression
+    met.given = value
+    met.wanted = wanted
+    desugaring.desugar(met)
+    return met.plain
+}
+
+func are_both_numbers(given: Model.Type, wanted: Model.Type): Boolean {
+    var wanted_present = wanted.present()
+    return context.is_a_number(given) and context.is_a_number(wanted_present)
+}
+
+# ../../../documentation/high_representation.md#the-typed-desugar
+func fitted_through(
+    plain: Compiler.Expression,
+    expression: Compiler.Expression,
+    value: Compiler.Value,
+    wanted: Model.Type,
+): Compiler.Value {
+    var kept_count = context.prebuilt_written.count
+    context.stand_for(expression, value)
+    var made = fitted_value_of(plain, wanted)
+    context.let_go_of_prebuilt_after(kept_count)
+    return made
 }
 
 func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {

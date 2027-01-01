@@ -13,11 +13,14 @@ var singletons_used = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var _most_bytes: Long = 200000
 var _locals = Dictionary<String, Value>()
 var _bytes_behind = Dictionary<String, Long>()
+var _behind_a_larger = Dictionary<String, Boolean>()
 var _declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
 var _assigned = Dictionary<String, Boolean>()
 var _statements = List<Compiler.Statement>()
 var _names_found = List<String>()
 var _has_looked = false
+var _looked_through = 0
+var _most_looked_through = 4
 
 func KnownValues(high: HighIntermediaryRepresentation.HighProgram) {
     makings.model = high.model
@@ -36,6 +39,7 @@ func enter(entered: HighIntermediaryRepresentation.HighFunction) {
     function = entered
     _locals = Dictionary<String, Value>()
     _bytes_behind = Dictionary<String, Long>()
+    _behind_a_larger = Dictionary<String, Boolean>()
     _has_looked = false
 }
 
@@ -92,6 +96,24 @@ func text_read_from_a_volume(value: Compiler.Value): String? {
     return held_texts.text_of(held.object)
 }
 
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+func constant_in(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    attribute: Model.AttributeModel,
+): Compiler.Value? {
+    var read = HighIntermediaryRepresentation.Values.AttributeRead(made, attribute)
+    makings.start_afresh()
+    var held = makings.value_of(read)
+    fallback not makings.has_failed
+    if held.kind == 'number' {
+        return HighIntermediaryRepresentation.Values.WholeNumber(read.value_type, held.number, false)
+    }
+    fallback held.object and read.value_type.name == "String"
+    var text = held_texts.text_of(held.object)
+    fallback text != null
+    return HighIntermediaryRepresentation.Values.TextConstant(text, read.value_type, false)
+}
+
 func is_known(name: String): Boolean {
     var held = _locals[name]
     fallback held
@@ -101,13 +123,27 @@ func is_known(name: String): Boolean {
 func worked_out(value: Compiler.Value): Value {
     makings.start_afresh()
     makings.locals = _locals
+    var files = outside.preloaded_files
+    var larger_before = files.larger_reads
+    var stands_on_a_larger = names_in(value).any(is_behind_a_larger)
+    if stands_on_a_larger and files.has_wasted_its_steps {
+        return Value('unknown')
+    }
     var bytes = bytes_behind_the_locals_in(value)
     makings.allow_for_bytes(bytes)
     var held = makings.value_of(value)
+    var reads_a_larger = stands_on_a_larger or files.larger_reads > larger_before
+    if reads_a_larger and makings.has_run_out {
+        files.waste(makings.steps)
+    }
     if makings.has_failed {
         return Value('unknown')
     }
     return held
+}
+
+func is_behind_a_larger(name: String): Boolean {
+    return _behind_a_larger.contains(name)
 }
 
 func names_in(value: Compiler.Value): List<String> {
@@ -147,8 +183,12 @@ func know_a_local(name: String) {
     fallback given
     know_the_locals_in(given)
     var bytes_before = outside.preloaded_files.bytes_read
+    var larger_before = outside.preloaded_files.larger_reads
     var held = worked_out(given)
     fallback held.kind != 'unknown'
+    if outside.preloaded_files.larger_reads > larger_before or names_in(given).any(is_behind_a_larger) {
+        _behind_a_larger[name] = true
+    }
     _bytes_behind[name] = bytes_behind(given, bytes_before)
     _locals[name] = held
     fallback held.object and not held_texts.settle(held.object)
@@ -198,7 +238,31 @@ func only_looks(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
     var declared_type = statement.value.value_type
     var hands_nothing_on = declared_type.kind == 'scalar' or declared_type.kind == 'enumeration' or declared_type.name == "String"
-    return hands_nothing_on and is_followed(statement.value)
+    if not hands_nothing_on {
+        return only_looks_through(statement.name, statement.value)
+    }
+    return is_followed(statement.value)
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func only_looks_through(name: String, given: Compiler.Value): Boolean {
+    fallback not _assigned.contains(name) and _looked_through < _most_looked_through
+    var held = worked_out(given)
+    if held.object == null {
+        return makings.sure_stop != null
+    }
+    held.object.freeze()
+    var outer = _locals[name]
+    _locals[name] = held
+    _looked_through = _looked_through + 1
+    var only_looked_at = is_only_looked_at(name)
+    _looked_through = _looked_through - 1
+    if outer {
+        _locals[name] = outer
+    } else {
+        _locals.remove_at(name)
+    }
+    return only_looked_at
 }
 
 func is_followed(value: Compiler.Value?): Boolean {

@@ -160,9 +160,7 @@ func find_the_never_negative() {
     var never_negative = List<Boolean>()
     var register = 0
     while register < register_total {
-        var low = ranges.low_of(register)
-        var is_bounded = ranges.is_known(register)
-        never_negative.append(register >= function.parameter_count and (low >= 0 or not is_bounded))
+        never_negative.append(register >= function.parameter_count)
         register = register + 1
     }
     var changed = true
@@ -175,7 +173,7 @@ func find_the_never_negative() {
             var at = site_indexes[index]
             crash block_index != null
             crash at != null
-            var is_open = not ranges.is_known(defined)
+            var is_open = not is_known_from_zero_on(defined)
             if is_open and never_negative[defined] == true and not keeps_the_sign(block_index, at, never_negative) {
                 never_negative[defined] = false
                 changed = true
@@ -185,11 +183,20 @@ func find_the_never_negative() {
     }
     register = function.parameter_count
     while register < register_total {
-        if never_negative[register] == true and not ranges.is_known(register) {
-            ranges.set_floor(register, 0)
+        if never_negative[register] == true {
+            raise_to_zero(register)
         }
         register = register + 1
     }
+}
+
+func is_known_from_zero_on(register: Integer): Boolean {
+    return ranges.is_known(register) and ranges.low_of(register) >= 0
+}
+
+func raise_to_zero(register: Integer) {
+    fallback ranges.low_of(register) < 0 and ranges.high_of(register) >= 0
+    ranges.set_floor(register, 0)
 }
 
 func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Boolean>): Boolean {
@@ -197,10 +204,13 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
     crash block
     var instruction = block.instructions[at]
     crash instruction
+    if site_range(block_index, at) and computed_low >= 0 {
+        return true
+    }
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return instruction.number >= 0
         LowIntermediaryRepresentation.Instructions.Copy: return is_marked(instruction.source, never_negative)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return adds_never_negatives(instruction, never_negative)
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return stays_never_negative(instruction, never_negative)
         LowIntermediaryRepresentation.Instructions.Check: return false
         LowIntermediaryRepresentation.Instructions.Compare: return false
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return false
@@ -234,8 +244,15 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
         LowIntermediaryRepresentation.Instructions.Exit: return false
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return false
-        LowIntermediaryRepresentation.Instructions.Select: return false
+        LowIntermediaryRepresentation.Instructions.Select: return picks_never_negatives(instruction, never_negative)
     }
+}
+
+func picks_never_negatives(
+    select: LowIntermediaryRepresentation.Instructions.Select,
+    never_negative: List<Boolean>,
+): Boolean {
+    return is_marked(select.when_true, never_negative) and is_marked(select.when_false, never_negative)
 }
 
 func is_marked(register: Integer, never_negative: List<Boolean>): Boolean {
@@ -243,12 +260,19 @@ func is_marked(register: Integer, never_negative: List<Boolean>): Boolean {
     return never_negative[register] == true
 }
 
-func adds_never_negatives(
+func stays_never_negative(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
     never_negative: List<Boolean>,
 ): Boolean {
-    var both = is_marked(arithmetic.left, never_negative) and is_marked(arithmetic.right, never_negative)
-    return arithmetic.operator == 'add' and arithmetic.is_signed and not arithmetic.wraps and both
+    fallback arithmetic.is_signed and not arithmetic.wraps and is_marked(arithmetic.left, never_negative)
+    if arithmetic.operator == 'add' {
+        return is_marked(arithmetic.right, never_negative)
+    }
+    if arithmetic.operator == 'remainder' {
+        return true
+    }
+    fallback arithmetic.operator == 'divide'
+    return ranges.is_known(arithmetic.right) and ranges.low_of(arithmetic.right) >= 1
 }
 
 func read_the_definitions() {
@@ -705,13 +729,29 @@ func learn_a_shared(register: Integer) {
         var at = site_indexes[index]
         crash block_index != null
         crash at != null
-        fallback site_range(block_index, at)
+        fallback what_a_write_adds(register, block_index, at)
         low = smaller(low, computed_low)
         high = larger(high, computed_high)
         at_site = at_site + 1
     }
     fallback low <= high
     learn(register, low, high)
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-register
+func what_a_write_adds(register: Integer, block_index: Integer, at: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var instruction = block.instructions[at]
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        if instruction.when_false == register and instruction.when_true != register {
+            return range_at(block_index, instruction.when_true)
+        }
+        if instruction.when_true == register and instruction.when_false != register {
+            return range_at(block_index, instruction.when_false)
+        }
+    }
+    return site_range(block_index, at)
 }
 
 func learn(register: Integer, low: Long, high: Long) {

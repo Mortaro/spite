@@ -155,6 +155,38 @@ exit code 1 and a line that says what to write.
 
 Put the file in `spite/`, not beside the program's other files, where it would be a class of your own.
 
+### A setting with a few values is an enum
+
+Write a setting that the program compares with a few texts as an enum, in `Environment` and in `Build`. Then `--level=hihg` is an error that lists the
+values, instead of a program that quietly does something else:
+
+```gdscript title=spite/environment.spite
+enum Level {
+    'low'
+    'high'
+}
+
+var level: Level = 'low'
+```
+```gdscript title=setting_with_few_values/setting_with_few_values.spite entry vars=level:high
+uses console = Console()
+uses environment = Environment()
+
+func SettingWithFewValues() {
+    load "../spite"
+    if environment.level == 'high' {
+        console.print("everything is printed")
+    }
+}
+```
+```output
+everything is printed
+```
+
+A `var level = "low"` that the program only compares with texts is [healed](self_healing.md#what-it-heals) into this. A text stays one when its default is
+empty, since anything may then be given, and when the program uses it as more than one of a few words. Add a value to the enum when somebody may give it and
+nothing compares with it.
+
 ### A setting goes through its setter
 
 A setting comes from outside the program. If `spite/environment.spite` has a
@@ -443,7 +475,7 @@ A build knows only itself. If the client has to know what the server writes, let
 
 ### The operating system: `operating_system` and `target_operating_system`
 
-`build.target_operating_system` is the system the program is built for, `"windows"` or `"linux"`, and `build.operating_system` the one
+`build.target_operating_system` is the system the program is built for, `'windows'` or `'linux'`, and `build.operating_system` the one
 the compiler runs on. An `if` on them leaves only one branch in the program:
 
 ```gdscript title=target_system/target_system.spite entry
@@ -452,7 +484,7 @@ uses build = Build()
 
 func TargetSystem() {
     var target = build.target_operating_system
-    var known = target == "windows" or target == "linux" or target == "mac"
+    var known = target == 'windows' or target == 'linux'
     console.print("known system", known)
     console.print("compiled for this machine", target == build.operating_system)
 }

@@ -1,0 +1,89 @@
+uses console = Console()
+uses code = WrittenCode()
+uses log = Log()
+
+var _rounds = 1000
+
+func AnObjectReplacedBeforeAnyoneReadsItIsNeverMade() {
+    load "../../../.shared/written_code"
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        log.last = _labelled(round)
+        log.shelf = _filled(round)
+        total = total + log.last.name.length + log.shelf.names.count
+        round = round + 1
+    }
+    console.print("replaced unread:", total)
+    _what_it_is_given_still_runs()
+    _a_constructor_that_counts()
+    _one_that_is_read()
+    _one_that_is_kept()
+    _one_that_changes_what_it_gets()
+    _one_that_is_replaced_sometimes(0)
+    _one_that_is_replaced_sometimes(1)
+    _tell("labels made in a round", "_labelled", "Label")
+    _tell("shelves made in a round", "_filled", "Shelf")
+    _tell("made, since its constructor counts", "_a_constructor_that_counts", "Loud")
+    _tell("made, since it is read", "_one_that_is_read", "Label")
+    _tell("made, since it is kept", "_one_that_is_kept", "Label")
+}
+
+func _tell(words: String, name: String, class_name: String) {
+    var lines = code.high("AnObjectReplacedBeforeAnyoneReadsItIsNeverMade.{name}")
+    code.tell(words, lines, " = make AnObjectReplacedBeforeAnyoneReadsItIsNeverMade.{class_name}(")
+}
+
+func _labelled(round: Integer): Label {
+    var label = Label("the first round {round}")
+    label = Label("round {round}")
+    return label
+}
+
+func _filled(round: Integer): Shelf {
+    var shelf = Shelf()
+    shelf = Shelf()
+    shelf.label = Label("shelf {round}")
+    return shelf
+}
+
+func _what_it_is_given_still_runs() {
+    var name = log.noted()
+    var label = Label("{name}, twice")
+    label = Label("another")
+    console.print("still runs:", label.name, log.lines)
+}
+
+func _a_constructor_that_counts() {
+    var loud = Loud("first")
+    loud = Loud("second")
+    console.print("its constructor counts:", loud.name, log.count)
+}
+
+func _one_that_is_read() {
+    var label = Label("read")
+    label = Label("after {label.name}")
+    console.print("read:", label.name)
+}
+
+func _one_that_is_kept() {
+    var label = Label("kept")
+    log.last = label
+    label = Label("other")
+    console.print("kept:", log.last.name, label.name)
+}
+
+func _one_that_changes_what_it_gets() {
+    var names = ["first"]
+    var adding = Adding(names)
+    adding = Adding(names)
+    console.print("what it changed:", names.count, adding.names.count)
+}
+
+func _one_that_is_replaced_sometimes(number: Integer) {
+    var label = Label("as it was")
+    if number > 0 {
+        label = Label("replaced")
+    }
+    console.print("sometimes:", label.name)
+}

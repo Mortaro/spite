@@ -1,0 +1,101 @@
+# ../../documentation/architecture.md#counting-what-each-pass-adds
+
+singleton
+
+uses checks = CommandLine.AskedChecks()
+uses error_lines = ErrorLines()
+
+var counted = 0
+var size = 0
+var largest = 0
+var largest_key = ""
+
+var _counted_before = 0
+var _size_before = 0
+var _low_checks = LowIntermediaryRepresentation.Checks()
+
+# ../../documentation/architecture.md#counting-what-each-pass-adds
+func look_at_the_high(high: HighIntermediaryRepresentation.HighProgram, after: String) {
+    fallback checks.counts_the_program
+    start_over()
+    high.built_functions.each(count_a_high_function)
+    tell(after, "statements")
+}
+
+# ../../documentation/architecture.md#counting-what-each-pass-adds
+func look_at_the_low(low: LowIntermediaryRepresentation.LoweredProgram, after: String) {
+    fallback checks.counts_the_program
+    start_over()
+    low.lowered_functions.each(count_a_low_function)
+    tell(after, "instructions")
+}
+
+func start_over() {
+    _counted_before = counted
+    _size_before = size
+    counted = 0
+    size = 0
+    largest = 0
+    largest_key = ""
+}
+
+func tell(after: String, measure: String) {
+    fallback counted != _counted_before or size != _size_before
+    error_lines.tell("program growth: {counted} functions, {size} {measure}, {largest} in {largest_key}, after {after}")
+}
+
+func count_a_high_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var size_of_the_others = size
+    count_a_block(built.body)
+    note(built.function.key, size - size_of_the_others)
+}
+
+func count_a_low_function(function: LowIntermediaryRepresentation.LowFunction) {
+    var size_of_the_others = size
+    function.blocks.each(count_a_low_block)
+    note(function.key, size - size_of_the_others)
+}
+
+func count_a_low_block(block: LowIntermediaryRepresentation.LowBlock) {
+    size = size + _low_checks.operation_count(block.instructions)
+}
+
+func note(key: String, own_size: Integer) {
+    counted = counted + 1
+    fallback own_size > largest
+    largest = own_size
+    largest_key = key
+}
+
+func count_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(count_a_statement)
+}
+
+func count_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        count_a_block(statement)
+        return
+    }
+    size = size + 1
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        count_a_block(statement.body)
+        return
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    count_a_block(statement.then_branch)
+    count_what_follows(statement)
+}
+
+# ../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func count_what_follows(branch: HighIntermediaryRepresentation.Statements.If) {
+    var current = branch
+    var link = branch.else_if
+    while link {
+        current = link
+        size = size + 1
+        count_a_block(current.then_branch)
+        link = current.else_if
+    }
+    count_a_block(current.else_branch)
+}

@@ -1,0 +1,114 @@
+uses console = Console()
+uses build = Build()
+
+var _item_count = 20000
+
+func BandPassesWriteADictionary() {
+    var items = made_items()
+    var numbers = numbered(items)
+    print_numbers("numbers", numbers, items)
+    var marker = Marker()
+    var texts: Dictionary<String, String> = {"kept": "before", "name 7": "old"}
+    marker.name_them(items, texts)
+    crash texts["name 7"] != null and texts["kept"] != null
+    console.print("names:", texts.count, texts["kept"], texts["name 7"])
+    print_order(texts)
+    var sizes = marker.sized(items)
+    print_sizes(sizes)
+    var nobody = List<Item>()
+    var nothing = numbered(nobody)
+    console.print("nobody:", nothing.count)
+    var somebody = Item(3)
+    nobody.append(somebody)
+    var one = numbered(nobody)
+    console.print("one:", one.count, one[3] == somebody.sum)
+    print_report()
+}
+
+func made_items(): List<Item> {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    return items
+}
+
+func numbered(items: List<Item>): Dictionary<Integer, Integer> {
+    var found = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        found[item.number] = item.sum
+        index = index + 1
+    }
+    return found
+}
+
+func print_numbers(label: String, numbers: Dictionary<Integer, Integer>, items: List<Item>) {
+    var keys = numbers.keys()
+    var wrong = 0
+    var index = 0
+    while index < keys.count and index < items.count {
+        var item = items[index]
+        if keys[index] != item.number or numbers[item.number] != item.sum {
+            wrong = wrong + 1
+        }
+        index = index + 1
+    }
+    console.print("{label}:", keys.count, "wrong:", wrong)
+}
+
+func print_order(texts: Dictionary<String, String>) {
+    var keys = texts.keys()
+    var wrong = 0
+    var index = 2
+    while index < keys.count {
+        var number = index - 2
+        if number >= 7 {
+            number = number + 1
+        }
+        var key = "name {number}"
+        if keys[index] != key {
+            wrong = wrong + 1
+        }
+        index = index + 1
+    }
+    console.print("first:", keys[0], keys[1], "wrong:", wrong)
+}
+
+func print_sizes(sizes: Dictionary<Integer, Size>) {
+    var wrong = 0
+    var index = 0
+    while index < 1000 {
+        var size = sizes[index]
+        if size == null or size.number != _item_count - 1000 + index or size.seen.count != 1 {
+            wrong = wrong + 1
+        }
+        index = index + 1
+    }
+    var keys = sizes.keys()
+    console.print("sizes:", sizes.count, "wrong:", wrong, "sixth:", keys[5], "last:", keys.last)
+}
+
+func print_report() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    crash report.contains("## Loops run in order (")
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("Item>` runs in order") and not line.contains("does little") {
+            in_order = in_order + 1
+            console.print(line)
+        }
+        index = index + 1
+    }
+    console.print("loops run in order:", in_order)
+}

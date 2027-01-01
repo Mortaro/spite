@@ -4,6 +4,7 @@
 var executable_ending = ".exe"
 var no_state = Generators.X64.EmitterState()
 var system = WindowsEmitting(no_state)
+var keeps_its_own_heap = false
 var calls_that_come_back = [
     "WriteFile"
     "GetStdHandle"
@@ -26,6 +27,9 @@ func what_it_cannot_build(_low: LowIntermediaryRepresentation.LoweredProgram): V
 
 func system_for(state: Generators.X64.EmitterState): Generators.X64.SystemEmitting {
     system = WindowsEmitting(state)
+    if keeps_its_own_heap {
+        system.own_heap = Generators.X64.OwnHeap(state)
+    }
     return system
 }
 

@@ -1,0 +1,72 @@
+var hand = List<Card>()
+var discard = List<Card>()
+
+func Game() {
+    while hand.count < 5 {
+        var card = Card("card {hand.count}")
+        hand.append(card)
+        var thrown = Card("thrown {hand.count}")
+        discard.append(thrown)
+    }
+}
+
+func played(rounds: Integer, depth: Integer): String {
+    var told = ""
+    var index = 0
+    while index < rounds and index < hand.count {
+        var card = hand[index]
+        throw_away(depth)
+        told = "{told} {card.title}"
+        index = index + 1
+    }
+    return told
+}
+
+func throw_away(depth: Integer) {
+    var fresh = Card("fresh {depth}")
+    discard[0] = fresh
+    fallback depth > 0
+    throw_away(depth - 1)
+    throw_away(depth - 2)
+}
+
+func redrawn(rounds: Integer, depth: Integer): String {
+    var told = ""
+    var index = 0
+    while index < rounds and index < hand.count {
+        var card = hand[index]
+        draw_again(index, depth)
+        told = "{told} {card.title}"
+        index = index + 1
+    }
+    return told
+}
+
+func draw_again(index: Integer, depth: Integer) {
+    var drawn = Card("drawn {index}")
+    if index < hand.count {
+        hand[index] = drawn
+    }
+    fallback depth > 0
+    draw_again(index, depth - 1)
+    draw_again(index, depth - 2)
+}
+
+func handed(cards: List<Card>, others: List<Card>, depth: Integer): String {
+    var told = ""
+    var index = 0
+    while index < cards.count {
+        var card = cards[index]
+        take_the_last_of(others, depth)
+        told = "{told} {card.title}"
+        index = index + 1
+    }
+    return told
+}
+
+func take_the_last_of(cards: List<Card>, depth: Integer) {
+    fallback cards.remove_last()
+    fallback depth > 1
+    take_the_last_of(cards, depth - 1)
+    take_the_last_of(cards, depth - 2)
+}

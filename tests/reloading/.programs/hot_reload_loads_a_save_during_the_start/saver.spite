@@ -37,7 +37,26 @@ func save_at_the_moment() {
     } else {
         wait_for_a_file(child, "build_kept", "started the kept build")
     }
+    if number == "3" {
+        wait_for_the_save_before(child)
+    }
     save_the_number(child, number)
+}
+
+func wait_for_the_save_before(child: Path) {
+    var pause = Duration(2, 'milliseconds')
+    var counter_path = child.joined("counter.spite")
+    var counter_file = File(counter_path)
+    var looks = 0
+    while looks < _most_looks and not holds_the_second_save(counter_file) {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+}
+
+func holds_the_second_save(file: File): Boolean {
+    var text = file.read_as_string()
+    return text != null and text.contains("} 2\"")
 }
 
 func save_the_number(child: Path, number: String) {

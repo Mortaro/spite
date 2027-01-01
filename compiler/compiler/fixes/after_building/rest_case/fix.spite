@@ -3,18 +3,35 @@ uses writer = Fixes()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_statement(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['rest_case']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.statement and being_fixed.rest_case and being_fixed.answer
+    var answer = being_fixed.rest_case.check_a_rewrite(
+        being_fixed.context,
+        being_fixed.statement.line,
+        being_fixed.answer,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.statement and being_fixed.rest_case
+    fixed(being_fixed.context, being_fixed.statement, being_fixed.rest_case)
+}
+
 # ../../../../../documentation/control_flow.md#switch-over-a-union
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
-    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    statement: Compiler.WrittenStatement,
     rule: Validators.HighIntermediaryRepresentation.RestCase.Validator,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, statement.line, refused)
-    if not answer.is_fixable {
-        context.tell_and_go_on(refused)
-        return
-    }
     var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
     crash tree
     var written_switch = sites.statement_as_written(context, statement)

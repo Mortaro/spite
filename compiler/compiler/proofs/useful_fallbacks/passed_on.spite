@@ -1,0 +1,106 @@
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+
+var exits_of = Dictionary<String, AnsweredExits>()
+var handed_to = Dictionary<String, List<String>>()
+var answers_null_unnoted = Dictionary<String, Boolean>()
+var answers_false_unnoted = Dictionary<String, Boolean>()
+var left_out = 0
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func leave_out_what_is_handed_on(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    functions.each(read_a_function)
+    var keys = exits_of.keys()
+    keys.each(note_who_hands_on)
+    spread(keys, answers_null_unnoted, true)
+    spread(keys, answers_false_unnoted, false)
+    keys.each(leave_out_in)
+}
+
+func read_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.function.answer
+    var exits = AnsweredExits(function)
+    exits_of[function.function.key] = exits
+}
+
+func note_who_hands_on(key: String) {
+    var exits = exits_of[key]
+    crash exits
+    var index = 0
+    while index < exits.handed_on_from.count {
+        var from = exits.handed_on_from[index]
+        var callers = handed_to[from]
+        if callers == null {
+            callers = List<String>()
+            handed_to[from] = callers
+        }
+        callers.append(key)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func spread(keys: List<String>, unnoted: Dictionary<String, Boolean>, about_null: Boolean) {
+    var waiting = List<String>()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var exits = exits_of[key]
+        crash exits
+        if may_answer_unnoted(exits, about_null) {
+            unnoted[key] = true
+            waiting.append(key)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key != null
+        var callers = handed_to[key]
+        if callers {
+            mark_the_callers(callers, unnoted, waiting)
+        }
+    }
+}
+
+func may_answer_unnoted(exits: AnsweredExits, about_null: Boolean): Boolean {
+    if about_null and exits.may_answer_null or not about_null and exits.may_answer_false {
+        return true
+    }
+    return exits.handed_on_from.any(is_not_read)
+}
+
+func is_not_read(key: String): Boolean {
+    return not exits_of.contains(key)
+}
+
+func mark_the_callers(callers: List<String>, unnoted: Dictionary<String, Boolean>, waiting: List<String>) {
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        if not unnoted.contains(caller) {
+            unnoted[caller] = true
+            waiting.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+func leave_out_in(key: String) {
+    var exits = exits_of[key]
+    crash exits
+    exits.fallbacks.each(leave_out_when_handed_on)
+}
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func leave_out_when_handed_on(noted: NotedFallback) {
+    var from = noted.handed_on_by
+    fallback not from.is_empty and exits_of.contains(from)
+    if noted.asks_for_truth {
+        fallback not answers_false_unnoted.contains(from)
+    } else {
+        fallback not answers_null_unnoted.contains(from)
+    }
+    fallback noted.is_noted
+    noted.leave_out_the_note()
+    left_out = left_out + 1
+}

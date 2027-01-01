@@ -1,0 +1,29 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var tree = Tree()
+
+# ../../../../compiler/documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func AShortListForAFunctionThatCallsItselfLivesInTheFrame() {
+    load "../../../.shared/written_code"
+    var depth = code.unknown(4)
+    var summed = tree.summed(depth, depth % 5, depth % 3, 7)
+    console.print("summed:", summed)
+    var none = tree.summed(depth)
+    console.print("nothing given:", none)
+    var number: Long = depth
+    var kept = tree.kept(depth, number, 2, 3)
+    console.print("kept:", kept, tree.lists.count, tree.last_of_each)
+    var decimal: Double = depth
+    var grown = tree.grown(depth, decimal, 2.5)
+    console.print("grown:", grown)
+    say_where("lists that are only read", "summed")
+    say_where("lists that are kept", "kept")
+    say_where("lists that grow", "grown")
+}
+
+func say_where(title: String, function: String) {
+    var lines = code.low_of_every("AShortListForAFunctionThatCallsItselfLivesInTheFrame.Tree.{function}")
+    var made = code.how_many(lines, " = allocate ")
+    console.print("{title} on the heap:", made > 0)
+}

@@ -1,5 +1,6 @@
 uses scalars = Model.Scalars()
 uses gathering = Diagnostics.Gathering()
+uses fixing = Fixes.AfterBuilding()
 
 var state = ResolutionState()
 var monomorphiser = Instances(state)
@@ -285,8 +286,13 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     var typed_here = written_in_the_source(named_here)
     var suggestion_answer = unknown.check_a_suggestion(found, suggestion, typed_here, state)
     if suggestion_answer.is_fixable and typed_here {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_suggested_type(state, typed_here, suggestion, here, "unknown type '{written}'")
+        var being_fixed = Fixes.PlaceBeingFixed('named_type', null)
+        being_fixed.state = state
+        being_fixed.named = typed_here
+        being_fixed.text = suggestion
+        being_fixed.here = here
+        being_fixed.said = "unknown type '{written}'"
+        fixing.run_at_a_name(being_fixed)
         found = state.symbols.find(suggestion, state.context.file.namespace)
         written = suggestion
     }
@@ -296,8 +302,13 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     }
     var called_answer = unknown.check_a_called_suggestion(found, suggestion, called_here, state)
     if called_answer.is_fixable and called_here {
-        var call_fixing = Fixes.AfterBuilding.EveryFix()
-        call_fixing.fixed_a_suggested_call(state, called_here, suggestion, here, "unknown type '{written}'")
+        var being_fixed = Fixes.PlaceBeingFixed('called_type', null)
+        being_fixed.state = state
+        being_fixed.written = called_here
+        being_fixed.text = suggestion
+        being_fixed.here = here
+        being_fixed.said = "unknown type '{written}'"
+        fixing.run_at_a_name(being_fixed)
         found = state.symbols.find(suggestion, state.context.file.namespace)
         written = suggestion
     }
@@ -723,9 +734,13 @@ func check_no_arguments(
     )
     var removal = generic_arguments.check_a_removal(generic_arguments_answer, named, state)
     if removal.is_fixable and named {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        var here = current_place()
-        fixing.fixed_the_generic_arguments(state, written, named, here, generic_arguments_answer)
+        var being_fixed = Fixes.PlaceBeingFixed('generic_arguments', null)
+        being_fixed.state = state
+        being_fixed.name = written
+        being_fixed.named = named
+        being_fixed.here = current_place()
+        being_fixed.answer = generic_arguments_answer
+        fixing.run_at_a_name(being_fixed)
         return
     }
     generic_arguments_answer.tell()
@@ -941,11 +956,15 @@ func check_a_class_member(path: List<String>, named: AbstractSyntaxTree.Shapes.T
     }
     var naming_answer = unknown.check_a_naming(naming, named, state)
     if naming_answer.is_fixable and named {
-        var fixing = Fixes.AfterBuilding.EveryFix()
         var owner = owners[0]
         crash owner != null
-        var said = "'{written}' is declared by the class '{owner}' and belongs to it"
-        fixing.fixed_a_suggested_type(state, named, naming, here, said)
+        var being_fixed = Fixes.PlaceBeingFixed('named_type', null)
+        being_fixed.state = state
+        being_fixed.named = named
+        being_fixed.text = naming
+        being_fixed.here = here
+        being_fixed.said = "'{written}' is declared by the class '{owner}' and belongs to it"
+        fixing.run_at_a_name(being_fixed)
         return naming
     }
     if namespace_name.is_empty and owners.count > 1 {
@@ -1059,9 +1078,13 @@ func class_type_of(
     )
     var removal = generic_arguments.check_a_removal(generic_arguments_answer, named, state)
     if removal.is_fixable and parameter_count == 0 and named {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        var here = current_place()
-        fixing.fixed_the_generic_arguments(state, found.namespace, named, here, generic_arguments_answer)
+        var being_fixed = Fixes.PlaceBeingFixed('generic_arguments', null)
+        being_fixed.state = state
+        being_fixed.name = found.namespace
+        being_fixed.named = named
+        being_fixed.here = current_place()
+        being_fixed.answer = generic_arguments_answer
+        fixing.run_at_a_name(being_fixed)
         return plain_type_of(found.namespace)
     }
     generic_arguments_answer.tell()

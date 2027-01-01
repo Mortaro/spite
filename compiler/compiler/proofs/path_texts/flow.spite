@@ -9,10 +9,13 @@ var slots = Dictionary<String, TextSlot>()
 var listed = List<TextSlot>()
 var paths_made = List<Compiler.Value>()
 var valued_functions = Dictionary<String, Boolean>()
+var path_places = Dictionary<String, TextSlot>()
+var listed_places = List<TextSlot>()
 var function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 var line = 0
 var conversion_key = ""
 var written_key = ""
+var name_key = ""
 
 # ../../../../standard_library/documentation/files.md
 func gather(starting_context: HighIntermediaryRepresentation.Building.Context) {
@@ -21,6 +24,8 @@ func gather(starting_context: HighIntermediaryRepresentation.Building.Context) {
     fallback path_model
     var library_members = Symbols.LibraryMembers()
     written_key = "{path_model.key}.{library_members.path_written}"
+    var path_members = Symbols.PathMembers()
+    name_key = "{path_model.key}.{path_members.name_getter}"
     var text_type = context.text()
     var conversion = path_model.conversion_from(text_type)
     fallback conversion
@@ -66,6 +71,10 @@ func read_a_declaration(declaration: HighIntermediaryRepresentation.Statements.D
         }
         return
     }
+    if is_a_path(declaration.declared_type) {
+        var place = place_of_a_path(function, declaration.name)
+        note_a_path_given(declaration.value, place)
+    }
     read(declaration.value)
 }
 
@@ -76,6 +85,10 @@ func read_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assi
     if slot {
         hand_over(assigned.value, slot)
         return
+    }
+    if assigned.value and is_a_path(assigned.value.value_type) {
+        var place = place_of_a_path(function, assigned.name)
+        note_a_path_given(assigned.value, place)
     }
     read(assigned.value)
 }
@@ -205,6 +218,7 @@ func take_apart(given: Compiler.Value?) {
     var slot = slot_read(value)
     if slot {
         slot.is_taken_apart = true
+        slot.times_taken_apart = slot.times_taken_apart + 1
         read_the_object_of(value)
         return
     }
@@ -278,6 +292,10 @@ func hand_each_over(called: Model.FunctionModel?, arguments: List<Compiler.Value
             var slot = parameter_slot(called, called.parameters[index].name)
             hand_over(argument, slot)
         } else {
+            if called and index < called.parameters.count and is_a_path(called.parameters[index].parameter_type) {
+                var place = place_of_a_path(called, called.parameters[index].name)
+                note_a_path_given(argument, place)
+            }
             read(argument)
         }
         index = index + 1
@@ -374,9 +392,158 @@ func is_never_rooted(given: Compiler.Value?): Boolean {
     fallback given
     var value = plain(given)
     var slot = slot_read(value)
-    fallback slot
+    if slot == null {
+        return is_a_path_never_rooted(value)
+    }
     fallback slot.is_kept and slot.attribute == null and not slot.given.is_empty
     return slot.given.all(is_unrooted)
+}
+
+func is_a_path_never_rooted(value: Compiler.Value): Boolean {
+    var path = path_shown_by(value)
+    fallback path
+    var texts = texts_of_a_path(path)
+    fallback not texts.is_empty
+    return texts.all(is_an_unrooted_text)
+}
+
+func is_an_unrooted_text(text: String): Boolean {
+    var path: Path? = text
+    fallback path
+    return not path.is_rooted
+}
+
+# ../../../../standard_library/documentation/files.md
+func path_shown_by(given: Compiler.Value): Compiler.Value? {
+    var value = plain(given)
+    var slot = slot_read(value)
+    if slot {
+        fallback slot.kind == 'local' and slot.given.count == 1
+        var only = slot.given[0]
+        fallback only.kind == 'path'
+        return path_shown_by(only.value)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var joined = value.only_value_joined
+    if joined {
+        return path_shown_by(joined)
+    }
+    if value.receiver and is_a_path(value.receiver.value_type) {
+        var names = Model.LanguageNames()
+        fallback value.function.name == names.value_text
+        return value.receiver
+    }
+    fallback is_a_whole_path(value)
+    return value.arguments[0]
+}
+
+# ../../../../standard_library/documentation/files.md
+func path_named_by(given: Compiler.Value): Compiler.Value? {
+    var value = plain(given)
+    var slot = slot_read(value)
+    if slot {
+        fallback slot.kind == 'local' and slot.given.count == 1
+        return path_named_by(slot.given[0].value)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.key == name_key
+    return value.receiver
+}
+
+# ../../../../standard_library/documentation/files.md
+func place_of_a_path(owner: Model.FunctionModel, name: String): TextSlot {
+    var key = local_key(owner, name)
+    var known = path_places[key]
+    if known {
+        return known
+    }
+    var kind: TextSlot.Kind = 'local'
+    if is_a_parameter(owner, name) {
+        kind = 'parameter'
+    }
+    var place = TextSlot(kind, key, name)
+    place.function = owner
+    place.holds_a_path = true
+    path_places[key] = place
+    listed_places.append(place)
+    return place
+}
+
+func note_a_path_given(value: Compiler.Value?, place: TextSlot) {
+    fallback value
+    var path = plain(value)
+    var kind: GivenText.Kind = 'outside'
+    var source = ""
+    var literal = text_made_a_path(path)
+    if literal {
+        kind = 'literal'
+        path = literal
+    } else if path.class == HighIntermediaryRepresentation.Values.LocalRead {
+        kind = 'slot'
+        source = local_key(function, path.name)
+    }
+    var given = GivenText(kind, path, function, line)
+    given.slot = source
+    place.given.append(given)
+}
+
+func text_made_a_path(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.key == conversion_key and value.arguments.count == 1
+    var text = plain(value.arguments[0])
+    fallback text.class == HighIntermediaryRepresentation.Values.TextConstant and text.is_written
+    return text
+}
+
+# ../../../../standard_library/documentation/files.md
+func texts_of_a_path(given: Compiler.Value): List<String> {
+    var texts = List<String>()
+    var value = plain(given)
+    var literal = text_made_a_path(value)
+    if literal.class == HighIntermediaryRepresentation.Values.TextConstant {
+        texts.append(literal.text)
+        return texts
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return texts_of_a_local(value.name)
+}
+
+func holds_a_path(name: String): Boolean {
+    var parameter = function.parameters.find_by_name(name)
+    if parameter {
+        return is_a_path(parameter.parameter_type)
+    }
+    var key = local_key(function, name)
+    return path_places.contains(key)
+}
+
+func texts_of_a_local(name: String): List<String> {
+    var texts = List<String>()
+    var followed = Dictionary<String, Boolean>()
+    var key = local_key(function, name)
+    fallback gathers_every_text(key, texts, followed)
+    return texts
+}
+
+func gathers_every_text(key: String, texts: List<String>, followed: Dictionary<String, Boolean>): Boolean {
+    if followed.contains(key) {
+        return true
+    }
+    followed[key] = true
+    var place = path_places[key]
+    fallback place
+    fallback not place.is_unknown and not place.given.is_empty
+    var index = 0
+    while index < place.given.count {
+        var given = place.given[index]
+        if given.kind == 'literal' and given.value.class == HighIntermediaryRepresentation.Values.TextConstant {
+            texts.append(given.value.text)
+        } else {
+            fallback given.kind == 'slot' and gathers_every_text(given.slot, texts, followed)
+        }
+        index = index + 1
+    }
+    return true
 }
 
 func is_unrooted(given: GivenText): Boolean {

@@ -23,17 +23,7 @@ func lower_whole_number(number: HighIntermediaryRepresentation.Values.WholeNumbe
 
 func lower_decimal_number(number: HighIntermediaryRepresentation.Values.DecimalNumber): Lowered {
     var lowering = FunctionLowering(state)
-    var bits: Long = 0
-    if number.value_type.name == "Float" {
-        var parsed_float: Float? = number.written
-        crash parsed_float != null
-        bits = parsed_float.bits
-    } else {
-        var parsed: Double? = number.written
-        crash parsed != null
-        bits = parsed.bits
-    }
-    var register = lowering.constant(bits)
+    var register = lowering.constant(number.bits)
     return lowering.single(register)
 }
 
@@ -394,6 +384,14 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
         var static_object = static_object_of(class_key)
         return lowering.single(static_object)
     }
+    var constant = state.program.constant_objects[made.constant_key]
+    if constant {
+        var constants = ConstantObjects(state)
+        if constants.may_stand_in_the_data(class_key, constant) {
+            var constant_object = constants.address_of(class_key, constant)
+            return lowering.single(constant_object)
+        }
+    }
     if made_model.is_singleton {
         var made_singleton = singletons.singleton_of(class_key, made)
         return lowering.single(made_singleton)
@@ -444,7 +442,7 @@ func starts_with_the_shared_room(class_key: String, made: HighIntermediaryRepres
     fallback not state.layout.columnar.contains(class_key) and not state.layout.is_back_held(class_key)
     var owner = state.layout.program.class_named(class_key)
     fallback owner and owner.bound_types["$element_type"]
-    var written = owner.file.path.replace("\\", "/")
+    var written = owner.file.path
     fallback written.ends_with("/common/spite/list.spite")
     var buffer = owner.attribute_named(library_members.buffer)
     fallback buffer and state.layout.has_a_slot(buffer)

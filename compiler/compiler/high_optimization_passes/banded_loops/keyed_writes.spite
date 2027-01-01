@@ -1,0 +1,106 @@
+# ../../../documentation/proofs.md#a-dictionary-the-passes-only-write-gets-its-entries-from-the-chunks
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+var integer = Model.Type('scalar', "Integer")
+var written_weight = 0
+var weights: Proofs.WorkWeights
+
+func KeyedWrites(starting_weights: Proofs.WorkWeights) {
+    weights = starting_weights
+}
+
+func is_a_dictionary(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and of_type.name.starts_with("Dictionary_of_")
+}
+
+func leave_enough_beside_them(passes: HighIntermediaryRepresentation.Statements.Block, weight: Integer): Boolean {
+    fallback not stand_in_an_inner_loop(passes)
+    written_weight = 0
+    var values = walk.values_in(passes)
+    values.each(weigh_a_write)
+    var beside_them = weight - written_weight
+    return beside_them >= weights.lightest_banded
+}
+
+func weigh_a_write(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and is_a_write(value)
+    var weight = weights.weight_of_function(value.function.key)
+    written_weight = written_weight + weight
+}
+
+func stand_in_an_inner_loop(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var statements = walk.statements_in(block)
+    return statements.any(repeats_a_write)
+}
+
+func repeats_a_write(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.While
+    var values = walk.values_in(statement.body)
+    return values.any(is_a_write)
+}
+
+func is_a_write(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    return value.function.name == language_names.set_at_name and value.function.owner.starts_with("Dictionary_of_")
+}
+
+func listed(
+    dictionary: Model.ClassModel,
+    part: Compiler.Value,
+    attribute_name: String,
+): HighIntermediaryRepresentation.Values.AttributeRead {
+    var attribute = dictionary.attribute_named(attribute_name)
+    crash attribute
+    return HighIntermediaryRepresentation.Values.AttributeRead(part, attribute)
+}
+
+func item_of(
+    program: HighIntermediaryRepresentation.HighProgram,
+    list: HighIntermediaryRepresentation.Values.AttributeRead,
+    at_name: String,
+): Compiler.Value {
+    var list_class = program.model.class_named(list.value_type.name)
+    crash list_class
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var at = HighIntermediaryRepresentation.Values.LocalRead(integer, at_name)
+    var arguments = List<Compiler.Value>()
+    arguments.append(at)
+    return HighIntermediaryRepresentation.Values.Call(reading, list, arguments, "", "")
+}
+
+func count_of(
+    program: HighIntermediaryRepresentation.HighProgram,
+    dictionary: Model.ClassModel,
+    part: Compiler.Value,
+): Compiler.Value {
+    var keys = listed(dictionary, part, library_members.dictionary_keys)
+    var list_class = program.model.class_named(keys.value_type.name)
+    crash list_class
+    var length = list_class.attribute_named(library_members.length)
+    crash length
+    return HighIntermediaryRepresentation.Values.AttributeRead(keys, length)
+}
+
+func written_again(
+    program: HighIntermediaryRepresentation.HighProgram,
+    dictionary: Model.ClassModel,
+    target: Compiler.Value,
+    part_name: String,
+    at_name: String,
+): Compiler.Value {
+    var key_part = HighIntermediaryRepresentation.Values.LocalRead(target.value_type, part_name)
+    var keys = listed(dictionary, key_part, library_members.dictionary_keys)
+    var value_part = HighIntermediaryRepresentation.Values.LocalRead(target.value_type, part_name)
+    var held = listed(dictionary, value_part, library_members.dictionary_held_values)
+    var key = item_of(program, keys, at_name)
+    var value = item_of(program, held, at_name)
+    var writing = dictionary.function_named(language_names.set_at_name)
+    crash writing
+    var arguments = List<Compiler.Value>()
+    arguments.append(key)
+    arguments.append(value)
+    return HighIntermediaryRepresentation.Values.Call(writing, target, arguments, "", "")
+}

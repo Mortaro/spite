@@ -116,7 +116,7 @@ var c_runtime = DynamicLibrary()
 
 func RoomForAText() {
     var file_name = "libc.so.6"
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         file_name = "ucrtbase.dll"
     }
     crash c_runtime.load_file(file_name)
@@ -201,7 +201,7 @@ var c_runtime = DynamicLibrary()
 
 func SortedByC() {
     var file_name = "libc.so.6"
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         file_name = "ucrtbase.dll"
     }
     crash c_runtime.load_file(file_name)

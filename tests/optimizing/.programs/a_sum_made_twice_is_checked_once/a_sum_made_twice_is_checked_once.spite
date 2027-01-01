@@ -1,0 +1,63 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _modulus = 97
+var _largest = 2147483647
+var _workers: List<Function<Integer, Integer, Integer>> = [twice, before_a_branch, changed, in_a_branch]
+
+# ../../../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+func ASumMadeTwiceIsCheckedOnce() {
+    load "../../../.shared/written_code"
+    _workers.each(show_what_it_answers)
+    show_its_checks("twice")
+    show_its_checks("before_a_branch")
+    show_its_checks("changed")
+    show_its_checks("in_a_branch")
+    var largest = code.unknown(_largest)
+    var beyond = twice(largest, 1)
+    console.print("never reached:", beyond)
+}
+
+func show_what_it_answers(worker: Function<Integer, Integer, Integer>) {
+    var small = worker(5, 7)
+    var negative = worker(-50, 7)
+    console.print("answers:", small, negative)
+}
+
+func show_its_checks(name: String) {
+    var steps = code.low("ASumMadeTwiceIsCheckedOnce.{name}")
+    code.tell("sums checked in {name}", steps, "shown=left + right ")
+}
+
+func twice(left: Integer, right: Integer): Integer {
+    var first = (left + right) % _modulus
+    var second = (left + right) / 3
+    return first * 1000 + second % _modulus
+}
+
+func before_a_branch(left: Integer, right: Integer): Integer {
+    var answer = (left + right) % _modulus
+    if right > left {
+        answer = answer * 1000 + (left + right) / 3 % _modulus
+    }
+    return answer
+}
+
+func changed(given: Integer, right: Integer): Integer {
+    var left = given
+    var first = (left + right) % _modulus
+    left = left - 1
+    var second = (left + right) / 3
+    return first * 1000 + second % _modulus
+}
+
+func in_a_branch(left: Integer, right: Integer): Integer {
+    var answer = 0
+    if left > 0 {
+        answer = (left + right) % _modulus
+    }
+    if right > left {
+        answer = answer + (left + right) / 3 % _modulus
+    }
+    return answer
+}

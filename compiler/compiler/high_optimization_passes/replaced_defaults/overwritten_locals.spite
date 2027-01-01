@@ -1,0 +1,146 @@
+# ../../../documentation/optimizations.md#an-object-replaced-before-anyone-reads-it-is-never-made
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var no_program = Model.ProgramModel()
+var no_keys = List<String>()
+var holding = HighIntermediaryRepresentation.Ownership.TakenParameters(no_program, no_keys)
+var kept_values = 0
+var pass: Pass
+
+var _statements_passed_over = 64
+
+func OverwrittenLocals(starting_pass: Pass, high: HighIntermediaryRepresentation.HighProgram) {
+    pass = starting_pass
+    holding = HighIntermediaryRepresentation.Ownership.TakenParameters(high.model, no_keys)
+}
+
+func leave_out_of(built: HighIntermediaryRepresentation.HighFunction) {
+    kept_values = 0
+    leave_out_of_a_block(built.body)
+    var statements = walk.statements_in(built.body)
+    statements.each(leave_out_inside)
+}
+
+func leave_out_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        leave_out_of_a_block(statement.then_branch)
+        leave_out_of_a_block(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        leave_out_of_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        leave_out_of_a_block(statement)
+    }
+}
+
+func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            leave_out_what_is_replaced(statement, block, index)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#an-object-replaced-before-anyone-reads-it-is-never-made
+func leave_out_what_is_replaced(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    block: HighIntermediaryRepresentation.Statements.Block,
+    at: Integer,
+) {
+    var made = declared.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback not made.is_never_made and made.foreign_place.is_empty
+    var place = place_of_the_next_value(declared.name, block.statements, at + 1)
+    fallback place > at and makes_nothing_seen(made)
+    var replacing = block.statements[place]
+    crash replacing and replacing.class == HighIntermediaryRepresentation.Statements.Assign and replacing.value
+    block.statements[place] = HighIntermediaryRepresentation.Statements.Declare(
+        declared.name,
+        declared.declared_type,
+        replacing.value,
+        replacing.line,
+        declared.hides,
+    )
+    block.statements.remove_at(at)
+    var kept = made.arguments.filter(does_something)
+    var index = 0
+    while index < kept.count {
+        var argument = kept[index]
+        kept_values = kept_values + 1
+        var name = "overwritten_{kept_values}$kept"
+        var alone = HighIntermediaryRepresentation.Statements.Declare(
+            name,
+            argument.value_type,
+            argument,
+            declared.line,
+            "",
+        )
+        block.statements.insert(at + index, alone)
+        index = index + 1
+    }
+}
+
+func place_of_the_next_value(name: String, statements: List<Compiler.Statement>, from: Integer): Integer {
+    var local = Proofs.ClassesNothingChanges.KeptName(name)
+    var index = from
+    while index < statements.count and index - from < _statements_passed_over {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
+            fallback statement.value
+            var given = HighIntermediaryRepresentation.Statements.Evaluate(statement.value, statement.line)
+            fallback not local.is_named_in(given)
+            return index
+        }
+        fallback not local.is_named_in(statement)
+        index = index + 1
+    }
+    return 0
+}
+
+# ../../../documentation/optimizations.md#an-object-replaced-before-anyone-reads-it-is-never-made
+func makes_nothing_seen(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    crash pass.program and pass.unread and pass.quiet
+    var class_key = made.value_type.name
+    fallback pass.program.is_an_ordinary_class(class_key) and not pass.unread.keeps_its_declared_layout(class_key)
+    fallback holding.frees_quietly(class_key)
+    var alone = made.copy()
+    alone.arguments = made.arguments.map(seen_from_inside)
+    return pass.quiet.makes_nothing_seen(alone)
+}
+
+func seen_from_inside(argument: Compiler.Value): Compiler.Value {
+    if not does_something(argument) {
+        return argument
+    }
+    return HighIntermediaryRepresentation.Values.LocalRead(argument.value_type, "")
+}
+
+func does_something(value: Compiler.Value): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: return false
+        HighIntermediaryRepresentation.Values.ThisRead: return false
+        HighIntermediaryRepresentation.Values.WholeNumber: return false
+        HighIntermediaryRepresentation.Values.DecimalNumber: return false
+        HighIntermediaryRepresentation.Values.TextConstant: return false
+        HighIntermediaryRepresentation.Values.NullConstant: return false
+        HighIntermediaryRepresentation.Values.AttributeRead: return true
+        HighIntermediaryRepresentation.Values.Call: return true
+        HighIntermediaryRepresentation.Values.MakeObject: return true
+        HighIntermediaryRepresentation.Values.Conversion: return true
+        HighIntermediaryRepresentation.Values.ShapeCall: return true
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
+        HighIntermediaryRepresentation.Values.ForeignCall: return true
+        HighIntermediaryRepresentation.Values.Class.OfValue: return true
+        HighIntermediaryRepresentation.Values.Class.Membership: return true
+        HighIntermediaryRepresentation.Values.Class.Object: return true
+        HighIntermediaryRepresentation.Values.Function.Value: return true
+        HighIntermediaryRepresentation.Values.Function.Fact: return true
+        HighIntermediaryRepresentation.Values.MachineOperation: return true
+        HighIntermediaryRepresentation.Values.NumberRoom: return true
+        HighIntermediaryRepresentation.Values.Negation: return true
+        HighIntermediaryRepresentation.Values.PresenceTest: return true
+    }
+}

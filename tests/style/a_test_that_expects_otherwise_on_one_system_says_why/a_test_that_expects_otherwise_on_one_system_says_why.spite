@@ -1,0 +1,68 @@
+uses build = Build()
+
+var _asks_the_system = "if build.target_operating_system"
+var _reason = "README.md#what-a-system-shows-through"
+var _without_a_reason = List<String>()
+
+# ../../README.md#what-a-system-shows-through
+func test_a_test_that_expects_otherwise_on_one_system_says_why() {
+    var folder = Directory(build.program)
+    look_into(folder)
+    crash _without_a_reason == List<String>()
+}
+
+func look_into(folder: Directory) {
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            var inside: Directory = entry
+            if not inside.folder_name.starts_with(".") {
+                look_into(inside)
+            }
+        } else if entry.class == File {
+            var file: File = entry
+            if file.file_name.ends_with(".spite") {
+                look_at_the_tests(file)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func look_at_the_tests(file: File) {
+    var text = file.read_as_string()
+    crash text != null
+    var parts = text.replace("\r", "").split("\nfunc ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        var before = parts[index - 1]
+        crash before != null
+        if part.starts_with("test_") and part.contains(_asks_the_system) {
+            if not says_why(before) {
+                var name = part.split("(")[0]
+                crash name != null
+                _without_a_reason.append(name)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func says_why(before: String): Boolean {
+    var lines = before.split("\n")
+    var index = lines.count - 1
+    while index >= 0 {
+        var line = lines[index]
+        crash line != null
+        fallback line.starts_with("# ")
+        if line.ends_with(_reason) {
+            return true
+        }
+        index = index - 1
+    }
+    return false
+}

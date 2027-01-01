@@ -95,6 +95,10 @@ build that swaps code, in a function that waits, and in a program into which a C
 for the functions that [share their singleton's lock](#a-function-that-changes-nothing-shares-its-singletons-lock): another
 thread could empty the list while the item is in use.
 
+A write into another list of the same class doesn't count when [the two lists never
+meet](proofs.md#an-item-held-while-another-list-is-written): `var card = hand[index]` stays uncounted across a call that
+puts a new card in `discard`.
+
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
 the [attribute passed to a call](#an-attribute-a-call-cannot-assign-is-passed-without-counting)), or in a step of
@@ -138,6 +142,9 @@ and nothing read after it for the same call can write one.
 What is reached through an item stays in place too: `tracks[at].name == wanted` compares the text where the track holds
 it, and `tracks[at].marks[other]` reads the number out of the inner list, with neither the track nor its text nor its
 list counted. The call may then not assign the attributes on the way either.
+
+An item written into a row made for the call, as in `worth({left: lefts[at], right: rights[at]}, depth)`, [isn't counted
+either](proofs.md#a-row-made-for-a-call-borrows-its-items).
 
 A list's own `deep_copy()` passes each item to its copy in this way, so an item only the list holds has one holder there too
 ([why that matters](proofs.md#an-object-with-one-holder-is-copied-without-the-table)).
@@ -278,10 +285,17 @@ func sum_down(left: Long, total: Long): Long {
 ```
 
 The pass `high_optimization_passes/last_calls` writes the body as a loop before every other high pass, so they see an
-ordinary loop: `while not left <= 0`, with the arguments worked out into names of their own (`handed$on1`) and then given to
-the parameters, and `return total` after it. A function that doesn't start with such a way out gets a loop that only its
-own `return`s leave.
+ordinary loop: `while left > 0`, with `total = total + left` and then `left = left - 1` in it, and `return total` after it. A function
+that doesn't start with such a way out gets a loop that only its own `return`s leave.
 
+- **How the arguments are handed on**: in their order, each straight to its parameter, unless an argument after it reads
+  that parameter: then it is worked out into a name of its own (`handed$on1`) and given to the parameter after the
+  others. An argument that can neither stop the program nor do anything (a name, a constant, or a step by one that the
+  loop's condition proves to fit, `index + 1` under `index < count`) is handed on after all the others, so it needs no
+  name of its own. That way `return sum_from(index + 1, count, total + index)` becomes `total = total + index` and then
+  `index = index + 1`, the loop a person writes, and the passes for loops find it: a walk over a list's positions
+  [runs in bands](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands) and a sum
+  [is kept in lanes](#a-sum-over-a-loop-is-kept-in-lanes) as when it was written as a `while`.
 - **Where the call stands**: in a `return`, or as the last thing of a function that answers nothing; at the end of any
   branch, as long as nothing the function still does comes after it. What stands behind an `if` whose other branch
   leaves moves into the branch that goes on.
@@ -292,7 +306,8 @@ own `return`s leave.
   must reach the new one.
 - **What a crash shows**: the rounds share one frame, so a report names the function once and has no `repeated=` for
   them. How many rounds there were isn't kept, since counting them would cost each round.
-- **Checked by**: tests/optimizing/a_last_call_to_itself_is_a_loop.
+- **Checked by**: tests/optimizing/a_last_call_to_itself_is_a_loop, and for the passes that find the loop
+  `test_a_last_call_is_a_loop_the_loop_passes_find` in tests/optimizing.
 
 ## A making that runs to its end on what it makes is quiet
 
@@ -333,7 +348,8 @@ intrinsic that code meets by what the lowering makes of it, written once in
 (`low_intermediary_representation/numbers.spite`): a buffer's typed reads and writes over the bytes it holds,
 `_resize_room` as a real resize, `_copy_bytes` ([a run of bytes copied at once](#bytes-are-copied-in-one-block)) byte by byte up to 512 of them, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
-bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
+bounds the lowering checks. A function of a whole number it knows runs as well, such as the one that writes an `Integer` as text. No class is
+named: `List.append` and `Dictionary.set_at` run their own code.
 
 **A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
 nothing, so a making may decide by it:
@@ -475,6 +491,35 @@ waits as the constructor it stands for, so it takes the lock of a singleton it w
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
 constructor, when it has one), shared by every making that leaves out the same attributes.
 
+## A default waits for the branch that may replace it
+
+```gdscript piece
+func read(tags: Tags?): Node {
+    var node = Node()
+    if tags {
+        node.tags = tags
+    }
+    return node
+}
+```
+
+`Node` declares `var tags = Tags()`, and the function replaces it when it was given something. The default is now made in the
+`else` the compiler adds, so it is made once or not at all. Reading an object from `Json` is written this way: one question for each
+attribute, "is its name there?". Reading a node with an object in it a thousand times made that object two thousand times
+(tests/memory/a_default_waits_for_the_branch_that_may_replace_it).
+
+**When it applies:** to a local declared with a making without a constructor of its own, and an attribute written in an `if` without `else`, in
+the same block, when nothing before it and nothing else in the `if` names the local. The default must make an object, and must
+be one that [a write right after the making](#a-default-replaced-right-after-its-making-is-never-made) could leave out: a default that
+prints, counts or does anything else that can be seen runs once, where it always did. A plain write further down counts too, also after
+an `if` that returns: the object is let go with an empty slot, as if the default had been let go before.
+
+**When it does not apply:** the default reads another attribute, its class has a `drop()`, the local's class has a `drop()` (it could
+ask for the attribute), the `if` has an `else`, or the local is named anywhere before. At most 64 statements in a row that don't name the
+local are passed over.
+
+**What a program can observe:** fewer allocations. The passes are in `high_optimization_passes/replaced_defaults` (`late_defaults`).
+
 ## A receiver nothing reads is made without its defaults
 
 A cast constructor or a preset constructor is called on an object of its class that the compiler makes for the call and nobody else
@@ -516,6 +561,34 @@ body keep their receiver, as something other than the call may hold it; so does 
 other case the section above leaves alone.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
+
+## An object replaced before anyone reads it is never made
+
+```gdscript piece
+func shown(count: Integer): String {
+    var label = Label("{count} names")
+    label = Label("{count} of them")
+    return label.name
+}
+```
+
+The first `Label` is made, given its text and let go by the next line, and nothing ever reads it. So it isn't made. The text it was given
+is still worked out, as it may do something. An object that only holds numbers was already left out
+[in the machine code](#an-object-let-go-before-anything-reads-it-is-never-made); this does the same for one that holds texts, lists
+and other objects, with everything its class makes for itself
+(tests/memory/an_object_replaced_before_anyone_reads_it_is_never_made).
+
+**When it applies:** to a local declared with a making and given another value further down in the same block, when no line in between
+names it and the new value doesn't read it. Its defaults and its constructor must be quiet, by the
+[rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): they print nothing, count nothing,
+call nothing that could be seen and can't stop the program. What the constructor was handed is still worked out, in the same order.
+
+**When it does not apply:** the local is read, called or handed on first; it gets its new value only inside an `if` or a loop; the
+constructor changes what it was handed; the class is a singleton or one whose layout others rely on; and a class that holds, at any depth, something
+with a `drop()`, a `type`, a function or a handle, since that would be let go earlier. At most 64 statements in between are passed over.
+
+**What a program can observe:** fewer allocations. The pass is `high_optimization_passes/replaced_defaults`
+(`overwritten_locals`).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -567,7 +640,7 @@ copy answers like the original, so it does not stop the sharing. No code on anot
 (a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
 nothing; the program has no frame work, the function does not wait, and the build is not a development build.
 
-**When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
+**When it does not apply:** a copy that is changed, kept or answered (unless [nothing ever changes its class](#a-copy-of-a-class-nothing-changes-is-the-original)), or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
 the docs ask for it as little as possible); and so is every copy in a block that writes a list, a text or an object kept in an attribute, or
 a number of one of the copied classes, even to an object the copy never reaches.
@@ -586,6 +659,24 @@ while round < 4 {
 ```
 
 No round copies the orders: `copies` is `orders`.
+
+## A copy of a class nothing changes is the original
+
+```gdscript piece
+var made = original.copy()
+kept.append(made)
+```
+
+`Crate` gets its weight and its name in its constructor, and no line of the program writes them again. So the copy in the list can't be told from the original, now or later, and the
+list holds the original itself. The same goes for a copy kept in an attribute, answered by a function, or made by the `deep_copy()` of a list for each of its items.
+
+**When it applies:** to every `copy()` of a class whose objects [nothing changes once they are made](proofs.md#a-copy-of-a-class-nothing-changes-is-the-original), and to a `deep_copy()` when that
+is true of all it reaches.
+
+**When it does not apply:** one write to such an object anywhere in the program, and every copy of the class is made as written. Then only
+[a copy that is read and let go](#a-deep-copy-nothing-changes-is-the-original) costs nothing.
+
+**What a program can observe:** fewer allocations under `--debug-memory`. 1000 copies of one crate kept in a list went from 1009 allocations to 9 (mortaro/spite#98).
 
 ## Arithmetic a range proves is not checked
 
@@ -855,6 +946,30 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a moron can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
 
+## A text nobody needs afterwards takes its last piece itself
+
+```gdscript piece
+func sentence(words: List<String>): String {
+    var line = joined(words)
+    return "{line}."
+}
+```
+
+`joined` lets a text grow in a loop and answers it, so that text has room left. `"{line}."` copied all of it into a new text, and let
+`line` go right after. Now the point goes into the room of `line` itself, and `line` is what the function answers. `console.print`
+does the same with the end of its line: a printed number made two texts and now makes one
+(tests/memory/a_printed_line_takes_its_end_itself).
+
+**When it applies:** when the program runs and the text is held only by this name and has room for the piece. Otherwise the two are
+joined as written, so it never costs more. One function, `String._take_the_last$made`, asks that, takes the piece and answers whether it did; the join stays where it was written. The compiler calls it
+(`high_optimization_passes/finished_texts`) for a local that holds the answer of a function that lets its own local [grow in place](#text-appended-to-itself-grows-in-place), where the join is the last line of its block
+that names the local: an answer, or one argument of a call whose others are names and constants.
+
+**When it does not apply:** more than one piece, a piece that is no text, a local read again afterwards or first made outside this block, and
+builds that are not optimised.
+
+**What a program can observe:** fewer allocations under `--debug-memory`.
+
 ## A text takes the room its bytes need
 
 A text whose length is known where it is made is made with room for its bytes and their ending zero, rounded up to 8
@@ -976,6 +1091,46 @@ two such texts at the same time, such as one that lets a text grow in a loop and
 holds the answer or a fixed text, whichever came last.
 
 **What a program can observe:** fewer allocations, and the time.
+
+## An object a function answers is made in its caller's frame
+
+A function that makes an object and answers it can't put it into its own frame, which is gone when it returns. So its caller
+makes the object and hands it over to be filled:
+
+```gdscript piece
+func spot_of(amount: Integer, depth: Integer): Spot {
+    if depth <= 0 {
+        return Spot(amount, depth)
+    }
+    var below = spot_of(amount, depth - 1)
+    var other = spot_of(amount, depth - 2)
+    return Spot(below.left + other.right, below.right + other.left)
+}
+```
+
+`spot_of` gets a copy, `spot_of$filling`, that takes the object as one more parameter and answers nothing. The caller makes `below` and
+`other` right before it calls. They are then objects like any other that it made itself, and
+[live in its frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) by the same rules. A loop that
+asks `spot_of` 1000 times with a depth of 6 allocated 4,008 times before, and 8 times now.
+
+**When it applies** (`low_optimization_passes/lent_object_rooms`), right before the last placement:
+
+- to a function in which each `return` answers an object of one class that it made itself, and no way through it makes two
+  of them. Nothing else has to be proven about it, since the object is made either way, a moment earlier;
+- at a call, when [the placement](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) finds that the object never leaves the
+  caller. Any other call stays as it is;
+- to a function of at most 100 instructions, since its copy may stand beside it, and an object of at most 128 bytes. When every call
+  hands an object over, the function itself is [not written](#a-function-nothing-reaches-any-more-is-not-written).
+
+**What it costs.** Room in the caller's frame for the object of each such call: 1,024 bytes in a function at most, and 256 in one that
+[may call itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), so that it still reaches as deep as before.
+
+**When it does not apply:** to an answer that may be missing, an answer that the caller keeps, hands on or answers itself, one that is still
+held when the same call makes the next one, a function called through a value or a `type`, and a function that waits. An object that holds
+others is placed only in a function that doesn't call itself.
+
+**What a program can observe:** fewer allocations, and the time. The test is
+`tests/optimizing/an_object_a_function_answers_is_made_in_its_callers_frame`.
 
 ## A text copied for a foreign call lives in the frame
 
@@ -1501,6 +1656,44 @@ call of `_free_by_class`, which finds the free function from the class number, o
 written last, after every other pass (`low_optimization_passes/released_in_place`).
 
 What a moron can observe: the time, and a larger executable where releases are many.
+
+### Code that runs once takes no copies
+
+Written in place, a release is up to sixteen instructions instead of a call, and in a program that looks for cycles the end of every statement that lets go of
+something asks for them in place too. That pays where code runs often. Code that runs once at most keeps the calls (`low_optimization_passes/run_once.spite`): what
+the program starts with, and every function that is named in one place in the whole program, when that place is itself such code and stands outside every loop.
+A function whose address is taken, or that two places call, may run often and is written in place as before.
+
+```gdscript title=shop/shop.spite entry
+uses console = Console()
+
+var _shelves = ["bread", "milk", "tea"]
+
+func Shop() {
+    fill_the_shelves()
+}
+
+func fill_the_shelves() {
+    var index = 0
+    while index < _shelves.count {
+        var label = "shelf {index}: {_shelves[index]}"
+        console.print(label)
+        index = index + 1
+    }
+    var closing = "open with {index} shelves"
+    console.print(closing)
+}
+```
+```output
+shelf 0: bread
+shelf 1: milk
+shelf 2: tea
+open with 3 shelves
+```
+
+`Shop` and `fill_the_shelves` run once, so what they let go of outside the loop, such as `closing`, is a call. In the loop, `label` is counted down in place.
+
+A large program starts by describing its classes, one function after the other, and lets go of a text or a list in every line of them.
 
 ## Freeing a chain takes no stack per link
 
@@ -2164,9 +2357,10 @@ bytes takes a 48-byte block with its tag; 16 bytes apart, every object whose siz
 to the rounding.
 
 - **The size class is worked out while compiling.** An allocation whose size is a constant (every object, every
-  box, every frame) of up to 120 bytes is written in place: a load of its class's list head, a test, two moves to
+  box, every frame) of up to 1016 bytes is written in place: a load of its class's list head, a test, two moves to
   unlink the block, its tag, and the stores that clear it, with a call to the shared routine only when the list is
-  empty. In a program with threads the place first finds the thread's own lists through its thread slot (two loads
+  empty. Up to 120 bytes are cleared by one store for each 8 bytes, more by a loop of five instructions that stores 16 at a time
+  (mortaro/spite#84). In a program with threads the place first finds the thread's own lists through its thread slot (two loads
   and two tests), and calls the routine when the thread has none yet. A size known only at run time calls the
   shared routine, which works the class out from the size.
 - **Freeing is a few instructions in place**: the block's tag gives its class, the block is marked free and pushed
@@ -2204,8 +2398,9 @@ routines, the list and the report function are written only for `--debug-memory`
 **When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes come from the
 system heap; a `--debug-memory` build calls its routines for every allocation and free.
 
-**What a moron can observe:** only the time and the memory. Memory freed into a class stays with that class until
-its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
+**What a moron can observe:** only the time and the memory. Memory freed into a class serves smaller sizes too
+([below](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken)), and larger ones once its whole chunk is free
+([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
 fault of the compiler that reads freed memory shows at once instead of by luck.
 
 ```gdscript piece
@@ -2223,6 +2418,153 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+## A free block is cut into smaller ones before a new chunk is taken
+
+mortaro/spite#84. A freed block goes on the list of its size class, and only that class took from it. A program that let go of
+many large objects and then made many small ones held both: the free blocks of the first and new chunks for the second.
+
+```gdscript piece
+func FreeBlocksAreCut() {
+    var kept = some_of_many_texts()
+    var chain = chain_of(600000)
+    console.print(kept.count, chain.number)
+}
+```
+
+`some_of_many_texts` makes 40,000 texts of 900 letters and keeps each fourth. No page is all free, so nothing goes back to the
+system. The chain's objects took 14 MB of new chunks beside 27 MB of free blocks. Now they lie in those blocks.
+
+Before the shared routine takes a new chunk from the system, it looks for a free block at least twice as large as the one asked
+for, from the largest class down (`cut_larger_free_blocks` in `generators/x64/small_blocks.spite`):
+
+- It cuts the block into blocks of the asked size, one after the other, and goes on with the next block of that class until it
+  has at least 32 of them. So a run of new objects lies side by side (D5614), and the look over the lists is paid once for 32.
+- What is left of each block goes on the list of its own size. 8 bytes are too few for a block. They count as cut away from
+  the chunk, so the chunk still goes back to the system once all its blocks are free.
+
+**Why it never takes more memory.** Blocks are only cut when the thread has no free block of the asked size and its chunk is used
+up. So the blocks of a size never come to more than that size needed at its peak and one round of cutting. Before, the thread held the
+sum of the peaks of all sizes. That is still the most it can hold.
+
+**When it does not apply:** small free blocks aren't joined into a larger one. Only a whole free chunk or page does that, through the
+system. A block less than twice as large stays whole, because it would give one block and a rest. A `--debug-memory` build, a REPL
+session and a build that swaps its code keep each block in its class, since they find their blocks by it.
+
+**What a program can observe:** the memory.
+
+- **Checked by**: tests/optimizing/free_blocks_are_cut_for_smaller_objects
+
+## The first thread's free blocks stand at a fixed address
+
+mortaro/spite#196. In a program with threads an allocation finds the lists of its thread through the thread slot: it reads the
+slot's number, tests it, reads the lists' address and tests that. A program without threads has one set of lists in its
+data, and takes their address as a constant.
+
+The thread the program began on now has its lists in the program's data too. `_start` puts their address in the thread slot before
+anything is allocated (`emit_the_starting_routine` in `generators/x64/small_blocks.spite`), so code that asks the slot finds the same
+lists. And a function [only that thread runs](#a-function-only-one-thread-runs-counts-plainly) doesn't ask:
+
+```gdscript piece
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+| | before | now |
+| --- | --- | --- |
+| find the lists | 2 loads, 2 tests | the address, as a constant |
+| let go of an object | the same, then a load and a comparison with the thread's number | the address, then one comparison with 0 |
+| let go of an object [only this thread makes](proofs.md#objects-of-a-class-made-on-one-thread) | the same | the address |
+
+The first thread's number is 0. A block whose tag holds another number came from a thread of the pool. Its free calls the shared
+routine, which hands it back to its thread.
+
+**When it does not apply:** code that a band or started work reaches, and a function that starts work itself. A program that hands a
+function to C, since C may call it on any thread. `--debug-memory` builds, REPL sessions and builds that swap their code.
+
+**What a program can observe:** the time. The program asks the system for its thread slot when it starts, and no longer at its
+first allocation.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
+## A loop on the first thread lets objects go without asking
+
+mortaro/spite#196. An object goes with a call of `_free_<Class>`, which is written once for all code. Any thread may run it, so it looked for
+the lists of its thread, compared the thread the block came from and asked at every count whether to lock, also when only
+[a function one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly) called it.
+
+```gdscript piece
+while round < 200 {
+    ledger.enter(round)
+    round = round + 1
+}
+```
+
+Each round makes an `Entry` and lets the one before it go. A call in a loop of such a function now goes to a copy, `_free_Entry$alone`
+(`low_optimization_passes/frees_on_the_first_thread`). Only the first thread's code calls the copy, so it is a function one thread runs
+as well: it counts plainly and finds [the lists at their fixed address](#the-first-threads-free-blocks-stand-at-a-fixed-address). When it lets go of
+what the object held, it calls the copies for those classes too. With the fixed address this saves 14 instructions for each object made and let
+go, counted over 1,000,000 of them.
+
+**When it does not apply:** a call outside of a loop, which would cost a copy and save little. `_free_by_class`, for an object whose class isn't
+known. A class whose objects only the first thread's code lets go of anyway, whose one function is enough. A program without
+threads, a development build, `--debug-memory` and a build that watches the counts.
+
+**What a program can observe:** the time, and a few hundred bytes for each class with a copy.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
+## A loop finds its thread's free blocks once
+
+mortaro/spite#123. In a program with threads each allocation and each free in code that bands or started work run
+[looked for the lists of its thread](#small-blocks-come-from-the-compilers-own-free-lists): it read the number of the thread slot, tested
+it, read the lists' address and tested that. In a loop all of them find the same lists.
+
+```gdscript piece
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < 100000 {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+The last low pass (`low_optimization_passes/own_free_blocks`) looks for an allocation or a free that runs in every pass of its loop. It
+puts one question in front of the outermost loop around it: `r40 = the free blocks of this thread`. It calls a routine of the allocator,
+which makes the lists when the thread has none yet, so the answer is never missing. Every allocation and free in the loop gets that register
+(`Allocate.lists`, `Free.lists`) and neither reads nor tests the slot.
+
+The answer always lies in the frame (`LowFunction.lists_of_free_blocks`, read by `Placement.place`), so an allocation reads once instead of
+twice and tests nothing. In a processor register it cost more than it saved: in the program above the new object had to leave its own
+register for it. Counted over 1,280,000 objects in a `map`, it is 5 instructions less for each.
+
+**Why the lists stay the same.** A function stays on its thread from its start to its end. A thread that waits for the pool takes on other
+work in the meantime, but on itself, with its own lists. The lists are let go of in one place only, when the function that started the
+thread ends.
+
+**When it does not apply:** a resumable step, which may go on with another thread. A function that ends a thread. `_start`, and a function
+[only the first thread runs](#the-first-threads-free-blocks-stand-at-a-fixed-address), which knows its lists' address. Code outside of a
+loop, and a loop that makes objects only in some of its passes, where the question could cost more than it saves. A program without threads, a `--debug-memory` build and a REPL session.
+
+**What a program can observe:** the time.
+
+- **Checked by**: tests/optimizing/a_loop_finds_its_free_blocks_once
 
 ## Scattered free memory is grouped while a loop fills it with objects that stay
 
@@ -2420,13 +2762,26 @@ The sweep takes no lock, because only the owner touches its lists. It is left ou
 sweep would look at more free blocks than were let go of since the last one, by the same price as every other. What it
 gives back isn't counted as fetched again, so it doesn't hold back the sweeps of the next phase.
 
+**What stays half empty.** Counted in the compiler while it built itself (2,850 MB at its highest), by reading the tag of every block every 27 seconds. Four of those moments:
+
+| Seconds since the start | Chunks | Free in them | Chunks less than half in use | A free block whose next one lies in the same chunk |
+| --- | --- | --- | --- | --- |
+| 86 | 13,257 | 32 MB of 828 | 3 % | 3 % |
+| 301 | 26,595 | 422 MB of 1,662 | 29 % | 57 % |
+| 548 | 16,651 | 633 MB of 1,040 | 63 % | 45 % |
+| 575 | 1,237 | 19 MB of 77 | 25 % | 60 % |
+
+Between the last two rows the compiler gave 963 MB of chunks back, and that didn't scatter the free blocks. A sweep takes the blocks of a whole page or chunk out of the lists and leaves the others in their
+order, and after it more of them have their next one nearby. What stays half empty goes to the next objects: [a free block is
+cut](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken) for sizes that have none.
+
 **When it does not apply:** the thread the program began on and threads a C library made, which never sleep in the pool. Work
 that comes back within a quarter of a second, such as the bands of a game's frames, finds the memory where it was.
 
 **What a moron can observe:** only the memory. Work that comes after a longer rest asks the system for its chunks again, one
 for each 64 KiB.
 
-- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back
+- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back, tests/optimizing/a_loop_in_bands_keeps_its_threads_blocks
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
@@ -2825,7 +3180,8 @@ A default can also call other functions and still do nothing that anybody notice
 `var standard_library_path: Path = "standard_library://"`, and making a `Path` splits and joins texts. When no built function reads
 such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
 makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
-outside of what it makes leaves together with the attribute.
+outside of what it makes leaves together with the attribute. The items of a list written out are judged one by one the same way, so
+`[Tint("red", 1), Tint("blue", 3)]` leaves when nothing reads it, and stays when a `Tint` has a `drop` or prints.
 
 A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
 attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
@@ -2896,7 +3252,9 @@ and makes the default where the attribute is read, when that cannot be told apar
 - any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
-  that way, and none of those reads is inside a loop.
+  that way, and none of those reads is inside a loop. Its default must also be one making without items, such as `List<String>()`. A
+  table with items in it that can't stand in the data (`[7, null, 3]`) keeps its slot, because filling it again at each read costs far more than a load
+  (mortaro/spite#71).
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
@@ -2909,9 +3267,7 @@ own](#a-singleton-is-made-on-first-use-by-a-function-of-its-own).
 It never applies to an attribute written anywhere outside its default, read through a union, read from an
 object the read computes (`maker().items`), or whose default is not pure. A singleton's and the entry class's
 object attributes keep their slots, because there is one object, so a slot costs once and a rebuild costs at
-every read. A table rebuilt where read is built at each read: a function that reads it, called from a loop,
-builds it on every call. A list of constants isn't built at all: [it is made
-once](#a-list-of-constants-nothing-changes-is-made-once).
+every read. A list of constants isn't built at all: [it is made once](#a-list-of-constants-nothing-changes-is-made-once).
 
 ```gdscript piece
 var name = "slime"
@@ -2949,8 +3305,8 @@ Each object of this class used to hold seven texts' addresses in a list of its o
 
 **When it applies**, in a release build, in every class, singletons and the entry class too:
 
-- the attribute's type is a library `List` or `Dictionary` whose items, keys and values are `String`s, whole numbers of
-  any width, `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, and its default is written out of constants, no key twice. Each
+- the attribute's type is a library `List` or `Dictionary` whose items and values are `String`s, numbers of any width, decimals too,
+  `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, whose keys are no decimals, and its default is written out of constants, no key twice. Each
   text must be one that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
 - nothing writes the attribute outside its default, and it's read only through the object itself (`this`). Every read
   is the receiver of a call that neither changes the list nor answers it (`contains`, `join`, `each`, `count`, ...),
@@ -2969,7 +3325,7 @@ the library's `Dictionary`; `tests/dictionaries/a_dictionary_of_constants_is_mad
 
 **When it does not apply** the object gets its own list as before: when a function keeps, answers or changes the list,
 on an `===` between lists, a read through another object, a `type`, a union or a conversion, a `copy()` of the object,
-a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of decimals or objects. A development,
+a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of objects. A development,
 `--repl` or `--hot-reload` build gives each object its own list, because the next save may start changing it, and then
 two objects made before the save must not share it (`tests/reloading/hot_reload_starts_changing_a_constant_list`).
 
@@ -3023,6 +3379,85 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A read through a constant list of objects is its constant
+
+mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
+
+```gdscript piece
+singleton
+
+var all: List<Tint> = [Tint("red", 1), Tint("green", 2), Tint("blue", 3)]
+```
+
+```gdscript piece
+func third_name(): String {
+    var chosen = tints.all[2]
+    crash chosen
+    return chosen.name
+}
+```
+
+`third_name` answers the constant "blue": the list isn't read, the `crash` is decided, and no object of it is looked at. The compiler runs
+`Tint("blue", 3)` [the way a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) and takes what
+`name` holds then. When no other read is left, the list and its tints aren't made either.
+
+**When it applies**, in a release build:
+
+- the list is the default of an attribute nothing writes, each item is an object made there from numbers and texts written out, and [every read of the
+  list is a plain one](proofs.md#a-list-of-constants-nothing-changes), so nothing appends to it or takes from it;
+- the place is written out and inside the list. It is read directly, or through a local that is declared once and never assigned;
+- the attribute read holds a number, a `Boolean`, an enum's value or a text, and no line of the program writes it after its object is made, of any object of that class.
+
+**When it does not apply** the read stays as written: `door.layers` when some line says `door.layers = 2`, a place past the end, a list something is
+appended to, and an attribute that holds another object, a decimal or `null`.
+
+**What a program can observe:** fewer allocations, and the time.
+
+- **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
+- **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
+  tint that is only read, and every one of a list something is appended to.
+
+## A constant table is read while compiling
+
+The entry reads above see a key that is written out at the read. Often it's written one call further out:
+
+```gdscript piece
+singleton
+
+var _squares: List<Integer> = []
+
+func Squares() {
+    var index = 0
+    while index < 8 {
+        _squares.append(index * index)
+        index = index + 1
+    }
+}
+
+func square_of(at: Integer): Integer {
+    var square = _squares[at]
+    crash square != null
+    return square
+}
+```
+
+`squares.square_of(3)` knows its place only after `square_of` is [written into its caller](#small-functions-are-inlined). Then the
+machine code would load the count of the table, compare 3 with it, load where the items lie, and load the item. All of that stands in the
+[executable's data](#a-list-of-constants-nothing-changes-is-made-once) and never changes, so the compiler reads it itself: the call is the
+number 9.
+
+With a place that only the run knows, the test of the bound stays, against a number instead of a load. Where the place is proven to
+be in the table (`round % 4` of four items), the test goes too, and what is left is one load from a known address.
+
+**When it applies:** to each load whose address is a table of constants plus a distance known while compiling. A number becomes
+the number, and a pointer the address it leads to, so a test whether it's `null` is answered as well. The counts inside a table are left alone, since holding the table writes them.
+
+**What a program can observe:** nothing but time.
+
+**Where:** `low_optimization_passes/table_reads`, before each round of the placement, so the passes after it see the numbers.
+
+- **Checked by**: tests/optimizing/a_constant_table_is_read_while_compiling
+
 ## A table the program fills by itself is worked out
 
 ```gdscript piece
@@ -3049,11 +3484,12 @@ Nothing in this loop depends on the run, so its numbers are the same in every ru
 compiling, the way [a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), and takes the list it
 comes to as if it were written out in the source. From there on it's [a list of
 constants](#a-list-of-constants-nothing-changes-is-made-once): it stands in the executable's data, no object has a slot for it, and
-the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`.
+the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`. So does a list of texts, also when the loop puts each
+of them together (`_names.append("{letter}{row}")`).
 
 **When it applies**, in a release build:
 
-- the list holds whole numbers, `Boolean`s or an enum's values, more than 8 and at most 4,096 of them;
+- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them, or at most 256 texts;
 - it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
   written, since a loop is shorter than its numbers;
 - its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
@@ -3407,8 +3843,12 @@ func entries(): Integer {
 `Ledger`'s class object is still filled at its first read, by the same constructors with the same arguments, so nothing
 a program reads about a class is different. A class nobody asks for costs its rows and no time.
 
-**When it does not apply:** a fill with a statement or a value of another kind (a function value, a decimal
-number) stays code, and so does a fill of a release with at most 16 statements.
+In a program with a `Test`, or one that builds a `Spite.Call`, each `FunctionDeclaration` also holds a function value that calls it on an
+instance given later. Its row names `_bind_<function>`, which makes that value. What the compiler knows by then, such as whether a class keeps
+state, is a number in the row.
+
+**When it does not apply:** a fill with a statement or a value of another kind (a function value that is bound to an object, a decimal
+number) stays code, and so does a fill of a release with at most 16 statements. One such value keeps the whole fill as code.
 
 **What a program can observe:** a smaller executable
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
@@ -4023,7 +4463,10 @@ it). A row of items (`{position: positions[entity], velocity: velocities[entity]
 `update_each` is therefore registers, with no allocation per pass
 (`a_row_of_borrowed_items_lives_in_the_frame`: 753 ms before, 530 ms after).
 
-It does not apply to an object whose class has a `drop`, is held back by back references or frees its attributes
+An object whose class has a `drop()` is placed only in the frame, where [its `drop()` runs when it is let
+go](proofs.md#an-object-with-a-drop-lives-in-the-frame).
+
+It does not apply to an object whose class is held back by back references or frees its attributes
 in another way than releasing them, to an object read at an offset that overlaps another read, to one whose
 attribute is read both as signed and unsigned, to one of more than 32 attributes in registers, or to anything in a
 function that waits. A whole number attribute narrower than 64 bits read back from a register is cut and extended
@@ -4038,7 +4481,7 @@ to unknown, and the rounds end within (fields + 1) x blocks changes. The compile
 rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_value_in_frame`).
 
 What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
-`--debug-memory` counts fewer allocations and frees; its `drop`-less class has nothing else to run.
+`--debug-memory` counts fewer allocations and frees. A `drop()` runs as often, as early and in the same order as before.
 
 ```gdscript piece
 func simulate(steps: Integer): Offset {
@@ -4226,7 +4669,10 @@ numbers, and used to keep the lowest 32 bits of a larger sum: two texts of 1.5 G
 - A text [joined in one piece](#text-joined-in-one-piece) compares the sum with that limit before it asks for the room (`TextJoins.stop_when_too_long`).
 - A text that is appended to compares the length it will have in `String._make_room_for`.
 
-Both stop through `String._length_that_fits`, a function of the library whose `crash` prints the length and the lines of the program. **What it
+Both stop through `String._length_that_fits`, a function of the library whose `crash` says there is no room for a text past 2147483647 bytes
+(`room_for_a_text_past_2147483647_bytes is null`), then the lines of the program. The name of that local is the message, and the report does not
+show how long the text would be: a line printed from here, or a second comparison, costs objects in every program that joins texts
+([short texts](#a-text-takes-the-room-its-bytes-need)). **What it
 costs:** one comparison and one branch never taken for each join with a text in it and two pieces or more. A text made of one piece, and one
 made of numbers and written words only, is never that long and compares nothing.
 
@@ -4293,11 +4739,55 @@ A call of a function that does nothing but such a walk over its own list, handin
 the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the other functions of the library that
 fill a list in a `while` of their own are read like any other.
 
-**When it does not apply,** the room grows as before. A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
-(`append_buffer`). Each append still compares the count with the room.
+**When it does not apply,** the room grows as before. Each append still compares the count with the room, except where it is
+[written in place](#a-new-list-of-numbers-is-written-in-place).
 
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
+
+## A loop that adds pieces sets their room aside
+
+A pass may add a whole run of bytes, or a piece to a text. How long it is stands in the piece, so the loop above it says as much as one
+that adds single items: `passes * length`.
+
+```gdscript piece
+func repeated(piece: Buffer, times: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < times {
+        bytes.append_buffer(piece, 0, piece.filled_bytes)
+        index = index + 1
+    }
+    return bytes
+}
+
+func ruled(word: String, times: Integer): String {
+    var line = ""
+    var index = 0
+    while index < times {
+        line = "{line}{word}-"
+        index = index + 1
+    }
+    return line
+}
+```
+
+`filled_rooms/added_amount.spite` reads the amount out of the function that is called: what it reserves beyond its own count is one of
+its parameters, or the count of one, and the call says what that is. Written texts and numbers add up, and one piece may have a length
+that is only known at run time. A text is first made [ready to grow](#text-appended-to-itself-grows-in-place), as its first pass would
+make it, and only when there is a pass.
+
+**When it applies:** to the loops of [the section above](#a-loop-that-fills-sets-its-room-aside-once), when the piece's length is a count
+nothing in the loop changes. Then the loop must surely reach its end, and the append must not be able to halt, whatever the loop counts
+to: a count of 50,000 is in memory and so is a piece of 50,000 bytes, but not their product. `append_buffer(piece, 0, piece.filled_bytes)`
+can't halt; with another start or count it may, and its room grows as before. The texts a piece is joined from (`"{word}-"`) are
+part of the amount, so their sum fits whenever the room does, and joining them can't halt either.
+
+**When it does not apply:** a piece that differs from pass to pass (`"{text}{index}"`), two pieces whose lengths are both only known at run
+time, and a piece that is the buffer itself. The report names the reason.
+
+**What a program can observe:** the time, the room, and fewer allocations.
+Checked by: tests/loops/a_loop_that_adds_pieces_sets_their_room_aside.
 
 ## A new list of numbers is written in place
 
@@ -4322,7 +4812,8 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **When it applies:** where the room is set aside for one list, with one `append` in the loop's own body, and
 
-- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index;
+- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index.
+  `append` of a single byte to a new `Buffer` is the same;
 - the list is a local made empty, and the counter is set to 0, in the block the loop stands in. Nothing between the two and the loop
   names either, and the loop names the list only in the `append`. So nothing can read the list while its count is behind. A pass that
   halts leaves a list nobody can reach, and freeing a list of numbers does not look at the count.
@@ -4331,6 +4822,45 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
 the loop, where it halted in one of its passes.
+
+## A part that is only read is read where it stands
+
+A part of a `Buffer` or a text (`slice`, `read_buffer_at`) is a copy: an object, and a block for its bytes. A program that only reads the
+part needs neither. It reads the bytes where they are, in the whole (D1714, mortaro/spite#111, mortaro/spite#225).
+
+```gdscript piece
+func summed(bytes: Buffer, at: Integer): Integer {
+    var part = bytes.read_buffer_at(at, 2048)
+    fallback part
+    var total = 0
+    var index = 0
+    while index < part.filled_bytes {
+        total = total + part[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+`high_optimization_passes/parts_in_place` keeps three values instead of the part: the whole, the place the part begins at and its count,
+which is -1 where the program would have got `null`. `part != null` asks the count, `part.filled_bytes` is the count, and each function
+that is called on the part, or given it, is called in a copy that takes the whole, the beginning and the count.
+
+`part/maker.spite` knows a function that makes a part by its shape: it answers `null` or a new object filled by one copied run of its own
+bytes. `part/reading.spite` writes the copies of the functions that read. What it finds no such reading for keeps the part as it was.
+
+**When it applies:** in a build that sees the whole program, to a part declared in a local that is never assigned again, when
+
+- each use of it asks whether it is there, reads its count, reads a number out of its bytes, or calls a function that does only that;
+- [nothing writes bytes while the part is read](proofs.md#nothing-writes-the-bytes-while-a-part-is-read).
+
+**When it does not apply,** the part is copied: when it is answered, kept in an attribute or a list, printed (a `crash` that names it
+prints it too), changed, handed to a function value, or when a text is built, a buffer filled or a function of C called between its declaration
+and its last use.
+
+**What a program can observe:** the time, and fewer allocations.
+Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
+tests/optimizing/a_part_is_copied_when_c_writes_the_bytes, tests/optimizing/a_part_is_copied_when_a_wait_changes_bytes.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -4823,6 +5353,41 @@ the counter is set to 0 by the statement right before the loop, the loop's body 
 way round, of the item and a name the loop does not change) answering the counter, and the step by one, and the list
 is a name or an attribute of `this`.
 
+
+### Only the lists used as a set hold the index
+
+The index is two attributes: 16 bytes in each list and two stores when one is made. A program that uses one
+`List<Integer>` as a set and makes a million others would pay for them a million times. So the lists of the set get a class of their
+own, `List_of_Integer$set`, and every other `List<Integer>` stays as it is written: 32 bytes.
+
+```gdscript piece
+var seen: List<Integer> = []
+
+func visited(places: List<Integer>): Boolean {
+    return places.all(is_seen)
+}
+
+func is_seen(place: Integer): Boolean {
+    return seen.contains(place)
+}
+```
+
+`seen` is searched and holds the index. The lists handed to `visited` are only read, and hold none.
+
+**When it applies:** in a release build, to a class of lists of which some are a set and some are not, when [the lists of each of
+its sets can part](proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class) from the others. Otherwise every list of that
+class holds the two attributes, as before.
+
+**What it costs:** the functions a set is used with are written twice, once for each class. A class whose lists are all sets, or none, costs nothing.
+
+**What a program can observe:** only memory and time. Both classes have the name `List<Integer>`, and the error of a `crash` shows that.
+
+**Where:** `high_optimization_passes/indexed_lists/parted_classes.spite` makes the second class and gives it to every name, parameter,
+answer and attribute the proof lists in `HighProgram.parted_lists`.
+
+**Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (mortaro/spite#434), and where it must not apply
+tests/lists/a_set_that_meets_other_lists_keeps_their_class
+
 ## A list used as a queue keeps where it starts
 
 A `List` the program only appends to, takes from the front, counts and peeks at keeps the place of its first item
@@ -5089,7 +5654,8 @@ data](#a-list-of-constants-nothing-changes-is-made-once), with counts that never
 Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
 function that is given the list only reads it: `each`, `any`, `first`, a call of the program's own that isn't built in
 place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
-the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
+the function it is handed to stays a call: it calls itself (also when the list is made inside that very
+function: `tests/optimizing/a_short_list_for_a_function_that_calls_itself_lives_in_the_frame`), or it has a loop and isn't called in one, or its loop calls a
 function it was given, which is known too late for the list to become registers. Otherwise the call is
 [built in place](#small-functions-are-inlined), where the list becomes registers, which is better still.
 
@@ -5440,7 +6006,7 @@ and that could not halt, are replaced.
 
 ## Short loops on known counts are unrolled
 
-A loop that is not nested around another loop, and whose number of passes the evaluation can count from what it
+A loop whose number of passes the evaluation can count from what it
 knows at the loop's start, is written out as that many copies of its body when it runs at most 16 passes and the
 copies hold at most 1024 instructions. Each copy then knows the counter's value, so the reads and the tests on it
 fold: a walk over a list of three known items becomes three straight pieces of code, each with its item known.
@@ -5472,6 +6038,39 @@ loop is never reached any more; otherwise the loop is left as written. After a l
 it are counted again, up to 8 unrollings in a function.
 
 What a moron can observe: the time, and a larger executable where a loop was written out.
+
+### A loop around another loop
+
+A loop may hold one that can't be written out, because only the run knows how often it goes round. The outer one is still written out
+when that decides a test inside the inner one (mortaro/spite#81):
+
+```gdscript piece
+func weigh(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if step == 1 {
+                total = total + numbers[index] * 2
+            } else {
+                total = total + numbers[index]
+            }
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+```
+
+The result is three loops over `numbers`, one after another, and none of them asks for `step`. Before, each item asked.
+
+To count the passes, the compiler follows the inner loop inside one pass of the outer one until what it knows stops changing. The outer
+loop stays as written when no test inside the inner one is decided by its pass: three copies of the same loop would only be longer.
+The limits are the same: 16 passes, 1024 instructions for all copies.
+
+- **Checked by**: tests/optimizing/a_loop_around_another_is_written_out
 
 ## A call given a known closure gets its own copy of the callee
 
@@ -5509,6 +6108,44 @@ closure is then only made, read and let go in its caller, so it is
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
 than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
 a closure the copy hands on, stores, compares or counts. What a moron can observe: one allocation less per such walk.
+
+## A question the loop cannot change is asked before it
+
+```gdscript piece
+var total = 0
+var is_squared = false
+
+func add(value: Integer) {
+    if is_squared {
+        total = total + value * value
+    } else {
+        total = total + value
+    }
+}
+```
+
+`values.each(meter.add)` is one loop after [inlining](#a-function-called-in-a-loop-is-inlined-into-it), and the load of `is_squared`
+[stands before it](#a-loop-makes-the-first-test-of-a-call-itself), because nothing in the loop writes it. Only the jump was left, asked for
+each value. Now it's asked once: if it holds, one loop squares every value, if not, another one only adds. Both are simpler than the one
+they came from, so later passes can do more with them (mortaro/spite#72).
+
+**When it applies:** to a branch in a loop that holds no other loop, when
+
+- the register it asks is written nowhere in the loop, and both answers stay in the loop;
+- the loop has at most 40 operations, and a function gets at most 120 of them in addition. A larger loop isn't doubled;
+- nothing in the loop calls, allocates or frees. Beside that, one jump costs nothing.
+
+**When it does not apply:** a question whose answer the loop may change, itself or through another thread, is loaded in each round, so its
+register is written in the loop. Where both answers are short sums, [the cleaning](architecture.md#the-low-passes-in-order) has already
+made one loop that picks the value without a jump, and that stays: it's smaller than two loops.
+
+**What a program can observe:** nothing but time. A loop that never runs asks the question once more than before, and reads
+nothing for it that wasn't already read.
+
+**Where:** `low_optimization_passes/questions_before_loops`, on every function after the late inlining. The cleaning before it has moved the
+loads, and the functions it changed are cleaned once more, which clears both loops.
+
+- **Checked by**: tests/optimizing/a_question_is_asked_before_its_loop
 
 ## A class is split where a constant attribute decides its branches
 
@@ -6493,7 +7130,10 @@ func odd_ones(from: List<Integer>): Integer {
 
 - **Which calls.** A function of the program that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), with a number, a
   `Boolean` or an enum's value, and that holds a loop or calls something that does. A short function costs less than the thought.
-- **Where.** In one block, and in the blocks inside it: a call before an `if` is known in both branches, one inside a branch isn't known after it.
+- **Where.** In one block, and in the blocks inside it: a call before an `if` is known in both branches. One inside a branch is known after the `if`
+  when every other branch leaves (`if ready { var found = at_least(numbers, 3) } else { return 0 }`): the answer is kept in a name declared before
+  the `if` (`repeated$joined1`), and the branch gives it `found` at its end. A branch without an `else` is a way on where nothing was asked, so there
+  the call is made again. The same call in two branches that both go on is never written: the compiler asks for it once before the `if`.
 - **In a loop.** A call at the top of a loop whose arguments and reads the loop doesn't change is made before it, inside an `if` with the loop's own
   condition. So a loop that makes no pass makes no call, and a crash comes when it came before.
 
@@ -6819,9 +7459,14 @@ func digest_of(value: Integer): Integer {
 }
 ```
 
-When it does not apply: the name is given another value, or is used for anything but `bytes[index]` (its count, a slice, a typed
-read, a call it is handed to, a crash report that shows it), and in a development build. What a moron can observe: the
-time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number`.
+Two or four bytes at once (`bytes.read_short_little_endian_at(2)`) are read the same way. The pass copies the `Buffer`'s own function for the
+class of the number (`parts_of_numbers.spite`): the test that the bytes are inside asks the number's size, and the read is the number shifted down,
+then cut to the width with its sign. The copy gives `null` where the `Buffer`'s function does.
+
+When it does not apply: the name is given another value, or is used for anything but `bytes[index]` and those reads (its count, a slice, a read
+of bytes in the other order, a call it is handed to, a crash report that shows it), when the number is a `Float` or a `Double` and more than a byte
+is read, and in a development build. What a program can observe: the
+time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number` and `two_bytes_of_a_number_are_read_from_the_number`.
 
 ## The stack guard is a call of the system
 
@@ -7086,7 +7731,13 @@ A constant other than zero repeated in a block is one register too (a `Vector3`'
 register, not three); zero is left alone, since a whole `0` and a decimal `0.0` share its bits and would then share
 a register neither kind can keep.
 
-It does not apply to checked arithmetic, a division or a comparison (which is better made again just before the
+### A sum that was checked is not checked again
+
+An operation that is checked stands before its check. When it is made again from the same registers, its answer is the earlier one, and that one
+passed its check, so the copy needs none: the operation and its check both go. The program stops where it stopped, at the first of the two.
+Base64's `text[at + 1]` beside `bytes[at + 1]` is one sum and one check. Tested by `a_sum_made_twice_is_checked_once`.
+
+It does not apply to a division or a comparison (which is better made again just before the
 branch that reads its flags), nor across blocks to a computation whose answer's register is written more than once
 or in a function of more than 400 blocks. A load the compiler knows never changes (see [a singleton the entry class makes is never tested
 again](#a-singleton-the-entry-class-makes-is-never-tested-again)) is not forgotten at a write of memory or a call.
@@ -7420,12 +8071,12 @@ release or a report laid out after the loop does not hold its register through t
 - The registers given are the ones the target's calling convention keeps across calls
   ([the targets](architecture.md#the-targets)), on Windows x64 the seven `rbx`, `rsi`, `rdi`, `r12` to `r15`,
   saved in the frame by a function that uses them and restored at each return, and the three scratch registers
-  `r10`, `r9` and `r8` (`r9` and `r8` not for a parameter, which may arrive in them) for a value
+  `r10`, `r9` and `r8`, and on Linux `rsi` and `rdi` too (all but `r10` not for a parameter, which may arrive in them) for a value
   none of whose stretches holds a call or an instruction that may call (an allocation, a free, a copy of bytes).
   A checked or dividing arithmetic does not count: its crash report calls the console only on the way to stopping
   the program, and it first copies any number it shows from a scratch register to the number's frame slot. `rax`,
   `rcx`, `rdx` and `r11` stay the scratch registers instructions work in.
-- A value takes `r10` first when it is free over the value's whole life, then a kept register, then `r9` or `r8`.
+- A value takes `r10` first when it is free over the value's whole life, then a kept register, then another scratch register.
 - When no register is free for the whole value, a scratch register may hold it everywhere but the blocks where one
   of its stretches holds a call ([below](#a-value-leaves-a-scratch-register-only-around-a-call)).
 - When no register is free, the value whose uses weigh least for how long it lives is spilled (of the new value
@@ -7436,7 +8087,8 @@ release or a report laid out after the loop does not hold its register through t
   calls.
 - A value spilled and given no scratch register lives in its frame slot for its whole life.
 
-What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live.
+What a program can observe: nothing but time; a crash report reads its numbers from wherever the values live. Tested by
+`base64_keeps_its_values_in_registers`: the loop that writes four letters for three bytes reads at most two values from the frame.
 
 ## Values whose lives do not overlap share a frame slot
 
@@ -7462,7 +8114,7 @@ now finish.
 
 ## A value leaves a scratch register only around a call
 
-A value the scratch registers `r10`, `r9` and `r8` cannot hold for its whole life, because a call in one of its
+A value the scratch registers cannot hold for its whole life, because a call in one of its
 stretches would overwrite them, is split at the edges of the blocks where that happens: it lives in a scratch register
 in every block where none of its stretches holds a call, and in its frame slot in the blocks where one does. Where a
 path goes from a block that holds it in the register to one that holds it in the slot, the register is stored to the
@@ -7601,6 +8253,22 @@ them. So a running total lost its register to a value used once (mortaro/spite#1
 - **What a program can observe:** only time.
 
 Lives in `generators/x64/loop_depths.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
+
+## A set of blocks is a mark on each
+
+To see what it would save to hold a value in a register in some blocks and in its slot in the others, the allocator asks for every block of the value which of the
+two it is. Each block has a number (`generators/x64/marked_blocks.spite`), and a set is the blocks with the newest one: a new set is a new number, with nothing to
+make and nothing to let go of. A list searched for every block took the square of the blocks, and a dictionary made for every question took a third of the time.
+
+The blocks of a value stand in its list once each, in the order of the layout. Only a parameter's first block stands there twice, so the one comparison of
+`is_the_first_again` is enough to count each once.
+
+## A holder that would lose too much is left at once
+
+A value without a register asks those that have one whether they [would give it up](#a-value-that-barely-uses-a-loop-gives-its-register-to-one-that-does) in
+the blocks it wants. One agrees only when it loses less than the other gains. What it loses only grows with each block that is added, so the adding ends as soon as it
+reaches the gain (`Splits.gave_way`). In a function of some thousand blocks nearly every holder is left after a few, where each was added up to its last block,
+for every value, every loop depth and every register.
 
 ## A result takes the register of the operand it ends
 
@@ -8270,6 +8938,23 @@ func Sums(): Long {
 
 `index % 7` is no `idiv`: a multiplication, two shifts, two additions and a subtraction.
 
+## A number between 0 and a bound is asked once
+
+`var byte: Byte? = number` asks whether the number lies between 0 and 255. Seen without its sign, every number below 0 is larger than any
+bound, so `number <= 255` without the sign asks both at once: one comparison and one jump, where two comparisons, their answers and a test of both
+stood. The lowering writes it so (`lowering/conversions.spite`, `fits_the_range`).
+
+```gdscript piece
+func byte_of(number: Integer): Byte {
+    var byte: Byte? = number
+    fallback byte != null
+    return byte
+}
+```
+
+It does not apply to a type that reaches below 0 (`Tiny`, `Short`), to a number without a sign, which is asked once anyway, or to a decimal. What a
+program can observe: nothing but time. Tested by `a_number_between_0_and_a_bound_is_asked_once`.
+
 ## A number never negative divided by a power of two is a shift
 
 A signed division by a power of two must round toward zero, so a shift alone is wrong for a negative number: the
@@ -8664,14 +9349,18 @@ representation (D4432), so `--inspect=low-ir` shows where a program goes paralle
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
 | `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
+| `own_free_blocks` | `r9 = the free blocks of this thread` | the allocator's own routine, the same on both | |
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
-| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
+| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the lists of [the compiler's own heap](architecture.md#the-compilers-own-heap) |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
-| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` trimmed to a 64 KiB boundary |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` for any other size |
 | `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`; a piece given back is kept for the next `pages` |
+| `memory_mapped`, `memory_unmapped` | `r4 = r3 bytes of memory the system maps` (only in the compiler's own heap) | `VirtualAlloc`, `VirtualFree` | `mmap`, `munmap` |
+| `pages_usable_again` | `r5 = the emptied pages at r3 usable again, r4 bytes` (only there) | `VirtualAlloc` | nothing to do |
+| `highest_bit`, `bytes_cleared` | `r4 = the place of the highest bit of r3`, `clear r4 bytes at r3` (only there) | the processor's own instructions, the same on both | |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
@@ -8696,7 +9385,7 @@ No system's function name appears in the low representation for them, nor in the
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
-primitives, and refuses a program that needs one it doesn't have, except for the four marked "the same on both",
+primitives, and refuses a program that needs one it doesn't have, except for those marked "the same on both",
 which the shared generator writes in place). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
 `rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
 each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was
@@ -8834,6 +9523,50 @@ or has any statement left, the entry class, and every development build, since t
 
 **What a program can observe:** fewer allocations under `--debug-memory`. Nothing else: making it did nothing a program
 sees, and it is never let go.
+
+## An object made from constants alone is made once
+
+```gdscript piece
+var size = 0
+var name: String
+
+func Picture(starting_name: String, scale: Integer) {
+    name = starting_name
+    var index = 0
+    while index < name.length {
+        size = size + name.byte_at(index) * scale % 11
+        index = index + 1
+    }
+}
+```
+
+`Picture("close button", 3)` in a function that draws each frame comes to the same object every time. If nothing changes a `Picture`
+after its constructor, one is enough. So the compiler runs the constructor itself and writes the finished object into the executable's
+data, with a count that never reaches zero. Making it is then the address of that object: no allocation, no loop over the name, nothing
+let go (mortaro/spite#468). Each different list of arguments gets an object of its own, `Picture("window", 2)` is another one.
+
+**When it applies**, in a release build, to `Class(...)` with a constructor whose arguments are whole numbers, `Boolean`s, enum values
+and texts written out in the source, when
+
+- the constructor [runs to its end on what it makes](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing): it reads
+  and changes nothing outside the object, and uses no singleton;
+- every attribute with a slot ends up with a whole number, a `Boolean`, an enum's value, `null` in place of an object, or a text that
+  stands in the source and [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
+- no function writes an attribute of this class except a constructor, to its own object. That includes writes through a `type`, a cast
+  and a C function;
+- nothing in the program [asks which object it is](proofs.md#which-classes-are-asked-for-their-identity), since many of them are now one;
+- the class has no `drop()` and no `back` references, is no singleton, and no list or object carries it inside itself.
+
+**When it does not apply** the object is made each time as it's written. The class may hold a list, a dictionary or a decimal, for
+example, or a text the constructor put together.
+
+**What a program can observe:** fewer allocations and the time. No object of such a class can differ from another one made alike.
+
+**Where:** `high_optimization_passes/static_objects/constant_makings.spite` runs the constructors and notes the result at each making,
+`lowering/constant_objects.spite` writes the object once. Each attribute [read from it](#a-constant-table-is-read-while-compiling) where
+the compiler still sees which object it is becomes a constant.
+
+- **Checked by**: tests/optimizing/an_object_made_from_constants_alone_is_made_once
 
 ## Thread safety for singletons, the cheapest safe form
 

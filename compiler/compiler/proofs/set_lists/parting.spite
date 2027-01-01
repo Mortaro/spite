@@ -1,0 +1,184 @@
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+
+var listed_places = List<String>()
+var listed_classes = List<String>()
+var searched_places = List<String>()
+var searched_classes = List<String>()
+var parted_classes = List<String>()
+var parted = HighIntermediaryRepresentation.PartedLists()
+var marking = false
+var places: Places
+
+func Parting(starting_places: Places) {
+    places = starting_places
+}
+
+func note_a_list(place: String, list_class: String) {
+    fallback not marking and list_class.starts_with("List_of_")
+    listed_places.append(place)
+    listed_classes.append(list_class)
+}
+
+func note_a_search(place: String, list_class: String) {
+    fallback not marking
+    searched_places.append(place)
+    searched_classes.append(list_class)
+}
+
+func keep_together(place: String) {
+    fallback not marking
+    places.keep_together(place)
+}
+
+func keep_each_together(given: List<String>) {
+    given.each(keep_together)
+}
+
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+func settle() {
+    marking = true
+    var index = 0
+    while index < searched_classes.count {
+        var list_class = searched_classes[index]
+        if not parted_classes.contains(list_class) and may_part(list_class) {
+            parted_classes.append(list_class)
+        }
+        index = index + 1
+    }
+}
+
+func may_part(list_class: String): Boolean {
+    var has_a_set = false
+    var index = 0
+    while index < searched_classes.count {
+        var place = searched_places[index]
+        crash place != null
+        if searched_classes[index] == list_class and places.is_a_set(place) {
+            fallback not places.is_kept_together(place)
+            has_a_set = true
+        }
+        index = index + 1
+    }
+    return has_a_set and has_another_list(list_class)
+}
+
+func has_another_list(list_class: String): Boolean {
+    var index = 0
+    while index < listed_classes.count {
+        var place = listed_places[index]
+        crash place != null
+        if listed_classes[index] == list_class and not places.is_a_set(place) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_parted(place: String, of_type: Model.Type): Boolean {
+    fallback marking and parted_classes.contains(of_type.name)
+    return places.is_a_set(place)
+}
+
+func note_a_value(place: String, value: Compiler.Value) {
+    fallback is_parted(place, value.value_type)
+    parted.values.append(value)
+}
+
+func note_a_call(place: String, call: HighIntermediaryRepresentation.Values.Call) {
+    fallback call.receiver
+    if call.function.parameters.any(takes_a_collection) {
+        keep_together(place)
+    }
+    fallback is_parted(place, call.receiver.value_type)
+    note_a_given(place, call.receiver)
+    parted.calls.append(call)
+}
+
+func takes_a_collection(parameter: Model.ParameterModel): Boolean {
+    var of_type = parameter.parameter_type
+    return of_type.kind == 'object' and of_type.name.starts_with("List_of_")
+}
+
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+func note_a_given(place: String, value: Compiler.Value?) {
+    fallback value
+    if not marking {
+        if not says_which_list(value) {
+            places.keep_together(place)
+        }
+        return
+    }
+    fallback is_parted(place, value.value_type)
+    parted.values.append(value)
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion
+    note_a_given(place, value.converted)
+}
+
+func says_which_list(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.converted
+        return says_which_list(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return value.constructor == null and value.arguments.is_empty and value.foreign_place.is_empty
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call or value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        return true
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.AttributeRead
+}
+
+func note_a_declaration(place: String, declared: HighIntermediaryRepresentation.Statements.Declare) {
+    fallback is_parted(place, declared.declared_type)
+    parted.declarations.append(declared)
+}
+
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+func note_the_models(high: HighIntermediaryRepresentation.HighProgram) {
+    parted.classes = parted_classes
+    fallback not parted_classes.is_empty
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        note_a_function(built.function)
+        index = index + 1
+    }
+    high.model.order.each(note_the_attributes_of)
+    var keys = high.constant_tables.keys()
+    index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var table = high.constant_tables[key]
+        crash table
+        if parted_classes.contains(table.class_key) and places.is_a_set("{key} answers") {
+            parted.tables.append(table)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_function(function: Model.FunctionModel) {
+    var key = function.key
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        if is_parted("{key}|{parameter.name}", parameter.parameter_type) {
+            parted.parameters.append(parameter)
+        }
+        index = index + 1
+    }
+    fallback function.answer
+    fallback is_parted("{key} answers", function.answer)
+    parted.answers.append(function)
+}
+
+func note_the_attributes_of(model: Model.ClassModel) {
+    model.declared_attributes.each(note_an_attribute)
+}
+
+func note_an_attribute(attribute: Model.AttributeModel) {
+    var key = attribute.key
+    fallback is_parted(key, attribute.attribute_type)
+    parted.holding_attributes.append(attribute)
+}

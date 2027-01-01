@@ -1,0 +1,55 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/architecture.md#the-compilers-own-heap
+func AWindowsProgramCanBringTheCompilersOwnHeap() {
+    var folder = build.program.joined("own_heap_inner")
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    write_the_program(folder)
+    show_a_build(folder, "")
+    show_a_build(folder, "own_heap")
+}
+
+func show_a_build(folder: Path, checks: String) {
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", "--target-operating-system=windows", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = checks
+    var code = building.run()
+    var printed = building.read_output_as_string()
+    crash code != null and printed != null
+    if code != 0 {
+        console.print(printed)
+    }
+    var executable_path = folder.joined(".spite/build/own_heap_inner.exe")
+    var functions_path = folder.joined(".spite/build/own_heap_inner.functions")
+    var functions = File(functions_path).read_as_string()
+    crash functions
+    var brings_a_heap = functions.contains("\t_own_heap")
+    console.print("with '{checks}' it brings a heap:", brings_a_heap)
+    show_a_run(executable_path)
+}
+
+func show_a_run(executable_path: Path) {
+    fallback build.target_operating_system == 'windows'
+    var running = Process(executable_path, [])
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash code != null and printed != null
+    console.print("it ran and said {printed.trimmed}")
+}
+
+func write_the_program(folder: Path) {
+    var path = folder.joined("own_heap_inner.spite")
+    var file = File(path)
+    crash file.write_string("uses console = Console()\n\nfunc OwnHeapInner() \{\n    var texts = List<String>()\n    while texts.count < 100000 \{\n        texts.append(\"a text of its own, number \{texts.count}\")\n    }\n    var joined = texts.join(\" \")\n    console.print(joined.length)\n}\n")
+}

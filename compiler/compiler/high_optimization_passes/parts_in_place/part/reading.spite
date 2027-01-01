@@ -1,0 +1,189 @@
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+
+var library_members = Symbols.LibraryMembers()
+var integer = Model.Type('scalar', "Integer")
+var boolean = Model.Type('scalar', "Boolean")
+var fits = true
+var this_reads = 0
+var this_reads_made = 0
+var copies: Copies
+var part: String
+var whole: Compiler.Value
+var start: String
+var count: String
+
+func Reading(
+    starting_copies: Copies,
+    starting_part: String,
+    starting_whole: Compiler.Value,
+    starting_start: String,
+    starting_count: String,
+) {
+    copies = starting_copies
+    part = starting_part
+    whole = starting_whole
+    start = starting_start
+    count = starting_count
+}
+
+func get_reads_only_the_part(): Boolean {
+    return fits and this_reads == this_reads_made
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if is_the_part(value) {
+        note_a_read_left(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        if is_the_part(value.tested) {
+            return is_there()
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        if is_the_part(value.object) and counts_the_bytes(value.attribute) {
+            return read_of(count)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        if value.operator == 'equal' and (is_the_parts_buffer(value.left) or is_the_parts_buffer(value.right)) {
+            return HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        var reading = reading_call(value)
+        if reading {
+            return reading
+        }
+    }
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    return copying.own_node(value)
+}
+
+func note_a_read_left(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        this_reads = this_reads + 1
+    } else {
+        fits = false
+    }
+}
+
+func is_the_part(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return (value.kind == 'present' or value.kind == 'proven') and is_the_part(value.converted)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return part.is_empty
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == part
+}
+
+func is_the_parts_buffer(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_the_part(value.object)
+    return value.attribute.owner == "String" and value.attribute.name == library_members.buffer
+}
+
+func counts_the_bytes(attribute: Model.AttributeModel): Boolean {
+    if attribute.owner == "Buffer" {
+        return attribute.name == library_members.buffer_filled_bytes
+    }
+    return attribute.owner == "String" and attribute.name == library_members.length
+}
+
+func is_there(): Compiler.Value {
+    var counted = read_of(count)
+    var none = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'greater_or_equal', counted, none, null)
+}
+
+func read_of(name: String): Compiler.Value {
+    return HighIntermediaryRepresentation.Values.LocalRead(integer, name)
+}
+
+func whole_read(): Compiler.Value {
+    if whole.class == HighIntermediaryRepresentation.Values.ThisRead {
+        this_reads_made = this_reads_made + 1
+        return whole.copy()
+    }
+    crash whole.class == HighIntermediaryRepresentation.Values.LocalRead
+    return whole.copy()
+}
+
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func reading_call(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    var given_to = part_given_to(call)
+    fallback given_to >= -1
+    var is_a_buffer = is_the_parts_buffer(call.receiver)
+    if reads_a_number(call.function) and given_to < 0 {
+        return number_read(call, is_a_buffer)
+    }
+    var function = copies.reading_a_part(call.function, given_to)
+    fallback function
+    var receiver = call.receiver
+    var arguments = call.arguments.copy()
+    if given_to < 0 {
+        receiver = held_by_the_whole(is_a_buffer)
+    } else {
+        arguments[given_to] = whole_read()
+    }
+    var first = read_of(start)
+    var counted = read_of(count)
+    arguments.append(first)
+    arguments.append(counted)
+    var made = HighIntermediaryRepresentation.Values.Call(function, receiver, arguments, "", "")
+    made.value_type = call.value_type
+    return made
+}
+
+func part_given_to(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var found = -2
+    if is_the_part(call.receiver) or is_the_parts_buffer(call.receiver) {
+        found = -1
+    }
+    var index = 0
+    while index < call.arguments.count {
+        if is_the_part(call.arguments[index]) {
+            if found > -2 {
+                return -2
+            }
+            found = index
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func reads_a_number(function: Model.FunctionModel): Boolean {
+    return function.owner == "Buffer" and function.name.starts_with("_read_") and function.name.ends_with("_at") and not copies.is_built(function)
+}
+
+func number_read(call: HighIntermediaryRepresentation.Values.Call, is_a_buffer: Boolean): Compiler.Value? {
+    fallback call.arguments.count == 1
+    var at = call.arguments[0]
+    var first = read_of(start)
+    var place = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', first, at, null)
+    place.is_proven_to_fit = true
+    var arguments = List<Compiler.Value>()
+    arguments.append(place)
+    var receiver = held_by_the_whole(is_a_buffer)
+    return HighIntermediaryRepresentation.Values.Call(call.function, receiver, arguments, "", "")
+}
+
+func held_by_the_whole(is_a_buffer: Boolean): Compiler.Value {
+    var held = whole_read()
+    if is_a_buffer {
+        var buffer = copies.buffer_of_a_text
+        return HighIntermediaryRepresentation.Values.AttributeRead(held, buffer)
+    }
+    return held
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(statement: Compiler.Statement): List<Compiler.Statement>? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == part
+    fits = false
+    return null
+}

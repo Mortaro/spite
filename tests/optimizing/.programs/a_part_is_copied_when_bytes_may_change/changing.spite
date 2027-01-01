@@ -1,0 +1,102 @@
+var holder = Holder()
+
+var _many = 500
+
+func write_the_whole(bytes: Buffer): Integer {
+    var part = bytes.read_buffer_at(8, 16)
+    crash part != null
+    bytes[8] = 100
+    return first_of(part)
+}
+
+func grow_the_whole(bytes: Buffer): Integer {
+    var part = bytes.slice(60)
+    crash part != null
+    bytes.truncate(60)
+    var index = 0
+    while index < _many {
+        bytes.append(99)
+        index = index + 1
+    }
+    return first_of(part)
+}
+
+func write_in_a_call(bytes: Buffer): Integer {
+    holder.bytes = bytes
+    var part = holder.bytes.read_buffer_at(3, 4)
+    crash part != null
+    holder.fill()
+    return first_of(part)
+}
+
+func write_the_part(bytes: Buffer): Integer {
+    var part = bytes.read_buffer_at(5, 4)
+    crash part != null
+    part[0] = 77
+    return first_of(bytes) * 1000 + bytes.filled_bytes + first_of(part)
+}
+
+func write_later_in_the_loop(bytes: Buffer): Integer {
+    var part = bytes.read_buffer_at(1, 4)
+    crash part != null
+    var total = 0
+    var round = 0
+    while round < 3 {
+        total = total + first_of(part)
+        bytes[1] = 50
+        round = round + 1
+    }
+    return total
+}
+
+func take_another_part(bytes: Buffer): Integer {
+    var part = bytes.read_buffer_at(1, 4)
+    var index = 0
+    while index < 3 {
+        part = bytes.read_buffer_at(index * 10, 4)
+        index = index + 1
+    }
+    crash part != null
+    return first_of(part)
+}
+
+func take_another_whole(first: Buffer): Integer {
+    var bytes = first
+    var part = bytes.read_buffer_at(7, 4)
+    crash part != null
+    bytes = Buffer()
+    bytes.append(1)
+    return first_of(part) * 10 + bytes.filled_bytes
+}
+
+func keep_a_part(bytes: Buffer) {
+    var part = bytes.read_buffer_at(30, 4)
+    crash part != null
+    holder.kept = part
+    bytes[31] = 0
+}
+
+func answer_a_part(bytes: Buffer): Buffer {
+    var part = bytes.slice(40)
+    crash part != null
+    bytes.clear()
+    return part
+}
+
+func grow_a_text(start: String): Boolean {
+    var text = start
+    var part = text.slice(4, 7)
+    crash part != null
+    var index = 0
+    while index < 20 {
+        text = "{text}-"
+        index = index + 1
+    }
+    return part == "two" and text.ends_with("seven--------------------")
+}
+
+func first_of(bytes: Buffer): Integer {
+    var first = bytes[0]
+    crash first != null
+    return first
+}

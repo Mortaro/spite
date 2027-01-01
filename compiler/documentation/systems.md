@@ -37,10 +37,19 @@ functions that free an object by its class). Numbers may differ: a class has ano
 
 The test `shared_code_is_lowered_alike` builds one program for both systems on one computer and compares every function that both have, about 900 of them. It uses a development
 build, in which no function is copied into another. A function of the program or of `standard_library/common` that differs is named. Today only
-`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`.
+`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
+(`files_and_folders_are_lowered_alike`) and for started programs, sockets and waiting (`processes_and_sockets_are_lowered_alike`).
+
+A class with a file for each system has attributes of its own there, and the function the compiler merges to make such an object names every attribute it leaves out
+(`IpAddress.made_without$_name$...$defaults`). So a call to it is compared without that list of names.
 
 If the test names another one, a rule of one system has got into shared code: the size of a struct that goes to C by value was one (mortaro/spite#1655). Such a rule
 belongs in a system's file, or into the target the compiler reads.
+
+## Each function has a test
+
+Every function of the list below has a test that runs on both systems and expects the same answer, above all at its edges: nothing there, an error, the end of a
+file. The test `every_system_answers_alike_at_the_edges` asks most of them; the pull request that wrote it (mortaro/spite#1507) names the test of each other one.
 
 ## The list
 
@@ -167,8 +176,8 @@ belongs in a system's file, or into the target the compiler reads.
 - `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
 - `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
-- `working_directory()`: the folder the program runs in; `null` when it is gone.
-- `executable_path()`: the program's own file; `null` when the system can't say.
+- `working_directory()`: the folder the program runs in, as a `Path` written with `/`; `null` when it is gone.
+- `executable_path()`: the program's own file, as a `Path` written with `/`; `null` when the system can't say.
 - `_executable_ending()`: what a program's file name ends in: `.exe` on Windows, nothing on Linux.
 - `environment(name)`: the variable; `null` when there is none.
 - `command_line()`: the line that started the program.
@@ -182,7 +191,8 @@ belongs in a system's file, or into the target the compiler reads.
 
 ### String
 
-- `resolve_ip_addresses()`: the addresses of a name, IPv4 or IPv6; an empty list when nobody knows it.
+- `resolve_ip_addresses()`: the addresses of a name, IPv4 or IPv6; an empty list when nobody knows it, and for an empty name, where Windows would answer the
+  computer's own addresses.
 - `_to_wide()`: the text in C's wide characters, with a zero character behind it.
 
 ### Tcp.Connection

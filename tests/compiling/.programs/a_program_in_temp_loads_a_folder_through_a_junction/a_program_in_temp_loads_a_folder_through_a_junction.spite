@@ -22,10 +22,8 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
     var kit_path = kit.joined("kit.spite")
     write_file(kit_path, kit_text)
     var here = program.working_directory()
-    crash here != null
-    var here_path: Path? = here
-    crash here_path
-    var target = here_path.joined(kit)
+    crash here
+    var target = here.joined(kit)
     link(far_kit, target)
     var app_path = far_app.joined("app.spite")
     write_file(app_path, app_text)
@@ -38,7 +36,7 @@ func AProgramInTempLoadsAFolderThroughAJunction() {
 }
 
 func temporary(): Path {
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         var windows_temporary = program.environment("TEMP")
         crash windows_temporary != null
         var windows_path: Path? = windows_temporary
@@ -49,7 +47,7 @@ func temporary(): Path {
 }
 
 func link(path: Path, target: Path) {
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         var written_path: String = path
         var written_target: String = target
         var windows_path = written_path.replace("/", "\\")
@@ -63,7 +61,7 @@ func link(path: Path, target: Path) {
 }
 
 func remove_link(path: Path) {
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         var junction = Directory(path)
         fallback junction.remove()
         return
@@ -91,7 +89,7 @@ func compile(folder: Path) {
 func run_app(folder: Path) {
     var no_arguments = List<String>()
     var app = ".\\app.exe"
-    if build.target_operating_system != "windows" {
+    if build.target_operating_system != 'windows' {
         app = "./app"
     }
     var process = Process(app, no_arguments)

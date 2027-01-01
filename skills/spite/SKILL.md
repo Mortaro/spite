@@ -226,7 +226,7 @@ func test_every_test_starts_anew() {
   written file or foreign code it waits for real ([when](https://github.com/mortaro/spite/blob/master/documentation/testing.md#a-test-never-waits-for-a-sleep)).
 - **A test that fails now and then has found a fault,** in the program or in itself. Look for it, don't run the test again until it passes.
 - **Every way through a test reaches a `crash`,** or the compiler refuses it. So write `crash price`, not `fallback price`, for something that has to be there.
-- **Only for one system:** start with `fallback build.target_operating_system == "linux"`. Elsewhere the test counts as skipped. In the same way,
+- **Only for one system:** start with `fallback build.target_operating_system == 'linux'`. Elsewhere the test counts as skipped. In the same way,
   `fallback not build.development` leaves a test about speed or memory to `spite --test --release`.
 - **Each test has its own process and a new object.** The constructor of its class prepares what all its tests need, and nothing is left over from another test.
 - **A repaired fault keeps its test.** Never change an expected value only to make a test pass.
@@ -333,6 +333,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback given != null`, `var port: Integer? = given`. A build answers only for itself: a client and a server
   from one source are `if build.serve { } else { }`, each asks its own functions (`.reads`, `.writes`), and they tell
   each other when they connect ([reference.md](reference.md), "Settings").
+
+  A setting with a few fixed values is an enum (`var level: Level = 'low'`), so a wrong word on the command line is an error that lists them. The system is one
+  too: `build.target_operating_system == 'linux'` or `'windows'`.
+
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:
@@ -382,6 +386,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on is written the same way, never as a loop without an end. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too, and so is a loop that only waits (`program.sleep`, a
   read, a connection) for a condition no line of the program ever changes (`nothing ever sets 'running' to false`).
+  A line that does the same in every pass stands before the loop (`fixed:`): a local made of literals and of locals the loop never assigns, and a `fallback`
+  or `crash` at the top when the loop surely runs. A call, an attribute and whole-number arithmetic that may not fit stay where they are.
 - Use the operator, never its function: `a + b`, not `a.sum(b)`; `person.age`, not `person.get_age()`; `list[0]`,
   not `list.get_at(0)`.
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles
@@ -521,7 +527,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - `==` and `!=` take a `T?` on either side with no narrowing: `maybe_name == "ada"`. A member read through a `T?` is compared with no narrowing only in the condition of a `fallback` or a `crash`: `fallback made.kind == "make"` ends the function when `made` is null (the `T?` in front is read once and asked for presence; `label.length == 0` holds for `""`). Everywhere else (`var`, argument, `if`, `while`, `return`) write `made and made.kind == "make"`; for `!=` choose `not made or made.kind != "make"` (holds with nothing there) or `made and made.kind != "make"`. A `return` in a function answering a plain `Boolean`, or an `if` without `else` that ends a function with no answer, is healed into `fallback made` in front of the line.
 - A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
-- Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on any class that writes no `less_than`/`greater_than` too.
+- Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on an enum and on any class that writes no `less_than`/`greater_than` too (give an enum a function that answers a number: `ranks.sort_by(experience)`).
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
 - A whole number of three or more digits (not a power of ten or two) is named by a private attribute
   (`var _days_in_400_years = 146097`), except the answer a test compares in its `crash`: `crash boxes.count == 1001`

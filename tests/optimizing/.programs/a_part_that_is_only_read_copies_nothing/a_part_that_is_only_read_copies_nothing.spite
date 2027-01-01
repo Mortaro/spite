@@ -1,0 +1,64 @@
+uses console = Console()
+
+var reading = Reading()
+
+var _bytes = 4096
+var _words = 300
+var _rounds = 100
+
+# ../../../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func APartThatIsOnlyReadCopiesNothing() {
+    var bytes = Buffer()
+    var index = 0
+    while index < _bytes {
+        bytes.append(index % 256)
+        index = index + 1
+    }
+    var text = ""
+    index = 0
+    while index < _words {
+        text = "{text}añ,"
+        index = index + 1
+    }
+    var sums = 0
+    var tails = 0
+    var commas = 0
+    var names = 0
+    var round = 0
+    while round < _rounds {
+        sums = sums + reading.summed(bytes, round)
+        tails = tails + reading.tail(bytes, _bytes - round)
+        commas = commas + reading.commas(text, round * 4)
+        if reading.is_named(text, round) {
+            names = names + 1
+        }
+        round = round + 1
+    }
+    console.print("sums:", sums, "tails:", tails, "commas:", commas, "names:", names)
+    show_the_edges(bytes, text)
+    show_what_is_held(bytes, text)
+}
+
+func show_the_edges(bytes: Buffer, text: String) {
+    var past_the_end = reading.summed(bytes, _bytes)
+    var below = reading.summed(bytes, -1)
+    var last = reading.last_of(bytes, _bytes - 1)
+    var none = reading.last_of(bytes, _bytes)
+    console.print("edges of bytes:", past_the_end, below, last, none)
+    var too_long = reading.commas(text, text.length)
+    var is_empty = reading.is_empty_at(text, text.length)
+    var is_there = reading.is_empty_at(text, text.length + 1)
+    var inside_a_rune = reading.first_rune_at(text, 2)
+    var whole_rune = reading.first_rune_at(text, 1)
+    console.print("edges of a text:", too_long, is_empty, is_there, inside_a_rune, whole_rune)
+}
+
+func show_what_is_held(bytes: Buffer, text: String) {
+    var kept = List<Buffer>()
+    var of_bytes = reading.held_by_a_part_of_bytes(bytes)
+    var of_the_rest = reading.held_by_the_rest_of_bytes(bytes)
+    var of_a_text = reading.held_by_a_part_of_a_text(text)
+    console.print("made for a part that is read:", of_bytes, of_the_rest, of_a_text)
+    var of_a_kept_one = reading.held_by_a_part_that_is_kept(bytes, kept)
+    console.print("made for a part that is kept:", of_a_kept_one)
+}

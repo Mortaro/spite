@@ -50,12 +50,11 @@ func check_named_state(name: String, key: String): Validators.Answer {
 
 # ../../../../../documentation/repl.md#loading-what-you-changed
 func check_the_loaded_files(changed: List<String>, loaded: List<String>, folder: String): Validators.Answer {
-    var program_folder = folder.replace("\\", "/")
     var unloaded = List<String>()
     var index = 0
     while index < changed.count {
         var path = changed[index]
-        var shown = shown_in(path, program_folder)
+        var shown = shown_in(path, folder)
         if not loaded.contains(shown) {
             unloaded.append(shown)
         }
@@ -76,16 +75,15 @@ func check_the_unchanged_files(
     running: List<String>,
     folder: String,
 ): Validators.Answer {
-    var program_folder = folder.replace("\\", "/")
     var failing = List<String>()
     var index = 0
     while index < problems.count {
         var problem = problems[index]
-        var path = problem.file_path.replace("\\", "/")
+        var path = problem.file_path
         var is_an_error = not problem.is_note and not problem.is_fix
         var did_not_change = running.contains(path) and not changed.contains(path)
         if is_an_error and did_not_change {
-            var shown = shown_in(path, program_folder)
+            var shown = shown_in(path, folder)
             if not failing.contains(shown) {
                 failing.append(shown)
             }
@@ -100,7 +98,7 @@ func check_the_unchanged_files(
         var changed_index = 0
         while changed_index < changed.count {
             var changed_path = changed[changed_index]
-            var shown_change = shown_in(changed_path, program_folder)
+            var shown_change = shown_in(changed_path, folder)
             shown_changes.append(shown_change)
             changed_index = changed_index + 1
         }
@@ -113,14 +111,13 @@ func check_the_unchanged_files(
 }
 
 func shown_in(path: String, program_folder: String): String {
-    var forward = path.replace("\\", "/")
     var prefix = "{program_folder}/"
-    if not forward.starts_with(prefix) {
-        return forward
+    if not path.starts_with(prefix) {
+        return path
     }
     var prefix_length = prefix.length
-    var forward_length = forward.length
-    var inside = forward.slice(prefix_length, forward_length)
+    var forward_length = path.length
+    var inside = path.slice(prefix_length, forward_length)
     crash inside != null
     return inside
 }

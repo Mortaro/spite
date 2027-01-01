@@ -703,6 +703,24 @@ func test_lists_used_as_sets() {
     crash program.answers(["100000 100000 true", "5 7 -1 true 40", "false false true 20 40"])
 }
 
+func test_a_list_beside_a_set_holds_no_index() {
+    var program = Started("lists", "a_list_beside_a_set_holds_no_index")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["no more bytes: true 100 100", "found: 100 100 99", "indexed: true"])
+}
+
+func test_a_set_that_meets_other_lists_keeps_their_class() {
+    var program = Started("lists", "a_set_that_meets_other_lists_keeps_their_class")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["copied: 40 40 true false", "compared: 50 true false", "through a type: 60 true", "others: false true", "held: 50 50 true false", "comes and goes: 170 9 2", "parted: false false false false", "parted: true", "allocations: A frees: A"])
+}
+
+func test_a_read_through_a_constant_list_of_objects() {
+    var program = Started("lists", "a_read_through_a_constant_list_of_objects")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["blue 30 true", "white 2", "4 none lime", "8 9", "12", "makings written: colors 0 shades 0"])
+}
+
 func test_a_list_makes_its_observer_at_its_first_subscription() {
     var program = Started("lists", "a_list_makes_its_observer_at_its_first_subscription")
     program.flags = ["--release"]

@@ -4,6 +4,8 @@ var program = LowIntermediaryRepresentation.LoweredProgram()
 var by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var waiting = List<String>()
 var reached = Dictionary<String, Boolean>()
+var made_alone = Dictionary<String, Boolean>()
+var made_beside = Dictionary<String, Boolean>()
 
 func AloneCounts(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -12,6 +14,50 @@ func AloneCounts(starting_program: LowIntermediaryRepresentation.LoweredProgram)
 func settle() {
     var none_shared = List<String>()
     settle_with(none_shared)
+    fallback program.uses_threads
+    program.lowered_functions.each(note_what_it_makes)
+    program.lowered_functions.each(mark_what_the_first_thread_made)
+}
+
+# ../../../documentation/proofs.md#objects-of-a-class-made-on-one-thread
+func note_what_it_makes(function: LowIntermediaryRepresentation.LowFunction) {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+                note_an_allocation(instruction, function.counts_alone)
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func note_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Allocate, counts_alone: Boolean) {
+    if counts_alone {
+        made_alone[allocate.class_key] = true
+    } else {
+        made_beside[allocate.class_key] = true
+    }
+}
+
+# ../../../documentation/proofs.md#objects-of-a-class-made-on-one-thread
+func mark_what_the_first_thread_made(function: LowIntermediaryRepresentation.LowFunction) {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(mark_a_free)
+        block_index = block_index + 1
+    }
+}
+
+func mark_a_free(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Free
+    fallback not instruction.class_key.is_empty and not made_beside.contains(instruction.class_key)
+    instruction.is_from_the_first_thread = made_alone.contains(instruction.class_key)
 }
 
 # ../../../documentation/hot_reload.md#a-reload-refreshes-what-reflection-answers

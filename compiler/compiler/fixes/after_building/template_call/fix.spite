@@ -5,15 +5,27 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['caller_function']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.answer
+    var answer = rule.check_a_template_rewrite(being_fixed.context, being_fixed.name, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context
+    fixed(being_fixed.context, being_fixed.name, being_fixed.text)
+}
+
 # ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
-func fixed(
-    context: HighIntermediaryRepresentation.Building.Context,
-    name: String,
-    written: String,
-    refused: Validators.Answer,
-) {
-    var answer = rule.check_a_template_rewrite(context, name, refused)
-    fallback answer.is_fixable
+func fixed(context: HighIntermediaryRepresentation.Building.Context, name: String, written: String) {
     var tree = sites.tree_of(context)
     crash tree
     var call = rule.called_in(context, name)

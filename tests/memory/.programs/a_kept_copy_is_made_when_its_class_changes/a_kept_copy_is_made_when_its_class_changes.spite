@@ -1,0 +1,84 @@
+type Priced {
+    price: Integer
+}
+
+uses console = Console()
+uses register = Register()
+
+var parcels = List<Parcel>()
+var kept_notes = List<Note>()
+
+func AKeptCopyIsMadeWhenItsClassChanges() {
+    change_an_item()
+    change_through_a_type()
+    change_what_registers_itself()
+    change_in_its_own_function()
+    change_the_list_below_it()
+    change_right_after_the_copy()
+    ask_which_one_it_is()
+    call_it_back()
+}
+
+func change_an_item() {
+    var original = Parcel(5)
+    var copied = original.copy()
+    parcels.append(copied)
+    crash parcels[0]
+    parcels[0].weight = 6
+    console.print("an item:", original.weight, parcels[0].weight)
+}
+
+func change_through_a_type() {
+    var original = Ticket(5)
+    var copied = original.copy()
+    reprice(copied)
+    console.print("through a type:", original.price, copied.price)
+}
+
+func reprice(priced: Priced) {
+    priced.price = 6
+}
+
+func change_what_registers_itself() {
+    var badge = Badge(1)
+    crash register.copied
+    console.print("registers itself:", register.copied.number, badge.number)
+}
+
+func change_in_its_own_function() {
+    var original = Meter(5)
+    var copied = original.copy()
+    copied.turn()
+    console.print("its own function:", original.turned, copied.turned)
+}
+
+func change_the_list_below_it() {
+    var original = Basket()
+    original.items.append(1)
+    var shallow = original.copy()
+    var deep = original.deep_copy()
+    original.items.append(2)
+    console.print("the list below it:", shallow.items.count, deep.items.count)
+}
+
+func change_right_after_the_copy() {
+    var original = Note("first")
+    var copied = original.copy()
+    kept_notes.append(copied)
+    original.text = "second"
+    crash kept_notes[0]
+    console.print("right after the copy:", kept_notes[0].text, original.text)
+}
+
+func ask_which_one_it_is() {
+    var original = Coin(5)
+    var copied = original.copy()
+    console.print("which one it is:", original === copied, original == copied)
+}
+
+func call_it_back() {
+    var original = Bell(5)
+    var copied = original.copy()
+    var ringing = [original.ring, copied.ring]
+    console.print("called back:", ringing[0] === ringing[1], ringing.count)
+}

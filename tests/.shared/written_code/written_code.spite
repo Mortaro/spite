@@ -17,6 +17,11 @@ func low(name: String): List<String> {
     return lines_of(_low, name)
 }
 
+func high(name: String): List<String> {
+    var lines = beside_the_program("high_ir.txt")
+    return lines_below(lines, "function {name}(")
+}
+
 func low_of_every(start: String): List<String> {
     var heading = "function {start}"
     var inside = List<String>()
@@ -281,7 +286,10 @@ func unbounded_text(text: String): String {
 }
 
 func lines_of(lines: List<String>, name: String): List<String> {
-    var heading = "function {name}: "
+    return lines_below(lines, "function {name}: ")
+}
+
+func lines_below(lines: List<String>, heading: String): List<String> {
     var inside = List<String>()
     var is_inside = false
     var index = 0
@@ -301,8 +309,8 @@ func lines_of(lines: List<String>, name: String): List<String> {
 
 func beside_the_program(ending: String): List<String> {
     var path = program.executable_path()
-    crash path != null
-    var stem = path.replace(".exe", "")
+    crash path
+    var stem = path.with_extension("")
     var place: Path? = "{stem}.{ending}"
     crash place
     var file = File(place)

@@ -2,16 +2,32 @@ uses writer = Fixes()
 
 var rule = Validators.NameResolution.GenericArguments.Validator()
 
+func at_a_name(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['generic_arguments']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.state and being_fixed.answer
+    var answer = rule.check_a_removal(being_fixed.answer, being_fixed.named, being_fixed.state)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.state and being_fixed.named and being_fixed.here
+    fixed(being_fixed.state, being_fixed.name, being_fixed.named, being_fixed.here)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     state: NameResolution.ResolutionState,
     written: String,
     named: AbstractSyntaxTree.Shapes.Types.NamedType,
     place: NameResolution.Place,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_removal(refused, named, state)
-    fallback answer.is_fixable
     var tree = state.symbols.files[place.path]
     crash tree
     var before_printer = Printers.Spite.TypePrinter(named)

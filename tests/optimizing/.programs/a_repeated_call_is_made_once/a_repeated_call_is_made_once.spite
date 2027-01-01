@@ -15,6 +15,7 @@ func ARepeatedCallIsMadeOnce() {
     var sums = [
         asked_twice
         asked_around_a_clock()
+        asked_of_a_clock()
         asked_in_branches(numbers.count > 5)
         asked_in_a_loop(4)
         asked_after_an_append()
@@ -25,6 +26,9 @@ func ARepeatedCallIsMadeOnce() {
         asked_with_another(5)
         asked_through_a_function(change)
         asked_for_a_list
+        asked_after_a_way_out(numbers.count > 5)
+        asked_after_a_way_out_and_a_change(numbers.count > 5)
+        asked_after_a_way_out_and_another(numbers.count > 5)
     ]
     console.print(sums)
     show_a_print()
@@ -36,8 +40,8 @@ func ARepeatedCallIsMadeOnce() {
 # ../../../../compiler/documentation/optimizations.md#a-call-that-is-repeated-is-made-once
 func show_how_often_each_is_asked() {
     var path = program.executable_path()
-    crash path != null
-    var stem = path.replace(".exe", "")
+    crash path
+    var stem = path.with_extension("")
     var text_path: Path? = "{stem}.high_ir.txt"
     crash text_path
     var text = File(text_path).read_as_string()
@@ -115,6 +119,20 @@ func asked_around_a_clock(): Integer {
     return first * 10 + second
 }
 
+func asked_of_a_clock(): Integer {
+    var first = clocked_least(numbers, 4)
+    var second = clocked_least(numbers, 4)
+    return first * 10 + second
+}
+
+func clocked_least(from: List<Integer>, lowest: Integer): Integer {
+    var started = clock.elapsed()
+    var found = at_least(from, lowest)
+    var ended = clock.elapsed()
+    crash ended >= started
+    return found
+}
+
 func asked_in_branches(is_long: Boolean): Integer {
     var first = at_least(numbers, 5)
     if is_long {
@@ -180,6 +198,45 @@ func asked_after_a_branch(is_asked: Boolean): Integer {
     }
     var second = at_least(numbers, 8)
     return first + second
+}
+
+func asked_after_a_way_out(is_long: Boolean): Integer {
+    var total = 0
+    if is_long {
+        var first = at_least(numbers, 1)
+        total = first
+    } else {
+        return 0
+    }
+    var again = at_least(numbers, 1)
+    return total - again
+}
+
+func asked_after_a_way_out_and_a_change(is_long: Boolean): Integer {
+    var total = 0
+    if is_long {
+        var first = at_least(numbers, 6)
+        numbers.append(9)
+        total = first
+    } else {
+        return 0
+    }
+    var again = at_least(numbers, 6)
+    return again - total
+}
+
+func asked_after_a_way_out_and_another(is_long: Boolean): Integer {
+    var total = 0
+    var lowest = 3
+    if is_long {
+        var first = at_least(numbers, lowest)
+        lowest = 4
+        total = first
+    } else {
+        return 0
+    }
+    var again = at_least(numbers, lowest)
+    return total - again
 }
 
 func asked_with_another(lowest: Integer): Integer {

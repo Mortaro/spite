@@ -4,8 +4,8 @@ uses program = Program()
 # ../../../../compiler/documentation/executable.md#how-the-machine-code-is-printed
 func MachineCodeIsWrittenWhenAsked() {
     var path = program.executable_path()
-    crash path != null
-    var depth = path.length
+    crash path
+    var depth = path.written.length
     var total = tripled_sum(1000, depth)
     console.print("total:", total)
     var printed = function_named("MachineCodeIsWrittenWhenAsked.tripled_sum")
@@ -37,9 +37,7 @@ func MachineCodeIsWrittenWhenAsked() {
     crash heading != null
     var counted = after(heading, ".tripled_sum: ")
     var is_all_there = counted.starts_with("{bytes.count} bytes at ")
-    var executable: Path? = path
-    crash executable
-    var is_in_the_executable = executable_holds(executable, bytes)
+    var is_in_the_executable = executable_holds(path, bytes)
     console.print("the bytes are all there:", is_all_there)
     console.print("each line starts where the last one ends:", ends_meet)
     console.print("has instructions:", instructions > 5)
@@ -141,8 +139,8 @@ func function_named(name: String): String {
 
 func beside_the_executable(ending: String): String {
     var path = program.executable_path()
-    crash path != null
-    var stem = path.replace(".exe", "")
+    crash path
+    var stem = path.with_extension("")
     var text_path: Path? = "{stem}.{ending}"
     crash text_path
     var text = File(text_path).read_as_string()

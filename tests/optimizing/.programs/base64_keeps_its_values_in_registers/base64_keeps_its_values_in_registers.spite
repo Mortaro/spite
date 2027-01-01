@@ -1,0 +1,30 @@
+uses console = Console()
+uses base64 = Base64()
+uses code = WrittenCode()
+
+var _bytes = 3000
+var _read_from_the_frame = ["8b 85 ", "8b 8d ", "8b 95 ", "8b 9d ", "8b a5 ", "8b ad ", "8b b5 ", "8b bd "]
+var _few = 2
+
+# ../../../../compiler/documentation/optimizations.md#values-live-in-registers
+func Base64KeepsItsValuesInRegisters() {
+    load "../../../.shared/written_code"
+    var bytes = Buffer()
+    var index = 0
+    while index < _bytes {
+        bytes.append(index * 7 % 256)
+        index = index + 1
+    }
+    var text = base64.encode(bytes)
+    var is_right = text.starts_with("AAcO")
+    console.print("encoded:", text.length, is_right)
+    var loop = code.loop("Base64._encoded")
+    var reads = 0
+    index = 0
+    while index < _read_from_the_frame.count {
+        reads = reads + code.how_many(loop, _read_from_the_frame[index])
+        index = index + 1
+    }
+    console.print("it writes four letters in each pass:", loop.count > 20)
+    console.print("values read from the frame are few:", reads <= _few)
+}

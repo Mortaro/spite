@@ -80,6 +80,18 @@ func test_an_object_of_constants_asked_which_it_is_stays_its_own() {
     crash program.answers(["false true 0 true", "allocations: A frees: A"])
 }
 
+func test_a_table_of_decimals_is_made_once() {
+    var program = Started("optimizing", "a_table_of_decimals_is_made_once")
+    program.flags = ["--release"]
+    crash program.answers(["objects beside a thousand planets, less than one for each: true", "2818.6649999999854", "moon 1.62", "sun -274", "rock 0.5", "-1 0 0", "0 9.81 0.1", "1 -1.5 -2.5", "2 0.125 3", "3 0 0", "9.81 -1.5 0.125", "0.5 1.25 2.25 0.5 1.25", "true 0", "false -0"])
+}
+
+func test_an_object_made_from_constants_alone_is_made_once() {
+    var program = Started("optimizing", "an_object_made_from_constants_alone_is_made_once")
+    program.flags = ["--release"]
+    crash program.answers(["pictures made for a thousand frames, less than ten: true", "61000 1001 close button 61 true window 19 false", "cursors made, one for each: true", "5 4", "two tickets are one: false, 14", "paid 1 paid 2", "1 0 2"])
+}
+
 func test_an_object_of_constants_is_made_once() {
     var program = Started("optimizing", "an_object_of_constants_is_made_once")
     program.flags = ["--release", "--debug-memory"]
@@ -109,6 +121,48 @@ func test_a_row_for_a_function_that_calls_itself_lives_in_the_frame() {
     var program = Started("optimizing", "a_row_for_a_function_that_calls_itself_lives_in_the_frame")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["answers: true true true true", "rows on the heap: false", "lists on the heap: false", "a parcel that is kept on the heap: true"])
+}
+
+func test_an_object_with_a_drop_lives_in_the_frame() {
+    var program = Started("optimizing", "an_object_with_a_drop_lives_in_the_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["with a name of 8", "handle 0 goes", "with a name of 8", "handle 1 goes", "after every round", "one sluice 18", "the first sluice 2 goes", "two sluices 19", "the second sluice 2 goes", "the flag is up: true", "the flag 2 goes", "the flag is down: true", "a gate: true", "the gate 2 goes", "a gate: false", "lit: 130", "the lamp 2 goes", "kept: 1", "kept no more, but by its name: 11", "the chest 2 goes", "rung 1 goes", "rung 2 goes", "the ladder: 12", "handles on the heap: false", "sluices on the heap: false", "flags on the heap: false", "gates that may be missing on the heap: true", "lamps on the heap: false", "chests kept elsewhere on the heap: true", "rungs of a function that calls itself on the heap: true"])
+}
+
+func test_a_short_list_for_a_function_that_calls_itself_lives_in_the_frame() {
+    var program = Started("optimizing", "a_short_list_for_a_function_that_calls_itself_lives_in_the_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["summed: 80", "nothing given: 0", "kept: 62 15 13", "grown: 38.34375", "lists that are only read on the heap: false", "lists that are kept on the heap: true", "lists that grow on the heap: true"])
+}
+
+func test_an_item_is_held_uncounted_while_another_list_is_written() {
+    var program = Started("optimizing", "an_item_is_held_uncounted_while_another_list_is_written")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["played:  card 0 card 1 card 2 card 0 card 1 card 2 card 3 card 4 5", "drawn again:  card 0 card 1 card 2 drawn 0 drawn 1", "one list by two names:  shared 0 0", "handed in:  drawn 0 drawn 1 others 0 others 1 others 2 0 3 0", "another list is written, the item is counted: false", "the list itself is written, the item is counted: true", "the list is written by another name, the item is counted: true", "the list may be the one that is written, the item is counted: true"])
+}
+
+func test_a_row_made_for_a_call_borrows_its_items() {
+    var program = Started("optimizing", "a_row_made_for_a_call_borrows_its_items")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["matched: 1608", "beside the leader: 2568", "a row replaced, and one read in a loop: 1866 1177", "cleared: left 4 beside right 4, left 4 beside right 4, left 4 beside right 4 0", "read after the call: 2624", "the best of all lists that are gone: right 1 right 4 ", "noted:  left 0 right 0 left 0 right 0 left 0 right 0 left 1 right 1 left 1 right 1 left 1 right 1", "items only read, counted: false", "an attribute and an item, counted: false", "items of a row that is kept, counted: true", "items of a list the call clears, counted: true", "items of a row read after the call, counted: true", "items of a row read in a loop, counted: false"])
+}
+
+func test_items_held_over_a_wait_outlive_their_list() {
+    var program = Started("optimizing", "items_held_over_a_wait_outlive_their_list")
+    program.flags = ["--release"]
+    crash program.answers(["held over the wait: card 0, card 1 beside card 2", "cards left: 0 1 true"])
+}
+
+func test_items_another_thread_may_take_are_counted() {
+    var program = Started("optimizing", "items_another_thread_may_take_are_counted")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["played 258, matched 228, cards 5 5", "an item held while another list is written, counted: true", "the items of a row, counted: true"])
+}
+
+func test_an_object_a_function_answers_is_made_in_its_callers_frame() {
+    var program = Started("optimizing", "an_object_a_function_answers_is_made_in_its_callers_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["spots: 218", "labels:  label 0 4 label 1 4 label 2 4", "kept: 3  7 15 23", "steps:  7 15 15 23 23 31 31", "found: 47, and nothing else", "handed on: 31", "spots only read, made by the callee: false, by its caller: true", "labels that hold a text, made by the callee: true, by its caller: true", "coins kept in a list, made by the callee: true, by its caller: true", "steps held beside the next one, made by the callee: true, by its caller: true", "finds that may be missing, made by the callee: true, by its caller: false", "parcels answered again, made by the callee: false, by its caller: true"])
 }
 
 func test_a_buffer_read_in_a_counted_loop_tests_nothing() {
@@ -216,7 +270,7 @@ func test_a_steady_object_of_this_in_a_local_that_changes_is_not_counted() {
 func test_a_local_that_changes_keeps_the_objects_it_must_count() {
     var program = Started("optimizing", "a_local_that_changes_keeps_the_objects_it_must_count")
     program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["only the local holds it 275", "noise 10045", "replaced while it is held 415", "noise 10045", "noise 10045", "answered 77 7 7", "noise 10045", "in a list 30 285 in an attribute 7", "noise 10045", "given on 25 215", "noise 10045", "the steady one 7 445 361620", "allocations: 754 frees: 754"])
+    crash program.answers(["only the local holds it 275", "noise 10045", "replaced while it is held 415", "noise 10045", "noise 10045", "answered 77 7 7", "noise 10045", "in a list 30 285 in an attribute 7", "noise 10045", "given on 25 215", "noise 10045", "the steady one 7 445 361620", "allocations: 738 frees: 738"])
 }
 
 func test_a_cycle_without_a_goodbye_asks_nothing() {
@@ -361,6 +415,14 @@ func test_a_kept_item_written_back_is_not_written() {
     var program = Started("optimizing", "a_kept_item_written_back_is_not_written")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["tracks: track 9 track 9 kept 0", "writes an item: false true"])
+}
+
+func test_a_last_call_is_a_loop_the_loop_passes_find() {
+    var program = Started("optimizing", "a_last_call_is_a_loop_the_loop_passes_find")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["turns 3177000 summed 4498500", "the walk runs in bands: true", "vector loops: 1"])
+    program.flags = ["--hot-reload=false", "--inspect=low-ir"]
+    crash program.answers(["turns 3177000 summed 4498500", "the walk runs in bands: true", "vector loops: 0"])
 }
 
 func test_a_lent_attribute_a_band_reaches_is_counted() {
@@ -534,7 +596,7 @@ func test_a_repeated_call_is_made_again_after_a_hidden_change() {
 func test_a_repeated_call_is_made_once() {
     var program = Started("optimizing", "a_repeated_call_is_made_once")
     program.flags = ["--release", "--inspect=high-ir"]
-    crash program.answers(["[7700, 6600, 1000, 1600, 1, 1, 1, 502, 404, 100, 1, 1]", "it runs", "it runs", "true", "no pass, no crash 0", "get_asked_twice: 1", "asked_around_a_clock: 2", "asked_in_branches: 1", "asked_in_a_loop: 1", "asked_after_an_append: 2", "asked_after_a_far_append: 2", "asked_after_an_item: 2", "asked_after_a_setting: 2", "asked_after_a_branch: 2", "asked_with_another: 2", "asked_through_a_function: 2", "get_asked_for_a_list: 2", "Risky.asked_in_no_pass: 1"])
+    crash program.answers(["[7700, 6600, 6600, 1000, 1600, 1, 1, 1, 502, 404, 100, 1, 1, 0, 1, 100]", "it runs", "it runs", "true", "no pass, no crash 0", "get_asked_twice: 1", "asked_around_a_clock: 2", "asked_of_a_clock: 2", "asked_in_branches: 1", "asked_in_a_loop: 1", "asked_after_an_append: 2", "asked_after_a_far_append: 2", "asked_after_an_item: 2", "asked_after_a_setting: 2", "asked_after_a_branch: 2", "asked_with_another: 2", "asked_through_a_function: 2", "get_asked_for_a_list: 2", "asked_after_a_way_out: 1", "asked_after_a_way_out_and_a_change: 2", "asked_after_a_way_out_and_another: 2", "Risky.asked_in_no_pass: 1"])
 }
 
 func test_a_map_that_ends_a_chain_runs_in_bands_over_a_long_list() {
@@ -832,6 +894,48 @@ func test_a_thread_that_stays_asleep_gives_its_small_blocks_back() {
     crash program.answers(["sum of what was let go: {sum}", "the sleeping threads gave them back: true", "sum of what stays: {sum}", "sum of what is made after it: {sum}"])
 }
 
+func test_a_loop_in_bands_keeps_its_threads_blocks() {
+    var program = Started("optimizing", "a_loop_in_bands_keeps_its_threads_blocks")
+    program.flags = ["--release"]
+    crash program.answers(["sum of every round: 102349184000", "less than one new page each round: true"])
+}
+
+func test_the_first_thread_finds_its_free_blocks_without_asking() {
+    var program = Started("optimizing", "the_first_thread_finds_its_free_blocks_without_asking")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["sums: 319996802016 19701", "what makes them, reads of the slot: 0", "what makes them, comparisons: 0", "what lets them go, reads of the slot: 0", "what lets them go, comparisons: 0"])
+}
+
+func test_objects_of_other_threads_go_back_to_them() {
+    var program = Started("optimizing", "objects_of_other_threads_go_back_to_them")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["sum of the marks: 480287949970", "a list of marks asks whose it is before it goes: true"])
+}
+
+func test_a_loop_finds_its_free_blocks_once() {
+    var program = Started("optimizing", "a_loop_finds_its_free_blocks_once")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["sum of the chains: 319996802016", "the loop makes objects: true", "reads of the slot in the loop: 0", "the band asks before its loop: true", "the first thread asks: 0"])
+}
+
+func test_free_blocks_are_cut_for_smaller_objects() {
+    var program = Started("optimizing", "free_blocks_are_cut_for_smaller_objects")
+    program.flags = ["--release"]
+    crash program.answers(["the small objects lie where the texts were: true", "sum of the small objects: 179999700000", "texts that stayed as they were: 10000", "texts made after them: 10000", "sum of the small objects made again: 179999700000", "texts that are still as they were: 20000"])
+}
+
+func test_free_blocks_are_cut_on_every_thread() {
+    var program = Started("optimizing", "free_blocks_are_cut_on_every_thread")
+    program.flags = ["--release"]
+    crash program.answers(["wrong texts and objects: 0", "sum of what the workers handed over: 3199840000", "wrong texts among those handed over: 0"])
+}
+
+func test_large_objects_are_made_in_place() {
+    var program = Started("optimizing", "large_objects_are_made_in_place")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["what new objects held: 0 0", "made in place: true true", "calls for 256 bytes: 0", "calls for 264 bytes: 0"])
+}
+
 func test_a_total_that_adds_in_a_branch_is_not_checked() {
     var program = Started("optimizing", "a_total_that_adds_in_a_branch_is_not_checked")
     program.flags = ["--release", "--inspect=low-ir"]
@@ -1034,6 +1138,24 @@ func test_band_passes_append_to_a_list_they_are_given() {
     var program = Started("optimizing", "band_passes_append_to_a_list_they_are_given")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["apart 20000 995428 3:19999:40653", "the same list 20001 995416 2:19999:40653", "loops run in order: 0"])
+}
+
+func test_band_passes_write_a_dictionary() {
+    var program = Started("optimizing", "band_passes_write_a_dictionary")
+    program.flags = ["--optimization-report=.spite/reports/optimization_report.md", "--debug-memory"]
+    crash program.answers(["numbers: 20000 wrong: 0", "names: 20001 before 7:6959", "first: kept name 7 wrong: 0", "sizes: 1000 wrong: 0 sixth: 6 last: 5", "nobody: 0", "one: 1 true", "loops run in order: 0", "allocations: A frees: A"])
+}
+
+func test_band_passes_that_keep_their_dictionary_writes_in_order() {
+    var program = Started("optimizing", "band_passes_that_keep_their_dictionary_writes_in_order")
+    program.flags = ["--optimization-report=.spite/reports/optimization_report.md", "--debug-memory"]
+    crash program.answers(["counted: 572 571 7", "told: 4000 576092262 100", "grown: 4000 10 1000", "apart: 1000 100 222079 3901", "the same: 1000 3901", "little: 4000 4000 1", "in order: it writes into a `List<Integer>` it does not own (in `Dictionary_of_Integer_and_Integer.set_at`)", "in order: it writes into a `Dictionary<Integer, BandPassesThatKeepTheirDictionaryWritesInOrder.Ender>` what may run a `drop` when it is written over", "in order: it writes into a `Dictionary<String, Integer>`, and a function may be told of each write", "in order: it writes into a `List<Integer>` it does not own (in `Dictionary_of_Long_and_Integer.set_at`)", "in order: its passes do little beside writing into a dictionary, one after the other", "allocations: A frees: A"])
+}
+
+func test_band_passes_tell_a_listener_in_order() {
+    var program = Started("optimizing", "band_passes_tell_a_listener_in_order")
+    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
+    crash program.answers(["listened: 4000 0 1 100", "made here: 4000 heard: 4000", "loops in filling run in order: 1"])
 }
 
 func test_band_passes_ask_a_list_and_a_cache_of_several_parameters() {
@@ -1774,10 +1896,11 @@ func test_what_a_build_could_not_optimise_stays_in_its_code() {
     crash program.answers(["name 0, name 1, name 2 2 2", "visitor with 0 tags 3", "visitor with 0 tags 3", "1 9", "`product * 3` keeps its overflow check", "checks kept in what_a_build_could_not_optimise_stays_in_its_code.spite: 1", "badges made on the heap: 2 spots: 0"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_walks_run_in_order_reported() {
     var program = Started("optimizing", "walks_run_in_order_reported")
     program.flags = ["--inspect=low-ir"]
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["map: 3599994 each: 2403000 tallied: 3000", "the_entry in bands: 1"])
         return
     }
@@ -2085,4 +2208,81 @@ func test_a_shorter_second_list_stops_in_the_same_pass() {
     var program = Started("optimizing", "a_shorter_second_list_stops_in_the_same_pass")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.stops(["item 0: 4", "item 1: 14", "spite: the program stopped at a_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15 in AShorterSecondListStopsInTheSamePass.told, site 6c453025 (weights[index] is missing: index 2, count 2)", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15\tAShorterSecondListStopsInTheSamePass\ttold", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:7\tAShorterSecondListStopsInTheSamePass\tAShorterSecondListStopsInTheSamePass"])
+}
+
+# ../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+func test_a_sum_made_twice_is_checked_once() {
+    var program = Started("optimizing", "a_sum_made_twice_is_checked_once")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.stops(["answers: 12004 -43014", "answers: 12004 -43014", "answers: 12003 -43014", "answers: 16 -14", "sums checked in twice: 1", "sums checked in before_a_branch: 1", "sums checked in changed: 2", "sums checked in in_a_branch: 2", "spite: 'left + right' does not fit in an Integer (2147483647 + 1), at a_sum_made_twice_is_checked_once/a_sum_made_twice_is_checked_once.spite:33 in ASumMadeTwiceIsCheckedOnce.twice"])
+}
+
+# ../../compiler/documentation/optimizations.md#values-live-in-registers
+func test_base64_keeps_its_values_in_registers() {
+    var program = Started("optimizing", "base64_keeps_its_values_in_registers")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["encoded: 4000 true", "it writes four letters in each pass: true", "values read from the frame are few: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func test_a_part_that_is_only_read_copies_nothing() {
+    var program = Started("optimizing", "a_part_that_is_only_read_copies_nothing")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["sums: 26112000 tails: -40983 commas: 1000 names: 50", "edges of bytes: 0 0 255 -1", "edges of a text: 0 true false false true", "made for a part that is read: 0 0 0", "made for a part that is kept: 2", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_bytes_may_change() {
+    var program = Started("optimizing", "a_part_is_copied_when_bytes_may_change")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["the whole is written: 8 100", "the whole grows: 60 99", "a call writes the whole: 3 1", "the part is written: 141 5", "written later in the loop: 3 50", "another part: 20 another whole: 71", "kept: 4 31 0", "answered: 24 40 0", "a text grows: true", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_c_writes_the_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_c_writes_the_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["a call into C: 4 7", "a call in a function of its own: 4 7", "a call in the loop that reads: 12 7", "memory of C: 4", "read before the call: 4 7", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_a_wait_changes_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_a_wait_changes_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["frame 1: 0 0 now 1", "frame 2: 1 1 now 2", "frame 3: 2 2 now 3", "frame 4: 3 3 now 4", "seen: 124", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func test_two_bytes_of_a_number_are_read_from_the_number() {
+    var program = Started("optimizing", "two_bytes_of_a_number_are_read_from_the_number")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["two bytes of four: [null, -17768, -9030, -292, null] [10240, 61035]", "parts of eight: [1985229328, -1164413356, -19088744, null] [16, -2, null]", "walked: 540160", "the other way around: -17700", "buffers made: 2"])
+}
+
+# ../../compiler/documentation/proofs.md#the-range-of-a-register
+func test_a_number_changed_on_the_way_is_still_never_negative() {
+    var program = Started("optimizing", "a_number_changed_on_the_way_is_still_never_negative")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["answers: 0 0 9", "answers: 0 0 9", "answers: 5 0 12", "divisions left in rounded: 0", "remainders left in rounded: 1", "divisions left in lowered: 0", "remainders left in lowered: 2", "divisions left in capped: 1", "remainders left in capped: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_new_buffer_is_written_in_place() {
+    var program = Started("optimizing", "a_new_buffer_is_written_in_place")
+    program.flags = ["--release", "--inspect=high-ir"]
+    crash program.answers(["bytes: 1000 1000 0 231", "goes on growing: 1001 7", "none: 0 0", "reads its own count: 40 39", "begins with a byte: 41 9 39", "in place: ANewBufferIsWrittenInPlace.Fills.numbered"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_small_buffer_filled_by_a_written_count_takes_no_memory() {
+    var program = Started("optimizing", "a_small_buffer_filled_by_a_written_count_takes_no_memory")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["summed: 996576", "made for a small one: 0", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-number-between-0-and-a-bound-is-asked-once
+func test_a_number_between_0_and_a_bound_is_asked_once() {
+    var program = Started("optimizing", "a_number_between_0_and_a_bound_is_asked_once")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["answers: [-2, -2, 0, 127, 128, 255, -2, -2, -2, -2]", "answers: [-2, -1, 0, 127, -2, -2, -2, -2, -2, -2]", "answers: [-2, -2, 0, 127, 128, 255, 256, 65535, -2, -2]", "of integers: [-2, -2, 0, 255, -2, -2]", "byte_of asks: 1", "tiny_of asks: 2", "short_of asks: 1"])
 }

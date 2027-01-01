@@ -1,0 +1,24 @@
+uses build = Build()
+
+var _stat: Path = "/proc/self/stat"
+var _faults_after_the_name = 8
+
+func counted(): Long {
+    if build.target_operating_system == 'windows' {
+        var windows = OnWindows()
+        return windows.pages_touched()
+    }
+    var path: Path? = _stat
+    crash path
+    var text = File(path).read_as_string()
+    crash text != null
+    var parts = text.split(") ")
+    var after_the_name = parts.last
+    crash after_the_name != null
+    var fields = after_the_name.split(" ")
+    var written = fields[_faults_after_the_name - 1]
+    crash written != null
+    var faults: Long? = written
+    crash faults != null
+    return faults
+}

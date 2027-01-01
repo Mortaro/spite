@@ -1,0 +1,46 @@
+# ../../../compiler/documentation/desugaring.md#what-the-lists-below-count
+
+var compiler: Path = "../compiler/compiler"
+var broken = List<String>()
+var stages: List<Path> = [
+    "proofs"
+    "high_optimization_passes"
+    "low_intermediary_representation"
+    "low_optimization_passes"
+    "generators"
+    "outputs"
+]
+
+# ../../../compiler/documentation/desugaring.md#what-the-lists-below-count
+func test_later_stages_ask_no_index_how_it_was_written() {
+    stages.each(read_a_stage)
+    crash broken.is_empty
+}
+
+func read_a_stage(stage: Path) {
+    var path = compiler.joined(stage)
+    var folder = Directory(path)
+    read_a_folder(folder)
+}
+
+func read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_folder(entry)
+            File: read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_file(file: File) {
+    fallback file.file_name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    fallback text.contains("index_path") or text.contains("index_hint")
+    broken.append("{file.path}: a stage after building asks how an index was written; those words are for errors")
+}

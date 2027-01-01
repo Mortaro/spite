@@ -1,0 +1,40 @@
+uses console = Console()
+uses program = Program()
+
+var painter = Painter()
+var frame = 0
+
+var _frames_to_run = 4
+var _sum_seen = 0
+
+# ../../../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func APartIsCopiedWhenAWaitChangesBytes() {
+    var moment = Duration(5, 'milliseconds')
+    while frame < _frames_to_run {
+        frame = frame + 1
+        painter.paint()
+        var part = painter.bytes.read_buffer_at(2, 4)
+        crash part != null
+        var before = first_of(part)
+        while painter.painted < frame {
+            program.sleep(moment)
+        }
+        var after = first_of(part)
+        var now = painter.bytes[2]
+        console.print("frame {frame}: {before} {after} now {now}")
+        _sum_seen = _sum_seen + read_at_once(painter.bytes)
+    }
+    console.print("seen:", _sum_seen)
+}
+
+func read_at_once(bytes: Buffer): Integer {
+    var part = bytes.slice(2)
+    crash part != null
+    return first_of(part) * 10 + part.filled_bytes
+}
+
+func first_of(bytes: Buffer): Integer {
+    var first = bytes[0]
+    crash first != null
+    return first
+}

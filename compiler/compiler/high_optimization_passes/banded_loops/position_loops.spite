@@ -372,6 +372,8 @@ func banded_loop(
     var pays_by_the_item = asks_at_most_the_item and (is_a_light_guess or not is_a_guess)
     fallback pays_by_the_item or weight >= weights.lightest_banded
     fallback not shape.mostly_waits_for_a_lock(program, middle, proof.asked_memos)
+    var keyed = KeyedWrites(weights)
+    fallback not parted.holds_a_dictionary or keyed.leave_enough_beside_them(middle, weight)
     fallback counted_weight >= least_weight
     asks_each_item = asks_at_most_the_item and element_written
     items_of_a_band = 0
@@ -409,7 +411,7 @@ func banded_loop(
     take_the_free_lists_out_of_the_frame()
     appends = null
     if not parted.names.is_empty {
-        var appending = ChunkedAppends(program, owner, parted)
+        var appending = ChunkedAppends(program, owner, parted, keyed)
         appending.add_the_tables(free_names, free_types)
         appends = appending
     }
@@ -1441,16 +1443,7 @@ func free_parameters_but_the_tables(function: Model.FunctionModel) {
 
 func is_a_table(name: String): Boolean {
     fallback appends
-    var index = 0
-    while index < appends.parted.names.count {
-        var listed = appends.parted.names[index]
-        var table = appends.parted.table_name(listed)
-        if table == name {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    return appends.parted.is_a_table(name)
 }
 
 func function_named(name: String, answer: Model.Type?): Model.FunctionModel {

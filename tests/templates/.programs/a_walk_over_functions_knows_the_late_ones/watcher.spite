@@ -1,6 +1,7 @@
 singleton
 
 var told = List<String>()
+var walked = List<String>()
 
 func Watcher() {
     Class.instances.each(bind)
@@ -8,6 +9,12 @@ func Watcher() {
 
 func bind(part: Class) {
     part.functions.each(wrap)
+    part.attributes.each(walk)
+}
+
+func walk(attribute: AttributeDeclaration) {
+    fallback attribute.name == "strength" or attribute.name == "range"
+    walked.append(attribute.name)
 }
 
 func wrap(function: FunctionDeclaration) {

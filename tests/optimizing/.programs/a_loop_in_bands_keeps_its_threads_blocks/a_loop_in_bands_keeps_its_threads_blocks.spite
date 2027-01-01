@@ -1,0 +1,57 @@
+uses console = Console()
+
+var faults = PageFaults()
+
+var _tasks = 16
+var _pieces = 2000
+var _rounds_before = 200
+var _rounds = 3000
+
+# ../../../../compiler/documentation/optimizations.md#a-thread-that-stays-asleep-gives-its-free-chunks-back
+func ALoopInBandsKeepsItsThreadsBlocks() {
+    var numbers = List<Integer>()
+    while numbers.count < _tasks {
+        numbers.append(numbers.count)
+    }
+    var sum = sum_of_rounds(numbers, _rounds_before)
+    var before = faults.counted()
+    sum = sum + sum_of_rounds(numbers, _rounds)
+    var fetched = faults.counted() - before
+    console.print("sum of every round:", sum)
+    console.print("less than one new page each round:", fetched < _rounds)
+}
+
+func sum_of_rounds(numbers: List<Integer>, rounds: Integer): Long {
+    var together: Long = 0
+    var round = 0
+    while round < rounds {
+        var sums = numbers.map(sum_of_a_new_chain)
+        var sum = sums.sum()
+        crash sum != null
+        together = together + sum
+        round = round + 1
+    }
+    return together
+}
+
+func sum_of_a_new_chain(number: Integer): Long {
+    var first = Piece(number)
+    var made = 1
+    while made < _pieces {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return sum_of(first)
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}

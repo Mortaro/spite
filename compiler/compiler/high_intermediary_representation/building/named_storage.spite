@@ -30,8 +30,11 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
     fallback index
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes") == null
         var own = literals.this_value()
+        if index.is_desugared {
+            return own
+        }
+        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes") == null
         fallback own.value_type.kind == 'object'
         return own
     }
@@ -68,6 +71,9 @@ func attribute_of(
     var name = values.known_key_name_of(index.index)
     fallback name != null
     var model = context.class_of(object.value_type)
+    if index.is_desugared {
+        return model.attribute_named(name)
+    }
     fallback model.attribute_named(language_names.attributes_member) == null and model.function_named(language_names.attributes_getter) == null
     var is_outside = model.key != context.current_class.key
     fallback not is_outside or not name.starts_with("_")

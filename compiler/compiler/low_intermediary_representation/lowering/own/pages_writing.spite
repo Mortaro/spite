@@ -1,0 +1,177 @@
+# ../../../../documentation/architecture.md#the-pages-of-the-compilers-own-heap
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var kit = MemoryKit(machine)
+var pages_label = -1
+
+var _state_size = 48
+var _cut_to = 16
+var _region_end = 24
+var _given_back = 32
+var _given_back_count = 40
+var _word = 8
+var _piece: Long = 65_536
+var _region: Long = 16_777_216
+var _small_region: Long = 131_072
+var _most_given_back: Long = 1_048_576
+
+func PagesWriting(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+    kit = MemoryKit(machine)
+}
+
+# ../../../../documentation/architecture.md#the-pages-of-the-compilers-own-heap
+func write() {
+    pages_label = machine.named_state(_state_size, "pages.pieces")
+    write_the_taking()
+    write_the_region_fetching()
+    write_the_giving_back()
+}
+
+# ../../../../documentation/architecture.md#the-pages-of-the-compilers-own-heap
+func write_the_taking() {
+    machine.begin("_own_heap.pages", 1)
+    var size = 0
+    var is_no_piece = machine.compared_to('not_equal', size, _piece)
+    var is_a_piece = machine.opened_when(is_no_piece)
+    var asked = machine.one_listed(size)
+    var mapped = machine.answered_by_the_system("memory_mapped", asked)
+    machine.answered(mapped)
+    machine.closed(is_a_piece)
+    var pages = machine.data_at(pages_label)
+    kit.take_the_lock(pages)
+    var count = machine.loaded(pages, _given_back_count)
+    var none_given_back = kit.opened_unless_zero(count)
+    take_one_given_back(pages, count)
+    machine.closed(none_given_back)
+    var cut = machine.loaded(pages, _cut_to)
+    var at = machine.kept(cut)
+    var cut_to = machine.plus_number(cut, _piece)
+    var end = machine.loaded(pages, _region_end)
+    var is_beyond = machine.compared('greater', cut_to, end)
+    var fits = machine.opened_when(is_beyond)
+    var nothing = machine.none_listed()
+    var fetched = machine.called("_own_heap.fetch_a_region", nothing)
+    machine.copied(at, fetched)
+    var is_out_of_memory = machine.is_zero(fetched)
+    var has_memory = machine.opened_when(is_out_of_memory)
+    kit.let_the_lock_go(pages)
+    machine.answered(fetched)
+    machine.closed(has_memory)
+    machine.closed(fits)
+    var next = machine.plus_number(at, _piece)
+    machine.stored(pages, _cut_to, next)
+    kit.let_the_lock_go(pages)
+    machine.answered(at)
+    machine.finish()
+}
+
+func take_one_given_back(pages: Integer, count: Integer) {
+    var left = machine.plus_number(count, -1)
+    var place = place_in_the_list(pages, left)
+    var at = machine.loaded(place, 0)
+    var size = machine.constant_of(_piece)
+    var asked = machine.two_listed(at, size)
+    var is_usable = machine.answered_by_the_system("pages_usable_again", asked)
+    var refused = kit.opened_unless_zero(is_usable)
+    machine.stored(pages, _given_back_count, left)
+    machine.closed(refused)
+    kit.let_the_lock_go(pages)
+    var is_there = kit.opened_unless_zero(is_usable)
+    machine.answered(at)
+    machine.closed(is_there)
+    var none = machine.constant_of(0)
+    machine.answered(none)
+}
+
+func place_in_the_list(pages: Integer, index: Integer): Integer {
+    var list = machine.loaded(pages, _given_back)
+    var scaled = kit.times(index, _word)
+    return machine.sum_of(list, scaled)
+}
+
+# ../../../../documentation/architecture.md#the-pages-of-the-compilers-own-heap
+func write_the_region_fetching() {
+    machine.begin("_own_heap.fetch_a_region", 0)
+    var length = machine.variable(_region)
+    var asked = machine.one_listed(length)
+    var mapped = machine.answered_by_the_system("memory_mapped", asked)
+    var region = machine.kept(mapped)
+    var is_refused = machine.is_zero(mapped)
+    var has_a_region = machine.opened_when(is_refused)
+    kit.set(length, _small_region)
+    var asked_for_less = machine.one_listed(length)
+    var small = machine.answered_by_the_system("memory_mapped", asked_for_less)
+    machine.copied(region, small)
+    var is_out_of_memory = machine.is_zero(small)
+    var has_memory = machine.opened_when(is_out_of_memory)
+    machine.answered(small)
+    machine.closed(has_memory)
+    machine.closed(has_a_region)
+    var pages = machine.data_at(pages_label)
+    var end = machine.sum_of(region, length)
+    machine.stored(pages, _region_end, end)
+    var beyond = machine.plus_number(region, _piece - 1)
+    var whole_pieces = machine.constant_of(-_piece)
+    var first = machine.both(beyond, whole_pieces)
+    machine.answered(first)
+    machine.finish()
+}
+
+# ../../../../documentation/architecture.md#the-pages-of-the-compilers-own-heap
+func write_the_giving_back() {
+    machine.begin("_own_heap.pages_given_back", 2)
+    var at = 0
+    var size = 1
+    var is_no_piece = machine.compared_to('not_equal', size, _piece)
+    var is_a_piece = machine.opened_when(is_no_piece)
+    var mapping = machine.two_listed(at, size)
+    machine.system_primitive("memory_unmapped", mapping)
+    machine.answered_nothing()
+    machine.closed(is_a_piece)
+    empty_the_piece(at, size)
+    var pages = machine.data_at(pages_label)
+    kit.take_the_lock(pages)
+    make_the_list(pages)
+    note_the_piece(pages, at)
+    kit.let_the_lock_go(pages)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func empty_the_piece(at: Integer, size: Integer) {
+    var piece = machine.two_listed(at, size)
+    var is_emptied = machine.answered_by_the_system("pages_emptied", piece)
+    var stays_filled = machine.is_zero(is_emptied)
+    var is_empty = machine.opened_when(stays_filled)
+    var cleared = machine.two_listed(at, size)
+    machine.system_primitive("bytes_cleared", cleared)
+    machine.closed(is_empty)
+}
+
+func make_the_list(pages: Integer) {
+    var list = machine.loaded(pages, _given_back)
+    var is_missing = machine.is_zero(list)
+    var is_made = machine.opened_when(is_missing)
+    var asked = kit.listed_number(_most_given_back * _word)
+    var made = machine.answered_by_the_system("memory_mapped", asked)
+    machine.stored(pages, _given_back, made)
+    machine.closed(is_made)
+}
+
+func note_the_piece(pages: Integer, at: Integer) {
+    var list = machine.loaded(pages, _given_back)
+    var has_no_list = kit.opened_unless_zero(list)
+    var count = machine.loaded(pages, _given_back_count)
+    var has_room = machine.compared_to('less', count, _most_given_back)
+    var is_full = machine.opened_when(has_room)
+    var place = place_in_the_list(pages, count)
+    machine.stored(place, 0, at)
+    var more = machine.plus_number(count, 1)
+    machine.stored(pages, _given_back_count, more)
+    machine.closed(is_full)
+    machine.closed(has_no_list)
+}

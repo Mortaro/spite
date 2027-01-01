@@ -1,0 +1,66 @@
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+
+var read = Dictionary<String, Boolean>()
+var candidates: List<String>
+
+func UnreadNames(starting_candidates: List<String>) {
+    candidates = starting_candidates
+}
+
+func leave_out_of(body: HighIntermediaryRepresentation.Statements.Block) {
+    fallback not candidates.is_empty
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(body)
+    fallback candidates.any(is_unread)
+    leave_out_of_a_block(body)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        read[value.name] = true
+    }
+    return value
+}
+
+func is_unread(name: String): Boolean {
+    return not read.contains(name)
+}
+
+func leave_out_of_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(leave_out_inside)
+    block.statements = block.statements.filter(is_kept)
+}
+
+func is_kept(statement: Compiler.Statement): Boolean {
+    if statement.class != HighIntermediaryRepresentation.Statements.Declare {
+        return true
+    }
+    return read.contains(statement.name) or not candidates.contains(statement.name)
+}
+
+func leave_out_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        leave_out_of_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        leave_out_of_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        leave_out_of_a_block(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func leave_out_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        leave_out_of_a_block(current.then_branch)
+        link = current.else_if
+        if link {
+            crash current.else_branch
+            current.else_branch.statements = [link]
+        } else {
+            leave_out_of_a_block(current.else_branch)
+        }
+    }
+}

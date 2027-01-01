@@ -202,11 +202,9 @@ func _take_the_skipped(path: Path) {
 
 func _path_beside(file_name: String): Path {
     var own = program.executable_path()
-    crash own != null
-    var own_path: Path? = own
     var name: Path? = file_name
-    crash own_path and name
-    return own_path.parent().joined(name)
+    crash own and name
+    return own.parent().joined(name)
 }
 
 func _is_a_test_run(): Boolean {
@@ -255,17 +253,24 @@ func _has_room(most: Integer): Boolean {
 func _start(place: Integer) {
     var named = _waiting[place]
     fallback named != null and named != ""
-    var path = program.executable_path()
-    if _programs.contains(place) {
-        path = _programs[place]
-    }
-    crash path != null
+    var path = _program_of(place)
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)
     process.environment_variables["SPITE_TEST"] = named
     process.with_errors = true
     crash process._begin_beside()
     _running[place] = process
+}
+
+func _program_of(place: Integer): String {
+    if _programs.contains(place) {
+        var beside = _programs[place]
+        crash beside != null
+        return beside
+    }
+    var own = program.executable_path()
+    crash own
+    return own
 }
 
 func _collect() {

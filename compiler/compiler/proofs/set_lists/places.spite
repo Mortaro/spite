@@ -11,6 +11,7 @@ var beside_a_queue = Dictionary<String, Boolean>()
 var held_as_items = Dictionary<String, Boolean>()
 var smallest_keys = Dictionary<String, String>()
 var beside_the_smallest = Dictionary<String, Boolean>()
+var kept_together = Dictionary<String, Boolean>()
 var fresh_count = 0
 
 func root_of(place: String): String {
@@ -51,6 +52,7 @@ func join(first: String, second: String) {
     carry(beside_a_queue, second_root, first_root)
     carry(held_as_items, second_root, first_root)
     carry(beside_the_smallest, second_root, first_root)
+    carry(kept_together, second_root, first_root)
     join_the_keys(first_root, second_root)
     join_the_elements(first_root, second_root)
     fallback is_tainted
@@ -139,6 +141,19 @@ func is_a_set(place: String): Boolean {
 
 func is_kept_as_an_index_needs(root: String): Boolean {
     return not tainted.contains(root) and not written_otherwise.contains(root)
+}
+
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+func keep_together(place: String) {
+    fallback not place.is_empty
+    var root = root_of(place)
+    kept_together[root] = true
+}
+
+# ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
+func is_kept_together(place: String): Boolean {
+    var root = root_of(place)
+    return kept_together.contains(root) or held_as_items.contains(root)
 }
 
 # ../../../documentation/proofs.md#a-list-used-only-as-a-queue

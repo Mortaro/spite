@@ -374,7 +374,7 @@ func test_foreign_declarations() {
 }
 
 func test_foreign_struct_by_value_in_user32() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("foreign", "foreign_struct_by_value_in_user32")
     crash program.answers(["true false"])
 }
@@ -400,7 +400,7 @@ func test_a_call_from_a_thread_c_made_ends_there() {
 }
 
 func test_a_foreign_call_finds_its_threads_place_without_the_system() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("foreign", "a_foreign_call_finds_its_threads_place_without_the_system")
     crash program.answers(["added 5 and the last error is still 1234", "called 2000000", "asks the system for its place: false"])
 }
@@ -423,7 +423,7 @@ func test_a_function_is_handed_to_c_from_two_threads_at_once() {
 }
 
 func test_a_library_opened_through_a_link_is_the_same_library() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("foreign", "a_library_opened_through_a_link_is_the_same_library")
     crash program.answers(["0 0", "true true"])
 }
@@ -453,10 +453,11 @@ func test_a_fault_on_a_thread_c_made_names_no_function() {
     crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=...+0x..."])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_a_fault_on_a_thread_c_made_names_no_c_call() {
     var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_c_call")
     var library = "fixture.dll"
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         program.flags = ["--target-operating-system=linux"]
         library = "fixture.so"
     }
@@ -550,6 +551,7 @@ func test_foreign_com_table_from_another_thread() {
     crash program.answers(["the table's entries were called: 2 2", "the second entry got its buffer: 900"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_foreign_exception_through_a_callback() {
     var program = Started("foreign", "foreign_exception_through_a_callback")
     var said = [
@@ -559,7 +561,7 @@ func test_foreign_exception_through_a_callback() {
         "spite.caller\tForeignExceptionThroughACallback.ForeignExceptionThroughACallback"
         "spite.caller\t_start"
     ]
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         said = [
             "before the throw"
             "terminate called after throwing an instance of 'int'"
@@ -581,7 +583,7 @@ func test_foreign_fault_the_library_handles() {
 }
 
 func test_foreign_fault_under_a_function_ending_in_a_stop() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("foreign", "foreign_fault_under_a_function_ending_in_a_stop")
     crash program.stops(["before the fault", "spite: 'largest + 1' does not fit in an Integer (2147483647 + 1), at foreign_fault_under_a_function_ending_in_a_stop/adder.spite:15 in ForeignFaultUnderAFunctionEndingInAStop.Adder.add_one", "the frame under the fault is read as its own function's", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...\tforeign=call_back_guarded\tlibrary=fixture.dll\tfrom=foreign_fault_under_a_function_ending_in_a_stop/foreign_fault_under_a_function_ending_in_a_stop.spite:23", "spite.caller\tForeignFaultUnderAFunctionEndingInAStop.Adder.add_one", "spite.caller\tForeignFaultUnderAFunctionEndingInAStop.call_back_guarded", "spite.caller\tForeignFaultUnderAFunctionEndingInAStop.ForeignFaultUnderAFunctionEndingInAStop", "spite.caller\t_start"])
 }
@@ -656,29 +658,32 @@ func test_foreign_unreached_symbol_is_not_imported() {
     crash program.answers(["the library answered 5"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_foreign_wide_c_classes() {
     var program = Started("foreign", "foreign_wide_c_classes")
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         crash program.answers(["5 6", "on Windows: 5 true false 7"])
     } else {
         crash program.answers(["5 6"])
     }
 }
 
+# ../README.md#what-a-system-shows-through
 func test_foreign_wide_rooms() {
     var program = Started("foreign", "foreign_wide_rooms")
     var on_every_system = ["what arrived: spite spite", "what arrived in the larger room: spite is wide 14"]
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         on_every_system.append("the working directory is read: true")
         on_every_system.append("the executable ends in .exe: true true")
     }
     crash program.answers(on_every_system)
 }
 
+# ../README.md#what-a-system-shows-through
 func test_wide_text_on_every_system() {
     var program = Started("foreign", "wide_text_on_every_system")
     var length_with_an_emoji = 7
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         length_with_an_emoji = 8
     }
     crash program.answers([
@@ -731,7 +736,7 @@ func test_native_fault_foreign() {
 }
 
 func test_routine_fault_in_a_callback() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("foreign", "routine_fault_in_a_callback")
     program.flags = ["--release"]
     crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...\tforeign=call_back_broken\tlibrary=fixture.dll\tfrom=routine_fault_in_a_callback/routine_fault_in_a_callback.spite:23", "spite.caller\tRoutineFaultInACallback.Filler.fill", "spite.caller\tRoutineFaultInACallback.call_back_broken", "spite.caller\tRoutineFaultInACallback.RoutineFaultInACallback", "spite.caller\t_start"])
@@ -753,7 +758,7 @@ func test_an_overflow_in_c_on_a_thread_c_made_is_reported() {
 }
 
 func test_an_overflow_in_a_library_without_the_c_library_is_reported() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("foreign", "an_overflow_in_a_library_without_the_c_library_is_reported")
     program.flags = ["--release"]
     crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=fixture.so+0x...\tforeign=call_itself\tlibrary=fixture.so\tfrom=an_overflow_in_a_library_without_the_c_library_is_reported/an_overflow_in_a_library_without_the_c_library_is_reported.spite:16", "spite.caller\tAnOverflowInALibraryWithoutTheCLibraryIsReported.AnOverflowInALibraryWithoutTheCLibraryIsReported", "spite.caller\t_start"])
@@ -845,11 +850,31 @@ func test_a_b_c_words_name_a_program() {
 }
 
 # ../README.md#a-test-that-runs-a-program
+# ../README.md#what-a-system-shows-through
 func test_one_source_calls_a_c_long() {
     var program = Started("foreign", "one_source_calls_a_c_long")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["7 -12345"])
         return
     }
     crash program.stops(["7 -12345", "spite: the argument 'number' holds a number that doesn't fit what C takes there, at one_source_calls_a_c_long/one_source_calls_a_c_long.spite:41 in OneSourceCallsAcLong.absolute"])
+}
+
+func test_a_declaration_for_each_system_is_always_there() {
+    var program = Started("foreign", "a_declaration_for_each_system_is_always_there")
+    crash program.answers(["5"])
+}
+
+func test_a_declaration_for_each_system_is_always_there_in_development() {
+    var program = Started("foreign", "a_declaration_for_each_system_is_always_there")
+    program.copies_in = ".copies/development"
+    program.flags = ["--hot-reload=false"]
+    crash program.answers(["5"])
+}
+
+# ../../compiler/documentation/architecture.md#the-linux-target
+func test_the_kernel_holds_a_limit_of_memory() {
+    fallback build.target_operating_system == 'linux'
+    var program = Started("foreign", "the_kernel_holds_a_limit_of_memory")
+    crash program.stops(["the limit is set: true", "and read back: true", "spite: the program ran out of memory..."])
 }

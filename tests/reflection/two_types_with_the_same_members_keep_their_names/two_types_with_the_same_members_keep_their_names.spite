@@ -1,29 +1,35 @@
-type Shown {
-    title: String
+union Found {
+    Lamp
+    String
 }
 
-type Titled {
+type Shown {
     title: String
+    size: Integer
 }
 
 # ../../../documentation/reflection.md#a-type-is-a-value-of-spitetype
 func test_two_types_with_the_same_members_keep_their_names() {
-    crash type_name(Shown) == "Shown"
-    crash type_name(Titled) == "Titled"
     var lamp = Lamp()
     crash lamp.class.satisfies_type(Shown)
-    crash lamp.class.satisfies_type(Titled)
+    crash lamp.class.satisfies_type(Shelf.Titled)
     crash shown_title(lamp) == "lamp"
     crash titled_title(lamp) == "lamp"
+    crash told(Shown) == "Shown of TwoTypesWithTheSameMembersKeepTheirNames: title, size"
+    crash told(Shelf.Titled) == "Titled of Shelf: size, title"
 }
 
 func test_an_answer_keeps_the_name_it_is_declared_with() {
     var shelf = Shelf()
     var functions = shelf.class.functions
-    crash answer_of(functions["shown"]) == "Shown"
-    crash answer_of(functions["titled"]) == "Titled"
-    crash answer_of(functions["found"]) == "Found"
-    crash answer_of(functions["given"]) == "Given"
+    var shown_answer = answer_of(functions["shown"])
+    var titled_answer = answer_of(functions["titled"])
+    var found_answer = answer_of(functions["found"])
+    var given_answer = answer_of(functions["given"])
+    crash shown_answer.ends_with(".TwoTypesWithTheSameMembersKeepTheirNames.Shown")
+    crash titled_answer.ends_with(".Shelf.Titled")
+    crash found_answer.ends_with(".TwoTypesWithTheSameMembersKeepTheirNames.Found")
+    crash given_answer.ends_with(".Shelf.Given")
     var shown = shelf.shown()
     var titled = shelf.titled()
     var found = shelf.found()
@@ -35,17 +41,19 @@ func test_an_answer_keeps_the_name_it_is_declared_with() {
 func answer_of(declared: FunctionDeclaration?): String {
     crash declared
     var answer = declared.returns
-    return answer.name
+    return answer.name_with_outer_classes
 }
 
-func type_name(described: Type): String {
-    return described.name
+func told(described: Type): String {
+    var members = described.attributes.keys()
+    var listed = members.join(", ")
+    return "{described.name} of {described.owner.name}: {listed}"
 }
 
 func shown_title(shown: Shown): String {
     return shown.title
 }
 
-func titled_title(titled: Titled): String {
+func titled_title(titled: Shelf.Titled): String {
     return titled.title
 }

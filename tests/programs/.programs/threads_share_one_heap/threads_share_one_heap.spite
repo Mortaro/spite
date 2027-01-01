@@ -1,0 +1,66 @@
+uses console = Console()
+
+var records = ProcessMemory()
+
+var _worker_count = 64
+var _rounds = 12
+var _bytes_in_a_megabyte = 1048576
+var _left_at_most = 40
+
+# ../../../../compiler/documentation/architecture.md#the-compilers-own-heap
+func ThreadsShareOneHeap() {
+    var before = resident_megabytes()
+    var workers = List<Worker>()
+    var index = 0
+    while index < _worker_count {
+        var worker = Worker(index)
+        workers.append(worker)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        workers.each(make_blocks)
+        hand_them_over(workers)
+        workers.each(grow_and_let_go)
+        round = round + 1
+    }
+    var wrong = 0
+    var checked: Long = 0
+    index = 0
+    while index < workers.count {
+        var worker = workers[index]
+        wrong = wrong + worker.wrong
+        checked = checked + worker.checked
+        index = index + 1
+    }
+    workers = List<Worker>()
+    console.print("blocks checked {checked}, wrong {wrong}")
+    var left = resident_megabytes() - before
+    console.print("the memory went back:", left < _left_at_most)
+}
+
+func make_blocks(worker: Worker) {
+    worker.make_blocks()
+}
+
+func grow_and_let_go(worker: Worker) {
+    worker.grow_and_let_go()
+}
+
+func hand_them_over(workers: List<Worker>) {
+    var coming = workers[workers.count - 1]
+    crash coming
+    var handed = coming.blocks
+    var index = 0
+    while index < workers.count {
+        var worker = workers[index]
+        var own = worker.blocks
+        worker.blocks = handed
+        handed = own
+        index = index + 1
+    }
+}
+
+func resident_megabytes(): Long {
+    return records.bytes_held() / _bytes_in_a_megabyte
+}

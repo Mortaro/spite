@@ -1,0 +1,90 @@
+# ../../../documentation/proofs.md#an-item-held-while-another-list-is-written
+
+var shrunk_lists = HighIntermediaryRepresentation.Building.ShrunkLists()
+var library_members = Symbols.LibraryMembers()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var told_apart: HighIntermediaryRepresentation.KeptLists
+var assignments: HighIntermediaryRepresentation.Assignments
+
+func WrittenLists(
+    high: HighIntermediaryRepresentation.HighProgram,
+    starting_assignments: HighIntermediaryRepresentation.Assignments,
+) {
+    assignments = starting_assignments
+    told_apart = HighIntermediaryRepresentation.KeptLists(high, true)
+    high.built_functions.each(note_the_writes_of)
+}
+
+func key_of(group: String): String {
+    return "[@]{group}"
+}
+
+func note_the_writes_of(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    var writer = assignments.indices[key]
+    fallback writer != null
+    var groups = groups_written_in(built.body, key)
+    var index = 0
+    while index < groups.count {
+        var group_key = key_of(groups[index])
+        assignments.note_a_writer(group_key, writer)
+        index = index + 1
+    }
+}
+
+func last_writes_in(statements: List<Compiler.Statement>, function_key: String): Dictionary<String, Integer> {
+    var last_writes = Dictionary<String, Integer>()
+    var index = 0
+    while index < statements.count {
+        var alone = HighIntermediaryRepresentation.Statements.Block(0)
+        var statement = statements[index]
+        alone.statements.append(statement)
+        var groups = groups_written_in(alone, function_key)
+        var at = 0
+        while at < groups.count {
+            var group = groups[at]
+            last_writes[group] = index
+            at = at + 1
+        }
+        index = index + 1
+    }
+    return last_writes
+}
+
+func groups_written_in(block: HighIntermediaryRepresentation.Statements.Block, function_key: String): List<String> {
+    var groups = List<String>()
+    var values = walk.values_in(block)
+    var index = 0
+    while index < values.count {
+        var list = list_written_by(values[index])
+        var place = told_apart.place_of(list, function_key)
+        if not place.is_empty {
+            var group = told_apart.leader_of(place)
+            groups.append(group)
+        }
+        index = index + 1
+    }
+    return groups
+}
+
+func list_written_by(value: Compiler.Value): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Call and writes_its_items(value.function, value) {
+        return value.receiver
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value and writes_its_items(value.function, null) {
+        return value.receiver
+    }
+    return null
+}
+
+func writes_its_items(function: Model.FunctionModel, call: HighIntermediaryRepresentation.Values.Call?): Boolean {
+    fallback shrunk_lists.holds_items(function.owner)
+    if function.name == library_members.list_write_value {
+        return call == null or not shrunk_lists.writes_past_the_end(call)
+    }
+    if function.name == library_members.list_forget_value {
+        return true
+    }
+    var any_item = "[]{function.owner}"
+    return assignments.reaches_a_writer(function.key, any_item, any_item)
+}

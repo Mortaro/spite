@@ -1,5 +1,6 @@
 uses desugaring = Desugaring()
 uses environment = Environment()
+uses fixing = Fixes.AfterBuilding()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -240,9 +241,14 @@ func value_of_the_call(
 func judge_a_conversion_by_name(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     made_type: Model.Type,
-    expected: Model.Type?,
+    told: Model.Type?,
 ): Boolean {
     fallback call.arguments.count == 1 and may_be_converted(made_type)
+    var expected = told
+    var by_default = ToldByDefault(context)
+    if by_default.tells_the_class(call) {
+        expected = null
+    }
     var argument = call.arguments[0]
     var given = values.value_of(argument, null)
     var is_a_literal = given.class == HighIntermediaryRepresentation.Values.TextConstant
@@ -486,8 +492,10 @@ func pseudo_literal_of(
     fallback literal
     var sites = FixableSite()
     fallback sites.tree_of_a_value(context, call)
-    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
-    fixing.fixed_a_value(context, call, literal)
+    var being_fixed = Fixes.PlaceBeingFixed('literal_call', context)
+    being_fixed.call = call
+    being_fixed.text_literal = literal
+    fixing.run_at_a_value(being_fixed)
     return literal
 }
 
@@ -526,8 +534,12 @@ func tell_the_same_instance_name(
     rule: Validators.HighIntermediaryRepresentation.SameInstance.Validator,
 ) {
     var name_answer = rule.check_the_name(context, callee, call)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_same_instance_call(context, call, callee, rule, name_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('same_instance_call', context)
+    being_fixed.call = call
+    being_fixed.member = callee
+    being_fixed.answer = name_answer
+    fixing.run_at_a_value(being_fixed)
+    being_fixed.tell_what_stays_and_go_on()
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals
