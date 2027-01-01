@@ -55,10 +55,11 @@ func answer_of(
     if not operations.is_declared(asked, where, name) {
         return answer_of_a_template(asked, where, name)
     }
-    if call and (name == "map" or name == "map_with_index") {
-        return list_answered_by(call.arguments.first)
+    var answered = operations.declared_answer_of(asked, where, name)
+    if call and answered.contains("$") {
+        return answer_with_a_function(answered, call.arguments.first)
     }
-    return operations.answer_of(asked, where, name)
+    return answered
 }
 
 # ../../../documentation/markup.md#an-object-held-as-a-type
@@ -79,15 +80,24 @@ func answer_of_a_type(
 }
 
 # ../../documentation/markup.md#the-type-of-a-list-in-a-brace
-func list_answered_by(handed: Compiler.Expression?): String {
+func answer_with_a_function(declared: String, handed: Compiler.Expression?): String {
     fallback handed and handed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     var holds = Live.Holds(watches)
     var function = holds.function_named(asked_by, handed.name)
     fallback function and function.result
     var printer = Printers.Spite.TypePrinter(function.result)
     var printed = printer.text()
-    var answered = whole.qualified_type_of(printed, asked_by)
-    return "List<{answered}>"
+    var given = whole.qualified_type_of(printed, asked_by)
+    var missing = missing_type_in(declared)
+    return declared.replace(missing, given)
+}
+
+func missing_type_in(declared: String): String {
+    var after = declared.split("$").last
+    crash after != null
+    var name = after.split(">").first
+    crash name != null
+    return "${name}"
 }
 
 # ../../documentation/markup.md#the-type-of-a-list-in-a-brace

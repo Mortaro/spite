@@ -6,11 +6,17 @@ var results = Dictionary<String, String>()
 var declared_functions = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
 var taken = List<String>()
 var nullable = List<String>()
+var attribute_types = Dictionary<String, String>()
+var attribute_values = Dictionary<String, Compiler.Expression>()
+var nullable_attributes = List<String>()
 
 # ../../../../documentation/markup.md#an-expression-as-a-child
 func learn_the_file(file: AbstractSyntaxTree.Shapes.SourceFile) {
     library = AbstractSyntaxTree.LibraryTypes(file.namesakes)
     file.declarations.each(learn_a_declaration)
+    attribute_types = declared.copy()
+    attribute_values = values.copy()
+    nullable_attributes = nullable.copy()
 }
 
 func learn_a_declaration(declaration: Compiler.Declaration) {
@@ -61,9 +67,24 @@ func head_of(written_type: AbstractSyntaxTree.Shapes.Types.NamedType?): String {
 
 # ../../../../documentation/markup.md#generated-names
 func learn_the_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    taken.each(forget_a_local)
     taken = List<String>()
+    nullable = nullable_attributes.copy()
     function.parameters.each(learn_a_parameter)
     learn_a_block(function.body)
+}
+
+func forget_a_local(name: String) {
+    declared.remove_at(name)
+    values.remove_at(name)
+    var written = attribute_types[name]
+    if written != null {
+        declared[name] = written
+    }
+    var value = attribute_values[name]
+    if value {
+        values[name] = value
+    }
 }
 
 func learn_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
