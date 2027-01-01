@@ -2135,3 +2135,10 @@ func test_an_object_that_outlives_the_function_is_not_counted() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["700", "300", "counts of an object its singleton keeps for the whole run: 0", "an object that may be replaced is counted: true"])
 }
+
+# ../../compiler/documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func test_an_item_holding_a_buffer_has_its_own_place() {
+    var program = Started("optimizing", "an_item_holding_a_buffer_has_its_own_place")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["allocations for a thousand crates: 1002", "499500 1000", "allocations for a thousand barrels kept twice: 2004", "499500 1000 1000", "a crate lies in its list's storage: true", "a barrel kept twice lies in its list's storage: false"])
+}
