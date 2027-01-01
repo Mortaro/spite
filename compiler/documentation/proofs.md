@@ -5725,8 +5725,9 @@ everywhere, each for a reason:
   written while something else may hold it. The same bytes in the program's data answer every read of a literal, so
   one unknown write could change any of them. Only the library and a program that reopens `String` can write so.
 - A singleton read in a loop is made before it
-  ([optimizations.md](optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again)): one `drop()` of the
-  program's own. Making a singleton earlier changes the order singletons are let go at exit, which a `drop()` may see.
+  ([optimizations.md](optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again)): a `drop()` of the
+  program's own that meets the singleton's class, or calls through a function value or a shape. Making a singleton
+  earlier changes the order singletons are let go at exit, which only such a `drop()` may see.
 - [A class word nothing reads](optimizations.md#a-class-word-nothing-reads-is-left-out): more than 30,000 classes, the
   most the word has room to number.
 
