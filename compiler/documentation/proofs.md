@@ -6012,7 +6012,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   order leaves. The keys need not be proven to differ.
 - **A dictionary that could be the same one**: one that is given as a parameter, or handed on by the function, is asked about
   like a list that is: the loop runs as one band when another place holds the very same dictionary.
-- **Falls back**: the loop runs in order, and `--optimization-report` says why, when
+- **Falls back**: the loop runs in order when
   - a pass reads the dictionary, also only its `count`;
   - the dictionary is given as a parameter or handed on, and the program calls `subscribe` of one of that class: the one who listens would hear of two writes to one key once;
   - writing over an entry may run a `drop`;

@@ -231,8 +231,6 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_process_settings` | `cmd`'s `echo` prints the command line, and `sh` is made to print each argument. |
 | `test_executable_file_name_ends_in_its_ending` | A program's file ends in `.exe` on Windows only. |
 | `test_file_is_executable` | Windows has no mark that lets a file run. |
-| `test_optimization_report` | The report names the function of the system that a loop calls. |
-| `test_walks_run_in_order_reported` | The same. |
 
 ### A line written as an object goes
 

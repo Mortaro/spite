@@ -1,5 +1,3 @@
-uses build = Build()
-
 func test_a_counted_constant_list_makes_one_copy() {
     var program = Started("optimizing", "a_counted_constant_list_makes_one_copy")
     program.flags = ["--release", "--inspect=low-ir"]
@@ -1142,20 +1140,20 @@ func test_band_passes_append_to_a_list_they_are_given() {
 
 func test_band_passes_write_a_dictionary() {
     var program = Started("optimizing", "band_passes_write_a_dictionary")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md", "--debug-memory"]
-    crash program.answers(["numbers: 20000 wrong: 0", "names: 20001 before 7:6959", "first: kept name 7 wrong: 0", "sizes: 1000 wrong: 0 sixth: 6 last: 5", "nobody: 0", "one: 1 true", "loops run in order: 0", "allocations: A frees: A"])
+    program.flags = ["--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["numbers: 20000 wrong: 0", "names: 20001 before 7:6959", "first: kept name 7 wrong: 0", "sizes: 1000 wrong: 0 sixth: 6 last: 5", "nobody: 0", "one: 1 true", "in bands: numbered 1 name_them 1 sized 1", "allocations: A frees: A"])
 }
 
 func test_band_passes_that_keep_their_dictionary_writes_in_order() {
     var program = Started("optimizing", "band_passes_that_keep_their_dictionary_writes_in_order")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md", "--debug-memory"]
-    crash program.answers(["counted: 572 571 7", "told: 4000 576092262 100", "grown: 4000 10 1000", "apart: 1000 100 222079 3901", "the same: 1000 3901", "little: 4000 4000 1", "in order: it writes into a `List<Integer>` it does not own (in `Dictionary_of_Integer_and_Integer.set_at`)", "in order: it writes into a `Dictionary<Integer, BandPassesThatKeepTheirDictionaryWritesInOrder.Ender>` what may run a `drop` when it is written over", "in order: it writes into a `Dictionary<String, Integer>`, and a function may be told of each write", "in order: it writes into a `List<Integer>` it does not own (in `Dictionary_of_Long_and_Integer.set_at`)", "in order: its passes do little beside writing into a dictionary, one after the other", "allocations: A frees: A"])
+    program.flags = ["--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["counted: 572 571 7", "told: 4000 576092262 100", "grown: 4000 10 1000", "apart: 1000 100 222079 3901", "the same: 1000 3901", "little: 4000 4000 1", "in bands: counted_by_rest 0 write_over_enders 0 write_what_is_told 0", "in bands: grow_by_the_count 0 write_two 1 write_little 0", "allocations: A frees: A"])
 }
 
 func test_band_passes_tell_a_listener_in_order() {
     var program = Started("optimizing", "band_passes_tell_a_listener_in_order")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["listened: 4000 0 1 100", "made here: 4000 heard: 4000", "loops in filling run in order: 1"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["listened: 4000 0 1 100", "made here: 4000 heard: 4000", "in bands: fill 0 sums_of 1"])
 }
 
 func test_band_passes_ask_a_list_and_a_cache_of_several_parameters() {
@@ -1896,14 +1894,9 @@ func test_what_a_build_could_not_optimise_stays_in_its_code() {
     crash program.answers(["name 0, name 1, name 2 2 2", "visitor with 0 tags 3", "visitor with 0 tags 3", "1 9", "`product * 3` keeps its overflow check", "checks kept in what_a_build_could_not_optimise_stays_in_its_code.spite: 1", "badges made on the heap: 2 spots: 0"])
 }
 
-# ../README.md#what-a-system-shows-through
 func test_walks_run_in_order_reported() {
     var program = Started("optimizing", "walks_run_in_order_reported")
     program.flags = ["--inspect=low-ir"]
-    if build.target_operating_system == 'linux' {
-        crash program.answers(["map: 3599994 each: 2403000 tallied: 3000", "the_entry in bands: 1"])
-        return
-    }
     crash program.answers(["map: 3599994 each: 2403000 tallied: 3000", "the_entry in bands: 1"])
 }
 
