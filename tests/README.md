@@ -124,6 +124,15 @@ func Meadow() {
 | `checks_in(file)` | each overflow check the code keeps in one file of the program, as `line: \`what is computed\``, in the order of the lines |
 | `tell_checks(file)` | prints each of them, with `keeps its overflow check` |
 | `unbounded(number)`, `unbounded_text(text)` | the value, in a way of which the compiler knows neither the value nor its range |
+| `goes_on(name)`, `tell_frames(words, name)` | whether a call of that function lets the frame go on while it waits: it has a function `<name>$step` of its own |
+| `functions_naming(part)` | how many functions have names that hold the text, such as `.find_first_parent_over_` |
+| `stores(function, field)` | how many times one function writes the field, named like `Program.Class.field` |
+| `texts_made_in(function)` | how many texts one function makes while it runs, on the heap or in its frame, instead of reading them from the program |
+| `counts_the_link(field)` | whether a write of the field counts what it holds: a `retain` comes right before it |
+| `takes_a_lock(class)`, `lock_of(function)` | whether functions of a singleton wait for a lock, and which one a function waits for, as `data <label>` |
+| `mentions(text)` | how many lines of the low representation hold the text |
+| `made_on_the_heap(class)` | how many places in the program make an object of the class on the heap |
+| `drop_notes(function, name)`, `tell_drop_notes(function, name)`, `drop_lines(function, name)` | what the low representation notes at each drop of one name, or where it leaves one out, and on which lines |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
 because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.
@@ -240,7 +249,7 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 
 | What you want to know | Ask |
 | --- | --- |
-| an optimisation was applied | the low representation or the optimization report |
+| an optimisation was applied | [the optimised code](#a-test-that-reads-the-optimised-code) |
 | a list isn't walked | a count of reads, steps or allocations |
 | a reload compiled only what changed | the server's log |
 | a compile does no more than it must | [what the compiler counted](#what-the-compiler-had-to-do) |
