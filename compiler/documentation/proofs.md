@@ -1961,7 +1961,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   remainder at most the divisor's size less one, with the dividend's sign; and a checked operation at most its
   width's range, since it halts otherwise. A register written from itself (a loop's counter, a running total)
   gets none, only a floor of 0 when every write keeps it from being negative (a write with bounds of its own from 0 on, a sum or a pick of two such
-  numbers, the remainder of such a number, or such a number divided by one above 0). A pick that may keep what the register holds (`if value > most { value = most }`) adds only the other side's bounds. The floor alone still bounds from below
+  numbers, the remainder of such a number, or such a number divided by one above 0). Bounds that reach below 0 are raised to 0 in the
+  same way. A pick that may keep what the register holds (`if value > most { value = most }`) adds only the other side's bounds. The floor alone still bounds from below
   what is tested above it, so inside `while index < size` the size is at least 1 and `size - 1` needs no check. At the start of a block, a register written once (or a parameter never written) is bounded too by
   every test on the one way into it: the branches of the blocks before it, as long as each has one predecessor
   (stopping at a block it passed, [below](#every-loop-in-a-proof-settles-with-no-round-limit)), each test of the
@@ -5363,7 +5364,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Buys**: the part is not copied ([optimizations.md](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands)).
 - **Falls back**: the copy. Any write counts, also one of a buffer that has nothing to do with the whole: a text built between two reads
   keeps the copy.
-- **Lives in**: `high_optimization_passes/parts_in_place/part_reads.spite`, which asks `HighProgram.assignments`.
+- **Lives in**: `high_optimization_passes/parts_in_place/part/reads.spite`, which asks `HighProgram.assignments`.
 - **Checked by**: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change.
 
 ### A fused chain leaves its first list

@@ -32,7 +32,23 @@ func LoopBody(
 func read_the_arguments(statement: Compiler.Statement) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    if statement.value.receiver and statement.value.receiver.value_type.name == "String" {
+        statement.value.arguments.each(read_a_piece)
+        return
+    }
     statement.value.arguments.each(read_a_value)
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func read_a_piece(piece: Compiler.Value) {
+    if piece.class == HighIntermediaryRepresentation.Values.Call and piece.function.key == "String.sum" {
+        values.append(piece)
+        crash piece.receiver
+        read_a_piece(piece.receiver)
+        piece.arguments.each(read_a_piece)
+        return
+    }
+    read_a_value(piece)
 }
 
 func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {

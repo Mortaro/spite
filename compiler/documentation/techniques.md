@@ -50,7 +50,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
 | a sum that is checked, made again from the same numbers | [A sum that was checked is not checked again](optimizations.md#a-sum-that-was-checked-is-not-checked-again) | Base64 of 50 MB: 1171 to 970 million instructions |
-| a number checked to fit a `Byte` or an `UnsignedShort` | [A number between 0 and a bound is asked once](optimizations.md#a-number-between-0-and-a-bound-is-asked-once) | NEW |
+| a number checked to fit a `Byte` or an `UnsignedShort` | [A number between 0 and a bound is asked once](optimizations.md#a-number-between-0-and-a-bound-is-asked-once) | 3 million `to_half_precision`: 218 to 188 million instructions |
 
 ## Many threads
 

@@ -159,9 +159,7 @@ func find_the_never_negative() {
     var never_negative = List<Boolean>()
     var register = 0
     while register < register_total {
-        var low = ranges.low_of(register)
-        var is_bounded = ranges.is_known(register)
-        never_negative.append(register >= function.parameter_count and (low >= 0 or not is_bounded))
+        never_negative.append(register >= function.parameter_count)
         register = register + 1
     }
     var changed = true
@@ -174,7 +172,7 @@ func find_the_never_negative() {
             var at = site_indexes[index]
             crash block_index != null
             crash at != null
-            var is_open = not ranges.is_known(defined)
+            var is_open = not is_known_from_zero_on(defined)
             if is_open and never_negative[defined] == true and not keeps_the_sign(block_index, at, never_negative) {
                 never_negative[defined] = false
                 changed = true
@@ -184,11 +182,20 @@ func find_the_never_negative() {
     }
     register = function.parameter_count
     while register < register_total {
-        if never_negative[register] == true and not ranges.is_known(register) {
-            ranges.set_floor(register, 0)
+        if never_negative[register] == true {
+            raise_to_zero(register)
         }
         register = register + 1
     }
+}
+
+func is_known_from_zero_on(register: Integer): Boolean {
+    return ranges.is_known(register) and ranges.low_of(register) >= 0
+}
+
+func raise_to_zero(register: Integer) {
+    fallback ranges.low_of(register) < 0 and ranges.high_of(register) >= 0
+    ranges.set_floor(register, 0)
 }
 
 func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Boolean>): Boolean {

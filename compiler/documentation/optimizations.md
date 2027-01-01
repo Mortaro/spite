@@ -4245,7 +4245,8 @@ make it, and only when there is a pass.
 **When it applies:** to the loops of [the section above](#a-loop-that-fills-sets-its-room-aside-once), when the piece's length is a count
 nothing in the loop changes. Then the loop must surely reach its end, and the append must not be able to halt, whatever the loop counts
 to: a count of 50,000 is in memory and so is a piece of 50,000 bytes, but not their product. `append_buffer(piece, 0, piece.filled_bytes)`
-can't halt; with another start or count it may, and its room grows as before.
+can't halt; with another start or count it may, and its room grows as before. The texts a piece is joined from (`"{word}-"`) are
+part of the amount, so their sum fits whenever the room does, and joining them can't halt either.
 
 **When it does not apply:** a piece that differs from pass to pass (`"{text}{index}"`), two pieces whose lengths are both only known at run
 time, and a piece that is the buffer itself. The report names the reason.
