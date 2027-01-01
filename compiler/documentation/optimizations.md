@@ -77,6 +77,48 @@ uncounted. Ten million calls of `measure` went from 0.35 s to 0.22 s.
 What each call may assign is found by the high pass `high_optimization_passes/call_assignments`, which records it
 for the lowering.
 
+## What a call only works with goes at its end
+
+An attribute that every call from outside its object writes before it reads is only that call's working memory: no
+later call can see what it held. The object lets go of it when such a call ends, at each of its returns, in a release
+build. A pass that keeps the program it works on in an attribute, and the table a reader is handed for one read, are
+let go once the call is over instead of when the next call replaces them or the object goes.
+
+The compiler looks at every function of the class that a call from outside can start: one called on another object,
+a constructor, one taken as a function value that may be kept or called later, and one a `type` may call. A function
+only called on `this`, or handed as a function value to a call that only calls it while it runs (`items.each(note)`),
+runs inside such a call. Each way through a function is followed in order, into the functions it calls on `this` and
+the ones it hands to such a call, and the attribute qualifies when no way reads it before a write. After a call that
+may start another such call on any object of the class (the compiler follows the calls, a `type` and every function
+value that may reach one), the attribute counts as not written again, since that call may have let go of it.
+
+**When it does not apply:** when something outside the class reads or writes the attribute, a `type` has a member
+of its name, the class or what the attribute holds has a `drop()` (its moment stays where the program put it), the
+class is copied, waits, is counted by another thread, is a singleton, a template or the program's own class, or the
+attribute is held in its object, lent or a link back. A call that answers its own object, a constructor and the
+defaults let nothing go. A debug build lets nothing go.
+
+**What a program can observe:** nothing but its memory: `Program.live_bytes()` is lower after the call.
+
+```gdscript piece
+var table = Table(0)
+var total = 0
+
+func read(given: Table): Integer {
+    table = given
+    total = 0
+    table.rows.each(add_a_row)
+    return total
+}
+```
+
+`read` writes `table` before anything reads it, and `add_a_row` only runs inside `each`, so a table of 100,000 rows
+is let go when `read` returns.
+
+Which attributes go is found by the high pass `high_optimization_passes/working_memory`, last of the high passes,
+which records them on each function that lets them go; the lowering empties them before the function releases its
+own names (`lowering/working_memory.spite`). Checked by tests/memory/what_a_call_works_with_goes_at_its_end.
+
 ## A name holding an item or an attribute is not counted
 
 `var held = this.part`, `var point = points[position]`, or a list's own

@@ -1,0 +1,107 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var calls = Calls()
+var emptying = Dictionary<String, Boolean>()
+var letting_go = Dictionary<String, Boolean>()
+var letting_go_names = Dictionary<String, Boolean>()
+var lets_go_through_values = false
+var summaries = Dictionary<String, Summary>()
+var owner: String
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func Study(starting_calls: Calls, starting_owner: String, starting_emptying: List<String>) {
+    calls = starting_calls
+    owner = starting_owner
+    var pending = List<String>()
+    var index = 0
+    while index < starting_emptying.count {
+        var key = starting_emptying[index]
+        emptying[key] = true
+        pending.append(key)
+        index = index + 1
+    }
+    spread_the_letting_go(pending)
+}
+
+func spread_the_letting_go(pending: List<String>) {
+    var place = 0
+    while place < pending.count {
+        var key = pending[place]
+        place = place + 1
+        if not letting_go.contains(key) {
+            letting_go[key] = true
+            add_the_callers_of(key, pending)
+        }
+    }
+}
+
+func add_the_callers_of(key: String, pending: List<String>) {
+    var callers = calls.callers[key]
+    if callers {
+        append_each(callers, pending)
+    }
+    var name = name_of(key)
+    if not name.is_empty and not letting_go_names.contains(name) {
+        letting_go_names[name] = true
+        var through_shapes = calls.shape_callers[name]
+        if through_shapes {
+            append_each(through_shapes, pending)
+        }
+    }
+    fallback calls.taken_as_values.contains(key) and not lets_go_through_values
+    lets_go_through_values = true
+    append_each(calls.value_callers, pending)
+}
+
+func name_of(key: String): String {
+    var found = calls.built[key]
+    fallback found and not found.is_empty
+    var first = found[0]
+    return first.function.name
+}
+
+func empties_it(callee: String): Boolean {
+    return emptying.contains(callee)
+}
+
+func lets_go(callee: String): Boolean {
+    return letting_go.contains(callee)
+}
+
+func lets_go_through_a_shape(name: String): Boolean {
+    return letting_go_names.contains(name)
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func summary_of(key: String, attribute: String): Summary {
+    var known = summaries[key]
+    if known {
+        return known
+    }
+    var unknown = Summary()
+    summaries[key] = unknown
+    var found = calls.built[key]
+    if found == null or found.is_empty {
+        return unknown
+    }
+    var joined = Summary()
+    joined.reads_first = false
+    joined.empties = false
+    joined.ends_written = true
+    var index = 0
+    while index < found.count {
+        var function = found[index]
+        var flow = Flow(this, attribute, owner)
+        var one = flow.summary_of(function)
+        joined.reads_first = joined.reads_first or one.reads_first
+        joined.empties = joined.empties or one.empties
+        joined.ends_written = joined.ends_written and one.ends_written
+        index = index + 1
+    }
+    summaries[key] = joined
+    return joined
+}
+
+func append_each(from: List<String>, into: List<String>) {
+    from.each(into.append)
+}

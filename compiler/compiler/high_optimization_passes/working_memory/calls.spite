@@ -1,0 +1,303 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var built = Dictionary<String, List<HighIntermediaryRepresentation.HighFunction>>()
+var callers = Dictionary<String, List<String>>()
+var called_on_this = Dictionary<String, Boolean>()
+var used_from_outside = Dictionary<String, Boolean>()
+var handed_inside = Dictionary<String, Boolean>()
+var taken_as_values = Dictionary<String, Boolean>()
+var value_callers = List<String>()
+var shape_callers = Dictionary<String, List<String>>()
+var touched_from_outside = Dictionary<String, Boolean>()
+var waiting_classes = Dictionary<String, Boolean>()
+var writers = Dictionary<String, List<String>>()
+var by_owner = Dictionary<String, List<String>>()
+var only_called = OnlyCalled()
+var current = ""
+var owner = ""
+var calls_a_value = false
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func gather(high: HighIntermediaryRepresentation.HighProgram) {
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        var key = function.function.key
+        var known = built[key]
+        if known == null {
+            known = List<HighIntermediaryRepresentation.HighFunction>()
+            built[key] = known
+        }
+        if known.is_empty {
+            note_an_owned_function(function.function.owner, key)
+        }
+        known.append(function)
+        index = index + 1
+    }
+    only_called.built = built
+    high.built_functions.each(gather_a_function)
+}
+
+func gather_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    current = function.function.key
+    owner = function.function.owner
+    calls_a_value = false
+    in_a_block(function.body)
+    fallback calls_a_value
+    value_callers.append(current)
+}
+
+func note_an_owned_function(class_key: String, key: String) {
+    var known = by_owner[class_key]
+    if known == null {
+        known = List<String>()
+        by_owner[class_key] = known
+    }
+    known.append(key)
+}
+
+func note_a_writer(attribute: String) {
+    var known = writers[attribute]
+    if known == null {
+        known = List<String>()
+        writers[attribute] = known
+    }
+    fallback known.is_empty or known[known.count - 1] != current
+    known.append(current)
+}
+
+func note_a_caller(callee: String) {
+    var known = callers[callee]
+    if known == null {
+        known = List<String>()
+        callers[callee] = known
+    }
+    fallback known.is_empty or known[known.count - 1] != current
+    known.append(current)
+}
+
+func note_a_shape_caller(name: String) {
+    var known = shape_callers[name]
+    if known == null {
+        known = List<String>()
+        shape_callers[name] = known
+    }
+    fallback known.is_empty or known[known.count - 1] != current
+    known.append(current)
+}
+
+func in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(in_a_statement)
+}
+
+func in_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: in_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: in_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: in_an_evaluate(statement)
+        HighIntermediaryRepresentation.Statements.If: in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: in_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Return: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: in_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: in_a_block(statement)
+    }
+}
+
+func in_an_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate) {
+    in_a_value(evaluate.value)
+    fallback evaluate.waited
+    waiting_classes[owner] = true
+    in_a_value(evaluate.waited)
+}
+
+func in_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    in_a_value(written.object)
+    in_a_value(written.value)
+    note_a_touch(written.object, written.attribute)
+    note_a_writer(written.attribute.key)
+}
+
+func note_a_touch(object: Compiler.Value?, attribute: Model.AttributeModel) {
+    var on_this = object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback not on_this or attribute.owner != owner
+    touched_from_outside[attribute.key] = true
+}
+
+func in_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    in_a_value(written.object)
+    in_a_value(written.value)
+    note_a_shape_caller(written.member)
+}
+
+func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    stop.shown.each(in_a_value)
+    in_a_value(stop.then)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current_link = link
+        in_a_value(current_link.condition)
+        in_a_value(current_link.decided_condition)
+        in_a_block(current_link.then_branch)
+        link = current_link.else_if
+        if link == null {
+            in_a_block(current_link.else_branch)
+        }
+    }
+}
+
+func in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    in_a_value(loop.condition)
+    in_a_block(loop.body)
+}
+
+func in_a_value(value: Compiler.Value?) {
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: in_an_attribute_read(value)
+        HighIntermediaryRepresentation.Values.Call: in_a_call(value)
+        HighIntermediaryRepresentation.Values.MakeObject: in_a_making(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: in_a_chain(value)
+        HighIntermediaryRepresentation.Values.Negation: in_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.ForeignCall: in_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.Class.Membership: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.PresenceTest: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.Conversion: in_a_value(value.converted)
+        HighIntermediaryRepresentation.Values.Function.Value: in_a_loose_function(value)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: in_a_value_call(value)
+        HighIntermediaryRepresentation.Values.NumberRoom: in_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.ShapeCall: in_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.Class.OfValue: in_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        Null: return
+    }
+}
+
+func in_an_attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    in_a_value(read.object)
+    note_a_touch(read.object, read.attribute)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    in_a_value(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        in_a_value(link.right)
+        index = index - 1
+    }
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
+
+func in_both(left: Compiler.Value?, right: Compiler.Value?) {
+    in_a_value(left)
+    in_a_value(right)
+}
+
+func in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    in_a_value(call.receiver)
+    var callee = call.function.key
+    note_a_caller(callee)
+    var on_this = call.receiver == null or call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    if on_this and call.function.owner == owner {
+        called_on_this[callee] = true
+    } else {
+        used_from_outside[callee] = true
+    }
+    in_handed_values(callee, call.arguments)
+}
+
+func in_handed_values(callee: String, arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.Function.Value {
+            in_a_handed_function(argument, callee, index)
+        } else {
+            in_a_value(argument)
+        }
+        index = index + 1
+    }
+}
+
+func in_a_handed_function(
+    handed: HighIntermediaryRepresentation.Values.Function.Value,
+    callee: String,
+    index: Integer,
+) {
+    var key = handed.function.key
+    var on_this = handed.receiver == null or handed.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    taken_as_values[key] = true
+    note_a_caller(key)
+    if on_this and handed.function.owner == owner and only_called.is_only_called(callee, index) {
+        handed_inside[key] = true
+        return
+    }
+    used_from_outside[key] = true
+    in_a_value(handed.receiver)
+}
+
+func in_a_loose_function(loose: HighIntermediaryRepresentation.Values.Function.Value) {
+    var key = loose.function.key
+    taken_as_values[key] = true
+    used_from_outside[key] = true
+    note_a_caller(key)
+    in_a_value(loose.receiver)
+}
+
+func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var callee = ""
+    if made.constructor {
+        callee = made.constructor.key
+        note_a_caller(callee)
+        used_from_outside[callee] = true
+    }
+    in_handed_values(callee, made.arguments)
+}
+
+func in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    calls_a_value = true
+    in_a_value(call.library)
+    call.arguments.each(in_a_value)
+}
+
+func in_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    calls_a_value = true
+    in_a_value(call.called)
+    call.arguments.each(in_a_value)
+}
+
+func in_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    note_a_shape_caller(call.member.name)
+    in_a_value(call.receiver)
+    call.arguments.each(in_a_value)
+}

@@ -1,0 +1,187 @@
+var model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(model)
+var calls = Calls()
+var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
+var entries = List<String>()
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return starting_high.is_optimized
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    taken = starting_high.taken_parameters
+    fallback taken and starting_high.layout
+    calls = Calls()
+    calls.gather(starting_high)
+    var own_classes = Model.ProgramClasses()
+    var holders = own_classes.of(starting_high.model)
+    holders.each(study_a_class)
+}
+
+func study_a_class(holder: Model.ClassModel) {
+    fallback may_hold_working_memory(holder)
+    var owned = calls.by_owner[holder.key]
+    fallback owned
+    fallback not any_waits(owned)
+    entries = List<String>()
+    owned.each(note_an_entry)
+    fallback not entries.is_empty
+    var index = 0
+    while index < holder.declared_attributes.count {
+        var attribute = holder.declared_attributes[index]
+        if may_be_working_memory(attribute) {
+            study_an_attribute(holder, attribute, owned)
+        }
+        index = index + 1
+    }
+}
+
+func may_hold_working_memory(holder: Model.ClassModel): Boolean {
+    crash taken
+    var layout = high.layout
+    crash layout
+    var key = holder.key
+    fallback high.is_an_ordinary_class(key) and holder.bound_types.is_empty
+    fallback not high.another_thread_counts(key) and taken.frees_quietly(key)
+    fallback not calls.waiting_classes.contains(key) and not holder.is_copied
+    fallback holder.function_named("_deep_copy_of_this") == null
+    fallback not high.helper_classes.contains(key) and not layout.maker_classes.contains(key)
+    fallback not layout.kept_children.contains(key) and not layout.kept_owners.contains(key)
+    return not layout.kept_trees.contains(key) and not layout.columnar.contains(key)
+}
+
+func any_waits(owned: List<String>): Boolean {
+    crash high.waits
+    var index = 0
+    while index < owned.count {
+        var key = owned[index]
+        if high.waits.is_resumable(key) or high.waits.blocks(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_an_entry(key: String) {
+    var found = calls.built[key]
+    crash found
+    var first = found[0]
+    crash first
+    var function = first.function
+    var inside = calls.called_on_this.contains(key) or calls.handed_inside.contains(key)
+    var from_outside = calls.used_from_outside.contains(key) or calls.shape_callers.contains(function.name)
+    fallback function.is_a_constructor or from_outside or not inside
+    entries.append(key)
+}
+
+func may_be_working_memory(attribute: Model.AttributeModel): Boolean {
+    crash taken
+    crash high.layout
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and taken.frees_quietly(held.name)
+    fallback not attribute.is_a_key_slot and not attribute.holds_its_watchers
+    fallback not attribute.is_made_by_the_compiler and not attribute.only_binds_a_singleton
+    var key = attribute.key
+    fallback not calls.touched_from_outside.contains(key) and not calls.shape_callers.contains(attribute.name)
+    fallback not high.attributes_through_shapes.contains(key)
+    fallback not high.layout.is_back(attribute) and not high.layout.is_lent(attribute)
+    fallback not high.layout.is_embedded(attribute) and not high.layout.links_to_its_maker(attribute)
+    return not high.layout.folded.contains(key) and not high.layout.counts_inside.contains(key)
+}
+
+func study_an_attribute(holder: Model.ClassModel, attribute: Model.AttributeModel, owned: List<String>) {
+    var writing = writing_functions(attribute.key, owned)
+    var emptying = List<String>()
+    var index = 0
+    while index < entries.count {
+        var key = entries[index]
+        if writing.contains(key) and may_empty_at_its_end(key) {
+            emptying.append(key)
+        }
+        index = index + 1
+    }
+    fallback not emptying.is_empty
+    var study = Study(calls, holder.key, emptying)
+    var place = 0
+    while place < entries.count {
+        var entry = entries[place]
+        var summary = study.summary_of(entry, attribute.key)
+        fallback not summary.reads_first
+        place = place + 1
+    }
+    var marked = 0
+    while marked < emptying.count {
+        var key = emptying[marked]
+        mark_the_end_of(key, attribute)
+        marked = marked + 1
+    }
+}
+
+func writing_functions(attribute: String, owned: List<String>): List<String> {
+    var found = List<String>()
+    var direct = calls.writers[attribute]
+    if direct == null {
+        return found
+    }
+    append_each(direct, found)
+    var index = 0
+    while index < found.count {
+        var key = found[index]
+        var callers = calls.callers[key]
+        if callers {
+            add_the_owned(callers, owned, found)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func add_the_owned(callers: List<String>, owned: List<String>, found: List<String>) {
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        if owned.contains(caller) and not found.contains(caller) {
+            found.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+func may_empty_at_its_end(key: String): Boolean {
+    var found = calls.built[key]
+    crash found
+    var index = 0
+    while index < found.count {
+        var high_function = found[index]
+        var function = high_function.function
+        fallback not function.is_a_constructor and not high_function.runs_only_its_defaults and not answers_a_singleton(function)
+        index = index + 1
+    }
+    return true
+}
+
+func answers_a_singleton(function: Model.FunctionModel): Boolean {
+    fallback function.answer and function.answer.kind == 'object'
+    var found = high.model.class_named(function.answer.name)
+    fallback found
+    return found.is_singleton
+}
+
+func mark_the_end_of(key: String, attribute: Model.AttributeModel) {
+    var found = calls.built[key]
+    crash found
+    var index = 0
+    while index < found.count {
+        var high_function = found[index]
+        high_function.empties_at_its_end.append(attribute.name)
+        index = index + 1
+    }
+}
+
+func append_each(from: List<String>, into: List<String>) {
+    from.each(into.append)
+}

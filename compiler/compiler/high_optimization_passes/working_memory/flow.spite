@@ -1,0 +1,310 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var written = false
+var reads_first = false
+var empties = false
+var ends_written = true
+var terminated = false
+var study: Study
+var attribute: String
+var owner: String
+
+func Flow(starting_study: Study, starting_attribute: String, starting_owner: String) {
+    study = starting_study
+    attribute = starting_attribute
+    owner = starting_owner
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func summary_of(function: HighIntermediaryRepresentation.HighFunction): Summary {
+    written = false
+    reads_first = false
+    empties = false
+    ends_written = true
+    terminated = false
+    in_a_block(function.body)
+    if not terminated {
+        ends_written = ends_written and written
+    }
+    var found = Summary()
+    found.reads_first = reads_first
+    found.empties = empties
+    found.ends_written = ends_written and not empties
+    return found
+}
+
+func in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count and not terminated {
+        var statement = block.statements[index]
+        in_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func in_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: in_a_whole_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: in_a_whole_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: in_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: in_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: in_an_evaluate(statement)
+        HighIntermediaryRepresentation.Statements.If: in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: in_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Return: in_a_return(statement)
+        HighIntermediaryRepresentation.Statements.Stop: in_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: in_a_block(statement)
+    }
+}
+
+func in_an_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate) {
+    in_a_whole_value(evaluate.value)
+    in_a_value(evaluate.waited)
+}
+
+func in_an_attribute_write(written_attribute: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    in_a_value(written_attribute.object)
+    in_a_whole_value(written_attribute.value)
+    var on_this = written_attribute.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback on_this and written_attribute.attribute.key == attribute
+    written = true
+}
+
+func in_a_shape_write(written_through: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    in_a_value(written_through.object)
+    in_a_value(written_through.value)
+    let_go_after_a_call()
+}
+
+func in_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    in_a_whole_value(returned.value)
+    ends_written = ends_written and written
+    terminated = true
+}
+
+func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    in_values(stop.shown)
+    in_a_value(stop.then)
+    fallback stop.then == null
+    terminated = true
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var all_written = true
+    var any_went_on = false
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    var before = written
+    while link {
+        var current = link
+        written = before
+        in_a_value(current.condition)
+        in_a_value(current.decided_condition)
+        before = written
+        in_a_block(current.then_branch)
+        if not terminated {
+            all_written = all_written and written
+            any_went_on = true
+        }
+        terminated = false
+        written = before
+        link = current.else_if
+        if link == null {
+            in_a_block(current.else_branch)
+            if not terminated {
+                all_written = all_written and written
+                any_went_on = true
+            }
+        }
+    }
+    terminated = not any_went_on
+    written = all_written
+}
+
+func in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    in_a_value(loop.condition)
+    var before = written
+    in_a_block(loop.body)
+    terminated = false
+    var again = before and written
+    written = again
+    in_a_value(loop.condition)
+    in_a_block(loop.body)
+    terminated = false
+    in_a_value(loop.condition)
+    written = again and written
+}
+
+func in_a_whole_value(value: Compiler.Value?) {
+    fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        in_a_call(value, true)
+        return
+    }
+    in_a_value(value)
+}
+
+func in_a_value(value: Compiler.Value?) {
+    fallback value
+    var before = written
+    in_a_part(value)
+    written = before and written
+}
+
+func in_a_part(value: Compiler.Value?) {
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: in_an_attribute_read(value)
+        HighIntermediaryRepresentation.Values.Call: in_a_call(value, false)
+        HighIntermediaryRepresentation.Values.MakeObject: in_a_making(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: in_a_chain(value)
+        HighIntermediaryRepresentation.Values.Negation: in_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.ForeignCall: in_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.Class.Membership: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.PresenceTest: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.Conversion: in_a_value(value.converted)
+        HighIntermediaryRepresentation.Values.Function.Value: in_a_value(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: in_a_value_call(value)
+        HighIntermediaryRepresentation.Values.NumberRoom: in_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.ShapeCall: in_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.Class.OfValue: in_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        Null: return
+    }
+}
+
+func in_an_attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    in_a_value(read.object)
+    var on_this = read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback on_this and read.attribute.key == attribute and not written
+    reads_first = true
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var links = [operation]
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    in_a_value(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        in_a_value(link.right)
+        index = index - 1
+    }
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}
+
+func in_both(left: Compiler.Value?, right: Compiler.Value?) {
+    in_a_value(left)
+    in_a_value(right)
+}
+
+func in_values(values: List<Compiler.Value>) {
+    values.each(in_a_value)
+}
+
+func in_a_call(call: HighIntermediaryRepresentation.Values.Call, is_whole: Boolean) {
+    in_a_value(call.receiver)
+    in_handed_values(call.arguments)
+    var callee = call.function.key
+    var on_this = call.receiver == null or call.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    if on_this and call.function.owner == owner {
+        in_a_call_on_this(callee, is_whole)
+        return
+    }
+    fallback study.lets_go(callee)
+    let_go_after_a_call()
+}
+
+func in_a_call_on_this(callee: String, is_whole: Boolean) {
+    if study.empties_it(callee) {
+        let_go_after_a_call()
+        return
+    }
+    var known = study.summary_of(callee, attribute)
+    if known.reads_first and not written {
+        reads_first = true
+    }
+    if known.empties {
+        let_go_after_a_call()
+        return
+    }
+    fallback known.ends_written and is_whole
+    written = true
+}
+
+func in_handed_values(arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        in_a_value(argument)
+        if argument.class == HighIntermediaryRepresentation.Values.Function.Value {
+            in_a_handed_function(argument)
+        }
+        index = index + 1
+    }
+}
+
+func in_a_handed_function(handed: HighIntermediaryRepresentation.Values.Function.Value) {
+    fallback handed.function.owner == owner
+    var known = study.summary_of(handed.function.key, attribute)
+    if known.reads_first and not written {
+        reads_first = true
+    }
+    fallback known.empties
+    let_go_after_a_call()
+}
+
+func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    in_handed_values(made.arguments)
+    fallback made.constructor
+    fallback study.lets_go(made.constructor.key)
+    let_go_after_a_call()
+}
+
+func in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    in_a_value(call.library)
+    in_handed_values(call.arguments)
+    fallback study.lets_go_through_values
+    let_go_after_a_call()
+}
+
+func in_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    in_a_value(call.called)
+    in_handed_values(call.arguments)
+    fallback study.lets_go_through_values
+    let_go_after_a_call()
+}
+
+func in_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    in_a_value(call.receiver)
+    in_handed_values(call.arguments)
+    fallback study.lets_go_through_a_shape(call.member.name)
+    let_go_after_a_call()
+}
+
+func let_go_after_a_call() {
+    written = false
+    empties = true
+}
