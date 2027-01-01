@@ -2622,7 +2622,7 @@ read elsewhere and its content handed in: the symbol table reads the markdown ea
 linked `.spite` file exists into a `Symbols.LinkedFiles` before a file's rules run, and `ForeignConstants` reads what a C
 header declares a function to answer into a `HeaderAnswer` (D2055). A rule that needs what a step can answer (whether two signatures are the same, a
 literal, a member kept inline, whether a walk drops an answer) is handed that step (`Values`, `Operators`, `Fitting`,
-`Constraints`, `Keys`, `DroppingWalks`, a proof, a pass) or the site it recorded, and asks it itself (D2055).
+`Constraints`, `DroppingWalks`, a proof, a pass) or the site it recorded, and asks it itself (D2055).
 Every rule answers through `Validators.Answer`, those a fixer asks and those it does not: its `check...` returns the
 answer and never stops in place, and the step or entry that called it tells it right after the call (`answer.tell()`),
 so the first error told and the list are what they were when a rule stopped where it found the mistake. A rule that
