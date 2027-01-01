@@ -5,6 +5,9 @@ var lives: Lives
 var occupancy: Occupancy
 var gains: DepthGains
 
+var _in_slots = MarkedBlocks()
+var _kept_by_another = MarkedBlocks()
+
 func Splits(starting_state: AllocationState) {
     state = starting_state
     answers = Answers(starting_state)
@@ -55,7 +58,7 @@ func clobbered_blocks(register: Integer): List<Integer> {
         var end = block_ends[index]
         crash start != null
         crash end != null
-        if occupancy.clobbered_between(start, end) and not found.contains(block_index) {
+        if occupancy.clobbered_between(start, end) and block_index != found.first {
             found.append(block_index)
         }
         index = index + 1
@@ -75,6 +78,7 @@ func keep_the_stretches(
     crash blocks != null
     crash block_starts != null
     crash block_ends != null
+    _in_slots.mark_only(slot_blocks)
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
@@ -82,7 +86,7 @@ func keep_the_stretches(
         var end = block_ends[index]
         crash start != null
         crash end != null
-        if not slot_blocks.contains(block_index) {
+        if not _in_slots.has(block_index) {
             intervals.add_to_stretches(kept_starts, kept_ends, start, end)
         }
         index = index + 1
@@ -94,70 +98,52 @@ func split_pays(register: Integer, slot_blocks: List<Integer>): Boolean {
 }
 
 func split_gain(register: Integer, slot_blocks: List<Integer>): Long {
-    var slots = block_set(slot_blocks)
+    _in_slots.mark_only(slot_blocks)
     var benefit: Long = 0
-    var counted = Dictionary<Long, Boolean>()
     var blocks = state.work.value_blocks[register]
     crash blocks != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
-        var key: Long = block_index
-        if slots[key] != true and counted[key] != true {
-            counted[key] = true
+        if not _in_slots.has(block_index) and not is_the_first_again(blocks, index) {
             benefit = benefit + lives.weight_in(register, block_index)
         }
         index = index + 1
     }
-    return benefit - moves_of(register, slot_blocks, slots)
-}
-
-func block_set(blocks: List<Integer>): Dictionary<Long, Boolean> {
-    var made = Dictionary<Long, Boolean>()
-    var index = 0
-    while index < blocks.count {
-        var block_index = blocks[index]
-        var key: Long = block_index
-        made[key] = true
-        index = index + 1
-    }
-    return made
-}
-
-func holds(blocks: Dictionary<Long, Boolean>, block_index: Integer): Boolean {
-    var key: Long = block_index
-    return blocks[key] == true
-}
-
-func moves_of(register: Integer, slot_blocks: List<Integer>, slots: Dictionary<Long, Boolean>): Long {
-    var cost: Long = 0
-    var index = 0
+    index = 0
     while index < slot_blocks.count {
         var slot_block = slot_blocks[index]
-        cost = cost + moves_around(register, slot_block, slots)
+        benefit = benefit - moves_around(register, slot_block)
         index = index + 1
     }
-    return cost
+    return benefit
 }
 
-func moves_around(register: Integer, slot_block: Integer, slots: Dictionary<Long, Boolean>): Long {
+# ../../../documentation/optimizations.md#a-set-of-blocks-is-a-mark-on-each
+func is_the_first_again(blocks: List<Integer>, index: Integer): Boolean {
+    return index > 0 and blocks[index] == blocks[0]
+}
+
+func moves_around(register: Integer, slot_block: Integer): Long {
     var cost: Long = 0
     var coming = state.predecessors[slot_block]
     var leaving = state.work.successors[slot_block]
     crash coming != null
     crash leaving != null
     var index = 0
-    while lives.is_live_into(register, slot_block) and index < coming.count {
-        var predecessor = coming[index]
-        if not holds(slots, predecessor) {
-            cost = cost + lives.edge_weight(predecessor, slot_block)
+    if lives.is_live_into(register, slot_block) {
+        while index < coming.count {
+            var predecessor = coming[index]
+            if not _in_slots.has(predecessor) {
+                cost = cost + lives.edge_weight(predecessor, slot_block)
+            }
+            index = index + 1
         }
-        index = index + 1
     }
     index = 0
     while index < leaving.count {
         var successor = leaving[index]
-        if lives.is_live_into(register, successor) and not holds(slots, successor) {
+        if not _in_slots.has(successor) and lives.is_live_into(register, successor) {
             cost = cost + lives.edge_weight(slot_block, successor)
         }
         index = index + 1
@@ -332,7 +318,6 @@ func took_from_a_holder(
     kept_ends: List<Integer>,
     gain: Long,
 ): Boolean {
-    var kept_blocks = Dictionary<Long, Boolean>()
     var measured = false
     var index = 0
     while index < state.keeping.count {
@@ -340,9 +325,9 @@ func took_from_a_holder(
         var holder = lone_holder_over(candidate, kept_starts, kept_ends)
         if holder >= 0 and not measured {
             measured = true
-            kept_blocks = blocks_outside(register, slot_blocks)
+            mark_the_blocks_outside(register, slot_blocks)
         }
-        if holder >= 0 and gave_way(holder, kept_blocks, gain) {
+        if holder >= 0 and gave_way(holder, gain) {
             occupancy.hold_again(candidate)
             split_around(register, slot_blocks, kept_starts, kept_ends)
             occupancy.give(candidate, register)
@@ -353,21 +338,19 @@ func took_from_a_holder(
     return false
 }
 
-func blocks_outside(register: Integer, slot_blocks: List<Integer>): Dictionary<Long, Boolean> {
-    var slots = block_set(slot_blocks)
-    var found = Dictionary<Long, Boolean>()
+func mark_the_blocks_outside(register: Integer, slot_blocks: List<Integer>) {
+    _in_slots.mark_only(slot_blocks)
+    _kept_by_another.start_over()
     var blocks = state.work.value_blocks[register]
     crash blocks != null
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
-        if not holds(slots, block_index) {
-            var key: Long = block_index
-            found[key] = true
+        if not _in_slots.has(block_index) {
+            _kept_by_another.mark(block_index)
         }
         index = index + 1
     }
-    return found
 }
 
 func lone_holder_over(physical: Integer, kept_starts: List<Integer>, kept_ends: List<Integer>): Integer {
@@ -397,32 +380,37 @@ func lone_holder_over(physical: Integer, kept_starts: List<Integer>, kept_ends: 
     return found
 }
 
-func gave_way(holder: Integer, kept_blocks: Dictionary<Long, Boolean>, gain: Long): Boolean {
+# ../../../documentation/optimizations.md#a-holder-that-would-lose-too-much-is-left-at-once
+func gave_way(holder: Integer, gain: Long): Boolean {
     fallback holder >= state.function.parameter_count and state.is_split[holder] != true
     var decimal_size = state.decimal_sizes[holder]
     var joined = state.work.joined_lefts[holder]
     crash decimal_size != null
     crash joined != null
     fallback decimal_size <= 0 and joined < 0 and not occupancy.crosses_a_vector_loop(holder)
-    var holder_slots = List<Integer>()
-    var taken = Dictionary<Long, Boolean>()
     var blocks = state.work.value_blocks[holder]
     crash blocks != null
+    var holder_slots = List<Integer>()
     var loss: Long = 0
     var index = 0
     while index < blocks.count {
         var block_index = blocks[index]
-        var key: Long = block_index
-        if kept_blocks[key] == true and taken[key] != true {
-            taken[key] = true
+        if _kept_by_another.has(block_index) and not is_the_first_again(blocks, index) {
             holder_slots.append(block_index)
             loss = loss + lives.weight_in(holder, block_index)
+            fallback loss < gain
         }
         index = index + 1
     }
     fallback not holder_slots.is_empty
-    loss = loss + moves_of(holder, holder_slots, taken)
-    fallback gain > loss
+    _in_slots.mark_only(holder_slots)
+    index = 0
+    while index < holder_slots.count {
+        var slot_block = holder_slots[index]
+        loss = loss + moves_around(holder, slot_block)
+        fallback loss < gain
+        index = index + 1
+    }
     var holder_starts = List<Integer>()
     var holder_ends = List<Integer>()
     keep_the_stretches(holder, holder_slots, holder_starts, holder_ends)
@@ -473,7 +461,7 @@ func shallower_blocks(register: Integer, deepest: Integer): List<Integer> {
         var block_index = blocks[index]
         var depth = state.work.depths[block_index]
         crash depth != null
-        if depth < deepest and not found.contains(block_index) {
+        if depth < deepest and not is_the_first_again(blocks, index) {
             found.append(block_index)
         }
         index = index + 1

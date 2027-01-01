@@ -1484,6 +1484,30 @@ written last, after every other pass (`low_optimization_passes/released_in_place
 
 What a moron can observe: the time, and a larger executable where releases are many.
 
+### Code that runs once takes no copies
+
+Written in place, a release is up to sixteen instructions instead of a call, and in a program that looks for cycles the end of every statement that lets go of
+something asks for them in place too. That pays where code runs often. Code that runs once at most keeps the calls (`low_optimization_passes/run_once.spite`): what
+the program starts with, and every function that is named in one place in the whole program, when that place is itself such code and stands outside every loop.
+A function whose address is taken, or that two places call, may run often and is written in place as before.
+
+```gdscript piece
+func Shop() {
+    fill_the_shelves()
+}
+
+func fill_the_shelves() {
+    for shelf in shelves {
+        shelf.fill()
+    }
+    console.print("open")
+}
+```
+
+`Shop` and `fill_the_shelves` run once, so what they let go of outside the loop is a call. In the loop, and in `fill`, it is counted down in place.
+
+A large program starts by describing its classes, one function after the other, and lets go of a text or a list in every line of them.
+
 ## Freeing a chain takes no stack per link
 
 The free function the compiler writes for a class runs the object's `drop()`, lets go of what the object holds and
@@ -7239,6 +7263,22 @@ set bit alone never refuses a register, so the answer is the same as asking ever
 register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
 along the function, from where each loop starts and ends. Checked by
 `tests/compiling/a_large_function_compiles_in_the_time_its_size_asks`.
+
+## A set of blocks is a mark on each
+
+To see what it would save to hold a value in a register in some blocks and in its slot in the others, the allocator asks for every block of the value which of the
+two it is. Each block has a number (`generators/x64/marked_blocks.spite`), and a set is the blocks with the newest one: a new set is a new number, with nothing to
+make and nothing to let go of. A list searched for every block took the square of the blocks, and a dictionary made for every question took a third of the time.
+
+The blocks of a value stand in its list once each, in the order of the layout. Only a parameter's first block stands there twice, so the one comparison of
+`is_the_first_again` is enough to count each once.
+
+## A holder that would lose too much is left at once
+
+A value without a register asks those that have one whether they [would give it up](#a-value-that-barely-uses-a-loop-gives-its-register-to-one-that-does) in
+the blocks it wants. One agrees only when it loses less than the other gains. What it loses only grows with each block that is added, so the adding ends as soon as it
+reaches the gain (`Splits.gave_way`). In a function of some thousand blocks nearly every holder is left after a few, where each was added up to its last block,
+for every value, every loop depth and every register.
 
 ## A result takes the register of the operand it ends
 
