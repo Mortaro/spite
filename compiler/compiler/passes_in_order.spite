@@ -8,17 +8,24 @@ uses console = Console()
 
 var passes = List<$pass>()
 var names = List<String>()
+var once = List<$pass>()
+var once_names = List<String>()
+var once_refusals = List<String>()
 
 var _made = List<$pass>()
 var _made_names = List<String>()
 var _waits = List<List<String>>()
 var _repeats = List<List<String>>()
+var _refusals = List<String>()
 
 # ../documentation/architecture.md#how-a-pass-gets-its-place
 func find(folder: Class) {
     folder.nested_classes.each(_open)
     var order = running_order.placed_with_repeats(_made_names, _waits, _repeats)
     order.each(_place)
+    if checks.gives_another_turn {
+        order.each(_place_once)
+    }
     _made = List<$pass>()
     fallback checks.tells_the_pass_order
     names.each(_tell)
@@ -43,6 +50,11 @@ func _add(part: Class) {
     }
     var repeats = repeating.map_name_with_outer_classes()
     _repeats.append(repeats)
+    var refusal = ""
+    if checks.gives_another_turn and part.has_function("no_other_turn") {
+        refusal = pass.no_other_turn()
+    }
+    _refusals.append(refusal)
 }
 
 func _is_a_pass(part: Class): Boolean {
@@ -55,6 +67,19 @@ func _place(index: Integer) {
     crash pass and name
     passes.append(pass)
     names.append(name)
+}
+
+# ../documentation/architecture.md#another-turn-for-every-pass
+func _place_once(index: Integer) {
+    var name = _made_names[index]
+    crash name
+    fallback not once_names.contains(name)
+    var pass = _made[index]
+    var refusal = _refusals[index]
+    crash pass and refusal != null
+    once.append(pass)
+    once_names.append(name)
+    once_refusals.append(refusal)
 }
 
 func _tell(name: String) {

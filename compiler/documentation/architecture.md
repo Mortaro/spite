@@ -187,6 +187,25 @@ times. So it first looks for what it can't do without, with one walk that makes 
 To find such a place, compare two compilers on the same program with a sampling profiler. What grows is seldom the pass itself: it's the allocating and freeing of its
 lists, which shows under the names of the lists.
 
+### Another turn for every pass
+
+With `SPITE_COMPILER_CHECKS=another_turn` a build runs the passes as always, and then gives each pass, in the order of its first run, one more
+turn by itself on what the others finished: the high passes where the high stage ends, the low passes where the low stage ends, before the
+generator gives out registers. It writes each function before and after, so a turn that only swaps one instruction for another is seen too,
+and tells one line for each pass:
+
+```text
+another turn: Compiler.LowOptimizationPasses.DeadCode changes 3 of 120 functions, 1 of them keeping their size; instructions 4100 to 4088, functions 120 to 120; first Shop.restock: 'r4 = r2' became 'r5 = r3'; a second turn changes 0
+another turn: Compiler.LowOptimizationPasses.LiveValues changes nothing
+another turn: Compiler.LowOptimizationPasses.StaticSingleAssignment takes none: its registers are joined again only by EdgeCopies and VersionCoalescing
+```
+
+A pass that changes something runs a second time right away, and "a second turn changes" says whether it still found something in its own fresh
+result: then it either has a fault or should go on by itself until nothing changes. A pass whose turn at the end would break what the passes after it
+settle says why with `no_other_turn(): String`, and gets none. The turns stay in the executable, so the program it builds must run and answer as the
+one built without the check: where it doesn't, the pass keeps something it shouldn't. `diagnostics/another_turn.spite` compares;
+a build that doesn't ask pays one test at the end of each stage.
+
 ### The proofs, in order
 
 0. `proven_present`: first the cast literals (`literal_conversions`, which evaluates each cast of a literal

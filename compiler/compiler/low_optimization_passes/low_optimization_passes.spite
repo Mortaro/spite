@@ -9,6 +9,8 @@ type LowOptimizationPass {
 uses awaited = Diagnostics.Awaited()
 uses environment = Environment()
 uses growth = Diagnostics.ProgramGrowth()
+uses checks = CommandLine.AskedChecks()
+uses turns = Diagnostics.AnotherTurn()
 
 # ../../documentation/architecture.md#the-low-passes-in-order
 # ../../documentation/hot_reload.md#a-development-build-runs-no-optimisation-pass
@@ -29,7 +31,43 @@ func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepr
         }
         awaited.look()
     }
+    if checks.gives_another_turn {
+        give_another_turn(low, found)
+    }
     return low
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func give_another_turn(low: LowIntermediaryRepresentation.LoweredProgram, found: PassesInOrder<LowOptimizationPass>) {
+    turns.note_the_low(low)
+    var index = 0
+    while index < found.once.count {
+        var pass = found.once[index]
+        var name = found.once_names[index]
+        var refusal = found.once_refusals[index]
+        crash pass and name and refusal != null
+        if not refusal.is_empty {
+            turns.tell_a_refusal(name, refusal)
+        } else if turned(low, pass) {
+            var changed = turns.compare_the_low(low)
+            var found_now = turns.found("instructions")
+            var again = 0
+            if changed > 0 and turned(low, pass) {
+                again = turns.compare_the_low(low)
+            }
+            turns.tell(name, found_now, again)
+        } else {
+            turns.tell_a_pass_that_asks_not_to_run(name)
+        }
+        index = index + 1
+    }
+}
+
+func turned(low: LowIntermediaryRepresentation.LoweredProgram, pass: LowOptimizationPass): Boolean {
+    fallback pass.should_run(low)
+    pass.optimized(low)
+    awaited.look()
+    return true
 }
 
 # ../../documentation/architecture.md#a-pass-that-adds-a-register-counts-it

@@ -1,0 +1,173 @@
+# ../../documentation/architecture.md#another-turn-for-every-pass
+
+singleton
+
+uses checks = CommandLine.AskedChecks()
+uses error_lines = ErrorLines()
+
+var _written = Dictionary<String, String>()
+var _sizes = Dictionary<String, Integer>()
+var _size = 0
+var _size_before = 0
+var _functions = 0
+var _functions_before = 0
+var _changed = 0
+var _kept_their_size = 0
+var _first_changed = ""
+var _first_line_before = ""
+var _first_line_after = ""
+var _low_checks = LowIntermediaryRepresentation.Checks()
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func note_the_high(high: HighIntermediaryRepresentation.HighProgram) {
+    start_over()
+    high.built_functions.each(note_a_high_function)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func note_the_low(low: LowIntermediaryRepresentation.LoweredProgram) {
+    start_over()
+    low.lowered_functions.each(note_a_low_function)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func compare_the_high(high: HighIntermediaryRepresentation.HighProgram): Integer {
+    var before = _written
+    var sizes_before = _sizes
+    note_the_high(high)
+    return compared_with(before, sizes_before)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func compare_the_low(low: LowIntermediaryRepresentation.LoweredProgram): Integer {
+    var before = _written
+    var sizes_before = _sizes
+    note_the_low(low)
+    return compared_with(before, sizes_before)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func found(measure: String): String {
+    fallback _changed != 0
+    var shown = "changes {_changed} of {_functions} functions, {_kept_their_size} of them keeping their size"
+    var growth = "{measure} {_size_before} to {_size}, functions {_functions_before} to {_functions}"
+    var first = "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
+    return "{shown}; {growth}; {first}"
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell(pass: String, finding: String, again: Integer) {
+    if finding.is_empty {
+        error_lines.tell("another turn: {pass} changes nothing")
+        return
+    }
+    error_lines.tell("another turn: {pass} {finding}; a second turn changes {again}")
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_a_refusal(pass: String, reason: String) {
+    error_lines.tell("another turn: {pass} takes none: {reason}")
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_a_pass_that_asks_not_to_run(pass: String) {
+    error_lines.tell("another turn: {pass} asks not to run")
+}
+
+func start_over() {
+    _written = Dictionary<String, String>()
+    _sizes = Dictionary<String, Integer>()
+    _size_before = _size
+    _functions_before = _functions
+    _size = 0
+    _functions = 0
+}
+
+func note_a_high_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var printer = Printers.HighIntermediaryRepresentation.Printer(built)
+    var written = printer.text()
+    var lines = written.lines()
+    note(built.function.key, written, lines.count)
+}
+
+func note_a_low_function(function: LowIntermediaryRepresentation.LowFunction) {
+    var printer = Printers.LowIntermediaryRepresentation.Printer(function)
+    var own_size = 0
+    var index = 0
+    while index < function.blocks.count {
+        var block = function.blocks[index]
+        own_size = own_size + _low_checks.operation_count(block.instructions)
+        index = index + 1
+    }
+    var text_written = printer.text()
+    note(function.key, text_written, own_size)
+}
+
+func note(key: String, written: String, own_size: Integer) {
+    _written[key] = written
+    _sizes[key] = own_size
+    _size = _size + own_size
+    _functions = _functions + 1
+}
+
+func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<String, Integer>): Integer {
+    _changed = 0
+    _kept_their_size = 0
+    _first_changed = ""
+    var keys = _written.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        crash key
+        compare_a_function(key, before[key], sizes_before[key])
+        index = index + 1
+    }
+    var earlier_keys = before.keys()
+    index = 0
+    while index < earlier_keys.count {
+        var key = earlier_keys[index]
+        crash key
+        if not _written.contains(key) {
+            note_a_change(key, before[key], "")
+        }
+        index = index + 1
+    }
+    return _changed
+}
+
+func compare_a_function(key: String, written_before: String?, size_before: Integer?) {
+    var written = _written[key]
+    crash written
+    if written_before == null {
+        note_a_change(key, "", written)
+        return
+    }
+    fallback written != written_before
+    note_a_change(key, written_before, written)
+    fallback size_before == _sizes[key]
+    _kept_their_size = _kept_their_size + 1
+}
+
+func note_a_change(key: String, written_before: String?, written: String) {
+    _changed = _changed + 1
+    fallback _first_changed.is_empty
+    _first_changed = key
+    var lines_before = List<String>()
+    if written_before {
+        lines_before = written_before.lines()
+    }
+    var lines = written.lines()
+    var index = 0
+    while index < lines_before.count and index < lines.count and lines_before[index] == lines[index] {
+        index = index + 1
+    }
+    _first_line_before = line_at(lines_before, index)
+    _first_line_after = line_at(lines, index)
+}
+
+func line_at(lines: List<String>, index: Integer): String {
+    fallback index < lines.count
+    var line = lines[index]
+    crash line
+    return line.trimmed
+}
