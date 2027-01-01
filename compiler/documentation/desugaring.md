@@ -116,26 +116,22 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 | Form | Its plain form | Where | After building |
 |---|---|---|---|
 | `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 3 / 5 |
-| `items[index]`, `ages["Ana"]` | `items.get_at(index)`, `ages.get_at("Ana")` | `collections.spite` | 3 / 13 |
-| `items[index] = x` | `items.set_at(index, x)` | `collections.spite`, `assignments.spite` | counted above |
-| `a + b` for objects | `a.sum(b)` | `operators.spite` | 3 / 3, only to print it |
-| `a == b` for objects | `a.equals(b)` | `operators.spite`, `equality.spite` | 0 / 0 |
 | `[a, b]`, `{"k": a}` | `List<T>()` and an `append` for each item | `literals.spite`, `gathered_list` | 0 / 0 |
 | `sort_by_name()` and other names with a member in them | a function that takes the member, or one written out for it | `templates.spite`, `walked_lists.spite` | 5 / 5 |
-| a call with a wrapper around it | a function that calls the wrapper | `wrappers.spite`, `wrappings.spite` | 13 / 25 |
+| a call with a wrapper around it | a function that calls the wrapper | `wrappers.spite`, `wrappings.spite` | 1 / 2, a proof that reads the wrapper's body too |
 | a value shown through a `type` that several classes fit | an `if` for each class, when the program can name them all | `wider_parameters.spite`, `fitting.spite` | 107 / 297 |
 | an object shown as text through a `type` | a member with `return String(this)` | `text_bridges.spite` | 0 / 0 |
 | a class behind a `type` that can't be watched | an empty member | `watched_writes.spite` | 0 / 0 |
-| a list's or buffer's room growing before a write | a function of `List`, `Buffer` and `String` that doubles the room, in the library | `room_forms.spite` | 10 / 16 |
+| a list's or buffer's room growing before a write | a function of `List`, `Buffer` and `String` that doubles the room, in the library | `room_forms.spite` | 10 / 16, all by the name of the function |
 
-What a class for them must keep is the words of the errors: `switch` is judged for a missing case, and an index for a missing
-item, by the code that was written.
+What a class for them must keep is the words of the errors: `switch` is judged for a missing case by the code that was written.
 
 ## Forms that plain Spite can't say
 
 | Form | Where | After building | The reason |
 |---|---|---|---|
 | `crash` | `crashes.spite`, `reports.spite` | 8 / 15 | nothing in Spite ends the program except `crash`. Its test could be an `if`, but the proofs take the condition as true from there on, and that needs a mark |
+| `items[index]`, `items[index] = x`, `a + b` and `a == b` for objects | `collections.spite`, `assignments.spite`, `operators.spite`, `equality.spite` | 3 / 3, only to print a sum | the operator is the only way to write these calls: `items.get_at(index)` [is corrected to `items[index]`](../../documentation/functions_and_operators.md#every-operator-is-a-function) |
 | `x == null`, `if x` | `null_tests.spite`, `maybe_comparisons.spite` | 67 / 109 | it is the smallest question about a `T?`; there is nothing simpler to write |
 | `x.class == Dog` | `type_tests.spite` | 55 / 87 | the same, for the class of a value |
 | a union cast to `Json` | `default_conversions.spite` | 0 / 0 | the function belongs to the library, and [a file of the library can't name the program's classes](high_representation.md#what-stays-built-by-hand) |
@@ -172,9 +168,9 @@ They are extended regular expressions for `git grep -E`, asked in the six folder
 | `crash` | `crashes_unless` |
 | list forms | `sum_by`, `map_by` |
 | `switch` | `case_written`, `switch_line` |
-| index reads | `index_path`, `index_hint`, `missing_key` |
+| index reads | `index_path`, `index_hint` |
 | operators | `WrittenOperation` |
-| wrappers | `_declared_`, `_described_`, `_cannot_call`, `Wrappers` |
+| wrappers | `\.wrapping\b` |
 | walks | `type_walk_of`, `walk_copy`, `walked_lists` |
 | function values compared | `function_comparer` |
 | values through a `type` | `ShapeCall`, `ThroughShape` |
