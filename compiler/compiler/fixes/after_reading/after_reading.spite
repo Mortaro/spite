@@ -1,6 +1,12 @@
+type ProgramFix {
+    should_run: Function<Fixes.ProgramBeingFixed, Boolean>
+    rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+}
+
 type LateFix {
-    should_run: Function<Fixes.FileBeingFixed, Boolean>
-    rewrite: Function<Fixes.FileBeingFixed, Nothing>
+    should_run: Function<Fixes.ProgramBeingFixed, Boolean>
+    rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
     must_run_after: Function<List<Class>>
     runs_after_a_late_read: Function<Boolean>
 }
@@ -10,8 +16,8 @@ uses running_order = RunningOrder()
 
 var starts_over = false
 
-var _placed = List<TreeFixes.TreeFix>()
-var _made = List<TreeFixes.TreeFix>()
+var _placed = List<ProgramFix>()
+var _made = List<ProgramFix>()
 var _names = List<String>()
 var _waits = List<List<String>>()
 var _late = List<LateFix>()
@@ -21,14 +27,14 @@ var _late_waits = List<List<String>>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_while_reading(table: Symbols.SymbolTable) {
-    var being_fixed = program_being_fixed(table, 'read')
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'read')
     run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/packages.md#replacing-a-loaded-class
 func fixed_with_the_packages(table: Symbols.SymbolTable) {
-    var being_fixed = program_being_fixed(table, 'packaged')
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'packaged')
     run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
@@ -37,7 +43,7 @@ func fixed_with_the_packages(table: Symbols.SymbolTable) {
 func fixed(table: Symbols.SymbolTable) {
     fix_the_doubled_paths(table, table.paths_read)
     fallback not starts_over
-    var being_fixed = program_being_fixed(table, 'named')
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'named')
     being_fixed.paths = table.paths_read
     run(being_fixed)
     starts_over = writer.wrote_what_was_found()
@@ -49,7 +55,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
     if starts_over {
         writer.start_over()
     }
-    var being_fixed = program_being_fixed(table, 'late')
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'late')
     being_fixed.paths = paths
     being_fixed.repeats = repeats
     run_late(being_fixed)
@@ -57,15 +63,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
 }
 
 # ../../../documentation/architecture.md#a-fix-on-the-tree
-func program_being_fixed(table: Symbols.SymbolTable, moment: Fixes.FileBeingFixed.Moment): Fixes.FileBeingFixed {
-    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    var being_fixed = Fixes.FileBeingFixed(no_file, "", moment)
-    being_fixed.symbols = table
-    return being_fixed
-}
-
-# ../../../documentation/architecture.md#a-fix-on-the-tree
-func run(being_fixed: Fixes.FileBeingFixed) {
+func run(being_fixed: Fixes.ProgramBeingFixed) {
     place_the_fixes()
     var index = 0
     while index < _placed.count {
@@ -79,8 +77,8 @@ func run(being_fixed: Fixes.FileBeingFixed) {
 
 # ../../../documentation/architecture.md#a-fix-on-the-tree
 func place_the_fixes() {
-    _placed = List<TreeFixes.TreeFix>()
-    _made = List<TreeFixes.TreeFix>()
+    _placed = List<ProgramFix>()
+    _made = List<ProgramFix>()
     _names = List<String>()
     _waits = List<List<String>>()
     Fixes.AfterReading.nested_classes.each(open)
@@ -110,7 +108,7 @@ func place(index: Integer) {
 }
 
 # ../../../documentation/architecture.md#a-fix-on-the-tree
-func run_late(being_fixed: Fixes.FileBeingFixed) {
+func run_late(being_fixed: Fixes.ProgramBeingFixed) {
     place_the_late_fixes()
     var index = 0
     while index < _late.count {

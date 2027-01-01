@@ -2149,16 +2149,18 @@ would be lost. A fix of the first two folders fits `TreeFix` too, so the run ove
 hold counts as run. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
 describe every class a program names, which made this compiler a tenth larger.
 
-The fixes that need names share `TreeFix` too, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
+The fixes that need names have the same three functions, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
 finds them in its own folder and in `fixes/after_late_reading/`. That second folder holds the two that also run when a class is read while
-the program is built. They have a type of their own, `LateFix`, with the function `runs_after_a_late_read`, for the reason above: a late
-read would otherwise be taken to run every fix of names. Their subject is the whole program, so their `FileBeingFixed` holds no file, only the symbol
-table, and for a late read the paths and the repeats. Its moments are `read` (before a reading error is told), `packaged`,
+the program is built. Their subject is the whole program and not one file, so each gets a
+[`Fixes.ProgramBeingFixed`](../compiler/fixes/program_being_fixed.spite): the symbol table, and the paths and repeats a late read found.
+That also keeps them out of `TreeFix`, for the reason above: a file that is read again would otherwise be taken to run them. Their
+type is `ProgramFix`, and the two of the second folder also fit `LateFix`, which has `runs_after_a_late_read` as its fourth
+function. The moments are `read` (before a reading error is told), `packaged`,
 `named` (every class is read) and `late`. Each names the one before it in `must_run_after`, since the order of the `fixed:`
 lines and what one leaves for the next depend on it. They are made anew each time. A class that only helps a fix stands in
 `fixes/`, outside the folders that are searched.
 
-[`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what both get: the tree, the class's name, the
+[`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what a fix on the tree gets: the tree, the class's name, the
 questions or symbols of the moment, and the walk they share. A fix that needs a walk over the tree as it now stands takes
 `fresh_walk()`, and one that changed what a walk holds calls `forget_the_walk()`. One object of each fix lasts for the
 whole compile, so a fix starts everything it keeps again in `rewrite`.

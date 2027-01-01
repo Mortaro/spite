@@ -86,6 +86,11 @@ var fix_functions = [
     "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.FileBeingFixed) \{"
 ]
+var program_fix_functions = [
+    "func must_run_after(): List<Class> \{"
+    "func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean \{"
+    "func rewrite(being_fixed: Fixes.ProgramBeingFixed) \{"
+]
 var rule_functions = [
     "func must_run_after(): List<Class> \{"
     "func should_run(moment: Validators.FileBeingChecked.Moment): Boolean \{"
@@ -120,7 +125,7 @@ func refuse_the_misfit_samples() {
     note_the_misfits("fixes/after_reading/sample/fix.spite", text, with_names)
     var helper = List<String>()
     note_the_misfits("fixes/after_reading/sample/helper.spite", text, helper)
-    if on_the_tree.count == 2 and with_names.count == 2 and helper.count == 1 {
+    if on_the_tree.count == 2 and with_names.count == 3 and helper.count == 1 {
         console.print("a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for")
         return
     }
@@ -148,9 +153,12 @@ func refuse_the_misfit_rules() {
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func note_the_misfits(path: String, text: String, problems: List<String>) {
-    if path.starts_with("fixes/abstract_syntax_tree/") or path.starts_with("fixes/after_reading/") or path.starts_with("fixes/after_late_reading/") {
-        fallback path != "fixes/after_reading/after_reading.spite"
+    if path.starts_with("fixes/abstract_syntax_tree/") {
         note_a_misfit(path, "fix.spite", fix_functions, text, problems)
+    }
+    if path.starts_with("fixes/after_reading/") or path.starts_with("fixes/after_late_reading/") {
+        fallback path != "fixes/after_reading/after_reading.spite"
+        note_a_misfit(path, "fix.spite", program_fix_functions, text, problems)
     }
     fallback path.starts_with("validators/tree_rules/") and path != "validators/tree_rules/tree_rules.spite"
     note_a_misfit(path, "validator.spite", rule_functions, text, problems)
