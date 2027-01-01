@@ -1059,7 +1059,7 @@ long chain still reads each left side once, as below. The building itself reads 
   A silent call run again on what it reads writes the same values, so the runs a loop skips leave nothing the program
   can see, and the run after the loop writes what the last write's run would have.
 - **Buys**: [A setter's calls run once after a loop of writes](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes).
-- **Falls back**: the setter runs on every write, and the report says why.
+- **Falls back**: the setter runs on every write.
 - **Checked by**: tests/optimizing/live_writes_in_a_loop_run_the_piece_once, tests/optimizing/live_writes_read_between_keep_every_run,
   tests/optimizing/live_writes_to_a_printing_piece_keep_every_run.
 
@@ -1346,8 +1346,8 @@ long chain still reads each left side once, as below. The building itself reads 
   passed children places (`places_what_was_passed`, `may_drop_what_was_passed`). For a proven lookup it also counts
   how many parents up the nearest `Kind` is from each placement (`steps_of`): one distance is kept on the call
   (`placed_steps`), which `folded_lookups` turns into that many parent reads
-  ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)); otherwise the call keeps why it
-  walks (`walk_reason`) for `--optimization-report`.
+  ([optimizations.md](optimizations.md#a-lookup-at-one-distance-reads-its-parents)); otherwise the call
+  walks.
 - **Checked by**: tests/classes/a_tag_places_its_object_through_node, tests/constructors/a_passed_child_is_made_where_the_brace_is,
   tests/templates/passed_children_go_through_another_wrapper; tests/programs/a_placement_with_nothing_wanted_above_it,
   tests/missing_values/a_proven_lookup_is_not_checked_again, tests/programs/a_passed_child_placed_with_nothing_wanted_above_it,
@@ -1874,7 +1874,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   `absolute` bounds its answer by its receiver's range, and a counter only stepped down by constants under `>` or
   `>=` keeps a floor and counts its passes like one stepped up (D1515). A call of any other function, a getter
   too, has its type's range: the proof never reads the function's body.
-- **Falls back**: the check stays and is listed by `--optimization-report`.
+- **Falls back**: the check stays, a line `check that it fits` in `--inspect=low-ir`.
 - **Names it asks for**: the library functions that bound their answer (`get_absolute`, `minimum`, `maximum`, `clamp`,
   `bits_and`, `shifted_right`, `get_count`, `get_length`) are known by the name of their function, a getter's with its
   `get_`. The proof reads them from `Symbols.LibraryMembers`, which names each by reflection on the library the
@@ -1884,10 +1884,10 @@ The names and places of all skipped tests are written into the text that `Spite.
   the source; it records its fact on each operation (`proves_no_ranges`, the unchecked arithmetic) for the lowering.
   An operation is lowered once wherever the tree holds it, so one the proof visits again (a value two places share)
   keeps only what every visit proves: it fits, its divisor is safe or it folds (to the same number) only when each
-  visit says so, and its operands' ranges for the report are the widest any visit saw (`prove_a_visit_again`).
+  visit says so (`prove_a_visit_again`).
   No builder shares an operation today (#314 removed the last), so no program reaches a second visit and no test
   can; the rule stands so that a builder sharing one later cannot fold it wrongly.
-- **Checked by**: tests/lists/proven_ranges, tests/optimizing/optimization_report, tests/programs/counter_room, tests/optimizing/down_counter_ranges,
+- **Checked by**: tests/lists/proven_ranges, tests/optimizing/what_a_build_could_not_optimise_stays_in_its_code, tests/programs/counter_room, tests/optimizing/down_counter_ranges,
   tests/optimizing/leaving_or_proves_ranges, tests/optimizing/named_bounds_prove_ranges, tests/proofs/long_comparisons_bound,
   tests/conditions/clamping_if_keeps_its_bound, tests/missing_values/shifted_right_bounds_a_narrowing, tests/missing_values/nullable_read_keeps_its_bound,
   tests/optimizing/library_functions_bound_their_answers, tests/optimizing/a_total_that_adds_in_a_branch_is_not_checked;
@@ -3076,7 +3076,7 @@ every build.
   a local the function writes into is made on each evaluation in a program where the rule holds.
 - **Lives in**: `high_optimization_passes/constant_texts/written_texts.spite`, embedded.
 - **Checked by**: tests/memory/constant_texts (counts with `--debug-memory`, and literals appended to and kept),
-  tests/optimizing/a_function_value_may_write_a_buffer (the report names no literal). Since
+  tests/optimizing/a_function_value_may_write_a_buffer (the entry makes no text). Since
   D4090 no public function of `String` writes into a text, so only the library and a program reopening `String`
   write one in place; text a program builds (`text = "{text}!"`) is [appended in place](optimizations.md#text-appended-to-itself-grows-in-place).
 
@@ -3488,8 +3488,7 @@ every build.
 - **Costs**: nothing where every store is answered: the link holds no count, as before. A link that counts costs one
   count up and one down at each store, and its cycle is freed by the count that knows it.
 - **Missing**: `child.deep_copy()` names the parent of the first child without a count when the copy doesn't hold it.
-- **What a program can observe**: the object stays. The optimization report names the first function that gives the
-  link such an object, under "Links to a parent".
+- **What a program can observe**: the object stays.
 - **Lives in**: `model/given_links.spite`, `model/open_store.spite` and the judging in `model/back_references.spite`.
 - **Checked by**: tests/memory/a_link_keeps_what_it_is_given, the same one in development,
   tests/memory/a_link_to_a_choice_keeps_its_object, tests/optimizing/links_to_a_parent_are_reported.
@@ -3511,7 +3510,7 @@ every build.
   [deep copy](#a-deep-copy-is-written-when-every-class-is-known) asks before everything is built, so a class given after
   that has the study made again, as a new class does.
 - **When it does not apply**: a tree of one class, which has [its own way](#a-held-node-keeps-the-whole-way-up); a link
-  that is never `null`; and a way through a function value, which the pair still refuses and the report names.
+  that is never `null`; and a way through a function value, which the pair still refuses.
 - **Costs**: one count up and one down at each store of such a link, and the count for cycles frees the ring.
 - **Lives in**: `model/self_holding_parents.spite`, asked by `BackReferences.holds_no_count`.
 - **Checked by**: tests/packages/a_link_beside_a_counted_one_keeps_its_own, tests/optimizing/links_to_a_parent_are_reported,
@@ -3621,8 +3620,7 @@ every build.
   a `C` is given to somewhere in the program ([below](#a-child-in-a-list-of-a-type-pays-only-when-it-leaves)). Nothing else `P` or `C` holds, followed through its attributes,
   its bound types, the classes of a union or a `type`, the receivers of the functions the program takes as values and
   the links other pairs may keep, may lead to a `C` or a `P`; `C` has no second attribute without a count; the two are
-  not one class; and no class is both a kept child and a kept parent. The first attribute that breaks this is the
-  reason the optimization report gives.
+  not one class; and no class is both a kept child and a kept parent.
 - **How**: the count of a `P` reaching zero asks `_family_settle_P` before anything of it is freed, its `drop()`
   included. One look adds up the holds the places of `P` have on each child that names it; a child with more than
   those is held from outside. Each such child is marked: its own holds move from its count into its back word, so its
@@ -3691,7 +3689,7 @@ every build.
   line may keep a child, with a dictionary, with two places, and with a child that another object made.
 - **Missing**: a list of the class itself keeps its pair without asking this. A tree of one class whose nodes stand in a list
   of a `type` keeps no way up: its link reads `null` when the root goes.
-- **What a program can observe**: nothing. `--optimization-report` says under "Links to a parent" that such a link is never lost.
+- **What a program can observe**: nothing.
 - **Lives in**: `proofs/children_stay_with_their_owner` (`ChildFlows.follows_types`), which tells `model/parent_pairs.spite` (`let_go`).
 - **Checked by**: tests/attributes/a_child_from_a_list_of_a_type_keeps_its_parent,
   tests/memory/a_child_held_as_a_type_keeps_its_parent, tests/memory/a_child_of_a_type_leaves_in_every_way,
@@ -4779,8 +4777,7 @@ refuses nothing (D1781).
   when there is none, the list holds at least 16 items and the loop at least 16 passes, so a short list or a short
   loop keeps the plain search. Such a search makes its family a set, as a search by code that runs beside nothing does.
 - **Falls back**: the bands ask an index another search built, or read the items as written. A family that only
-  code run at once searches, with no list made ready, is not a set, and the search is named in
-  `--optimization-report` under "Lists code run at once keeps as written".
+  code run at once searches, with no list made ready, is not a set.
 - **Lives in**: `proofs/set_lists` (`Proof.settle_the_band_searches`), `high_intermediary_representation/band_search.spite`,
   `high_optimization_passes/indexed_lists` (`SetFunctions.readying_function_of`).
 - **Checked by**: tests/optimizing/set_shared_between_bands (a set every band searches answers as in order, is asked for its
@@ -4923,8 +4920,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
-- **Status**: built (mortaro/spite#421): the five obligations below are proved, the optimisation report names the
-  first that fails for each loop, and a production build runs each loop that meets them as a
+- **Status**: built (mortaro/spite#421): the five obligations below are proved, and a production build runs each loop that meets them as a
   [worklist](optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed).
 - **Rule**: in `changed = true; while changed { changed = false; list.each(f) }` (`f` a function of the loop's class,
   taken on `this`), the pass `f(item)` is skipped when nothing it reads has changed since its last run, and every
@@ -4946,10 +4942,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Missing**: the two loops this was made for still run as written, and are no longer worth a worklist. Of 48,130 samples
   of a release build of the compiler, none is in `ExactSums` any more, which took 20 % of a build: it studies the program only once a loop asks it for a
   fact ([a loop is tried before the whole program is studied](optimizations.md#a-loop-is-tried-before-the-whole-program-is-studied)). `Facts` takes 4.2 %, since it reads
-  callees before callers and goes round only inside a cycle of calls. The report still names what refuses `Facts.study`: (1) the bound on the search, (4)
+  callees before callers and goes round only inside a cycle of calls. `Facts.study` is refused by (1) the bound on the search, (4)
   `read_function` handing on `bodies`, and (5) its `fallback`s. `ExactSums.study` would need a proof that `Exact.joined` absorbs a fact it has joined before.
-- **Falls back**: every pass runs every round. The optimisation report lists each such loop under "Fixed-point
-  loops that run every pass", with the first refusal of each obligation that fails.
+- **Falls back**: every pass runs every round.
 - **Lives in**: `proofs/fixpoint_loops` (`LoopShape` finds the loop, `PassGroup` the passes, `Scratch` proves (3),
   `StateUses` with `ListedKeys` proves (1), (2), (4) and (5), `LoopStudy` gathers them), run first among the high
   passes.
@@ -4958,7 +4953,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### A key a pass reads under is one it listed
 
-- **Status**: built (mortaro/spite#421), for the report.
+- **Status**: built (mortaro/spite#421).
 - **Rule**: state other passes read (an attribute a pass reads through `contains` outside the test before an
   `append`, or an entry of a `Dictionary` it reads) is read only under the pass's own item (an attribute every pass
   sets to its item first, or the item itself) or under a key the pass has listed by then: an `append` to the entry
@@ -4991,13 +4986,13 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   - The search is bounded: at most 400 facts follow from what a point lists, and at most 5,000 such closures are
     worked out for one loop. Past that nothing more follows, and the loop is refused under (1), so a proof that would
     take too long only keeps the loop as written. A proof whose summaries still change after 64 rounds is refused
-    under (1) too; the report names which bound stopped it, before any refusal found on the way.
+    under (1) too.
 - **Falls back**: the loop runs every pass. **Lives in**: `proofs/fixpoint_loops/listed_keys.spite`,
   `state_uses.spite`. **Checked by**: tests/optimizing/fixpoint_loops_reported.
 
 ### A pass adds new items only before a fixed-point loop
 
-- **Status**: built (mortaro/spite#421), for the report.
+- **Status**: built (mortaro/spite#421).
 - **Rule**: an `append` to the list the function drains before the loop
   (`while not waiting.is_empty() { key = waiting.remove_last(); if not list.contains(key) { list.append(key); f(key) } }`)
   sits under `if not list.contains(key) and ...` with the rest of the condition reading only what the loop does
@@ -5009,7 +5004,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### A pass changes what others read only through its own entries
 
-- **Status**: built (mortaro/spite#421), for the report.
+- **Status**: built (mortaro/spite#421).
 - **Rule**: every attribute the passes write ([whether a function writes a parameter](#whether-a-function-writes-a-parameter))
   is scratch or put back (3), the loop's flag, or loop state written only as: an `append` under
   `if not same.contains(value)` (or after `fallback not same.contains(value)`), a new list stored into a
@@ -5042,7 +5037,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### State every pass writes before reading is dead after a fixed-point loop
 
-- **Status**: built (mortaro/spite#421), for the report: `proofs/fixpoint_loops/scratch.spite`. An attribute every
+- **Status**: built (mortaro/spite#421): `proofs/fixpoint_loops/scratch.spite`. An attribute every
   pass writes only between `var saved = this.name` and `this.name = saved`, with no return between, is put back.
 - **Rule**: an attribute every path of a pass writes before it reads it (`ExactSums.local_wholes`, `is_local`,
   `current`, `Operands.defines`; `Facts.current_key`, `aliases`, `held_locals`, `moved_locals`) carries nothing from
@@ -5101,11 +5096,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   one is held once), function values, the compiler's
   own form of a loop over a list's positions that hands each item to a fresh worker and writes its answer back
   to the item's slot, and appends to shared lists joined in item order.
-- **Falls back**: the loop in order, as written. A loop over a list's positions heavy enough for bands that the
-  proof refuses is listed by `--optimization-report` under "Loops run in order", with the first thing that refused
-  it and the function it was in (and the program's own function that reached it, when that one is the library's). A
-  proven loop of the program that looks too light for bands is listed too when that is a guess, for example because a loop
-  inside its passes ends at something only the item knows.
+- **Falls back**: the loop in order, as written: `--inspect=low-ir` has no `_parallel_` function for it.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite`, asked by the high pass `banded_loops`
   (`position_loops.spite`) for a loop over positions and for each `each_f()`, which `member_walks.spite` writes as such
   a loop. A pass is weighed as [calls in a
@@ -5113,9 +5104,9 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   reaches included.
 - **Checked by**: tests/programs/band_passes, tests/programs/banded_pass_halts (a pass that halts prints what came before the loop
   and nothing after it, as running in order does, mortaro/spite#222), tests/constructors/band_passes_that_make_objects,
-  tests/optimizing/a_pass_is_weighed_through_what_it_assigns, tests/optimizing/a_light_guess_is_reported, tests/optimizing/loops_run_in_order_reported (the report names a
-  pass's fallback and a write into a list the pass does not own), tests/optimizing/band_passes_read_each_others_texts,
-  tests/optimizing/band_pass_makes_a_singleton_it_reads, tests/compiling/checked_report_lists_loops_run_in_order (a `--validate-unreached` report).
+  tests/optimizing/a_pass_is_weighed_through_what_it_assigns, tests/optimizing/a_light_guess_is_reported, tests/optimizing/loops_run_in_order_reported (a
+  pass with a fallback still runs in bands), tests/optimizing/band_passes_read_each_others_texts,
+  tests/optimizing/band_pass_makes_a_singleton_it_reads.
 
 ### A deep copy in a pass has a table of its own
 
@@ -5149,7 +5140,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   item), unless the call [waits for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join) or
   [the singleton only remembers answers](#a-singleton-that-remembers-answers-is-read-under-its-lock). The check at run
   time that an object is held once can't tell: nothing counts who holds a singleton.
-- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Falls back**: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`may_be_a_singleton`).
 - **Checked by**: tests/singletons/a_pass_that_changes_a_singleton_its_item_holds_runs_in_order.
 
@@ -5164,7 +5155,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   certain. A list the pass finds as it runs (`rows[index]`, an attribute read inside a function it calls, a
   union that may hold one) orders the loop, and so does a singleton that remembers answers, since its function may read the list.
 - **Buys**: loops over columns of numbers run in bands, and give the numbers they give in order.
-- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Falls back**: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`slot_list`), `same_list_guards.spite`
   (`guard_the_slot_list`).
 - **Checked by**: tests/optimizing/a_pass_that_writes_its_number_reads_no_other_slot,
@@ -5427,8 +5418,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Buys**: the chain runs as one loop over the first list read in place
   ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
 - **Falls back**: the one loop walks a copy of the first list, made by the library's `List._copy_to_walk` before the call, so
-  the order and the answer are those of a chain over a list nothing changes. The optimisation report lists the chain under
-  "Chains that walk a copy".
+  the order and the answer are those of a chain over a list nothing changes.
 - **Lives in**: `proofs/chains_leave_their_list`, asked by the high pass `fused_chains` for each step of a chain it would
   fuse, with the step's loop as `AskedCopy` writes it out for this call;
   it reads the program's assignments itself, the first time a step calls something, since `call_assignments`
@@ -5617,9 +5607,7 @@ everywhere, each for a reason:
   A loop [proven on its item alone](#a-pass-that-writes-only-its-item-asks-only-for-the-item) doesn't need the rule: what its passes
   write is an attribute of the item, and reading that of another object takes a value that could be an element, which
   that proof refuses.
-- **Falls back**: the loop runs in order, and `--optimization-report` names the attribute or the items, and in brackets
-  why the proof on its item alone refused it: "a pass may read `amount` of a `Part`, which another pass writes (it
-  writes into a `Part` it does not own (in `Work.follow`))".
+- **Falls back**: the loop runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`reads_what_another_writes`), asked by
   `position_loops.spite`.
 - **Checked by**: tests/markup/a_pass_reading_what_another_writes_runs_in_order, tests/programs/band_passes_of_linked_items,
@@ -5664,8 +5652,7 @@ everywhere, each for a reason:
   `ranges`, `declared` and `proving`.
 - **Missing**: objects other than the loop's own; attributes read after the loop that a pass may leave unwritten (each
   band would note whether it wrote, and the last writer in the list's order would copy back).
-- **Falls back**: the band refuses the pass, which runs in order, and the optimization report says which
-  attribute was read first or kept.
+- **Falls back**: the band refuses the pass, which runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`write_its_own`,
   `check_the_own_copy`), `owned/own_copy_order.spite`, `owned/late_readers.spite`, `owned/written.spite`,
   `banded_loops/own_copies.spite`, `banded_loops/position_loops.spite` (`claim_the_chunks`, `driver`).
@@ -5704,7 +5691,7 @@ everywhere, each for a reason:
 - **Buys**: bands for passes that write their working state only when an item needs it, as a proof that skips some
   functions does.
 - **Missing**: a reader that always writes the attribute first and never reaches the loop.
-- **Falls back**: the loop runs in order, and the optimization report names the attribute.
+- **Falls back**: the loop runs in order.
 - **How**: which functions name which classes is read once from the whole program, then kept up to date with the
   functions the pass changes or adds (`owned/mentioning_functions.spite`), so a question about one class walks only
   the functions that name it, and those that call through a `type`, which may reach any class.
@@ -5731,7 +5718,7 @@ everywhere, each for a reason:
 - **Buys**: bands for passes whose objects hold a shape chosen when they are made, such as a `LoweredProgram`'s
   `header`, `rescue` and `check_pointing`, which are picked once (D4531) and the low passes read per function.
 - **Missing**: a shape value the pass did not make; a member a function the compiler supplies fills.
-- **Falls back**: the pass runs in order, and the optimization report names the shape member or the conversion.
+- **Falls back**: the pass runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_shape_call`,
   `origin_of_a_shaped_object`).
 - **Checked by**: tests/optimizing/band_passes_call_through_a_shape, tests/optimizing/bands_show_numbers_that_may_be_missing,
@@ -5923,7 +5910,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
   no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
   order, and what it prints is there when a later pass crashes.
-- **Falls back**: the loop in order, listed under "Loops run in order".
+- **Falls back**: the loop in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
   `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
 - **Checked by**: tests/optimizing/a_held_back_call_takes_texts_objects_and_more_arguments,
@@ -5947,7 +5934,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
     not by object. A call through a type or a function value, a call into a foreign library, and an object of
     the program handed to a function of the library count as reaching anything.
   - The library's own functions hold no object of the program, so printing and a taken `fallback` always wait.
-- **Falls back**: the loop runs in order, and `--optimization-report` names the call and what it may change.
+- **Falls back**: the loop runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/held_back_changes.spite`, asked in `position_loops.spite`.
 - **Checked by**: tests/templates/a_held_back_call_and_the_walked_list, tests/optimizing/a_held_back_call_that_meets_the_passes.
 
@@ -6044,8 +6031,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   (`lock_label_of`).
 - **Checked by**: tests/classes/singletons_crossed_by_another_thread_share_a_lock,
   singletons_crossed_while_one_runs_bands_share_a_lock (one of the two runs a map in bands while it holds its lock),
-  singletons_crossed_through_a_value_or_a_type_share_a_lock. The optimisation report names, under "Singletons
-  other threads reach", the singletons a lock is shared with and why.
+  singletons_crossed_through_a_value_or_a_type_share_a_lock.
 
 ### Reading functions share the lock
 
@@ -6096,7 +6082,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   for the band.
 - **Costs**: each function on these walks is read once for all bands (`LockStep`), and a walk goes from number to number.
 - **Missing**: a getter that builds a text keeps its lock, since the bytes it writes can't be told from those of a list.
-- **Falls back**: the loop runs in order, listed under "Loops run in order".
+- **Falls back**: the loop runs in order.
 - **Lives in**: `high_intermediary_representation/locks_over_bands.spite`, read by `waits.spite`
   (`runs_under_its_starters_lock`) and `low_intermediary_representation/lowering/function_lowering.spite`;
   `high_optimization_passes/singleton_locks/bands_in_order.spite`.
@@ -6107,8 +6093,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `fallback` keep their bands), a_band_calling_the_singleton_it_shares_a_lock_with_runs_in_order, band_reaching_a_held_lock_through_another_lock_runs_in_order (the lock's function
   reaches the band only through another singleton's function),
   band_reading_a_held_singleton_from_outside_runs_in_order (a pass reads the held singleton's attribute from another
-  class), band_in_a_fixer_names_who_holds_the_lock (the report names the
-  function whose loop runs its bands under the lock it holds), a_band_asks_the_getters_of_its_locked_singleton (a
+  class), band_in_a_fixer_names_who_holds_the_lock (the
+  fixer takes the lock, and its loop runs in bands under it), a_band_asks_the_getters_of_its_locked_singleton (a
   getter, a getter that asks another, one with a failing `fallback`, and a function that fills a cache, which orders
   its loop), and each shape a band is made in, inside a locked
   singleton, ending with its answer: band_mapping_with_a_singletons_function_ends,
@@ -6221,7 +6207,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   ([above](#a-parameter-every-call-passes-the-same-constant-is-that-constant)), in every build, so a Linux program's
   `"kernel"` opens no loader that reads a file and waits. The builder starts it once reflection is filled and every
   function it needs is built; it studies decided copies and leaves the bodies as built.
-- **Falls back**: it waits where it is written, listed under "Waits that hold the frame".
+- **Falls back**: it waits where it is written.
 - **Lives in**: `high_intermediary_representation/building/frame/starts.spite`.
 - **Checked by**: tests/programs/frame_waits, tests/optimizing/frame_waits_kept, tests/attributes/state_machine_keeps_written_order on Linux.
 
@@ -6490,8 +6476,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
   `validators/tree_rules/load_statement`.
 - **Checked by**: tests/settings/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
   build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
-  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number,
-  optimization_report_given_bare.
+  flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number.
 
 ### A value fits a `type`
 

@@ -158,7 +158,6 @@ each one does.
 | `build.executable_path` | the file you asked it to be built into |
 | `build.validate_unreached` | whether code that nothing uses was checked too |
 | `build.standard_library_path` | the folder the library came from |
-| `build.optimization_report` | the file for what could not be made faster |
 
 ```gdscript title=how_it_was_built/how_it_was_built.spite entry
 uses console = Console()

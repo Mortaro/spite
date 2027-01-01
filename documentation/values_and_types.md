@@ -145,7 +145,7 @@ func WrappingByName() {
 
 These checks are in every build, but the compiler leaves out each one it can prove isn't needed, for example for an index that stays below the
 length of a list ([proofs.md](proofs.md#a-range-proves-arithmetic-fits)).
-[`--optimization-report`](compiler.md#read-what-was-not-optimised) lists those that stay.
+Each one that stays is a line `check that it fits` in [the optimised code](compiler.md#see-what-an-optimisation-did).
 
 Decimals don't stop the program. `x / 0.0` is infinity, and the square root of `-1.0` is not a number. A decimal is printed with the fewest
 digits that give the same value again, so `0.1` prints `0.1`.

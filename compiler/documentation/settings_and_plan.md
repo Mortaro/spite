@@ -68,7 +68,7 @@ of the same name. The few settings that need more said about them are named once
 - `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
   `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
-- the places a program's files may name, `executable_path`, `optimization_report` and `cache_path`, which
+- the places a program's files may name, `executable_path` and `cache_path`, which
   must end up inside the program's folder when the program decides them
   ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
 

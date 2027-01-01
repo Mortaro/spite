@@ -385,7 +385,7 @@ and no more:
   privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
 - **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
   and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--inspect=classes`
-  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`printers/instantiated_class/`) and the compile server's comparison of a saved file with the running one
   (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
 
 No optimisation or later pass asks for it. `tests/other_languages/.programs/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
