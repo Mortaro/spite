@@ -9683,7 +9683,8 @@ right after it, before anything else happens. The pass is `high_optimization_pas
   and the same attribute as anything the other reads or writes, so nothing is asked while the program runs. The same goes for two functions of one
   object that use different attributes of it: `grow()` and `play()` of one `Game`, in the entry class too. What both only read is never in the way.
 - **By who holds it.** Two `Worker`s write the same attribute, but of two objects. There the program asks first: each of the two objects, and
-  each object on the way to what they write, must be held once. Then neither can reach what the other writes. Otherwise the calls run as written. The question is
+  each object on the way to what they write, must be held once. Then neither can reach what the other writes. Otherwise the calls run as written. Two functions
+  of one object that fill two lists of it are asked the same about the lists. The question is
   the one [the bands ask of their items](proofs.md#passes-that-write-only-what-they-alone-reach).
 
 A call takes part when it is a statement of its own or gives a number to a new name, is called on the function's own object, an attribute of it
@@ -9696,6 +9697,8 @@ stay in order, with the reason, under "Calls run one after the other", and each 
 
 **What a program can observe:** the time, and which of two crashing calls reports
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). Not in `--hot-reload`, `--repl` or `--development` builds.
+Checked by `tests/optimizing/calls_that_write_apart_run_at_once`, `tests/optimizing/calls_that_may_meet_run_in_order` and
+`tests/optimizing/objects_shared_deep_down_are_written_in_order`.
 
 ### A size known only while the program runs is asked for first
 
@@ -9712,7 +9715,8 @@ The number may be handed over, be an attribute of the object, or be the count of
 called function or in one it calls, and inside a loop whose rounds are known. When several loops qualify, the one that needs the fewest rounds is asked about.
 
 **What it costs:** one comparison, and the calls are in the program twice. **When it does not apply:** the loop stands behind an `if`, doesn't start at a written number, or counts to something
-the called function works out itself. **What a program can observe:** the time.
+the called function works out itself. Nor does it for the loop of a `copy()` or a `deep_copy()`, since [a copy that nothing changes](#a-deep-copy-nothing-changes-is-the-original)
+costs nothing as long as no thread reads its original. **What a program can observe:** the time.
 
 ## The first crash stops every thread
 

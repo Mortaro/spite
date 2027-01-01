@@ -17,6 +17,7 @@ var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunctio
 var least_weight = 1000000
 var checks_made = 0
 var starters = WorkStarters(high)
+var sizes = SizeAsked(high, weights, built_by_key)
 var owner: Model.ClassModel? = null
 var enclosing: HighIntermediaryRepresentation.HighFunction? = null
 
@@ -35,6 +36,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
     high.built_functions.each(note_a_built)
     starters = WorkStarters(high)
+    sizes = SizeAsked(high, weights, built_by_key)
     var built = high.built_functions.copy()
     var index = 0
     while index < built.count {
@@ -159,7 +161,6 @@ func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index
     var work = Work(high, statement)
     fallback work.is_a_call
     if weights.weight_of_call(work.call) < least_weight {
-        var sizes = SizeAsked(high, weights, built_by_key)
         work.size_asked = sizes.question_for(work.call)
         fallback work.size_asked
     }
