@@ -29,8 +29,11 @@ func object_of(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): 
     fallback index
     var listed = index.target
     if listed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes") == null
         var own = literals.this_value()
+        if index.is_desugared {
+            return own
+        }
+        fallback listed.name == "attributes" and context.scope.internal_name_of("attributes") == null
         fallback own.value_type.kind == 'object'
         return own
     }
