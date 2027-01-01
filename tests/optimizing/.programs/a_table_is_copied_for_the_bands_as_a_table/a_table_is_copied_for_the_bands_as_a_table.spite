@@ -8,11 +8,24 @@ func ATableIsCopiedForTheBandsAsATable() {
     var seats = List<Seat>()
     var index = 0
     while index < _many {
-        var seat = Seat(index)
-        seats.append(seat)
+        if index % 2 == 0 {
+            var chair = Chair(index)
+            var seat = Seat(chair)
+            seats.append(seat)
+        } else {
+            var bench = Bench(index)
+            var seat = Seat(bench)
+            seats.append(seat)
+        }
         index = index + 1
     }
     seats.each_count()
+    var first = seats[0]
+    crash first
+    var telling = first.held.class.functions["tell"]
+    crash telling
+    var call = Call(telling, first.held)
+    call.call()
     console.print("counted: {tally.count}")
     show_the_copy()
 }
@@ -20,15 +33,15 @@ func ATableIsCopiedForTheBandsAsATable() {
 func show_the_copy() {
     var path = program.executable_path()
     crash path
-    var stem = path.replace(".exe", "")
+    var stem = path.with_extension("")
     var written_path: Path? = "{stem}.low_ir.txt"
     crash written_path
     var written = File(written_path).read_as_string()
     crash written != null
-    var start = written.index_of("function Spite.Class._fill_Seat$logged:")
+    var start = written.index_of("function Spite.Class._fill_ATableIsCopiedForTheBandsAsATable.Chair$logged:")
     console.print("the fill has a band copy: {start != null}")
     fallback start
-    var rest = written.slice(start + 1, written.count)
+    var rest = written.slice(start + 1, written.length)
     fallback rest
     var end = rest.index_of("\nfunction ")
     fallback end
