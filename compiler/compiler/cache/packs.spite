@@ -3,10 +3,10 @@
 uses clock = Clock()
 var program = Program()
 
+var made_count = 0
 var tree: Path
 var session: String
 var turn: Turn
-var made_count = 0
 
 var _packs = List<Pack>()
 var _known = Dictionary<String, Pack>()
@@ -94,10 +94,9 @@ func pass_over(entry_name: String) {
 func keep(entry_name: String, sealed: Buffer) {
     made_count = made_count + 1
     hold_until_written(entry_name, sealed)
-    if made_count % _looks_every == 0 and turn.is_waited_for {
-        write_what_waits()
-        turn.give_way()
-    }
+    fallback made_count % _looks_every == 0 and turn.is_waited_for()
+    write_what_waits()
+    turn.give_way()
 }
 
 func hold_until_written(entry_name: String, sealed: Buffer) {
