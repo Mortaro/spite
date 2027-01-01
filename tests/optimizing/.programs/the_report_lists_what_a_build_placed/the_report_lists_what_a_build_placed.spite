@@ -1,11 +1,12 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
+uses code = WrittenCode()
 
 var kept = List<Pair>()
 
 # ../../../../compiler/documentation/architecture.md#a-made-object-carries-its-declaration
 func TheReportListsWhatABuildPlaced() {
+    load "../../../.shared/written_code"
     var path = program.executable_path()
     crash path != null
     var depth = path.length
@@ -90,22 +91,6 @@ func looped(depth: Integer): Integer {
 }
 
 func print_the_sections() {
-    var report_path = build.program.joined(".spite/reports/placed.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.lines()
-    var inside = false
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            var is_about_objects = line.starts_with("## Objects not in the frame")
-            var is_about_lists = line.starts_with("## Lists not in the frame")
-            inside = is_about_objects or is_about_lists or line.starts_with("## Copies not elided")
-        }
-        if inside and not line.is_empty {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    var pairs = code.made_on_the_heap("TheReportListsWhatABuildPlaced.Pair")
+    console.print("pairs made on the heap:", pairs)
 }

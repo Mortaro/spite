@@ -1227,8 +1227,8 @@ func test_fixpoint_worklists() {
 
 func test_frame_placement_report() {
     var program = Started("optimizing", "frame_placement_report")
-    program.flags = ["--optimization-report=.spite/reports/frame_placement_report.md"]
-    crash program.answers(["total 86", "- [frame_placement_report.spite:17](../../frame_placement_report.spite#L17): `handed` (`FramePlacementReport.Pair`) is made on the heap: line 18 lets it go: `total = total + hand_on(handed)`", "- [frame_placement_report.spite:59](../../frame_placement_report.spite#L59): `pair` (`FramePlacementReport.Pair`) is made on the heap: line 60 lets it go: `kept.append(pair)`"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["total 86", "pairs made on the heap: 2"])
 }
 
 func test_frame_waits_kept() {
@@ -1415,12 +1415,6 @@ func test_neighbouring_numbers_are_computed_in_pairs() {
     var program = Started("optimizing", "neighbouring_numbers_are_computed_in_pairs")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["compared 8640 wrong 0", "2 2 3.75", "computed two at once: true"])
-}
-
-func test_optimization_report_links_open() {
-    var program = Started("optimizing", "optimization_report_links_open")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report_links_open.md"]
-    crash program.answers(["name 0, name 1, name 2", "../../optimization_report_links_open.spite opens"])
 }
 
 func test_overlapped_work_in_the_entry() {
@@ -1647,8 +1641,8 @@ func test_the_processors_are_counted_once() {
 
 func test_the_report_lists_what_a_build_placed() {
     var program = Started("optimizing", "the_report_lists_what_a_build_placed")
-    program.flags = ["--release", "--optimization-report=.spite/reports/placed.md"]
-    crash program.answers(["chosen 5", "answered 2", "copied 8", "grown 5", "stored 1", "looped 9", "## Lists not in the frame (1)", "- [the_report_lists_what_a_build_placed.spite:60](../../the_report_lists_what_a_build_placed.spite#L60): `numbers` keeps its items on the heap: line 63 appends to it, and how many items it holds is not known while compiling", "## Objects not in the frame (1)", "- [the_report_lists_what_a_build_placed.spite:73](../../the_report_lists_what_a_build_placed.spite#L73): `pair` (`TheReportListsWhatABuildPlaced.Pair`) is made on the heap: line 74 lets it go: `kept.append(pair)`", "## Copies not elided (1)", "- [the_report_lists_what_a_build_placed.spite:51](../../the_report_lists_what_a_build_placed.spite#L51): `var other = pair.copy()` allocates a copy: no line here lets it go, but the compiler has no proof that it stays in its function"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["chosen 5", "answered 2", "copied 8", "grown 5", "stored 1", "looped 9", "pairs made on the heap: 1"])
 }
 
 func test_thread_primitives_are_named_in_the_low_ir() {
@@ -1777,14 +1771,10 @@ func test_native_fault_foreign_unoptimized() {
     crash program.stops(["before the fault 5", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture...+0x...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=...native_fault_foreign_unoptimized.spite:45", "spite.caller\tNativeFaultForeignUnoptimized.read_integer_at", "spite.caller\tNativeFaultForeignUnoptimized.NativeFaultForeignUnoptimized", "spite.caller\t_start"])
 }
 
-func test_optimization_report() {
-    var program = Started("optimizing", "optimization_report")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    if build.target_operating_system == "linux" {
-        crash program.answers(["name 0, name 1, name 2 2 2", "visitor with 0 tags 3", "visitor with 0 tags 3", "1 9", "# Optimisation report", "## Lists that hold references", "- [optimization_report.spite:4](../../optimization_report.spite#L4): `List<OptimizationReport.Badge>` keeps a reference to each item: its attribute 'tags' is a List<String>, which cannot be laid inline", "- [optimization_report.spite:5](../../optimization_report.spite#L5): `List<OptimizationReport.Spot>` keeps a reference to each item: 'OptimizationReport.Spot' is made only of numbers and enum values and would fit inline, but a list holds its items inline only when every append is given an object made for it and its items are only read", "## Lists not in the frame", "- [optimization_report.spite:10](../../optimization_report.spite#L10): `names` is made on the heap: line 13 appends to it in a loop, so how many items it holds is not known while compiling", "## Objects not in the frame", "- [optimization_report.spite:26](../../optimization_report.spite#L26): `badge` (`OptimizationReport.Badge`) is made on the heap: line 27 lets it go: `badges.append(badge)`", "## Copies not elided", "- [optimization_report.spite:28](../../optimization_report.spite#L28): `var twin = badge.copy()` allocates a copy: 'OptimizationReport.Badge' holds text, a list or another object, and only a copy of a class of numbers is laid in the frame", "- [optimization_report.spite:34](../../optimization_report.spite#L34): `var copied = spot.copy()` allocates a copy: line 35 lets it go: `spots.append(copied)`", "- [optimization_report.spite:36](../../optimization_report.spite#L36): `var shared = spot.copy()` allocates a copy: line 37 lets it go: `remember(shared)`", "## Overflow checks kept", "- [optimization_report.spite:59](../../optimization_report.spite#L59): `product * 3` keeps its overflow check: 'product' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "## Waits that hold the frame", "## Frame work that may end in a later frame", "## Chains that walk a copy", "## Text literals made on each evaluation", "## Loops whose room grows as they fill", "## Loops run in order", "- [optimization_report.spite:42](../../optimization_report.spite#L42): a loop over the positions of a `List<OptimizationReport.Badge>` runs in order: it makes a foreign call (in `Kernel.control`)", "- [optimization_report.spite:75](../../optimization_report.spite#L75): a loop over the positions of a `List<String>` runs in order: it makes a foreign call (in `Kernel.write`)", "## Lists code run at once keeps as written", "## Singletons other threads reach", "## Fixed-point loops that run every pass", "## Lookups that walk their parents", "## Setter calls in loops of writes", "## Neighbouring numbers computed in pairs", "## Links to a parent", "## Drop places"])
-        return
-    }
-    crash program.answers(["name 0, name 1, name 2 2 2", "visitor with 0 tags 3", "visitor with 0 tags 3", "1 9", "# Optimisation report", "## Lists that hold references", "- [optimization_report.spite:4](../../optimization_report.spite#L4): `List<OptimizationReport.Badge>` keeps a reference to each item: its attribute 'tags' is a List<String>, which cannot be laid inline", "- [optimization_report.spite:5](../../optimization_report.spite#L5): `List<OptimizationReport.Spot>` keeps a reference to each item: 'OptimizationReport.Spot' is made only of numbers and enum values and would fit inline, but a list holds its items inline only when every append is given an object made for it and its items are only read", "## Lists not in the frame", "- [optimization_report.spite:10](../../optimization_report.spite#L10): `names` is made on the heap: line 13 appends to it in a loop, so how many items it holds is not known while compiling", "## Objects not in the frame", "- [optimization_report.spite:26](../../optimization_report.spite#L26): `badge` (`OptimizationReport.Badge`) is made on the heap: line 27 lets it go: `badges.append(badge)`", "## Copies not elided", "- [optimization_report.spite:28](../../optimization_report.spite#L28): `var twin = badge.copy()` allocates a copy: 'OptimizationReport.Badge' holds text, a list or another object, and only a copy of a class of numbers is laid in the frame", "- [optimization_report.spite:34](../../optimization_report.spite#L34): `var copied = spot.copy()` allocates a copy: line 35 lets it go: `spots.append(copied)`", "- [optimization_report.spite:36](../../optimization_report.spite#L36): `var shared = spot.copy()` allocates a copy: line 37 lets it go: `remember(shared)`", "## Overflow checks kept", "- [optimization_report.spite:59](../../optimization_report.spite#L59): `product * 3` keeps its overflow check: 'product' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "## Waits that hold the frame", "## Frame work that may end in a later frame", "## Chains that walk a copy", "## Text literals made on each evaluation", "## Loops whose room grows as they fill", "## Loops run in order", "- [optimization_report.spite:42](../../optimization_report.spite#L42): a loop over the positions of a `List<OptimizationReport.Badge>` runs in order: it makes a foreign call (in `Kernel32.standard_handle`)", "- [optimization_report.spite:75](../../optimization_report.spite#L75): a loop over the positions of a `List<String>` runs in order: it makes a foreign call (in `Kernel32.standard_handle`)", "## Lists code run at once keeps as written", "## Singletons other threads reach", "## Fixed-point loops that run every pass", "## Lookups that walk their parents", "## Setter calls in loops of writes", "## Neighbouring numbers computed in pairs", "## Links to a parent", "## Drop places"])
+func test_what_a_build_could_not_optimise_stays_in_its_code() {
+    var program = Started("optimizing", "what_a_build_could_not_optimise_stays_in_its_code")
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["name 0, name 1, name 2 2 2", "visitor with 0 tags 3", "visitor with 0 tags 3", "1 9", "`product * 3` keeps its overflow check", "badges made on the heap: 2 spots: 0"])
 }
 
 func test_walks_run_in_order_reported() {
