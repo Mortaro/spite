@@ -24,10 +24,9 @@ var change_signs = ChangeSigns()
 var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
 var declaration_rule = Validators.AbstractSyntaxTree.WrittenDeclaration.Validator()
 var declared_otherwise = List<AbstractSyntaxTree.Tokens.Token>()
-var form_rule = Validators.AbstractSyntaxTree.BorrowedForm.Validator()
+var form_rule: Validators.AbstractSyntaxTree.BorrowedForm.Validator? = null
 var borrowed_forms = List<AbstractSyntaxTree.Shapes.BorrowedForm>()
 var skipped_words = List<AbstractSyntaxTree.Tokens.Token>()
-var has_noted_the_declared_words = false
 var colons_left_out = List<AbstractSyntaxTree.Shapes.LeftOutColon>()
 var calls_read = 0
 var depth = 0
@@ -1645,12 +1644,20 @@ func is_a_borrowed_form(): Boolean {
     var may_be_one = kind == 'keyword_load' or kind == 'keyword_preload' or kind == 'keyword_this'
     may_be_one = may_be_one or kind == 'name' and (token.lexeme == "new" or token.lexeme == "self")
     fallback may_be_one
-    if not has_noted_the_declared_words {
-        form_rule.borrowed.note_the_declared_words(tokens)
-        has_noted_the_declared_words = true
-    }
-    var answer = form_rule.check(tokens, position)
+    var answer = rule_of_the_forms().check(tokens, position)
     return answer.is_fixable
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func rule_of_the_forms(): Validators.AbstractSyntaxTree.BorrowedForm.Validator {
+    var known = form_rule
+    if known {
+        return known
+    }
+    var made = Validators.AbstractSyntaxTree.BorrowedForm.Validator()
+    made.borrowed.note_the_declared_words(tokens)
+    form_rule = made
+    return made
 }
 
 # ../../../documentation/fixes.md#a-form-of-another-language
