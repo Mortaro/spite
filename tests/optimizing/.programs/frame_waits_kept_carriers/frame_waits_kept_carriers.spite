@@ -1,6 +1,6 @@
 uses console = Console()
+uses code = WrittenCode()
 uses program = Program()
-uses build = Build()
 
 var gate = BooleanGate()
 var note = TextNote()
@@ -10,6 +10,7 @@ var running = RunningTotal()
 var frames = 0
 
 func FrameWaitsKeptCarriers() {
+    load "../../../.shared/written_code"
     var one_millisecond = Duration(1, 'milliseconds')
     while frames < 3 {
         frames = frames + 1
@@ -34,22 +35,9 @@ func FrameWaitsKeptCarriers() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/frame_waits_kept_carriers.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    var printing = false
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            printing = line.starts_with("## Waits that hold the frame")
-            if printing {
-                console.print(line)
-            }
-        } else if printing and line.starts_with("- [") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_frames("flip_later", "FrameWaitsKeptCarriers.BooleanGate.flip_later")
+    code.tell_frames("relabel_later", "FrameWaitsKeptCarriers.TextNote.relabel_later")
+    code.tell_frames("change_later", "FrameWaitsKeptCarriers.MoodRing.change_later")
+    code.tell_frames("add_after_waiting", "FrameWaitsKeptCarriers.RunningTotal.add_after_waiting")
+    code.tell_frames("count_in_a_new_object", "FrameWaitsKeptCarriers.FreshMaker.count_in_a_new_object")
 }

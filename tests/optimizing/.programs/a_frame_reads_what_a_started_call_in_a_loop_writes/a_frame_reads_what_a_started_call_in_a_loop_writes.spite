@@ -1,8 +1,8 @@
 # ../../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
 
 uses console = Console()
+uses code = WrittenCode()
 uses program = Program()
-uses build = Build()
 
 var through_a_helper = Keeper()
 var in_place = Keeper()
@@ -13,6 +13,7 @@ var waited = 0
 var _frames_that_must_run = 5
 
 func AFrameReadsWhatAStartedCallInALoopWrites() {
+    load "../../../.shared/written_code"
     var one_millisecond = Duration(1, 'milliseconds')
     frames = 0
     waited = 0
@@ -37,13 +38,6 @@ func AFrameReadsWhatAStartedCallInALoopWrites() {
         }
         program.sleep(one_millisecond)
     }
-    var named = held_call_is_named()
-    console.print("the held call is named:", named)
-}
-
-func held_call_is_named(): Boolean {
-    var report_path = build.program.joined(".spite/reports/a_frame_reads_what_a_started_call_in_a_loop_writes.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    return report.contains("keep_counting()` waits in place")
+    var going_on = code.goes_on("AFrameReadsWhatAStartedCallInALoopWrites.Counter.keep_counting")
+    console.print("the held call waits in place:", not going_on)
 }
