@@ -226,12 +226,30 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.ForeignCall: return failed()
         HighIntermediaryRepresentation.Values.Class.Membership: return failed()
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
-        HighIntermediaryRepresentation.Values.NumberRoom: return failed()
+        HighIntermediaryRepresentation.Values.NumberRoom: return room_of(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
         HighIntermediaryRepresentation.Values.Function.Fact: return answered_fact(value)
     }
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func room_of(room: HighIntermediaryRepresentation.Values.NumberRoom): Value {
+    var library_members = Symbols.LibraryMembers()
+    var number = value_of(room.number)
+    var held = value_of(room.made)
+    if held.object == null {
+        return unknown()
+    }
+    var storage = Bytes()
+    if number.kind == 'number' {
+        var cell = Cell(number, room.width, room.width)
+        storage.write(0, cell)
+    }
+    held.object.storage = storage
+    held.object.held_values[library_members.buffer_filled_bytes] = number_of(room.width)
+    return held
 }
 
 func answered_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): Value {

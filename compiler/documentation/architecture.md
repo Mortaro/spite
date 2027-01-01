@@ -586,12 +586,13 @@ they are.
 
 `low_optimization_passes/low_optimization_passes.spite` lists them, with the low proofs before the passes that
 read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
-specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement (known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
+specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement ([reads of constant tables](optimizations.md#a-constant-table-is-read-while-compiling), known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
 object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed, and
-[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next); then, on every function again, lending rooms to the short texts
+[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next) or where
+[a question now stands before its loop](optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it); then, on every function again, lending rooms to the short texts
 functions answer, leaving out the counts of data constants, releasing in place, taking out
 [the shares of a lock that gain nothing](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock),
 vector loops,

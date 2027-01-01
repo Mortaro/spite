@@ -7,9 +7,12 @@ func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
-        if low.is_selected(function.key) and not function.is_resumable {
+        if not function.is_resumable {
             var pass = Pass(function)
             pass.ask_before_the_loops()
+            if pass.added > 0 and not low.is_selected(function.key) {
+                low.selected_keys.append(function.key)
+            }
         }
         index = index + 1
     }

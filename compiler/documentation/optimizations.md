@@ -333,7 +333,8 @@ intrinsic that code meets by what the lowering makes of it, written once in
 (`low_intermediary_representation/numbers.spite`): a buffer's typed reads and writes over the bytes it holds,
 `_resize_room` as a real resize, `_copy_bytes` ([a run of bytes copied at once](#bytes-are-copied-in-one-block)) byte by byte up to 512 of them, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
-bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
+bounds the lowering checks. A function of a whole number it knows runs as well, such as the one that writes an `Integer` as text. No class is
+named: `List.append` and `Dictionary.set_at` run their own code.
 
 **A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
 nothing, so a making may decide by it:
@@ -5387,8 +5388,8 @@ made one loop that picks the value without a jump, and that stays: it's smaller 
 **What a program can observe:** nothing but time. A loop that never runs asks the question once more than before, and reads
 nothing for it that wasn't already read.
 
-**Where:** `low_optimization_passes/questions_before_loops`, between two rounds of cleaning, so the first one has moved the loads and the
-second one clears both loops.
+**Where:** `low_optimization_passes/questions_before_loops`, on every function after the late inlining. The cleaning before it has moved the
+loads, and the functions it changed are cleaned once more, which clears both loops.
 
 - **Checked by**: tests/optimizing/a_question_is_asked_before_its_loop
 
