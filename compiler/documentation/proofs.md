@@ -5666,6 +5666,18 @@ console.print(ledger.total)
 - **Checked by**: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
   tests/optimizing/a_part_is_copied_when_c_writes_the_bytes.
 
+### Nothing changes a list while a part of it is read
+
+- **Status**: built.
+- **Rule**: from the declaration of a part of a list to the last statement of its block that reads it, no statement and nothing a
+  statement calls, a passed function and every `drop()` it may run included, writes a list of the part's class: its slots, its growth or
+  any of its attributes, the watched writes of [a fused chain](#a-fused-chain-leaves-its-first-list). No call into C may write bytes, and
+  no other thread counts the class. The first list is held in a local of its own, so it lives as long as the part would.
+- **Buys**: the part is not made ([optimizations.md](optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands)).
+- **Falls back**: the list, as written. Any write counts, also an append to another list of the same class.
+- **Lives in**: `high_optimization_passes/parts_in_place/pass.spite` (`what_changes_a_list`), which asks `HighProgram.assignments`.
+- **Checked by**: tests/optimizing/a_part_of_a_list_is_copied_when_a_list_changes.
+
 ### A fused chain leaves its first list
 
 - **Status**: built.

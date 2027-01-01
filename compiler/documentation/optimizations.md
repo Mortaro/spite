@@ -5002,6 +5002,44 @@ and its last use.
 Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
 tests/optimizing/a_part_is_copied_when_c_writes_the_bytes, tests/optimizing/a_part_is_copied_when_a_wait_changes_bytes.
 
+## A part of a list that is only read is read where it stands
+
+A part of a list is a new list that shares the items at some of its places (D5462). A program that only walks it, counts it or reads
+its items needs no list for it: it reads the items where they are, in the first list (mortaro/spite#1432).
+
+```gdscript piece
+func letters(names: List<String>): Integer {
+    var part = names.copy()
+    var total = 0
+    part.each(count_the_letters)
+    return total + part.count
+}
+```
+
+It is [the pass for bytes](#a-part-that-is-only-read-is-read-where-it-stands), `high_optimization_passes/parts_in_place`, with the
+same three values: the first list, the place the part begins at and its count. `part.count` is the count, `part[index]` reads the
+first list at the beginning plus `index`, and `each`, `get_at` and every other function called on the part, or given it, is called in
+a copy that takes the three.
+
+`part/run_of_items.spite` knows a function of a list that makes a part by its shape: it makes an empty list, walks a counter up by one
+while it is below an end that the walk doesn't change, appends the item at the counter, and answers the list. Before that it may only
+work out numbers and answer the empty list. The part begins where the counter starts and counts the places up to the end, none when
+the end isn't past the beginning. Today the library's `List.copy()` is such a function; `names[1..2]` (mortaro/spite#1431) gets the same
+when it is written this way.
+
+**When it applies:** in a build that sees the whole program, to a part declared in a local that is never assigned again, when
+
+- each use of it reads its count, reads an item, or calls a function that does only that;
+- [nothing changes a list of its class while the part is read](proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read), and no
+  other thread counts one.
+
+**When it does not apply,** the part is a list as written: when it is answered, kept in an attribute or another list, changed, handed to a
+function value, compared with `===`, or when anything writes a list of its class or calls C between its declaration and its last use.
+A part nothing changes that is [the whole list](#a-deep-copy-nothing-changes-is-the-original) is shared before this pass sees it.
+
+**What a program can observe:** the time, and fewer allocations: no list, no room for its items, and its items are not counted.
+Checked by: tests/optimizing/a_part_of_a_list_that_is_only_read_copies_nothing, tests/optimizing/a_part_of_a_list_is_copied_when_a_list_changes.
+
 ## A buffer carries room inside only when it is made for a few bytes
 
 A `Buffer` is its head, its counts and a pointer to its bytes, 40 bytes, and one made for a few bytes carries 48 more

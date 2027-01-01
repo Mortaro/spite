@@ -1,0 +1,73 @@
+uses console = Console()
+uses program = Program()
+
+var grown = List<String>()
+var seen = 0
+
+func walked_while_the_list_grows(names: List<String>): String {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    grown = names
+    seen = 0
+    part.each(grow)
+    return "{part.count} {seen} {after - before}"
+}
+
+func grow(name: String) {
+    seen = seen + name.length
+    grown.append(name)
+}
+
+func read_after_the_list_is_set(names: List<String>): String {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    names[0] = "amelia"
+    var first = part[0]
+    crash first
+    return "{first} {after - before}"
+}
+
+func the_part_is_changed(names: List<String>): String {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    part.append("zoe")
+    return "{part.count} {after - before}"
+}
+
+func another_list_is_changed(names: List<String>): String {
+    var others = List<String>()
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    var index = 0
+    while index < part.count {
+        var name = part[index]
+        crash name
+        others.append(name)
+        index = index + 1
+    }
+    return "{others.count} {after - before}"
+}
+
+func answered(names: List<String>): List<String> {
+    return names.copy()
+}
+
+func a_part_of_a_part(names: List<String>): String {
+    var part = names.copy()
+    var inner = part.copy()
+    inner.append("zoe")
+    return "{part.count} {inner.count}"
+}
+
+func read_after_its_list_is_let_go(holder: Holder): String {
+    var part = holder.crates.copy()
+    holder.crates = List<Crate>()
+    console.print("let go")
+    var first = part[0]
+    crash first
+    return "{first.label} {part.count}"
+}
