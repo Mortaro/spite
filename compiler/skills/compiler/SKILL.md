@@ -589,6 +589,8 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 
    One of them fails: your change took a technique away from another program. Don't change what that test expects. Find out why the
    other case is no longer found, and repair that.
+   `--test=CountedTests` says the same about [whole programs](../../../tests/README.md#the-counted-programs): a number that got worse
+   is a program that does more work now. Never raise a written number to get the test to pass: that needs a reason in the pull request. A better one is taken over.
 6. **Measure both programs of step 3**, as step 8 above says. The one without the case may not get slower.
 7. **Add a line to [techniques.md](../../documentation/techniques.md)**: the case, the technique, the two times. If it lost somewhere, write that
    down under "Good in one case, bad in another". A failed try with numbers helps the next one.

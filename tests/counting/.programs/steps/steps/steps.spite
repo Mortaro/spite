@@ -1,0 +1,35 @@
+uses environment = Environment()
+
+var _kept: Mark? = null
+
+# ../../../../README.md#the-counted-programs
+func Steps() {
+    load "../spite"
+    var steps: List<Function<Integer, Integer>> = [doubled, made, squared]
+    var total = 0
+    var index = 0
+    while index < environment.rounds {
+        var step = steps[index % 3]
+        crash step
+        total = total + step(index)
+        index = index + 1
+    }
+    crash total > environment.rounds
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}
+
+func squared(number: Integer): Integer {
+    return number * number
+}
+
+func made(number: Integer): Integer {
+    var before = 0
+    if _kept {
+        before = _kept.number
+    }
+    _kept = Mark(number)
+    return before + 1
+}

@@ -1,0 +1,102 @@
+uses environment = Environment()
+
+var _wanted = [780, 2340, 6, 780, 105, 760]
+
+# ../../../../README.md#the-counted-programs
+func Lists() {
+    load "../spite"
+    var measured: List<Function<Integer, Integer>> = [filled_and_added, objects_in_a_list, first_over, taken_from_the_front, sorted_stones, filtered_and_mapped]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(environment.rounds)
+        crash answer == _wanted[index]
+        index = index + 1
+    }
+}
+
+func filled_and_added(rounds: Integer): Integer {
+    var numbers = List<Integer>()
+    while numbers.count < rounds {
+        numbers.append(numbers.count)
+    }
+    var total: Integer = numbers.sum()
+    return total
+}
+
+func objects_in_a_list(rounds: Integer): Integer {
+    var stones = List<Stone>()
+    while stones.count < rounds {
+        var stone = Stone(stones.count, 2)
+        stones.append(stone)
+    }
+    var total = 0
+    var index = 0
+    while index < stones.count {
+        var stone = stones[index]
+        stone.grow()
+        total = total + stone.size
+        index = index + 1
+    }
+    return total
+}
+
+func first_over(rounds: Integer): Integer {
+    var stones = List<Stone>()
+    while stones.count < rounds {
+        var stone = Stone(stones.count % 7, 1)
+        stones.append(stone)
+    }
+    var found = stones.find(is_large)
+    crash found
+    return found.size
+}
+
+func is_large(stone: Stone): Boolean {
+    return stone.size > 5
+}
+
+func taken_from_the_front(rounds: Integer): Integer {
+    var waiting = List<Integer>()
+    var index = 0
+    while index < rounds {
+        waiting.append(index)
+        index = index + 1
+    }
+    var total = 0
+    while not waiting.is_empty {
+        var next = waiting.remove_first()
+        crash next != null
+        total = total + next
+    }
+    return total
+}
+
+func sorted_stones(rounds: Integer): Integer {
+    var stones = List<Stone>()
+    while stones.count < rounds {
+        var stone = Stone(stones.count * 7 % 11, 1)
+        stones.append(stone)
+    }
+    var sorted = stones.sort_by_size()
+    var middle = sorted[rounds / 2]
+    crash sorted.first and middle and sorted.last
+    return sorted.first.size + sorted.last.size * 10 + middle.size
+}
+
+func filtered_and_mapped(rounds: Integer): Integer {
+    var numbers = List<Integer>()
+    while numbers.count < rounds {
+        numbers.append(numbers.count)
+    }
+    var total: Integer = numbers.filter(is_even).map(doubled).sum()
+    return total
+}
+
+func is_even(number: Integer): Boolean {
+    return number % 2 == 0
+}
+
+func doubled(number: Integer): Integer {
+    return number * 2
+}

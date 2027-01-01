@@ -1,0 +1,56 @@
+var function = ""
+var amounts = List<Integer>()
+
+var _mark = " in "
+
+# ../README.md#the-counted-programs
+func Work(from: String): Work? {
+    var at = from.index_of(_mark)
+    fallback at != null
+    var numbers = from.slice(0, at)
+    var named = from.slice(at + _mark.length, from.length)
+    fallback numbers != null and named != null
+    var work = Work()
+    work.function = named
+    var parts = numbers.split(", ")
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var digits = part.split(" ").first
+        fallback digits != null
+        var amount: Integer? = digits
+        fallback amount != null
+        work.amounts.append(amount)
+        index = index + 1
+    }
+    return work
+}
+
+func amount_at(place: Integer): Integer {
+    var amount = amounts[place]
+    crash amount != null
+    return amount
+}
+
+func add(other: Work) {
+    while amounts.count < other.amounts.count {
+        amounts.append(0)
+    }
+    var index = 0
+    while index < other.amounts.count {
+        amounts[index] = amount_at(index) + other.amounts[index]
+        index = index + 1
+    }
+}
+
+func shown(kinds: List<String>): String {
+    var parts = List<String>()
+    var index = 0
+    while index < kinds.count {
+        var kind = kinds[index]
+        var amount = amount_at(index)
+        parts.append("{amount} {kind}")
+        index = index + 1
+    }
+    return "{parts.join(", ")}{_mark}{function}"
+}

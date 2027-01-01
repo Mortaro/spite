@@ -1,0 +1,45 @@
+# ../README.md#the-counted-programs
+
+func test_lists() {
+    var program = CountedProgram("lists")
+    crash program.keeps_its_numbers()
+}
+
+func test_numbers() {
+    var program = CountedProgram("numbers")
+    crash program.keeps_its_numbers()
+}
+
+func test_objects() {
+    var program = CountedProgram("objects")
+    crash program.keeps_its_numbers()
+}
+
+func test_texts() {
+    var program = CountedProgram("texts")
+    crash program.keeps_its_numbers()
+}
+
+func test_dictionaries() {
+    var program = CountedProgram("dictionaries")
+    crash program.keeps_its_numbers()
+}
+
+# ../../compiler/documentation/settings_and_plan.md#the-work-a-program-does-is-counted
+func test_a_count_says_what_ran() {
+    var program = CountedProgram("steps")
+    var executable = program.built()
+    var after_six = program.count(executable, 6)
+    var after_twelve = program.count(executable, 12)
+    var calls = 2
+    var calls_of_six = program.amount_of("Steps.Steps", calls, after_six)
+    var calls_of_twelve = program.amount_of("Steps.Steps", calls, after_twelve)
+    crash calls_of_twelve - calls_of_six == 6
+    var allocations = 3
+    crash program.amount_of("Steps.made", allocations, after_six) == 2
+    crash program.amount_of("Steps.made", allocations, after_twelve) == 4
+    var blocks = 0
+    var entered_in_six = program.amount_of("Steps.doubled", blocks, after_six)
+    var entered_in_twelve = program.amount_of("Steps.doubled", blocks, after_twelve)
+    crash entered_in_six > 0 and entered_in_twelve == entered_in_six * 2
+}
