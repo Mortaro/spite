@@ -1183,7 +1183,10 @@ records for the proofs; `ifs` builds the chain of an `if`'s `else if`s, its else
 is decided; `assignments` writes a name, an attribute, a bound member, a shape and an index and forgets
 what a write undoes; `loops` builds the `while` and the checks a loop asks of a count
 or a bound; `switches` builds the `switch`, checks its cover and its case kinds and reads a case's condition; `class_test_copies` builds the `then` of an `if`
-on an `or` of class tests of one path once per class, each copy narrowed to its class; `crashes`
+on an `or` of class tests of one path once per class, each copy narrowed to its class, and while it does the context
+knows those classes, so a member that several of them lack is told once with all of them; `several_classes` does the
+same for what follows a `fallback` or `crash` on such an `or`, and only when the rest reads a member that not every class
+of the union has: otherwise the rest is built once, and the `or` proves only that the value is there; `crashes`
 builds the `crash`, the guard's failure, and the site and identity a crash is recorded under; `reports` writes the
 program that prints a crash's report and the parts of the failed condition it shows. A caller outside names the entry:
 `statements.function_body_of`.

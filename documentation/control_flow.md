@@ -614,7 +614,13 @@ size 2
 size 3
 ```
 
-What one of the tested classes lacks is refused, and the message names that class.
+A value that may be null is there after such a line, since null is none of the tested classes.
+
+What one of the tested classes lacks is refused, and the message names every tested class that lacks it:
+
+```text
+an Example.Triangle and an Example.Line have no attribute or function 'size'
+```
 
 A generic class is named with its types and without parentheses, `found.class == Storage<Health>`:
 
