@@ -1719,6 +1719,8 @@ A static build carries, on the library loaded as `"kernel"` (handle 1), `write`,
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
 `getrandom` ...): `rcx` moved to `r10`, the call's number in `eax`, `syscall`, so it answers what the kernel answers,
 a negative error number where the C library answers -1, and the library tests for below zero, which both mean.
+`prlimit64` is carried too, though no file of the library names it: a program that reopens `Linux.Kernel` holds its own memory with it, as
+`the_kernel_holds_a_limit_of_memory` does. The compiler will use it so once the compiler that builds it knows the call (mortaro/spite#1521).
 Any other library is a shared object the `linux` folder's `DynamicLibrary._open_library` loads in Spite (its segments
 mapped, its relocations applied); its handle is the address of the table it leaves, a count at 0, the image's
 address and size at 8 and 16, the table's size at 24, then a name address and a symbol address per entry from 32.
