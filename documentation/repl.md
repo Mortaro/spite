@@ -308,7 +308,7 @@ A development build refuses what a release build refuses, with the same words. T
 | what a function takes or answers | code that starts after the save calls the new one. Code that still runs, such as your main loop, and a function value taken before keep calling the old one. If you also remove or retype an attribute that the old one reads or writes, the save is refused and names it |
 | a new function | it can be called |
 | a function that you delete | it is gone. Who still holds it as a value keeps the old code |
-| an attribute's default value | new objects get it. So do objects that still have the old default, if it is a number, a `Boolean`, an enum value or a text |
+| an attribute's default value | new objects get it. So do objects that still have the old default, compared with `==`: `Insets(4)` reaches an object whose insets still equal `Insets(4)`, and not one whose insets the program replaced or changed |
 | a class's attributes | [every object is changed](#changing-a-classs-attributes) |
 | the tags of a constructor | every such component is [put together again](markup.md#a-reload-that-changes-the-tags), and keeps the parts that are still there |
 | a new enum value after the others | taken |

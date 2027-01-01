@@ -428,33 +428,16 @@ func lower_a_text_settle(
     now: Dictionary<String, String>,
     texts: Dictionary<String, String>,
 ) {
-    var language_names = Model.LanguageNames()
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner and stage.layout.class_ids.contains(owner.key)
-    fallback has_a_changed_text(owner, host, now)
-    var text_class = stage.high.model.class_named("String")
-    fallback text_class
-    var equals = text_class.function_named(language_names.equals_name)
-    fallback equals
-    var equals_key = equals.key
-    fallback stage.is_built(equals_key)
     var uses = HighIntermediaryRepresentation.AttributeUses()
     var spans = uses.spans_of(owner, function.body)
     fallback spans.count == owner.declared_attributes.count
     var body = HighIntermediaryRepresentation.Statements.Block(0)
-    var index = 0
-    while index < owner.declared_attributes.count {
-        var attribute = owner.declared_attributes[index]
-        var span = spans[index]
-        crash span != null
-        var key = "{owner.key}.{attribute.name}"
-        var running = host.defaults[key]
-        var written = now[key]
-        if running != null and written != null and running != written {
-            settle_a_text(owner, attribute, running, span, equals, body)
-        }
-        index = index + 1
+    if has_a_changed_text(owner, host, now) {
+        settle_the_texts(stage, owner, host, now, spans, body)
     }
+    settle_the_objects(stage, owner, spans, body)
     fallback not body.statements.is_empty
     var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
     variant.defaults = body
@@ -470,6 +453,81 @@ func lower_a_text_settle(
     made.key = settle_key
     stage.program.lowered_functions.append(made)
     texts[owner.key] = settle_key
+}
+
+func settle_the_texts(
+    stage: LowIntermediaryRepresentation.Lowering,
+    owner: Model.ClassModel,
+    host: Model.ReloadHost,
+    now: Dictionary<String, String>,
+    spans: List<List<Compiler.Statement>>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var language_names = Model.LanguageNames()
+    var text_class = stage.high.model.class_named("String")
+    fallback text_class
+    var equals = text_class.function_named(language_names.equals_name)
+    fallback equals
+    var equals_key = equals.key
+    fallback stage.is_built(equals_key)
+    var index = 0
+    while index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        var span = spans[index]
+        crash span != null
+        var key = "{owner.key}.{attribute.name}"
+        var running = host.defaults[key]
+        var written = now[key]
+        if running != null and written != null and running != written {
+            settle_a_text(owner, attribute, running, span, equals, body)
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func settle_the_objects(
+    stage: LowIntermediaryRepresentation.Lowering,
+    owner: Model.ClassModel,
+    spans: List<List<Compiler.Statement>>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var index = 0
+    while index < stage.high.old_object_defaults.count {
+        var old = stage.high.old_object_defaults[index]
+        var place = owner.declared_attributes.index_of(old.attribute)
+        if old.attribute.owner == owner.key and place != null {
+            var span = spans[place]
+            crash span != null
+            settle_an_object(old, span, body)
+        }
+        index = index + 1
+    }
+}
+
+func settle_an_object(
+    old: HighIntermediaryRepresentation.OldObjectDefault,
+    span: List<Compiler.Statement>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    fallback not span.is_empty
+    crash old.made and old.same
+    var compared = HighIntermediaryRepresentation.Statements.Block(0)
+    old.making.each(compared.statements.append)
+    var made = HighIntermediaryRepresentation.Statements.Declare(
+        old.held_name,
+        old.attribute.attribute_type,
+        old.made,
+        0,
+        "",
+    )
+    compared.statements.append(made)
+    var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+    span.each(then_branch.statements.append)
+    var no_else: HighIntermediaryRepresentation.Statements.Block? = null
+    var test = HighIntermediaryRepresentation.Statements.If(old.same, then_branch, no_else, 0, "")
+    compared.statements.append(test)
+    body.statements.append(compared)
 }
 
 func has_a_changed_text(owner: Model.ClassModel, host: Model.ReloadHost, now: Dictionary<String, String>): Boolean {

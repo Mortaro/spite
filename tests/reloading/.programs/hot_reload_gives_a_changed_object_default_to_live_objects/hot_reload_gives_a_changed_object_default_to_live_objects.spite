@@ -1,0 +1,33 @@
+uses console = Console()
+uses build = Build()
+
+var kept = Counter()
+var written = Counter()
+var changed_inside = Counter()
+
+func HotReloadGivesAChangedObjectDefaultToLiveObjects() {
+    written.insets = Insets(9)
+    changed_inside.insets.size = 5
+    console.print("started")
+}
+
+# ../../../../documentation/repl.md#remote---repl-port
+func save_the_change() {
+    var changed_path = build.program.joined("changed.txt")
+    var saved_path = build.program.joined("counter.spite")
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text != null
+    var saved = File(saved_path)
+    fallback not saved.write_string(text)
+    console.print("counter.spite could not be written")
+}
+
+func get_sizes(): String {
+    var fresh = Counter()
+    var shown_kept = "{kept.step} {kept.insets.size}"
+    var shown_written = "{written.step} {written.insets.size}"
+    var shown_inside = "{changed_inside.step} {changed_inside.insets.size}"
+    var shown_fresh = "{fresh.step} {fresh.insets.size}"
+    return "kept {shown_kept}, written {shown_written}, changed inside {shown_inside}, new {shown_fresh}"
+}
