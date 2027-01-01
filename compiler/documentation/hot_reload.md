@@ -618,7 +618,7 @@ The digest names data by what it is, not by its number, since a line or a new te
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
 into itself (a text) by its bytes (`UnchangedFunctions.data_said`). A ready-made object that points only into itself (a text of the fault report) goes in with its bytes and
 its pointers (`is_ready_made`). Other data keeps its number: data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build
-which swaps code leaves out (`HighPassList.whole`), so no digest ever follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
+which swaps code leaves out (`HighPassList.whole`), so no digest ever holds such a number (`tests/compiling/a_digest_names_no_data_by_its_number` counts them) or follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
 refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
@@ -947,7 +947,9 @@ A line that keeps a `var` writes a `get_` and a `set_` of it into the next line'
 server pairs the fresh file with the kept one function by function (`TreePairs.pairs_a_tree`), reads what has no pair as a new function of the class
 (`read_the_new_functions`), and builds what the line calls of it together with the line.
 
-A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line.
+A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line. That
+also holds for a function typed before any line, when the session has no line to run yet, and for a whole compile: its `serve` names every typed function
+(`Session.need_the_typed_functions`). Otherwise a whole compile would accept a mistake that the quick answer refuses, and every later line would be compiled whole.
 
 If the fresh file no longer has a function, the line goes `full`: a `var` typed again has no accessors while its line runs, and nothing takes a function out of the kept
 class. `tests/reloading/repl_variable_and_function_are_answered_quickly`.
@@ -974,6 +976,12 @@ server doesn't count its functions as code the program runs. The kept program th
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
 builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
 answer does. `tests/reloading/a_refused_line_leaves_nothing_behind`.
+
+What the server worked out about the links between the classes while it built the line goes as well, since a link that only the refused line made would otherwise look to the
+next line like one the program has, and that line would be compiled in full. A class that only the refused line named is withdrawn: its file stays read, but
+nothing in the program uses the class any more (`Instances.withdraw_what_was_read_after`). The next line that names it brings it back with every class that was read for it
+(`bring_back`), and only a file that changed meanwhile is read again. So one refused line costs the lines after it nothing
+(`tests/reloading/repl_lines_after_a_refused_line_are_quick` counts the whole compiles).
 
 ### A refused save leaves nothing behind
 

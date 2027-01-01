@@ -1,0 +1,52 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func ADigestNamesNoDataByItsNumber() {
+    var folder: Path? = "{build.program}/orchestra"
+    crash folder
+    var made = Directory(folder)
+    crash made.exists() or made.create()
+    write_the_program(folder)
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--development", "--hot-reload", "--build", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "numbered_data"
+    var code = building.run()
+    console.print("ended with {code}")
+    var printed = building.read_output_as_string()
+    crash printed
+    var lines = printed.split("\n")
+    lines.each(show_the_check)
+}
+
+func show_the_check(line: String) {
+    var trimmed = line.trimmed
+    if trimmed.starts_with("the digest of") or trimmed.contains("error") {
+        console.print(trimmed)
+    }
+    fallback trimmed.starts_with("digests: ")
+    var words = trimmed.split(" ")
+    var functions_word = words[1]
+    var named_word = words[3]
+    crash functions_word != null and named_word != null
+    var functions: Integer? = functions_word
+    crash functions != null
+    console.print("more than one function has a digest:", functions > 1)
+    console.print("name data by its number:", named_word)
+}
+
+func write_the_program(folder: Path) {
+    var kept_path: Path? = "{build.program}/orchestra.txt"
+    crash kept_path
+    var kept = File(kept_path).read_as_string()
+    crash kept
+    var path = folder.joined("orchestra.spite")
+    var file = File(path)
+    crash file.write_string(kept)
+}
