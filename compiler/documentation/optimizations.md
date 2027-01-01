@@ -3360,8 +3360,12 @@ func entries(): Integer {
 `Ledger`'s class object is still filled at its first read, by the same constructors with the same arguments, so nothing
 a program reads about a class is different. A class nobody asks for costs its rows and no time.
 
-**When it does not apply:** a fill with a statement or a value of another kind (a function value, a decimal
-number) stays code, and so does a fill of a release with at most 16 statements.
+In a program with a `Test`, or one that builds a `Spite.Call`, each `FunctionDeclaration` also holds a function value that calls it on an
+instance given later. Its row names `_bind_<function>`, which makes that value. What the compiler knows by then, such as whether a class keeps
+state, is a number in the row.
+
+**When it does not apply:** a fill with a statement or a value of another kind (a function value that is bound to an object, a decimal
+number) stays code, and so does a fill of a release with at most 16 statements. One such value keeps the whole fill as code.
 
 **What a program can observe:** a smaller executable
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes

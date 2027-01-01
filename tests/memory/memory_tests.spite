@@ -636,6 +636,12 @@ func test_data_constants_are_never_counted() {
     crash program.answers(["found: 2 kept: 2000 true", "after letting go: right odd", "written: ab! ab!", "allocations: 23 frees: 23"])
 }
 
+func test_code_that_runs_once_takes_no_copies() {
+    var program = Started("memory", "code_that_runs_once_takes_no_copies")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["first 4", "second 4", "third 4", "turn 0 4", "and 0 4", "turn 1 4", "and 1 4", "turn 2 4", "and 2 4", "place 1 4", "and 1 4", "place 2 4", "and 2 4", "fill_once calls the release: true counts in place: false", "fill_often calls the release: false counts in place: true", "called_from_two_places calls the release: false counts in place: true", "loop_once calls the release: false counts in place: true", "loop 0 4", "loop 3 4"])
+}
+
 func test_debug_memory_without_library() {
     var program = Started("memory", "debug_memory_without_library")
     program.flags = ["--debug-memory"]

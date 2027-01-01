@@ -110,11 +110,32 @@ func with_parameters(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.Class.Object {
         return as_a_parameter(value)
     }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Fact and value.is_answered {
+        return fact_as_a_parameter(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value and is_bound_to_nothing(value) {
+        return as_a_parameter(value)
+    }
     var stands_alone = value.class == HighIntermediaryRepresentation.Values.NullConstant or value.class == HighIntermediaryRepresentation.Values.ThisRead
     if not stands_alone {
         fits = false
     }
     return value
+}
+
+func fact_as_a_parameter(fact: HighIntermediaryRepresentation.Values.Function.Fact): Compiler.Value {
+    var number: Long = 0
+    if fact.answer {
+        number = 1
+    }
+    var flag = HighIntermediaryRepresentation.Values.WholeNumber(fact.value_type, number, false)
+    return as_a_parameter(flag)
+}
+
+func is_bound_to_nothing(value: HighIntermediaryRepresentation.Values.Function.Value): Boolean {
+    fallback not value.holds_its_receiver_back and not value.value_type.is_nullable
+    crash value.receiver
+    return value.receiver.class == HighIntermediaryRepresentation.Values.NullConstant
 }
 
 func made_with_parameters(made: HighIntermediaryRepresentation.Values.MakeObject): Compiler.Value {
