@@ -1,6 +1,5 @@
 # ../../../documentation/optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again
 
-var program: HighIntermediaryRepresentation.HighProgram
 var library = Mapping.LibraryFile()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var reached = Dictionary<String, Boolean>()
@@ -8,6 +7,7 @@ var waiting = List<String>()
 var met = Dictionary<String, Boolean>()
 var is_open = false
 var is_studied = false
+var program: HighIntermediaryRepresentation.HighProgram
 
 func SeenByDrops(starting_program: HighIntermediaryRepresentation.HighProgram) {
     program = starting_program
@@ -79,9 +79,8 @@ func reach_the_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 func reach_the_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    var constructor = made.constructor
-    fallback constructor
-    reach(constructor.key)
+    fallback made.constructor
+    reach(made.constructor.key)
 }
 
 func meet(met_type: Model.Type) {
