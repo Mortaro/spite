@@ -174,7 +174,7 @@ func watch(id: String) {
     var launch = Launch(command_line)
     var watching_path = launch.watching_path_of(id)
     if not launch.is_a_file(watching_path) {
-        launch.write_a_file(watching_path, id)
+        launch.try_to_write(watching_path, id)
     }
     wait_for_the_run_to_end(launch)
     if environment.writes_the_start {
@@ -230,7 +230,7 @@ func outlast(mark: Path, gate_file: File, launch: Launch) {
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func forget_the_run(id: String, launch: Launch) {
     var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
+    launch.try_to_write(stop_path, id)
     var watching_path = launch.watching_path_of(id)
     launch.remove_a_file(watching_path)
     var running_path = launch.running_path_of(id)
@@ -239,11 +239,21 @@ func forget_the_run(id: String, launch: Launch) {
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func stop_the_server(id: String, launch: Launch) {
-    var stop_path = launch.stop_path_of(id)
-    launch.write_a_file(stop_path, id)
+    leave_the_stop_file(id, launch)
     launch.stop_the_server_of(id)
     var watching_path = launch.watching_path_of(id)
     launch.remove_a_file(watching_path)
     fallback environment.ends_the_server_at > 0
     launch.tell_to_stop(environment.ends_the_server_at, id)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func leave_the_stop_file(id: String, launch: Launch) {
+    var stop_path = launch.stop_path_of(id)
+    var rest = Duration(_rest_milliseconds, 'milliseconds')
+    var tries = 0
+    while tries < _rests_after_a_failure and not launch.is_stopped(id) and not launch.has_written(stop_path, id) {
+        program.sleep(rest)
+        tries = tries + 1
+    }
 }

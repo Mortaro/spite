@@ -554,6 +554,9 @@ holds the gate and finds none, the watcher writes the stop file and removes its 
 one whose run was killed before it got this far, finds that file gone and [starts its own server](#a-program-started-alone-starts-its-compile-server). The run itself stops
 nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
+A watcher that can't write the stop file, because somebody is deleting the folder at that moment, tries for three seconds and then tells the server over its port all the same
+(`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
+
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. Once it holds the lock, it writes its mark,
 `<program>.compile_server_keeper_<id>`. The program looks once a second, without waiting (`_is_held_by_another`). The keeper has gone when nobody holds the lock and the mark is there, or

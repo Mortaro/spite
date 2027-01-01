@@ -340,13 +340,22 @@ func forget_the_port(id: String) {
 
 # ../../../documentation/hot_reload.md#a-start-whose-folder-is-taken-away-ends
 func write_a_file(path: Path, text: String) {
+    crash has_written(path, text)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func has_written(path: Path, text: String): Boolean {
     var holder = path.parent()
     var folders = Cache.Folders()
-    crash folders.holds(holder)
+    fallback folders.holds(holder)
     var file = Mapping.WrittenFile(path)
     var bytes: Buffer = text
-    var written = file.write(bytes)
-    crash written
+    return file.write(bytes)
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func try_to_write(path: Path, text: String) {
+    fallback has_written(path, text)
 }
 
 func append_a_line(path: Path, line: String) {
