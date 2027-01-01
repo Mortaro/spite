@@ -296,3 +296,43 @@ func test_a_tag_changed_by_a_kept_function_loses_its_proof() {
     var program = Compiled("proofs", "a_tag_changed_by_a_kept_function_loses_its_proof")
     crash program.is_refused(["gun.spite:6: error: this value may be null (it is an ATagChangedByAKeptFunctionLosesItsProof.Camera?), so 'zoom' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value'"])
 }
+
+func test_a_kept_side_where_a_boolean_is_needed() {
+    var program = Started("proofs", "a_kept_side_where_a_boolean_is_needed")
+    program.fixes = [
+        "a_kept_side_where_a_boolean_is_needed.spite:17: fixed: 'leaf.next.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next != null' in place of 'leaf.next and leaf.next.count.class == Integer'"
+        "a_kept_side_where_a_boolean_is_needed.spite:21: fixed: 'leaf.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next != null' in place of 'leaf.count.class == Integer and leaf.next'"
+        "a_kept_side_where_a_boolean_is_needed.spite:25: fixed: 'leaf.count' was an Integer here, so it was never String and this test was decided while compiling; wrote 'leaf.next != null' in place of 'leaf.next or leaf.count.class == String'"
+        "a_kept_side_where_a_boolean_is_needed.spite:29: fixed: 'leaf.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next != null' in place of 'leaf.count.class != Integer or leaf.next'"
+        "a_kept_side_where_a_boolean_is_needed.spite:33: fixed: 'leaf.next.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next' in place of 'leaf.next and leaf.next.count.class == Integer'"
+        "a_kept_side_where_a_boolean_is_needed.spite:36: fixed: 'leaf.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next' in place of 'leaf.count.class == Integer and leaf.next'"
+        "a_kept_side_where_a_boolean_is_needed.spite:42: fixed: 'leaf.count' was an Integer here, so this test was decided while compiling; wrote 'leaf.next == null' in place of 'leaf.next == null and leaf.count.class == Integer'"
+    ]
+    crash program.answers(["followed false", "last false", "either false false", "no next"])
+}
+
+func test_a_kept_number_is_compared_with_zero() {
+    var program = Started("proofs", "a_kept_number_is_compared_with_zero")
+    program.fixes = [
+        "a_kept_number_is_compared_with_zero.spite:13: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'count != 0' in place of 'count and count.class == Integer'"
+        "a_kept_number_is_compared_with_zero.spite:15: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'count' in place of 'count and count.class == Integer'"
+        "a_kept_number_is_compared_with_zero.spite:21: fixed: 'number' was a Float here, so this test was decided while compiling; wrote 'number != 0' in place of 'number.class == Float and number'"
+        "a_kept_number_is_compared_with_zero.spite:15: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'count'; wrote 'fallback count' and moved the code it ran left"
+        "a_kept_number_is_compared_with_zero.spite:20: fixed: the number 0 stands for a Float here, and a decimal is always written with its point; wrote 0.0"
+    ]
+    crash program.answers(["some false", "some true", "counted 3", "a part true false"])
+}
+
+func test_a_side_beside_one_that_is_always_there_stays_a_boolean() {
+    var program = Started("proofs", "a_side_beside_one_that_is_always_there_stays_a_boolean")
+    program.fixes = [
+        "a_side_beside_one_that_is_always_there_stays_a_boolean.spite:11: fixed: 'lamp' cannot be null here (it is an ASideBesideOneThatIsAlwaysThereStaysABoolean.Lamp), so asking whether it is there proved nothing; wrote 'count != 0' in place of 'count and lamp'"
+        "a_side_beside_one_that_is_always_there_stays_a_boolean.spite:17: fixed: 'lamp' cannot be null here (it is an ASideBesideOneThatIsAlwaysThereStaysABoolean.Lamp), so asking whether it is there proved nothing; wrote 'other != null' in place of 'other and lamp'"
+    ]
+    crash program.answers(["some false 3", "light 3", "followed false"])
+}
+
+func test_a_kept_side_without_a_short_answer_is_refused() {
+    var program = Compiled("proofs", "a_kept_side_without_a_short_answer_is_refused")
+    crash program.is_refused(["a_kept_side_without_a_short_answer_is_refused.spite:12: fixed: 'count' was an Integer here, so this test was decided while compiling; wrote 'text' in place of 'text and count.class == Integer'", "a_kept_side_without_a_short_answer_is_refused.spite:12: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'text'; wrote 'fallback text' and moved the code it ran left", "a_kept_side_without_a_short_answer_is_refused.spite:8: error: 'count' is an Integer here, so this test is decided while compiling: only 'text' decides 'text and count.class == Integer', and it is no Boolean: ask it alone in an 'if'", "a_kept_side_without_a_short_answer_is_refused.spite:9: error: 'count' is an Integer here, so this test is decided while compiling: only 'flag' decides 'count.class == Integer and flag', and it is no Boolean: ask it alone in an 'if'", "a_kept_side_without_a_short_answer_is_refused.spite:10: error: 'count' is an Integer here, so it is never String and this test is decided while compiling: only 'maybe' decides 'maybe or count.class == String', and it is no Boolean: ask it alone in an 'if'"])
+}
