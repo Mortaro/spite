@@ -116,10 +116,10 @@ The setting stays a text when:
 - a file that the compile doesn't read uses it in one of these ways
 
 The functions that the compiler writes into a settings class itself, such as its getters and `copy`, say nothing about how the program uses a setting, so they don't
-count. A `_:` in a `switch` over the setting stays and is then [refused](../../documentation/control_flow.md#switch-over-values), as in a `switch` over any enum: only the author knows what the
-values without a case mean.
+count. A `_:` in a `switch` over the setting goes when every value has a case. Otherwise it stays and is then [refused](../../documentation/control_flow.md#switch-over-values),
+as in a `switch` over any enum: only the author knows what the values without a case mean.
 
-When `Level` is taken, the enum is called `LevelKind` (`tests/settings/a_compared_setting_is_an_enum`).
+When `Level` is taken, the enum is called `LevelKind` (`tests/settings/an_enum_of_a_setting_finds_a_free_name`).
 
 ### A getter and a function change places
 
