@@ -4,6 +4,7 @@ var calls = Calls()
 var emptying = Dictionary<String, Boolean>()
 var letting_go = Dictionary<String, Boolean>()
 var letting_go_names = Dictionary<String, Boolean>()
+var letting_shapes = Dictionary<String, Boolean>()
 var lets_go_through_values = false
 var summaries = Dictionary<String, Summary>()
 var ring_classes = List<String>()
@@ -44,16 +45,29 @@ func add_the_callers_of(key: String, pending: List<String>) {
         append_each(callers, pending)
     }
     var name = name_of(key)
-    if not name.is_empty and not letting_go_names.contains(name) {
-        letting_go_names[name] = true
-        var through_shapes = calls.shape_callers[name]
-        if through_shapes {
-            append_each(through_shapes, pending)
+    var owner_key = owner_of(key)
+    var shown = "{owner_key}|{name}"
+    if not name.is_empty and not letting_go_names.contains(shown) {
+        letting_go_names[shown] = true
+        var filled = calls.shapes_filled_by(owner_key)
+        var index = 0
+        while index < filled.count {
+            letting_shapes["{filled[index]}|{name}"] = true
+            index = index + 1
         }
+        var through_shapes = calls.shape_callers_of(owner_key, name)
+        append_each(through_shapes, pending)
     }
-    fallback calls.taken_as_values.contains(key) and not lets_go_through_values
+    fallback calls.stored_values.contains(key) and not lets_go_through_values
     lets_go_through_values = true
     append_each(calls.value_callers, pending)
+}
+
+func owner_of(key: String): String {
+    var found = calls.built[key]
+    fallback found and not found.is_empty
+    var first = found[0]
+    return first.function.owner
 }
 
 func name_of(key: String): String {
@@ -76,8 +90,9 @@ func lets_go(callee: String): Boolean {
     return letting_go.contains(callee)
 }
 
-func lets_go_through_a_shape(name: String): Boolean {
-    return letting_go_names.contains(name)
+func lets_go_through_a_shape(receiver: Compiler.Value?, name: String): Boolean {
+    var shown = calls.shape_member(receiver, name)
+    return letting_shapes.contains(shown)
 }
 
 # ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end

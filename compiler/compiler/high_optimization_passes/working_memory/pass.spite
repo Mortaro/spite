@@ -1,7 +1,8 @@
 var model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(model)
 var calls = Calls()
-var taken: HighIntermediaryRepresentation.Ownership.TakenParameters? = null
+var no_owners = List<String>()
+var drops = NoDrops(model, no_owners)
 var entries = List<String>()
 var rings = Ring()
 var links = List<String>()
@@ -15,10 +16,12 @@ func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Bool
 # ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
 func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
-    taken = starting_high.taken_parameters
-    fallback taken and starting_high.layout
+    fallback starting_high.layout
     calls = Calls()
     calls.gather(starting_high)
+    var owners = calls.owners_taken_as_values()
+    drops = NoDrops(starting_high.model, owners)
+    drops.judge()
     rings = Ring()
     rings.find(calls, starting_high)
     var own_classes = Model.ProgramClasses()
@@ -47,12 +50,12 @@ func study_a_class(holder: Model.ClassModel) {
 }
 
 func may_hold_working_memory(holder: Model.ClassModel): Boolean {
-    crash taken
     var layout = high.layout
     crash layout
     var key = holder.key
     fallback high.is_an_ordinary_class(key) and holder.bound_types.is_empty
-    fallback not high.another_thread_counts(key) and taken.frees_quietly(key)
+    var language_names = Model.LanguageNames()
+    fallback not high.another_thread_counts(key) and holder.function_named(language_names.drop_name) == null
     fallback not calls.waiting_classes.contains(key) and not holder.is_copied
     fallback holder.function_named("_deep_copy_of_this") == null
     fallback not high.helper_classes.contains(key)
@@ -79,20 +82,21 @@ func note_an_entry(key: String) {
     var first = found[0]
     crash first
     var function = first.function
-    if not function.is_a_constructor and is_called_back(key, function.name) {
+    if not function.is_a_constructor and is_called_back(key, function.owner, function.name) {
         callbacks.append(key)
         return
     }
     var inside = calls.called_on_this.contains(key) or calls.handed_inside.contains(key)
-    var from_outside = calls.used_from_outside.contains(key) or calls.shape_callers.contains(function.name)
+    var through_shapes = calls.shape_callers_of(function.owner, function.name)
+    var from_outside = calls.used_from_outside.contains(key) or not through_shapes.is_empty
     fallback function.is_a_constructor or from_outside or not inside
     entries.append(key)
 }
 
-func is_called_back(key: String, name: String): Boolean {
+func is_called_back(key: String, owner_key: String, name: String): Boolean {
     fallback not links.is_empty
     var sites = calls.outside_sites[key]
-    var through_shapes = calls.shape_sites[name]
+    var through_shapes = calls.shape_sites_of(owner_key, name)
     fallback sites or through_shapes
     fallback sites == null or sites.all(is_a_link)
     return through_shapes == null or through_shapes.all(is_a_link)
@@ -144,14 +148,14 @@ func is_a_link(site: String): Boolean {
 }
 
 func may_be_working_memory(attribute: Model.AttributeModel): Boolean {
-    crash taken
     crash high.layout
     var held = attribute.attribute_type
-    fallback held.kind == 'object' and taken.frees_quietly(held.name)
+    fallback held.kind == 'object' and drops.reaches_no_drop(held)
     fallback not attribute.is_a_key_slot and not attribute.holds_its_watchers
     fallback not attribute.is_made_by_the_compiler and not attribute.only_binds_a_singleton
     var key = attribute.key
-    fallback not calls.touched_from_outside.contains(key) and not calls.shape_callers.contains(attribute.name)
+    var through_shapes = calls.shape_callers_of(attribute.owner, attribute.name)
+    fallback not calls.touched_from_outside.contains(key) and through_shapes.is_empty
     fallback not high.attributes_through_shapes.contains(key)
     fallback not high.layout.is_back(attribute) and not high.layout.is_lent(attribute)
     fallback not high.layout.is_embedded(attribute) and not high.layout.links_to_its_maker(attribute)

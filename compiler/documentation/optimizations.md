@@ -92,10 +92,14 @@ runs inside such a call. So does a function only called back through a helper th
 every helper of its class is made that way, and neither the helper nor its maker hands it on. Each way through a function is followed in order, into the functions it calls on `this` and
 the ones it hands to such a call, and the attribute qualifies when no way reads it before a write. After a call that
 may start another such call on any object of the class (the compiler follows the calls, a `type` and every function
-value that may reach one), the attribute counts as not written again, since that call may have let go of it.
+value that may reach one), the attribute counts as not written again, since that call may have let go of it. A call
+through a `type` is matched to the classes that fill that `type`, so a `visit` of another class that no `type` call
+can reach does not count as one.
 
-**When it does not apply:** when something outside the class reads or writes the attribute, a `type` has a member
-of its name, the class or what the attribute holds has a `drop()` (its moment stays where the program put it), the
+**When it does not apply:** when something outside the class reads or writes the attribute, a `type` the class fills
+has a member of its name, the class has a `drop()`, what the attribute holds can reach one (through its attributes at
+any depth, the classes that fill a `type` it holds, or a function value, when any class whose function is taken as a
+value can reach one: the moment a `drop()` runs stays where the program put it), the
 class is copied, waits, is counted by another thread, is a singleton, a template or the program's own class, or the
 attribute is held in its object, lent or a link back. A call that answers its own object, a constructor and the
 defaults let nothing go. A debug build lets nothing go.

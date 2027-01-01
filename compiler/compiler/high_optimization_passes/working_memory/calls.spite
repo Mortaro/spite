@@ -6,6 +6,7 @@ var called_on_this = Dictionary<String, Boolean>()
 var used_from_outside = Dictionary<String, Boolean>()
 var handed_inside = Dictionary<String, Boolean>()
 var taken_as_values = Dictionary<String, Boolean>()
+var stored_values = Dictionary<String, Boolean>()
 var value_callers = List<String>()
 var shape_callers = Dictionary<String, List<String>>()
 var touched_from_outside = Dictionary<String, Boolean>()
@@ -13,6 +14,8 @@ var waiting_classes = Dictionary<String, Boolean>()
 var writers = Dictionary<String, List<String>>()
 var outside_sites = Dictionary<String, List<String>>()
 var shape_sites = Dictionary<String, List<String>>()
+var filled_shapes = Dictionary<String, List<String>>()
+var program_model = Model.ProgramModel()
 var parameter_writes = Dictionary<String, Integer>()
 var link_owners = Dictionary<String, String>()
 var makings = Dictionary<String, List<String>>()
@@ -30,6 +33,7 @@ var assigned_names = List<String>()
 
 # ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
 func gather(high: HighIntermediaryRepresentation.HighProgram) {
+    program_model = high.model
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
@@ -62,6 +66,26 @@ func gather_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     called_parameters.each(note_a_called_parameter)
     fallback calls_a_value
     value_callers.append(current)
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func owners_taken_as_values(): List<String> {
+    var found = List<String>()
+    var keys = taken_as_values.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var known = built[key]
+        if known and not known.is_empty {
+            var first = known[0]
+            var owner_key = first.function.owner
+            if not found.contains(owner_key) {
+                found.append(owner_key)
+            }
+        }
+        index = index + 1
+    }
+    return found
 }
 
 func note_a_parameter(parameter: Model.ParameterModel) {
@@ -143,6 +167,81 @@ func note_a_caller(callee: String) {
     }
     fallback known.is_empty or known[known.count - 1] != current
     known.append(current)
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func shape_member(receiver: Compiler.Value?, name: String): String {
+    var shape_key = "*"
+    if receiver and receiver.value_type.kind == 'shape' {
+        shape_key = receiver.value_type.name
+    }
+    return "{shape_key}|{name}"
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func shape_callers_of(class_key: String, name: String): List<String> {
+    var found = List<String>()
+    var shown = shapes_filled_by(class_key)
+    var index = 0
+    while index < shown.count {
+        var known = shape_callers["{shown[index]}|{name}"]
+        if known {
+            known.each(found.append)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func shape_sites_of(class_key: String, name: String): List<String>? {
+    var collected = List<String>()
+    var any_site = false
+    var shown = shapes_filled_by(class_key)
+    var index = 0
+    while index < shown.count {
+        var known = shape_sites["{shown[index]}|{name}"]
+        if known {
+            any_site = true
+            known.each(collected.append)
+        }
+        index = index + 1
+    }
+    fallback any_site
+    return collected
+}
+
+func shapes_filled_by(class_key: String): List<String> {
+    var known = filled_shapes[class_key]
+    if known {
+        return known
+    }
+    var found = List<String>()
+    found.append("*")
+    var keys = program_model.shapes.keys()
+    var index = 0
+    while index < keys.count {
+        var shape_key = keys[index]
+        var fillers = program_model.fillers_of(shape_key)
+        if is_filled_by(fillers, class_key) {
+            found.append(shape_key)
+        }
+        index = index + 1
+    }
+    filled_shapes[class_key] = found
+    return found
+}
+
+func is_filled_by(fillers: List<Model.Type>, class_key: String): Boolean {
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if filler.name == class_key {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func note_a_shape_caller(name: String) {
@@ -245,8 +344,9 @@ func in_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.
     in_a_value(written.object)
     in_a_value(written.value)
     note_an_escape(written.value)
-    note_a_shape_caller(written.member)
-    note_a_site(shape_sites, written.member, "")
+    var shown = shape_member(written.object, written.member)
+    note_a_shape_caller(shown)
+    note_a_site(shape_sites, shown, "")
 }
 
 func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
@@ -395,9 +495,13 @@ func in_a_handed_function(
     var on_this = handed.receiver == null or handed.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
     taken_as_values[key] = true
     note_a_caller(key)
-    if on_this and handed.function.owner == owner and only_called.is_only_called(callee, index) {
+    var only_called_there = only_called.is_only_called(callee, index)
+    if on_this and handed.function.owner == owner and only_called_there {
         handed_inside[key] = true
         return
+    }
+    if not only_called_there {
+        stored_values[key] = true
     }
     used_from_outside[key] = true
     note_a_site(outside_sites, key, "")
@@ -408,6 +512,7 @@ func in_a_handed_function(
 func in_a_loose_function(loose: HighIntermediaryRepresentation.Values.Function.Value) {
     var key = loose.function.key
     taken_as_values[key] = true
+    stored_values[key] = true
     used_from_outside[key] = true
     note_a_site(outside_sites, key, "")
     note_a_caller(key)
@@ -433,7 +538,8 @@ func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
 
 func note_a_making(made: String, index: Integer, argument: Compiler.Value) {
     var shown = "{argument.value_type.kind}:{argument.value_type.name}"
-    if argument.class == HighIntermediaryRepresentation.Values.ThisRead {
+    var peeled = peeled_of(argument)
+    if peeled.class == HighIntermediaryRepresentation.Values.ThisRead {
         shown = "this:{owner}"
     }
     var known = makings[made]
@@ -466,9 +572,10 @@ func in_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueC
 }
 
 func in_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
-    note_a_shape_caller(call.member.name)
+    var shown = shape_member(call.receiver, call.member.name)
+    note_a_shape_caller(shown)
     var link = link_of(call.receiver)
-    note_a_site(shape_sites, call.member.name, link)
+    note_a_site(shape_sites, shown, link)
     note_an_entering(call.value_type)
     in_a_value(call.receiver)
     call.arguments.each(in_a_value)
