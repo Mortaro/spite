@@ -76,14 +76,17 @@ func looks_right(): Boolean {
     fallback body != header and body != after and after != header
     fallback follows_the_body(matching, true)
     var latch = _latch
-    fallback _asks.count > 0 and _otherwise.all(is_the_first_otherwise)
-    fallback (0.._asks.count - 1).any(compares_keys_at)
+    fallback _otherwise.all(is_the_first_otherwise)
+    if _asks.count == _most_asks {
+        fallback compares_keys_at(0) or compares_keys_at(1)
+        return matching.instructions.any(asks_for_the_same)
+    }
     if _asks.count == 1 {
         var only = _asks[0]
-        crash only != null
+        fallback compares_keys_at(0)
         _asked = only
-        fallback follows_the_body(passing, false) and _latch == latch
     }
+    fallback follows_the_body(passing, false) and _latch == latch
     return matching.instructions.any(asks_for_the_same)
 }
 
@@ -480,14 +483,14 @@ func adds_to_one_total_by_key(): Boolean {
 
 # ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func picks_the_key_and_the_filter(): Boolean {
-    if _asks.count == 1 {
+    if _asks.count < _most_asks {
         return true
     }
     var ask = 0
     while ask < _asks.count {
         var asking_block = _asking_blocks[ask]
         var asked = _asks[ask]
-        crash asking_block != null and asked != null
+        crash asking_block != null
         var block = block_at(asking_block)
         var compared = compared_for(block, asked)
         crash compared
@@ -526,12 +529,51 @@ func was_loaded_before_the_asks(loaded: LowIntermediaryRepresentation.Instructio
     while index < _before_the_asks {
         var earlier = matching.instructions[index]
         crash earlier
-        if earlier.class == LowIntermediaryRepresentation.Instructions.Load and earlier.address == loaded.address and key_names.owner_of(earlier.region) == owner {
+        if earlier.class == LowIntermediaryRepresentation.Instructions.Load and key_names.owner_of(earlier.region) == owner and lies_beside(earlier.address, loaded.address) {
             return true
         }
         index = index + 1
     }
     return false
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func lies_beside(earlier: Integer, later: Integer): Boolean {
+    if earlier == later {
+        return true
+    }
+    var first = added_in_the_body(earlier)
+    var second = added_in_the_body(later)
+    fallback first and second and first.right == second.right
+    fallback _study.definitions[first.left] == 1 and _study.definitions[second.left] == 1
+    fallback is_kept_by_the_outer_loop(first.left) and is_kept_by_the_outer_loop(second.left)
+    return column_base_root(first.left) == column_base_root(second.left)
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func column_base_root(base: Integer): Integer {
+    var root = base
+    var steps = 0
+    while steps < _most_blocks and _study.definitions[root] == 1 and is_kept_by_the_outer_loop(root) {
+        var column = _study.defining[root]
+        if column.class != LowIntermediaryRepresentation.Instructions.Arithmetic {
+            return root
+        }
+        if column.operator != 'add' {
+            return root
+        }
+        root = column.left
+        steps = steps + 1
+    }
+    return root
+}
+
+func added_in_the_body(address: Integer): LowIntermediaryRepresentation.Instructions.Arithmetic? {
+    var at = place_that_defines(matching, address)
+    fallback at >= 0
+    var adding = matching.instructions[at]
+    fallback adding.class == LowIntermediaryRepresentation.Instructions.Arithmetic and adding.operator == 'add'
+    return adding
 }
 
 func leaves_the_total_alone_before_the_asks(): Boolean {

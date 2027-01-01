@@ -11340,7 +11340,7 @@ has the same two operands as before, and a `Double` rounds as it did.
 - That `if` may ask one more question about the item, before or after the key: `if sale.region == region and sale.quarter == 3`. The walk
   then adds an item only where the second answer holds. The second question doesn't read the outer counter or the sum, both ways past the
   two questions lead to the same place, and every attribute it, or the sum after it, reads belongs to an object the loop read before its
-  first question.
+  first question, or lies in another column of the same list at the same place.
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
   Working out a value, such as the best sum so far (`best = best.maximum(profit)`), changes nothing the inner loop reads.
   A `console.print` in the outer loop is enough to refuse: once it is built in, it writes its text to memory the pass can't name.
