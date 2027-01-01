@@ -79,6 +79,36 @@ func make_it_in_steps(slot: Integer, maker_key: String, object: Integer) {
     working.waited_into(maker_key, no_arguments, object, -1)
 }
 
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func leave_when_one_is_unmade(makings: List<HighIntermediaryRepresentation.Values.MakeObject>, unmade: Integer) {
+    var lowering = FunctionLowering(state)
+    var asked = List<String>()
+    var index = 0
+    while index < makings.count {
+        var made = makings[index]
+        var slot_key = singleton_slot_key(made.value_type.name, made)
+        if not asked.contains(slot_key) {
+            asked.append(slot_key)
+            var label = slot_label_of(slot_key)
+            var slot = lowering.new_register()
+            var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+            lowering.emit(addressed)
+            var object = lowering.new_register()
+            var loaded = LowIntermediaryRepresentation.Instructions.Load(object, slot, 0, 'bits_64', true, "", false)
+            lowering.emit(loaded)
+            var zero = lowering.constant(0)
+            var missing = lowering.new_register()
+            var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', object, zero, true)
+            lowering.emit(compared)
+            var next = lowering.new_block()
+            var test = LowIntermediaryRepresentation.Instructions.Branch(missing, unmade, next)
+            lowering.emit(test)
+            lowering.switch_to(next)
+        }
+        index = index + 1
+    }
+}
+
 func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject, label: Integer): String {
     var slot_key = singleton_slot_key(class_key, made)
     var key = "_make_{slot_key}"

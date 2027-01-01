@@ -5763,6 +5763,10 @@ plain, and as `$step` and `$frame`. Inside a step, `singleton_of` still loads th
 Only when it isn't made yet, `_scheduler_may_make` answers whether this call makes it or is left until the other one has. When a making ends, something is
 due at once, or a call waiting for it would sleep until an unrelated deadline. A singleton whose making never waits keeps the code it had.
 
+**A call that only waits for makings is plain once they are made.** `SingletonMakings` lists the singletons that a function may ask for, when it
+waits for nothing else. A step that calls it looks at their slots first and calls it plainly when each is made, so an object whose `uses` line names such a
+singleton gets no frame. That costs one read and one test for each of these singletons. A function that reaches more than 256 others gets its frame each time.
+
 **Who waits for whom** (`MakingWaits`). Each running call and each thread's loop keeps the innermost singleton it is making (64) and the one it waits for (72).
 A slot keeps who makes it (72) and the making around it (80). A call started inside a making takes that over. The program is stopped, with the circle named, when
 

@@ -566,7 +566,28 @@ func waiting_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     return made
 }
 
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
 func waited_into(call_key: String, arguments: List<Integer>, answer: Integer, presence: Integer) {
+    crash lowering.state.waits
+    var makings = lowering.state.waits.makings.waited_for_by(call_key)
+    if makings.is_empty {
+        stepped_into(call_key, arguments, answer, presence)
+        return
+    }
+    var singletons = Singletons(lowering.state)
+    var stepping = lowering.new_block()
+    var after = lowering.new_block()
+    singletons.leave_when_one_is_unmade(makings, stepping)
+    var called = LowIntermediaryRepresentation.Instructions.Call(answer, call_key, arguments, presence, false)
+    lowering.emit(called)
+    lowering.jump_to(after)
+    lowering.switch_to(stepping)
+    stepped_into(call_key, arguments, answer, presence)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func stepped_into(call_key: String, arguments: List<Integer>, answer: Integer, presence: Integer) {
     var frame = lowering.new_register()
     var made_frame = LowIntermediaryRepresentation.Instructions.Call(frame, "{call_key}$frame", arguments, -1, false)
     lowering.emit(made_frame)

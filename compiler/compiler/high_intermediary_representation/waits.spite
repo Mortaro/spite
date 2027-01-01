@@ -54,10 +54,7 @@ var deferred_keys = List<String>()
 var reached_owners = List<String>()
 var waiting_reach = WaitingReach(callees)
 var pausing_reach = WaitingReach(callees)
-var called_or_made = Dictionary<String, List<String>>()
-var current_makings = List<String>()
-var makings = Dictionary<String, Boolean>()
-var making_reach = WaitingReach(called_or_made)
+var makings = SingletonMakings()
 var kept_answers_because = ""
 var values_taken_while_reading = 0
 var uses_itself = List<String>()
@@ -95,10 +92,10 @@ func Waits(high: HighProgram) {
     touch_what_reads_a_changing_attribute(high)
     touch_what_calls_itself_twice()
     callees["$value"] = taken_as_values
-    called_or_made["$value"] = taken_as_values
+    makings.called_or_made["$value"] = taken_as_values
     waiting_reach.forget()
     pausing_reach.forget()
-    making_reach.forget()
+    makings.forget_what_is_reached()
     high.deferred_functions.each(note_a_deferred)
     reach_from_the_roots()
     var index = 0
@@ -129,6 +126,7 @@ func Waits(high: HighProgram) {
     locked = still_locked
     share_the_locks_of_circles()
     started.each(make_resumable)
+    makings.find_what_each_waits_for(this)
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
@@ -946,14 +944,13 @@ func reads_any(read: List<String>, changing: List<String>): Boolean {
 func read_a_function(function: HighFunction) {
     waiting_reach.forget()
     pausing_reach.forget()
-    making_reach.forget()
+    makings.begin_a_function()
     current_key = function.function.key
     current = List<String>()
     current_beyond_reports = List<String>()
     is_in_a_report = false
     current_own_reads = List<String>()
     current_makes = List<String>()
-    current_makings = List<String>()
     current_touched = List<String>()
     current_touched_from_outside = List<String>()
     is_waiting = false
@@ -993,8 +990,7 @@ func read_a_function(function: HighFunction) {
         shape_writers.append(key)
     }
     callees[key] = current
-    current.each(current_makings.append)
-    called_or_made[key] = current_makings
+    makings.end_a_function(key, current)
     callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
@@ -1086,14 +1082,14 @@ func pauses(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
 func pauses_or_makes_what_pauses(key: String): Boolean {
-    return making_reach.reaches(key, pauses_itself)
+    return makings.reaches(key, pauses_itself)
 }
 
 func make_resumable(key: String) {
-    var holds_a_lock = is_locked(key) and not makings.contains(key)
+    var holds_a_lock = is_locked(key) and not makings.runs(key)
     fallback not resumable.contains(key) and pauses_or_makes_what_pauses(key) and not holds_a_lock
     resumable.append(key)
-    var called = called_or_made[key]
+    var called = makings.called_or_made[key]
     fallback called != null
     called.each(make_resumable)
 }
@@ -1344,7 +1340,7 @@ func read_a_making(made: Values.MakeObject) {
         note_a_callback_root(made)
     }
     made.arguments.each(read_a_present)
-    note_what_a_making_runs(made)
+    makings.note_a_making(made, model)
     fallback made.constructor
     var constructor_key = made.constructor.key
     var made_model = model.class_named(class_key)
@@ -1360,14 +1356,6 @@ func read_a_making(made: Values.MakeObject) {
     fallback not listed.contains(constructor_key)
     listed.append(constructor_key)
     constructors[class_key] = listed
-}
-
-# ../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
-func note_what_a_making_runs(made: Values.MakeObject) {
-    var key = made.key_it_runs
-    fallback not key.is_empty
-    current_makings.append(key)
-    makings[key] = true
 }
 
 # ../../documentation/proofs.md#which-singletons-another-thread-reaches
@@ -1609,7 +1597,7 @@ func read_a_function_value_call(call: Values.Function.ValueCall) {
     var joined = reached.join(",")
     var node = "$value:{joined}"
     callees[node] = reached
-    called_or_made[node] = reached
+    makings.called_or_made[node] = reached
     note_a_callee(node)
     read_a_value(call.called)
     call.arguments.each(read_a_present)
