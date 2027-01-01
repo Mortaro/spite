@@ -229,7 +229,7 @@ tests becomes several programs of 200 tests each, and several of them are compil
 
 - **The first compile only plans.** It finds the tests, writes them with their parts into a folder beside its request file (`testing/plan.spite`) and
   tells [the compiler that was started](architecture.md#one-compiler-runs-the-restarts) `parts`. That one compiles them (`testing/parts_at_once.spite`): one always, and another
-  beside it while a quarter of the processors stays free and the computer has 1500 MB left. A compile knows its part from
+  beside it while a quarter of the processors stays free and the memory has room for one more part, as the [test runs share the computer](#test-runs-share-the-computer). A compile knows its part from
   `SPITE_TEST_PLAN` and `SPITE_TEST_PART` (`testing/part.spite`).
 - **The first part runs the tests and has none itself.** The run starts when every part is compiled, so a mistake in one of them is told before any test runs, as
   always. The program of the first part is `<program>_test`, the others are `<program>_test_2` and so on. It runs the constructor of the
@@ -252,6 +252,29 @@ needs only a few tests to have several parts.
 
 Two runs in one folder write the same executables, as before. A test process that finds no test of its name fails with `no test ran`, so a run
 whose programs were replaced by another run can't count such a test as passed.
+
+### Test runs share the computer
+
+A run decides before each start whether another test, or another part of its compile, has room (`Test._has_room` in the library,
+`PartsAtOnce.has_room` in the compiler). Nothing is set for it (D5672):
+
+- **What one takes is learned.** A process that ended tells the most memory it held (`Process._peak_megabytes`): on Linux `wait4` answers it
+  for the process and the children it waited for, such as a compiler a test starts; on Windows `K32GetProcessMemoryInfo` for the process. The
+  next one is expected to take the most of the last eight. Before the first one ends the run guesses 1500 MB.
+- **What is promised counts.** A test that has just started holds little yet. So the run counts, for each one it runs, what is expected less what
+  its processes hold now (`Process._megabytes_held`), and starts another only when the free memory, less that, less what the other runs
+  promised and less a reserve of a sixteenth of the memory, at most 1 GB, still holds one more.
+- **The runs tell each other.** Each run writes how many it runs and what they promised into a file named by its process number, in
+  `/dev/shm/spite_runs` on Linux, which is memory, and `%TEMP%\spite_runs` on Windows (`Program._claim`, `Program._read_the_claims`). The
+  file of a process that is gone is removed by the next run that reads it. All runs together keep a quarter of the processors free, and each
+  one always runs at least one.
+- **What the system allows is what counts.** On Linux the free memory and the processors are those of the run's memory group (cgroup v1 or v2,
+  up to the root) and the processors it may run on.
+- **A test the system stopped for memory runs again alone.** On Linux that is a test killed by signal 9 while the kernel's count of such kills
+  (`oom_kill` in `/proc/vmstat`) went up. The run starts nothing beside it, and tells `ran again alone: ...` under its line. Stopped once more,
+  it fails and says that too. A test that ran out of time fails as any other (D5674).
+
+- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take.
 
 ### A test jumps over its sleeps
 

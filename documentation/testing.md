@@ -165,6 +165,10 @@ fail TestPackage.Checks.TextTests.test_split_keeps_empty_pieces
 
 The test says `pieces.count == 2` and the report says `pieces.count=3`. To look around while a program runs, [send it lines](repl.md#remote---repl-port).
 
+A run starts as many tests at once as the processors and the memory allow, learns from each test that ends how much the next one may take, and shares the
+computer with the other runs and compiles on it, so there is nothing to set and no order to choose. A test that the system stopped because memory ran out
+beside others runs once more alone, and a line under it says so.
+
 ## A test never waits for a sleep
 
 A test that sleeps for an hour is done at once. The time of the test jumps to where the sleep ends, and the clock has moved on by exactly that hour:
