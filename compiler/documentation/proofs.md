@@ -3968,7 +3968,7 @@ every build.
   singleton, not generic) and every mention of the attribute's name in the program (any class, so a name another
   class also uses counts too); a mention that is not a call, a narrowing or a `null` store, or [a read without the
   name](#a-listing-of-attributes-reads-only-the-class-it-lists), keeps the count. The owner gets a back slot (`layout.spite`); the default
-  is made a `Spite.FunctionValueHoldingItsOwnerBack` (`builder.spite`, `hold_the_owner_back`), whose address is the
+  is made a `Spite.FunctionValueHoldingItsOwnerBack` (`building/assignments.spite`, `hold_the_owner_back`), whose address is the
   entry `<function>$held` (`low_intermediary_representation/lowering/held_owner_entries.spite`): it reads the owner
   with `_back_counted`, stops the program naming the function if the owner was freed, calls the function and lets the
   owner go. `copying.spite` (`bind_to_the_copy`) makes the copy's value from the copy. Such an attribute holds only its
@@ -3981,7 +3981,7 @@ every build.
   [the count that knows cycles](optimizations.md#an-object-may-hold-itself-before-it-is-made) frees it.
 - **Missing**: one whose function waits (a resumable function) keeps its count and leaks, which `--debug-memory` names
   at exit.
-- **Lives in**: `model/own_function_values.spite`, `high_intermediary_representation/builder.spite`,
+- **Lives in**: `model/own_function_values.spite`, `building/assignments.spite`,
   `building/copying.spite`, `low_intermediary_representation/lowering/held_owner_entries.spite` and `calls.spite`
   (`lower_function_value`).
 - **Checked by**: tests/fn_own_function_attribute_cycle, tests/memory/own_function_default_holds_its_owner_back.
