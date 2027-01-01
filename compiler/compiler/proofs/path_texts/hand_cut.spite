@@ -1,0 +1,265 @@
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+
+enum Meant {
+    'nothing'
+    'name'
+    'extension'
+    'asked_ending'
+    'stem'
+    'other_ending'
+}
+
+var members = Symbols.PathMembers()
+var meant: Meant = 'nothing'
+var path_written: Compiler.Expression? = null
+var replaced = List<Compiler.Expression>()
+var ending = ""
+var is_cut_off_by_length = false
+var replaces_the_ending = false
+var asked = ""
+var written_instead = ""
+var begins_at_the_name = false
+var reads_the_first = false
+var is_told_by_its_slot = false
+var texts = List<String>()
+var flow: Flow
+var site: HighIntermediaryRepresentation.Building.PathTextSite
+var context: HighIntermediaryRepresentation.Building.Context
+var names: HeldNames
+
+func HandCut(
+    starting_flow: Flow,
+    starting_context: HighIntermediaryRepresentation.Building.Context,
+    starting_site: HighIntermediaryRepresentation.Building.PathTextSite,
+) {
+    flow = starting_flow
+    context = starting_context
+    site = starting_site
+    names = HeldNames(context)
+    if site.kind == 'split' or site.kind == 'ending' or site.kind == 'cut' {
+        read_a_call()
+    }
+    if site.kind == 'joined' {
+        read_a_rejoining()
+    }
+}
+
+func read_a_call() {
+    var call = site.written
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback site.value.class == HighIntermediaryRepresentation.Values.Call and site.value.receiver and call.callee.target
+    find_the_path(site.value.receiver, call.callee.target)
+    fallback path_written
+    if site.kind == 'split' {
+        read_a_split(call)
+    } else if site.kind == 'ending' {
+        asked = plain_text_of(call.arguments.first)
+        ending = without_its_dot(asked)
+        meant = 'asked_ending'
+        replaced.append(call)
+    } else {
+        read_a_cut(call, call.callee.name)
+    }
+}
+
+func find_the_path(text: Compiler.Value, written: Compiler.Expression) {
+    var shown = flow.path_shown_by(text)
+    if shown {
+        path_written = names.path_shown_by(written)
+        texts = flow.texts_of_a_path(shown)
+        return
+    }
+    var named = flow.path_named_by(text)
+    if named {
+        begins_at_the_name = true
+        path_written = names.path_named_by(written)
+        texts = flow.texts_of_a_path(named)
+        return
+    }
+    var value = flow.plain(text)
+    var slot = flow.slot_read(value)
+    fallback slot and slot.is_given_only_literals
+    is_told_by_its_slot = true
+    path_written = written
+    slot.given.each(note_a_literal)
+}
+
+func note_a_literal(given: GivenText) {
+    fallback given.value.class == HighIntermediaryRepresentation.Values.TextConstant
+    texts.append(given.value.text)
+}
+
+func read_a_split(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    asked = plain_text_of(call.arguments.first)
+    replaced = names.reads_of(call, "last")
+    if replaced.is_empty and begins_at_the_name and asked == "." {
+        replaced = names.reads_of(call, "first")
+        reads_the_first = true
+        meant = 'stem'
+        return
+    }
+    meant = 'extension'
+    if asked == "/" {
+        meant = 'name'
+    }
+}
+
+func read_a_cut(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String) {
+    if name == "slice" {
+        fallback begins_at_the_name
+        var length = names.length_cut_off(call)
+        fallback length > 1
+        is_cut_off_by_length = true
+        written_instead = "{length}"
+        meant = 'stem'
+        replaced.append(call)
+        return
+    }
+    asked = plain_text_of(call.arguments[0])
+    written_instead = plain_text_of(call.arguments[1])
+    replaces_the_ending = true
+    if begins_at_the_name {
+        fallback written_instead.is_empty
+        meant = 'stem'
+        replaced.append(call)
+        return
+    }
+    ending = without_its_dot(written_instead)
+    fallback not is_told_by_its_slot
+    meant = 'other_ending'
+    replaced.append(call)
+}
+
+# ../../../../standard_library/documentation/files.md#path
+func read_a_rejoining() {
+    var literal = site.written
+    fallback literal.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and literal.pieces.count == 4
+    var folder = literal.pieces[0]
+    var between = literal.pieces[1]
+    var stem = literal.pieces[2]
+    var last = literal.pieces[3]
+    fallback folder and between and stem and last
+    fallback between.text == "/" and stem.hole and last.hole == null and is_an_ending(last.text)
+    var path = names.path_asked(folder.hole, members.parent)
+    var same_path = names.path_asked(stem.hole, members.stem)
+    fallback path.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback same_path.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback path.name == same_path.name and flow.holds_a_path(path.name)
+    texts = flow.texts_of_a_local(path.name)
+    path_written = path
+    ending = without_its_dot(last.text)
+    meant = 'other_ending'
+    replaced.append(literal)
+}
+
+func is_an_ending(text: String): Boolean {
+    var endings = HighIntermediaryRepresentation.Building.PathTexts(context)
+    return endings.is_an_ending(text)
+}
+
+func without_its_dot(text: String): String {
+    fallback not text.is_empty
+    var rest = text.slice(1, text.length)
+    crash rest != null
+    return rest
+}
+
+func plain_text_of(written: Compiler.Expression?): String {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.pieces.count == 1
+    var only = written.pieces[0]
+    fallback only.hole == null
+    return only.text
+}
+
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+func get_is_proven(): Boolean {
+    fallback meant != 'nothing' and path_written and not replaced.is_empty
+    if meant == 'name' and not is_told_by_its_slot {
+        return true
+    }
+    if not texts.is_empty {
+        return texts.all(is_cut_alike)
+    }
+    return is_proven_by_an_ending_asked
+}
+
+func is_cut_alike(text: String): Boolean {
+    var path: Path? = text
+    fallback path
+    if meant == 'asked_ending' {
+        var whole = whole_text_of(text, path)
+        return whole.ends_with(asked) == (path.extension == ending)
+    }
+    if meant == 'other_ending' {
+        return gives_the_same_path(path)
+    }
+    var by_hand = cut_by_hand(text, path)
+    fallback by_hand != null
+    if meant == 'name' {
+        return by_hand == path.name
+    }
+    if meant == 'extension' {
+        return by_hand == path.extension
+    }
+    return by_hand == path.name_without_extension()
+}
+
+func whole_text_of(text: String, path: Path): String {
+    if is_told_by_its_slot {
+        return text
+    }
+    if begins_at_the_name {
+        return path.name
+    }
+    return path
+}
+
+func cut_by_hand(text: String, path: Path): String? {
+    var whole = whole_text_of(text, path)
+    if is_cut_off_by_length {
+        var length: Integer? = written_instead
+        fallback length != null and length <= whole.length
+        return whole.slice(0, whole.length - length)
+    }
+    if replaces_the_ending {
+        return whole.replace(asked, written_instead)
+    }
+    var pieces = whole.split(asked)
+    if reads_the_first {
+        return pieces.first
+    }
+    return pieces.last
+}
+
+func gives_the_same_path(path: Path): Boolean {
+    var wanted = path.with_extension(ending)
+    var together = ""
+    if replaces_the_ending {
+        var whole: String = path
+        together = whole.replace(asked, written_instead)
+    } else {
+        var folder = path.parent()
+        var stem = path.name_without_extension()
+        together = "{folder}/{stem}.{ending}"
+    }
+    var made: Path? = together
+    fallback made
+    return made == wanted
+}
+
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+func get_is_proven_by_an_ending_asked(): Boolean {
+    fallback path_written and not is_told_by_its_slot
+    var known = names.ending_asked_before(site.written, path_written)
+    fallback not known.is_empty
+    if meant == 'extension' {
+        return true
+    }
+    if meant == 'other_ending' {
+        return not replaces_the_ending
+    }
+    fallback meant == 'stem' and is_cut_off_by_length
+    var length = known.length + 1
+    return written_instead == "{length}"
+}

@@ -5,6 +5,7 @@ var code = Printers.Spite.WrittenCode()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var programs_classes = Model.ProgramClasses()
+var members = Symbols.PathMembers()
 var rule = Validators.HighIntermediaryRepresentation.PathText.Validator()
 
 # ../../../../../standard_library/documentation/files.md
@@ -14,10 +15,6 @@ func fixed(
     answer: Validators.Answer,
 ) {
     fallback answer.is_fixable
-    if site.kind == 'split' {
-        read_the_name(context, site)
-        return
-    }
     fallback site.kind == 'replaced'
     took_the_replacing_away(context, site)
 }
@@ -44,7 +41,7 @@ func joined(
         return
     }
     if rule.declares_what_is_there(context, site.written) {
-        join_in_its_declaration(context, site.written, path)
+        write_in_its_declaration(context, site.written, path, "joins two paths as text")
         return
     }
     replace(context, site.written, path, "joins two paths as text")
@@ -96,10 +93,11 @@ func hold_it_before_the_call(
     writer.replaced_later(tree, found.holder.statements, line, both, nothing_moved, problem)
 }
 
-func join_in_its_declaration(
+func write_in_its_declaration(
     context: HighIntermediaryRepresentation.Building.Context,
     old: Compiler.Expression,
     new: Compiler.Expression,
+    reason: String,
 ) {
     var statement = rule.statement_declaring(context, old)
     crash statement
@@ -110,7 +108,7 @@ func join_in_its_declaration(
     statement.declared_type = null
     statement.value = new
     var after = code.of_a_statement(statement)
-    var problem = problem_at(context, "'{old_text}' joins two paths as text; wrote '{after}'")
+    var problem = problem_at(context, "'{old_text}' {reason}; wrote '{after}'")
     problem.rewrites(before, after)
     writer.found_later(tree, problem)
 }
@@ -125,19 +123,84 @@ func took_the_replacing_away(
     replace(context, site.written, callee.target, "does what a path does by itself")
 }
 
-func read_the_name(
+# ../../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func wrote_the_cut(
     context: HighIntermediaryRepresentation.Building.Context,
-    site: HighIntermediaryRepresentation.Building.PathTextSite,
+    hand_cut: Proofs.PathTexts.HandCut,
+    answer: Validators.Answer,
 ) {
-    fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
-    var split = HighIntermediaryRepresentation.Building.SplitPath(context, site.written)
-    fallback split.last_read_at_once and site.written.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    var text = site.written.callee.target
-    fallback text.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    crash text.pieces.first and text.pieces.first.hole
-    var path = text.pieces.first.hole
-    var name = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, "name")
-    replace(context, split.last_read_at_once, name, "is the name of a path")
+    fallback answer.is_fixable and hand_cut.path_written
+    var line_before = context.line
+    var index = 0
+    while index < hand_cut.replaced.count {
+        var old = hand_cut.replaced[index]
+        context.line = hand_cut.names.line_of(old)
+        write_what_was_cut(context, hand_cut, old, hand_cut.path_written)
+        index = index + 1
+    }
+    context.line = line_before
+}
+
+func write_what_was_cut(
+    context: HighIntermediaryRepresentation.Building.Context,
+    hand_cut: Proofs.PathTexts.HandCut,
+    old: Compiler.Expression,
+    path: Compiler.Expression,
+) {
+    if hand_cut.meant == 'asked_ending' {
+        ask_for_the_ending(context, hand_cut, old, path)
+        return
+    }
+    if hand_cut.meant == 'name' {
+        var name = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.name_read)
+        replace(context, old, name, "is the name of a path")
+        return
+    }
+    if hand_cut.meant == 'extension' {
+        var extension = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.extension_read)
+        replace(context, old, extension, "is the ending of a path")
+        return
+    }
+    if hand_cut.meant == 'stem' {
+        var callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.stem)
+        var stem = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, [], [])
+        stem.line = context.line
+        replace(context, old, stem, "is the name of a path without its ending")
+        return
+    }
+    var changed = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.with_extension)
+    var ending = text_of(hand_cut.ending)
+    var other = AbstractSyntaxTree.Shapes.Expressions.CallExpression(changed, [], [ending])
+    other.line = context.line
+    if rule.declares_what_is_there(context, old) {
+        write_in_its_declaration(context, old, other, "is a path with another ending")
+        return
+    }
+    replace(context, old, other, "is a path with another ending")
+}
+
+# ../../../../../documentation/control_flow.md
+func ask_for_the_ending(
+    context: HighIntermediaryRepresentation.Building.Context,
+    hand_cut: Proofs.PathTexts.HandCut,
+    old: Compiler.Expression,
+    path: Compiler.Expression,
+) {
+    var extension = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.extension_read)
+    var ending = text_of(hand_cut.ending)
+    var denied = hand_cut.names.denial_of(old)
+    if denied {
+        var is_another = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(extension, 'not_equal', ending)
+        replace(context, denied, is_another, "asks for the ending of a path")
+        return
+    }
+    var is_it = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(extension, 'equal_equal', ending)
+    replace(context, old, is_it, "asks for the ending of a path")
+}
+
+func text_of(text: String): AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+    var piece = AbstractSyntaxTree.Shapes.Expressions.TextPiece(text, null)
+    return AbstractSyntaxTree.Shapes.Expressions.TextLiteral([piece])
 }
 
 func replace(

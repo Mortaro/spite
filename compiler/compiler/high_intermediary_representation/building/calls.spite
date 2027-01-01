@@ -239,9 +239,13 @@ func value_of_the_call(
 func judge_a_conversion_by_name(
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     made_type: Model.Type,
-    expected: Model.Type?,
+    told: Model.Type?,
 ): Boolean {
     fallback call.arguments.count == 1 and may_be_converted(made_type)
+    var expected = told
+    if tells_the_class_of_its_attribute(call) {
+        expected = null
+    }
     var argument = call.arguments[0]
     var given = values.value_of(argument, null)
     var is_a_literal = given.class == HighIntermediaryRepresentation.Values.TextConstant
@@ -253,6 +257,40 @@ func judge_a_conversion_by_name(
     fallback expected and not shown.is_empty
     var wanted = expected.present()
     return conversion_by_name.is_the_same_type(context, wanted, made_type)
+}
+
+# ../../../../documentation/values_and_types.md#pseudo-literals
+func tells_the_class_of_its_attribute(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var name = context.default_being_built
+    fallback not name.is_empty
+    var attribute = context.current_class.attribute_named(name)
+    fallback attribute and attribute.declaration
+    fallback attribute.declaration.declared_type == null
+    return stands_in(call, attribute.declaration.value)
+}
+
+func stands_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, value: Compiler.Expression?): Boolean {
+    if value === call {
+        return true
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+        return stands_in(call, value.value)
+    }
+    var items = List<Compiler.Expression>()
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        items = value.entries
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        items = value.pairs
+    }
+    var index = 0
+    while index < items.count {
+        if stands_in(call, items[index]) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func conversion_answer_shown(made_type: Model.Type, given_type: Model.Type, is_a_literal: Boolean): String {
