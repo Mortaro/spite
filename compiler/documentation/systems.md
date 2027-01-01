@@ -166,15 +166,21 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_milliseconds_now()`: a count that never goes back.
 - `_run_child()`: runs the program, gives it the input and keeps its output; the exit code, or `null` when it doesn't start.
 - `_begin_beside()`: starts the other program and goes on; `false` when the system refused.
-- `_has_ended_beside()`: whether a program started that way has ended, without waiting for it.
+- `_has_ended_beside()`: whether a program started that way has ended, without waiting for it. It also notes the most memory it held.
+- `_megabytes_held()`: how much memory a program started that way and its children hold now; 0 where the system doesn't say.
 - `_quoted_argument(argument)`: the argument as the shell must read it, so that nothing in it is run.
 - `_console_text(bytes)`: a program's output as text; `null` when it is none. Windows also reads the console's code page.
 
 ### Program
 
 - `_end_process(code)`: ends the program, and never answers.
-- `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
-- `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
+- `_processor_count()`: how many processors the program may use, which says how many tests may run at once.
+- `_free_megabytes()`: how much memory is free for the program, so tests that run at once don't fill it. On Linux its memory group counts too.
+- `_total_megabytes()`: how much memory the program may use at most, which sets the reserve a test run leaves.
+- `_memory_kills()`: how many processes the system has stopped because memory ran out; 0 where it doesn't count them.
+- `_claims_folder()`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run; `null` where they can't.
+- `_process_number()`: the number the system knows this program by, which names its file there.
+- `_is_running_process(number)`: whether the program of that number still runs, so the file of one that ended is removed.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
 - `working_directory()`: the folder the program runs in, as a `Path` written with `/`; `null` when it is gone.
 - `executable_path()`: the program's own file, as a `Path` written with `/`; `null` when the system can't say.
