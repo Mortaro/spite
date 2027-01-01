@@ -5,6 +5,19 @@ var rule = Validators.Mapping.LibraryFolder.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 
+func must_run_after(): List<Class> {
+    return [RootSettingsFile.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'named'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    crash being_fixed.symbols
+    fixed(being_fixed.symbols)
+}
+
 # ../../../../../documentation/packages.md#the-spite-folder-beside-the-program
 func fixed(starting_table: Symbols.SymbolTable) {
     table = starting_table

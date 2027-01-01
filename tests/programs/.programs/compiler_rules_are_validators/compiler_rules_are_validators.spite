@@ -67,6 +67,18 @@ var system_calls = [
 var stops = ["Diagnostics.Failure(", ".stop(", ".stop_at(", ".stop_inside(", ".stop_every(", ".tell("]
 var rewrites = ["is_fix = true", ".found_later(", ".replaced_later(", ".cut_later(", ".removed_later(", ".moved_later("]
 
+var misfit_fix = [
+    "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
+    "    return true"
+    "}"
+]
+var fix_functions = [
+    "func must_run_after(): List<Class> \{"
+    "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
+    "func rewrite(being_fixed: Fixes.FileBeingFixed) \{"
+]
+var fix_folders = ["fixes/abstract_syntax_tree/", "fixes/symbols/"]
+
 var _lines_from_an_error_to_its_exit = 3
 var _problems_of_the_deciding_validator = 3
 var _problems_of_the_stopping_validator = 3
@@ -81,6 +93,55 @@ func CompilerRulesAreValidators() {
     refuse_the_printer_samples()
     refuse_the_deciding_samples()
     refuse_the_stopping_sample()
+    refuse_the_misfit_samples()
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func refuse_the_misfit_samples() {
+    var text = misfit_fix.join("\n")
+    var unfit = List<String>()
+    note_the_misfits("fixes/symbols/sample/fix.spite", "fix.spite", text, unfit)
+    var helper = List<String>()
+    note_the_misfits("fixes/symbols/sample/helper.spite", "helper.spite", text, helper)
+    if unfit.count == 2 and helper.count == 1 {
+        console.print("a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for")
+        return
+    }
+    console.print("the misfit samples were not refused as they should be:")
+    unfit.each(print_a_sample_problem)
+    helper.each(print_a_sample_problem)
+}
+
+func note_the_misfits(path: String, name: String, text: String, problems: List<String>) {
+    var index = 0
+    while index < fix_folders.count {
+        var folder = fix_folders[index]
+        crash folder
+        var parts = folder.split("/")
+        var folder_name = parts[1]
+        crash folder_name != null
+        if path.starts_with(folder) and path != "{folder}{folder_name}.spite" {
+            note_a_misfit_fix(name, text, problems)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_misfit_fix(name: String, text: String, problems: List<String>) {
+    if name != "fix.spite" {
+        problems.append("stands where a fix is looked for: a class that only helps a fix stands in fixes/")
+        return
+    }
+    var lines = text.split("\n")
+    var index = 0
+    while index < fix_functions.count {
+        var declared = fix_functions[index]
+        crash declared
+        if not lines.contains(declared) {
+            problems.append("does not fit the type of a fix: it has no '{declared}'")
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../compiler/documentation/architecture.md#validators
@@ -171,6 +232,7 @@ func read_a_file(file: File, relative: String) {
 
 func judge(path: String, name: String, text: String) {
     var problems = problems_of(path, name, text)
+    note_the_misfits(path, name, text, problems)
     var index = 0
     while index < problems.count {
         var problem = problems[index]

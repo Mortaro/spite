@@ -5,8 +5,18 @@ var empty_map = Mapping.FolderMap()
 var table = Symbols.SymbolTable(empty_map)
 var rule = Validators.NameResolution.UnionOfOne.Validator()
 
-func Fix(starting_table: Symbols.SymbolTable) {
-    table = starting_table
+func must_run_after(): List<Class> {
+    return [RepeatedDeclaration.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'named'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    crash being_fixed.symbols
+    table = being_fixed.symbols
+    fixed()
 }
 
 # ../../../../documentation/fixes.md#a-union-of-one-class
@@ -51,7 +61,7 @@ func fix_a_union(
     tree.remove_declaration_at(place)
     var written = Dictionary<String, String>()
     written[declaration.name] = member_name
-    rewrite(tree, written, member.arguments)
+    rewrite_the_union(tree, written, member.arguments)
     var problem = Diagnostics.Problem(
         tree.path,
         declaration.line,
@@ -81,7 +91,7 @@ func fix_an_outsider(tree: AbstractSyntaxTree.Shapes.SourceFile, naming: Symbols
         index = index + 1
     }
     var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    rewrite(tree, written, no_arguments)
+    rewrite_the_union(tree, written, no_arguments)
     var shown = spellings.join("', '")
     var problem = Diagnostics.Problem(tree.path, 1, "'{shown}' was a union with one member; wrote '{outside}'")
     problem.class_name = tree.namespace
@@ -90,12 +100,12 @@ func fix_an_outsider(tree: AbstractSyntaxTree.Shapes.SourceFile, naming: Symbols
     writer.found_later(tree, problem)
 }
 
-func rewrite(
+func rewrite_the_union(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     written: Dictionary<String, String>,
     arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
 ) {
-    var rewriter = Fixes.Symbols.RepeatedDeclaration.Rewriter()
+    var rewriter = Fixes.DeclarationRewriter()
     rewriter.carried_arguments = arguments
     rewriter.rewrite(tree, written)
     var rewriting = rewriter.rewriting(tree.path)

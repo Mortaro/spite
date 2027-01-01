@@ -1,20 +1,24 @@
 uses writer = Fixes()
+uses fix_order = FixOrder()
 
 var starts_over = false
 
-# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+var _placed = List<TreeFixes.TreeFix>()
+var _made = List<TreeFixes.TreeFix>()
+var _names = List<String>()
+var _waits = List<List<String>>()
+
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_while_reading(table: Symbols.SymbolTable) {
-    var members = MisnamedMember.Fix()
-    members.fixed(table)
+    var being_fixed = program_being_fixed(table, 'read')
+    run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/packages.md#replacing-a-loaded-class
 func fixed_with_the_packages(table: Symbols.SymbolTable) {
-    var reopened = ReopenedRootClass.Fix()
-    reopened.fixed(table)
-    follow_the_moves(table)
+    var being_fixed = program_being_fixed(table, 'packaged')
+    run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
@@ -22,50 +26,75 @@ func fixed_with_the_packages(table: Symbols.SymbolTable) {
 func fixed(table: Symbols.SymbolTable) {
     fix_the_doubled_paths(table, table.paths_read)
     fallback not starts_over
-    var paths = MisnamedPath.Fix()
-    paths.fixed(table)
-    var settings_files = RootSettingsFile.Fix()
-    settings_files.fixed(table)
-    var library_folder = LibraryFolder.Fix()
-    library_folder.fixed(table)
-    var library = LibraryLoad.Fix()
-    library.fixed(table)
-    var loads = UnneededLoad.Fix()
-    loads.fixed(table)
-    var prefixed = PrefixedClasses.Fix()
-    prefixed.fixed(table)
-    var finding = Symbols.RepeatedDeclarations(table)
-    table.repeated_declarations = finding.run()
-    var moving = RepeatedDeclaration.Fix(table)
-    var problems = moving.fixed(table.repeated_declarations)
-    var index = 0
-    while index < problems.count {
-        var problem = problems[index]
-        var tree = moving.changed_trees[index]
-        crash tree
-        writer.found_later(tree, problem)
-        index = index + 1
-    }
-    var lone_unions = UnionOfOne.Fix(table)
-    lone_unions.fixed()
-    fix_the_passed_singletons(table, table.paths_read)
-    follow_the_moves(table)
+    var being_fixed = program_being_fixed(table, 'named')
+    being_fixed.paths = table.paths_read
+    run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
-# ../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
-func fix_the_passed_singletons(table: Symbols.SymbolTable, paths: List<String>) {
-    var finding = Symbols.PassedSingletons(table)
-    var groups = finding.run(paths)
-    var fixing = PassedSingleton.Fix()
-    fixing.fixed(groups)
+# ../../../../documentation/compiler.md#every-function-is-checked
+func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<Symbols.Repetition>) {
+    fix_the_doubled_paths(table, paths)
+    if starts_over {
+        writer.start_over()
+    }
+    var being_fixed = program_being_fixed(table, 'late')
+    being_fixed.paths = paths
+    being_fixed.repeats = repeats
+    run(being_fixed)
+    writer.run()
 }
 
-# ../../../documentation/fixes.md#what-a-moved-file-names-follows-it
-func follow_the_moves(table: Symbols.SymbolTable) {
-    fallback not writer.later_moves.is_empty
-    var moved_paths = MovedPaths.Fix(table)
-    moved_paths.fixed()
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func program_being_fixed(table: Symbols.SymbolTable, moment: Fixes.FileBeingFixed.Moment): Fixes.FileBeingFixed {
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var being_fixed = Fixes.FileBeingFixed(no_file, "", moment)
+    being_fixed.symbols = table
+    return being_fixed
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func run(being_fixed: Fixes.FileBeingFixed) {
+    place_the_fixes()
+    var index = 0
+    while index < _placed.count {
+        var fix = _placed[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func place_the_fixes() {
+    _placed = List<TreeFixes.TreeFix>()
+    _made = List<TreeFixes.TreeFix>()
+    _names = List<String>()
+    _waits = List<List<String>>()
+    Fixes.Symbols.nested_classes.each(open)
+    var order = fix_order.placed(_names, _waits)
+    order.each(place)
+}
+
+func open(folder: Class) {
+    folder.nested_classes.each(add)
+}
+
+func add(part: Class) {
+    var fix = part()
+    _made.append(fix)
+    var name = part.name_with_outer_classes
+    _names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _waits.append(waits)
+}
+
+func place(index: Integer) {
+    var fix = _made[index]
+    crash fix
+    _placed.append(fix)
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class
@@ -86,26 +115,6 @@ func fix_the_doubled_paths(table: Symbols.SymbolTable, paths: List<String>) {
     crash problems.first
     writer.restart_cause = problems.first.text
     starts_over = true
-}
-
-# ../../../../documentation/compiler.md#every-function-is-checked
-func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<Symbols.Repetition>) {
-    fix_the_doubled_paths(table, paths)
-    if starts_over {
-        writer.start_over()
-    }
-    var moving = RepeatedDeclaration.Fix(table)
-    var problems = moving.fixed(repeats)
-    var index = 0
-    while index < problems.count {
-        var problem = problems[index]
-        var tree = moving.changed_trees[index]
-        crash tree
-        writer.found_later(tree, problem)
-        index = index + 1
-    }
-    fix_the_passed_singletons(table, paths)
-    writer.run()
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class
