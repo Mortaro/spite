@@ -357,7 +357,7 @@ long chain still reads each left side once, as below. The building itself reads 
   attribute is always read as declared there, since a function the body calls may change it. The
   redundant check is recorded all the same, with its path and its proven type, and each write until the loop ends asks whether
   it takes that proof back (`Assignments.take_back_the_loop_tests_of`). Reading only to see which test is written
-  (`EveryFix.fixed_a_type_test`) counts as no read of the loop. The report of a failed `crash` reads what was asked again as declared too
+  (`fixes/after_building/type_test`) counts as no read of the loop. The report of a failed `crash` reads what was asked again as declared too
   (`LoopTests.is_reported_as_declared`), since the value may be what is missing.
 - **Falls back**: when no write takes it back (`name = "bob"`), the check is refused or removed as
   [proven already](#proving-what-is-proven-is-an-error).

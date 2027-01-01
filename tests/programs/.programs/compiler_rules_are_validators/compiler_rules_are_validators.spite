@@ -66,12 +66,7 @@ var system_calls = [
 ]
 var stops = ["Diagnostics.Failure(", ".stop(", ".stop_at(", ".stop_inside(", ".stop_every(", ".tell("]
 var rewrites = ["is_fix = true", ".found_later(", ".replaced_later(", ".cut_later(", ".removed_later(", ".moved_later("]
-
-var misfit_fix = [
-    "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
-    "    return true"
-    "}"
-]
+var misfit_fix = ["func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{", "    return true", "}"]
 var misfit_rule = [
     "func must_run_after(): List<Class> \{"
     "    return List<Class>()"
@@ -90,6 +85,12 @@ var program_fix_functions = [
     "func must_run_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.ProgramBeingFixed) \{"
+]
+var place_fix_functions = [
+    "func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> \{"
+    "func must_run_after(): List<Class> \{"
+    "func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean \{"
+    "func rewrite(being_fixed: Fixes.PlaceBeingFixed) \{"
 ]
 var rule_functions = [
     "func must_run_after(): List<Class> \{"
@@ -125,14 +126,23 @@ func refuse_the_misfit_samples() {
     note_the_misfits("fixes/after_reading/sample/fix.spite", text, with_names)
     var helper = List<String>()
     note_the_misfits("fixes/after_reading/sample/helper.spite", text, helper)
-    if on_the_tree.count == 2 and with_names.count == 3 and helper.count == 1 {
-        console.print("a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for")
+    var with_types = List<String>()
+    note_the_misfits("fixes/after_building/sample/fix.spite", text, with_types)
+    var second_helper = List<String>()
+    note_the_misfits("fixes/after_building/sample/helper.spite", text, second_helper)
+    var tells_every_misfit = on_the_tree.count == 2 and with_names.count == 3 and with_types.count == 4
+    if tells_every_misfit and helper.count == 1 and second_helper.count == 1 {
+        console.print(
+            "a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for",
+        )
         return
     }
     console.print("the misfit fixes were not refused as they should be:")
     on_the_tree.each(print_a_sample_problem)
     with_names.each(print_a_sample_problem)
+    with_types.each(print_a_sample_problem)
     helper.each(print_a_sample_problem)
+    second_helper.each(print_a_sample_problem)
 }
 
 # ../../../../compiler/documentation/architecture.md#a-rule-on-the-tree
@@ -143,7 +153,9 @@ func refuse_the_misfit_rules() {
     var helper = List<String>()
     note_the_misfits("validators/tree_rules/sample/helper.spite", text, helper)
     if unfit.count == 2 and helper.count == 1 {
-        console.print("a rule that does not fit its type is refused, and so is a helper that stands where a rule is looked for")
+        console.print(
+            "a rule that does not fit its type is refused, and so is a helper that stands where a rule is looked for",
+        )
         return
     }
     console.print("the misfit rules were not refused as they should be:")
@@ -160,13 +172,18 @@ func note_the_misfits(path: String, text: String, problems: List<String>) {
         fallback path != "fixes/after_reading/after_reading.spite"
         note_a_misfit(path, "fix.spite", program_fix_functions, text, problems)
     }
+    if path.starts_with("fixes/after_building/") and path != "fixes/after_building/after_building.spite" {
+        note_a_misfit(path, "fix.spite", place_fix_functions, text, problems)
+    }
     fallback path.starts_with("validators/tree_rules/") and path != "validators/tree_rules/tree_rules.spite"
     note_a_misfit(path, "validator.spite", rule_functions, text, problems)
 }
 
 func note_a_misfit(path: String, wanted: String, functions: List<String>, text: String, problems: List<String>) {
     if not path.ends_with("/{wanted}") {
-        problems.append("stands where a '{wanted}' is looked for: a class that only helps one stands outside of this folder")
+        problems.append(
+            "stands where a '{wanted}' is looked for: a class that only helps one stands outside of this folder",
+        )
         return
     }
     var lines = text.split("\n")
