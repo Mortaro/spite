@@ -532,15 +532,33 @@ An error is printed as soon as the compiler is sure of it, and none is left out,
 
 ### The same mistake elsewhere is one short line
 
-A mistake is told in full once, with what to write instead. The next places with the same mistake get a line of their own that
-says what is wrong there, without the advice:
+A kind of mistake is told in full once, with what to write instead. Two lines are of one kind when they say the same words and
+differ only in the code they quote. The next places of that kind get a line of their own that says what is wrong there and
+leaves the advice out, but keeps the code of the advice that differs from the first line's:
 
 ```text
 combat/attack.spite:12: error: 'targets' may be missing: narrow it first with 'fallback targets'
 combat/arrow.spite:8: error: 'targets' may be missing
+combat/bow.spite:3: error: 'arrows' may be missing ('fallback arrows')
 ```
 
 The short line leaves out the advice after the first `: `. A colon inside quoted code doesn't count, so `'var age: Integer'` is never cut.
+Which line is the first of its kind follows the order the lines are printed in, so every run of the same program prints the same.
+Every line still says where, what and the new code, so the last line alone is enough to act on. A REPL or a reload explains a
+kind again after each save.
+
+### A fix says the new code first
+
+A `fixed:` line starts with what the compiler wrote, and the reason follows it. The next fix of the same kind says only what it
+wrote and the names it was about:
+
+```text
+shop.spite:7: fixed: renamed it 'count': 'cnt' abbreviated, and Spite has no abbreviations outside its own keywords
+shop.spite:8: fixed: renamed it 'number' ('num')
+changed: shop.spite
+```
+
+After the fixes of one round a line names every file they changed, since those are the files to read again before you edit them.
 
 ### A line names its file from the folder of the command
 

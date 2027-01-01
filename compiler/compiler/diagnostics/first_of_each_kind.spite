@@ -1,0 +1,46 @@
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+
+var quoted_of_the_first = Dictionary<String, List<String>>()
+
+var _names_between = ", "
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func short_text_of(problem: Problem): String? {
+    var anywhere = MessageParts(problem.text_anywhere)
+    var kind = anywhere.kind
+    var ordered = in_order(problem)
+    var advice = Advice(ordered)
+    var head = advice.words_before
+    var tail = ordered.slice(head.length, ordered.length)
+    crash tail != null
+    var tail_parts = MessageParts(tail)
+    var quoted = tail_parts.quoted()
+    var first = quoted_of_the_first[kind]
+    if first == null {
+        quoted_of_the_first[kind] = quoted
+        return null
+    }
+    var differing = List<String>()
+    var index = 0
+    while index < quoted.count {
+        var name = quoted[index]
+        if not first.contains(name) and not head.contains(name) {
+            differing.append(name)
+        }
+        index = index + 1
+    }
+    if differing.is_empty {
+        return head
+    }
+    var names = differing.join(_names_between)
+    return "{head} ({names})"
+}
+
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+func in_order(problem: Problem): String {
+    if not problem.is_fix {
+        return problem.text
+    }
+    var parts = MessageParts(problem.text)
+    return parts.with_the_new_code_first
+}

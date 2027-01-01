@@ -29,7 +29,7 @@ var entry_path = ""
 var reload_changed = List<String>()
 var reload_running = List<String>()
 var shown_lines = ShownLines(".")
-var full_texts = List<String>()
+var kinds = FirstOfEachKind()
 var error_mark = ": error: "
 
 var _defaults_check = "the defaults of "
@@ -38,6 +38,7 @@ var _defaults_check = "the defaults of "
 func start(starting_folder: Path, holds_a_program: Boolean) {
     program_folder = starting_folder
     told_notes.clear()
+    kinds = FirstOfEachKind()
     shown_lines = ShownLines(starting_folder)
     shown_lines.holds_a_program = holds_a_program
     shown_lines.start()
@@ -112,17 +113,18 @@ func print_once(problem: Problem) {
 
 # ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
 func line_to_print(problem: Problem, full: String): String {
-    var text_anywhere = problem.text_anywhere
-    var seen = full_texts.contains(text_anywhere)
-    if problem.is_note or not seen {
-        if not seen {
-            full_texts.append(text_anywhere)
-        }
+    if problem.is_note {
         return full
     }
-    var advice = Advice(problem.text)
-    var short = Problem(problem.file_path, problem.line, advice.words_before)
+    var short_text = kinds.short_text_of(problem)
+    if short_text == null {
+        return full
+    }
+    var short = Problem(problem.file_path, problem.line, short_text)
     short.typed_line = problem.typed_line
+    short.class_name = problem.class_name
+    short.function_name = problem.function_name
+    short.is_among_the_attributes = problem.is_among_the_attributes
     short.is_fix = problem.is_fix
     return printed_line_of(short)
 }

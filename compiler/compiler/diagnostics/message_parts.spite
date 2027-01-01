@@ -1,0 +1,112 @@
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+
+var spans = List<String>()
+var quoted_spans = List<Boolean>()
+var text: String
+
+var _quote = "'"
+var _reason_mark = "; "
+var _advice_mark = ": "
+var _empty_quote = "''"
+
+func MessageParts(starting_text: String) {
+    text = starting_text
+    split_into_spans()
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func split_into_spans() {
+    var advice = Advice(text)
+    var pieces = text.split(_quote)
+    var open_quotes = 0
+    var span = ""
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if index > 0 {
+            var earlier = pieces[index - 1]
+            crash earlier != null
+            var after = advice.quotes_after(open_quotes, earlier, piece)
+            if open_quotes == 0 and after > 0 {
+                close(span, false)
+                span = _quote
+            } else if open_quotes > 0 and after == 0 {
+                close("{span}{_quote}", true)
+                span = ""
+            } else {
+                span = "{span}{_quote}"
+            }
+            open_quotes = after
+        }
+        span = "{span}{piece}"
+        index = index + 1
+    }
+    close(span, false)
+}
+
+func close(span: String, is_quoted: Boolean) {
+    fallback not span.is_empty
+    spans.append(span)
+    quoted_spans.append(is_quoted)
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func get_kind(): String {
+    var kind = ""
+    var index = 0
+    while index < spans.count {
+        var span = spans[index]
+        if quoted_spans[index] == true {
+            kind = "{kind}{_empty_quote}"
+        } else {
+            kind = "{kind}{span}"
+        }
+        index = index + 1
+    }
+    return kind
+}
+
+# ../../../documentation/compiler.md#the-same-mistake-elsewhere-is-one-short-line
+func quoted(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < spans.count {
+        var span = spans[index]
+        if quoted_spans[index] == true and not found.contains(span) {
+            found.append(span)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+func get_with_the_new_code_first(): String {
+    var at = last_reason_mark
+    if at < 0 {
+        return text
+    }
+    var reason = text.slice(0, at)
+    var action = text.slice(at + _reason_mark.length, text.length)
+    crash reason != null and action != null
+    if reason.is_empty or action.is_empty {
+        return text
+    }
+    return "{action}{_advice_mark}{reason}"
+}
+
+func get_last_reason_mark(): Integer {
+    var found = -1
+    var at = 0
+    var index = 0
+    while index < spans.count {
+        var span = spans[index]
+        var in_span = span.last_index_of(_reason_mark)
+        if quoted_spans[index] == false and in_span != null {
+            found = at + in_span
+        }
+        at = at + span.length
+        index = index + 1
+    }
+    return found
+}
