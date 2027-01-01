@@ -9,6 +9,7 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var walked_classes = List<String>()
 var walked_edges = List<String>()
 var owned_ways = List<String>()
+var goes_only_by_ways = false
 var library = Mapping.LibraryFile()
 var reaching = Dictionary<String, Boolean>()
 var collected = Dictionary<String, Boolean>()
@@ -23,16 +24,21 @@ func Walks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
     starting_classes: List<String>,
     starting_edges: List<String>,
-    starting_ways: List<String>,
 ) {
     program = starting_program
     crash starting_program.context
     context = starting_program.context
     walked_classes = starting_classes
     walked_edges = starting_edges
-    owned_ways = starting_ways
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
+    walk_name = name_of_the_walk()
+}
+
+# ../../../../documentation/optimizations.md#a-check-walks-only-the-ways-its-passes-go
+func go_only_by(ways: List<String>) {
+    owned_ways = ways
+    goes_only_by_ways = true
     walk_name = name_of_the_walk()
 }
 
@@ -40,8 +46,11 @@ func Walks(
 func name_of_the_walk(): String {
     var classes = walked_classes.join(",")
     var edges = walked_edges.join(",")
-    var ways = owned_ways.join(",")
-    var written = "{classes}|{edges}|{ways}"
+    var written = "{classes}|{edges}"
+    if goes_only_by_ways {
+        var ways = owned_ways.join(",")
+        written = "{written}|{ways}"
+    }
     var known = program.writes_walks_ask_about.index_of(written)
     if known != null {
         return "$held_alone{known}"
@@ -167,6 +176,9 @@ func is_a_walked_edge(attribute: Model.AttributeModel): Boolean {
 
 # ../../../../documentation/optimizations.md#a-check-walks-only-the-ways-its-passes-go
 func is_a_way(attribute: Model.AttributeModel): Boolean {
+    if not goes_only_by_ways {
+        return true
+    }
     if is_a_walked_edge(attribute) or owned_ways.contains(attribute.key) {
         return true
     }
