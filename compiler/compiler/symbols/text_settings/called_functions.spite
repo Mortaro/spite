@@ -1,0 +1,46 @@
+# ../../../documentation/fixes.md#a-text-setting-that-is-compared-becomes-an-enum
+
+var language_names = Model.LanguageNames()
+var declarations = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var trees = List<AbstractSyntaxTree.Shapes.SourceFile>()
+var printing = 0
+var name: String
+var argument_count: Integer
+
+func CalledFunctions(starting_name: String, starting_argument_count: Integer) {
+    name = starting_name
+    argument_count = starting_argument_count
+}
+
+func look_in(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == name {
+            look_at(tree, declaration)
+        }
+        index = index + 1
+    }
+}
+
+func look_at(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+) {
+    var last = function.parameters.last
+    var is_variadic = last and last.is_variadic
+    fallback is_variadic or function.parameters.count == argument_count
+    declarations.append(function)
+    trees.append(tree)
+    fallback last and last.is_variadic and function.parameters.count == 1 and last.declared_type
+    var gathered = last.declared_type.arguments.last
+    fallback gathered and gathered.type_reference
+    var written = gathered.type_reference.path.join(".")
+    if language_names.names_the_printable_type(tree.namespace, written) {
+        printing = printing + 1
+    }
+}
+
+func get_only_prints(): Boolean {
+    return printing > 0 and printing == declarations.count
+}

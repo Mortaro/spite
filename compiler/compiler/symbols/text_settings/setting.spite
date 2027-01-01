@@ -1,0 +1,72 @@
+# ../../../documentation/fixes.md#a-text-setting-that-is-compared-becomes-an-enum
+
+var enum_name = ""
+var values = List<String>()
+var parameters = List<HeldPlace>()
+var locals = List<HeldPlace>()
+var stays_a_text = false
+var is_a_free_text = false
+var is_compared = false
+var met = 0
+var understood = 0
+var tree: AbstractSyntaxTree.Shapes.SourceFile
+var attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+var default_text: String
+
+func Setting(
+    starting_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    starting_attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    starting_default_text: String,
+) {
+    tree = starting_tree
+    attribute = starting_attribute
+    default_text = starting_default_text
+    values.append(default_text)
+}
+
+func get_name(): String {
+    return attribute.name
+}
+
+func get_owner(): String {
+    return tree.namespace
+}
+
+func get_is_an_enum(): Boolean {
+    return is_compared and not stays_a_text and not is_a_free_text and met == understood and values.count > 1
+}
+
+func count_again() {
+    values = [default_text]
+    is_a_free_text = false
+    is_compared = false
+    met = 0
+    understood = 0
+}
+
+func takes(value: String) {
+    if not values.contains(value) {
+        values.append(value)
+    }
+}
+
+func holds_at(place_tree: AbstractSyntaxTree.Shapes.SourceFile, place_function: String, place_name: String): Boolean {
+    return place_in(parameters, place_tree, place_function, place_name) or place_in(locals, place_tree, place_function, place_name)
+}
+
+func place_in(
+    places: List<HeldPlace>,
+    place_tree: AbstractSyntaxTree.Shapes.SourceFile,
+    place_function: String,
+    place_name: String,
+): Boolean {
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        if place.is_at(place_tree, place_function, place_name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

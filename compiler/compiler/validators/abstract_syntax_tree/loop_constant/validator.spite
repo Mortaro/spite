@@ -1,0 +1,278 @@
+var library = Mapping.LibraryFile()
+var test_names = Testing.TestNames()
+var single_round = Validators.AbstractSyntaxTree.SingleRound.Validator()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var moved = List<Compiler.WrittenStatement>()
+var loop_found: AbstractSyntaxTree.Walk.Found.Statement? = null
+var runs_surely = false
+var is_the_last_of_an_action = false
+var is_untouched_so_far = true
+var reads_the_changed = false
+
+var _whole_numbers = ["Integer", "Long", "Short", "Byte", "Tiny", "UnsignedInteger", "UnsignedLong", "UnsignedShort"]
+var _decimal_numbers = ["Float", "Double"]
+var _boolean = "Boolean"
+var _text = "String"
+var _list = "List"
+var _count = "count"
+
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func begin(
+    starting_walk: AbstractSyntaxTree.Walk,
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+): Boolean {
+    walk = starting_walk
+    loop_found = found
+    moved = List<Compiler.WrittenStatement>()
+    is_untouched_so_far = true
+    fallback found.holder and loop.body and not library.is_written_by_the_compiler(walk.file.path)
+    var function = walk.function_named(found.function_name)
+    fallback function
+    fallback function.body
+    runs_surely = is_surely_entered(found, loop)
+    var is_last = function.body.statements.last === loop
+    var answers_nothing = function.result == null and not function.is_named_like_a_class
+    var is_a_test = test_names.names_a_test(function.name)
+    reads_the_changed = true
+    is_the_last_of_an_action = is_last and answers_nothing and not is_a_test and is_a_calm_condition(loop.condition)
+    reads_the_changed = false
+    return true
+}
+
+func is_surely_entered(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+): Boolean {
+    fallback found.holder
+    var counted = single_round.counted_locals(walk, found.function_name)
+    var round = AbstractSyntaxTree.Walk.Round(counted)
+    var index = 0
+    while index < found.holder.statements.count {
+        var before = found.holder.statements[index]
+        if before === loop {
+            return round.truth_of(loop.condition) == "true"
+        }
+        round.step(before)
+        index = index + 1
+    }
+    return false
+}
+
+func check_a_statement(statement: Compiler.WrittenStatement): Validators.Answer {
+    var answer = Validators.Answer()
+    if may_leave(statement) {
+        answer.fix = "write it before the loop"
+        moved.append(statement)
+        return answer
+    }
+    is_untouched_so_far = false
+    return answer
+}
+
+func may_leave(statement: Compiler.WrittenStatement): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return may_a_local_leave(statement)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        fallback is_untouched_so_far and (runs_surely or is_the_last_of_an_action)
+        return kind_of(statement.condition) == _boolean
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement
+    return is_untouched_so_far and runs_surely and kind_of(statement.condition) == _boolean
+}
+
+func may_a_local_leave(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement): Boolean {
+    fallback loop_found and not statement.is_written_by_the_compiler and statement.markup == null
+    fallback local_named(statement.name) === statement and not is_assigned(statement.name, 0, walk.statements.count)
+    var kind = kind_of(statement.value)
+    if statement.declared_type {
+        var is_a_literal = statement.value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+        var declared = kind_of_a_type(statement.declared_type)
+        fallback declared == kind or is_a_literal and not declared.is_empty
+    }
+    return not kind.is_empty
+}
+
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func local_named(name: String): AbstractSyntaxTree.Shapes.Statements.VariableStatement? {
+    fallback loop_found
+    var function = walk.function_named(loop_found.function_name)
+    fallback function
+    fallback function.parameters.find_by_name(name) == null
+    var only: AbstractSyntaxTree.Shapes.Statements.VariableStatement? = null
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        var is_in_the_function = found.function_name == loop_found.function_name
+        if is_in_the_function and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            fallback only == null
+            only = statement
+        }
+        index = index + 1
+    }
+    return only
+}
+
+func is_assigned(name: String, from: Integer, after: Integer): Boolean {
+    fallback loop_found
+    var index = from
+    while index < after {
+        var found = walk.statements[index]
+        fallback found
+        if found.function_name == loop_found.function_name and walk.is_an_assignment_to(found.statement, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changes_in_the_loop(name: String): Boolean {
+    fallback loop_found and not reads_the_changed
+    return is_assigned(name, loop_found.place, loop_found.statements_after)
+}
+
+func kind_of_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
+    fallback not written.is_nullable and written.arguments.is_empty and written.path.count == 1
+    var name = written.path[0]
+    crash name != null
+    fallback is_a_number(name) or name == _boolean or name == _text
+    return name
+}
+
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func kind_of(value: Compiler.Expression?): String {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        fallback value.pieces.count == 1 and value.pieces[0].hole == null
+        return _text
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return kind_of_a_literal(value)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return kind_of_a_name(value.name)
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return kind_of_a_unary(value)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return kind_of_a_binary(value)
+}
+
+func kind_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    if literal.kind == 'integer_literal' {
+        return "Integer"
+    }
+    if literal.kind == 'decimal_literal' {
+        return "Float"
+    }
+    if literal.kind == 'keyword_true' or literal.kind == 'keyword_false' {
+        return _boolean
+    }
+    return ""
+}
+
+func kind_of_a_name(name: String): String {
+    fallback loop_found and not changes_in_the_loop(name)
+    var function = walk.function_named(loop_found.function_name)
+    fallback function
+    var parameter = function.parameters.find_by_name(name)
+    if parameter {
+        fallback parameter.declared_type and not parameter.is_variadic
+        return kind_of_a_type(parameter.declared_type)
+    }
+    var local = local_named(name)
+    fallback local
+    var is_outside = reads_the_changed or has_moved(local) or not lies_in_the_loop(local)
+    fallback is_outside
+    if local.declared_type {
+        return kind_of_a_type(local.declared_type)
+    }
+    return kind_of(local.value)
+}
+
+func lies_in_the_loop(statement: Compiler.WrittenStatement): Boolean {
+    fallback loop_found
+    var place = walk.place_of(statement)
+    return walk.lies_inside(place, loop_found.place)
+}
+
+func kind_of_a_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): String {
+    var kind = kind_of(unary.operand)
+    if unary.operator == 'not' {
+        fallback kind == _boolean
+        return _boolean
+    }
+    fallback unary.operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    return kind
+}
+
+func kind_of_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    var left = kind_of(binary.left)
+    var right = kind_of(binary.right)
+    fallback not left.is_empty and not right.is_empty
+    if binary.operator == 'and' or binary.operator == 'or' {
+        fallback left == _boolean and right == _boolean
+        return _boolean
+    }
+    var are_numbers = is_a_number(left) and is_a_number(right)
+    if binary.operator == 'equal_equal' or binary.operator == 'not_equal' {
+        fallback are_numbers or left == right
+        return _boolean
+    }
+    fallback are_numbers
+    if walk.is_a_comparison(binary.operator) {
+        return _boolean
+    }
+    fallback left == right and is_plain_arithmetic(binary.operator)
+    var never_stops = _decimal_numbers.contains(left)
+    fallback never_stops or runs_surely and is_untouched_so_far
+    return left
+}
+
+func is_a_number(kind: String): Boolean {
+    return _whole_numbers.contains(kind) or _decimal_numbers.contains(kind)
+}
+
+func is_plain_arithmetic(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    return operator == 'plus' or operator == 'minus' or operator == 'star'
+}
+
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func is_a_calm_condition(condition: Compiler.Expression?): Boolean {
+    if kind_of(condition) == _boolean {
+        return true
+    }
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback walk.is_a_comparison(condition.operator)
+    var left = is_a_plain_number_or_a_count(condition.left)
+    return left and is_a_plain_number_or_a_count(condition.right)
+}
+
+func is_a_plain_number_or_a_count(value: Compiler.Expression?): Boolean {
+    var kind = kind_of(value)
+    if is_a_number(kind) {
+        return true
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and value.name == _count
+    fallback value.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and loop_found
+    var function = walk.function_named(loop_found.function_name)
+    fallback function
+    var parameter = function.parameters.find_by_name(value.target.name)
+    fallback parameter.declared_type and not parameter.declared_type.is_nullable
+    return parameter.declared_type.path.first == _list
+}
+
+func has_moved(statement: Compiler.WrittenStatement): Boolean {
+    var index = 0
+    while index < moved.count {
+        if moved[index] === statement {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

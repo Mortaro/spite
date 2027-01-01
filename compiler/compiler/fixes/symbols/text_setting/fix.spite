@@ -1,0 +1,100 @@
+uses writer = Fixes()
+
+var rule = Validators.Mapping.TextSetting.Validator()
+var empty_map = Mapping.FolderMap()
+var table = Symbols.SymbolTable(empty_map)
+
+func Fix(starting_table: Symbols.SymbolTable) {
+    table = starting_table
+}
+
+# ../../../../documentation/fixes.md#a-text-setting-that-is-compared-becomes-an-enum
+func fixed() {
+    var finding = Symbols.TextSettings(table)
+    var settings = finding.run()
+    settings.each(fix_when_fixable)
+}
+
+func fix_when_fixable(setting: Symbols.TextSettings.Setting) {
+    var answer = rule.check(setting)
+    fallback answer.is_fixable
+    declare_the_enum(setting)
+    var index = 0
+    while index < setting.parameters.count {
+        var place = setting.parameters[index]
+        name_the_enum(setting, place, "the parameter '{place.name}' of '{place.function_name}'")
+        index = index + 1
+    }
+    index = 0
+    while index < setting.locals.count {
+        var place = setting.locals[index]
+        name_the_enum(setting, place, "the local '{place.name}'")
+        index = index + 1
+    }
+}
+
+func declare_the_enum(setting: Symbols.TextSettings.Setting) {
+    var tree = setting.tree
+    var attribute = setting.attribute
+    var values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
+    var index = 0
+    while index < setting.values.count {
+        var value = AbstractSyntaxTree.Shapes.Declarations.EnumValue(setting.values[index], null)
+        values.append(value)
+        index = index + 1
+    }
+    var declared = AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration(setting.enum_name, values)
+    declared.line = attribute.line
+    declared.end_line = attribute.line
+    var place = place_of_an_enum(tree)
+    tree.declarations.insert(place, declared)
+    attribute.declared_type = named(setting.enum_name)
+    attribute.value = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', setting.default_text)
+    var shown = setting.values.join("', '")
+    var text = "'{setting.name}' was a text that the program only compares with fixed texts; wrote the enum '{setting.enum_name}' with '{shown}'. A value that nothing compares with has to be added to it"
+    var problem = Diagnostics.Problem(tree.path, attribute.line, text)
+    problem.class_name = tree.namespace
+    problem.is_among_the_attributes = true
+    problem.is_fix = true
+    var words = setting.values.join(" ")
+    problem.adds("enum {setting.enum_name} {words} {setting.name}: {setting.enum_name}")
+    writer.found_later(tree, problem)
+}
+
+func place_of_an_enum(tree: AbstractSyntaxTree.Shapes.SourceFile): Integer {
+    var place = 0
+    while place < tree.declarations.count {
+        var declaration = tree.declarations[place]
+        crash declaration
+        var is_first = declaration.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
+        var is_before = is_first or declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
+        if not is_before and declaration.class != AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+            return place
+        }
+        place = place + 1
+    }
+    return place
+}
+
+func named(written: String): AbstractSyntaxTree.Shapes.Types.NamedType {
+    var path = written.split(".")
+    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
+    return AbstractSyntaxTree.Shapes.Types.NamedType(path, no_arguments)
+}
+
+func name_the_enum(setting: Symbols.TextSettings.Setting, place: Symbols.TextSettings.HeldPlace, what: String) {
+    fallback place.type_written
+    var written = setting.enum_name
+    if place.tree.namespace != setting.owner {
+        written = "{setting.owner}.{setting.enum_name}"
+    }
+    var removed = Printers.Spite.TypePrinter(place.type_written).text()
+    place.type_written.path = written.split(".")
+    var text = "{what} holds the setting '{setting.name}', which is an enum; wrote '{place.name}: {written}'"
+    var problem = Diagnostics.Problem(place.tree.path, place.line, text)
+    problem.class_name = place.tree.namespace
+    problem.function_name = place.function_name
+    problem.is_fix = true
+    problem.rewrites(removed, written)
+    writer.found_later(place.tree, problem)
+}
