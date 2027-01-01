@@ -2828,10 +2828,14 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
-attributes from pure values and nothing in the program has a `drop()`: the singleton is the same object at every
+attributes from pure values and no `drop()` of the program reads it: the singleton is the same object at every
 read, so only when it is made can move, and making it does nothing a program can see. A singleton's or the entry
-class's attribute keeps its slot, and so does every such attribute in a program with a `drop()`, since a `drop()` at
-exit may read it after the singleton is destroyed, which the slot's count keeps from happening. See [a singleton is made on first use, by a function of its
+class's attribute keeps its slot, and so does every such attribute of a singleton that a `drop()` reads, since a
+`drop()` at exit may read it after the singleton is destroyed, which the slot's count keeps from happening. What a
+`drop()` reads is followed through every call it makes (`untouched_attributes/drop_reach.spite`): a singleton it
+reads is one that any value it reaches has as its type. A `drop()` that calls through a function value or a shape, or
+that calls C in a program that makes a `ForeignCallback`, could reach anything, so there every singleton keeps its
+count (`tests/optimizing/a_singleton_no_drop_reads_is_not_counted`, `tests/optimizing/a_singleton_a_drop_reads_keeps_its_count`). See [a singleton is made on first use, by a function of its
 own](#a-singleton-is-made-on-first-use-by-a-function-of-its-own).
 
 It never applies to an attribute written anywhere outside its default, read through a union, read from an
