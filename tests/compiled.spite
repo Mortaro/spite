@@ -13,6 +13,7 @@ var name: String
 var _answers = Answers()
 var _printed = List<String>()
 var _formatted = List<String>()
+var _changed = List<String>()
 var _exit_code: Integer? = null
 var _fix_mark = ": fixed: "
 var _format_mark = "formatted "
@@ -30,6 +31,7 @@ func is_refused(wanted: List<String>): Boolean {
     copy_the_program()
     compile()
     _formatted = _printed.filter(is_a_format)
+    _changed = _printed.filter(is_a_change)
     if _exit_code == 0 {
         console.print("it compiled, and it must be refused")
         return false
@@ -43,6 +45,7 @@ func is_healed(wanted: List<String>): Boolean {
     copy_the_program()
     compile()
     _formatted = _printed.filter(is_a_format)
+    _changed = _printed.filter(is_a_change)
     if _exit_code != 0 {
         console.print("it must compile once it is fixed, and it was refused")
         _printed.each(show)
@@ -80,14 +83,13 @@ func formats(files: List<String>): Boolean {
 
 # README.md#a-fix-names-the-files-it-changed
 func changes(files: List<String>): Boolean {
-    var told = _printed.filter(is_a_change)
     var named = files.join(", ")
     var wanted = ["{_changed_mark}{named}"]
-    if _answers.are_in_order(told, wanted) {
+    if _answers.are_in_order(_changed, wanted) {
         return true
     }
     console.print("the compiler named as changed:")
-    told.each(show)
+    _changed.each(show)
     return false
 }
 
@@ -126,6 +128,7 @@ func is_built(): Boolean {
     copy_the_program()
     compile()
     _formatted = _printed.filter(is_a_format)
+    _changed = _printed.filter(is_a_change)
     var told = _answers.without_what_does_not_count(_printed)
     if _exit_code == 0 and told.is_empty {
         forget_what_is_built()
