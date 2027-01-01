@@ -519,7 +519,7 @@ The compiler sees where each tag stands. Every `Bloom` above ends up inside a `C
 'Bloom' is placed here with no Camera above it, and Bloom.show reads tree_node.find_first_parent(Camera)
 ```
 
-It stays a `Camera?` where the place is only known while the program runs: when objects are also placed by code, when the tag is in a live block, and
+It stays a `Camera?` where the place is only known while the program runs: when objects are also placed or copied by code, when the tag is in a live block, and
 while the object is still being made, for example in its constructor.
 
 ## What a brace follows

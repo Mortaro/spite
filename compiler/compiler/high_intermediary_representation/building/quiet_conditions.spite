@@ -23,11 +23,20 @@ func is_a_quiet_condition(value: Compiler.Value?): Boolean {
         HighIntermediaryRepresentation.Values.Function.Value: return false
         HighIntermediaryRepresentation.Values.Function.ValueCall: return false
         HighIntermediaryRepresentation.Values.NumberRoom: return false
-        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return reads_what_every_class_stores(value)
         HighIntermediaryRepresentation.Values.Class.Object: return false
         HighIntermediaryRepresentation.Values.Class.OfValue: return false
         HighIntermediaryRepresentation.Values.Function.Fact: return false
     }
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func reads_what_every_class_stores(read: HighIntermediaryRepresentation.Values.ShapeCall): Boolean {
+    fallback read.member.is_an_attribute and read.arguments.is_empty
+    var receiver = read.receiver
+    fallback receiver.class == HighIntermediaryRepresentation.Values.Conversion and receiver.converted
+    fallback receiver.converted.value_type.kind == 'union'
+    return is_a_quiet_condition(receiver)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
