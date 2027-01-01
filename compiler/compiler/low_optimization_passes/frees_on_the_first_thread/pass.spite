@@ -1,6 +1,7 @@
 # ../../../documentation/optimizations.md#a-loop-on-the-first-thread-lets-objects-go-without-asking
 
 var program: LowIntermediaryRepresentation.LoweredProgram
+var evaluation: LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation
 
 var _by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var _copied = Dictionary<String, String>()
@@ -10,6 +11,7 @@ var _a_free_of_any_class = "_free_by_class"
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
+    evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(starting_program)
 }
 
 func transformed() {
@@ -84,7 +86,6 @@ func copy_of(key: String): String {
     var copy_key = "{key}$alone"
     _copied[key] = copy_key
     _copied[copy_key] = copy_key
-    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
     var copy = evaluation.cloned_function(function, copy_key)
     copy.counts_alone = true
     program.lowered_functions.append(copy)
