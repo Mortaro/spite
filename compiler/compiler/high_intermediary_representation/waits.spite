@@ -373,18 +373,10 @@ func own_reads_of(key: String): List<String> {
     return read
 }
 
-# ../../documentation/optimizations.md#an-attribute-a-loop-only-reads-is-read-before-it
+# ../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 func find_the_shared_classes() {
     var seen = List<String>()
-    var waiting = List<String>()
-    var root_index = 0
-    while root_index < started_in_parallel.count {
-        var root = started_in_parallel[root_index]
-        if not is_a_band(root) {
-            waiting.append(root)
-        }
-        root_index = root_index + 1
-    }
+    var waiting = callback_roots.copy()
     while not waiting.is_empty {
         var key = waiting.remove_last()
         crash key != null
