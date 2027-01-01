@@ -1,0 +1,38 @@
+var _header_size = 12
+var _block_header_size = 24
+var _object_code = 16975
+var _name_at = 34
+var _name_size = 64
+var _bytes: Buffer
+
+func Model(bytes: Buffer) {
+    _bytes = bytes
+}
+
+func object(name: String): Integer {
+    var place = place_of(name)
+    crash place != null
+    return place
+}
+
+func place_of(name: String): Integer? {
+    var at = _header_size
+    var code = _bytes.read_integer_little_endian_at(at)
+    var size = _bytes.read_integer_little_endian_at(at + 4)
+    while code != null and size != null {
+        var data = at + _block_header_size
+        if code == _object_code and is_named(data + _name_at, name) {
+            return data
+        }
+        at = data + size
+        code = _bytes.read_integer_little_endian_at(at)
+        size = _bytes.read_integer_little_endian_at(at + 4)
+    }
+    return null
+}
+
+func is_named(at: Integer, name: String): Boolean {
+    fallback name.length < _name_size
+    var written = _bytes.read_string_at(at, name.length)
+    return written == name and _bytes[at + name.length] == 0
+}

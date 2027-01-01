@@ -2746,17 +2746,24 @@ every build.
 - **Known**: a number, `null`, a text constant; what a function answers when the run follows it to its end; and
   - **a local** declared once in its function and never assigned, whose value is known. A text never changes once it is made. An object
     of another class counts only while every other line that names the local is one the run can follow as well, and
-    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run.
+    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run. A line that makes another
+    object of it, as `Model(bytes)` does, counts when the local that gets this object is declared once and only looked at in the same way.
   - **an attribute** of an object the run didn't make, when it holds an object and the only write to it in the whole
     program is its own default, and that default is a text or a singleton made with known arguments.
   - **an attribute no write but its default reaches**, of a text or a buffer the run knows the bytes of: its default's value.
   - **a singleton made with known arguments**, such as `Volume("shaders")`: its making is run once, and of its attributes
     those are known that nothing writes after a making and that hold a number, `null` or a text.
-  - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
+  - **a preloaded file**: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
 - **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
   when the program runs, as it is after too many steps (100000, and 40 more for each byte of a preloaded file behind the values asked), 48
   calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
+- **A larger file**: one over 100000 bytes counts as 25000 of them. So a program that reads the head of each block and steps over the rest, as one
+  does that looks for a part in a `.blend`, is followed through a file of any size up to 100 MB, and one that reads every byte isn't. Runs
+  over larger files that gave up share 4 million steps in a build; after them no larger file is asked, so a program that
+  carries a long text pays for it once and not at every `crash`. Giving up is never an error: the same `crash` is then asked while the program runs.
+- **Two texts of other bytes are two objects**: `written == name` asks first if both are the same object. Of two constant texts that isn't known, since
+  equal ones are kept once, unless their bytes differ.
 - **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
   when it runs, as `tests/strings/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
 - **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
@@ -2788,7 +2795,8 @@ every build.
   them, and so is a line that stops.
 - **Buys**: a part, a table or a text that a program asks its own files for by a wrong name is found when the program is built.
 - **Lives in**: `high_intermediary_representation/closed` (`sure_stop.spite`, noted by `makings.spite`), asked by `proofs/folded_crashes`.
-- **Checked by**: tests/packages/a_call_that_stops_over_a_preloaded_file, tests/packages/a_call_that_may_stop_over_a_preloaded_file_runs.
+- **Checked by**: tests/packages/a_call_that_stops_over_a_preloaded_file, tests/packages/a_part_missing_from_a_preloaded_blend,
+  tests/packages/a_part_of_a_blend_is_asked_at_run_time, tests/packages/a_call_that_may_stop_over_a_preloaded_file_runs.
 
 ### A crash only a name reaches
 
@@ -4826,6 +4834,28 @@ refuses nothing (D1781).
   (a list a frame's work appends to between the bands that search it: all of its searches run beside a frame loop, so none
   builds an index).
 
+### The lists of a set part from the other lists of their class
+
+- **Status**: built (mortaro/spite#434).
+- **Rule**: a family of [lists used only as a set](#a-list-used-only-as-a-set) can have a class of its own when the compiler sees
+  every place that holds one of its lists and every place that makes one. Then no list of another family ever stands where
+  one of this family is expected, or the other way round. A family stays with its class when one of its lists
+  - is an item of a list or a dictionary;
+  - comes from a function of `List` or `Dictionary` that makes a new one (`copy()`, `filter`, `keys()`), or from anything but a list
+    written out, `List()`, a name, an attribute, an answer or `null`;
+  - is handed to a function of `List` or `Dictionary`, or is asked by one that takes another list (`==` does both);
+  - is used by code that may run at once with other code, or goes through a call through a `type`;
+  - is asked for its class.
+
+  One such family keeps the whole class together: its lists need the index, and the others can't be told from them. A class
+  parts only when it has lists of both kinds.
+- **Buys**: [only the lists used as a set hold the index](optimizations.md#only-the-lists-used-as-a-set-hold-the-index).
+- **Falls back**: every list of the class holds the index's two attributes.
+- **Lives in**: `proofs/set_lists/parting.spite`, told by the walk of the set proof; what parts is in
+  `high_intermediary_representation/parted_lists.spite`.
+- **Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (a list beside a set takes the same bytes as in a program without one),
+  tests/lists/a_set_that_meets_other_lists_keeps_their_class (each of the families above answers the same, and its class isn't parted)
+
 ### A set the bands search is made ready before them
 
 - **Status**: built (mortaro/spite#1192, mortaro/spite#411).
@@ -5929,6 +5959,31 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
+
+### A dictionary the passes only write gets its entries from the chunks
+
+- **Status**: built for a dictionary held by a local or a parameter (mortaro/spite#436, D-next).
+- **Rule**: a pass may write entries of a dictionary (`sums[item.number] = item.sum`) when
+  [the rule for a list it appends to](#a-list-the-function-made-is-appended-to-by-chunks) holds for it: a local of the function
+  around the loop that is never assigned again there, and that the loop uses for nothing but writing. Each chunk writes into a
+  dictionary of its own; after the join their entries are written into the dictionary, chunk after chunk, each in the order its keys came.
+  So the same key twice keeps the value of the later position, and the place its first write gave it: what running in
+  order leaves. The keys need not be proven to differ.
+- **A dictionary that could be the same one**: one that is given as a parameter, or handed on by the function, is asked about
+  like a list that is: the loop runs as one band when another place holds the very same dictionary.
+- **Falls back**: the loop runs in order, and `--optimization-report` says why, when
+  - a pass reads the dictionary, also only its `count`;
+  - the program calls `subscribe` of a dictionary of that class: the one who listens would hear of two writes to one key once;
+  - writing over an entry may run a `drop`;
+  - the passes do little beside the writes (less than makes a loop worth a band at all), since one thread repeats the writes after the join,
+    or a write stands in a loop inside the pass.
+- **Buys**: bands for loops that work something out for each item and keep it under the item's key.
+- **Costs**: a dictionary for each chunk, and each key is hashed twice: in its chunk, and once more after the join.
+- **Missing**: a dictionary held by an attribute; a write made by a function the pass calls.
+- **Lives in**: `high_optimization_passes/banded_loops/keyed_writes.spite`, `parted_lists.spite`, `chunked_appends.spite`,
+  `owned/writes.spite` (`study_a_keyed_write`).
+- **Checked by**: tests/optimizing/band_passes_write_a_dictionary,
+  tests/optimizing/band_passes_that_keep_their_dictionary_writes_in_order.
 
 ### A call that only changes a singleton waits for the join
 

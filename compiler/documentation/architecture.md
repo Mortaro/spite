@@ -300,7 +300,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    item's class. This is what makes a stage's `run` direct calls in order.
    Right after the first pass over the observers, `constant_tables` takes tables of constants nothing changes out of the
    defaults, so that every later pass has them no more to read: a list becomes one list in the data
-   ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)).
+   ([optimizations.md](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)). Its `object_entries.spite` first turns a read through
+   a constant list of objects into its constant ([optimizations.md](optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant)).
 2. `fused_chains`: a `List` function called on the list another one gathers is one call to
    a function that holds both loops as one ([optimizations.md](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)).
    Then `given_functions`, in a build that does not hold the program for a reload: a function of the program that calls in a loop
@@ -308,7 +309,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    ([optimizations.md](optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands)).
 3. `banded_loops`: a loop over a list's positions, an `each_` over a `List` (written out as such a loop once for each
    pass by `member_walks.spite`; a counted loop of one such call runs its count inside each band), and an `each`, `map` or `_with_index` walk given a named function (written out as such a loop by
-   `passed_walks.spite`), runs in bands when its passes write only what they alone reach.
+   `passed_walks.spite`), runs in bands when its passes write only what they alone reach,
+   or a list or a dictionary that the chunks can fill apart (`parted_lists.spite`, `keyed_writes.spite`).
    Right after it, the pass `overlapped_work` asks the proof `independent_work`, which marks each
    declaration whose call is quiet work and each that stands apart from the run before it. The pass
    starts every heavy marked call of a run but the last on the pool and joins each where its name
@@ -336,7 +338,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    After it, the proof `set_lists`, a step of `HighOptimizationPasses.Proving`, marks each `contains`,
    `index_of` and `append` of a list used only as a set, and each loop searching one (`Call.is_on_a_set`,
    `While.searches_a_set`), and the pass `indexed_lists` calls the functions it writes for them (`contains$set`,
-   `index_of$set`, `append$set`), which keep a hash index in the list.
+   `index_of$set`, `append$set`), which keep a hash index in the list. When the proof found that the sets never meet another list of their class,
+   its `parted_classes.spite` first gives them a class of their own ([optimizations.md](optimizations.md#only-the-lists-used-as-a-set-hold-the-index)).
    `constant_texts` goes first: a split only searched is found by its `List.contains`, which `indexed_lists` would
    have replaced, and what `set_lists` proves covers the functions `constant_texts` wrote.
    Right after it, in every build, `appended_texts`: a text local given itself joined with more is appended to where it

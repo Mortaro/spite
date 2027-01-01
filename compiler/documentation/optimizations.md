@@ -2883,7 +2883,8 @@ A default can also call other functions and still do nothing that anybody notice
 `var standard_library_path: Path = "standard_library://"`, and making a `Path` splits and joins texts. When no built function reads
 such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
 makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
-outside of what it makes leaves together with the attribute.
+outside of what it makes leaves together with the attribute. The items of a list written out are judged one by one the same way, so
+`[Tint("red", 1), Tint("blue", 3)]` leaves when nothing reads it, and stays when a `Tint` has a `drop` or prints.
 
 A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
 attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
@@ -3080,6 +3081,44 @@ a read inside a function the table was handed to.
 **Where:** `high_optimization_passes/constant_tables/entry_reads.spite`, before the tables leave the defaults.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
+
+## A read through a constant list of objects is its constant
+
+mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
+
+```gdscript piece
+singleton
+
+var all: List<Tint> = [Tint("red", 1), Tint("green", 2), Tint("blue", 3)]
+```
+
+```gdscript piece
+func third_name(): String {
+    var chosen = tints.all[2]
+    crash chosen
+    return chosen.name
+}
+```
+
+`third_name` answers the constant "blue": the list isn't read, the `crash` is decided, and no object of it is looked at. The compiler runs
+`Tint("blue", 3)` [the way a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) and takes what
+`name` holds then. When no other read is left, the list and its tints aren't made either.
+
+**When it applies**, in a release build:
+
+- the list is the default of an attribute nothing writes, each item is an object made there from numbers and texts written out, and [every read of the
+  list is a plain one](proofs.md#a-list-of-constants-nothing-changes), so nothing appends to it or takes from it;
+- the place is written out and inside the list. It is read directly, or through a local that is declared once and never assigned;
+- the attribute read holds a number, a `Boolean`, an enum's value or a text, and no line of the program writes it after its object is made, of any object of that class.
+
+**When it does not apply** the read stays as written: `door.layers` when some line says `door.layers = 2`, a place past the end, a list something is
+appended to, and an attribute that holds another object, a decimal or `null`.
+
+**What a program can observe:** fewer allocations, and the time.
+
+- **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
+- **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
+  tint that is only read, and every one of a list something is appended to.
 
 ## A table the program fills by itself is worked out
 
@@ -4887,6 +4926,41 @@ The loop is one lookup in the index, and `index` holds the count after it, as th
 the counter is set to 0 by the statement right before the loop, the loop's body is exactly the read, the test (either
 way round, of the item and a name the loop does not change) answering the counter, and the step by one, and the list
 is a name or an attribute of `this`.
+
+
+### Only the lists used as a set hold the index
+
+The index is two attributes: 16 bytes in each list and two stores when one is made. A program that uses one
+`List<Integer>` as a set and makes a million others would pay for them a million times. So the lists of the set get a class of their
+own, `List_of_Integer$set`, and every other `List<Integer>` stays as it is written: 32 bytes.
+
+```gdscript piece
+var seen: List<Integer> = []
+
+func visited(places: List<Integer>): Boolean {
+    return places.all(is_seen)
+}
+
+func is_seen(place: Integer): Boolean {
+    return seen.contains(place)
+}
+```
+
+`seen` is searched and holds the index. The lists handed to `visited` are only read, and hold none.
+
+**When it applies:** in a release build, to a class of lists of which some are a set and some are not, when [the lists of each of
+its sets can part](proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class) from the others. Otherwise every list of that
+class holds the two attributes, as before.
+
+**What it costs:** the functions a set is used with are written twice, once for each class. A class whose lists are all sets, or none, costs nothing.
+
+**What a program can observe:** only memory and time. Both classes have the name `List<Integer>`, and the error of a `crash` shows that.
+
+**Where:** `high_optimization_passes/indexed_lists/parted_classes.spite` makes the second class and gives it to every name, parameter,
+answer and attribute the proof lists in `HighProgram.parted_lists`.
+
+**Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (mortaro/spite#434), and where it must not apply
+tests/lists/a_set_that_meets_other_lists_keeps_their_class
 
 ## A list used as a queue keeps where it starts
 

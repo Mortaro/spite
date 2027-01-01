@@ -1,0 +1,26 @@
+uses console = Console()
+uses build = Build()
+uses models = Volume("models")
+
+func APartOfABlendIsAskedAtRunTime() {
+    preload "models/knight.blend"
+    var bytes = models.file("knight.blend").read_as_buffer()
+    crash bytes != null
+    var knight = Model(bytes)
+    var helmet = knight.object("helmet_3_01")
+    var shield = knight.object("shield_3_01")
+    console.print("preloaded:", helmet, shield)
+    var edited = models.file("knight.blend").read_as_buffer()
+    crash edited != null
+    var editor = Editor(edited)
+    editor.rename(helmet, 98)
+    var renamed = Model(edited)
+    var belmet = renamed.object("belmet_3_01")
+    console.print("renamed:", belmet)
+    var path = build.program.joined("models/knight.blend")
+    var written = File(path).read_as_buffer()
+    crash written != null
+    var read = Model(written)
+    var misspelt = read.object("helmt_3_01")
+    console.print("never:", misspelt)
+}

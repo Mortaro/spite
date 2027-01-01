@@ -1,0 +1,86 @@
+uses console = Console()
+uses code = WrittenCode()
+uses program = Program()
+
+var seen: List<Integer> = []
+var visited = List<Integer>()
+var beside_a_set = List<List<Integer>>()
+var without_a_set = List<List<UnsignedInteger>>()
+
+func AListBesideASetHoldsNoIndex() {
+    load "../../../.shared/written_code"
+    fill_the_sets()
+    var bytes_beside = bytes_of_the_lists_beside_a_set()
+    var bytes_without = bytes_of_the_lists_without_a_set()
+    console.print("no more bytes: {bytes_beside <= bytes_without}", beside_a_set.count, without_a_set.count)
+    console.print("found: {count_of(seen)} {count_of(visited)} {longest_of(seen)}")
+    var searching = code.low_of_every("AListBesideASetHoldsNoIndex.")
+    console.print("indexed: {code.how_many(searching, "$set") > 0}")
+}
+
+func fill_the_sets() {
+    var index = 0
+    while index < 100 {
+        note(seen, index * 3 % 100)
+        note(visited, index * 7 % 100)
+        index = index + 1
+    }
+}
+
+func note(places: List<Integer>, place: Integer) {
+    fallback not places.contains(place)
+    places.append(place)
+}
+
+func count_of(places: List<Integer>): Integer {
+    var found = 0
+    var index = 0
+    while index < 1000 {
+        if places.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func longest_of(places: List<Integer>?): Integer {
+    fallback places
+    var longest = 0
+    var index = 0
+    while index < places.count {
+        longest = longest.maximum(places[index])
+        index = index + 1
+    }
+    return longest
+}
+
+func bytes_of_the_lists_beside_a_set(): Long {
+    var before = program.live_bytes()
+    var made = List<List<Integer>>()
+    var index = 0
+    while index < 100 {
+        var plain = [index, index + 1]
+        plain[0] = index
+        made.append(plain)
+        index = index + 1
+    }
+    var after = program.live_bytes()
+    beside_a_set = made
+    return after - before
+}
+
+func bytes_of_the_lists_without_a_set(): Long {
+    var before = program.live_bytes()
+    var made = List<List<UnsignedInteger>>()
+    var index: UnsignedInteger = 0
+    while index < 100 {
+        var plain = [index, index + 1]
+        plain[0] = index
+        made.append(plain)
+        index = index + 1
+    }
+    var after = program.live_bytes()
+    without_a_set = made
+    return after - before
+}
