@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var state: StatementsState
 
 func Loops(starting_state: StatementsState) {
@@ -8,8 +10,12 @@ func Loops(starting_state: StatementsState) {
 func ask_the_template_walk(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {
     var template_walk = Validators.HighIntermediaryRepresentation.TemplateWalk.Validator()
     var walked = template_walk.check(state.context, statement)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_template_walk(state.context, statement, template_walk, walked)
+    var being_fixed = Fixes.PlaceBeingFixed('loop', state.context)
+    being_fixed.statement = statement
+    being_fixed.template_walk = template_walk
+    being_fixed.answer = walked
+    fixing.run_at_a_statement(being_fixed)
+    being_fixed.tell_what_stays_and_go_on()
 }
 
 func build_while(statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement) {

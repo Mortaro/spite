@@ -5,16 +5,35 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ConversionByName.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['conversion_by_name']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.first_type and being_fixed.answer
+    var answer = rule.check_a_rewrite(
+        being_fixed.context,
+        being_fixed.first_type,
+        being_fixed.second_type,
+        being_fixed.answer,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.call
+    fixed(being_fixed.context, being_fixed.call)
+}
+
 # ../../../../../documentation/values_and_types.md#numeric-types-and-the-casting-rule
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
-    made_type: Model.Type,
-    expected: Model.Type?,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, made_type, expected, refused)
-    fallback answer.is_fixable
     var tree = sites.tree_of(context)
     crash tree
     var argument = call.arguments[0]

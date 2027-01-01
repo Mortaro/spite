@@ -283,8 +283,7 @@ func finished_binary(
     var swap_answer = swaps.check(context, binary, left.value_type, right.value_type, values)
     if swap_answer.is_fixable {
         is_left_folded_by_the_chain = false
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_comparison(context, binary, left.value_type, right.value_type, values)
+        Rewriting(context).swap_a_comparison(binary, left.value_type, right.value_type, values)
         return operated_value(binary, right, left)
     }
     context.tell(swap_answer)
@@ -300,8 +299,7 @@ func judge_a_text_beside_an_enum(
     var symbols = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
     var answer = symbols.check_a_comparison(context, binary, left_type, right_type)
     if answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_text_beside_an_enum(context, binary, left_type, right_type)
+        Rewriting(context).rewrite_a_text_beside_an_enum(binary, left_type, right_type)
         return
     }
     context.tell(answer)
@@ -1678,8 +1676,7 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         }
         crash binary.left
         var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "class")
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_class_test_on_a_value(context, binary, rule_answer, asked)
+        Rewriting(context).rewrite_a_class_test_on_a_value(binary, asked, rule_answer)
         var fixed_asked = class_asked_of(asked)
         if fixed_asked {
             return fixed_asked

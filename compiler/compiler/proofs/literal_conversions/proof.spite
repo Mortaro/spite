@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#a-cast-literal-is-a-t
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -194,8 +196,10 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.LiteralSite) {
     var rule_answer = rule.check_a_site(context, site)
     context.tell(rule_answer)
     if is_the_whole_build and not rule_answer.is_a_mistake {
-        var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
-        fixing.took_the_question_mark(context, site, left_out)
+        var being_fixed = Fixes.PlaceBeingFixed('question_mark', context)
+        being_fixed.literal_site = site
+        being_fixed.left_out = left_out
+        fixing.run_at_a_recorded_site(being_fixed)
     }
     context.default_being_built = ""
 }

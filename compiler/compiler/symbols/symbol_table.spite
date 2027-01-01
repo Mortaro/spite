@@ -7,6 +7,7 @@ uses awaited = Diagnostics.Awaited()
 uses environment = Environment()
 uses tree_fixes = TreeFixes()
 uses tree_rules = Validators.TreeRules()
+uses fixing = Fixes.AfterBuilding()
 var program = Program()
 
 var wraps_functions = false
@@ -347,8 +348,7 @@ func check_after_building(
         var walk = walks[index]
         var class_name = walked_classes[index]
         crash class_name != null
-        var writing = Fixes.AfterBuilding.EveryFix()
-        writing.fixed_the_lone_holes(walk, class_name, built_holes, this)
+        fixing.fix_the_lone_holes(walk, class_name, built_holes, this)
         var questions = FileQuestions(this, walk.file.path)
         var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'holes')
         being_checked.text_holes = text_holes
@@ -363,9 +363,8 @@ func check_after_building(
         var walk = walks[index]
         var class_name = walked_classes[index]
         crash class_name != null
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
-        var moved = fixing.fixed_the_inner_calls(checked, class_name, judge, this)
+        var checked = fixing.fixed_a_walk(walk, class_name, replacing_functions, this)
+        var moved = fixing.with_its_calls_moved(checked, class_name, judge, this)
         if moved !== checked {
             has_moved = true
         }
@@ -391,8 +390,7 @@ func move_the_waiting_calls(judge: HighIntermediaryRepresentation.MovedCalls) {
         var walk = walks[index]
         var class_name = walked_classes[index]
         crash class_name != null
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        var moved = fixing.fixed_the_inner_calls(walk, class_name, judge, this)
+        var moved = fixing.with_its_calls_moved(walk, class_name, judge, this)
         if moved !== walk {
             has_moved = true
         }
@@ -405,12 +403,17 @@ func move_the_waiting_calls(judge: HighIntermediaryRepresentation.MovedCalls) {
 func check_the_numbers(decimal_places: List<String>) {
     var numbers = Validators.AbstractSyntaxTree.EsotericNumbers.Validator()
     var answer = numbers.check(walks, walked_classes, decimal_places)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_the_preset_numbers(this, numbers)
+    var presets = Fixes.PlaceBeingFixed('preset_numbers', null)
+    presets.symbols = this
+    presets.preset_numbers = numbers
+    fixing.run_over_the_built_program(presets)
     answer.tell()
     var points = Validators.AbstractSyntaxTree.DecimalPoint.Validator()
     points.check(walks, walked_classes, decimal_places)
-    fixing.fixed_the_decimal_points(this, points)
+    var decimals = Fixes.PlaceBeingFixed('decimal_points', null)
+    decimals.symbols = this
+    decimals.decimal_points = points
+    fixing.run_over_the_built_program(decimals)
 }
 
 func is_library_path(path: String): Boolean {

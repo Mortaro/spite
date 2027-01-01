@@ -4,6 +4,40 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ClassTest.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_statement(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['statement', 'condition', 'unbuilt_class_test']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    if being_fixed.kind == 'unbuilt_class_test' {
+        crash being_fixed.answer
+        return being_fixed.answer.is_fixable
+    }
+    return true
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context
+    if being_fixed.kind == 'unbuilt_class_test' {
+        crash being_fixed.binary
+        being_fixed.written = fixed_unbuilt(being_fixed.context, being_fixed.binary)
+        return
+    }
+    crash being_fixed.values
+    var reads_before = being_fixed.context.narrowed_reads.count
+    var loop_reads_before = being_fixed.context.loop_reads.count
+    if being_fixed.statement {
+        fixed_a_statement(being_fixed.context, being_fixed.values, being_fixed.statement)
+    } else {
+        being_fixed.written = fixed(being_fixed.context, being_fixed.values, being_fixed.written)
+    }
+    being_fixed.context.forget_what_was_asked(reads_before, loop_reads_before)
+}
+
 # ../../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,

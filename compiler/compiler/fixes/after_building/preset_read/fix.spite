@@ -6,16 +6,32 @@ var calls = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.HighIntermediaryRepresentation.ConstantOnValue.Validator()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['preset_read']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.member and being_fixed.answer
+    var answer = rule.check_a_rewrite(being_fixed.context, being_fixed.member, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.member
+    fixed(being_fixed.context, being_fixed.member, being_fixed.name, being_fixed.text)
+}
+
 # ../../../../../documentation/classes_and_files.md#constructors-cast-constructors-and-preset-constructors
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     owner: String,
     preset: String,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, member, refused)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, member)
     crash tree
     var member_printer = Printers.Spite.ExpressionPrinter(member)

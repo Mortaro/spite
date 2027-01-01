@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -7,7 +9,6 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
-var fixing = Fixes.AfterBuilding.EveryFix()
 var rules = Validators.HighIntermediaryRepresentation.EveryRule()
 var judges_the_whole_build = false
 var facts_of_every_build: HighIntermediaryRepresentation.PresenceFacts? = null
@@ -30,7 +31,9 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.CheckSite) {
     fallback proves_the_check(site) and holds_in_every_build(site)
     var answer = rule.check(context, site)
     if answer.is_fixable {
-        fixing.fixed_a_check(context, site)
+        var being_fixed = Fixes.PlaceBeingFixed('check', context)
+        being_fixed.take_a_check(site)
+        fixing.run_at_a_recorded_site(being_fixed)
     }
     rules.tell(context, answer)
 }

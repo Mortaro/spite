@@ -5,18 +5,33 @@ var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var cases = Fixes.AbstractSyntaxTree.SwitchCases.Fix()
 var switch_rule = Validators.TreeRules.SwitchCases.Validator()
 
+func at_a_statement(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['switch_exception']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.statement and being_fixed.switch_exception and being_fixed.answer
+    var answer = being_fixed.switch_exception.check_a_rewrite(
+        being_fixed.context,
+        being_fixed.statement.line,
+        being_fixed.answer,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.statement
+    cases = Fixes.AbstractSyntaxTree.SwitchCases.Fix()
+    switch_rule = Validators.TreeRules.SwitchCases.Validator()
+    fixed(being_fixed.context, being_fixed.statement)
+}
+
 # ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
-func fixed(
-    context: HighIntermediaryRepresentation.Building.Context,
-    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
-    rule: Validators.HighIntermediaryRepresentation.SwitchException.Validator,
-    refused: Validators.Answer,
-) {
-    var answer = rule.check_a_rewrite(context, statement.line, refused)
-    if not answer.is_fixable {
-        context.tell_and_go_on(refused)
-        return
-    }
+func fixed(context: HighIntermediaryRepresentation.Building.Context, statement: Compiler.WrittenStatement) {
     var tree = sites.tree_of_a_statement(context, context.block_statements, statement.line)
     crash tree
     var written_switch = sites.statement_as_written(context, statement)

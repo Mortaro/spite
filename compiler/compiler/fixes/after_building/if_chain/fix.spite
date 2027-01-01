@@ -3,10 +3,27 @@ uses writer = Fixes()
 var rule = Validators.HighIntermediaryRepresentation.IfChain.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_recorded_site(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['if_run']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.if_run
+    var answer = rule.check(being_fixed.context, being_fixed.if_run)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.if_run
+    fixed(being_fixed.context, being_fixed.if_run)
+}
+
 # ../../../../../documentation/control_flow.md
 func fixed(context: HighIntermediaryRepresentation.Building.Context, run: Proofs.GuardAsserts.IfRun) {
-    var answer = rule.check(context, run)
-    fallback answer.is_fixable
     var first = run.sites.first
     crash first
     var tree = sites.tree_of(context)

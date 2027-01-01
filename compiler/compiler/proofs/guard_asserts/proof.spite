@@ -1,6 +1,7 @@
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments
 
 uses replacements = Printers.Spite.Replacements()
+uses fixing = Fixes.AfterBuilding()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -76,8 +77,9 @@ func check_a_run(run: IfRun) {
     crash run.sites.first
     entered.enter(run.sites.first.owner, run.sites.first.function, run.sites.first.line)
     context.is_in_made_code = run.sites.first.is_in_made_code
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_an_if_chain(context, run)
+    var being_fixed = Fixes.PlaceBeingFixed('if_run', context)
+    being_fixed.if_run = run
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 func check_a_site(site: HighIntermediaryRepresentation.Building.GuardSite) {
@@ -126,8 +128,10 @@ func check_a_terminal_if(site: HighIntermediaryRepresentation.Building.GuardSite
     var rule = Validators.HighIntermediaryRepresentation.GuardAssert.Validator()
     var answer = rule.check_a_terminal_if(context, site, written)
     if answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_terminal_if(context, site, written)
+        var being_fixed = Fixes.PlaceBeingFixed('last_if', context)
+        being_fixed.guard_site = site
+        being_fixed.text = written
+        fixing.run_at_a_recorded_site(being_fixed)
     }
     var rules = Validators.HighIntermediaryRepresentation.EveryRule()
     rules.tell(context, answer)
@@ -142,8 +146,10 @@ func check_an_if_before_the_empty_answer(site: HighIntermediaryRepresentation.Bu
     context.is_in_made_code = site.is_in_made_code
     var printer = Printers.Spite.ExpressionPrinter(site.written)
     var written = printer.text()
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_an_if_before_the_empty_answer(context, site, written)
+    var being_fixed = Fixes.PlaceBeingFixed('if_before_the_empty_answer', context)
+    being_fixed.guard_site = site
+    being_fixed.text = written
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 # ../../../documentation/proofs.md#a-fallback-answers-what-its-answer-type-builds-with-no-arguments

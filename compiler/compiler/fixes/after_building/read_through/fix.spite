@@ -5,6 +5,25 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['read_through']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.member
+    var answer = rule.check_a_read_through(being_fixed.text, being_fixed.member.name)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.member
+    being_fixed.read = fixed(being_fixed.context, being_fixed.text, being_fixed.member)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -12,7 +31,6 @@ func fixed(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ): AbstractSyntaxTree.Shapes.Expressions.MemberExpression? {
     var answer = rule.check_a_read_through(shown, member.name)
-    fallback answer.is_fixable
     var through = answer.fix
     var tree = sites.tree_of(context)
     fallback tree

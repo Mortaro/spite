@@ -2,21 +2,34 @@ uses writer = Fixes()
 uses replacements = Printers.Spite.Replacements()
 
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
+var rule = Validators.HighIntermediaryRepresentation.SameInstance.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
+
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['same_instance_call']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.call and being_fixed.answer
+    var answer = rule.check_a_rewrite(being_fixed.context, being_fixed.call, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.call and being_fixed.member
+    fixed(being_fixed.context, being_fixed.call, being_fixed.member)
+}
 
 # ../../../../../documentation/functions_and_operators.md#the-same-instance
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
-    rule: Validators.HighIntermediaryRepresentation.SameInstance.Validator,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, call, refused)
-    if not answer.is_fixable {
-        context.tell_and_go_on(refused)
-        return
-    }
     var tree = sites.tree_of_a_value(context, call)
     sites.reach_the_value(context, call)
     var argument = call.arguments[0]

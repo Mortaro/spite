@@ -1,5 +1,7 @@
 # ../../../../standard_library/documentation/files.md
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -7,7 +9,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 var flow = Flow()
-var cutting = Fixes.AfterBuilding.PathText.Fix()
+var written_cuts = WrittenCuts()
 var programs_classes = Model.ProgramClasses()
 var told_places = Dictionary<String, Boolean>()
 var followed_back = Dictionary<String, Boolean>()
@@ -22,7 +24,7 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
     entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
     flow = Flow()
-    cutting = Fixes.AfterBuilding.PathText.Fix()
+    written_cuts = WrittenCuts()
     told_places = Dictionary<String, Boolean>()
     followed_back = Dictionary<String, Boolean>()
     member_names = Dictionary<String, Boolean>()
@@ -402,8 +404,10 @@ func tell(slot: TextSlot, given: GivenText) {
 
 func fix_a_slot(slot: TextSlot) {
     fallback slot.is_kept and not slot.waits_for_its_folder
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.declared_as_a_path(context, flow, slot)
+    var being_fixed = Fixes.PlaceBeingFixed('text_slot', context)
+    being_fixed.text_flow = flow
+    being_fixed.text_slot = slot
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -425,8 +429,7 @@ func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTex
         fallback flow.is_a_folder_of_paths(folder) or is_a_text_to_declare(folder)
         var name = rule.name_joined(site)
         fallback name == null or flow.is_a_text_by_itself(name)
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        var held = fixing.joined_local_of(context, site.written)
+        var held = joined_local_of(site.written)
         var joined_answer = rule.check_a_join(context, flow, site, held)
         settle_a_join(site, held, joined_answer)
         return
@@ -459,7 +462,11 @@ func was_cut_by_hand(site: HighIntermediaryRepresentation.Building.PathTextSite)
     if not answer.is_fixable {
         return rule.is_cut_already(cut)
     }
-    cutting.wrote_the_cut(context, cut, answer)
+    var being_fixed = Fixes.PlaceBeingFixed('cut_path', context)
+    being_fixed.hand_cut = cut
+    being_fixed.written_cuts = written_cuts
+    being_fixed.answer = answer
+    fixing.run_at_a_recorded_site(being_fixed)
     return true
 }
 
@@ -467,15 +474,17 @@ func was_cut_by_hand(site: HighIntermediaryRepresentation.Building.PathTextSite)
 func take_the_unread_parts_away() {
     var looked_at = Dictionary<String, Boolean>()
     var index = 0
-    while index < cutting.cuts.count {
-        var site = cutting.cuts[index].site
+    while index < written_cuts.cuts.count {
+        var site = written_cuts.cuts[index].site
         var key = site.function.key
         if not looked_at.contains(key) {
             looked_at[key] = true
             entered.enter(site.owner, site.function, site.line)
             context.is_in_made_code = site.is_in_made_code
-            var paths = paths_cut_in(key)
-            cutting.took_the_unread_parts_away(context, paths)
+            var being_fixed = Fixes.PlaceBeingFixed('unread_path_parts', context)
+            being_fixed.paths = paths_cut_in(key)
+            being_fixed.written_cuts = written_cuts
+            fixing.run_at_a_recorded_site(being_fixed)
         }
         index = index + 1
     }
@@ -484,14 +493,25 @@ func take_the_unread_parts_away() {
 func paths_cut_in(function_key: String): List<String> {
     var paths = List<String>()
     var index = 0
-    while index < cutting.cuts.count {
-        var cut = cutting.cuts[index]
+    while index < written_cuts.cuts.count {
+        var cut = written_cuts.cuts[index]
         if cut.site.function.key == function_key and cut.path_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
             paths.append(cut.path_written.name)
         }
         index = index + 1
     }
     return paths
+}
+
+# ../../../../standard_library/documentation/files.md
+func joined_local_of(written: Compiler.Expression): HighIntermediaryRepresentation.Building.JoinedLocal {
+    var path = context.path
+    var file = context.resolver.state.symbols.files[path]
+    if file == null {
+        file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    }
+    var walk = AbstractSyntaxTree.Walk(file)
+    return HighIntermediaryRepresentation.Building.JoinedLocal(context, written, walk)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -511,8 +531,11 @@ func settle_a_join(
     context.tell(answer)
     fallback answer.is_fixable
     if rule.may_be_joined(context, site.written, held) {
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        fixing.joined(context, site, held, answer)
+        var being_fixed = Fixes.PlaceBeingFixed('joined_path', context)
+        being_fixed.path_site = site
+        being_fixed.joined_local = held
+        being_fixed.answer = answer
+        fixing.run_at_a_recorded_site(being_fixed)
         return
     }
     var slot = slot_of_the_name(site)
@@ -522,8 +545,10 @@ func settle_a_join(
 
 func settle(site: HighIntermediaryRepresentation.Building.PathTextSite, answer: Validators.Answer) {
     context.tell(answer)
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.fixed(context, site, answer)
+    var being_fixed = Fixes.PlaceBeingFixed('path_text', context)
+    being_fixed.path_site = site
+    being_fixed.answer = answer
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md
