@@ -24,7 +24,15 @@
 
 **Where a test ran, 2026-12-25 02:25.** The tests run on Linux: that is what your word "passes" means. Wine is not Windows. You may use it to look at something, but a result from Wine ticks no box, and a time measured there says nothing about Windows. Give the pull request a part "Where it ran" with three lines: Linux (which tests, how many failed), Wine (which tests, or "not used"), and what still has to run on Windows. The main session runs those on a real Windows PC before the landing.
 
-**The whole suite on Linux, once for each pull request, 2026-12-25 02:35.** The owner: "we dont want new linux only bugs". Run the near tests after each issue, as before. When the last issue of a pull request is in, build the compiler once more and run the whole specification with `specification/runner/suite_on_linux.sh`, in parts if the machine is small. Compare every failure with the version you started from: a list of its failures will be on this branch as `linux_failures_of_next.txt`; until it is there, run the failed tests again with the compiler you downloaded. A test that fails only with yours is a fault of your work: repair it, or take that commit out. Write both numbers in the part "Where it ran". The page of a pull request that is already finished gets this run too, as its last step.
+**The whole suite on Linux, in both builds, once for each pull request, and timed (2026-12-31).** The owner: "Linux will become our primary system if thats possible with windows just confirming". So what you prove on Linux is the proof. Run the near tests after each issue, as before. When the last issue of a pull request is in, build the compiler once more, commit, and run everything with the script of this branch:
+
+```bash
+curl -fsSL -o /tmp/suite.sh https://raw.githubusercontent.com/Mortaro/spite/cloud_briefs/suite.sh
+bash /tmp/suite.sh compiler/compiler/.spite/build/compiler release
+bash /tmp/suite.sh compiler/compiler/.spite/build/compiler development
+```
+
+Start it in the background, with nothing else running, so that its time means something. It tests the last commit, each folder of `tests/` as a program of its own, half as many at once as there are processors. It ends with a table: **copy the table of both builds into "Where it ran"**, the time included. It calls a run failed when a folder has no whole result. Compare every failure with the version you started from: run the failed folders again with the compiler you downloaded (`suite.sh spite-path release times names` runs only the folders `times` and `names`). A test that fails only with yours is a fault of your work: repair it, or take that commit out. Don't run a test again until it passes.
 
 **Who decided what, 2026-12-25 01:20:** comments on pull requests come from the main session, which is Claude, though they appear under the owner's account. A decision row says "decided by Mortaro" only where his own words are quoted with quotation marks in a comment, an issue or an earlier row. Everything else, also what a review asks for, is "Claude's".
 
