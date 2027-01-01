@@ -101,21 +101,25 @@ func finish(name: String, block: HighIntermediaryRepresentation.Statements.Block
     fallback last >= from
     var statement = block.statements[last]
     crash statement
+    var taken: Compiler.Statement? = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
-        take_in_a_call(statement, name)
+        taken = taken_by_a_call(statement, name)
     } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
-        take_in_an_answer(statement, name)
+        taken = taken_by_an_answer(statement, name)
     }
-}
-
-func take_in_an_answer(answered: HighIntermediaryRepresentation.Statements.Return, name: String) {
-    fallback answered.value
-    var taken = taking_the_last(answered.value, name)
     fallback taken
-    answered.value = taken
+    block.statements.insert(last, taken)
 }
 
-func take_in_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, name: String) {
+func taken_by_an_answer(answered: HighIntermediaryRepresentation.Statements.Return, name: String): Compiler.Statement? {
+    fallback answered.value
+    var taken = taking_the_last(answered.value, name, answered.line)
+    fallback taken
+    answered.value = HighIntermediaryRepresentation.Values.LocalRead(answered.value.value_type, name)
+    return taken
+}
+
+func taken_by_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate, name: String): Compiler.Statement? {
     fallback evaluated.waited == null
     fallback evaluated.value.class == HighIntermediaryRepresentation.Values.Call
     var call = evaluated.value
@@ -133,9 +137,10 @@ func take_in_a_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluat
     fallback place >= 0
     var joined = call.arguments[place]
     crash joined
-    var taken = taking_the_last(joined, name)
+    var taken = taking_the_last(joined, name, evaluated.line)
     fallback taken
-    call.arguments[place] = taken
+    call.arguments[place] = HighIntermediaryRepresentation.Values.LocalRead(joined.value_type, name)
+    return taken
 }
 
 func is_plain(value: Compiler.Value?, name: String): Boolean {
@@ -147,17 +152,35 @@ func is_plain(value: Compiler.Value?, name: String): Boolean {
 }
 
 # ../../../documentation/optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself
-func taking_the_last(joined: Compiler.Value, name: String): Compiler.Value? {
+func taking_the_last(joined: Compiler.Value, name: String, line: Integer): Compiler.Statement? {
     crash program.context
     var pieces = appending.pieces_after(name, joined)
     fallback pieces.count == 1
     var piece = pieces[0]
     fallback piece and is_plain(piece, name) and appending.is_plain_text(piece.value_type)
-    crash appending.joining
     var text_type = program.context.text()
     var text_model = program.context.class_of(text_type)
     var taking = Taking(program.context)
-    var taking_function = taking.taking_of(text_model, appending.joining)
+    var taking_function = taking.taking_of(text_model)
     var held = HighIntermediaryRepresentation.Values.LocalRead(text_type, name)
-    return HighIntermediaryRepresentation.Values.Call(taking_function, held, pieces, "", "")
+    var taken_piece = again(piece)
+    var taken_pieces = List<Compiler.Value>()
+    taken_pieces.append(taken_piece)
+    var is_taken = HighIntermediaryRepresentation.Values.Call(taking_function, held, taken_pieces, "", "")
+    var is_left = HighIntermediaryRepresentation.Values.Negation(is_taken)
+    var assigned = HighIntermediaryRepresentation.Statements.Assign(name, joined, line)
+    var joining = HighIntermediaryRepresentation.Statements.Block(line)
+    joining.statements.append(assigned)
+    return HighIntermediaryRepresentation.Statements.If(is_left, joining, null, line, "")
+}
+
+func again(piece: Compiler.Value): Compiler.Value {
+    if piece.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return piece.copy()
+    }
+    if piece.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return piece.copy()
+    }
+    crash piece.class == HighIntermediaryRepresentation.Values.TextConstant
+    return piece.copy()
 }

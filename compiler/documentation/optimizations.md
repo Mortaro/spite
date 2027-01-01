@@ -946,7 +946,7 @@ does the same with the end of its line: a printed number made two texts and now 
 (tests/memory/a_printed_line_takes_its_end_itself).
 
 **When it applies:** when the program runs and the text is held only by this name and has room for the piece. Otherwise the two are
-joined as written, so it never costs more. The compiler writes that question into one function, `String._take_the_last$made`, and calls it
+joined as written, so it never costs more. One function, `String._take_the_last$made`, asks that, takes the piece and answers whether it did; the join stays where it was written. The compiler calls it
 (`high_optimization_passes/finished_texts`) for a local that holds the answer of a function that lets its own local [grow in place](#text-appended-to-itself-grows-in-place), where the join is the last line of its block
 that names the local: an answer, or one argument of a call whose others are names and constants.
 
