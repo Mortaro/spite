@@ -151,41 +151,6 @@ func is_a_step_up(written: Compiler.Expression?, name: String): Boolean {
     return left.name == name and lowest_of(written.right) != null
 }
 
-# ../../../documentation/proofs.md#an-index-that-is-never-negative
-func read_a_lower_bound(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    paths: List<String>,
-    types: List<Model.Type>,
-) {
-    var lowest: Integer? = null
-    var bounded: Compiler.Expression? = null
-    if binary.operator == 'greater' or binary.operator == 'greater_or_equal' {
-        bounded = binary.left
-        lowest = literal_of(binary.right)
-    } else if binary.operator == 'less' or binary.operator == 'less_or_equal' {
-        bounded = binary.right
-        lowest = literal_of(binary.left)
-    }
-    fallback lowest != null and lowest >= 0 and bounded.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var highest: Integer = lowest
-    if binary.operator == 'greater' or binary.operator == 'less' {
-        highest = highest + 1
-    }
-    if highest > highest_bound {
-        highest = highest_bound
-    }
-    var printer = Printers.Spite.ExpressionPrinter(bounded)
-    var text = printer.text()
-    var no_type = Model.Type('nothing', "")
-    var bound = 0
-    while bound <= highest {
-        var path = bound_path(text, bound)
-        paths.append(path)
-        types.append(no_type)
-        bound = bound + 1
-    }
-}
-
 func literal_of(written: Compiler.Expression?): Integer? {
     fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'integer_literal'
     var text = written.text
@@ -199,45 +164,7 @@ func literal_of(written: Compiler.Expression?): Integer? {
     return text
 }
 
-func is_a_whole_number(written: Compiler.Expression?): Boolean {
-    return literal_of(written) != null
-}
-
-func bound_path(text: String, bound: Integer): String {
-    return "{text} >= {bound}"
-}
-
 # ../../../documentation/proofs.md#an-index-that-is-never-negative
-func is_never_negative(written: Compiler.Expression?, context: Context): Boolean {
-    return is_at_least(written, 0, context)
-}
-
-func is_at_least(written: Compiler.Expression?, lowest: Integer, context: Context): Boolean {
-    fallback lowest <= highest_bound
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        var literal = literal_of(written)
-        return literal != null and literal >= lowest
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and is_bounded_at(written, lowest, context) {
-        return true
-    }
-    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
-        var counted = counted_lowest_of(written, context)
-        return counted != null and counted >= lowest
-    }
-    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    if written.operator == 'plus' {
-        return is_at_least(written.left, lowest, context) and is_never_negative(written.right, context)
-    }
-    if written.operator == 'star' {
-        return lowest == 0 and is_never_negative(written.left, context) and is_never_negative(written.right, context)
-    }
-    fallback written.operator == 'minus'
-    var taken = literal_of(written.right)
-    fallback taken != null
-    return is_at_least(written.left, lowest + taken, context)
-}
-
 func counted_lowest_of(
     written: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
     context: Context,
@@ -246,11 +173,4 @@ func counted_lowest_of(
     var internal_name = context.scope.internal_name_of(written.name)
     fallback internal_name != null
     return lowest_start_in(context.current_function.declaration, written.name)
-}
-
-func is_bounded_at(written: Compiler.Expression?, lowest: Integer, context: Context): Boolean {
-    var printer = Printers.Spite.ExpressionPrinter(written)
-    var text = printer.text()
-    var path = bound_path(text, lowest)
-    return context.scope.narrowed_type_of(path) != null
 }

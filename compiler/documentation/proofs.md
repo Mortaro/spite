@@ -1567,21 +1567,26 @@ The names and places of all skipped tests are written into the text that `Spite.
 
 ### An index that is never negative
 
-- **Status**: built as a proof; nothing asks it yet (mortaro/spite#1429).
-- **Rule**: an index is never negative when it is a written whole number, a local counter, a local a condition
-  bounds from below, or a sum or product of such. A local counter is a local that is no parameter, whose every
-  `var` starts at a whole number, another counter or a sum or product of them, and whose every assignment is one
-  of those or itself plus one of those (`index = index + 1`). It is at least the smallest of its starts, so
-  `place - 1` is proven when every start of `place` is 1 or more. A condition `index > k` or `index >= k` (also
-  `k < index`) with a whole number `k` proves `index >= 0` up to `index >= k + 1`, and so `index - j` for every `j`
-  up to there, until `index` is assigned. Only a local is bounded so: an attribute may change behind a call.
-- **Buys**: the question that decides whether a read may count from the end.
-- **Falls back**: an index it can't prove may be negative.
-- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`is_never_negative`, `read_a_lower_bound`).
-  Nothing reads a condition's bounds yet: they need a list of their own beside a condition's facts, since a
-  `fallback` with facts is told as a narrowing in the crash map, and `if_sites`, `class_test_copies` and
-  `negated_reading` count the facts.
-- **Checked by**: none yet; the rule that uses it brings the tests.
+- **Status**: built for local counters (mortaro/spite#1429).
+- **Rule**: a local counter is a local that is no parameter, whose every `var` starts at a whole number, another
+  counter, or a sum or product of them, and whose every assignment is one of those or itself plus one of those
+  (`index = index + 1`). It is never below the smallest of its starts. The whole function is read once for it.
+- **Buys**: what [a counter that starts above 0](#a-counter-that-starts-above-0-proves-the-places-below-it) proves.
+- **Falls back**: a local with any other start or assignment, a parameter, and an attribute have no known bottom.
+- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`counted_lowest_of`, `lowest_start_in`).
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it.
+
+### A counter that starts above 0 proves the places below it
+
+- **Status**: built (mortaro/spite#1429).
+- **Rule**: a bound `place < list.count` (also with a count kept in a `var`) on a counter whose every start is at
+  least k proves `list[place - 1]` to `list[place - k]` as well, for k up to 64, until `place` is assigned.
+- **Buys**: `names[place - 1]` in a loop that starts at 1 is a `T`, not a `T?`.
+- **Falls back**: a counter that may start at 0 proves only `list[place]`, and `list[place - 1]` stays a `T?`.
+- **Lives in**: `high_intermediary_representation/building/loops.spite` (`note_the_places_below`), beside the bound
+  readers `read_a_counted_list` and `read_a_counted_local`.
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it,
+  tests/lists/.programs/a_counter_from_zero_does_not_read_the_place_before_it.
 
 ### A proven read halts outside its list
 
