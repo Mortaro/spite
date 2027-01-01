@@ -9921,7 +9921,7 @@ its object could list different functions (mortaro/spite#1208).
 
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/templates/every_listing_names_the_setters_of_a_template,
+**Checked by:** tests/reflection/every_listing_names_the_setters_of_a_template,
 tests/templates/every_listing_names_the_getters_of_a_template, tests/templates/function_values.
 
 ## A listed equals is built when something calls it
