@@ -1067,6 +1067,9 @@ found. A fault after that is reported as before. Both are the same in a developm
 `from=` is the line that called the C function. The functions that led there stand below as `spite.caller`, as for any other fault. The first one is the
 function `from=` lies in. In a line you send to a running program, the list ends where the line began.
 
+When C called a function of the program back and the fault or the stop lies in there, the list goes on through the C function to the line that
+called it, and so on through calls that lie inside each other. On a thread that C started, it ends at the first function C called.
+
 ### A C++ exception through a Spite frame
 
 A C++ library has to catch its exceptions before it returns to Spite. If one would travel through a Spite function, for example out of a callback, the

@@ -1,6 +1,8 @@
-/* The foreign library tests/routine_fault_in_a_callback calls: it makes the program's
-   own VirtualAlloc fault (where its small blocks' chunks come from), the way a broken heap faults inside the
-   system's memory functions. */
+/* The foreign library tests/routine_fault_in_a_callback calls: on Windows it makes the program's own VirtualAlloc fault
+   (where its small blocks' chunks come from), the way a broken heap faults inside the system's memory functions; on
+   Linux it takes a page of the chunk a block lies in away. Windows takes the second argument of each call for nothing.
+   gcc -shared -fPIC -O1 -s -o fixture.so fixture.c -lpthread */
+#ifdef _WIN32
 #include <windows.h>
 #include <string.h>
 #define EXPORTED __declspec(dllexport)
@@ -68,3 +70,40 @@ EXPORTED void start_later(void (*callback)(void)) {
 EXPORTED void block_forever(void) {
     Sleep(INFINITE);
 }
+#else
+#include <pthread.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+/* Takes the last page of the 64 KiB chunk the block lies in away, so the program's own allocator faults when it carves its
+   blocks that far, the way a broken heap faults. */
+static void break_the_chunk_of(const char *block) {
+    mprotect((void *)(((uintptr_t)block / 65536 + 1) * 65536 - 4096), 4096, PROT_NONE);
+}
+
+/* Breaks the chunk, then calls back into the program, which allocates from a function that waits. */
+void call_back_broken(void (*callback)(void), const char *block) {
+    break_the_chunk_of(block);
+    callback();
+}
+
+static void *later_main(void *argument) {
+    ((void (*)(void))argument)();
+    return 0;
+}
+
+/* Breaks the chunk, then calls back on a thread of its own, which blocks there in a call. */
+void start_later(void (*callback)(void), const char *block) {
+    pthread_t thread;
+    break_the_chunk_of(block);
+    pthread_create(&thread, 0, later_main, (void *)callback);
+    pthread_detach(thread);
+}
+
+void block_forever(void) {
+    for (;;) {
+        pause();
+    }
+}
+#endif

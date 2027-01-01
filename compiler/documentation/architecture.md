@@ -1944,6 +1944,10 @@ A crash report walks its callers through the frame pointers: `context_captured`,
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
+The shared routines, such as those of the small blocks, the stop and the crash rescues, keep no frame pointer either: each takes a fixed room
+below its return address, the one its Windows unwind entry names. The walk reads them from a table of their own (`routine_table` of `system_routines.spite`: start, end
+and room, from `UnwindTables.add_a_routine`) before the resumable functions, and there the return address lies right above the room and `rbp` stays the
+caller's, so a fault inside the allocator names the function that asked for memory (mortaro/spite#2010).
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
@@ -1963,6 +1967,22 @@ to the filter `last_fault_handler` kept (`_unhandled_fault`), as Windows does wh
 took the fault, so a fault inside a foreign call is reported with the foreign function and its library. When that
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
+
+#### A report goes on past C
+
+A C library needn't keep frame pointers, and the `rbp` chain leads nowhere once it is in C: the walk meets a return address that no
+function of the program has (mortaro/spite#2019). What it needs instead, the frame of the foreign call under way, is in a slot of the
+thread already: `prepare_a_foreign_call` writes it there, packed as the stack pointer at the call and the distance to `rbp`, and
+`finish_a_foreign_call` clears it. A function that C calls (`ForeignNotes.keep`, in `call_through` of `callbacks.spite`) keeps that frame on
+its own stack, with the note it found in a second slot, and makes itself that slot's note; when it returns, it puts both slots back. The
+note of the running call stays right after a callback that called C itself, and the notes lie inside each other as the calls do.
+
+So when the walk meets an address outside the program (`went_on_at_a_foreign_call` in `fault_report_writing.spite`), it goes on at the
+return address the foreign call left: at the fault itself (a fault inside the library) with the running call's frame, and on the way up (out of a
+function C called) with the innermost kept note, then the one outside it. A note is taken only when it lies below the walk's stack pointer and near it,
+and a frame only when it lies above, so a note that a stop left behind ends the walk instead of leading it astray. On a thread that C made, no
+call of the program is under way and the walk ends there, as before. Windows keeps no such frame (the slot stays 0), because its unwind
+tables describe the C functions too, and its walk never takes a note.
 
 #### A fault where the stack has ended
 

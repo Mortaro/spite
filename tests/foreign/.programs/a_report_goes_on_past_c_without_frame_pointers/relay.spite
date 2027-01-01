@@ -1,0 +1,34 @@
+singleton
+
+var fixture = DynamicLibrary()
+var callback: Long = 0
+var deepest = 2
+
+func Relay() {
+    var opened = fixture.load_file("fixture.so")
+    crash opened
+    fixture.declarations["call_back"] = DynamicLibrary.FunctionDeclaration(
+        "call_back",
+        [DynamicLibrary.Argument("callback", Long), DynamicLibrary.Argument("value", Long)],
+        Long,
+    )
+}
+
+func through_c(depth: Long): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["call_back"])
+    call.arguments["callback"] = callback
+    call.arguments["value"] = depth
+    return call.call()
+}
+
+func called_back(depth: Long): Long {
+    if depth < deepest {
+        return through_c(depth + 1)
+    }
+    var stopping: Long? = null
+    if depth < 100 {
+        stopping = null
+    }
+    crash stopping
+    return stopping
+}

@@ -28,6 +28,9 @@ var _address_offset = 16
 var _detail_offset = 32
 var _accessed_offset = 40
 var _chain_offset = 8192
+var _noted_stack_bits: Long = 17592186044415
+var _noted_depth_shift = 44
+var _noted_depth_bits: Long = 1048575
 
 func FaultReportWriting(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -97,6 +100,8 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var steps = machine.variable(0)
     var note = first_note()
     var stands_at_a_note = machine.variable(0)
+    var notes = ForeignNotes(machine.writing)
+    var kept = notes.innermost()
     var top = machine.loop_top()
     go_on_at_the_starter(walked, note, stands_at_a_note)
     var instruction = machine.loaded(walked, _context_instruction_pointer_offset)
@@ -128,7 +133,11 @@ func walked_callers(walked: Integer, chain: Integer, most_callers: Integer): Int
     var in_the_image = machine.is_zero(swapped)
     var a_leaf = machine.both(unknown, in_the_image)
     var leaf = machine.opened_when(a_leaf)
+    var went_on = went_on_at_a_foreign_call(walked, steps, notes, kept)
+    var stays = machine.is_zero(went_on)
+    var stepping = machine.opened_when(stays)
     step_out_of_a_leaf(walked, steps)
+    machine.closed(stepping)
     machine.closed(leaf)
     var passed_the_note = machine.constant_of(0)
     machine.copied(stands_at_a_note, passed_the_note)
@@ -269,6 +278,58 @@ func record_a_caller(chain: Integer, count: Integer, instruction: Integer) {
     machine.stored(at, 0, next)
     machine.stored(at, 8, instruction)
     machine.step_by(count, 1)
+}
+
+# ../../../documentation/architecture.md#a-report-goes-on-past-c
+func went_on_at_a_foreign_call(walked: Integer, steps: Integer, notes: ForeignNotes, kept: Integer): Integer {
+    var went_on = machine.variable(0)
+    if not notes.are_kept {
+        return went_on
+    }
+    var frame = machine.variable(0)
+    var first = machine.is_zero(steps)
+    var at_the_fault = machine.opened_when(first)
+    var running = notes.frame_of_the_running_call()
+    machine.copied(frame, running)
+    machine.closed(at_the_fault)
+    var top = machine.loaded(walked, _context_stack_pointer_offset)
+    var later = machine.compared_to('greater', steps, 0)
+    var any = machine.compared_to('not_equal', kept, 0)
+    var below = machine.compared('less', kept, top)
+    var depth = machine.difference_of(top, kept)
+    var near = machine.compared_to('less', depth, _deepest_frame)
+    var left_a_callback = machine.both(later, any)
+    var in_its_frame = machine.both(below, near)
+    var from_a_callback = machine.both(left_a_callback, in_its_frame)
+    var taking = machine.opened_when(from_a_callback)
+    var kept_frame = notes.frame_of(kept)
+    machine.copied(frame, kept_frame)
+    var outer = notes.outer_of(kept)
+    machine.copied(kept, outer)
+    machine.closed(taking)
+    var noted = machine.compared_to('not_equal', frame, 0)
+    var stack_bits = machine.constant_of(_noted_stack_bits)
+    var stack_words = machine.both(frame, stack_bits)
+    var word = machine.constant_of(8)
+    var stack = machine.product_of(stack_words, word)
+    var above = machine.compared('greater', stack, top)
+    var going = machine.both(noted, above)
+    var going_on = machine.opened_when(going)
+    var return_slot = machine.plus_number(stack, -8)
+    var returned = machine.loaded(return_slot, 0)
+    machine.stored(walked, _context_instruction_pointer_offset, returned)
+    machine.stored(walked, _context_stack_pointer_offset, stack)
+    var shift = machine.constant_of(_noted_depth_shift)
+    var shifted = machine.arithmetic('shift_right', frame, shift)
+    var depth_bits = machine.constant_of(_noted_depth_bits)
+    var depth_words = machine.both(shifted, depth_bits)
+    var depth_bytes = machine.product_of(depth_words, word)
+    var frame_pointer = machine.sum_of(stack, depth_bytes)
+    machine.stored(walked, _context_frame_pointer_offset, frame_pointer)
+    var yes = machine.constant_of(1)
+    machine.copied(went_on, yes)
+    machine.closed(going_on)
+    return went_on
 }
 
 func step_out_of_a_leaf(walked: Integer, steps: Integer) {
