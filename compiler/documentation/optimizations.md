@@ -1610,16 +1610,50 @@ func reach(): Integer {
 }
 ```
 
-**When it does not apply:** a `Work` and a box are freed as before: a structure deep through what a waiting function
-holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
+**When it does not apply:** a `Work` and a box. Neither can make a structure deep: a program can't name the class of a started call, so no
+attribute and no list holds one, and a box holds a value without links. A `Work` lets go of its answer by a call, and that answer is freed like any other structure
+(`tests/memory`, `what_functions_and_started_calls_hold_is_freed_flat`).
+The pending list costs 144 bytes of the stack while a structure is freed, a heap
 block when more than 16 links wait, and a call per link that is not a list's item.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-The next mode is the class's own: a never-seen class whose every link leads back could be freed by turning the tree
-into a spine as it goes (no list at all), and a class holding a `List` of its own kind could keep its children in the
-list block itself; neither is written yet.
+A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+
+### A tree nobody sees freed is turned into a chain
+
+A class whose objects are linked only to their own kind, through two or more attributes, is freed without a pending list (#630): the tree
+is turned into a chain while it is freed, in the memory of the objects that are going anyway.
+
+```gdscript piece
+var left: Branch? = null
+var right: Branch? = null
+```
+
+The last of those attributes is the chain. `_free_the_tree_{key}(object)` (`low_intermediary_representation/lowering/turned_trees.spite`) looks at the others
+first. A child that something else still holds only loses a count. A child that is gone too trades places with its parent: what stood at the end of the
+child's chain goes where the child was, the parent goes to the end of the child's chain, and the child is next. When no such child is left, the object's
+texts and other parts are let go, its memory is given back, and the next of the chain follows. A parent put on a chain is marked with the lowest
+bit of its address, since its count has already been taken down.
+
+Each trade makes the chain one object longer and each object is freed once, so there are at most as many trades as objects. No object needs a call, and no list
+grows on the stack or the heap. `_free_{key}` still lets go of the two children one by one, so an object that lives
+[in the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) is read as before.
+
+**When it applies** (`DeepLinks.note_a_turned_tree`, asked on every compile):
+
+- freeing an object of the class is [never seen](#a-link-whose-freeing-is-never-seen-goes-last): no `drop()` runs in it or below it, and nothing refers back to it;
+- at least two attributes hold the class itself, and no other attribute and no list of it leads back to the class;
+- no store in the program can close a cycle through the class, and no parent is kept by its children.
+
+**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()` (`tests/programs`, `free_a_deep_structure` asks for both).
+
+**What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `drop()` could show.
+
+Measured in instructions (`valgrind`), for a program that builds a tree of small objects and lets it go: a tree 1 000 000 deep with a leaf at each level took 491.7 million and takes
+244.1 million; a full tree of 20 levels (1 048 575 objects) took 260.6 million and takes 135.3 million. The tests in `tests/optimizing` are `a_tree_is_freed_without_a_list`,
+`trees_are_freed_on_several_threads` and `a_tree_that_may_hold_a_cycle_keeps_its_list`.
 
 ### A shape holds only the classes that fill it
 
@@ -5735,6 +5769,49 @@ Measured (#569): 32 objects are reached in 17 of the compiler's functions and 36
 
 Measured (#602) building the compiler and the 3 145 spec programs: a quiet singleton's check goes 1 singleton deep in the compiler and 4 in the spec programs (3 before the new
 `quiet_singleton_chain_five_deep`), so the old 4 never stopped it.
+
+### The hottest code gets the budgets first
+
+A program can want more copies than a budget allows. The code that runs most then gets them, and code that runs once stays as it was
+written (#584). How hot code is comes from the program itself, never from a measured run, so every build answers the same.
+
+- **How hot a block is** (`low_optimization_passes/heat.spite`): the loops around it in its function (`LoopDepths`), and the loops around the calls that lead to
+  that function. A function called from a loop inside a loop starts at 2. The hottest way in counts, blocks marked rare pass nothing on, and a function whose
+  address is taken counts as called from one loop more, since a walk may call it for every item. Past 8 everything is equally hot, so a recursion ends.
+- **Copies for known closures, for known numbers and of split classes**: every call that wants a copy is found first. When they are more than the 64 of the
+  budget, the hottest get them (`HottestFirst`), and equally hot ones in the order of the program. A copy that wants copies itself is as hot as the call
+  it was made for.
+- **Inlining into loops**: when the calls in a function's loops want more than the 400 instructions of its room, the innermost loops are served first.
+  The calls outside loops come last, as before.
+- **Unrolling**: with more loops in a function than the 8 it may try, the loops inside other loops are tried first.
+
+A program within its budgets is compiled exactly as before, because the heat is only worked out when a budget is too small. Nothing here is a proof: which
+calls get a copy never changes what the program does.
+
+The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `the_innermost_loop_is_inlined_first` and
+`the_inner_loop_is_unrolled_first` in `tests/optimizing`.
+
+### Why each budget is there
+
+| Budget | Stops at | Why there is one |
+|---|---|---|
+| `most_clones`, `most_splits`, `most_number_copies` | 64 copies in a program | the size of the program: one function can be wanted for every closure, class or number it meets |
+| `most_clone_size`, `most_copied_size` | 4 000 and 400 instructions in the function copied | the size too: a call costs nothing beside a body that long |
+| `_room_in_loops`, `largest_caller`, `most_inlined` | 400 instructions in loops, 4 000 in all, 64 calls | a loop that outgrows the processor's instruction cache runs slower than the calls it saved |
+| `most_trips`, `most_unrolled_instructions`, `most_unrolls` | 16 passes, 1 024 instructions, 8 loops | each try evaluates the whole function once more |
+| `most_instructions`, `most_cells` | 20 000 instructions, 600 000 registers times blocks | the evaluation keeps what it knows of every register for every block, which is memory |
+| `steps_per_call`, `_function_step_limit` | 100 000 steps a call, 2 000 000 where nothing is unknown, 300 000 a function | the compiler runs the program's own code here, and that may never end |
+| `most_memory_words`, `deepest` | 4 194 304 words, 200 calls deep | the same, for memory and for the compiler's own stack |
+| `most_tried`, `_most_walk_steps` | 32 objects, 20 000 blocks | each object walks the whole function, so a long constructor would take the square of its length |
+| `_most_successor_steps` | 4 000 blocks | asked for every call, and the walk may cross the whole function |
+| `_most_blocks_walked` | 400 blocks | asked for every decimal a loop adds to |
+| the count known from `if items.count > n` (`read_a_counted_member`) | 64 items | each item known to be there is a fact of its own, looked through at every read |
+| `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
+| `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
+| `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
+
+The last three rows, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
+budget isn't taken from another's.
 
 ### Two whole passes repeat until a round changes nothing
 
@@ -11337,6 +11414,10 @@ apart here, and may be folded at the end.
 
 **What a moron can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
 **Checked by** `tests/classes/typed_copies_alike_are_one` and `tests/unused/copies_that_read_alike_are_one`.
+
+**What is left to gain is small.** Counted in the compiler itself, built with `--release`: 1 300 of the 2 157 copies share a body, and the 857 others take 3.6 MB of
+104 MB of code. Only 170 of those are as long as another copy of the same function (0.56 MB), and no two of them differ in numbers alone: each calls
+other functions, reads other places or is written in other instructions. So a body shared through one more parameter was not built.
 
 ## A foreign name is never copied
 

@@ -21,6 +21,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
 | many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
+| a tree of objects with two links or more to their own kind is let go | [A tree nobody sees freed is turned into a chain](optimizations.md#a-tree-nobody-sees-freed-is-turned-into-a-chain) | 491.7 to 244.1 million instructions |
 
 ## Counting who holds an object
 
@@ -49,6 +50,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | one of two functions called through a value | [A call through one of two functions tests which it is](optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is) | 1.85 s to 1.18 s |
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
+| more calls and loops want a copy than a budget allows | [The hottest code gets the budgets first](optimizations.md#the-hottest-code-gets-the-budgets-first) | 1 call left in the innermost loop, now 0 |
 
 ## Many threads
 

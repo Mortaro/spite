@@ -195,3 +195,39 @@ func test_a_repl_rearms_its_stack_guard() {
     program.flags = ["--repl", "--hot-reload=false", "--inspect=low-ir"]
     crash program.answers(["spite> the program rearms its stack guard: true", "calls of the system: 1", ""])
 }
+
+func test_hot_calls_get_the_copies_first() {
+    var program = Started("optimizing", "hot_calls_get_the_copies_first")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["early: 34615 750", "late: 16240 750", "calls of the copy for the number: 1", "calls of the function as written: 0", "calls of the copy for the function: 1", "calls of the walk as written: 0"])
+}
+
+func test_the_innermost_loop_is_inlined_first() {
+    var program = Started("optimizing", "the_innermost_loop_is_inlined_first")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["total: 179", "calls in the inner loop: 0", "calls in the outer loop: 16"])
+}
+
+func test_the_inner_loop_is_unrolled_first() {
+    var program = Started("optimizing", "the_inner_loop_is_unrolled_first")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["total: 652", "remainders in the loop around the inner one: 3"])
+}
+
+func test_a_tree_is_freed_without_a_list() {
+    var program = Started("optimizing", "a_tree_is_freed_without_a_list")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["made a tree 1000000 deep, on top is branch 999999", "the deep tree is freed", "made a full tree of 65535", "held in 15 ways", "still held: kept, below the kept one", "made 3 farewells, 4 boughs and 2 steps", "goodbye first", "goodbye second", "goodbye third", "a branch:", "  turned into a chain true, waits on a list false", "a branch that says goodbye:", "  turned into a chain false, waits on a list true", "a branch that holds others through a twig:", "  turned into a chain false, waits on a list true", "a chain of one link:", "  turned into a chain false, waits on a list false", "allocations: A frees: A"])
+}
+
+func test_a_tree_that_may_hold_a_cycle_keeps_its_list() {
+    var program = Started("optimizing", "a_tree_that_may_hold_a_cycle_keeps_its_list")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["the ring goes first, second and a leaf, first and first", "the tree is 100000 deep, below the top is knot 99998 and leaf", "turned into a chain false", "allocations: A frees: A"])
+}
+
+func test_trees_are_freed_on_several_threads() {
+    var program = Started("optimizing", "trees_are_freed_on_several_threads")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["grown 112500, planted 112500", "the shared tree still weighs 1", "counts taken down with a lock: 2", "allocations: A frees: A"])
+}

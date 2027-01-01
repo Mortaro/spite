@@ -135,6 +135,8 @@ func lower_the_release() {
     program.lowered_functions.append(lowering.state.function)
     lower_the_free_by_class(keys)
     keys.each(lower_a_free)
+    var turned_trees = TurnedTrees(this)
+    keys.each(turned_trees.write)
     lower_what_frees_onto_pending(keys)
     var singletons = singleton_slots.keys()
     singletons.each(lower_a_destroy)
@@ -1133,7 +1135,8 @@ func release_directly(held: Integer, key: String, site: LowIntermediaryRepresent
     lowering.switch_to(freeing)
     var arguments = List<Integer>()
     arguments.append(held)
-    var called = LowIntermediaryRepresentation.Instructions.Call(-1, "_free_{key}", arguments, -1, false)
+    var freeing_key = links.freeing_key_of(key)
+    var called = LowIntermediaryRepresentation.Instructions.Call(-1, freeing_key, arguments, -1, false)
     called.dropping = site
     lowering.emit(called)
     lowering.jump_to(after)

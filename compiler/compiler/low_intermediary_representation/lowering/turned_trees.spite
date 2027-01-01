@@ -1,0 +1,108 @@
+# ../../../documentation/optimizations.md#a-tree-nobody-sees-freed-is-turned-into-a-chain
+
+var tree_key = ""
+var node = -1
+var top = -1
+var spine = 0
+var freeing: Freeing
+var links: DeepLinks
+var machine: MachineWriting
+
+var _count_offset = 8
+var _mark: Long = 1
+
+func TurnedTrees(starting_freeing: Freeing) {
+    freeing = starting_freeing
+    links = starting_freeing.links
+    machine = MachineWriting(starting_freeing.lowering)
+}
+
+func write(key: String) {
+    fallback links.is_turned(key)
+    tree_key = key
+    var model = freeing.high.model.class_named(key)
+    crash model
+    var lowering = freeing.lowering
+    var turning_key = links.freeing_key_of(key)
+    lowering.start(turning_key)
+    var object = lowering.new_register()
+    lowering.state.function.parameter_count = 1
+    machine = MachineWriting(lowering)
+    node = machine.kept(object)
+    top = machine.loop_top()
+    var turned = links.links_to_itself(model)
+    var followed = turned.remove_last()
+    crash followed
+    spine = freeing.layout.offset_of(followed)
+    turned.each(turn_at)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if not links.leads_to_itself(model, attribute) {
+            freeing.release_an_attribute(attribute, node)
+        }
+        index = index + 1
+    }
+    go_on_with_the_chain()
+    machine.program.lowered_functions.append(lowering.state.function)
+}
+
+func turn_at(attribute: Model.AttributeModel) {
+    var offset = freeing.layout.offset_of(attribute)
+    var child = machine.loaded(node, offset)
+    var missing = machine.is_zero(child)
+    var after = machine.opened_unless(missing)
+    var left = counted_down(child)
+    var is_held = machine.compared_to('not_equal', left, 0)
+    var turning = machine.opened_when(is_held)
+    machine.stored_number(node, offset, 0)
+    machine.writing.jump_to(after)
+    machine.writing.switch_to(turning)
+    var below = machine.loaded(child, spine)
+    machine.stored(node, offset, below)
+    var marked = machine.plus_number(node, _mark)
+    machine.stored(child, spine, marked)
+    machine.copied(node, child)
+    machine.writing.jump_to(top)
+    machine.writing.switch_to(after)
+}
+
+func go_on_with_the_chain() {
+    var next = machine.loaded(node, spine)
+    machine.freed(node)
+    var is_the_end = machine.is_zero(next)
+    var going = machine.opened_when(is_the_end)
+    machine.answered_nothing()
+    machine.writing.switch_to(going)
+    var mark = machine.constant_of(_mark)
+    var marked = machine.both(next, mark)
+    var is_unmarked = machine.is_zero(marked)
+    var counting = machine.opened_unless(is_unmarked)
+    var cleared = machine.plus_number(next, -_mark)
+    machine.copied(node, cleared)
+    machine.writing.jump_to(top)
+    machine.writing.switch_to(counting)
+    var left = counted_down(next)
+    var is_held = machine.compared_to('not_equal', left, 0)
+    var gone = machine.opened_when(is_held)
+    machine.answered_nothing()
+    machine.writing.switch_to(gone)
+    machine.copied(node, next)
+    machine.writing.jump_to(top)
+}
+
+func counted_down(object: Integer): Integer {
+    var counting = Counting(machine.writing.state)
+    var own_type = Model.Type('object', tree_key)
+    if machine.program.uses_threads and not counting.counts_plainly(own_type) {
+        var left = machine.writing.new_register()
+        var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, object, _count_offset, -1)
+        decremented.is_a_count = true
+        machine.writing.emit(decremented)
+        return left
+    }
+    var count = machine.loaded(object, _count_offset)
+    var lowered = machine.plus_number(count, -1)
+    machine.stored(object, _count_offset, lowered)
+    return lowered
+}

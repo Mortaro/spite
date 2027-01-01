@@ -12,6 +12,7 @@ var held_by = Dictionary<String, List<String>>()
 var components = Dictionary<String, Integer>()
 var seen = Dictionary<String, Boolean>()
 var deep_components = Dictionary<Integer, Boolean>()
+var turned = Dictionary<String, Boolean>()
 var function_value = "Spite.FunctionValue"
 
 var _items_are_last = -2
@@ -36,9 +37,73 @@ func study(class_keys: List<String>) {
     find_the_components()
     find_what_is_seen()
     keys.each(note_a_deep_component)
+    keys.each(note_a_turned_tree)
 }
 
 func is_deep(key: String): Boolean {
+    return not is_turned(key) and is_in_a_deep_component(key)
+}
+
+# ../../../documentation/optimizations.md#a-tree-nobody-sees-freed-is-turned-into-a-chain
+func is_turned(key: String): Boolean {
+    return turned[key] == true
+}
+
+func freeing_key_of(key: String): String {
+    if is_turned(key) {
+        return "_free_the_tree_{key}"
+    }
+    return "_free_{key}"
+}
+
+func links_to_itself(model: Model.ClassModel): List<Model.AttributeModel> {
+    var found = List<Model.AttributeModel>()
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if leads_to_itself(model, attribute) {
+            found.append(attribute)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func leads_to_itself(model: Model.ClassModel, attribute: Model.AttributeModel): Boolean {
+    var of_type = attribute.attribute_type
+    fallback releases_an_attribute(attribute) and of_type.kind == 'object' and not of_type.is_a_walked_name
+    return of_type.name == model.key
+}
+
+func note_a_turned_tree(key: String) {
+    var program = lowering.state.program
+    fallback is_in_a_deep_component(key) and seen[key] != true
+    fallback not program.settings.runs_swapped_code and not program.settings.watches_the_counts
+    fallback not layout.is_in_a_family(key) and not layout.kept_trees.contains(key)
+    fallback not program.marks_suspects or not program.cycle_capable.contains(key)
+    var model = high.model.class_named(key)
+    fallback model and holds_no_other_way_back(model)
+    var own_links = links_to_itself(model)
+    fallback own_links.count > 1
+    turned[key] = true
+}
+
+func holds_no_other_way_back(model: Model.ClassModel): Boolean {
+    var own = components[model.key]
+    fallback own != null
+    var element = model.bound_types["$element_type"]
+    fallback element == null or not releases_its_items(model)
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var is_another = releases_an_attribute(attribute) and not leads_to_itself(model, attribute)
+        fallback not is_another or not reaches_its_component(attribute.attribute_type, own)
+        index = index + 1
+    }
+    return true
+}
+
+func is_in_a_deep_component(key: String): Boolean {
     fallback frees_by_its_parts(key) and components.contains(key)
     var component = components[key]
     crash component != null

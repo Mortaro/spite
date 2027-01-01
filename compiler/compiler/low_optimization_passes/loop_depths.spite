@@ -1,0 +1,108 @@
+# ../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+
+var deepest = 0
+var function: LowIntermediaryRepresentation.LowFunction
+
+var _depths = List<Integer>()
+
+func LoopDepths(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+    var index = 0
+    while index < function.blocks.count {
+        _depths.append(0)
+        index = index + 1
+    }
+    var edges = BlockEdges()
+    edges.read_the_function(function)
+    var ending = ends_of_the_loops(edges)
+    var headers = ending.keys()
+    index = 0
+    while index < headers.count {
+        var header = headers[index]
+        var latches = ending[header]
+        crash latches != null
+        deepen_the_loop(edges, header, latches)
+        index = index + 1
+    }
+}
+
+func depth_of(block_index: Integer): Integer {
+    var depth = _depths[block_index]
+    fallback depth != null
+    return depth
+}
+
+func add_the_blocks_of_a_call(block_index: Integer) {
+    var depth = depth_of(block_index)
+    while _depths.count < function.blocks.count {
+        _depths.append(depth)
+    }
+}
+
+func ends_of_the_loops(edges: BlockEdges): Dictionary<Integer, List<Integer>> {
+    var ending = Dictionary<Integer, List<Integer>>()
+    fallback leads_back(edges)
+    var dominance = Dominance()
+    dominance.read_the_edges(edges.successors, edges.predecessors)
+    var block_index = 0
+    while block_index < edges.successors.count {
+        var leaving = edges.successors[block_index]
+        var position = 0
+        while position < leaving.count {
+            var successor = leaving[position]
+            if edges.is_reachable(block_index) and dominance.dominates(successor, block_index) {
+                var latches = ending[successor]
+                if latches != null {
+                    latches.append(block_index)
+                } else {
+                    ending[successor] = [block_index]
+                }
+            }
+            position = position + 1
+        }
+        block_index = block_index + 1
+    }
+    return ending
+}
+
+func leads_back(edges: BlockEdges): Boolean {
+    var block_index = 0
+    while block_index < edges.successors.count {
+        var leaving = edges.successors[block_index]
+        var position = 0
+        while position < leaving.count {
+            var successor = leaving[position]
+            if successor <= block_index {
+                return true
+            }
+            position = position + 1
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func deepen_the_loop(edges: BlockEdges, header: Integer, latches: List<Integer>) {
+    var inside = Dictionary<Integer, Boolean>()
+    inside[header] = true
+    deepen(header)
+    var waiting = latches
+    while not waiting.is_empty {
+        var block_index = waiting.remove_last()
+        crash block_index != null
+        if not inside.contains(block_index) and edges.is_reachable(block_index) {
+            inside[block_index] = true
+            deepen(block_index)
+            var arriving = edges.predecessors[block_index]
+            crash arriving != null
+            arriving.each(waiting.append)
+        }
+    }
+}
+
+func deepen(block_index: Integer) {
+    var depth = depth_of(block_index) + 1
+    _depths[block_index] = depth
+    fallback depth > deepest
+    deepest = depth
+}

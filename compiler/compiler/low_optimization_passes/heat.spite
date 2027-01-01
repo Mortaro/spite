@@ -1,0 +1,106 @@
+# ../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+
+var _hottest = 8
+var _functions = Dictionary<String, Integer>()
+var _depths = Dictionary<String, LoopDepths>()
+var _sites = Dictionary<String, List<CalledAt>>()
+
+func Heat(functions: List<LowIntermediaryRepresentation.LowFunction>) {
+    var depths = functions.map(depths_in)
+    depths.each(note_the_depths)
+    var waiting = List<String>()
+    var index = 0
+    while index < depths.count {
+        var known = depths[index]
+        var key = known.function.key
+        note_the_sites(known)
+        waiting.append(key)
+        index = index + 1
+    }
+    warm_what_is_called(waiting)
+}
+
+func depths_in(function: LowIntermediaryRepresentation.LowFunction): LoopDepths {
+    return LoopDepths(function)
+}
+
+func note_the_depths(known: LoopDepths) {
+    _depths[known.function.key] = known
+    _functions[known.function.key] = 0
+}
+
+func of(key: String, block_index: Integer): Integer {
+    var known = _depths[key]
+    fallback known
+    var depth = known.depth_of(block_index)
+    var heat = of_function(key) + depth
+    return capped(heat)
+}
+
+func of_function(key: String): Integer {
+    var known = _functions[key]
+    fallback known != null
+    return known
+}
+
+func add_a_copy(copied: LowIntermediaryRepresentation.LowFunction, heat: Integer) {
+    _depths[copied.key] = LoopDepths(copied)
+    _functions[copied.key] = heat
+}
+
+func note_the_sites(known: LoopDepths) {
+    var key = known.function.key
+    var sites = List<CalledAt>()
+    var block_index = 0
+    while block_index < known.function.blocks.count {
+        var block = known.function.blocks[block_index]
+        if not block.is_rare {
+            var depth = known.depth_of(block_index)
+            add_the_sites(block, depth, sites)
+        }
+        block_index = block_index + 1
+    }
+    _sites[key] = sites
+}
+
+func add_the_sites(block: LowIntermediaryRepresentation.LowBlock, depth: Integer, sites: List<CalledAt>) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+            var called = CalledAt(instruction.function, depth)
+            sites.append(called)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+            var taken = CalledAt(instruction.function, depth + 1)
+            sites.append(taken)
+        }
+        index = index + 1
+    }
+}
+
+func warm_what_is_called(waiting: List<String>) {
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key != null
+        var heat = of_function(key)
+        var sites = _sites[key]
+        crash sites != null
+        var index = 0
+        while index < sites.count {
+            var site = sites[index]
+            var reached = capped(heat + site.depth)
+            if _functions.contains(site.key) and reached > of_function(site.key) {
+                _functions[site.key] = reached
+                waiting.append(site.key)
+            }
+            index = index + 1
+        }
+    }
+}
+
+func capped(heat: Integer): Integer {
+    if heat > _hottest {
+        return _hottest
+    }
+    return heat
+}
