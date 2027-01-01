@@ -345,7 +345,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (refused when `../spite/` already holds that name, or when the program's folder is its repository's top: then move
   the source down, `repo/game/game/` beside `repo/game/spite/`); a file in `spite/` that names no library class is refused, and
   `Spite.Internal` and the compiler's own `Spite.Fault`, `Asserts`, `CopyTable` and `Settings`
-  are never named (not even without `Spite.`; your own class of that name is fine) or reopened. Every loaded folder is a root class
+  are never named or reopened (`Fault()` without `Spite.` is refused too; your own class of that name is fine). Every loaded folder is a root class
   named after it (`weather/forecast.spite` is `Weather.Forecast`; a `package/` without `package.spite` gets an implied
   `Package`), reached through it or by the bare name where nothing nearer has it (a repository's source folder
   named like it, `framework/framework/ui/text_field.spite`, is `Framework.Ui.TextField`, its reflected name too); the library's folders make none

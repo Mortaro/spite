@@ -61,8 +61,9 @@ func check_identifier(
     identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
 ) {
     fallback identifier.is_a_class_name and stands_in_written_code(found.function_name)
+    fallback found.is_called
     line = found.line
-    check_written(identifier.name)
+    check_made_by_its_plain_name(identifier.name)
 }
 
 func stands_in_written_code(function_name: String): Boolean {
@@ -137,46 +138,22 @@ func check_arguments(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgu
 func check_written(written: String) {
     var machinery = Symbols.MachineryNames()
     var is_internal = written == "Spite.Internal" or written.starts_with("Spite.Internal.")
-    if not is_internal and not machinery.names.contains(written) {
-        check_without_the_namespace(written)
-        return
-    }
+    fallback is_internal or machinery.names.contains(written)
     var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"
     refuse(text)
 }
 
 # ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
-func check_without_the_namespace(written: String) {
+func check_made_by_its_plain_name(written: String) {
     var machinery = Symbols.MachineryNames()
     var meant = "Spite.{written}"
-    fallback machinery.names.contains(meant)
-    var first = written.split(".").first
-    fallback first != null and not is_declared_here(first)
+    fallback machinery.names.contains(meant) and meant != "Spite.Tree"
     fallback questions
-    var found = questions.find(first, walk.file.namespace)
-    fallback found and found.namespace == "Spite.{first}"
+    var found = questions.find(written, walk.file.namespace)
+    fallback found and found.namespace == meant
     refuse(
-        "{written} is {meant}, which is internal to Spite and cannot be used outside the standard library: declare your own {first}, or take another name",
+        "{written} is {meant}, which is internal to Spite and cannot be used outside the standard library: declare your own {written}, or take another name",
     )
-}
-
-func is_declared_here(name: String): Boolean {
-    var declarations = walk.file.declarations
-    var index = 0
-    while index < declarations.count {
-        var declaration = declarations[index]
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration and declaration.name == name {
-            return true
-        }
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration and declaration.name == name {
-            return true
-        }
-        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration and declaration.name == name {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 func refuse(text: String) {
