@@ -2,12 +2,9 @@ uses console = Console()
 uses build = Build()
 uses program = Program()
 
-var _inner = "own_heap_inner"
-var _system_functions = ["HeapAlloc", "HeapFree", "HeapReAlloc", "VirtualAlloc"]
-
 # ../../../../compiler/documentation/architecture.md#the-compilers-own-heap
 func AWindowsProgramCanBringTheCompilersOwnHeap() {
-    var folder = build.program.joined(_inner)
+    var folder = build.program.joined("own_heap_inner")
     var made = Directory(folder)
     if not made.exists() {
         crash made.create()
@@ -33,34 +30,13 @@ func show_a_build(folder: Path, checks: String) {
     if code != 0 {
         console.print(printed)
     }
-    var executable_path = folder.joined(".spite/build/{_inner}.exe")
-    var executable = File(executable_path).read_as_buffer()
-    crash executable
-    var asked = List<String>()
-    var index = 0
-    while index < _system_functions.count {
-        var name = _system_functions[index]
-        if holds(executable, name) {
-            asked.append(name)
-        }
-        index = index + 1
-    }
-    var listed = asked.join(", ")
-    console.print("with '{checks}' it asks the system for {listed}")
+    var executable_path = folder.joined(".spite/build/own_heap_inner.exe")
+    var functions_path = folder.joined(".spite/build/own_heap_inner.functions")
+    var functions = File(functions_path).read_as_string()
+    crash functions
+    var brings_a_heap = functions.contains("\t_own_heap")
+    console.print("with '{checks}' it brings a heap:", brings_a_heap)
     show_a_run(executable_path)
-}
-
-func holds(bytes: Buffer, name: String): Boolean {
-    var wanted: Buffer = name
-    wanted.append(0)
-    var at = 0
-    while at + wanted.filled_bytes <= bytes.filled_bytes {
-        if bytes[at] == wanted[0] and bytes.read_buffer_at(at, wanted.filled_bytes) == wanted {
-            return true
-        }
-        at = at + 1
-    }
-    return false
 }
 
 func show_a_run(executable_path: Path) {
@@ -73,7 +49,7 @@ func show_a_run(executable_path: Path) {
 }
 
 func write_the_program(folder: Path) {
-    var path = folder.joined("{_inner}.spite")
+    var path = folder.joined("own_heap_inner.spite")
     var file = File(path)
-    crash file.write_string("uses console = Console()\n\nfunc OwnHeapInner() \{\n    var texts = List<String>()\n    while texts.count < 100000 \{\n        texts.append(\"a text of its own, number \{texts.count}\")\n    }\n    console.print(texts.join(\" \").length)\n}\n")
+    crash file.write_string("uses console = Console()\n\nfunc OwnHeapInner() \{\n    var texts = List<String>()\n    while texts.count < 100000 \{\n        texts.append(\"a text of its own, number \{texts.count}\")\n    }\n    var joined = texts.join(\" \")\n    console.print(joined.length)\n}\n")
 }

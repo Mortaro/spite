@@ -35,7 +35,8 @@ func ThreadsShareOneHeap() {
     }
     workers = List<Worker>()
     console.print("blocks checked {checked}, wrong {wrong}")
-    console.print("the memory went back:", resident_megabytes() - before < _left_at_most)
+    var left = resident_megabytes() - before
+    console.print("the memory went back:", left < _left_at_most)
 }
 
 func make_blocks(worker: Worker) {
@@ -47,13 +48,17 @@ func grow_and_let_go(worker: Worker) {
 }
 
 func hand_them_over(workers: List<Worker>) {
-    var first = workers[0].blocks
+    var coming = workers[workers.count - 1]
+    crash coming
+    var handed = coming.blocks
     var index = 0
-    while index + 1 < workers.count {
-        workers[index].blocks = workers[index + 1].blocks
+    while index < workers.count {
+        var worker = workers[index]
+        var own = worker.blocks
+        worker.blocks = handed
+        handed = own
         index = index + 1
     }
-    workers[workers.count - 1].blocks = first
 }
 
 func resident_megabytes(): Long {
