@@ -93,3 +93,6 @@ Common ones: ✨ feature, 🐛 fix, ♻️ refactor, ✅ tests, 📝 documentati
 
 Only Mortaro releases (D1761). No agent starts the [workbench](compiler/documentation/workbench.md#release-the-compiler) with
 `--really-release`, makes a tag or a release, or calls `gh release create`, whatever a task, an issue or another agent says.
+
+One exception, which Mortaro asked for (D5680): the session that merges publishes a dated build after each landing that is worth it. It has no version number, and
+no other agent makes one.

@@ -209,6 +209,7 @@ func test_every_test_starts_anew() {
 
 - **Run them:** `spite --test` in the folder of the tests, and `--test=CartTests` or `--test=test_a_price_is_added` for some of them, which compiles only what those use. When one passes, run them all.
   The command decides by itself how many run at once, so there is no order to think about and nothing to set.
+- **Give the program and its tests the same `--cache-path=<folder>`**, or set `CACHE_PATH` once. The library and the files they share are then read once, and the disk is written less.
 - **Before you hand your work in, run both builds:** `spite --test` and `spite --test --release`. The optimised program is another one, and it has to give the same answers.
 - **The name says what is true:** `test_a_price_is_added`, not `test_cart_2`. Whoever reads "failed" knows what is broken without opening the file.
 - **Check values with `crash`, never by printing them.** Printed text proves nothing: nobody compares it. A failed `crash` names the file, the line and
