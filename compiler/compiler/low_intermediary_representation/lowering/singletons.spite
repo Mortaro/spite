@@ -724,7 +724,9 @@ func wait_for_the_maker(
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_this_thread, circling, waiting)
     lowering.emit(test)
     lowering.switch_to(circling)
-    if is_waited_for and not state.resumable_mode {
+    if is_waited_for and state.resumable_mode {
+        go_on_when_made(slot, waiting)
+    } else if is_waited_for {
         wait_beside_the_maker(slot, class_key, waiting)
     }
     if state.layout.program.binding_circles.binds_in_a_circle(class_key) {
@@ -763,6 +765,22 @@ func wait_for_the_maker(
     var taken = LowIntermediaryRepresentation.Instructions.Load(object, slot, 0, 'bits_64', true, "", false)
     lowering.emit(taken)
     lowering.jump_to(after)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func go_on_when_made(slot: Integer, going_on: Integer) {
+    var lowering = FunctionLowering(state)
+    var progress = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(progress, slot, 16, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var finished = lowering.constant(2)
+    var is_made = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_made, 'equal', progress, finished, true)
+    lowering.emit(compared)
+    var still_made = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_made, going_on, still_made)
+    lowering.emit(test)
+    lowering.switch_to(still_made)
 }
 
 # ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it

@@ -5775,6 +5775,7 @@ Classes that bind each other in a circle take the half-made object there, and no
 it lies below on the same stack, it could never go on, so the program is stopped and told so.
 
 - **Checked by**: tests/singletons/a_call_waits_for_the_singleton_another_call_makes, tests/singletons/a_constructor_waits_for_the_singleton_another_call_makes,
+  tests/singletons/a_locked_function_waits_for_the_singleton_another_call_makes,
   tests/singletons/a_singleton_that_asks_for_itself_after_a_wait_is_told, tests/singletons/singletons_that_two_calls_make_ask_for_each_other.
 
 ## A function value waits through the functions that reach it
