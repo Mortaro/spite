@@ -2487,6 +2487,25 @@ objects) take it from the allocation instead.
 program with more than 30000 classes. What a moron can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
 
+## What reads an object's header and its tag
+
+mortaro/spite#686. An object on the heap has three parts besides its attributes: the allocator's tag in front of its
+block, its class word and its count. Each is kept only while something reads it.
+
+| Part | Read by |
+|---|---|
+| the tag's size class | every free of the block, and the count watcher of a `Buffer` |
+| the tag's class number | a release whose class is not known while compiling (`_release`, `_free_by_class`), the pending frees, the cycle collector's walks, and a hot reload looking for every live object of a class (`lowering/reload_settling.spite`) |
+| the class word | a `switch` or `.class` test, a call, an attribute read or a write through a union, a `type` or a shape, equality between the members of a union, reflection's `.class` of a value, and the test whether a function value holds its owner back |
+| the count | every retain and release, a text or buffer that grows in place while it is held once, and, after a free, the mark of a memory-counting build |
+
+A crash report reads none of them: it names the place from the `.crashes` file. So the class word is
+[left out where nothing reads it](#a-class-word-nothing-reads-is-left-out), and an item of a list held
+[in one array per attribute](#a-lists-objects-sit-in-one-array-per-attribute) has no header at all. An item that
+[sits whole in its list's storage](#a-lists-objects-sit-inside-its-storage), and a constant in the data, keep a count
+that no release brings to zero, and so does every class whose objects are never counted: that word is still
+there. The tag stays in front of every block: a free needs its size class whatever the object is.
+
 ## A class word takes two bytes
 
 An object whose class word something reads keeps it, and a class number is at most 30000: the word is the object's
