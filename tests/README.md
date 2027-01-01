@@ -216,6 +216,9 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_file_is_executable` | Windows has no mark that lets a file run. |
 | `test_optimization_report` | The report names the function of the system that a loop calls. |
 | `test_walks_run_in_order_reported` | The same. |
+| `test_a_windows_program_can_bring_the_compilers_own_heap` | Only a Windows program is asked to bring that heap, so only there is it started. |
+| `test_a_program_in_a_long_folder_starts` | Windows starts no program whose working directory is longer than 260 characters. |
+| `test_a_test_run_takes_only_code_of_its_own_system` | One of its two tests is about Windows, so Linux passes it over. |
 
 ### A line written as an object goes
 
