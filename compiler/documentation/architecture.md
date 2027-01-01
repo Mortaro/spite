@@ -484,6 +484,11 @@ statements the parameter decides (mortaro/spite#1546). `building/open_statements
 - everything inside an `if`, `while` or `switch` whose condition names one;
 - a statement that names a variable such a condition asks about, since the condition may narrow it.
 
+A `Class` itself decides nothing where the function only makes an object of it or narrows it: `given()`,
+`given.satisfies_type(Sounding)`, `given == Cat` and `given != Cat` are built as they run for a class known only while running
+([reflection.md](../../documentation/reflection.md#a-class-handed-over-is-narrowed-first)), so what `given()` makes is judged, before the
+check and behind it. Anything else asked of the class (`given.has_function("rest")`, `given.attributes`) leaves its statement out, as above.
+
 `Statements` skips them, and forgets what the program's own functions they call may write. Every other statement is judged as in any
 function. Whether the function returns on every way isn't judged once a statement was left out. What the parameter decides is checked
 when a call or a walk hands one over.
