@@ -33,13 +33,28 @@ func is_a_drop_of_the_program(function: HighIntermediaryRepresentation.HighFunct
 }
 
 func leave_out_the_unread(function: HighIntermediaryRepresentation.HighFunction) {
-    function.body.statements.remove_where(fills_an_unread_attribute)
+    leave_out_in(function.body)
+}
+
+func leave_out_in(block: HighIntermediaryRepresentation.Statements.Block) {
+    block.statements.remove_where(fills_an_unread_attribute)
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.If {
+            leave_out_in(statement.then_branch)
+            if statement.else_branch {
+                leave_out_in(statement.else_branch)
+            }
+        }
+        index = index + 1
+    }
 }
 
 func fills_an_unread_attribute(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.object.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback statement.value.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback is_only_what_was_read(statement.value)
     var attribute = statement.attribute
     var key = attribute.key
     fallback not uses.read_keys.contains(key) and not uses.through_shapes.contains(key)
@@ -47,6 +62,15 @@ func fills_an_unread_attribute(statement: Compiler.Statement): Boolean {
     fallback owner
     fallback not uses.keeps_its_declared_layout(owner)
     return is_let_go_quietly(attribute.attribute_type)
+}
+
+func is_only_what_was_read(value: Compiler.Value?): Boolean {
+    var known = value
+    while known.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback known.never_halts()
+        known = known.converted
+    }
+    return known.class == HighIntermediaryRepresentation.Values.LocalRead or known.class == HighIntermediaryRepresentation.Values.NullConstant
 }
 
 # ../../../documentation/optimizations.md#an-attribute-only-its-bytes-know-has-no-slot

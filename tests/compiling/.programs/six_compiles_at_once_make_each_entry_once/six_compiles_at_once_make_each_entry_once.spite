@@ -1,0 +1,39 @@
+uses console = Console()
+
+var programs = ManyPrograms(".spite/six_at_once")
+
+var _at_once = 6
+
+# ../../../../compiler/documentation/cache.md#one-build-reads-what-others-wait-for
+func SixCompilesAtOnceMakeEachEntryOnce() {
+    programs.write(_at_once)
+    programs.start(0, "alone")
+    var made_first = programs.made_by(0)
+    var bytes_of_one = programs.bytes_in("alone")
+    programs.start(1, "alone")
+    var made_second = programs.made_by(1)
+    console.print("a second program makes only its own entries:", made_second * 10 < made_first)
+    var index = 0
+    while index < _at_once {
+        programs.start(index, "together")
+        index = index + 1
+    }
+    var made_together = 0
+    index = 0
+    while index < _at_once {
+        made_together = made_together + programs.made_by(index)
+        index = index + 1
+    }
+    var needed = made_first + (_at_once - 1) * made_second
+    if made_together == needed {
+        console.print("six at once make each entry once")
+    } else {
+        console.print("six at once make {made_together} entries, and {needed} are needed")
+    }
+    var bytes_together = programs.bytes_in("together")
+    if bytes_together * 4 < bytes_of_one * 5 {
+        console.print("six at once leave about what one leaves")
+    } else {
+        console.print("six at once leave {bytes_together} bytes, and one leaves {bytes_of_one}")
+    }
+}

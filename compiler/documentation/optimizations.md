@@ -2800,7 +2800,7 @@ no message yet
 A program that holds a thousand such messages and prints their `name` holds a thousand names and no story.
 
 `high_optimization_passes/filled_from_bytes` takes the write out of the fill (`Buffer.fill_Message`) when no built function reads the attribute, by its name
-or through a `type`. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
+or through a `type`, also where the value may be `null` and the fill asks a flag first. Nothing writes it any more then, and it goes with the other [untouched attributes](#untouched-attributes-have-no-slot). A program that
 writes the class as bytes too, or as `Json`, compares or walks it, reads every attribute there, and keeps them.
 
 An attribute whose default makes an object of the program's own class (`var inside = Message()`) goes as well when [making it only fills the object
@@ -4144,7 +4144,22 @@ large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: 
 1 GiB. A text or a buffer filled piece by piece past 1 GiB then keeps growing instead of stopping at a doubling that
 does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
-own in the heap. Checked by: tests/bytes/a_buffer_grows_past_one_gibibyte, tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
+own in the heap. A text that `_ready_to_grow` makes ready for its first append asks the same (`RoomForms.doubled_when_it_fits`).
+Checked by: tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
+
+### A text too long for its count stops the program
+
+A text counts its bytes in an `Integer`, so it holds at most 2147483647. mortaro/spite#1324. A join adds the lengths of its pieces as 64-bit
+numbers, and used to keep the lowest 32 bits of a larger sum: two texts of 1.5 GB joined to one whose `length` was -1294967296.
+
+- A text [joined in one piece](#text-joined-in-one-piece) compares the sum with that limit before it asks for the room (`TextJoins.stop_when_too_long`).
+- A text that is appended to compares the length it will have in `String._make_room_for`.
+
+Both stop through `String._length_that_fits`, a function of the library whose `crash` prints the length and the lines of the program. **What it
+costs:** one comparison and one branch never taken for each join with a text in it and two pieces or more. A text made of one piece, and one
+made of numbers and written words only, is never that long and compares nothing.
+
+- **Checked by**: tests/strings/a_joined_text_too_long_for_its_count_stops, tests/strings/an_appended_text_too_long_for_its_count_stops.
 
 ## A stop inside the library names the program's lines
 
@@ -4155,7 +4170,11 @@ their `spite.frame` lines, as `crash` does. **What it costs:** one call in the c
 stops, and one entry in the table of calls. A stop in the program's own code already names its line and walks
 nothing.
 
-- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line.
+A function the compiler writes (`List._reserve`) has no line and no operation anybody wrote. Its stop walks the calls too, and says "a size" where the
+operation would stand.
+
+- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line, tests/failure/a_full_buffer_names_the_programs_line (a buffer
+  over memory of C that already counts 2147483647 bytes, so nothing that large is ever taken).
 
 ## A loop that fills sets its room aside once
 
@@ -5728,11 +5747,11 @@ for good, and the program was stopped with it (mortaro/spite#1428). Such a threa
 waits for no running call (`FlightWriting.work_to_wait_for`), since those belong to the program's thread. The table keeps that
 thread's number, which `_start` notes.
 
-**Calls that wait for each other** would stand still for ever, so the program stops with a message. After a step that left a
-call waiting for another started call, the scheduler follows whom that one waits for, and stops when it comes back to the
-first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and nothing sleeps, it stops too
-(`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
-looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
+**Calls that can't go on** would stand still for ever, so the program stops with a message: when no call goes on and none
+sleeps (`every_started_call_waits_for_another=true`). Calls that wait for each other at their rests can't happen, because every such wait
+points towards the front of one list ([which calls it waits for](#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with)),
+so no step looks for a circle and no call notes whom it waits for. What is left is a wait in place inside a started call, as told next. A fault
+of the compiler that made a circle would be told by the same message, once the last other call has ended.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
 run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function

@@ -238,6 +238,14 @@ A loaded folder named like the program [adds to it](../../documentation/packages
 test is written in: below a loaded folder it is a loaded test, called after that folder (`Shop.Tests.CartTests`), whatever its class is named. The notes
 hand it to `Test` as `not named`, and a run of the whole program leaves it out.
 
+### A test run tells its cache
+
+A test that compiles programs of its own should use the cache its run was given, so that nothing is read twice (D5691). `spite --test --cache-path=<folder>` tells the
+test program that folder in the process variable `SPITE_TEST_CACHE`, and nothing when no folder was named. The tests of this repository read it in `tests/compiled.spite`, and
+without it they keep the programs they build in one folder of their own.
+
+- **Checked by**: tests/testing/a_test_run_tells_its_cache.
+
 ### Checks for whoever works on the compiler
 
 A check that only reports, and that no program's author needs, is asked for with one process variable,
@@ -252,6 +260,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `reflection_fills` | [makes every reflection fill anew and compares it](architecture.md#checking-the-fills) |
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
 | `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
+| `made_entries` | says how many [entries of the cache](cache.md#one-build-reads-what-others-wait-for) the build made, so a test sees that two builds didn't make the same ones |
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes

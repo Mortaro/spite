@@ -1,0 +1,64 @@
+uses console = Console()
+uses program = Program()
+
+var compiling = OneProgram(".spite/killed")
+
+var _longest_try_seconds = 64
+
+# ../../../../compiler/documentation/cache.md#one-build-reads-what-others-wait-for
+func AKilledCompileMakesNobodyWait() {
+    var held_turn = program.environment("HOLDS_THE_TURN_OF")
+    if held_turn != null {
+        var held_tree: Path? = held_turn
+        crash held_tree
+        hold_forever(held_tree)
+        return
+    }
+    compiling.write()
+    var alone = compiling.entries_made("alone")
+    var at_first = compiling.entries_made("shared")
+    crash at_first == alone
+    compiling.forget_the_packs("shared")
+    var was_killed = is_killed_holding(1)
+    console.print("killed while it had the turn:", was_killed)
+    compiling.leave_half_a_pack("shared")
+    var after = compiling.entries_made("shared")
+    console.print("the next compile ends and makes what is missing:", after == alone)
+    compiling.cut_the_packs("shared")
+    var after_the_cut = compiling.entries_made("shared")
+    console.print("a pack cut short counts as missing:", after_the_cut == alone)
+    var at_last = compiling.entries_made("shared")
+    console.print("and is replaced:", at_last == 0)
+}
+
+func is_killed_holding(seconds: Integer): Boolean {
+    var executable = program.executable_path()
+    crash executable != null
+    var no_arguments = List<String>()
+    var holding = Process(executable, no_arguments)
+    holding.environment_variables["HOLDS_THE_TURN_OF"] = compiling.tree_of("shared")
+    holding.time_limit = Duration(seconds, 'seconds')
+    crash holding.run() == null
+    if holding.was_stopped and compiling.was_held("shared") {
+        return true
+    }
+    fallback seconds < _longest_try_seconds
+    return is_killed_holding(seconds * 2)
+}
+
+func hold_forever(tree: Path) {
+    var turn_path = tree.joined("reading")
+    var waiting_path = tree.joined("waiting/killed")
+    var turn = File(turn_path)
+    var waiting = File(waiting_path)
+    var held = turn.lock()
+    var marked = waiting.lock()
+    crash held and marked
+    var told_path = tree.joined("held")
+    var told = File(told_path)
+    crash told.write_string("held")
+    var an_hour = Duration(1, 'hours')
+    program.sleep(an_hour)
+    held.unlock()
+    marked.unlock()
+}

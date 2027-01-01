@@ -1,0 +1,35 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/settings_and_plan.md#a-test-run-tells-its-cache
+func ATestRunTellsItsCache() {
+    var here = program.working_directory()
+    crash here != null
+    var forward = here.replace("\\", "/")
+    var not_named = told_with(["--test"])
+    console.print("none is named:", not_named.is_empty)
+    var rooted = "{forward}/.spite/given_cache"
+    var told = told_with(["--test", "--cache-path={rooted}"])
+    console.print("a whole path is told as it is:", told == rooted)
+    var of_the_program = told_with(["--test", "--cache-path=.spite/own_cache"])
+    var expected = "{forward}/programs/telling/.spite/own_cache"
+    console.print("one in the program's folder too:", of_the_program == expected)
+}
+
+func told_with(flags: List<String>): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, flags)
+    running.working_directory = "{build.program}/programs/telling"
+    running.with_errors = true
+    crash running.run() != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var parts = printed.split("cache: [")
+    fallback parts.count == 2
+    crash parts.last != null
+    var cache = parts.last.split("]").first
+    crash cache != null
+    return cache
+}

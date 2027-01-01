@@ -1,0 +1,60 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _child: Path = "."
+
+# ../../../../compiler/documentation/cache.md#where-it-lives
+func AReloadWritesIntoTheCacheItWasGiven() {
+    var child: Path? = "{build.program}/given"
+    var cache: Path? = "{build.program}/.spite/given_cache"
+    crash child and cache
+    _child = child
+    empty_a_folder(child)
+    empty_a_folder(cache)
+    copy_a_text("given.txt", "given.spite")
+    copy_a_text("words.txt", "words.spite")
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var running = Process(compiler, ["--hot-reload", "--cache-path={here}/.spite/given_cache", library])
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit", code)
+    var own_cache = child.joined(".spite/cache")
+    var own_is_there = Directory(own_cache).exists()
+    var given_is_there = Directory(cache).exists()
+    console.print("the given cache is used:", given_is_there, "its own was made:", own_is_there)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("given:")
+    console.print(trimmed)
+}
+
+func empty_a_folder(path: Path) {
+    var folder = Directory(path)
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    crash folder.create()
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_path = _child.joined(to)
+    var to_file = File(to_path)
+    crash to_file.write_string(text)
+}

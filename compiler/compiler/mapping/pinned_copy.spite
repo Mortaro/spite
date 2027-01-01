@@ -1,4 +1,5 @@
 uses machine = MachineSeal()
+uses cache = Cache()
 uses error_lines = Diagnostics.ErrorLines()
 uses paths_from_here = PathsFromHere()
 var program = Program()
@@ -92,6 +93,7 @@ func ready_the_repository() {
     pins_answer.tell()
     var lock_path = repositories.joined("fetching.lock")
     var fetching = File(lock_path)
+    cache.let_others_read()
     var held = fetching.lock()
     pins_answer = pins.check_the_lock(held, repositories)
     pins_answer.tell()
@@ -173,6 +175,7 @@ func bring(inner: String) {
 func taken_lock(): LockedFile {
     var lock_path = copies.joined("fetching.lock")
     var fetching = File(lock_path)
+    cache.let_others_read()
     var held = fetching.lock()
     var pins_answer = pins.check_the_lock(held, copies)
     pins_answer.tell()

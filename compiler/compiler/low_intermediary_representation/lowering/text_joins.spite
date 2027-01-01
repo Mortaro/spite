@@ -16,6 +16,8 @@ var text_kind = 1
 var number_kind = 2
 var address_kind = 3
 
+var _longest_text: Long = 2147483647
+
 func TextJoins(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
 }
@@ -170,7 +172,49 @@ func fresh_text(): Integer {
     }
     is_fresh = true
     var length = added_length()
+    stop_when_too_long(length)
     return text_of(length)
+}
+
+# ../../../documentation/optimizations.md#a-text-too-long-for-its-count-stops-the-program
+func stop_when_too_long(length: Integer) {
+    var library_members = Symbols.LibraryMembers()
+    var held = a_joined_text
+    fallback held >= 0
+    var most = lowering.constant(_longest_text)
+    var is_too_long = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_too_long, 'greater', length, most, true)
+    lowering.emit(compared)
+    var stopping = lowering.new_block()
+    var fitting = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_too_long, stopping, fitting)
+    lowering.emit(test)
+    lowering.switch_to(stopping)
+    var arguments = List<Integer>()
+    arguments.append(held)
+    arguments.append(length)
+    var answered = lowering.new_register()
+    var key = "String.{library_members.string_length_that_fits}"
+    var stopped = LowIntermediaryRepresentation.Instructions.Call(answered, key, arguments, -1, false)
+    lowering.emit(stopped)
+    lowering.jump_to(fitting)
+    lowering.switch_to(fitting)
+}
+
+func get_a_joined_text(): Integer {
+    var found = -1
+    if kinds.count > 1 {
+        var index = 0
+        while index < kinds.count and found < 0 {
+            if kinds[index] == text_kind {
+                var value = values[index]
+                crash value != null
+                found = value
+            }
+            index = index + 1
+        }
+    }
+    return found
 }
 
 # ../../../documentation/optimizations.md#a-text-takes-the-room-its-bytes-need

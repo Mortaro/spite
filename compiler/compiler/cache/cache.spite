@@ -3,6 +3,8 @@
 singleton
 
 uses secure_random = Cryptography.SecureRandom()
+uses checks = CommandLine.AskedChecks()
+uses console = Console()
 
 var root = ""
 var program_folder: Path? = null
@@ -15,6 +17,7 @@ var packs: Packs? = null
 
 var _tree = ""
 var _is_looked_for = false
+var _reads_in_turns = false
 var _session_bytes = 8
 
 # ../../documentation/cache.md#where-it-lives
@@ -59,10 +62,29 @@ func keep_sealed(name: String, bytes: Buffer) {
     packs.keep(name, sealed)
 }
 
-# ../../documentation/cache.md#packs
-func write_what_waits() {
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func read_in_turns() {
+    _reads_in_turns = true
+    fallback packs
+    packs.turn.begin()
+}
+
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func let_others_read() {
     fallback packs
     packs.write_what_waits()
+    packs.turn.let_go()
+}
+
+# ../../documentation/cache.md#packs
+func write_what_waits() {
+    _reads_in_turns = false
+    fallback packs
+    packs.write_what_waits()
+    packs.turn.end()
+    fallback checks.counts_the_made_entries
+    var made = packs.made_since_told()
+    console.error("entries made:", made)
 }
 
 # ../../documentation/cache.md#packs
@@ -131,7 +153,7 @@ func opened_tree(): String {
     var tree: Path? = named
     crash root_path and tree
     var made = Folders()
-    var folders = [tree, tree.joined("packs"), tree.joined("used"), tree.joined("temporary")]
+    var folders = [tree, tree.joined("packs"), tree.joined("used"), tree.joined("temporary"), tree.joined("waiting")]
     var index = 0
     while index < folders.count {
         var needed = folders[index]
@@ -140,6 +162,7 @@ func opened_tree(): String {
         index = index + 1
     }
     links.check_once("{tree}/last_used")
+    links.check_once("{tree}/reading")
     links.check_once("{root}/swept")
     var session = session_name()
     var opened = Packs(tree, session, seal, links)
@@ -147,5 +170,8 @@ func opened_tree(): String {
     sweep.tell_the_use()
     sweep.run_when_due()
     packs = opened
+    if _reads_in_turns {
+        opened.turn.begin()
+    }
     return tree
 }

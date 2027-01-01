@@ -1830,7 +1830,9 @@ func same_answer(
 func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var boolean = context.boolean()
     var work_before = context.pending.count
+    var sites_before_both = context.check_sites.count
     var left = side_condition_of(binary.left)
+    var left_type = context.asked_type
     var left_ran_nothing = context.pending.count == work_before
     var null_tests = NullTests(context, values)
     null_tests.note_a_flag_asked_twice(binary, left)
@@ -1847,6 +1849,9 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
     context.pending = List<Compiler.Statement>()
     var sites_before = context.check_sites.count
     var right = right_condition_of(binary, left)
+    var right_type = context.asked_type
+    note_what_a_kept_side_answers(binary.left, left_type, sites_before_both)
+    note_what_a_kept_side_answers(binary.right, right_type, sites_before_both)
     var right_work = context.pending
     context.pending = outer_pending
     if left_ran_nothing {
@@ -1861,6 +1866,26 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         return folded
     }
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, left, right, null)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func note_what_a_kept_side_answers(side: Compiler.Expression?, side_type: Model.Type?, sites_before: Integer) {
+    fallback side and side_type and sites_before < context.check_sites.count
+    fallback not context.is_boolean(side_type)
+    var forms = PresenceForm(context)
+    var is_asked_with_null = side_type.is_nullable and forms.is_true_when_present(side_type)
+    var index = sites_before
+    while index < context.check_sites.count {
+        var site = context.check_sites[index]
+        if is_asked_with_null {
+            site.sides_asked_with_null.append(side)
+        } else if context.is_a_number(side_type) {
+            site.sides_asked_with_zero.append(side)
+        } else {
+            site.sides_with_no_short_answer.append(side)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error

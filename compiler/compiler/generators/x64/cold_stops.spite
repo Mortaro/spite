@@ -192,10 +192,12 @@ func stop_not_fitting(
     var symbol = symbol_of(arithmetic.operator)
     var article = article_of(check.type_name)
     var texts = List<String>()
-    texts.append("spite: '{check.shown}' does not fit in {article} {check.type_name} (")
+    var named = named_operation_of(check)
+    texts.append("spite: {named} does not fit in {article} {check.type_name} (")
     texts.append(" {symbol} ")
     var owner = owner_of(check)
-    texts.append("), at {check.path}:{check.line} in {owner}\n")
+    var line = line_of(check)
+    texts.append("), at {check.path}:{line} in {owner}\n")
     var numbers = List<Integer>()
     numbers.append(arithmetic.left)
     numbers.append(arithmetic.right)
@@ -213,7 +215,20 @@ func stop_not_fitting(
 # ../../../documentation/optimizations.md#a-stop-inside-the-library-names-the-programs-lines
 func line_to_walk_from(check: LowIntermediaryRepresentation.Instructions.Check): Integer {
     fallback check.path.starts_with("standard_library://")
-    return check.line
+    return line_of(check)
+}
+
+# ../../../../documentation/failure.md#a-function-the-compiler-writes-has-a-place
+func line_of(check: LowIntermediaryRepresentation.Instructions.Check): Integer {
+    return check.line.maximum(1)
+}
+
+# ../../../documentation/optimizations.md#a-stop-inside-the-library-names-the-programs-lines
+func named_operation_of(check: LowIntermediaryRepresentation.Instructions.Check): String {
+    if check.shown.is_empty {
+        return "a size"
+    }
+    return "'{check.shown}'"
 }
 
 func owner_of(check: LowIntermediaryRepresentation.Instructions.Check): String {

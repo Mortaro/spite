@@ -1,0 +1,103 @@
+uses program = Program()
+
+var _files = Files()
+var _place: Path
+
+func OneProgram(folder: Path) {
+    var working = program.working_directory()
+    crash working != null
+    var working_path: Path? = working
+    crash working_path
+    _place = working_path.joined(folder)
+}
+
+func write() {
+    _files.remove_folder(_place)
+    var path = _place.joined("shop/shop.spite")
+    _files.write(path, "uses console = Console()\n\nfunc Shop() \{\n    console.print(\"open\")\n}\n")
+}
+
+# ../../../../compiler/documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
+func entries_made(cache: Path): Integer {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var flags = ["--build", "--development", "--hot-reload=false", "--cache-path={_place}/{cache}"]
+    flags.append("--standard-library-path={_place}/../../../../../../standard_library")
+    var compile = Process(compiler, flags)
+    compile.working_directory = _place.joined("shop")
+    compile.environment_variables["SPITE_COMPILER_CHECKS"] = "made_entries"
+    compile.with_errors = true
+    var code = compile.run()
+    var said = compile.read_output_as_string()
+    crash code == 0 and said != null
+    var lines = said.replace("\r", "").split("\n")
+    return lines.sum_by(entries_told)
+}
+
+func entries_told(line: String): Integer {
+    fallback line.starts_with("entries made: ")
+    var number: Integer? = line.replace("entries made: ", "")
+    crash number != null
+    return number
+}
+
+func tree_of(cache: Path): Path {
+    var folder_path = _place.joined(cache)
+    var folder = Directory(folder_path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            var tree: Path? = entry.path
+            crash tree
+            return tree
+        }
+        index = index + 1
+    }
+    crash
+    return folder_path
+}
+
+func was_held(cache: Path): Boolean {
+    var tree = tree_of(cache)
+    var told_path = tree.joined("held")
+    var told = File(told_path)
+    return told.exists()
+}
+
+func forget_the_packs(cache: Path) {
+    var packs = packs_of(cache)
+    packs.each(forget)
+}
+
+func forget(pack: File) {
+    crash pack.remove()
+}
+
+func leave_half_a_pack(cache: Path) {
+    var tree = tree_of(cache)
+    var path = tree.joined("packs/1-half-1")
+    _files.write(path, "half of a pa")
+}
+
+# ../../../../compiler/documentation/cache.md#a-damaged-entry-counts-as-missing
+func cut_the_packs(cache: Path) {
+    var packs = packs_of(cache)
+    packs.each(cut)
+}
+
+func cut(pack: File) {
+    var bytes = pack.read_as_buffer()
+    crash bytes != null
+    var half = bytes.read_buffer_at(0, bytes.filled_bytes / 2)
+    crash half != null
+    crash pack.write_buffer(half)
+}
+
+func packs_of(cache: Path): List<File> {
+    var tree = tree_of(cache)
+    var packs_path = tree.joined("packs")
+    return _files.files_in(packs_path)
+}

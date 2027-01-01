@@ -1,0 +1,42 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var words = Words()
+
+var _most_waits = 1200
+
+func Given() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    console.print("given: before", words.word)
+    var waited = 0
+    while not the_server_listens() and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    save_the_change()
+    waited = 0
+    while words.word == "first" and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    console.print("given: after", words.word)
+}
+
+func the_server_listens(): Boolean {
+    var server_path: Path? = "{build.program}/.spite/build/given.compile_server"
+    crash server_path
+    var server_file = File(server_path)
+    return server_file.exists()
+}
+
+func save_the_change() {
+    var changed_path: Path? = "{build.program}/../changed.txt"
+    var saved_path: Path? = "{build.program}/words.spite"
+    crash changed_path and saved_path
+    var changed = File(changed_path)
+    var text = changed.read_as_string()
+    crash text != null
+    var saved = File(saved_path)
+    crash saved.write_string(text)
+}

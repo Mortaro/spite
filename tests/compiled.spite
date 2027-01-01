@@ -223,11 +223,25 @@ func arguments_for_the_compiler(): List<String> {
     if not _own_builds.any(written.contains) {
         given.append("--release")
     }
-    given.append("--cache-path={working_folder()}/.spite/cache_of_the_programs")
+    given.append("--cache-path={cache_of_the_programs()}")
     if not written.contains("--standard-library-path") {
         given.append("--standard-library-path={working_folder()}/../standard_library")
     }
     return given
+}
+
+# README.md#with-a-cache-of-your-own
+func cache_of_the_programs(): String {
+    var of_this_run = program.environment("SPITE_TEST_CACHE")
+    if of_this_run == null or of_this_run.is_empty {
+        return "{working_folder()}/.spite/cache_of_the_programs"
+    }
+    var path: Path? = of_this_run
+    crash path
+    if path.is_rooted {
+        return of_this_run
+    }
+    return "{working_folder()}/{of_this_run}"
 }
 
 func compiler(): String {

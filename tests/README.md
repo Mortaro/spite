@@ -25,6 +25,11 @@ $ ../compiler/compiler/.spite/build/compiler --test --release --standard-library
 `--test=UnionTests` runs one group, and `--test=test_union_declared_with_equals` one test
 ([testing](../documentation/testing.md#run-some-of-the-tests)).
 
+### With a cache of your own
+
+The programs that the tests build keep what they read in `.spite/cache_of_the_programs`. With `--cache-path=<folder>` the whole run uses that folder instead, these programs
+too, so the library is read once for everything ([how the run tells them](../compiler/documentation/settings_and_plan.md#a-test-run-tells-its-cache)).
+
 ### On a small computer
 
 It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
