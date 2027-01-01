@@ -1,0 +1,286 @@
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+
+var finding = List<Compiler.Instruction>()
+var adding = List<Compiler.Instruction>()
+var counter_place = 0
+var key_place = -1
+var held_place = 0
+var total_place = -1
+var spoiled_place = 0
+var next_register = 0
+
+var _past_an_integer: Long = 2147483648
+var _minus_zero_of_a_double: Long = -9223372036854775807 - 1
+var _operands = LowOptimizationPasses.Operands()
+var _renaming = LowOptimizationPasses.Renaming()
+var _checks = LowIntermediaryRepresentation.Checks()
+var _numbers = Dictionary<Integer, Long>()
+var _places = Dictionary<Integer, Integer>()
+var _key_matches = false
+var _refuses = false
+var _function: LowIntermediaryRepresentation.LowFunction
+var _loop: KeyedLoop
+
+func WalkedBody(starting_function: LowIntermediaryRepresentation.LowFunction, starting_loop: KeyedLoop) {
+    _function = starting_function
+    _loop = starting_loop
+}
+
+func leaves_the_total_to_other_keys(): Boolean {
+    _follow(false)
+    return not _refuses and total_place == held_place
+}
+
+func adds_for_its_key(): Boolean {
+    _follow(true)
+    return not _refuses and key_place >= 0 and total_place != held_place
+}
+
+func fresh(): Integer {
+    var made = next_register
+    next_register = next_register + 1
+    return made
+}
+
+func _follow(key_matches: Boolean) {
+    _key_matches = key_matches
+    _refuses = false
+    finding = List<Compiler.Instruction>()
+    adding = List<Compiler.Instruction>()
+    _numbers.clear()
+    _places.clear()
+    _renaming.renames.clear()
+    while _renaming.renames.count < _function.register_count {
+        _renaming.renames.append(-1)
+    }
+    next_register = _function.register_count
+    key_place = -1
+    counter_place = fresh()
+    held_place = fresh()
+    spoiled_place = fresh()
+    _places[_loop.counter] = counter_place
+    _places[_loop.total] = held_place
+    var instructions = _loop.body_block.instructions
+    var index = 0
+    while index + 1 < instructions.count {
+        _follow_one(instructions, index)
+        if key_place < 0 and _loop.writes(instructions[index], _loop.key) {
+            key_place = _place_of(_loop.key)
+        }
+        index = index + 1
+    }
+    total_place = _place_of(_loop.total)
+}
+
+func _follow_one(instructions: List<Compiler.Instruction>, at: Integer) {
+    var instruction = instructions[at]
+    _operands.read(instruction)
+    fallback not _operands.defines.contains(_loop.counter)
+    if key_place < 0 and _operands.uses.contains(_loop.total) {
+        _refuses = true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        _know(instruction.target, instruction.number)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        _hand_on(instruction.target, instruction.source)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        _follow_a_pick(instruction)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        var is_checked = _checks.is_checked_at(instructions, at)
+        _follow_arithmetic(instruction, is_checked)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+        _follow_decimals(instruction)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        _follow_a_comparison(instruction)
+    } else if instruction.class != LowIntermediaryRepresentation.Instructions.Check {
+        _write(instruction)
+    }
+}
+
+func _know(register: Integer, number: Long) {
+    _numbers[register] = number
+    _places.remove_at(register)
+}
+
+func _hand_on(target: Integer, source: Integer) {
+    var number = _number_of(source)
+    if number != null {
+        _know(target, number)
+        return
+    }
+    _numbers.remove_at(target)
+    _places[target] = _place_of(source)
+}
+
+func _number_of(register: Integer): Long? {
+    if _numbers.contains(register) {
+        return _numbers[register]
+    }
+    fallback not _places.contains(register)
+    return _loop.constants[register]
+}
+
+func _place_of(register: Integer): Integer {
+    var place = _places[register]
+    if place != null {
+        return place
+    }
+    var number = _numbers[register]
+    if number == null {
+        return register
+    }
+    var made = fresh()
+    var constant = LowIntermediaryRepresentation.Instructions.Constant(made, number)
+    _add(constant)
+    return made
+}
+
+func _add(instruction: Compiler.Instruction) {
+    if key_place < 0 {
+        finding.append(instruction)
+        return
+    }
+    adding.append(instruction)
+}
+
+func _write(instruction: Compiler.Instruction) {
+    _operands.read(instruction)
+    var target = _operands.defines[0]
+    if target == null {
+        _refuses = true
+        return
+    }
+    var index = 0
+    while index < _operands.uses.count {
+        var used = _operands.uses[index]
+        _renaming.renames[used] = _place_of(used)
+        index = index + 1
+    }
+    var written = instruction.copy()
+    _renaming.rename(written)
+    var place = fresh()
+    if not _operands.retarget(written, target, place) {
+        _refuses = true
+    }
+    _add(written)
+    _numbers.remove_at(target)
+    _places[target] = place
+}
+
+func _follow_a_comparison(compare: LowIntermediaryRepresentation.Instructions.Compare) {
+    if compare.target != _loop.condition {
+        _write(compare)
+        return
+    }
+    if _key_matches {
+        _know(compare.target, 1)
+        return
+    }
+    _know(compare.target, 0)
+}
+
+func _follow_a_pick(pick: LowIntermediaryRepresentation.Instructions.Select) {
+    var chosen = _number_of(pick.condition)
+    if chosen == null {
+        _write(pick)
+        return
+    }
+    if chosen == 0 {
+        _hand_on(pick.target, pick.when_false)
+        return
+    }
+    _hand_on(pick.target, pick.when_true)
+}
+
+func _follow_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean) {
+    var left = _number_of(arithmetic.left)
+    var right = _number_of(arithmetic.right)
+    fallback not _is_settled(arithmetic, left, right)
+    if not is_checked {
+        _write(arithmetic)
+        return
+    }
+    var can_be_watched = arithmetic.width == 'bits_32' and arithmetic.is_signed and arithmetic.operator != 'multiply'
+    if not _key_matches or not can_be_watched {
+        _refuses = true
+        return
+    }
+    _write_watched(arithmetic)
+}
+
+func _is_settled(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
+    left: Long?,
+    right: Long?,
+): Boolean {
+    fallback not arithmetic.wraps
+    var operator = arithmetic.operator
+    if operator == 'subtract' and _is_a_flag(left) and _is_a_flag(right) and left != null and right != null {
+        _know(arithmetic.target, left - right)
+        return true
+    }
+    if operator == 'bits_and' and (left == 0 or right == 0) {
+        _know(arithmetic.target, 0)
+        return true
+    }
+    var nothing: Long = 0
+    if operator == 'bits_and' {
+        nothing = -1
+    }
+    var keeps_the_other = operator == 'add' or operator == 'bits_or' or operator == 'bits_xor' or operator == 'bits_and'
+    if right == nothing and (keeps_the_other or operator == 'subtract') {
+        _hand_on(arithmetic.target, arithmetic.left)
+        return true
+    }
+    fallback left == nothing and keeps_the_other
+    _hand_on(arithmetic.target, arithmetic.right)
+    return true
+}
+
+func _is_a_flag(number: Long?): Boolean {
+    return number == 0 or number == 1
+}
+
+func _write_watched(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
+    var wide = arithmetic.copy()
+    wide.width = 'bits_64'
+    _write(wide)
+    var sum = _place_of(arithmetic.target)
+    var past = fresh()
+    var constant = LowIntermediaryRepresentation.Instructions.Constant(past, _past_an_integer)
+    _add(constant)
+    var moved = fresh()
+    var moving = LowIntermediaryRepresentation.Instructions.Arithmetic(moved, 'add', sum, past, 'bits_64', true, false)
+    _add(moving)
+    var joining = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        spoiled_place,
+        'bits_or',
+        spoiled_place,
+        moved,
+        'bits_64',
+        true,
+        false,
+    )
+    _add(joining)
+}
+
+func _follow_decimals(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
+    if arithmetic.is_packed {
+        _refuses = true
+        return
+    }
+    var minus_zero = _past_an_integer
+    if arithmetic.is_double {
+        minus_zero = _minus_zero_of_a_double
+    }
+    var left = _number_of(arithmetic.left)
+    var right = _number_of(arithmetic.right)
+    var adds_nothing = arithmetic.operator == 'add' and right == minus_zero
+    if adds_nothing or arithmetic.operator == 'subtract' and right == 0 {
+        _hand_on(arithmetic.target, arithmetic.left)
+    } else if arithmetic.operator == 'add' and left == minus_zero {
+        _hand_on(arithmetic.target, arithmetic.right)
+    } else {
+        _write(arithmetic)
+    }
+}

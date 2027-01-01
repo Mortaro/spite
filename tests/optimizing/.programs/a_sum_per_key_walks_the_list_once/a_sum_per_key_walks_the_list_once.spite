@@ -1,0 +1,264 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _sale_count = 1000
+var _customer_count = 64
+var _short_list = 5
+var _last_profit = 1234
+
+# ../../../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func ASumPerKeyWalksTheListOnce() {
+    load "../../../.shared/written_code"
+    var sales = _sales(_sale_count)
+    var few = _sales(_short_list)
+    var none = _sales(0)
+    var limit = code.unknown(_customer_count)
+    var many = profits(sales)
+    var few = profits(few)
+    var none = profits(none)
+    console.print("profits:", many, few, none)
+    var priced = prices(sales)
+    console.print("prices:", priced)
+    var added = prices_by_hand(sales)
+    console.print("prices added by hand:", added)
+    var limited = counted(sales, limit)
+    var small = counted(sales, 3)
+    var large = counted(sales, 1000)
+    console.print("counted:", limited, small, large)
+    var later = from_seven(sales)
+    console.print("from seven on:", later)
+    var changed = while_one_is_changed(sales)
+    console.print("while one is changed:", changed)
+    var grown = while_the_list_grows(sales)
+    console.print("while the list grows:", grown)
+    var early = stopped_early(sales)
+    console.print("when it stops early:", early)
+    var both = two_sums(sales)
+    console.print("two sums:", both)
+    var other = for_other_numbers(sales)
+    console.print("for other numbers:", other)
+    ["profits", "prices", "counted", "from_seven", "while_one_is_changed", "while_the_list_grows", "stopped_early", "two_sums", "for_other_numbers"].each(
+        _tell_about,
+    )
+}
+
+func profits(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func prices(sales: List<Sale>): Double {
+    var mixed: Double = 0.0
+    var customer = 0
+    while customer < 64 {
+        var price: Double = 0.0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                price = price + sales[index].price
+            }
+            index = index + 1
+        }
+        mixed = mixed * 0.99 + price
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func prices_by_hand(sales: List<Sale>): Double {
+    var sums = List<Double>()
+    while sums.count < _customer_count {
+        sums.append(0.0)
+    }
+    var index = 0
+    while index < sales.count {
+        var customer = sales[index].customer
+        if customer >= 0 and customer < sums.count {
+            sums[customer] = sums[customer] + sales[index].price
+        }
+        index = index + 1
+    }
+    var mixed: Double = 0.0
+    var at = 0
+    while at < sums.count {
+        mixed = mixed * 0.99 + sums[at]
+        at = at + 1
+    }
+    return mixed
+}
+
+func counted(sales: List<Sale>, limit: Integer): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < limit {
+        var count = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                count = count + 1
+            }
+            index = index + 1
+        }
+        mixed = mixed + count * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func from_seven(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 7
+    while customer < 64 {
+        var profit = 5
+        var index = 2
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit - sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func while_one_is_changed(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        if sales[customer + 1] {
+            sales[customer + 1].profit = profit
+        }
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func while_the_list_grows(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        var further = Sale(customer + 1, 1, 0.5)
+        sales.append(further)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func stopped_early(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        if mixed > 1000 {
+            return mixed
+        }
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func two_sums(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var others = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            if sales[index].customer > customer {
+                others = others + 1
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1) + others
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func for_other_numbers(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            } else {
+                profit = profit + 1
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func _sales(count: Integer): List<Sale> {
+    var sales = List<Sale>()
+    var index = 0
+    while index < count {
+        var customer = index * 11 % 70 - 3
+        var price: Double = 0.1 * index
+        var sale = Sale(customer, index % 100 - 20, price)
+        sales.append(sale)
+        index = index + 1
+    }
+    if count > 0 {
+        var last = Sale(63, _last_profit, 0.7)
+        sales.append(last)
+    }
+    return sales
+}
+
+func _tell_about(name: String) {
+    var lines = code.low("ASumPerKeyWalksTheListOnce.{name}")
+    var rooms = code.how_many(lines, " bytes in the frame")
+    console.print("{name} has a table: {rooms > 0}")
+}

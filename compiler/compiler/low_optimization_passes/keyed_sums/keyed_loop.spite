@@ -1,0 +1,440 @@
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+
+var body = 0
+var after = 0
+var outside = 0
+var counter = -1
+var limit = -1
+var total = -1
+var turned = -1
+var key = -1
+var condition = -1
+var outer_header = 0
+var outer_latch = 0
+var outer_limit = -1
+var counter_start: Long = 0
+var total_start: Long = 0
+var constants = Dictionary<Integer, Long>()
+var outer_entries = List<Integer>()
+var header: Integer
+
+var _most_steps_before = 16
+var _most_instructions = 24
+var _program = LowIntermediaryRepresentation.LoweredProgram()
+var _function = LowIntermediaryRepresentation.LowFunction("", 0)
+var _operands = LowOptimizationPasses.Operands()
+var _checks = LowIntermediaryRepresentation.Checks()
+var _flow = LowOptimizationPasses.Flow()
+var _path = List<Integer>()
+var _written = List<Integer>()
+var _test_block = 0
+var _study: LowOptimizationPasses.LoopInvariants.Pass
+
+func KeyedLoop(
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_header: Integer,
+) {
+    _program = starting_program
+    _function = starting_function
+    header = starting_header
+    _study = LowOptimizationPasses.LoopInvariants.Pass(starting_function)
+}
+
+func get_body_block(): LowIntermediaryRepresentation.LowBlock {
+    return block_at(body)
+}
+
+func block_at(index: Integer): LowIntermediaryRepresentation.LowBlock {
+    var block = _function.blocks[index]
+    crash block
+    return block
+}
+
+func looks_right(): Boolean {
+    var test = block_at(header)
+    fallback test.instructions.count == 2 and test.instructions.first and test.instructions.last
+    fallback test.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback test.instructions.first.class == LowIntermediaryRepresentation.Instructions.Compare
+    var is_below = test.instructions.first.comparison == 'less' and test.instructions.first.is_signed
+    fallback is_below and test.instructions.last.condition == test.instructions.first.target
+    counter = test.instructions.first.left
+    limit = test.instructions.first.right
+    body = test.instructions.last.when_true
+    after = test.instructions.last.when_false
+    fallback body != header and body != after and after != header
+    var last = body_block.instructions.last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == header
+    return body_block.instructions.count <= _most_instructions and body_block.instructions.any(asks_for_the_same)
+}
+
+func asks_for_the_same(instruction: Compiler.Instruction): Boolean {
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.comparison == 'equal'
+}
+
+func is_inside_a_counted_loop(): Boolean {
+    _flow.find_the_edges(_function)
+    fallback not _flow.predecessors_of(header).is_empty
+    _study.flow = _flow
+    _study.block_count = _function.blocks.count
+    _study.dominance.read_the_edges(_flow.successors, _flow.predecessors)
+    fallback finds_the_outer_loop()
+    _study.count_the_definitions()
+    _study.header = outer_header
+    _study.latch_block = outer_latch
+    _study.find_the_body(outer_latch)
+    fallback _study.inside[header] == true and _study.inside[after] == true
+    _study.uses_threads = _program.uses_threads
+    _study.written_by_calls = _program.written_by_calls
+    _study.shared_owners = _program.shared_classes
+    _study.study_the_body()
+    find_the_constants()
+    fallback counts_the_outer_loop() and leaves_only_by_its_test()
+    return starts_with_numbers()
+}
+
+func finds_the_outer_loop(): Boolean {
+    var coming = _flow.predecessors_of(header)
+    fallback coming.count == 2 and coming.contains(body) and _flow.predecessors_of(body).count == 1
+    outside = coming[0]
+    if outside == body {
+        outside = coming[1]
+    }
+    var current = outside
+    fallback jumps_to(current, header)
+    while _path.count < _most_steps_before {
+        _path.insert(0, current)
+        var latch = latch_of(current)
+        if latch >= 0 {
+            outer_header = current
+            outer_latch = latch
+            return true
+        }
+        var before = _flow.predecessors_of(current)
+        fallback before.count == 1
+        var previous = before[0]
+        if latch_of(previous) >= 0 and tests_its_loop(previous, current) {
+            _path.insert(0, previous)
+            outer_header = previous
+            outer_latch = latch_of(previous)
+            return true
+        }
+        fallback jumps_to(previous, current)
+        current = previous
+    }
+    return false
+}
+
+func jumps_to(from_block: Integer, to_block: Integer): Boolean {
+    var last = block_at(from_block).instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == to_block
+}
+
+func tests_its_loop(from_block: Integer, to_block: Integer): Boolean {
+    var last = block_at(from_block).instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Branch and last.when_true == to_block
+}
+
+func latch_of(block_index: Integer): Integer {
+    var coming = _flow.predecessors_of(block_index)
+    var found = -1
+    var index = 0
+    while index < coming.count {
+        var from_block = coming[index]
+        if _study.dominance.dominates(block_index, from_block) {
+            if found >= 0 {
+                return -1
+            }
+            found = from_block
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func find_the_constants() {
+    var block_index = 0
+    while block_index < _function.blocks.count {
+        var block = _function.blocks[block_index]
+        block.instructions.each(note_a_constant)
+        block_index = block_index + 1
+    }
+}
+
+func note_a_constant(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
+    fallback _study.definitions[instruction.target] == 1
+    constants[instruction.target] = instruction.number
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func counts_the_outer_loop(): Boolean {
+    _test_block = outer_header
+    if jumps_to(outer_header, outer_header) or not ends_in_a_branch(outer_header) {
+        _test_block = outer_latch
+    }
+    var test = block_at(_test_block)
+    fallback test.instructions.last and test.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback _study.inside[test.instructions.last.when_true] == true
+    fallback _study.inside[test.instructions.last.when_false] != true
+    var at = place_that_defines(test, test.instructions.last.condition)
+    fallback at >= 0
+    var compared = test.instructions[at]
+    fallback compared.class == LowIntermediaryRepresentation.Instructions.Compare
+    fallback compared.comparison == 'less' and compared.is_signed
+    turned = compared.left
+    outer_limit = compared.right
+    fallback is_kept_by_the_outer_loop(outer_limit) and is_kept_by_the_outer_loop(limit)
+    return steps_by_one(at)
+}
+
+func ends_in_a_branch(block_index: Integer): Boolean {
+    var last = block_at(block_index).instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Branch
+}
+
+func place_that_defines(block: LowIntermediaryRepresentation.LowBlock, register: Integer): Integer {
+    var found = -1
+    var index = 0
+    while index < block.instructions.count {
+        if writes(block.instructions[index], register) {
+            found = index
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_kept_by_the_outer_loop(register: Integer): Boolean {
+    return _study.defined_inside[register] != true
+}
+
+func steps_by_one(compared_at: Integer): Boolean {
+    var times = 0
+    var block_index = 0
+    while block_index < _function.blocks.count {
+        if _study.inside[block_index] == true {
+            times = times + times_written(block_at(block_index), turned)
+        }
+        block_index = block_index + 1
+    }
+    var latch = block_at(outer_latch)
+    var at = place_that_defines(latch, turned)
+    fallback times == 1 and at >= 0 and adds_one(latch.instructions, at, turned)
+    return _test_block != outer_latch or at < compared_at
+}
+
+func times_written(block: LowIntermediaryRepresentation.LowBlock, register: Integer): Integer {
+    var times = 0
+    var index = 0
+    while index < block.instructions.count {
+        if writes(block.instructions[index], register) {
+            times = times + 1
+        }
+        index = index + 1
+    }
+    return times
+}
+
+func adds_one(instructions: List<Compiler.Instruction>, at: Integer, register: Integer): Boolean {
+    var instruction = instructions[at]
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    fallback not _checks.is_checked_at(instructions, at) and instruction.operator == 'add'
+    return instruction.target == register and instruction.left == register and constants[instruction.right] == 1
+}
+
+func leaves_only_by_its_test(): Boolean {
+    var block_index = 0
+    while block_index < _function.blocks.count {
+        fallback _study.inside[block_index] != true or stays_inside(block_index)
+        block_index = block_index + 1
+    }
+    var coming = _flow.predecessors_of(outer_header)
+    var index = 0
+    while index < coming.count {
+        var from_block = coming[index]
+        if from_block != outer_latch {
+            fallback jumps_to(from_block, outer_header) or ends_in_a_branch(from_block)
+            outer_entries.append(from_block)
+        }
+        index = index + 1
+    }
+    return not outer_entries.is_empty
+}
+
+func stays_inside(block_index: Integer): Boolean {
+    var leaving = _flow.successors[block_index]
+    crash leaving != null
+    return block_index == _test_block or leaving.all(is_inside_or_stops)
+}
+
+func is_inside_or_stops(block_index: Integer): Boolean {
+    if _study.inside[block_index] == true {
+        return true
+    }
+    var last = block_at(block_index).instructions.last
+    return last.class == LowIntermediaryRepresentation.Instructions.Stop and not last.continues
+}
+
+func starts_with_numbers(): Boolean {
+    var index = 0
+    while index < _path.count {
+        var block = block_at(_path[index])
+        fallback block.instructions.all(only_computes)
+        index = index + 1
+    }
+    var found = start_of(counter)
+    fallback found != null
+    counter_start = found
+    return true
+}
+
+func only_computes(instruction: Compiler.Instruction): Boolean {
+    return _study.reads_only(instruction) and instruction.class != LowIntermediaryRepresentation.Instructions.Check
+}
+
+func start_of(register: Integer): Long? {
+    var known: Long? = null
+    var path_index = 0
+    while path_index < _path.count {
+        var block = block_at(_path[path_index])
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if writes(instruction, register) {
+                known = number_given_by(instruction)
+            }
+            index = index + 1
+        }
+        path_index = path_index + 1
+    }
+    return known
+}
+
+func number_given_by(instruction: Compiler.Instruction): Long? {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        return instruction.number
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    return constants[instruction.source]
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func adds_to_one_total_by_key(): Boolean {
+    body_block.instructions.each(note_what_is_written)
+    fallback finds_the_total() and reads_the_body()
+    var found = start_of(total)
+    fallback found != null
+    total_start = found
+    return true
+}
+
+func note_what_is_written(instruction: Compiler.Instruction) {
+    _operands.read(instruction)
+    _operands.defines.each(_written.append)
+}
+
+func finds_the_total(): Boolean {
+    var members = List<Boolean>()
+    while members.count < _function.register_count {
+        members.append(false)
+    }
+    var index = 0
+    while index < _written.count {
+        var register = _written[index]
+        members[register] = true
+        index = index + 1
+    }
+    _flow.find_the_lives(_function, members, true)
+    index = 0
+    while index < _written.count {
+        var register = _written[index]
+        if is_live_at(after, register) {
+            fallback register != counter and (total < 0 or total == register)
+            total = register
+        } else {
+            fallback register == counter or not is_live_at(body, register)
+        }
+        index = index + 1
+    }
+    return total >= 0
+}
+
+func is_live_at(block_index: Integer, register: Integer): Boolean {
+    var member = _flow.dense_of(register)
+    return member >= 0 and _flow.live_in[block_index * _flow.member_count + member] == true
+}
+
+func reads_the_body(): Boolean {
+    var instructions = body_block.instructions
+    var index = 0
+    while index + 1 < instructions.count {
+        var instruction = instructions[index]
+        fallback may_be_walked(instruction) and reads_what_is_known(instructions, index)
+        index = index + 1
+    }
+    return condition >= 0 and times_written(body_block, counter) == 1
+}
+
+func may_be_walked(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return _study.reads_the_same_in_every_pass(instruction)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        return instruction.operator != 'divide' and instruction.operator != 'remainder'
+    }
+    return _study.reads_only(instruction) or instruction.class == LowIntermediaryRepresentation.Instructions.Select
+}
+
+func reads_what_is_known(instructions: List<Compiler.Instruction>, at: Integer): Boolean {
+    var instruction = instructions[at]
+    crash instruction
+    _operands.read(instruction)
+    var written = _operands.defines[0]
+    fallback _operands.defines.count <= 1
+    if tells_the_keys_apart(instruction) {
+        fallback condition < 0 and instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+        condition = instruction.target
+        key = instruction.left
+        if key == turned {
+            key = instruction.right
+        }
+        return key != total and key != counter and is_written_before(key, at) and times_written(body_block, key) == 1
+    }
+    var index = 0
+    while index < _operands.uses.count {
+        var used = _operands.uses[index]
+        fallback is_known_at(used, at)
+        index = index + 1
+    }
+    return written != counter or adds_one(instructions, at, counter)
+}
+
+func tells_the_keys_apart(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.comparison == 'equal'
+    return instruction.left == turned or instruction.right == turned
+}
+
+func is_known_at(register: Integer, at: Integer): Boolean {
+    if register == counter {
+        return not is_written_before(counter, at)
+    }
+    return register == total or is_kept_by_the_outer_loop(register) or is_written_before(register, at)
+}
+
+func is_written_before(register: Integer, at: Integer): Boolean {
+    var index = 0
+    while index < at {
+        if writes(body_block.instructions[index], register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func writes(instruction: Compiler.Instruction, register: Integer): Boolean {
+    var written = LowOptimizationPasses.Operands()
+    written.read(instruction)
+    return written.defines.contains(register)
+}

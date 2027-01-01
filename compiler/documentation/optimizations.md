@@ -10710,6 +10710,55 @@ func scaled_sum(values: List<Float>, shift: Float): Float {
 With `values` filled by `(index % 64) * 0.25` and `shift` a whole number below 8, every term is a multiple of `0.125`
 no larger than `34.375`, so up to 61007 passes run in lanes and every partial total is exact.
 
+## A sum per key walks the list once
+
+A loop that asks for the sum of one key after the other walks the whole list for each of them:
+
+```gdscript piece
+func best_profit(records: List<Sale>): Integer {
+    var best = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < records.count {
+            if records[index].customer == customer {
+                profit = profit + records[index].profit
+            }
+            index = index + 1
+        }
+        best = best.maximum(profit)
+        customer = customer + 1
+    }
+    return best
+}
+```
+
+For 1,000 sales the inner loop looks at 64,000 of them. The compiler puts one walk over the list in front of the outer loop. It adds each profit to the sum of
+its customer, in a table in the frame, and each pass reads its sum from there: 1,000 sales are looked at once.
+
+**Every sum is the same, decimals too.** The walk meets the items of one key in the order the inner loop did, and begins with the same number. So each addition
+has the same two operands as before, and a `Double` rounds as it did.
+
+**When a sum doesn't fit its type,** the walk notes it, and the loops run as written. They stop where they always did, with the same report, after
+everything that the passes before it printed.
+
+**When it applies:** the pass recognises the two loops by what they do.
+
+- The outer counter goes up by one. It meets at least 16 numbers and at most 512, or 256 when the limit is known only while the program runs.
+  The list has at least 16 items. Both are asked before the walk, and with fewer the loops run as written.
+- The inner loop starts at a written number, and so does its sum. It only reads and computes, in one straight run
+  ([an `if` that adds is one](#an-if-that-only-adds-or-picks-a-value-has-no-branch)), and the sum changes only where a number worked out for the item equals
+  the outer counter.
+- Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
+  What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
+- Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
+
+**When it does not:** everything above that isn't so, two sums in one inner loop, a `Long` sum that needs its overflow check, and a function that may
+call itself, since the table takes up to 4 KB of its frame.
+
+**What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by `tests/optimizing/a_sum_per_key_walks_the_list_once`.
+
 ## Build settings are constants
 
 A read of a `Build` field (`build.serve`, `build.target_operating_system`) is the field's value written into the

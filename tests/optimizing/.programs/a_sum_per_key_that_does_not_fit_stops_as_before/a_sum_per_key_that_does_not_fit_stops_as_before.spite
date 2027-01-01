@@ -1,0 +1,43 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _sale_count = 1000
+var _customer_count = 64
+var _nearly_everything = 2147483640
+
+# ../../../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func ASumPerKeyThatDoesNotFitStopsAsBefore() {
+    load "../../../.shared/written_code"
+    var lines = code.low("ASumPerKeyThatDoesNotFitStopsAsBefore.print_each")
+    var rooms = code.how_many(lines, "room for 512 bytes in the frame")
+    console.print("it has a table: {rooms > 0}")
+    var large = code.unknown(_nearly_everything)
+    var sales = List<Sale>()
+    var index = 0
+    while index < _sale_count {
+        var sale = Sale(index % _customer_count, index % 3)
+        sales.append(sale)
+        index = index + 1
+    }
+    var too_much = Sale(2, large)
+    sales.append(too_much)
+    var back = Sale(2, -large)
+    sales.append(back)
+    print_each(sales)
+}
+
+func print_each(sales: List<Sale>) {
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        console.print(customer, profit)
+        customer = customer + 1
+    }
+}

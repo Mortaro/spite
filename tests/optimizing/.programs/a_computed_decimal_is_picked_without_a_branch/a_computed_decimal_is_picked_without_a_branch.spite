@@ -1,0 +1,121 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _value_count = 1000
+var _spread = 101
+
+# ../../../../compiler/documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func AComputedDecimalIsPickedWithoutABranch() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    var doubles = List<Double>()
+    var floats = List<Float>()
+    var index = 0
+    while index < _value_count {
+        var number = index * 7 % _spread
+        numbers.append(number)
+        var half: Double = 0.5 * number
+        doubles.append(half)
+        var quarter: Float = 0.25 * number
+        floats.append(quarter)
+        index = index + 1
+    }
+    var last = twice_the_last_large(doubles)
+    var moved = moved_and_scaled(floats)
+    var turned = turned_into_a_decimal(numbers)
+    var slowed = slowed_down(doubles)
+    var shared = shared_out(doubles)
+    console.print("answers:", last, moved, turned, slowed, shared)
+    show_odd_values()
+    _show("twice_the_last_large")
+    _show("moved_and_scaled")
+    _show("turned_into_a_decimal")
+    _show("slowed_down")
+    _show("shared_out")
+}
+
+func twice_the_last_large(values: List<Double>): Double {
+    var total: Double = 0.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > 25.0 {
+            total = value * 2.0
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func moved_and_scaled(values: List<Float>): Float {
+    var place = 1.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value < 12.0 {
+            place = (value - 3.0) * 0.5 + 0.25
+        }
+        index = index + 1
+    }
+    return place
+}
+
+func turned_into_a_decimal(values: List<Integer>): Double {
+    var half: Double = -1.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > 50 {
+            half = 0.5 * value
+        }
+        index = index + 1
+    }
+    return half
+}
+
+func slowed_down(values: List<Double>): Double {
+    var speed: Double = 900.0
+    var index = 0
+    while index < values.count {
+        if values[index] > 49.0 {
+            speed = speed * 0.75
+        }
+        index = index + 1
+    }
+    return speed
+}
+
+func shared_out(values: List<Double>): Double {
+    var share: Double = 0.0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value > 25.0 {
+            share = 100.0 / value
+        }
+        index = index + 1
+    }
+    return share
+}
+
+func show_odd_values() {
+    var zero: Double = 0.0
+    var negative: Double = -1.0 * zero
+    var none = zero / zero
+    var endless: Double = 1.0 / zero
+    var skips_none: List<Double> = [30.0, none]
+    var takes_endless: List<Double> = [30.0, endless]
+    var skips_all: List<Double> = [negative]
+    var empty = List<Double>()
+    var after_none = twice_the_last_large(skips_none)
+    var after_endless = twice_the_last_large(takes_endless)
+    var after_nothing = twice_the_last_large(skips_all)
+    var of_an_empty_list = twice_the_last_large(empty)
+    console.print("odd values:", after_none, after_endless, after_nothing, of_an_empty_list)
+}
+
+func _show(name: String) {
+    var lines = code.low("AComputedDecimalIsPickedWithoutABranch.{name}")
+    var tests = code.how_many(lines, "    if r")
+    console.print(name, "tests besides the loop's:", tests - 1)
+}

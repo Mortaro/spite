@@ -1531,6 +1531,20 @@ func may_move_a_region_load(loaded: LowIntermediaryRepresentation.Instructions.L
     return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
 }
 
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func reads_the_same_in_every_pass(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    if loaded.is_invariant {
+        return true
+    }
+    fallback not counts_objects or loaded.offset != 8
+    if loaded.region.is_empty {
+        return not uses_threads and not touches_memory
+    }
+    var held = no_other_thread_writes(loaded.region)
+    fallback held and not writes_outside_regions and not is_stored_inside(loaded.region)
+    return no_call_inside_writes(loaded.region)
+}
+
 # ../../../documentation/optimizations.md#an-attribute-a-loop-only-reads-is-read-before-it
 func is_an_item(region: String): Boolean {
     return region.ends_with(".[]")
@@ -1538,11 +1552,15 @@ func is_an_item(region: String): Boolean {
 
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func stays_through_the_calls(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback written_by_calls and is_surely_there(loaded.address)
+    return is_surely_there(loaded.address) and no_call_inside_writes(loaded.region)
+}
+
+# ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
+func no_call_inside_writes(region: String): Boolean {
     var index = 0
     while index < called_inside.count {
         var called = called_inside[index]
-        fallback not written_by_calls.may_write(called, loaded.region)
+        fallback written_by_calls and not written_by_calls.may_write(called, region)
         index = index + 1
     }
     return true
