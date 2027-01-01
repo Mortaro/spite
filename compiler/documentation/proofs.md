@@ -1960,8 +1960,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   `bits_and`, `bits_or` or `bits_xor` of bounded operands the bounds of the result, when it fits its width; a
   remainder at most the divisor's size less one, with the dividend's sign; and a checked operation at most its
   width's range, since it halts otherwise. A register written from itself (a loop's counter, a running total)
-  gets none, only a floor of 0 when every write keeps it from being negative (a write with bounds of its own from 0 on, a sum of two such
-  numbers, or such a number divided by one above 0). A pick that may keep what the register holds (`if value > most { value = most }`) adds only the other side's bounds. The floor alone still bounds from below
+  gets none, only a floor of 0 when every write keeps it from being negative (a write with bounds of its own from 0 on, a sum or a pick of two such
+  numbers, the remainder of such a number, or such a number divided by one above 0). A pick that may keep what the register holds (`if value > most { value = most }`) adds only the other side's bounds. The floor alone still bounds from below
   what is tested above it, so inside `while index < size` the size is at least 1 and `size - 1` needs no check. At the start of a block, a register written once (or a parameter never written) is bounded too by
   every test on the one way into it: the branches of the blocks before it, as long as each has one predecessor
   (stopping at a block it passed, [below](#every-loop-in-a-proof-settles-with-no-round-limit)), each test of the

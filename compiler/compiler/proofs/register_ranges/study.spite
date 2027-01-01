@@ -236,8 +236,15 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
         LowIntermediaryRepresentation.Instructions.Exit: return false
         LowIntermediaryRepresentation.Instructions.VectorLoop: return false
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return false
-        LowIntermediaryRepresentation.Instructions.Select: return false
+        LowIntermediaryRepresentation.Instructions.Select: return picks_never_negatives(instruction, never_negative)
     }
+}
+
+func picks_never_negatives(
+    select: LowIntermediaryRepresentation.Instructions.Select,
+    never_negative: List<Boolean>,
+): Boolean {
+    return is_marked(select.when_true, never_negative) and is_marked(select.when_false, never_negative)
 }
 
 func is_marked(register: Integer, never_negative: List<Boolean>): Boolean {
@@ -249,18 +256,15 @@ func stays_never_negative(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
     never_negative: List<Boolean>,
 ): Boolean {
-    if arithmetic.operator == 'divide' and not arithmetic.wraps {
-        return is_marked(arithmetic.left, never_negative) and ranges.is_known(arithmetic.right) and ranges.low_of(arithmetic.right) >= 1
+    fallback arithmetic.is_signed and not arithmetic.wraps and is_marked(arithmetic.left, never_negative)
+    if arithmetic.operator == 'add' {
+        return is_marked(arithmetic.right, never_negative)
     }
-    return adds_never_negatives(arithmetic, never_negative)
-}
-
-func adds_never_negatives(
-    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
-    never_negative: List<Boolean>,
-): Boolean {
-    var both = is_marked(arithmetic.left, never_negative) and is_marked(arithmetic.right, never_negative)
-    return arithmetic.operator == 'add' and arithmetic.is_signed and not arithmetic.wraps and both
+    if arithmetic.operator == 'remainder' {
+        return true
+    }
+    fallback arithmetic.operator == 'divide'
+    return ranges.is_known(arithmetic.right) and ranges.low_of(arithmetic.right) >= 1
 }
 
 func read_the_definitions() {

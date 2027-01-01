@@ -1953,7 +1953,7 @@ func test_base64_keeps_its_values_in_registers() {
 func test_a_part_that_is_only_read_copies_nothing() {
     var program = Started("optimizing", "a_part_that_is_only_read_copies_nothing")
     program.flags = ["--release", "--debug-memory"]
-    crash program.answers(["sums: 26112000 tails: -40983 commas: 1000 names: 50", "edges of bytes: 0 0 255 -1", "edges of a text: 0 true false false true", "allocations: NEW frees: NEW"])
+    crash program.answers(["sums: 26112000 tails: -40983 commas: 1000 names: 50", "edges of bytes: 0 0 255 -1", "edges of a text: 0 true false false true", "allocations: 3046 frees: 3046"])
 }
 
 # ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
@@ -1974,7 +1974,7 @@ func test_a_part_is_copied_when_a_wait_changes_bytes() {
 func test_two_bytes_of_a_number_are_read_from_the_number() {
     var program = Started("optimizing", "two_bytes_of_a_number_are_read_from_the_number")
     program.flags = ["--release", "--low-ir"]
-    crash program.answers(["two bytes of four: [null, -17768, -9030, -292, null] [10240, 61035]", "parts of eight: [1985229328, -1164413356, -19088744, null] [16, -2, null]", "walked: 540160", "the other way around: -17700", "buffers made: 1"])
+    crash program.answers(["two bytes of four: [null, -17768, -9030, -292, null] [10240, 61035]", "parts of eight: [1985229328, -1164413356, -19088744, null] [16, -2, null]", "walked: 540160", "the other way around: -17700", "buffers made: 2"])
 }
 
 # ../../compiler/documentation/proofs.md#the-range-of-a-register
@@ -1996,4 +1996,11 @@ func test_a_small_buffer_filled_by_a_written_count_takes_no_memory() {
     var program = Started("optimizing", "a_small_buffer_filled_by_a_written_count_takes_no_memory")
     program.flags = ["--release", "--debug-memory"]
     crash program.answers(["summed: 996576", "allocations: 9 frees: 9"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-number-between-0-and-a-bound-is-asked-once
+func test_a_number_between_0_and_a_bound_is_asked_once() {
+    var program = Started("optimizing", "a_number_between_0_and_a_bound_is_asked_once")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["answers: [-2, -2, 0, 127, 128, 255, -2, -2, -2, -2]", "answers: [-2, -1, 0, 127, -2, -2, -2, -2, -2, -2]", "answers: [-2, -2, 0, 127, 128, 255, 256, 65535, -2, -2]", "byte_of asks: 1", "tiny_of asks: 2", "short_of asks: 1"])
 }

@@ -1,0 +1,50 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _numbers: List<Long> = [-4294967296, -1, 0, 127, 128, 255, 256, 65535, 65536, 4294967296]
+var _workers: List<Function<Long, Integer>> = [byte_of, tiny_of, short_of]
+
+# ../../../../compiler/documentation/optimizations.md#a-number-between-0-and-a-bound-is-asked-once
+func ANumberBetween0AndABoundIsAskedOnce() {
+    load "../../../.shared/written_code"
+    _workers.each(show_what_it_answers)
+    show_its_questions("byte_of")
+    show_its_questions("tiny_of")
+    show_its_questions("short_of")
+}
+
+func show_what_it_answers(worker: Function<Long, Integer>) {
+    var answers = _numbers.map(worker)
+    console.print("answers:", answers)
+}
+
+func show_its_questions(name: String) {
+    var steps = code.low("ANumberBetween0AndABoundIsAskedOnce.{name}")
+    var above = code.how_many(steps, " greater_or_equal ")
+    var below = code.how_many(steps, " less_or_equal ")
+    console.print("{name} asks:", above + below)
+}
+
+func byte_of(number: Long): Integer {
+    var byte: Byte? = number
+    if byte == null {
+        return -2
+    }
+    return byte
+}
+
+func tiny_of(number: Long): Integer {
+    var tiny: Tiny? = number
+    if tiny == null {
+        return -2
+    }
+    return tiny
+}
+
+func short_of(number: Long): Integer {
+    var short: UnsignedShort? = number
+    if short == null {
+        return -2
+    }
+    return short
+}

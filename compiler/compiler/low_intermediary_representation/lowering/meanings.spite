@@ -261,6 +261,16 @@ func range_bounds(given: Model.Type, wanted: Model.Type): List<RangeBound> {
     return bounds
 }
 
+# ../../../documentation/optimizations.md#a-number-between-0-and-a-bound-is-asked-once
+func largest_above_zero(bounds: List<RangeBound>): Long? {
+    fallback bounds.count == 2
+    var above = bounds[0]
+    var below = bounds[1]
+    fallback above.comparison == 'greater_or_equal' and above.limit == 0 and above.compares_signed
+    fallback below.comparison == 'less_or_equal' and below.compares_signed and below.limit >= 0
+    return below.limit
+}
+
 func whole_bound_of(bound: String): Long {
     var read: Long? = bound
     crash read != null

@@ -30,8 +30,8 @@ func LoopBody(
 }
 
 func read_the_arguments(statement: Compiler.Statement) {
-    crash statement.class == HighIntermediaryRepresentation.Statements.Evaluate
-    crash statement.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
     statement.value.arguments.each(read_a_value)
 }
 
@@ -137,7 +137,8 @@ func ends(value: Compiler.Value?): Boolean {
         return ends(value.negated)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return value.never_halts() and ends(value.converted)
+        var fits = value.kind == 'narrow' and value.is_proven_to_fit
+        return (fits or value.never_halts()) and ends(value.converted)
     }
     return quiet.is_quiet(value, no_numbers)
 }

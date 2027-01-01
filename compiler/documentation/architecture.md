@@ -331,7 +331,7 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    that walk, records the classes another thread may count (`HighProgram.thread_counted_classes`); every other
    class is counted plainly. Then the proof `copies_nothing_changes`, registered the same way since it reads what
    each call may assign and the waits, marks each copy that nothing changes while it lives, and the pass
-   `shared_copies` declares each marked copy from its original. Between `singleton_locks` and `no_thread_counts`,
+   `shared_copies` declares each marked copy from its original, and right after it `parts_in_place` turns a part that is only read into three numbers. Between `singleton_locks` and `no_thread_counts`,
    the proof `lone_atomic_attributes` records the attributes of a locked singleton that are atomic on their own
    (`HighProgram.lone_atomic_attributes`), which another class reads with no lock.
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that
@@ -772,7 +772,7 @@ instruction before it by place alone, as a compare belongs to the branch the emi
 `end_of`), and `operation_count` counts a pair as one, so no size limit moves. A pass that moves or copies an
 arithmetic moves or copies its check with it (inlining, unrolling, the pairing of a division and its remainder); one
 that removes an arithmetic as dead or hoists it as invariant leaves a checked one where it is; one that proves the
-result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, a fold into a constant). The
+result fits removes the check (`checked_ranges`, `power_divisions`, `remainder_tests`, `common_subexpressions`, a fold into a constant). The
 emitter writes the check with its arithmetic, as a jump to a cold stop, and writes nothing for the check itself.
 
 ## A made object carries its declaration

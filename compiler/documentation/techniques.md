@@ -21,6 +21,8 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
 | many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
+| a part of a buffer or a text that is only read | [A part that is only read is read where it stands](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands) | 400 parts: 453 allocations to none |
+| a buffer or a text put together from pieces of one length | [A loop that adds pieces sets their room aside](optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside) | 5000 pieces: 263 to 245 thousand instructions, and no room left over |
 
 ## Counting who holds an object
 
@@ -48,6 +50,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
 | a sum that is checked, made again from the same numbers | [A sum that was checked is not checked again](optimizations.md#a-sum-that-was-checked-is-not-checked-again) | Base64 of 50 MB: 1171 to 970 million instructions |
+| a number checked to fit a `Byte` or an `UnsignedShort` | [A number between 0 and a bound is asked once](optimizations.md#a-number-between-0-and-a-bound-is-asked-once) | NEW |
 
 ## Many threads
 

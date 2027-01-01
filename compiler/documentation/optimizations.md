@@ -7950,6 +7950,23 @@ func Sums(): Long {
 
 `index % 7` is no `idiv`: a multiplication, two shifts, two additions and a subtraction.
 
+## A number between 0 and a bound is asked once
+
+`var byte: Byte? = number` asks whether the number lies between 0 and 255. Seen without its sign, every number below 0 is larger than any
+bound, so `number <= 255` without the sign asks both at once: one comparison and one jump, where two comparisons, their answers and a test of both
+stood. The lowering writes it so (`lowering/conversions.spite`, `fits_the_range`).
+
+```gdscript piece
+func byte_of(number: Integer): Byte {
+    var byte: Byte? = number
+    fallback byte != null
+    return byte
+}
+```
+
+It does not apply to a type that reaches below 0 (`Tiny`, `Short`), to a number without a sign, which is asked once anyway, or to a decimal. What a
+program can observe: nothing but time. Tested by `a_number_between_0_and_a_bound_is_asked_once`.
+
 ## A number never negative divided by a power of two is a shift
 
 A signed division by a power of two must round toward zero, so a shift alone is wrong for a negative number: the
