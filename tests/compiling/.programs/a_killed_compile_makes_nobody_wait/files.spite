@@ -1,0 +1,36 @@
+func write(path: Path, text: String) {
+    var above = path.parent()
+    make_folder(above)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    var above = path.parent()
+    make_folder(above)
+    crash folder.create()
+}
+
+func remove_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func files_in(path: Path): List<File> {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    var files = List<File>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            files.append(entry)
+        }
+        index = index + 1
+    }
+    return files
+}

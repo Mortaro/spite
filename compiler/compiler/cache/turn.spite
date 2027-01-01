@@ -1,0 +1,98 @@
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+
+var _is_on = false
+var _held: LockedFile? = null
+var _gave_way = false
+var _lock_path: Path
+var _waiting_folder: Path
+var _own_mark: Path
+
+func Turn(tree: Path, session: String) {
+    _lock_path = tree.joined("reading")
+    _waiting_folder = tree.joined("waiting")
+    var mark: Path? = "{_waiting_folder}/{session}"
+    crash mark
+    _own_mark = mark
+}
+
+func begin() {
+    _is_on = true
+}
+
+func end() {
+    _is_on = false
+    let_go()
+}
+
+func let_go() {
+    fallback _held
+    _held.unlock()
+    _held = null
+}
+
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func give_way() {
+    let_go()
+    _gave_way = true
+}
+
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func is_taken_now(): Boolean {
+    fallback _is_on and _held == null
+    if _gave_way {
+        _gave_way = false
+        let_the_waiting_go_first()
+    }
+    var reading = File(_lock_path)
+    if not reading.is_locked_by_another() {
+        _held = reading.lock()
+        return _held != null
+    }
+    var mark = File(_own_mark)
+    var marked = mark.lock()
+    _held = reading.lock()
+    if marked {
+        marked.unlock()
+    }
+    var folders = Folders()
+    folders.remove_a_file(_own_mark)
+    return _held != null
+}
+
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func get_is_waited_for(): Boolean {
+    fallback _held
+    var marks = held_marks()
+    return not marks.is_empty
+}
+
+func let_the_waiting_go_first() {
+    var marks = held_marks()
+    var index = 0
+    while index < marks.count {
+        var mark = marks[index]
+        var passed = mark.lock()
+        if passed {
+            passed.unlock()
+        }
+        index = index + 1
+    }
+}
+
+func held_marks(): List<File> {
+    var held = List<File>()
+    var folder = Directory(_waiting_folder)
+    var marks = folder.entries()
+    if marks == null {
+        return held
+    }
+    var index = 0
+    while index < marks.count {
+        var mark = marks[index]
+        if mark.class == File and mark.is_locked_by_another() {
+            held.append(mark)
+        }
+        index = index + 1
+    }
+    return held
+}

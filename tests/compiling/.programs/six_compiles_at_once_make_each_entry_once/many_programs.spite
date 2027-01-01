@@ -1,0 +1,94 @@
+uses program = Program()
+
+var _files = Files()
+var _letters = ["a", "b", "c", "d", "e", "f"]
+var _place: Path
+
+func ManyPrograms(folder: Path) {
+    var working = program.working_directory()
+    crash working != null
+    var working_path: Path? = working
+    crash working_path
+    _place = working_path.joined(folder)
+}
+
+func write(count: Integer) {
+    _files.remove_folder(_place)
+    var index = 0
+    while index < count {
+        var letter = _letters[index]
+        crash letter != null
+        var class_letter = letter.upper_case
+        var folder = folder_of(index)
+        var path: Path? = "{folder}/words_{letter}.spite"
+        crash path
+        _files.write(
+            path,
+            "uses console = Console()\n\nfunc Words{class_letter}() \{\n    console.print(\"{letter}\")\n}\n",
+        )
+        index = index + 1
+    }
+}
+
+func start(index: Integer, cache: Path) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var ended = ended_file_of(index)
+    _files.remove(ended)
+    var folder = folder_of(index)
+    var flags = "--build --development --hot-reload=false --cache-path=\"{_place}/{cache}\""
+    var library = "--standard-library-path=\"{_place}/../../../../../../standard_library\""
+    var command = "(\"{compiler}\" {flags} {library} > \"{folder}.txt\" 2>&1 && echo 0 > \"{ended}\" || echo 1 > \"{ended}\")"
+    var no_arguments = List<String>()
+    var compiling = Process(command, no_arguments)
+    compiling.working_directory = folder
+    compiling.environment_variables["SPITE_COMPILER_CHECKS"] = "made_entries"
+    crash compiling.start()
+}
+
+# ../../../../compiler/documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
+func made_by(index: Integer): Integer {
+    var ended = ended_file_of(index)
+    var a_moment = Duration(20, 'milliseconds')
+    while _files.text_of(ended).trimmed.is_empty {
+        program.sleep(a_moment)
+    }
+    var folder = folder_of(index)
+    var said_path: Path? = "{folder}.txt"
+    crash said_path
+    var said = _files.text_of(said_path)
+    crash _files.text_of(ended).trimmed == "0"
+    var lines = said.replace("\r", "").split("\n")
+    var made = 0
+    var at = 0
+    while at < lines.count {
+        var line = lines[at]
+        if line.starts_with("entries made: ") {
+            var number: Integer? = line.replace("entries made: ", "")
+            crash number != null
+            made = made + number
+        }
+        at = at + 1
+    }
+    return made
+}
+
+func bytes_in(cache: Path): Long {
+    var folder = _place.joined(cache)
+    return _files.bytes_below(folder)
+}
+
+func folder_of(index: Integer): Path {
+    var letter = _letters[index]
+    crash letter != null
+    var name: Path? = "words_{letter}"
+    crash name
+    return _place.joined(name)
+}
+
+func ended_file_of(index: Integer): Path {
+    var folder = folder_of(index)
+    var path: Path? = "{folder}.ended"
+    crash path
+    return path
+}

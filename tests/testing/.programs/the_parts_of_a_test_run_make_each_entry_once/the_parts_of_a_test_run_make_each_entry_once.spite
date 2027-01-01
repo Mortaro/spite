@@ -1,0 +1,35 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var packs = CachePacks()
+
+# ../../../../compiler/documentation/cache.md#one-build-reads-what-others-wait-for
+func ThePartsOfATestRunMakeEachEntryOnce() {
+    load "../../../.shared/cache_packs"
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var cache_path: Path = "programs/rows/.spite/cache_of_the_parts"
+    var cache = Directory(cache_path)
+    if cache.exists() {
+        crash cache.remove_all()
+    }
+    var running = Process(compiler, ["--test", "--cache-path=.spite/cache_of_the_parts"])
+    running.working_directory = "{build.program}/programs/rows"
+    running.environment_variables["SPITE_TESTS_IN_A_PART"] = "1"
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var said = printed.replace("\r", "").trimmed
+    var last = said.split("\n").last
+    console.print(last, "ended with", code)
+    var fifth_part: Path = "programs/rows/.spite/build/rows_test_5.functions"
+    var fifth = File(fifth_part)
+    var has_five_parts = fifth.exists()
+    console.print("five parts were compiled:", has_five_parts)
+    var names = packs.names_below(cache_path)
+    console.print("the library was read:", names.count > 100)
+    var kept_twice = packs.kept_twice(cache_path)
+    console.print("entries kept twice:", kept_twice)
+}

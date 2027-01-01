@@ -1,0 +1,73 @@
+var _name_bytes = 72
+var _row_bytes = 84
+var _length_bytes = 8
+
+# ../../../compiler/documentation/cache.md#packs
+func names_in(file: File): List<String> {
+    var names = List<String>()
+    var bytes = file.read_as_buffer()
+    crash bytes != null
+    var length = bytes.read_long_little_endian_at(bytes.filled_bytes - _length_bytes)
+    crash length != null
+    var index_bytes: Integer? = length
+    crash index_bytes != null
+    var start = bytes.filled_bytes - _length_bytes - index_bytes
+    var row = 0
+    while row < index_bytes / _row_bytes {
+        var name = bytes.read_string_at(start + row * _row_bytes, _name_bytes)
+        crash name != null
+        names.append(name)
+        row = row + 1
+    }
+    return names
+}
+
+func names_below(folder_path: Path): List<String> {
+    var names = List<String>()
+    var folder = Directory(folder_path)
+    var trees = folder.entries()
+    crash trees != null
+    var index = 0
+    while index < trees.count {
+        var tree = trees[index]
+        if tree.class == Directory {
+            var packs: Path? = "{tree.path}/packs"
+            crash packs
+            names_of_a_tree(packs).each(names.append)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func names_of_a_tree(packs_path: Path): List<String> {
+    var names = List<String>()
+    var folder = Directory(packs_path)
+    var packs = folder.entries()
+    crash packs != null
+    var index = 0
+    while index < packs.count {
+        var pack = packs[index]
+        if pack.class == File {
+            names_in(pack).each(names.append)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func kept_twice(folder_path: Path): Integer {
+    var names = names_below(folder_path)
+    var seen = Dictionary<String, Boolean>()
+    var twice = 0
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if seen.contains(name) {
+            twice = twice + 1
+        }
+        seen[name] = true
+        index = index + 1
+    }
+    return twice
+}

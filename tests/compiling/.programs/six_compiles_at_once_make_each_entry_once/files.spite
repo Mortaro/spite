@@ -1,0 +1,51 @@
+func write(path: Path, text: String) {
+    var above = path.parent()
+    make_folder(above)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func make_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    var above = path.parent()
+    make_folder(above)
+    crash folder.create()
+}
+
+func remove_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func remove(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func text_of(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    fallback text != null
+    return text
+}
+
+func bytes_below(path: Path): Long {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    return entries.sum_by(bytes_of)
+}
+
+func bytes_of(entry: Directory.Entry): Long {
+    if entry.class == File {
+        var bytes = entry.byte_count()
+        crash bytes != null
+        return bytes
+    }
+    var inside: Path? = entry.path
+    crash inside
+    return bytes_below(inside)
+}

@@ -20,6 +20,8 @@ meets what an old one wrote:
         packs/<time>-<session>-<n>     the entries one build added, in one file, never changed once written
         used/<pack>                    its time says on which day a build last used an entry of this pack
         temporary/<session>-<n>        files being written
+        reading                        locked by the build that makes missing entries right now
+        waiting/<session>              locked by a build that waits for that one
         joining/                       a build is joining small packs right now
         last_used                      its time says on which day a build last opened this tree
 
@@ -133,7 +135,7 @@ If the kept list is damaged, it is thrown away.
 
 ## Many sessions at once
 
-Many builds may write one cache at the same moment, and there is no lock. That works because of three rules:
+Many builds may write one cache at the same moment, and no writing waits for another. That works because of three rules:
 
 - **An entry never changes.** Two builds that work out the same key write the same bytes.
 - **Written aside, then renamed.** A build writes its [pack](#packs) into `temporary/` and renames it into `packs/`, under a name no other
@@ -142,8 +144,29 @@ Many builds may write one cache at the same moment, and there is no lock. That w
   treated as missing. Which sum depends on who could have written the folder
   ([sealed by this machine](#sealed-by-this-machine)).
 
-Two builds that need the same new entry both make it, and it lies in two packs until those are joined. That costs a little time once. The test
-`two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
+The test `two_compiles_at_once_share_one_cache` runs two compiles on one empty cache.
+
+### One build reads what others wait for
+
+mortaro/spite#1955. Builds that start together need the same entries of the library. When each of them made its own, six small programs started at once
+left 13.04 MB where one left 2.17 MB. So the builds of one cache read in turns (`cache/turn.spite`):
+
+- A build that doesn't find an entry takes the turn: it locks the file `reading`, which one build can hold at a time. It lists the packs again and looks once more. When
+  another build has written the entry meanwhile, it takes that one and gives the turn back. Otherwise it keeps the turn and makes what is missing.
+- While it waits for the turn, a build holds a lock on a file of its own in `waiting/`. The build that has the turn looks there after every 64 entries it
+  made. When somebody waits, it writes its pack and gives the turn back. Before it takes the turn again it lets go first whoever waited, by locking their files too:
+  each is free as soon as its build has the turn. So two builds of different programs take turns, and neither waits until the other is done. It writes one pack as
+  ever when nobody waits.
+- The turn ends when every file is read, and before a build waits for anything else, such as [another build's fetching of a package](reading.md#the-copy-of-a-pinned-commit).
+
+**A killed build makes nobody wait**, because the system takes its locks away with it. Its file in `waiting/` stays, held by nobody, until [the sweep](#where-it-lives) takes it after a day. What it
+hadn't written is made again. Where the folder can't be locked, each build makes what it needs, as before.
+
+Before a build writes a pack it lists the folder again and leaves out the entries that others have written since it began. Only a compile takes turns. A
+[compile server](hot_reload.md#a-compile-server-translates-a-changed-body-alone) does while it compiles the program, and never while it waits for a save.
+
+- **Checked by**: tests/compiling/six_compiles_at_once_make_each_entry_once (counts the bytes and the entries made, never the time),
+  tests/compiling/a_killed_compile_makes_nobody_wait.
 
 ## Sealed by this machine
 
@@ -277,6 +300,7 @@ The fixes of tags read the tag's class directly and run on every build.
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |
 | packs: finding, writing, joining | `cache/packs.spite`, `cache/pack.spite`, `cache/pack_writing.spite`, `cache/joining.spite` |
 | the sweep | `cache/sweep.spite` |
+| whose turn it is to read | `cache/turn.spite` |
 | the name of a compiler's tree | `cache/compiler_digest.spite`, `cache/source_digest.spite`, `cache/quick_digest.spite` |
 
 ---

@@ -5,6 +5,8 @@ var program = Program()
 
 var tree: Path
 var session: String
+var turn: Turn
+var made_count = 0
 
 var _packs = List<Pack>()
 var _known = Dictionary<String, Pack>()
@@ -15,6 +17,7 @@ var _waiting_bytes = 0
 var _waiting_since: Instant? = null
 var _passed_over = Dictionary<String, Boolean>()
 var _written_count = 0
+var _looks_every = 64
 var _most_waiting = 4194304
 var _day_hours: Long = 24
 var _longest_wait_minutes: Long = 2
@@ -29,6 +32,7 @@ func Packs(
 ) {
     tree = starting_tree
     session = starting_session
+    turn = Turn(starting_tree, starting_session)
     _seal = starting_seal
     _links = starting_links
 }
@@ -47,9 +51,14 @@ func entry(entry_name: String): Buffer? {
     if found != null {
         return found
     }
-    fallback a_pack_went
+    var is_my_turn = turn.is_taken_now()
+    fallback is_my_turn or a_pack_went
     _packs = listed()
-    return kept_entry(entry_name)
+    var written_since = kept_entry(entry_name)
+    if is_my_turn and written_since != null {
+        turn.let_go()
+    }
+    return written_since
 }
 
 func kept_entry(entry_name: String): Buffer? {
@@ -83,6 +92,15 @@ func pass_over(entry_name: String) {
 
 # ../../documentation/cache.md#packs
 func keep(entry_name: String, sealed: Buffer) {
+    made_count = made_count + 1
+    hold_until_written(entry_name, sealed)
+    if made_count % _looks_every == 0 and turn.is_waited_for {
+        write_what_waits()
+        turn.give_way()
+    }
+}
+
+func hold_until_written(entry_name: String, sealed: Buffer) {
     fallback _passed_over.contains(entry_name) or not is_kept(entry_name)
     if not _waiting.contains(entry_name) {
         _waiting_names.append(entry_name)
@@ -112,13 +130,16 @@ func get_has_waiting(): Boolean {
 func write_what_waits() {
     mark_the_used()
     fallback has_waiting
+    _packs = listed()
     var writing = PackWriting(_seal)
     var index = 0
     while index < _waiting_names.count {
         var entry_name = _waiting_names[index]
         var sealed = _waiting[entry_name]
         crash sealed
-        writing.add(entry_name, sealed)
+        if _passed_over.contains(entry_name) or not is_kept(entry_name) {
+            writing.add(entry_name, sealed)
+        }
         index = index + 1
     }
     _waiting.clear()
@@ -126,6 +147,7 @@ func write_what_waits() {
     _waiting_bytes = 0
     _waiting_since = null
     _passed_over.clear()
+    fallback not writing.is_empty
     var now = clock.now()
     var milliseconds = now.since_1970.total('milliseconds')
     var made = write_a_pack(writing, milliseconds)
