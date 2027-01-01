@@ -941,15 +941,7 @@ func text_attribute_offset(name: String): Integer {
 func free_the_parts(model: Model.ClassModel, object: Integer) {
     drop_the_object(model, object)
     var last = links.last_link_of(model)
-    var element = model.bound_types["$element_type"]
-    if element and links.releases_its_items(model) {
-        release_the_items(model, element, object, last == _items_are_last)
-    }
-    var parts = links.parts_inside_the_items(model)
-    if not parts.is_empty {
-        var items_inside = ItemsInside(this)
-        items_inside.release_what_they_hold(model, parts, object)
-    }
+    release_the_items_of(model, object, last == _items_are_last)
     var index = 0
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
@@ -962,6 +954,17 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
     }
     fallback model.key == "Buffer"
     free_the_storage(object)
+}
+
+func release_the_items_of(model: Model.ClassModel, object: Integer, keeps_the_last: Boolean) {
+    var element = model.bound_types["$element_type"]
+    if element and links.releases_its_items(model) {
+        release_the_items(model, element, object, keeps_the_last)
+    }
+    var parts = links.parts_inside_the_items(model)
+    fallback not parts.is_empty
+    var items_inside = ItemsInside(this)
+    items_inside.release_what_they_hold(model, parts, object)
 }
 
 func drop_the_object(model: Model.ClassModel, object: Integer) {
