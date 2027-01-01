@@ -1,0 +1,53 @@
+uses console = Console()
+uses program = Program()
+
+var reader = Reader()
+var keeper = Keeper()
+var holder = LampHolder()
+
+var _rows = 100000
+var _a_kilobyte: Long = 1024
+
+func WhatACallWorksWithGoesAtItsEnd() {
+    load "../../../.shared/witness"
+    var before = program.live_bytes()
+    read_a_table()
+    var kept = program.live_bytes() - before
+    console.print("the table is let go after the read", kept < _a_kilobyte)
+    before = program.live_bytes()
+    keep_a_table()
+    kept = program.live_bytes() - before
+    console.print("a table the next call reads stays", kept > _a_kilobyte)
+    hold_a_lamp()
+    console.print("a lamp with a drop stays until it is replaced")
+    before = program.live_bytes()
+    walk_a_pass()
+    kept = program.live_bytes() - before
+    console.print("a pass and its walk are let go with the table", kept < _a_kilobyte)
+}
+
+func read_a_table() {
+    var table = Table(_rows)
+    var counted = reader.read(table)
+    console.print("read {counted}")
+}
+
+func keep_a_table() {
+    var table = Table(_rows)
+    var counted = keeper.keep(table)
+    console.print("kept after {counted}")
+}
+
+func hold_a_lamp() {
+    var lamp = Lamp("the second")
+    var name = holder.hold(lamp)
+    console.print("holds {name}")
+}
+
+func walk_a_pass() {
+    var passes = [Pass()]
+    crash passes.first
+    var table = Table(_rows)
+    passes.first.run(table)
+    console.print("walked {passes.first.seen}")
+}
