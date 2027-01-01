@@ -469,3 +469,53 @@ func stores(function: String, field: String): Integer {
     }
     return found
 }
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func texts_made_in(function: String): Integer {
+    var lines = low(function)
+    var kind = "= {class_id_of_a_text()} | class_key= "
+    var found = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains("class_key=String ") {
+            found = found + 1
+        }
+        if line.contains(" in the frame |") and made_in_the_room(lines, index, kind) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func made_in_the_room(lines: List<String>, room: Integer, kind: String): Boolean {
+    var index = room + 1
+    while index < lines.count and index <= room + 6 {
+        var line = lines[index]
+        if line.contains(kind) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func class_id_of_a_text(): Integer {
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.contains("class_key=String ") and line.contains(" class_id=") {
+            var after = line.split(" class_id=").last
+            crash after != null
+            var number = after.split(" ").first
+            crash number != null
+            var id: Integer? = number
+            crash id != null
+            return id
+        }
+        index = index + 1
+    }
+    crash false
+    return 0
+}

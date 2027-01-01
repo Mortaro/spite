@@ -305,8 +305,8 @@ func test_a_function_value_is_compared_only_with_what_flows_to_it() {
 
 func test_a_function_value_may_write_a_buffer() {
     var program = Started("optimizing", "a_function_value_may_write_a_buffer")
-    program.flags = ["--release", "--optimization-report=.spite/reports/literals.md"]
-    crash program.answers(["stamped 37", "gold! gold!", "## Text literals made on each evaluation (0)"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["stamped 37", "gold! gold!", "the entry makes texts: 0"])
 }
 
 func test_a_function_value_no_other_work_names_takes_no_lock() {
@@ -1625,14 +1625,14 @@ func test_strided_loops_keep_or_drop_checks() {
 
 func test_text_literals_all_made_when_a_text_is_shared() {
     var program = Started("optimizing", "text_literals_all_made_when_a_text_is_shared")
-    program.flags = ["--optimization-report=.spite/reports/text_literals_all_made_when_a_text_is_shared.md"]
-    crash program.answers(["gold! gold!", "## Text literals made on each evaluation (1)", "- [text_literals_all_made_when_a_text_is_shared.spite:15](../../text_literals_all_made_when_a_text_is_shared.spite#L15): every text literal is made on each evaluation: `loud` is written in place, but it starts from a text something else may hold"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["gold! gold!", "the entry makes texts: 2"])
 }
 
 func test_text_literals_made_on_each_evaluation() {
     var program = Started("optimizing", "text_literals_made_on_each_evaluation")
-    program.flags = ["--optimization-report=.spite/reports/text_literals_made_on_each_evaluation.md"]
-    crash program.answers(["ABC A ABC 2", "## Text literals made on each evaluation (2)", "- [text_literals_made_on_each_evaluation.spite:18](../../text_literals_made_on_each_evaluation.spite#L18): `\"\"` is made on each evaluation: it starts `made`, which is written in place, so each evaluation makes a text of its own", "- [text_literals_made_on_each_evaluation.spite:33](../../text_literals_made_on_each_evaluation.spite#L33): `\"\"` is made on each evaluation: it starts `greeting`, which is written in place, so each evaluation makes a text of its own"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["ABC A ABC 2", "spelled makes texts: 1", "greeting_of makes texts: 2", "counted_golds makes texts: 0"])
 }
 
 func test_texts_compared_by_address() {
