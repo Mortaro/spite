@@ -343,7 +343,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    `constant_texts` goes first: a split only searched is found by its `List.contains`, which `indexed_lists` would
    have replaced, and what `set_lists` proves covers the functions `constant_texts` wrote.
    Right after it, in every build, `appended_texts`: a text local given itself joined with more is appended to where it
-   is ([optimizations.md](optimizations.md#text-appended-to-itself-grows-in-place)).
+   is ([optimizations.md](optimizations.md#text-appended-to-itself-grows-in-place)). `finished_texts` lets such a text take the last
+   piece joined to it ([optimizations.md](optimizations.md#a-text-nobody-needs-afterwards-takes-its-last-piece-itself)).
    The same walk marks each `count`, `is_empty`, `remove_first`, `first`, `get_at` and `clear` of a list used only
    as a queue (`Call.is_on_a_queue`), and the pass `queued_lists`, right after `indexed_lists`, calls the functions
    it writes for them (`remove_first$queue` and the rest), which keep where the list starts in a slot of their own
@@ -381,7 +382,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    that walk, records the classes another thread may count (`HighProgram.thread_counted_classes`); every other
    class is counted plainly. Then the proof `copies_nothing_changes`, a step there too since it reads what
    each call may assign and the waits, marks each copy that nothing changes while it lives, and the pass
-   `shared_copies` declares each marked copy from its original. Between `singleton_locks` and `no_thread_counts`,
+   `shared_copies` declares each marked copy from its original. The proof `classes_nothing_changes` and the pass `kept_copies` do the
+   same for a copy that is kept, when nothing ever changes its class. Between `singleton_locks` and `no_thread_counts`,
    the proof `lone_atomic_attributes` records the attributes of a locked singleton that are atomic on their own
    (`HighProgram.lone_atomic_attributes`), which another class reads with no lock.
 11. `replaced_defaults`: the defaults a constructor replaces and those only left-out defaults read, trimmed for that

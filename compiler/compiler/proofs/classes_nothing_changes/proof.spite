@@ -1,0 +1,209 @@
+# ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
+
+var sharing = Proofs.CopiesNothingChanges.Proof()
+var library = Mapping.LibraryFile()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var asked = List<String>()
+var changed = Dictionary<String, Boolean>()
+var writes_left = Dictionary<String, Integer>()
+
+var _statements_passed_over = 64
+
+func prove(checked: HighIntermediaryRepresentation.HighProgram) {
+    fallback sharing.can_share_in(checked)
+    high = checked
+    asked = List<String>()
+    changed = Dictionary<String, Boolean>()
+    var copies = high.built_functions.filter(is_a_written_copy)
+    copies.each(ask_about_the_copied)
+    fallback not asked.is_empty
+    high.band_fresh_classes.values().each(note_the_changes)
+    high.built_functions.each(read_a_function)
+    copies.each(keep_if_it_answers_the_original)
+}
+
+func is_a_written_copy(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var language_names = Model.LanguageNames()
+    var function = built.function
+    fallback not function.is_the_authors_own
+    fallback function.name == language_names.copy_name or function.name == language_names.deep_copy_name
+    return sharing.is_shareable(function.owner)
+}
+
+func ask_about_the_copied(copy: HighIntermediaryRepresentation.HighFunction) {
+    ask_about(copy.function.owner)
+}
+
+func ask_about(class_key: String) {
+    fallback not asked.contains(class_key)
+    var model = high.model.class_named(class_key)
+    fallback model and not library.holds(model.file.path)
+    asked.append(class_key)
+    model.declared_attributes.each(ask_about_an_attribute)
+}
+
+func ask_about_an_attribute(attribute: Model.AttributeModel) {
+    fallback attribute.attribute_type.kind == 'object'
+    ask_about(attribute.attribute_type.name)
+}
+
+func keep_if_it_answers_the_original(copy: HighIntermediaryRepresentation.HighFunction) {
+    var language_names = Model.LanguageNames()
+    var function = copy.function
+    fallback is_unchanged(function.owner)
+    fallback function.name == language_names.copy_name or is_unchanged_within(function.owner)
+    high.copies_of_the_unchanged.append(function.key)
+}
+
+func is_unchanged(class_key: String): Boolean {
+    return asked.contains(class_key) and not changed.contains(class_key)
+}
+
+func is_unchanged_within(class_key: String): Boolean {
+    fallback is_unchanged(class_key)
+    var model = high.model.class_named(class_key)
+    fallback model
+    return model.declared_attributes.all(holds_the_unchanged)
+}
+
+func holds_the_unchanged(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    return held.kind != 'object' or held.name == "String" or is_unchanged_within(held.name)
+}
+
+func note_a_change(class_key: String) {
+    changed[class_key] = true
+}
+
+func note_the_changes(class_keys: List<String>) {
+    class_keys.each(note_a_change)
+}
+
+func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    writes_left = Dictionary<String, Integer>()
+    var statements = walk.statements_in(built.body)
+    statements.each(read_a_write)
+    look_for_makings_in(built.body)
+    statements.each(look_for_makings_inside)
+    if built.function.is_a_constructor or built.function.name == "_attribute_defaults" {
+        read_what_makes_its_object(built)
+    }
+    var left_over = writes_left.keys().filter(has_writes_left)
+    left_over.each(note_a_change)
+    var reading = HighOptimizationPasses.Rewriting(this)
+    reading.rewrite_block(built.body)
+}
+
+func read_a_write(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        fallback asked.contains(statement.attribute.owner)
+        count_writes(statement.attribute.owner, 1)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.ThroughShape {
+        note_a_write_by_name(statement.member)
+    }
+}
+
+func note_a_write_by_name(member: String) {
+    var index = 0
+    while index < asked.count {
+        var class_key = asked[index]
+        var model = high.model.class_named(class_key)
+        if model and model.attribute_named(member) {
+            note_a_change(class_key)
+        }
+        index = index + 1
+    }
+}
+
+func has_writes_left(class_key: String): Boolean {
+    return writes_left[class_key] != 0
+}
+
+func count_writes(class_key: String, more: Integer) {
+    var counted = writes_left[class_key]
+    if counted != null {
+        writes_left[class_key] = counted + more
+    } else {
+        writes_left[class_key] = more
+    }
+}
+
+func take_off_a_write_while_made(class_key: String) {
+    count_writes(class_key, -1)
+}
+
+# ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
+func read_what_makes_its_object(built: HighIntermediaryRepresentation.HighFunction) {
+    var own_object = KeptName("")
+    var statements = built.body.statements
+    if statements.all(own_object.is_only_read_through) {
+        var index = 0
+        while index < statements.count {
+            own_object.writes_in(statements[index]).each(take_off_a_write_while_made)
+            index = index + 1
+        }
+    } else {
+        note_a_change(built.function.owner)
+    }
+}
+
+func look_for_makings_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        look_for_makings_in(statement.then_branch)
+        look_for_makings_in(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        look_for_makings_in(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        look_for_makings_in(statement)
+    }
+}
+
+func look_for_makings_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            read_what_is_made(statement, block.statements, index + 1)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
+func read_what_is_made(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    statements: List<Compiler.Statement>,
+    from: Integer,
+) {
+    fallback declared.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback asked.contains(declared.value.value_type.name)
+    var made_object = KeptName(declared.name)
+    var index = from
+    var passed_over = 0
+    while index < statements.count and passed_over < _statements_passed_over {
+        var statement = statements[index]
+        fallback made_object.is_only_read_through(statement)
+        made_object.writes_in(statement).each(take_off_a_write_while_made)
+        if made_object.times_named == 0 {
+            passed_over = passed_over + 1
+        }
+        index = index + 1
+    }
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        note_what_goes_out_of_sight(value.receiver)
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        value.arguments.each(note_what_goes_out_of_sight)
+    }
+    return value
+}
+
+func note_what_goes_out_of_sight(value: Compiler.Value?) {
+    fallback value and asked.contains(value.value_type.name)
+    note_a_change(value.value_type.name)
+}

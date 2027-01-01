@@ -1,0 +1,102 @@
+uses console = Console()
+uses code = WrittenCode()
+uses makings = Makings()
+
+func ADefaultWaitsForTheBranchThatMayReplaceIt() {
+    load "../../../.shared/written_code"
+    var whole = _read("\{\"number\": 5, \"tags\": \{\"count\": 3\}, \"names\": [\"one\"]\}")
+    console.print("whole:", whole)
+    var half = _read("\{\"number\": 6\}")
+    console.print("without tags:", half)
+    var wrong = _read("\{\"tags\": \{\"count\": 3\}, \"number\": \"none\"\}")
+    console.print("wrong number:", wrong)
+    var wrong_tags = _read("\{\"tags\": 4\}")
+    console.print("wrong tags:", wrong_tags)
+    var counted = _read_counted("\{\"tags\": \{\"count\": 3\}\}")
+    console.print("counted:", counted, makings.count)
+    counted = _read_counted("\{\}")
+    console.print("counted again:", counted, makings.count)
+    var tags = Tags()
+    tags.count = 9
+    var given = _made(tags, 1)
+    var missing = _made(null, 1)
+    console.print("made:", given, missing)
+    given = _made(tags, -1)
+    missing = _made(null, -1)
+    console.print("returned first:", given, missing)
+    given = _linked(tags)
+    missing = _linked(null)
+    console.print("linked:", given, missing)
+    given = _read_before(tags)
+    missing = _read_before(null)
+    console.print("read before:", given, missing)
+    given = _otherwise(tags)
+    missing = _otherwise(null)
+    console.print("otherwise:", given, missing)
+    _tell("made where json brings none", "Node.Node_from_Json")
+    _tell("made in the branch", "_made")
+    _tell("made before the branch, since it is read", "_read_before")
+    _tell("made before an if with an else", "_otherwise")
+}
+
+func _tell(words: String, name: String) {
+    var lines = code.high("ADefaultWaitsForTheBranchThatMayReplaceIt.{name}")
+    code.tell(words, lines, ".tags = make ")
+}
+
+func _read(text: String): String {
+    var json: Json? = text
+    crash json
+    var node: Node? = json
+    if node {
+        return "{node.number} {node.tags.count} {node.names.count}"
+    }
+    return "nothing"
+}
+
+func _read_counted(text: String): Integer {
+    var json: Json? = text
+    crash json
+    var node: Counted? = json
+    crash node
+    return node.tags.count
+}
+
+func _made(tags: Tags?, number: Integer): Integer {
+    var node = Node()
+    if number < 0 {
+        return number
+    }
+    if tags {
+        node.tags = tags
+    }
+    node.number = number
+    return node.tags.count
+}
+
+func _linked(tags: Tags?): Integer {
+    var node = Linked()
+    if tags {
+        node.tags = tags
+    }
+    return node.holder.tags.count + node.tags.count
+}
+
+func _read_before(tags: Tags?): Integer {
+    var node = Node()
+    var before = node.tags.count
+    if tags {
+        node.tags = tags
+    }
+    return before * 10 + node.tags.count
+}
+
+func _otherwise(tags: Tags?): Integer {
+    var node = Node()
+    if tags {
+        node.tags = tags
+    } else {
+        node.number = node.tags.count
+    }
+    return node.tags.count * 10 + node.number
+}

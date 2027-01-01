@@ -1,0 +1,53 @@
+uses console = Console()
+
+var _many = 200
+
+func AKeptCopyOutlivesItsOriginal() {
+    var crates = List<Crate>()
+    var index = 0
+    while index < _many {
+        var crate = Crate(index, "crate {index}")
+        crates.append(crate)
+        index = index + 1
+    }
+    var copies = crates.map(_copied)
+    var total = copies.sum_by(_weighed)
+    console.print("many:", copies.count, total)
+    crates.clear()
+    crash copies.count > 6
+    crash copies.last
+    console.print("after the originals:", copies.last.name)
+    var nothing = List<Crate>()
+    var none = nothing.map(_copied)
+    console.print("none:", none.count, none.first == null)
+    var maybe: Crate? = copies.first
+    _maybe(maybe)
+    _maybe(null)
+    var tree = Tree(copies[1])
+    var second = tree.copy()
+    tree.crate = copies[2]
+    console.print("a holder that changes:", tree.crate.name, second.crate.name)
+    var deep = tree.deep_copy()
+    tree.crate = copies[3]
+    console.print("its deep copy:", tree.crate.name, deep.crate.name)
+    var own = Own(4)
+    var same = own.copy()
+    console.print("its own copy:", own.number, same.number)
+}
+
+func _copied(crate: Crate): Crate {
+    return crate.copy()
+}
+
+func _weighed(crate: Crate): Integer {
+    return crate.weight % 7
+}
+
+func _maybe(crate: Crate?) {
+    var kept = List<Crate>()
+    if crate {
+        var copied = crate.copy()
+        kept.append(copied)
+    }
+    console.print("maybe:", kept.count)
+}

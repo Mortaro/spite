@@ -15,17 +15,9 @@ var asking = List<String>()
 var copied_classes = List<String>()
 
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
-    fallback high.is_optimized
-    crash high.context
+    fallback can_share_in(high)
     crash high.waits
-    crash high.assignments
     var waits = high.waits
-    fallback waits.started.is_empty
-    checked = high
-    program = high.model
-    assignments = high.assignments
-    questions.check(high)
-    fallback not questions.compares_several_classes
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
@@ -35,6 +27,20 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func can_share_in(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback high.is_optimized
+    crash high.context
+    crash high.waits
+    crash high.assignments
+    fallback high.waits.started.is_empty
+    checked = high
+    program = high.model
+    assignments = high.assignments
+    questions.check(high)
+    return not questions.compares_several_classes
 }
 
 func look_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -114,7 +120,7 @@ func is_a_plain_copy(function: Model.FunctionModel): Boolean {
     }
     var language_names = Model.LanguageNames()
     fallback function.name == language_names.copy_name or function.name == language_names.deep_copy_name
-    if function.is_synthetic {
+    if not function.is_the_authors_own {
         return true
     }
     fallback function.declaration
@@ -186,8 +192,12 @@ func bound_types_are_shareable(model: Model.ClassModel): Boolean {
     return true
 }
 
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
 func type_is_shareable(held: Model.Type): Boolean {
     if held.kind == 'scalar' or held.kind == 'enumeration' {
+        return true
+    }
+    if held.kind == 'object' and held.name == "String" {
         return true
     }
     if held.kind == 'object' {

@@ -21,6 +21,7 @@ var escaped = false
 var first_uses = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
 var unread: UnreadAttributes? = null
 var rebuilt: List<HighIntermediaryRepresentation.HighFunction>? = null
+var left_out_last = List<String>()
 var trims_each_constructor_alone: Boolean
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
@@ -53,7 +54,11 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     note_the_fresh_slots()
     if not trims_each_constructor_alone {
         trim_after_the_makings()
+        var late_defaults = LateDefaults(this)
+        high.built_functions.each(late_defaults.wait_in)
         trim_the_unread_receivers()
+        var overwritten_locals = OverwrittenLocals(this, high)
+        high.built_functions.each(overwritten_locals.leave_out_of)
     }
     high.trimmed_defaults = trimmed
     high.trimmed_keys = trimmed_keys
@@ -148,6 +153,7 @@ func trim_the_unread_receivers() {
 }
 
 func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, written: List<String>) {
+    left_out_last = List<String>()
     crash program
     crash unread
     fallback not made.is_never_made
@@ -163,6 +169,7 @@ func trim_for_a_making(made: HighIntermediaryRepresentation.Values.MakeObject, w
     touched_before = Dictionary<String, List<String>>()
     written.each(replaced.append)
     var skipped = attributes_left_out(found.body)
+    left_out_last = skipped
     fallback not skipped.is_empty
     var joined = skipped.join("$")
     var key = "{class_key}.made_without${joined}"
@@ -204,6 +211,22 @@ func trim_through_the_constructor(made: HighIntermediaryRepresentation.Values.Ma
         trimmed_keys.append(key)
     }
     made.trimmed_defaults_key = key
+}
+
+# ../../../documentation/optimizations.md#a-default-waits-for-the-branch-that-may-replace-it
+func value_of_a_quiet_default(class_key: String, attribute_name: String): Compiler.Value? {
+    var found = defaults[class_key]
+    fallback found
+    var name = attribute_name
+    var index = 0
+    while index < found.body.statements.count {
+        var statement = found.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and statement.attribute.name == name {
+            return statement.value
+        }
+        index = index + 1
+    }
+    return null
 }
 
 func waits_inside(key: String): Boolean {

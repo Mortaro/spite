@@ -490,6 +490,35 @@ waits as the constructor it stands for, so it takes the lock of a singleton it w
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
 constructor, when it has one), shared by every making that leaves out the same attributes.
 
+## A default waits for the branch that may replace it
+
+```gdscript piece
+func read(tags: Tags?): Node {
+    var node = Node()
+    if tags {
+        node.tags = tags
+    }
+    return node
+}
+```
+
+`Node` declares `var tags = Tags()`, and the function replaces it when it was given something. The default is now made in the
+`else` the compiler adds, so it is made once or not at all. Reading an object from `Json` is written this way: one question for each
+attribute, "is its name there?". Reading a node with an object in it a thousand times made that object two thousand times
+(tests/memory/a_default_waits_for_the_branch_that_may_replace_it).
+
+**When it applies:** to a local declared with a making without a constructor of its own, and an attribute written in an `if` without `else`, in
+the same block, when nothing before it and nothing else in the `if` names the local. The default must make an object, and must
+be one that [a write right after the making](#a-default-replaced-right-after-its-making-is-never-made) could leave out: a default that
+prints, counts or does anything else that can be seen runs once, where it always did. A plain write further down counts too, also after
+an `if` that returns: the object is let go with an empty slot, as if the default had been let go before.
+
+**When it does not apply:** the default reads another attribute, its class has a `drop()`, the local's class has a `drop()` (it could
+ask for the attribute), the `if` has an `else`, or the local is named anywhere before. At most 64 statements in a row that don't name the
+local are passed over.
+
+**What a program can observe:** fewer allocations. The passes are in `high_optimization_passes/replaced_defaults` (`late_defaults`).
+
 ## A receiver nothing reads is made without its defaults
 
 A cast constructor or a preset constructor is called on an object of its class that the compiler makes for the call and nobody else
@@ -531,6 +560,34 @@ body keep their receiver, as something other than the call may hold it; so does 
 other case the section above leaves alone.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
+
+## An object replaced before anyone reads it is never made
+
+```gdscript piece
+func shown(count: Integer): String {
+    var label = Label("{count} names")
+    label = Label("{count} of them")
+    return label.name
+}
+```
+
+The first `Label` is made, given its text and let go by the next line, and nothing ever reads it. So it isn't made. The text it was given
+is still worked out, as it may do something. An object that only holds numbers was already left out
+[in the machine code](#an-object-let-go-before-anything-reads-it-is-never-made); this does the same for one that holds texts, lists
+and other objects, with everything its class makes for itself
+(tests/memory/an_object_replaced_before_anyone_reads_it_is_never_made).
+
+**When it applies:** to a local declared with a making and given another value further down in the same block, when no line in between
+names it and the new value doesn't read it. Its defaults and its constructor must be quiet, by the
+[rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): they print nothing, count nothing,
+call nothing that could be seen and can't stop the program. What the constructor was handed is still worked out, in the same order.
+
+**When it does not apply:** the local is read, called or handed on first; it gets its new value only inside an `if` or a loop; the
+constructor changes what it was handed; the class is a singleton or one whose layout others rely on; and a class that holds, at any depth, something
+with a `drop()`, a `type`, a function or a handle, since that would be let go earlier. At most 64 statements in between are passed over.
+
+**What a program can observe:** fewer allocations. The pass is `high_optimization_passes/replaced_defaults`
+(`overwritten_locals`).
 
 ## A deep copy is written per class, with a table only where a graph needs one
 
@@ -582,7 +639,7 @@ copy answers like the original, so it does not stop the sharing. No code on anot
 (a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
 nothing; the program has no frame work, the function does not wait, and the build is not a development build.
 
-**When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
+**When it does not apply:** a copy that is changed, kept or answered (unless [nothing ever changes its class](#a-copy-of-a-class-nothing-changes-is-the-original)), or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
 the docs ask for it as little as possible); and so is every copy in a block that writes a list, a text or an object kept in an attribute, or
 a number of one of the copied classes, even to an object the copy never reaches.
@@ -601,6 +658,24 @@ while round < 4 {
 ```
 
 No round copies the orders: `copies` is `orders`.
+
+## A copy of a class nothing changes is the original
+
+```gdscript piece
+var made = original.copy()
+kept.append(made)
+```
+
+`Crate` gets its weight and its name in its constructor, and no line of the program writes them again. So the copy in the list can't be told from the original, now or later, and the
+list holds the original itself. The same goes for a copy kept in an attribute, answered by a function, or made by the `deep_copy()` of a list for each of its items.
+
+**When it applies:** to every `copy()` of a class whose objects [nothing changes once they are made](proofs.md#a-copy-of-a-class-nothing-changes-is-the-original), and to a `deep_copy()` when that
+is true of all it reaches.
+
+**When it does not apply:** one write to such an object anywhere in the program, and every copy of the class is made as written. Then only
+[a copy that is read and let go](#a-deep-copy-nothing-changes-is-the-original) costs nothing.
+
+**What a program can observe:** fewer allocations under `--debug-memory`. 1000 copies of one crate kept in a list went from 1009 allocations to 9 (mortaro/spite#98).
 
 ## Arithmetic a range proves is not checked
 
@@ -869,6 +944,30 @@ objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle
 `Buffer` apart (still with the room inside the `Buffer`), and so does a `String()` whose reopened defaults are
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a moron can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
+
+## A text nobody needs afterwards takes its last piece itself
+
+```gdscript piece
+func sentence(words: List<String>): String {
+    var line = joined(words)
+    return "{line}."
+}
+```
+
+`joined` lets a text grow in a loop and answers it, so that text has room left. `"{line}."` copied all of it into a new text, and let
+`line` go right after. Now the point goes into the room of `line` itself, and `line` is what the function answers. `console.print`
+does the same with the end of its line: a printed number made two texts and now makes one
+(tests/memory/a_printed_line_takes_its_end_itself).
+
+**When it applies:** when the program runs and the text is held only by this name and has room for the piece. Otherwise the two are
+joined as written, so it never costs more. One function, `String._take_the_last$made`, asks that, takes the piece and answers whether it did; the join stays where it was written. The compiler calls it
+(`high_optimization_passes/finished_texts`) for a local that holds the answer of a function that lets its own local [grow in place](#text-appended-to-itself-grows-in-place), where the join is the last line of its block
+that names the local: an answer, or one argument of a call whose others are names and constants.
+
+**When it does not apply:** more than one piece, a piece that is no text, a local read again afterwards or first made outside this block, and
+builds that are not optimised.
+
+**What a program can observe:** fewer allocations under `--debug-memory`.
 
 ## A text takes the room its bytes need
 

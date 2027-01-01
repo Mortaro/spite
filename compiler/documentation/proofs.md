@@ -5488,6 +5488,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **A text in the copied class** never stands in the way, also where it is a key of some dictionary: texts are compared by what they say, so nobody can ask which text it is.
 - **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
   through its attributes, its items or its keys. `tally.total = tally.total + copied.sum_total()` changes a `Tally`, and no list of orders holds one
   (mortaro/spite#98). A write of the same class keeps the copy, since the object may be the one that was copied.
@@ -5506,6 +5507,25 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
   tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
+
+### A copy of a class nothing changes is the original
+
+- **Status**: built.
+- **Rule**: once an object of the class is made, no line of the whole program writes one of its attributes. Then nothing can ever tell the copy
+  from the original, wherever the copy goes: into a list, into an attribute or out of the function.
+- **While it is made** an object may be written as often as the program likes: by its constructor and its defaults, when they use `this` only to read and write
+  attributes, and right after `var crate = Crate()`, until the first line that does anything else with `crate` than to read or write its attributes. So nobody can have copied it before its last write.
+- **What changes a class**: any other write of one of its attributes, a write of an attribute of that name through a `type`, a constructor that hands on `this` or calls its own functions, a function value bound
+  to one of its objects, and an object handed to C.
+- **`copy()`** asks this of the class alone, since the copy shares what its attributes hold anyway. **`deep_copy()`** asks it of every class it reaches too, so a list, a dictionary or
+  a `Buffer` below it keeps the copy.
+- **The rest** is asked as for [a copy nothing changes while it lives](#a-copy-nothing-changes-is-the-original): no `drop()`, no back reference, no cycle, no question which object it is, and
+  [no other thread counts](#no-other-thread-counts-a-class) the class.
+- **Falls back**: the copy, as written. A program that copies a list of objects all the way down keeps every copy, since the table such a copy needs asks which object is which.
+- **Lives in**: the speed proof `proofs/classes_nothing_changes`, which writes down the functions that answer their own object (`HighProgram.copies_of_the_unchanged`). It reads the program once, and only if the program
+  copies a class that could be meant. The high pass `kept_copies` right after it puts the original in the place of each call.
+- **Checked by**: tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original, tests/memory/a_kept_copy_outlives_its_original, tests/memory/a_kept_copy_is_made_when_its_class_changes
+  and tests/memory/a_kept_copy_is_made_when_threads_share_its_class.
 
 ### A fused chain leaves its first list
 
