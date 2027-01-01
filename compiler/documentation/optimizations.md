@@ -2934,6 +2934,25 @@ objects) take it from the allocation instead.
 program with more than 30000 classes. What a moron can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
 
+## What reads an object's header and its tag
+
+mortaro/spite#686. An object on the heap has three parts besides its attributes: the allocator's tag in front of its
+block, its class word and its count. Each is kept only while something reads it.
+
+| Part | Read by |
+|---|---|
+| the tag's size class | every free of the block, and the count watcher of a `Buffer` |
+| the tag's class number | a release whose class is not known while compiling (`_release`, `_free_by_class`), the pending frees, the cycle collector's walks, and a hot reload looking for every live object of a class (`lowering/reload_settling.spite`) |
+| the class word | a `switch` or `.class` test, a call, an attribute read or a write through a union, a `type` or a shape, equality between the members of a union, reflection's `.class` of a value, and the test whether a function value holds its owner back |
+| the count | every retain and release, a text or buffer that grows in place while it is held once, and, after a free, the mark of a memory-counting build |
+
+A crash report reads none of them: it names the place from the `.crashes` file. So the class word is
+[left out where nothing reads it](#a-class-word-nothing-reads-is-left-out), and an item of a list held
+[in one array per attribute](#a-lists-objects-sit-in-one-array-per-attribute) has no header at all. An item that
+[sits whole in its list's storage](#a-lists-objects-sit-inside-its-storage), and a constant in the data, keep a count
+that no release brings to zero, and so does every class whose objects are never counted: that word is still
+there. The tag stays in front of every block: a free needs its size class whatever the object is.
+
 ## A class word takes two bytes
 
 An object whose class word something reads keeps it, and a class number is at most 30000: the word is the object's
@@ -3898,6 +3917,55 @@ number) stays code, and so does a fill of a release with at most 16 statements. 
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
+
+## What a class says about itself is data of the executable
+
+mortaro/spite#1588. In a release, a class object [is static data](#a-class-object-is-static-data), and a fill that only
+calls the class's constructor with constants is written into the data too. A fill that first makes the dictionaries of
+what the class says (its attributes, its functions) is written the same way, when it is made only of:
+
+- `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
+- `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
+  constant text, a whole number, `null` or a class object in the data;
+- `table["name"] = said`, each key a constant text, once;
+- the class's constructor, given constants, class objects and those dictionaries.
+
+Each dictionary is then its keys, its values, its slots and its counts in the data, as
+[a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
+data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+makes and holds nothing:
+
+```gdscript piece
+uses console = Console()
+
+func Ledger() {
+    Ledger.functions.each(show)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+
+func entries(): Integer {
+    return 3
+}
+```
+
+`Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
+`low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
+dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
+not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
+which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
+a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
+one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
+
+**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
+union), and every fill of a program where the proof fails. Those fills run at the start as before.
+
+**What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+same object, as before.
 
 ## A class is described when the program asks it something
 

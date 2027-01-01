@@ -2,6 +2,8 @@ var state = FunctionLoweringState()
 var fills = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var given = Dictionary<String, Compiler.Value>()
+var descriptions: DescribedInTheData? = null
+var only_read = true
 
 func StaticClassObjects(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -74,6 +76,8 @@ func write_the_whole(high: HighIntermediaryRepresentation.HighProgram) {
         index = index + 1
     }
     high.built_functions.each(note_a_body)
+    var reads = OnlyReadDescriptions(fills)
+    only_read = reads.only_read(high)
     state.program.static_class_objects.each(write_if_whole)
 }
 
@@ -131,6 +135,7 @@ func run_the_defaults(kind: String, object: Integer) {
 
 # ../../../documentation/optimizations.md#a-class-object-is-static-data
 func is_written_whole(slot_key: String): Boolean {
+    descriptions = null
     var constructing = constructor_call_of(slot_key)
     fallback constructing
     var constructor_key = constructing.function.key
@@ -157,8 +162,17 @@ func constructor_call_of(slot_key: String): HighIntermediaryRepresentation.Value
     var fill_function = fills[slot_key]
     fallback fill_function
     var statements = fill_function.body.statements
-    fallback statements.count == 1
-    var statement = statements[0]
+    fallback not statements.is_empty
+    var last = statements.count - 1
+    var statement = statements[last]
+    var reading = DescribedInTheData(state, bodies)
+    descriptions = reading
+    if last > 0 {
+        fallback only_read
+        var steps = statements.copy()
+        crash steps.remove_last()
+        fallback reading.reads(steps)
+    }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
     fallback statement.value.function.is_a_constructor
@@ -167,6 +181,9 @@ func constructor_call_of(slot_key: String): HighIntermediaryRepresentation.Value
 }
 
 func is_a_plain_write(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        return statement.statements.is_empty
+    }
     fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
     fallback statement.object and statement.object.class == HighIntermediaryRepresentation.Values.ThisRead
     fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -235,6 +252,12 @@ func is_given_whole(attribute: Model.AttributeModel): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Class.Object {
         return is_static(value)
     }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return descriptions and descriptions.is_a_table(value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        return only_read and descriptions and descriptions.takes_an_empty_table(attribute.name, value)
+    }
     return false
 }
 
@@ -260,6 +283,15 @@ func write_an_attribute(label: Integer, attribute: Model.AttributeModel) {
         write_a_number(label, offset, attribute.attribute_type, value.number)
     } else if value.class == HighIntermediaryRepresentation.Values.Class.Object {
         point_at_an_object(label, offset, value)
+    } else if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        crash descriptions
+        var table_label = descriptions.label_of_the_table(value.name)
+        state.note_a_pointer_to(label, offset, table_label, 0)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        crash descriptions
+        var made_name = descriptions.made_name(attribute.name)
+        var made_label = descriptions.label_of_the_table(made_name)
+        state.note_a_pointer_to(label, offset, made_label, 0)
     }
 }
 
