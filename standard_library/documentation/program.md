@@ -155,8 +155,7 @@ each one does.
 | `build.repl`, `build.repl_port` | whether you can type lines into it, and at which port |
 | `build.debug_memory` | whether it reports memory that is never freed |
 | `build.trace_fallbacks` | whether it writes a line for each `fallback` it takes |
-| `build.optimized` | nothing but what you gave it, for your own code to read |
-| `build.build`, `build.executable_path` | whether it was only built and not run, and into which file |
+| `build.executable_path` | the file you asked it to be built into |
 | `build.validate_unreached` | whether code that nothing uses was checked too |
 | `build.standard_library_path` | the folder the library came from |
 | `build.high_ir`, `build.low_ir`, `build.final_classes`, `build.desugar`, `build.optimization_report` | what the compiler was asked to write about its own work |

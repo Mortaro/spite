@@ -31,7 +31,7 @@ func Shop() {
 }
 ```
 
-`spite --release` prints `rope 42`. This happens on the way, one stage after the other. Each stage takes what the one before it
+`spite` prints `rope 42`, and so does the executable of `spite --release`. This happens on the way, one stage after the other. Each stage takes what the one before it
 made, and never reaches back.
 
 | Stage | What it does here | Page |
@@ -57,7 +57,7 @@ one, `--machine-code` the bytes made from it, and `--optimization-report=<file>`
 
 ```bash
 $ cd compiler/compiler
-$ spite --release --build --standard-library-path=../../standard_library
+$ spite --release --standard-library-path=../../standard_library
 $ cd ../../tests
 $ ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
 ```
@@ -96,7 +96,7 @@ in `compiler/.spite/` as `spite.exe`, on Linux too. Then:
 
 ```bash
 cd compiler/workbench/workbench
-../../.spite/spite.exe --release --build
+../../.spite/spite.exe --release
 .spite/build/workbench --task=fixed_point
 ```
 
@@ -106,7 +106,7 @@ bytes. That one is installed in its place, and the old one is kept beside it
 
 To try a change, build once, in the folder `compiler/compiler/`:
 
-    ../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe
+    ../.spite/spite.exe --release --executable-path=../.spite/spite_next.exe
 
 The standard library is packed into the executable, so a compiler is one file. The `spite.functions` beside a build
 [names the functions](workbench.md#a-compiler-without-its-names) when that compiler crashes.

@@ -1275,7 +1275,7 @@ long chain still reads each left side once, as below. The building itself reads 
   run first of all by `proven_present`, so its facts feed the rest;
   its refusals are judged in `recorded_sites` in the order built, in `validators/high_intermediary_representation/literal_conversion`),
   and the builder's `note_a_literal_conversion`, `text_literal_read_into_an_enum` and `number_literal_read_into_an_enum`.
-  It runs in every build, `--validate-unreached`, `--development`, `--hot-reload` and `--repl` too.
+  It runs in every build, `--validate-unreached` and development builds too.
 - **Checked by**: tests/literal_conversion_*; conformance/literal_conversion_*.
 
 ### A value proven present is a `T`
@@ -1397,7 +1397,7 @@ Only changes count. A node that is kept to read through it takes no proof.
 ### A reload keeps only what the running program proved
 
 - **Status**: built (D3620, replacing D1746's "a live build proves no attribute").
-- **Rule**: a `--hot-reload`, `--repl`, `--repl-port` or `--development` build proves what a plain build proves,
+- **Rule**: a development build proves what a plain build proves,
   over the code the program runs, so it accepts every program a plain build accepts. A proof about an attribute
   ([present](#a-value-proven-present-is-a-t), or [a number nothing writes](#an-attribute-nothing-writes-is-read-as-its-default))
   also rests on what the running objects hold, so the manifest beside the executable lists them (`present` and
@@ -2211,8 +2211,8 @@ The names and places of all skipped tests are written into the text that `Spite.
   would have cost the whole-program studies after it (class object reads, the room of a short text, the frame).
 - **Missing**: arithmetic and locals assigned more than once are not followed, and an attribute compared with a bound
   is not known to be past it; a value that may hold more than 8 constants holds anything.
-- **Falls back**: both branches, as written. A build that holds the program for a reload (`--hot-reload`,
-  `--development`, a session) does not run the pass, so a saved change that hands a function a new constant runs
+- **Falls back**: both branches, as written. A build that holds the program for a reload (every
+  development build) does not run the pass, so a saved change that hands a function a new constant runs
   the branch it asks for (tests/reloading/hot_reload_a_new_constant_runs_its_branch).
 - **Lives in**: `high_optimization_passes/passed_constants`, the first of the whole-program passes; the builder's
   frame starts (`building/frame/starts.spite`) ask it, in every build, which functions can run at all.
@@ -3516,7 +3516,7 @@ every build.
   (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
   expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--validate-unreached`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
-  mortaro/spite#653's `--desugar`), and every `--build` pays at layout. Each question now looks its stores up by
+  mortaro/spite#653's `--desugar`), and every build pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
   summary's and a reading's folded stores by holder, attribute and value. Every store found is checked with the
   same comparison as before, and each list keeps the order its stores were written in, so the links, closing slots
@@ -4098,8 +4098,7 @@ object's fill gives.
   `Spite.Function.equals` and through it `Spite.FunctionDeclaration.equals`, which read every reflection field, so
   [unread fields](optimizations.md#a-reflection-field-nothing-reads-has-no-slot) kept them all.
 - **Falls back**: any other taking of the function, any other making of the class (a copy, an object made without a
-  constructor, a constructor that reads `this` or returns before the write), and a `--repl`, `--repl-port`,
-  `--hot-reload` or `--development` build keep it a candidate.
+  constructor, a constructor that reads `this` or returns before the write), and a development build keep it a candidate.
 - **Lives in**: `high_intermediary_representation/building/placeholder_defaults.spite` (embedded in the builder):
   `Context.note_a_taken_function` records where each function is taken, the builder judges the defaults at each quiet
   point before it recompares the comparers (`fill_the_reflection`), and `function_comparers.candidates_of` asks
@@ -4123,7 +4122,7 @@ object's fill gives.
   anywhere in the program; their owners' `equals`, and what those read, are built only for the functions compared.
 - **Falls back**: where the flow cannot follow the value (a cast from a union, a foreign call's answer,
   a `Function.Fact`, a parameter of a function nobody calls in the program or one handed to C) the comparer keeps
-  every function of its type, as before; so does a `--repl`, `--repl-port`, `--hot-reload` or `--development` build,
+  every function of its type, as before; so does a development build,
   and a comparer first made after the builder's last quiet point (by a high pass that builds later, or while checking
   the functions nobody calls).
 - **Lives in**: `high_intermediary_representation/building/compared/flows.spite` (`Compared.Flows`), embedded in the

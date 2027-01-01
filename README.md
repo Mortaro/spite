@@ -242,7 +242,7 @@ with a link to the next.
 **Tooling**
 
 21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
-    `--development`, and which build to measure.
+    the development and the release build, and which one to measure.
 22. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --eval`, and live reload.
 23. [testing.md](documentation/testing.md): a test is a function that crashes; `spite --test` finds and runs them, each on its own.

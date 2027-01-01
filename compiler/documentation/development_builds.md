@@ -43,7 +43,7 @@ what runs is always what is on the disk. A file the formatter or a fix rewrote w
 tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
 `tests/compiling/a_start_builds_a_formatted_file_once`).
 
-With `--build` or `--release`, and for another system than the compiler's, nothing starts this way, and the executable is whole.
+With `--release`, in [a build that is not run](settings_and_plan.md#a-build-that-is-not-run), and for another system than the compiler's, nothing starts this way, and the executable is whole.
 
 ### What is written whole at the start
 

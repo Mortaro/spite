@@ -9,7 +9,7 @@ Build it once with the compiler you have, then name a task. Run it from anywhere
 
 ```bash
 cd compiler/workbench/workbench
-../../.spite/spite.exe --release --build
+../../.spite/spite.exe --release
 .spite/build/workbench.exe --task=fixed_point
 ```
 
@@ -70,6 +70,12 @@ its processes held. The rounds and what they said stay in `.spite/fixed_point/`,
 
 Compilers built from the same source share [a cache](cache.md). A round that took what an earlier one had worked out would prove nothing, so
 each reads and writes `.spite/fixed_point/cache_<round>`, which begins empty.
+
+### A build that runs nothing
+
+The workbench builds with compilers older than itself too. `Checkout.only_builds` gives each of them
+[the variable](settings_and_plan.md#a-build-that-is-not-run) that keeps it from starting what it built, and `BUILD=true`, which the releases up to
+2026-12-31 read instead.
 
 ### What is installed
 

@@ -138,7 +138,7 @@ can't write it into your file, and two copies of a generic function each get the
 a rule about what the program wrote does not judge it, and errors speak about the written form.
 
 Nothing of it is cached. It is made again for each copy on every build, so what it reads from the build's settings (the
-short site names of `--optimized`, the `--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
+`--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
 
 ### A fallback is an if that notes and returns
 

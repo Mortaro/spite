@@ -63,7 +63,7 @@ lets go of the high program too, keeping only its crash sites (`HighProgram.with
 outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). The high side is read again only by
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
 `--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
-`--build` (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
+build (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers
 it keeps and the guards noted for the proofs, which hold it (`Context.let_go_of_its_readers`), also before a program is
 built once more, the high program forgets the studies it keeps that hold it (its assignments, its singleton writes and
@@ -131,7 +131,7 @@ A proof whose marks several passes or a later stage read is still a step of its 
 ### The proofs, in order
 
 0. `proven_present`: first the cast literals (`literal_conversions`, which evaluates each cast of a literal
-   the builder recorded over the high representation, so it runs in every build and `--validate-unreached` agrees with `--build`),
+   the builder recorded over the high representation, so it runs in every build and `--validate-unreached` agrees with a build),
    and the lookups every tag placing their class proves (`placed_lookups`);
    then the `T?` locals, attributes and answers every assignment or `return` of which is present
    (`present_assignments` and `present_answers`, run together until neither proves more), recorded as the builder
@@ -441,7 +441,8 @@ Every function of the program's own classes, a generic class's too, is built in 
 (`--validate-unreached`), called or not, so a mistake in it is refused the way one in a reached function is. Every other build
 refuses only in what the program reaches (D4540, mortaro/spite#872): the stage hands the builder its
 `UnreachedChecking` (`HighIntermediaryRepresentation.unreached_checking()`), `EveryFunctionChecked` for `--validate-unreached`, else
-`ReachedFunctionsChecked`, which builds none of them. `--validate-unreached` with `--build` asks for both: every
+`ReachedFunctionsChecked`, which builds none of them. `--validate-unreached` in
+[a build that is not run](settings_and_plan.md#a-build-that-is-not-run) asks for both: every
 function is checked and the program is still lowered and built, which is how the spec runner compiles conformance and
 docs tests ([architecture.md](architecture.md#checking-the-functions-nobody-calls)). One that takes a member a walk hands it (as
 `check_the_unreached` says) is built per member walked, never on its own, and so is a wrapper, whose answer is its
@@ -599,7 +600,7 @@ and the last shaping of blocks, [the shifts that make a rotation](optimizations.
 once more after them. Last come two passes over the whole program, the one
 that leaves out the functions nothing reaches any more and the folding of identical functions, and then the marks on the
 [blocks that rarely run](optimizations.md#what-rarely-runs-is-written-after-the-function). A build that swaps code (`--hot-reload`, `--repl`,
-`--repl-port`), and a held development build (`--development --hot-reload=false`, mortaro/spite#946), runs none of
+`--repl-port`), and a held development build (`--hot-reload=false`, mortaro/spite#946), runs none of
 them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
@@ -2018,7 +2019,7 @@ generate which becomes the installed, if you need history go to git"). [The work
    `.spite/spite.exe`, and the one before it is kept as `spite.exe.replaced<N>`. An installed compiler built from
    this same source is already the fixed point: its first build writes its own bytes and nothing is replaced.
 
-Day to day nobody runs the chain: in `compiler/`, `../.spite/spite.exe --release --build
+Day to day nobody runs the chain: in `compiler/`, `../.spite/spite.exe --release
 --executable-path=../.spite/spite_next.exe` builds the next compiler from the current source, and the
 next one is kept when it rebuilds itself to the same bytes. The latest compiler builds the next one: a fresh clone
 building from an old seed is not a goal, so there are no stepping stones and nothing proves a chain; the history is

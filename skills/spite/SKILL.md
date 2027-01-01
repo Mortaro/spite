@@ -99,7 +99,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    is read but never rewritten (its fixes are errors).
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
-   run alone: it needs its server (use `--build` for an executable that runs alone).
+   run alone: it needs its server (`spite --release` builds an executable that runs alone).
 2. **Ask the program instead of printing**, with lines of Spite: `spite --eval="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
@@ -138,14 +138,14 @@ Leave the loop only when you need to:
 
 - `spite --help` lists every compiler flag and how it is written (`--name` or `--name=<value>`), then ends without touching the program's folder.
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
-  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --release` writes the optimised executable, prints its path and never runs it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite --test` in their folder, one with `--test=name`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
 - A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
-- Measure speed only on `spite --release` (and no `--debug-memory`): a plain `spite` is the development build.
-  `--optimized` only sets `Build.optimized`; it does not make the program faster.
+- Measure speed only on a release (and no `--debug-memory`): `spite --release`, then start the file whose path it prints. A plain
+  `spite` is the development build.
 - To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --validate-unreached`
   prints every class as written, summed (reopenings merged with a link to the file that supplied each member, markup
   kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
@@ -427,7 +427,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Shown>):
   Console.Shown?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
-  nothing names is not checked by `--build`, development or release, until a save or a typed line names it, nor is a function nothing calls (`--validate-unreached` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
+  nothing names is not checked by a build, development or release, until a save or a typed line names it, nor is a function nothing calls (`--validate-unreached` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with

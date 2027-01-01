@@ -4,7 +4,7 @@ Before the compiler reads a line of your program, it answers two questions: what
 of that kind go? Both answers are given by one class, the compiler's own `Environment`.
 
     spite                    a development build: starts fast, swaps in what you save
-    spite --release          a release build: every optimisation
+    spite --release          a release build: every optimisation, and nothing is run
     spite --validate-unreached    no executable: every function is checked
 
 ## The settings
@@ -61,10 +61,10 @@ A setting is a build option, one the program's `spite/build.spite` may decide, w
 of the same name. The few settings that need more said about them are named once, in `command_line/setting_kinds.spite`:
 
 - the ones the compiler supplies to `Build` itself, never taken from the program: `target_operating_system` and
-  `standard_library_path`;
+  `standard_library_path`, and `development`, `operating_system` and `program`, which are no settings at all;
 - the outputs, which only choose what is written: a reload leaves them out, the program's `Build` reads their declared
   value, and a start given one builds again instead of running the kept build;
-- `build` and `executable_path`, outputs that a start leaves out too, since whoever starts the compile writes them;
+- `executable_path`, an output that a start leaves out too, since whoever starts the compile writes it;
 - `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
   `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
@@ -112,7 +112,11 @@ func get_swaps_code(): Boolean {
 | `optimizes_the_program` | a release build |
 | `swaps_code` | `--hot-reload`, `--repl`, `--repl-port` |
 | `calls_quickly` | `--repl`, `--repl-port` |
-| `is_lowered` | everything but `--validate-unreached` without `--build` |
+| `is_a_development_build` | a build for this system without `--release` |
+| `is_lowered` | everything but `--validate-unreached` |
+| `runs_what_it_builds` | a build for this system that is no release, and a test run |
+| `tells_the_executable` | a release and a build for another system, which print the path |
+| `is_launched` | a process the compiler starts beside a development program |
 | `reloads` | code for a program that already runs |
 | `has_a_running_program` | the same, once that program runs |
 | `starts_a_development_program` | a build that swaps code, when it starts a program |
@@ -121,6 +125,19 @@ A getter reads the settings each time it is asked. So it is right after the prog
 times and changes `reload_at` in between.
 
 Two answers come from outside, for the tests that watch every count: `watches_the_counts` and `forgotten_class`, set by `watch_the_counts`.
+
+### A build that is not run
+
+A development build runs its program, and a release never does. The tests and the workbench need more: a development executable
+they start themselves, and a program that is checked whole and built by one compile. No flag asks for that, since a program's author has no use
+for it. It is the process variable `SPITE_ONLY_BUILDS=true`, read once by `Environment`:
+
+```bash
+SPITE_ONLY_BUILDS=true spite --hot-reload=false
+```
+
+Such a compile builds, runs nothing and prints no path. With `--validate-unreached` it checks every function and builds too. `tests/compiled.spite`
+sets it for every program it compiles, and `Checkout.only_builds` in the workbench.
 
 ### No stage tests the mode
 
@@ -225,7 +242,7 @@ tests becomes several programs of 200 tests each, and several of them are compil
 - **What the parts tell is told once**, each line where it came first, and the errors are counted together. One program stops at the first stage that
   found a mistake, and each part stops at its own, so parts can tell more mistakes at once.
 
-A run stays one program when its parts could differ from it: when the program runs tests itself with `Test`, with `--build`, `--validate-unreached` or an own
+A run stays one program when its parts could differ from it: when the program runs tests itself with `Test`, when nothing runs, with an own
 place for the executable, and when a report of the build is asked for. `SPITE_TESTS_IN_A_PART` gives another size, so a test of the compiler
 needs only a few tests to have several parts.
 
@@ -263,7 +280,7 @@ compile fails.
 
 Older test hooks have process variables of their own and could move here: `SPITE_WATCHES_THE_COUNTS`
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
-`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
+`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_ONLY_BUILDS` (`../spite/environment.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
 
 ## Where to look

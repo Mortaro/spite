@@ -194,7 +194,7 @@ func fight() {
 
 The hero who is already fighting now has armor, and keeps its health and its gold.
 
-**5. Ship it.** `spite --release` builds the fast program that you give to others. None of the above is in it.
+**5. Ship it.** `spite --release` builds the fast program that you give to others, and prints where it is. None of the above is in it.
 
 An agent works with the same five steps. It saves, sends a line, and reads one line of JSON, which also says whether the last save compiled.
 [repl.md](repl.md) tells what a save can change and everything you can ask. An interface made of [tags](markup.md) changes in the same way, while you look
@@ -204,8 +204,7 @@ at it.
 
 ```bash
 spite                  # build it and run it, ready to change
-spite --release        # the optimised build, run: what you ship and measure
-spite --release --build   # build that executable without running it
+spite --release        # build what you ship, optimised, and print its path
 spite --validate-unreached   # look for mistakes in everything, build nothing
 VOLUME=3 spite         # run it with its setting `volume`
 ```
@@ -227,7 +226,7 @@ The compiler builds itself, and needs no other tool than the one file you just i
 gh repo clone mortaro/spite
 # put the compiler in spite/compiler/.spite/ as spite.exe, on Linux too
 cd spite/compiler/workbench/workbench
-../../.spite/spite.exe --release --build
+../../.spite/spite.exe --release
 .spite/build/workbench --task=fixed_point
 ```
 

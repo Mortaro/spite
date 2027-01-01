@@ -153,7 +153,7 @@ Let the compiler check the source before you build it. This takes a few minutes:
 
 ```bash
 cd compiler/compiler
-../.spite/spite.exe --validate-unreached --development --hot-reload=false --standard-library-path=../../standard_library < /dev/null
+../.spite/spite.exe --validate-unreached --hot-reload=false --standard-library-path=../../standard_library < /dev/null
 ```
 
 **Check:** no line with `error:` and none with `fixed:`. After a `fixed:` line, look at `git diff`, keep what is right, and check again.
@@ -161,9 +161,10 @@ cd compiler/compiler
 ### 7. Build the compiler and run your test again
 
 This can take 20 minutes, so start it in the background. Only one such build at a time.
+[`SPITE_ONLY_BUILDS`](../../documentation/settings_and_plan.md#a-build-that-is-not-run) keeps the compiler from starting what it built.
 
 ```bash
-../.spite/spite.exe --build --development --hot-reload=false --standard-library-path=../../standard_library < /dev/null
+SPITE_ONLY_BUILDS=true ../.spite/spite.exe --hot-reload=false --standard-library-path=../../standard_library < /dev/null
 cd ../.spite
 mv spite.exe spite_before.exe; mv spite.functions spite_before.functions
 cp ../compiler/.spite/build/compiler.exe spite.exe; cp ../compiler/.spite/build/compiler.functions spite.functions
@@ -177,7 +178,7 @@ Run your test, then the tests of what you touched: `git grep -l "a word of your 
 Your compiler is a development build and works about eight times slower than the one you started with. "Stopped after 100 seconds" says nothing
 about your change then: build it with `--release` and ask again.
 
-**Code that both systems share is tested on both.** On Windows, `--target-operating-system=linux --build` makes the Linux program, and you run
+**Code that both systems share is tested on both.** On Windows, `--target-operating-system=linux` makes the Linux program, and you run
 it on a Linux computer. If you have none, write "Linux: not run". A repair for one system has often shown the same fault on the other.
 
 **Check:** your test passes now. For every other failed test, put `spite_before` back and run it again. Fails there too: name it in
@@ -204,7 +205,7 @@ such a pair: one is a development build and the other a release. So build the co
 git worktree add --detach ../spite_N_before "$(git merge-base HEAD origin/next)"
 mkdir -p ../spite_N_before/compiler/.spite
 cd ../spite_N_before/compiler/compiler
-../../../spite_N/compiler/.spite/spite_before.exe --build --development --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite.exe < /dev/null
+SPITE_ONLY_BUILDS=true ../../../spite_N/compiler/.spite/spite_before.exe --hot-reload=false --standard-library-path=../../standard_library --executable-path=../.spite/spite.exe < /dev/null
 ```
 
 Then let the [workbench](../../documentation/workbench.md#compare-the-speed-of-two-compilers) take turns with the two, six times each. It builds
@@ -212,7 +213,7 @@ Then let the [workbench](../../documentation/workbench.md#compare-the-speed-of-t
 
 ```bash
 cd compiler/workbench/workbench
-../../.spite/spite_before.exe --release --build < /dev/null
+../../.spite/spite_before.exe --release < /dev/null
 .spite/build/workbench.exe --task=compare_speed --old-compiler=/path/to/spite_N_before/compiler/.spite/spite.exe --new-compiler=/path/to/spite_N/compiler/.spite/spite.exe --folder=/path/to/speed --flags="--items=100000 --rounds=20000"
 ```
 
@@ -643,7 +644,7 @@ yours compiles and runs the tests, with the library of this repository:
 
 ```bash
 cd compiler/compiler
-spite --release --build --standard-library-path=../../standard_library < /dev/null
+spite --release --standard-library-path=../../standard_library < /dev/null
 cd ../../tests
 ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library < /dev/null
 ../compiler/compiler/.spite/build/compiler --test --release --standard-library-path=../standard_library < /dev/null
@@ -669,8 +670,8 @@ More to know:
 
 ## Build and prove
 
-1. Build in `compiler/compiler/`: `../.spite/spite.exe --build --executable-path=../.spite/spite_next.exe` is the development
-   build, for trying a change. Add `--release` for the optimised one.
+1. Build in `compiler/compiler/`: `SPITE_ONLY_BUILDS=true ../.spite/spite.exe --hot-reload=false --executable-path=../.spite/spite_next.exe`
+   is the development build, for trying a change. `--release` in place of the variable and `--hot-reload=false` makes the optimised one.
    The first thing a new release compiler does is compile a hello world and its own source.
 2. Run the tests your change touches ([test the compiler](#test-the-compiler)).
 3. When everything for the landing is in, build to a fixed point with the [workbench](../../documentation/workbench.md)'s task
