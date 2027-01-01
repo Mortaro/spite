@@ -69,6 +69,9 @@ func parent(): Path {
     if opening != null {
         return _parent_on_a_volume(opening)
     }
+    if _text == _share_opening(_text) {
+        return this
+    }
     var parts = _text.split("/")
     var last = parts.last
     if last != null and last == ".." {
@@ -105,7 +108,11 @@ func joined(other: Path): Path {
     if other.is_rooted {
         return other
     }
-    var together = "{_text}/{other._text}"
+    var separator = "/"
+    if _text == separator {
+        separator = ""
+    }
+    var together = "{_text}{separator}{other._text}"
     var made = Path()
     made._text = made._normalised(together)
     made._written = made._opened(made._text)
@@ -160,6 +167,23 @@ func _normalised(written: String): String {
         return _normalised_on_a_volume(written, opening)
     }
     var forward = written.replace("\\", "/")
+    var share = _share_opening(forward)
+    if share == null {
+        return _tidied(forward)
+    }
+    var rest = forward.slice(share.length, forward.length)
+    crash rest != null
+    var inside = _tidied("/{rest}")
+    if inside == "/" {
+        return share
+    }
+    return "{share}{inside}"
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#path
+func _share_opening(forward: String): String?
+
+func _tidied(forward: String): String {
     var is_rooted = forward.starts_with("/")
     var parts = forward.split("/")
     var kept = List<String>()
@@ -219,7 +243,8 @@ func _normalised_on_a_volume(written: String, opening: String): String {
     var written_length = written.length
     var rest = written.slice(opening_length, written_length)
     crash rest != null
-    var inside = _normalised("/{rest}")
+    var forward = rest.replace("\\", "/")
+    var inside = _tidied("/{forward}")
     var inside_length = inside.length
     var without_the_root = inside.slice(1, inside_length)
     crash without_the_root != null

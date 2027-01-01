@@ -260,6 +260,12 @@ forest.txt is kept as .spite/saves/levels/forest.txt
 - The last part, its ending and the folder are `name`, `extension` and `parent()`, not a text that you split.
 - A text from outside, such as a line of a file or an answer somebody typed, is asked once, where it comes in: `var place: Path? = line`.
 
+## Network folders
+
+On Windows a folder of another computer begins with two slashes, its name and the name of the shared folder:
+`//server/share`. Those two names belong together. `joined` keeps them, and neither `..` nor `parent()` leaves the shared
+folder. On Linux there are no such paths, and two slashes are one.
+
 ## File names from other people
 
 A path from somebody else can point anywhere. `joined` doesn't stop that: `uploads` joined with `../../secret.txt` leaves the

@@ -1,0 +1,35 @@
+uses build = Build()
+
+# ../../../standard_library/documentation/files.md#network-folders
+func test_a_network_folder_keeps_its_share() {
+    fallback build.target_operating_system == "windows"
+    var folder: Path = "//server/share/game"
+    var file = folder.joined("maps/first.txt")
+    crash "{file}" == "//server/share/game/maps/first.txt"
+    crash file.written == "//server/share/game/maps/first.txt"
+    crash folder.is_rooted
+    var spelled: Path = "\\\\server\\share\\\\game\\.\\maps"
+    crash "{spelled}" == "//server/share/game/maps"
+    var above = folder.parent()
+    crash "{above}" == "//server/share"
+    crash above.name == "share"
+    var still = above.parent()
+    crash still == above
+    var inside = above.joined("x/y")
+    crash "{inside}" == "//server/share/x/y"
+    var climbed: Path = "//server/share/../../other"
+    crash "{climbed}" == "//server/share/other"
+    var renamed = file.with_extension("json")
+    crash "{renamed}" == "//server/share/game/maps/first.json"
+}
+
+func test_a_root_joined_with_two_parts_is_no_share() {
+    fallback build.target_operating_system == "windows"
+    var root: Path = "/"
+    var inside = root.joined("server/share")
+    crash "{inside}" == "/server/share"
+    var three: Path = "///server/share"
+    crash "{three}" == "/server/share"
+    var bare: Path = "//server"
+    crash "{bare}" == "/server"
+}
