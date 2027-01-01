@@ -7292,8 +7292,8 @@ the comparison reads or reads what it writes. The comparison then stays beside i
 compare and jump: a copy in between made the comparison's answer a register of its own, written with `setl` and
 `movzx` on every pass of a loop and holding a register through it.
 
-**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`, also where
-the copy has to stay after the comparison.
+**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`. No program
+is known whose copies have to stay after the comparison: the rule for them is a guard (mortaro/spite#1735).
 
 ## A copy's two sides share a register while they hold one value
 
