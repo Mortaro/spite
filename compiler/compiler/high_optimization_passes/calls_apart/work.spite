@@ -78,11 +78,11 @@ func read_the_operands() {
     while index < call.arguments.count {
         var argument = call.arguments[index]
         if not argument.value_type.members.is_empty or not is_a_plain_kind(argument.value_type) {
-            refuse("it is handed a value that could be of several classes, or a function")
+            give_up("it is handed a value that could be of several classes, or a function")
             return
         }
         if not is_read_at_once(argument) {
-            refuse("it is handed the answer of another call")
+            give_up("it is handed the answer of another call")
             return
         }
         index = index + 1
@@ -112,7 +112,7 @@ func read_the_receiver(receiver: Compiler.Value?) {
             return
         }
     }
-    refuse("it is called on neither its own object, one of its attributes, nor a local")
+    give_up("it is called on neither its own object, one of its attributes, nor a local")
 }
 
 func is_read_at_once(value: Compiler.Value): Boolean {
@@ -165,7 +165,7 @@ func is_a_plain_conversion(kind: HighIntermediaryRepresentation.Values.Conversio
     return kind == 'narrow' or kind == 'to_decimal' or kind == 'to_whole' or kind == 'narrow_decimal'
 }
 
-func refuse(reason: String) {
+func give_up(reason: String) {
     fallback refusal.is_empty
     refusal = reason
 }
@@ -175,7 +175,7 @@ func study(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighF
     fallback refusal.is_empty
     var owner = _high.model.class_named(call.function.owner)
     if owner == null or owner.is_singleton {
-        refuse("it is called on a singleton")
+        give_up("it is called on a singleton")
         return
     }
     var everywhere = studied_with(built_by_key, _owned)
@@ -204,24 +204,24 @@ func studied_with(
         index = index + 1
     }
     if not proof.proves_a_call(call.function, _owned, origins) {
-        refuse(proof.why_refused)
+        give_up(proof.why_refused)
         return null
     }
     if proof.deferred.first {
         var changing = _high.model.class_named(proof.deferred.first.owner)
         crash changing
-        refuse("it changes the singleton `{changing.shown}`")
+        give_up("it changes the singleton `{changing.shown}`")
         return null
     }
     var reached = List<String>()
     proof.add_the_reached(reached)
     var asked = reached.find(is_of_a_singleton)
     if asked != null {
-        refuse("it calls `{asked}`, of a singleton")
+        give_up("it calls `{asked}`, of a singleton")
         return null
     }
     if proof.read_singletons.first != null {
-        refuse("it reads the singleton `{proof.read_singletons.first}`")
+        give_up("it reads the singleton `{proof.read_singletons.first}`")
         return null
     }
     call.arguments.each(proof.hold_a_value)
@@ -229,7 +229,7 @@ func studied_with(
     proof.hold_a_value(call.receiver)
     var endings = Endings(_high)
     if endings.may_run(proof.held_types) or endings.may_run_of(proof.fresh_classes) {
-        refuse("it may let go of `{endings.found}`, whose end runs code")
+        give_up("it may let go of `{endings.found}`, whose end runs code")
         return null
     }
     return proof
