@@ -4,13 +4,39 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['check', 'side_of_a_condition']
+}
+
+func must_run_after(): List<Class> {
+    return [KnownIf.Fix]
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.check_site
+    if being_fixed.kind == 'side_of_a_condition' {
+        crash being_fixed.answered_test
+        var side = rule.check_a_side(being_fixed.context, being_fixed.check_site, being_fixed.answered_test)
+        return side.is_fixable
+    }
+    var answer = rule.check_a_removal(being_fixed.context, being_fixed.check_site)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.check_site
+    if being_fixed.kind == 'side_of_a_condition' {
+        fixed_a_side(being_fixed.context, being_fixed.check_site)
+        return
+    }
+    fixed(being_fixed.context, being_fixed.check_site)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var answer = rule.check_a_removal(context, site)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_statement(context, site.block, site.line)
     crash tree
     var text = fixed_text(context, site)
@@ -55,13 +81,10 @@ func text_of_a_removed_test(
 func fixed_a_side(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
-    answered: HighIntermediaryRepresentation.Building.AnsweredTest,
 ) {
-    var answer = rule.check_a_side(context, site, answered)
-    fallback answer.is_fixable
     var said = words_of_a_side(context, site)
-    var values = Fixes.AfterBuilding.AnsweredTest.Fix()
-    values.fixed(context, answer, site, said)
+    var values = Fixes.AnsweredTest()
+    values.fixed(context, site, said)
 }
 
 func words_of_a_side(

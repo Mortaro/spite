@@ -3,13 +3,30 @@ uses writer = Fixes()
 var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['copied_value']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.check_site
+    var answer = rule.check_a_copy(being_fixed.context, being_fixed.check_site)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.check_site
+    fixed(being_fixed.context, being_fixed.check_site)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var answer = rule.check_a_copy(context, site)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_copy(context, site)
     var found = rule.copy_at_the_site(context, site)
     crash tree and found

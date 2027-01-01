@@ -1,13 +1,38 @@
 var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['check', 'answered_class_test']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.check_site
+    if being_fixed.kind == 'answered_class_test' {
+        var tested = rule.check_an_answered_class_test(being_fixed.context, being_fixed.check_site)
+        return tested.is_fixable
+    }
+    var answer = rule.check_a_known_if(being_fixed.context, being_fixed.check_site)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.check_site
+    if being_fixed.kind == 'answered_class_test' {
+        fixed_a_class_test(being_fixed.context, being_fixed.check_site)
+        return
+    }
+    fixed(being_fixed.context, being_fixed.check_site)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var answer = rule.check_a_known_if(context, site)
-    fallback answer.is_fixable
     var why = rule.what_narrowed_it(site)
     var statement = rule.if_at_the_site(site)
     crash why != null and statement
@@ -24,8 +49,6 @@ func fixed_a_class_test(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var answer = rule.check_an_answered_class_test(context, site)
-    fallback answer.is_fixable
     var shown = context.shown(site.checked_type)
     var said = what_the_test_knew(site, shown)
     var statement = rule.if_asking_only_the_test(site)
@@ -35,8 +58,8 @@ func fixed_a_class_test(
             checks.removed_a_narrowed_test(context, site)
             return
         }
-        var values = Fixes.AfterBuilding.AnsweredTest.Fix()
-        values.fixed(context, answer, site, said)
+        var values = Fixes.AnsweredTest()
+        values.fixed(context, site, said)
         return
     }
     var deciding = Fixes.AfterBuilding.DecidedCondition.Fix()

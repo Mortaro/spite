@@ -1,5 +1,7 @@
 # ../../../../standard_library/documentation/files.md
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -368,8 +370,10 @@ func tell(slot: TextSlot, given: GivenText) {
 
 func fix_a_slot(slot: TextSlot) {
     fallback slot.is_kept and not slot.waits_for_its_folder
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.declared_as_a_path(context, flow, slot)
+    var being_fixed = Fixes.PlaceBeingFixed('text_slot', context)
+    being_fixed.text_flow = flow
+    being_fixed.text_slot = slot
+    fixing.run(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -390,8 +394,7 @@ func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTex
         fallback flow.is_a_folder_of_paths(folder) or is_a_text_to_declare(folder)
         var name = rule.name_joined(site)
         fallback name == null or flow.is_a_text_by_itself(name)
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        var held = fixing.joined_local_of(context, site.written)
+        var held = joined_local_of(site.written)
         var joined_answer = rule.check_a_join(context, flow, site, held)
         settle_a_join(site, held, joined_answer)
         return
@@ -406,6 +409,17 @@ func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTex
     fallback is_a_path(site.value.receiver)
     var answer = rule.check_a_part(context, flow, site)
     settle(site, answer)
+}
+
+# ../../../../standard_library/documentation/files.md
+func joined_local_of(written: Compiler.Expression): HighIntermediaryRepresentation.Building.JoinedLocal {
+    var path = context.path
+    var file = context.resolver.state.symbols.files[path]
+    if file == null {
+        file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    }
+    var walk = AbstractSyntaxTree.Walk(file)
+    return HighIntermediaryRepresentation.Building.JoinedLocal(context, written, walk)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -425,8 +439,11 @@ func settle_a_join(
     context.tell(answer)
     fallback answer.is_fixable
     if rule.may_be_joined(context, site.written, held) {
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        fixing.joined(context, site, held, answer)
+        var being_fixed = Fixes.PlaceBeingFixed('joined_path', context)
+        being_fixed.path_site = site
+        being_fixed.joined_local = held
+        being_fixed.answer = answer
+        fixing.run(being_fixed)
         return
     }
     var slot = slot_of_the_name(site)
@@ -436,8 +453,10 @@ func settle_a_join(
 
 func settle(site: HighIntermediaryRepresentation.Building.PathTextSite, answer: Validators.Answer) {
     context.tell(answer)
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.fixed(context, site, answer)
+    var being_fixed = Fixes.PlaceBeingFixed('path_text', context)
+    being_fixed.path_site = site
+    being_fixed.answer = answer
+    fixing.run(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md

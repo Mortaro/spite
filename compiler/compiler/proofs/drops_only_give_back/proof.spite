@@ -1,5 +1,7 @@
 # ../../../documentation/proofs.md#a-drop-only-gives-things-back-to-c
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -8,13 +10,13 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var giving = Giving(no_high)
 var rule = Validators.HighIntermediaryRepresentation.MoreThanGivingBack.Validator()
-var fixing = Fixes.AfterBuilding.LetGoInDrop.Fix()
+var letting_go = Validators.HighIntermediaryRepresentation.LetGoInDrop.Validator()
 
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
     giving = Giving(high)
-    fixing.rule.alone = giving.alone
+    letting_go.alone = giving.alone
     high.built_functions.each(check_a_function)
     high.checked_functions.each(check_a_function)
 }
@@ -31,7 +33,10 @@ func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     context.current_function = model
     giving.study_the_drop(function)
     if is_all_taken_out(model, model.declaration) {
-        fixing.take_out(context, model.declaration)
+        var being_fixed = Fixes.PlaceBeingFixed('drop', context)
+        being_fixed.declaration = model.declaration
+        being_fixed.alone = giving.alone
+        fixing.run(being_fixed)
         return
     }
     giving.found.each(tell_what_was_found)
@@ -43,7 +48,7 @@ func is_all_taken_out(
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
 ): Boolean {
     fallback declaration.body
-    var lines = fixing.lines_taken_out(context, declaration.body)
+    var lines = letting_go.lines_taken_out(context, declaration.body)
     var index = 0
     while index < giving.found.count {
         var found = giving.found[index]

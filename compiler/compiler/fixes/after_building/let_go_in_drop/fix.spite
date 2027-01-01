@@ -5,6 +5,28 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.LetGoInDrop.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['drop']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context
+    fallback being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    fallback being_fixed.declaration.body and sites.tree_of(being_fixed.context)
+    return true
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context
+    crash being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    rule.alone = being_fixed.alone
+    take_out(being_fixed.context, being_fixed.declaration)
+}
+
 # ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
 func take_out(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -43,41 +65,6 @@ func look_in(
             add_a_block(context, blocks, statement.else_branch)
         } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
             add_a_block(context, blocks, statement.body)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../../../documentation/memory.md#drop-only-gives-back-what-c-gave
-func lines_taken_out(
-    context: HighIntermediaryRepresentation.Building.Context,
-    block: AbstractSyntaxTree.Shapes.Statements.Block,
-): List<Integer> {
-    var lines = List<Integer>()
-    add_lines(context, block, lines, false)
-    return lines
-}
-
-func add_lines(
-    context: HighIntermediaryRepresentation.Building.Context,
-    block: AbstractSyntaxTree.Shapes.Statements.Block?,
-    lines: List<Integer>,
-    is_within_one: Boolean,
-) {
-    fallback block
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        var removal = rule.check_a_removal(context, statement)
-        var is_one = is_within_one or removal.is_fixable
-        if is_one {
-            lines.append(statement.line)
-        }
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement {
-            add_lines(context, statement.then_branch, lines, is_one)
-            add_lines(context, statement.else_branch, lines, is_one)
-        } else if statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
-            add_lines(context, statement.body, lines, is_one)
         }
         index = index + 1
     }

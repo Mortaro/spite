@@ -7,32 +7,46 @@ var called = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator
 var reading = CalledAttribute.Fix()
 var names = Model.AccessorNames()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['getter', 'plain_function']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.copies and being_fixed.answer
+    fallback being_fixed.answer.is_fixable
+    return being_fixed.kind == 'plain_function' or not rule.waits_for_another_fix(being_fixed.context, being_fixed.copies)
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.copies and being_fixed.answer
+    if being_fixed.kind == 'getter' {
+        fixed_into_a_function(being_fixed.context, being_fixed.copies, being_fixed.answer.fix)
+        return
+    }
+    fixed_into_a_getter(being_fixed.context, being_fixed.copies, being_fixed.answer.fix)
+}
+
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func fixed_into_a_function(
     context: HighIntermediaryRepresentation.Building.Context,
     copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
-    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
-    purity: HighIntermediaryRepresentation.Building.Purity,
+    fix: String,
 ) {
-    var answer = rule.check_a_getter(context, copies, origins, purity)
-    context.tell(answer)
-    fallback answer.is_fixable
-    fallback not rule.waits_for_another_fix(context, copies)
     var name = names.read_by(copies.declaration.name)
     var count = write_the_reads_as_calls(context, copies, name)
-    rename(context, copies, name, "{answer.fix}: renamed it and wrote {count} of its reads as calls")
+    rename(context, copies, name, "{fix}: renamed it and wrote {count} of its reads as calls")
 }
 
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func fixed_into_a_getter(
     context: HighIntermediaryRepresentation.Building.Context,
     copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
-    origins: HighIntermediaryRepresentation.Building.AnswerOrigins,
-    purity: HighIntermediaryRepresentation.Building.Purity,
+    fix: String,
 ) {
-    var answer = rule.check_a_function(context, copies, origins, purity)
-    context.tell(answer)
-    fallback answer.is_fixable
     var read_name = called.read_name_of(copies.declaration.name)
     var getter_name = names.getter_of(read_name)
     var count = write_the_calls_as_reads(context, context.copied_calls, copies.place, read_name)
@@ -41,7 +55,7 @@ func fixed_into_a_getter(
     if count > 0 {
         told = "renamed it and wrote {count} of its calls as reads"
     }
-    rename(context, copies, getter_name, "{answer.fix}: {told}")
+    rename(context, copies, getter_name, "{fix}: {told}")
 }
 
 # ../../../../documentation/proofs.md#a-call-inside-a-copy-changes-with-every-class-it-reaches

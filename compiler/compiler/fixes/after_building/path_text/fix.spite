@@ -7,13 +7,43 @@ var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var programs_classes = Model.ProgramClasses()
 var rule = Validators.HighIntermediaryRepresentation.PathText.Validator()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['path_text', 'joined_path', 'text_slot']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    if being_fixed.kind == 'text_slot' {
+        return true
+    }
+    crash being_fixed.answer
+    return being_fixed.answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context
+    if being_fixed.kind == 'text_slot' {
+        crash being_fixed.text_flow and being_fixed.text_slot
+        declared_as_a_path(being_fixed.context, being_fixed.text_flow, being_fixed.text_slot)
+        return
+    }
+    crash being_fixed.path_site
+    if being_fixed.kind == 'joined_path' {
+        crash being_fixed.joined_local
+        joined(being_fixed.context, being_fixed.path_site, being_fixed.joined_local)
+        return
+    }
+    fixed(being_fixed.context, being_fixed.path_site)
+}
+
 # ../../../../../standard_library/documentation/files.md
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.PathTextSite,
-    answer: Validators.Answer,
 ) {
-    fallback answer.is_fixable
     if site.kind == 'split' {
         read_the_name(context, site)
         return
@@ -27,9 +57,7 @@ func joined(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.PathTextSite,
     held: HighIntermediaryRepresentation.Building.JoinedLocal,
-    answer: Validators.Answer,
 ) {
-    fallback answer.is_fixable
     fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
     crash site.written.pieces.first and site.written.pieces.first.hole
     var folder = site.written.pieces.first.hole
@@ -48,20 +76,6 @@ func joined(
         return
     }
     replace(context, site.written, path, "joins two paths as text")
-}
-
-# ../../../../../standard_library/documentation/files.md
-func joined_local_of(
-    context: HighIntermediaryRepresentation.Building.Context,
-    written: Compiler.Expression,
-): HighIntermediaryRepresentation.Building.JoinedLocal {
-    var path = context.path
-    var file = context.resolver.state.symbols.files[path]
-    if file == null {
-        file = AbstractSyntaxTree.Shapes.SourceFile("", "")
-    }
-    var walk = AbstractSyntaxTree.Walk(file)
-    return HighIntermediaryRepresentation.Building.JoinedLocal(context, written, walk)
 }
 
 # ../../../../../standard_library/documentation/files.md
