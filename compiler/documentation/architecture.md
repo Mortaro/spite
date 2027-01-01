@@ -540,7 +540,8 @@ Two classes may declare a union or a type with the same members, each its own. T
 function is written once for both (`name_resolution/same_members.spite`). The members are compared by what their names mean in
 the class that wrote them, never as text: a class and an enum by their key, a union or a type inside by its own members. Two
 types that name each other are compared once, and count as the same as long as nothing in them differs. So `Tone` in two
-classes with an enum `Tone` each is two enums, and the types that hold them are two types.
+classes with an enum `Tone` each is two enums, and the types that hold them are two types. A type read as a value, and the answer a function declares, keep the name that is
+written there (`Model.Type.declared_name`).
 
 ### A type is filled by the classes that reach it
 
