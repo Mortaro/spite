@@ -11,10 +11,14 @@ var trees = List<AbstractSyntaxTree.Shapes.SourceFile>()
 var walks = List<AbstractSyntaxTree.Walk>()
 var setting_names = Dictionary<String, Boolean>()
 var binding_names = Dictionary<String, Boolean>()
+var made_functions = Dictionary<String, Boolean>()
 var empty_tree = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_tree)
 var function_name = ""
 var has_grown = false
+
+var _written = "written"
+var _from_markup = "compiler jsx"
 
 func TextSettings(starting_table: SymbolTable) {
     table = starting_table
@@ -97,7 +101,7 @@ func note_the_settings_of(tree: AbstractSyntaxTree.Shapes.SourceFile, found: Lis
                 var setting = Setting(tree, declaration, default_text)
                 found.append(setting)
             }
-        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration {
+        } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.source == _written {
             names.append(declaration.name)
             var accessors = Model.AccessorNames()
             var written = accessors.written_by(declaration.name)
@@ -191,22 +195,50 @@ func walk_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 
 func note_the_bindings(reading: AbstractSyntaxTree.Walk) {
     walk = reading
-    function_name = ""
-    var index = 0
-    while index < walk.attribute_declarations.count {
-        var attribute = walk.attribute_declarations[index]
-        var written = held.class_held_by(attribute)
-        var owner = owner_named(written)
-        if not owner.is_empty {
-            binding_names[attribute.name] = true
-        }
-        index = index + 1
-    }
+    walk.attribute_declarations.each(note_an_attribute)
+    walk.function_declarations.each(note_a_function)
+    walk.statements.each(note_a_local)
+}
+
+func note_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    var written = held.class_held_by(attribute)
+    note_a_binding(attribute.name, written)
+}
+
+func note_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    function.parameters.each(note_a_parameter)
+}
+
+func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    fallback parameter.declared_type
+    var written = parameter.declared_type.path.join(".")
+    note_a_binding(parameter.name, written)
+}
+
+func note_a_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback statement.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var written = held.class_made_by(statement.value.callee)
+    note_a_binding(statement.name, written)
+}
+
+func note_a_binding(name: String, written: String) {
+    var owner = owner_named(written)
+    fallback not owner.is_empty
+    binding_names[name] = true
+}
+
+func note_a_made_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.source != _written and function.source != _from_markup
+    made_functions[function.declared_key] = true
 }
 
 func read_a_walk(reading: AbstractSyntaxTree.Walk) {
     walk = reading
     function_name = ""
+    made_functions = Dictionary<String, Boolean>()
+    walk.function_declarations.each(note_a_made_function)
     walk.attribute_declarations.each(look_at_an_attribute)
     walk.statements.each(look_at_a_statement)
     walk.expressions.each(look_at_an_expression)
@@ -217,6 +249,7 @@ func look_at_an_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.Attr
 }
 
 func look_at_a_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    fallback not made_functions.contains(found.function_name)
     function_name = found.function_name
     var statement = found.statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.SwitchStatement {
@@ -294,6 +327,7 @@ func look_at_a_local(statement: AbstractSyntaxTree.Shapes.Statements.VariableSta
 }
 
 func look_at_an_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    fallback not made_functions.contains(found.function_name)
     function_name = found.function_name
     var expression = found.expression
     fallback expression
@@ -387,7 +421,7 @@ func may_hold(
     function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
     place: Integer,
 ): Boolean {
-    fallback table.may_fix_later(tree.path) and function.source == "written" and function.slot_at < 0
+    fallback table.may_fix_later(tree.path) and function.source == _written and function.slot_at < 0
     fallback not function.is_named_like_a_class and not function.name.starts_with("set_") and function.body
     var parameter = function.parameters[place]
     fallback parameter.declared_type and not parameter.is_variadic
@@ -482,6 +516,7 @@ func owner_of(value: Compiler.Expression?): String {
         return walk.file.namespace
     }
     fallback value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and not value.is_a_class_name
+    fallback binding_names.contains(value.name)
     if is_a_local(value.name) {
         return owner_of_a_local(value.name)
     }
