@@ -1,0 +1,146 @@
+# ../../../documentation/optimizations.md#a-call-to-itself-that-ends-a-function-is-a-loop
+
+uses scalars = Model.Scalars()
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var rising = List<String>()
+var falling = List<String>()
+var parameters: List<Model.ParameterModel>
+
+func Handing(function: HighIntermediaryRepresentation.HighFunction) {
+    parameters = function.function.parameters
+}
+
+func is_the_same(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
+    fallback argument.class == HighIntermediaryRepresentation.Values.LocalRead
+    return argument.name == parameter.name
+}
+
+func bound_by(staying: Compiler.Value, body: HighIntermediaryRepresentation.Statements.Block) {
+    fallback staying.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback staying.left and staying.right
+    var assigned = assigned_names(body)
+    if staying.operator == 'less' {
+        note(rising, staying.left, staying.right, assigned)
+        note(falling, staying.right, staying.left, assigned)
+    } else if staying.operator == 'greater' {
+        note(falling, staying.left, staying.right, assigned)
+        note(rising, staying.right, staying.left, assigned)
+    }
+}
+
+func assigned_names(body: HighIntermediaryRepresentation.Statements.Block): List<String> {
+    var names = List<String>()
+    var statements = walk.statements_in(body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            names.append(statement.name)
+        }
+        index = index + 1
+    }
+    return names
+}
+
+func note(found: List<String>, stepped: Compiler.Value, other: Compiler.Value, assigned: List<String>) {
+    fallback stepped.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback not assigned.contains(stepped.name)
+    fallback is_a_parameter(stepped.name)
+    fallback is_whole(stepped.value_type) and stepped.value_type.is_the_same_as(other.value_type)
+    found.append(stepped.name)
+}
+
+func is_a_parameter(name: String): Boolean {
+    var index = 0
+    while index < parameters.count {
+        var parameter = parameters[index]
+        if parameter.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_whole(number_type: Model.Type): Boolean {
+    fallback number_type.kind == 'scalar' and not number_type.is_nullable
+    var scalar = scalars.of(number_type.name)
+    fallback scalar
+    return not scalar.is_decimal
+}
+
+func order_of(arguments: List<Compiler.Value>): List<Integer> {
+    var loud = List<Integer>()
+    var quiet = List<Integer>()
+    var index = 0
+    while index < arguments.count {
+        var parameter = parameters[index]
+        var argument = arguments[index]
+        crash parameter
+        if is_quiet(parameter, argument) {
+            quiet.append(index)
+        } else if not is_the_same(parameter, argument) {
+            loud.append(index)
+        }
+        index = index + 1
+    }
+    quiet.each(loud.append)
+    return loud
+}
+
+func is_quiet(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
+    if argument.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return is_a_step_that_fits(parameter, argument)
+    }
+    if argument.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return argument.name != parameter.name
+    }
+    var plain = argument.class == HighIntermediaryRepresentation.Values.WholeNumber
+    plain = plain or argument.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    plain = plain or argument.class == HighIntermediaryRepresentation.Values.NullConstant
+    return plain or argument.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func is_a_step_that_fits(
+    parameter: Model.ParameterModel,
+    step: HighIntermediaryRepresentation.Values.MachineOperation,
+): Boolean {
+    fallback step.left and step.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback step.right and step.right.class == HighIntermediaryRepresentation.Values.WholeNumber
+    fallback step.left.name == parameter.name and step.right.number == 1
+    fallback step.value_type.is_the_same_as(step.left.value_type)
+    if step.operator == 'add' {
+        return rising.contains(parameter.name)
+    }
+    fallback step.operator == 'subtract'
+    return falling.contains(parameter.name)
+}
+
+func is_read_after(order: List<Integer>, place: Integer, arguments: List<Compiler.Value>, name: String): Boolean {
+    var later = place + 1
+    while later < order.count {
+        var index = order[later]
+        var argument = arguments[index]
+        crash argument
+        if reads(argument, name) {
+            return true
+        }
+        later = later + 1
+    }
+    return false
+}
+
+func reads(argument: Compiler.Value, name: String): Boolean {
+    var read = List<Compiler.Value>()
+    walk.add_deep(read, argument)
+    var index = 0
+    while index < read.count {
+        var value = read[index]
+        if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
