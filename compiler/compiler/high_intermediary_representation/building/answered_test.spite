@@ -82,12 +82,18 @@ func operation_holding(inner: Compiler.Expression?): Compiler.Expression? {
 func get_can_be_written(): Boolean {
     fallback site.reads_quietly and is_in_the_tree
     if kept {
-        return not is_wanted_as_a_value or not holds_side(site.sides_with_no_short_answer)
+        return not keeps_what_is_no_boolean
     }
     if statement_asking == null {
         return true
     }
     return not is_the_test_alone and runs_with_its_answer(statement_asking)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func get_keeps_what_is_no_boolean(): Boolean {
+    fallback kept != null
+    return is_wanted_as_a_value and holds_side(site.sides_with_no_short_answer)
 }
 
 # ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
@@ -212,12 +218,8 @@ func written_answer(): String {
 
 func answer_of_the_part(): Compiler.Expression {
     if kept {
-        if is_wanted_as_a_value and holds_side(site.sides_asked_with_null) {
-            var null_tests = AbstractSyntaxTree.Parser.NullTest()
-            var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
-            nothing.line = kept.line
-            nothing.column = kept.column
-            return null_tests.of(kept, 'not_equal', nothing)
+        if is_wanted_as_a_value {
+            return kept_as_a_boolean(kept)
         }
         return kept
     }
@@ -225,4 +227,25 @@ func answer_of_the_part(): Compiler.Expression {
         return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
     }
     return AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func kept_as_a_boolean(side: Compiler.Expression): Compiler.Expression {
+    if holds_side(site.sides_asked_with_null) {
+        var null_tests = AbstractSyntaxTree.Parser.NullTest()
+        var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+        nothing.line = side.line
+        nothing.column = side.column
+        return null_tests.of(side, 'not_equal', nothing)
+    }
+    if not holds_side(site.sides_asked_with_zero) {
+        return side
+    }
+    var zero = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('integer_literal', "0")
+    zero.line = side.line
+    zero.column = side.column
+    var made = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(side, 'not_equal', zero)
+    made.line = side.line
+    made.column = side.column
+    return made
 }
