@@ -6,6 +6,7 @@ var found = List<String>()
 
 var _endings = [".sh", ".ps1", ".bat", ".cmd", ".py"]
 var _programs_of_the_tests = ".programs"
+var _shared_names = List<String>()
 
 # ../../README.md#no-script-of-one-system
 func test_the_repository_holds_no_script_for_one_system() {
@@ -26,12 +27,48 @@ func test_no_test_compares_a_text_file() {
     crash found.is_empty
 }
 
+# ../../README.md#a-line-written-as-an-object-goes
+func test_a_shared_class_has_no_copy() {
+    var root = repository_above("..")
+    var shared_folder = root.joined("tests/.shared")
+    var shared = Directory(shared_folder)
+    var helpers = shared.entries()
+    crash helpers
+    var index = 0
+    while index < helpers.count {
+        var helper = helpers[index]
+        if helper.class == Directory {
+            remember_a_class(helper)
+        }
+        index = index + 1
+    }
+    crash _shared_names.count > 0
+    var tests_folder = root.joined("tests")
+    var tests = Directory(tests_folder)
+    find(tests, is_a_copy)
+    found.each(tell_a_copy)
+    crash found.is_empty
+}
+
 func tell_a_script(script: String) {
     console.print("{script} runs on one system only: write it in Spite")
 }
 
 func tell_an_expected_text(text: String) {
     console.print("{text} holds what a test expects: write it into the test's crash")
+}
+
+func tell_a_copy(copy: String) {
+    console.print("{copy} is a copy of a class in tests/.shared: load that one")
+}
+
+func remember_a_class(helper: Directory) {
+    var name = helper.folder_name
+    var file_name: Path? = "{name}.spite"
+    crash file_name
+    var written_at = helper.path.joined(file_name)
+    fallback File(written_at).exists()
+    _shared_names.append(name)
 }
 
 # ../../README.md#no-script-of-one-system
@@ -78,4 +115,16 @@ func is_a_script(name: String): Boolean {
 
 func is_an_expected_text(name: String): Boolean {
     return name.starts_with("expected_") and name.ends_with(".txt")
+}
+
+func is_a_copy(name: String): Boolean {
+    var index = 0
+    while index < _shared_names.count {
+        var shared_name = _shared_names[index]
+        if name.starts_with("{shared_name}.") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
