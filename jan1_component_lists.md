@@ -19,4 +19,4 @@ The box "the same objects in two places" waits for the owner: leave it. So does 
 
 ## The issues
 
-1. **mortaro/spite#1353** (A list of components in braces is placed and followed: append and remove change nothing today (D5421)). Read D5418, D5421 and mortaro/spite#1789's comments. Go box by box; each change of the list touches only what changed, and an object that stays is neither made nor removed again. Count makings and removals in the tests.
+1. **mortaro/spite#1353** (A list of components in braces is placed and followed: append and remove change nothing today (D5421)). Read D5418, D5421 and the issue's newest comments. Go box by box; each change of the list touches only what changed, and an object that stays is neither made nor removed again. Count makings and removals in the tests.
