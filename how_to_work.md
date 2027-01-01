@@ -45,7 +45,7 @@ Start it in the background, with nothing else running, so that its time means so
 
 **Your compiler belongs to your base (2027-01-01).** You take it once, when you begin, and keep it to the end. Don't look for newer ones in between: a newer release may have other flags and another library, and then it can't build your base. Only when you merge a newer `next` into your branch, run `spite-update` right after it: one line of output, and nothing to read. When your list names a release, `spite-update RELEASE` gets exactly that one. The base `landing_43` belongs to the release `2027-01-01-0314`; the base `next` of today belongs to the release `2027-01-01-0646`. The documentation teaches the language only: write what you add to `documentation/` in the same plain way, and mention what the compiler repairs only in `documentation/self_healing.md` (D5443).
 
-**Which flags your compiler has.** They changed with the release `2027-01-01-0646`. Releases after it (`2027-01-01-1051`, landing 46) have the same ones.
+**Which flags your compiler has.** They changed with the release `2027-01-01-0646`. Releases after it (`2027-01-01-1051`, landing 46, and `2027-01-01-1313`, landing 47) have the same ones.
 
 | You want | base `landing_43` | base `next` since `2027-01-01-0646` |
 |---|---|---|
