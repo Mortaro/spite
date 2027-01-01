@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -32,8 +34,11 @@ func judge_the_written_generic_arguments(
         context.line,
         argument_types,
     )
-    var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
-    fixing.fixed_the_generic_arguments(context, call, made_type, inferred)
+    var being_fixed = Fixes.PlaceBeingFixed('written_generics', context)
+    being_fixed.call = call
+    being_fixed.first_type = made_type
+    being_fixed.text = inferred
+    fixing.run(being_fixed)
 }
 
 func literal_type_of(argument: Compiler.Expression?): Model.Type? {

@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var state = ResolutionState()
 var types = Types(state)
 var monomorphiser = Instances(state)
@@ -376,8 +378,12 @@ func fix_a_written_literal_type(
     fallback state.context.bound_types.is_empty
     var path = path_of(declaration)
     var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
-    var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
-    fixing.fixed_an_attribute(state, declaration, declared, here)
+    var being_fixed = Fixes.PlaceBeingFixed('attribute_type', null)
+    being_fixed.state = state
+    being_fixed.declaration = declaration
+    being_fixed.first_type = declared
+    being_fixed.here = here
+    fixing.run(being_fixed)
 }
 
 # ../../../documentation/values_and_types.md
@@ -385,8 +391,11 @@ func fix_a_pseudo_literal(declaration: AbstractSyntaxTree.Shapes.Declarations.At
     fallback state.context.bound_types.is_empty
     var path = path_of(declaration)
     var here = Place(path, declaration.line, state.context.shown, "", state.symbols.walks)
-    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
-    fixing.fixed_an_attribute(state, declaration, here)
+    var being_fixed = Fixes.PlaceBeingFixed('attribute', null)
+    being_fixed.state = state
+    being_fixed.declaration = declaration
+    being_fixed.here = here
+    fixing.run(being_fixed)
 }
 
 func attribute_type_of(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Model.Type {
