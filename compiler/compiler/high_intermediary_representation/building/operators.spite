@@ -618,7 +618,8 @@ func codegen_member_test(
     var path = values.class_path_of(binary.right)
     fallback not path.is_empty
     judge_a_type_compared(binary)
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -716,7 +717,8 @@ func decided_class_test(
 ): Compiler.Value? {
     var path = values.tested_class_path_of(binary.right)
     fallback not path.is_empty
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -740,7 +742,8 @@ func codegen_test_of(
     var path = values.class_path_of(binary.right)
     fallback not path.is_empty
     judge_a_type_compared(binary)
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -750,61 +753,6 @@ func codegen_test_of(
     }
     var boolean = context.boolean()
     return HighIntermediaryRepresentation.Values.WholeNumber(boolean, number, false)
-}
-
-# ../../../../documentation/reflection.md#known-while-compiling
-func bound_is_the_written(bound: Model.Type, written_class: Compiler.Expression?, path: List<String>): Boolean {
-    var arguments = values.type_arguments_of(written_class)
-    if arguments.is_empty {
-        var written = path.join(".")
-        return bound_is(bound, written)
-    }
-    return is_the_made_class(bound, path, arguments)
-}
-
-func is_the_made_class(
-    bound: Model.Type,
-    path: List<String>,
-    arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
-): Boolean {
-    fallback not bound.is_nullable and not bound.is_a_walked_name
-    var described = context.resolver.types.class_type_in(path, arguments, context.current_class, context.line)
-    return described.name == bound.name and described.kind == bound.kind
-}
-
-func bound_is(bound: Model.Type, written: String): Boolean {
-    var names = Model.LanguageNames()
-    if written == names.null_class or written == "{names.owner}.{names.null_class}" {
-        return bound.is_nullable
-    }
-    if written == "List" {
-        return bound.name.starts_with("List_of_") and not bound.is_nullable
-    }
-    if written == "Dictionary" {
-        return bound.name.starts_with("Dictionary_of_") and not bound.is_nullable
-    }
-    if written == "Enum" {
-        return bound.kind == 'enumeration' and not bound.is_nullable
-    }
-    if written == names.empty {
-        return bound.kind == 'nothing'
-    }
-    return is_the_class(bound, written)
-}
-
-func is_the_class(bound: Model.Type, written: String): Boolean {
-    var fitting = Fitting(context, values)
-    var path = written.split(".")
-    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var described = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
-    if described.kind == 'shape' and bound.kind != 'shape' {
-        return fitting.satisfies(bound, described)
-    }
-    fallback not bound.is_nullable and not bound.is_a_walked_name
-    if described.kind == 'union' and bound.kind != 'union' {
-        return values.is_a_member_of(bound, described)
-    }
-    return described.name == bound.name and described.kind == bound.kind
 }
 
 func compares_a_maybe(left: Compiler.Value, right: Compiler.Value): Boolean {
