@@ -8927,6 +8927,12 @@ usual path doesn't make its target a loop's head, so no padding lands there.
 Development builds run no pass over the lowered program, so their code keeps its order. `--inspect=low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
 
+**Why large functions are not cut further** (measured with a simulated 32 KB code cache, D-next): a small program's loop
+never misses. The compiler misses 0.55 % of its instructions, spread over 94,600 lines it touches, and those lines are
+already two thirds to four fifths full. Even the best order of whole functions, taken from the run itself, would touch 0.4 %
+fewer lines; an order the compiler can find from its calls, 0.1 %. What is left is which arms of a large function a run
+takes, and the code alone doesn't say that.
+
 ## A jump to a place already written takes two bytes when it is near
 
 x64 has two forms of a jump: a 2-byte one for a place up to 128 bytes back or 127 ahead, and one of 5 bytes (6 for a
