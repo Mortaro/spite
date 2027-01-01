@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#independent-calls-in-a-row-run-at-once
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -12,7 +14,12 @@ var weights = Proofs.WorkWeights(no_high)
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var least_weight = 1000000
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.RenewedLists.Slots]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback environment.optimizes_the_program
     var independent_work = Proofs.IndependentWork.Proof()
     independent_work.prove(high)
     return high.is_optimized

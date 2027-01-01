@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -15,9 +17,13 @@ var calls: HighOptimizationPasses.Rewriting? = null
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.FusedChains.Pass]
+}
+
 # ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized
+    return environment.optimizes_the_program and high.is_optimized
 }
 
 # ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands

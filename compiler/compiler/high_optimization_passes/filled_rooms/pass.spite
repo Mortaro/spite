@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var asked = RoomsAsked(program)
@@ -20,8 +22,12 @@ var rooms = List<AddedRoom>()
 var is_memory_counted = false
 var most_bytes: Long = 2147483647
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.LentAttributes.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.collections_are_the_librarys
+    return environment.optimizes_the_program and high.is_optimized and high.collections_are_the_librarys
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

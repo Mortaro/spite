@@ -1,0 +1,194 @@
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+
+uses console = Console()
+
+var _earlier = List<List<Integer>>()
+var _followers = List<List<Integer>>()
+var _by_name = List<Integer>()
+var _has_run = List<Boolean>()
+var _running = List<Integer>()
+var _order = List<Integer>()
+var _names: List<String>
+
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+func OrderWithRepeats(names: List<String>, waits: List<List<String>>, repeats: List<List<String>>) {
+    _names = names
+    var index = 0
+    while index < names.count {
+        var earlier = _places_named_by(index, waits)
+        _earlier.append(earlier)
+        var nobody = List<Integer>()
+        _followers.append(nobody)
+        _has_run.append(false)
+        _take_its_place_by_name(index)
+        index = index + 1
+    }
+    index = 0
+    while index < _by_name.count {
+        var follower = _by_name[index]
+        _follow(follower, repeats)
+        index = index + 1
+    }
+}
+
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+func placed(): List<Integer> {
+    while _has_run.contains(false) {
+        var next = _first_ready
+        if next == null {
+            _tell_who_waits()
+        }
+        crash next != null
+        _run(next)
+    }
+    return _order
+}
+
+func _places_named_by(index: Integer, lists: List<List<String>>): List<Integer> {
+    var named = lists[index]
+    crash named != null
+    var places = List<Integer>()
+    var at = 0
+    while at < named.count {
+        var name = named[at]
+        crash name
+        var place = _names.index_of(name)
+        if place == null {
+            console.error(
+                "{_names[index]} names {name}, which is no pass of its folder: name the class that has should_run",
+            )
+        }
+        crash place != null
+        places.append(place)
+        at = at + 1
+    }
+    return places
+}
+
+func _take_its_place_by_name(index: Integer) {
+    var at = 0
+    while at < _by_name.count and _is_before(_by_name[at], index) {
+        at = at + 1
+    }
+    _by_name.insert(at, index)
+}
+
+func _is_before(other: Integer?, index: Integer): Boolean {
+    crash other != null
+    var other_name = _names[other]
+    var name = _names[index]
+    crash other_name and name
+    return other_name < name
+}
+
+func _follow(follower: Integer, repeats: List<List<String>>) {
+    var places = _places_named_by(follower, repeats)
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        var followers = _followers[place]
+        crash followers != null
+        followers.append(follower)
+        index = index + 1
+    }
+}
+
+func _get_first_ready(): Integer? {
+    var index = 0
+    while index < _by_name.count {
+        var place = _by_name[index]
+        if _has_run[place] == false and _is_ready(place) {
+            return place
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func _is_ready(place: Integer): Boolean {
+    return _first_missing(place) == null
+}
+
+func _first_missing(place: Integer): Integer? {
+    var earlier = _earlier[place]
+    crash earlier != null
+    var index = 0
+    while index < earlier.count {
+        var before = earlier[index]
+        if _has_run[before] == false {
+            return before
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../documentation/architecture.md#a-pass-that-runs-more-than-once
+func _run(place: Integer) {
+    if _running.contains(place) {
+        _tell_a_ring("these would run again after each other without end", _running, place)
+    }
+    crash not _running.contains(place)
+    _running.append(place)
+    _order.append(place)
+    _has_run[place] = true
+    var followers = _followers[place]
+    crash followers != null
+    var following = followers.copy()
+    while not following.is_empty {
+        var at = _first_that_waits_for_none(following)
+        var follower = following[at]
+        crash follower != null
+        following.remove_at(at)
+        if _is_ready(follower) {
+            _run(follower)
+        }
+    }
+    crash _running.remove_last() != null
+}
+
+func _first_that_waits_for_none(following: List<Integer>): Integer {
+    var at = 0
+    while at < following.count {
+        var follower = following[at]
+        var earlier = _earlier[follower]
+        crash earlier != null
+        if not earlier.any(following.contains) {
+            return at
+        }
+        at = at + 1
+    }
+    return 0
+}
+
+func _tell_who_waits() {
+    var place = _has_run.index_of(false)
+    crash place != null
+    var passed = List<Integer>()
+    while not passed.contains(place) {
+        passed.append(place)
+        var missing = _first_missing(place)
+        crash missing != null
+        place = missing
+    }
+    _tell_a_ring("these wait for each other", passed, place)
+}
+
+func _tell_a_ring(problem: String, passed: List<Integer>, met_again: Integer) {
+    var start = passed.index_of(met_again)
+    crash start != null
+    var ring = List<String>()
+    var index = start
+    while index < passed.count {
+        var place = passed[index]
+        var name = _names[place]
+        crash name
+        ring.append(name)
+        index = index + 1
+    }
+    var first = _names[met_again]
+    crash first
+    ring.append(first)
+    var shown = ring.join(", ")
+    console.error("{problem}: {shown}")
+}

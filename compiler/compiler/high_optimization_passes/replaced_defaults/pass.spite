@@ -1,3 +1,5 @@
+uses environment = Environment()
+
 var program: HighIntermediaryRepresentation.HighProgram? = null
 var quiet: HighIntermediaryRepresentation.QuietValues? = null
 var defaults = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
@@ -23,8 +25,12 @@ var trims_each_constructor_alone: Boolean
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 # ../../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
-func Pass(starting_trims_each_constructor_alone: Boolean) {
-    trims_each_constructor_alone = starting_trims_each_constructor_alone
+func Pass() {
+    trims_each_constructor_alone = environment.translates_alone
+}
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.UnwrittenTrails.Pass]
 }
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made

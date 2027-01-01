@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
 
+uses environment = Environment()
+
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var language_names = Model.LanguageNames()
@@ -17,8 +19,13 @@ var constructors = Dictionary<String, Boolean>()
 
 var _most_bytes = 4096
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.EmbeddedAttributes.Pass]
+}
+
 # ../../../documentation/optimizations.md#a-list-of-fixed-size-lies-inside-its-object
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback environment.optimizes_the_program and not environment.watches_the_counts
     return starting_high.is_optimized and starting_high.collections_are_the_librarys
 }
 

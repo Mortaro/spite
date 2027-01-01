@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-list-made-only-to-be-walked-is-never-made
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var proof = Proofs.WalkedLists.Proof(program)
@@ -17,8 +19,12 @@ var passed_name = ""
 var items = List<Compiler.Value>()
 var most_items = 8
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.FoldedLookups.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.collections_are_the_librarys
+    return environment.optimizes_the_program and high.is_optimized and high.collections_are_the_librarys
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

@@ -1,10 +1,16 @@
 # ../../../documentation/optimizations.md#a-program-that-notes-no-fallback-reports-no-trail
 
+uses environment = Environment()
+
 var _failed_key = "Spite.Asserts.{Symbols.LibraryMembers().asserts_failed}"
 var _report_key = "Spite.Asserts.{Symbols.LibraryMembers().asserts_report}"
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.SharedCopies.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and not high.built_functions.any(writes_the_trail)
+    return environment.optimizes_the_program and high.is_optimized and not high.built_functions.any(writes_the_trail)
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

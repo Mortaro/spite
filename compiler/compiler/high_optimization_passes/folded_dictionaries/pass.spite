@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-dictionary-written-out-and-only-read-by-literal-keys-is-folded
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
@@ -11,8 +13,12 @@ var written = HighIntermediaryRepresentation.LiteralDictionary("", "", "")
 var found_block: HighIntermediaryRepresentation.Statements.Block? = null
 var found_index = -1
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.OverlappedWork.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and not high.literal_dictionaries.is_empty
+    return environment.optimizes_the_program and high.is_optimized and not high.literal_dictionaries.is_empty
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

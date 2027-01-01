@@ -1,0 +1,153 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _folder: Path = ".spite/placed"
+var _compiler: Path = "../../../../compiler"
+var _sources: List<Path> = [
+    "compiler/passes_in_order.spite"
+    "compiler/order_with_repeats.spite"
+    "compiler/running_order.spite"
+    "documentation/architecture.md"
+]
+
+# ../../../../compiler/documentation/architecture.md#how-a-pass-gets-its-place
+func APassGetsItsPlace() {
+    write_what_stays()
+    write_a_step("fold", "List<Class>()", "[Settle]")
+    write_a_step("settle", "List<Class>()", "")
+    write_a_step("sweep", "[Fold]", "[Fold, Share]")
+    write_a_step("share", "[Sweep]", "")
+    say_what_happens("the order")
+    write_a_step("settle", "[Share]", "")
+    write_a_step("fold", "[Settle]", "")
+    say_what_happens("waiting")
+    write_a_step("fold", "List<Class>()", "[Settle]")
+    write_a_step("settle", "List<Class>()", "[Fold]")
+    say_what_happens("without end")
+    write_a_step("settle", "[Steps]", "")
+    say_what_happens("no pass")
+    write_a_step("settle", "", "")
+    say_what_happens("no place")
+}
+
+func write_what_stays() {
+    make_a_folder(".spite")
+    make_a_folder(_folder)
+    var folders: List<Path> = ["compiler", "documentation", "compiler/command_line", "compiler/steps"]
+    folders.each(make_inside)
+    _sources.each(copy_a_source)
+    write_a_file("compiler/command_line/asked_checks.spite", "singleton\n\nvar tells_the_pass_order = false\n")
+    write_a_file("compiler/compiler.spite", "func Compiler() \{\n    var steps = Steps()\n    steps.run(1)\n}\n")
+    var steps = [
+        "type Step \{"
+        "    must_run_after: Function<List<Class>>"
+        "    should_run: Function<Integer, Boolean>"
+        "    optimized: Function<Integer, Nothing>"
+        "}"
+        ""
+        "func run(given: Integer) \{"
+        "    var found = PassesInOrder<Step>()"
+        "    found.find(Steps)"
+        "    while not found.passes.is_empty \{"
+        "        var pass = found.passes.remove_first()"
+        "        crash pass"
+        "        if pass.should_run(given) \{"
+        "            pass.optimized(given)"
+        "        }"
+        "    }"
+        "}"
+        ""
+    ]
+    var written = steps.join("\n")
+    write_a_file("compiler/steps/steps.spite", written)
+}
+
+func make_inside(name: Path) {
+    var path = _folder.joined(name)
+    make_a_folder(path)
+}
+
+func make_a_folder(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func copy_a_source(name: Path) {
+    var real_path = _compiler.joined(name)
+    var real = File(real_path)
+    var text = real.read_as_string()
+    crash text != null
+    write_a_file(name, text)
+}
+
+func write_a_file(name: Path, text: String) {
+    var path = _folder.joined(name)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func write_a_step(name: String, earlier: String, again: String) {
+    var lines = ["uses console = Console()", ""]
+    if not earlier.is_empty {
+        lines.append("func must_run_after(): List<Class> \{\n    return {earlier}\n}\n")
+    }
+    if not again.is_empty {
+        lines.append("func runs_again_after(): List<Class> \{\n    return {again}\n}\n")
+    }
+    lines.append("func should_run(given: Integer): Boolean \{\n    return given > 0\n}\n")
+    lines.append("func optimized(given: Integer) \{\n    console.print(\"{name} {"\{given}"}\")\n}\n")
+    var path: Path? = "compiler/steps/{name}.spite"
+    crash path
+    var text = lines.join("\n")
+    write_a_file(path, text)
+}
+
+func say_what_happens(title: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var here = program.working_directory()
+    crash here
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var flag = "--hot-reload=false"
+    if not build.development {
+        flag = "--release"
+    }
+    var executable = "--executable-path={here}/{_folder}/placed.exe"
+    var compiling = Process(compiler, [flag, library, executable])
+    compiling.working_directory = _folder.joined("compiler")
+    compiling.with_errors = true
+    compiling.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    var code = compiling.run()
+    crash code != null
+    var said = compiling.read_output_as_string()
+    crash said != null
+    if code != 0 {
+        show(title, said)
+        return
+    }
+    var list = List<String>()
+    var running = Process("{here}/{_folder}/placed.exe", list)
+    running.with_errors = true
+    crash running.run() != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    show(title, printed)
+}
+
+func show(title: String, printed: String) {
+    var shown = List<String>()
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index].trimmed
+        var is_from_the_report = line.starts_with("spite")
+        if not line.is_empty and not is_from_the_report {
+            shown.append(line)
+        }
+        index = index + 1
+    }
+    var joined = shown.join("; ")
+    console.print("{title}: {joined}")
+}

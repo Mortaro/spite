@@ -1681,7 +1681,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the read keeps its test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
   loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
-  after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
+  after the last copies are merged, so the bounds are settled once more there (`ProvenBounds` runs again after `PackedPairs`).
   A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
   memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
 - **Checked by**: tests/optimizing/a_buffer_read_in_a_counted_loop_tests_nothing,
@@ -1709,7 +1709,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   `cells.count - 1`.
 - **Falls back**: the test is made again.
 - **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
-  (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
+  (`ProvenBounds` runs again after `PackedPairs`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
 - **Checked by**: tests/testing/dominated_tests,
@@ -3083,7 +3083,7 @@ every build.
 - **Falls back**: the call to `String.equals`, as before; so does every marked call of a program whose texts are not
   held whole, which the lowering checks.
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
-  `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
+  `proof.spite`, the walk), a step of `HighOptimizationPasses.Proving`.
 - **Checked by**: tests/optimizing/texts_compared_by_address (literals through a list, a parameter, an attribute and a
   dictionary compare the same, and a join and a slice equal to a literal still compare equal),
   tests/strings/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
@@ -4710,7 +4710,7 @@ refuses nothing (D1781).
   marks each `contains`, `index_of`, `append` and `truncate` of the family (`Call.is_on_a_set`) and each search loop
   over it (`While.searches_a_set`). A `truncate` drops the index (D4271).
 - **Falls back**: the list as written, searched item by item; nothing is refused.
-- **Lives in**: the proof `proofs/set_lists`, registered among the high passes through `HighOptimizationPasses.Proving`
+- **Lives in**: the proof `proofs/set_lists`, a step among the high passes in `HighOptimizationPasses.Proving`
   right before `indexed_lists`, which acts on its marks; a search loop's shape is
   `high_intermediary_representation/search_loop.spite`; what runs at once is `high_intermediary_representation/run_at_once.spite`
   with `reaches_only_handed_values` on, walked

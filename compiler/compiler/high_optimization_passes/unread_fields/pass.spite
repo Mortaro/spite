@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-reflection-field-nothing-reads-has-no-slot
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var described_by_the_compiler = [
@@ -26,8 +28,12 @@ var rewriting_a_constructor = false
 var quiet_values = HighIntermediaryRepresentation.QuietValues(program)
 var taken_from: HighIntermediaryRepresentation.HighFunction? = null
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.UnaskedTreePlaces.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized
+    return environment.optimizes_the_program and high.is_optimized
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

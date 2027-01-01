@@ -1,11 +1,17 @@
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var uses = HighIntermediaryRepresentation.AttributeUses()
 var library = Mapping.LibraryFile()
 var program_drops = false
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.UnreachedFunctions.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized
+    return environment.optimizes_the_program and high.is_optimized
 }
 
 # ../../../documentation/optimizations.md#an-attribute-only-its-bytes-know-has-no-slot

@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-new-list-put-in-a-slot-keeps-the-room-of-the-old-one
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var no_folders = Mapping.FolderMap()
@@ -10,8 +12,12 @@ var values = HighIntermediaryRepresentation.Building.Values(context)
 var building = HighOptimizationPasses.FunctionBuilding(program)
 var quiet = QuietCollections(program, context)
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.BandedLoops.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized
+    return environment.optimizes_the_program and high.is_optimized
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

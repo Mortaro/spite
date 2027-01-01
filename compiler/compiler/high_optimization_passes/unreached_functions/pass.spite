@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-function-only-a-replaced-call-reached-is-not-compiled
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var reached = List<List<String>>()
@@ -18,8 +20,16 @@ var protected_names: List<String> = [
     "_attribute_defaults"
 ]
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.StaticClassObjects.Pass]
+}
+
+func runs_again_after(): List<Class> {
+    return [HighOptimizationPasses.SharedCopies.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.replaced_functions.count > followed
+    return environment.optimizes_the_program and high.is_optimized and high.replaced_functions.count > followed
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

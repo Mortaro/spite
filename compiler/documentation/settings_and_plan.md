@@ -148,8 +148,10 @@ optimised one. Only the test that [compares both systems](systems.md#one-program
 **A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
 build need different behaviour, one of three things happens:
 
-- **A pass or proof is left out of a list.** `proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` are the
-  lists, in the order they run. A development build runs no low pass at all, so its low list is empty. A build with a REPL leaves out the proof that every
+- **A pass asks `Environment` in `should_run`**, before it asks what the program holds ([how a pass gets its
+  place](architecture.md#how-a-pass-gets-its-place)).
+  A development build runs no low pass at all: `LowOptimizationPasses.run` answers that once for its folder.
+- **A proof is left out of a list**, `proof_list.spite`, in the order they run. A build with a REPL leaves out the proof that every
   attribute is read, since a typed line may read it.
 - **A stage is handed a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
   `follows_parameters`.
@@ -304,6 +306,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `walks` | [counts how often a study asked its question](architecture.md#counting-the-walks) |
 | `counted_work` | [puts counters into the executable](#the-work-a-program-does-is-counted), and it tells what each function did |
 | `compile_work` | [tells at the end what the compile had to do](#what-a-compile-had-to-do) |
+| `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. `counted_work` is the one that changes the executable, because counting is what it's for. A word that isn't a check is an error that names
@@ -372,7 +375,8 @@ counted where it is studied, in its own study, and only the sum goes to that sin
 | the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/setting_kinds.spite`, `command_line/command_line.spite` |
 | what a wrong flag is told | `validators/command_line/` |
 | what a build does | `../spite/environment.spite` |
-| the three lists | `pass_lists/` |
+| the list of proofs | `pass_lists/proof_list.spite` |
+| the passes | `high_optimization_passes/`, `low_optimization_passes/`, placed by `passes_in_order.spite` |
 
 ---
 

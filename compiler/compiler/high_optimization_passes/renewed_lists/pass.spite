@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-list-of-lists-cleared-and-filled-with-new-lists-keeps-their-room
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var no_folders = Mapping.FolderMap()
@@ -11,8 +13,12 @@ var building = HighOptimizationPasses.FunctionBuilding(program)
 var places = HighOptimizationPasses.BandedLoops.Places()
 var quiet = QuietCollections(program, context)
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.ConstantTables.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized
+    return environment.optimizes_the_program and high.is_optimized
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
