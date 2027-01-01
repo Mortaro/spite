@@ -190,8 +190,29 @@ func test_target_operating_system() {
 
 func test_ternary_choice() {
     var program = Compiled("programs", "ternary_choice")
-    crash program.is_healed(["ternary_choice.spite:13: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (in TernaryChoice)", "ternary_choice.spite:7: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (as above)", "ternary_choice.spite:5: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if' (as above)"])
-    crash program.is_changed("ternary_choice.spite", ["-     var cold = wait > 10 ? \"long\" : \"short\"", "+     var cold = \"short\"", "+     if wait > 10 \{", "+         cold = \"long\"", "+     }", "-     size = wait > 20 ? \"large\" : \"medium\"", "+     if wait > 20 \{", "+         size = \"large\"", "+     } else \{", "+         size = \"medium\"", "+     }", "-     return wait > 10 ? \"long\" : \"short\"", "+     if wait > 10 \{", "+         return \"long\"", "+     }", "+     return \"short\""])
+    crash program.is_healed([
+        "ternary_choice.spite:5: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if'"
+        "ternary_choice.spite:7: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if'"
+        "ternary_choice.spite:13: fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if'"
+    ])
+    crash program.is_changed("ternary_choice.spite", [
+        "-     var cold = wait > 10 ? \"long\" : \"short\""
+        "+     var cold = \"short\""
+        "+     if wait > 10 \{"
+        "+         cold = \"long\""
+        "+     }"
+        "-     size = wait > 20 ? \"large\" : \"medium\""
+        "+     if wait > 20 \{"
+        "+         size = \"large\""
+        "+     } else \{"
+        "+         size = \"medium\""
+        "+     }"
+        "-     return wait > 10 ? \"long\" : \"short\""
+        "+     if wait > 10 \{"
+        "+         return \"long\""
+        "+     }"
+        "+     return \"short\""
+    ])
 }
 
 func test_the_new_forms_settle() {

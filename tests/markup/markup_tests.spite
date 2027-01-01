@@ -131,7 +131,14 @@ func test_branches_that_make_the_same_tag_become_one() {
 
 func test_call_in_hole_argument() {
     var program = Compiled("markup", "call_in_hole_argument")
-    crash program.is_refused(["call_in_hole_argument.spite:5: error: 'count_words(text)' is called inside an argument of 'shout': compute it first into a named 'var' and pass the name (in CallInHoleArgument.CallInHoleArgument)"])
+    crash program.is_healed([
+        "call_in_hole_argument.spite:5: fixed: 'count_words(text)' was called inside an argument of 'shout'; computed it first on a line of its own, 'var count_words_count = count_words(text)', and passed 'count_words_count'"
+    ])
+    crash program.is_changed("call_in_hole_argument.spite", [
+        "-     console.print(\"\{shout(count_words(text))} words\")"
+        "+     var count_words_count = count_words(text)"
+        "+     console.print(\"\{shout(count_words_count)} words\")"
+    ])
 }
 
 func test_constructor_argument_in_hole() {
