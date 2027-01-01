@@ -125,8 +125,16 @@ func set_at(index: Integer, value: Byte) {
 
 func append(value: Byte) {
     var at = filled_bytes
-    filled_bytes = at + 1
+    filled_bytes = _count_that_fits(at, 1)
     _write_byte_at(at, value)
+}
+
+func _count_that_fits(kept: Integer, wanted: Integer): Integer {
+    var kept_long: Long = kept
+    var wanted_long: Long = wanted
+    var room_for_a_buffer_past_2147483647_bytes: Integer? = kept_long + wanted_long
+    crash room_for_a_buffer_past_2147483647_bytes != null
+    return room_for_a_buffer_past_2147483647_bytes
 }
 
 func truncate(kept_count: Integer) {
@@ -425,7 +433,7 @@ func read_buffer_at(at: Integer, wanted: Integer): Buffer? {
 func append_buffer(other: Buffer, start: Integer, wanted: Integer) {
     crash start >= 0 and wanted >= 0 and start <= other.filled_bytes - wanted
     var kept = filled_bytes
-    filled_bytes = kept + wanted
+    filled_bytes = _count_that_fits(kept, wanted)
     var index = 0
     while index < wanted {
         var copied = other._read_byte_at(start + index)
