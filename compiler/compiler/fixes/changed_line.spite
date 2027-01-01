@@ -1,0 +1,63 @@
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+
+uses error_lines = Diagnostics.ErrorLines()
+uses standard = Mapping.StandardLibrary()
+uses paths_from_here = Mapping.PathsFromHere()
+
+var paths = List<String>()
+
+var _mark = "changed: "
+var _between = ", "
+
+func ChangedLine(saved: List<String>, moves: List<Move>) {
+    saved.each(add)
+    moves.each(follow)
+}
+
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+func add(path: String) {
+    var library_path = standard.shown(path)
+    var shown = paths_from_here.shown(library_path)
+    fallback not paths.contains(shown)
+    var index = 0
+    while index < paths.count {
+        var earlier = paths[index]
+        if shown < earlier {
+            paths.insert(index, shown)
+            return
+        }
+        index = index + 1
+    }
+    paths.append(shown)
+}
+
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+func follow(move: Move) {
+    var from = paths_from_here.shown(move.from)
+    var to = paths_from_here.shown(move.to)
+    var before = paths
+    paths = List<String>()
+    var index = 0
+    while index < before.count {
+        var path = before[index]
+        if path == from {
+            add(to)
+        } else if move.is_folder and path.starts_with("{from}/") {
+            var inside = path.slice(from.length, path.length)
+            crash inside != null
+            add("{to}{inside}")
+        } else {
+            add(path)
+        }
+        index = index + 1
+    }
+    fallback not move.is_folder
+    add(to)
+}
+
+# ../../../documentation/compiler.md#a-fix-says-the-new-code-first
+func tell() {
+    fallback not paths.is_empty
+    var named = paths.join(_between)
+    error_lines.tell("{_mark}{named}")
+}
