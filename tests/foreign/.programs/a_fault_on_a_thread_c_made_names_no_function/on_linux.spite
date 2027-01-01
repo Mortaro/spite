@@ -1,0 +1,51 @@
+var _library = DynamicLibrary()
+
+func OnLinux() {
+    crash _library.load_file("libc.so.6")
+    _library.declarations["find"] = DynamicLibrary.FunctionDeclaration(
+        "dlsym",
+        [
+            DynamicLibrary.Argument("library", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("name", DynamicLibrary.CString)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _library.declarations["start"] = DynamicLibrary.FunctionDeclaration(
+        "pthread_create",
+        [
+            DynamicLibrary.Argument("thread", List<Long>)
+            DynamicLibrary.Argument("attributes", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("runs", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("given", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["wait"] = DynamicLibrary.FunctionDeclaration(
+        "pthread_join",
+        [
+            DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("answer", DynamicLibrary.CPointer)
+        ],
+        Nothing,
+    )
+}
+
+func runs_the_text_length_of(place: Long): Boolean {
+    var finding = DynamicLibrary.Call(_library.declarations["find"])
+    finding.arguments["library"] = 0
+    finding.arguments["name"] = "strlen"
+    var text_length: Long = finding.call()
+    var made = [text_length]
+    var starting = DynamicLibrary.Call(_library.declarations["start"])
+    starting.arguments["thread"] = made
+    starting.arguments["attributes"] = 0
+    starting.arguments["runs"] = text_length
+    starting.arguments["given"] = place
+    var refused: Integer = starting.call()
+    var thread = made[0]
+    var waiting = DynamicLibrary.Call(_library.declarations["wait"])
+    waiting.arguments["thread"] = thread
+    waiting.arguments["answer"] = 0
+    waiting.call()
+    return refused == 0
+}

@@ -180,6 +180,22 @@ It stands in `tests/.shared/witness/`, and what each system does in its own way 
 `tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
 needs goes into `.shared/` too, never into a copy beside each.
 
+### A file written at another time
+
+A file system remembers when a file was last written. A test about that gives the file the moment it needs, and waits for nothing:
+
+```gdscript piece
+uses written_time = WrittenTime()
+
+func Cellar() {
+    load "../../../.shared/written_time"
+    var wine: Path = ".spite/wine.txt"
+    var long_ago: Instant? = "2026-01-02T03:04:05Z"
+    crash long_ago
+    written_time.give(wine, long_ago)
+}
+```
+
 ### No clock decides whether something works
 
 A test asks what happened, not how long it took. A busy computer makes a right program late, and a fast one hides a wrong one.

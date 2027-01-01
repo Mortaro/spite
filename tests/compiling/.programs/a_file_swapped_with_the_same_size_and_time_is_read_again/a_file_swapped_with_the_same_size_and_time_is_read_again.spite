@@ -1,70 +1,112 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
+uses written_time = WrittenTime()
+
+var folder = build.program.joined("swapped_files/swapped")
+
+var _long_ago: Instant = "2026-01-02T03:04:05Z"
+var _letters_kept = 40
 
 # ../../../../compiler/documentation/cache.md#where-it-lives
 func AFileSwappedWithTheSameSizeAndTimeIsReadAgain() {
+    load "../../../.shared/written_time"
     var outside = build.program.joined("swapped_files")
-    var child = outside.joined("swapped")
     make_a_folder(outside)
-    make_a_folder(child)
-    var swapped_path = child.joined("swapped.spite")
-    copy_a_text("swapped.txt", swapped_path)
-    var second_palette_path = child.joined("palette.txt")
-    copy_a_text("palette.txt", second_palette_path)
-    var changed_path = child.joined("changed.txt")
-    copy_a_text("changed.txt", changed_path)
-    var palette_path = child.joined("palette.spite")
-    copy_a_text("palette.txt", palette_path)
-    var ps1_path = outside.joined("swap.ps1")
-    copy_a_text("swap.txt", ps1_path)
-    var here = program.working_directory()
-    crash here != null
-    var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
-    var library = "{here}/../../../../standard_library"
-    var script = "{outside}/swap.ps1".replace("/", "\\")
-    var child_text: String = child
-    var folder = child_text.replace("/", "\\")
-    var arguments = [
-        "-NoProfile"
-        "-ExecutionPolicy"
-        "Bypass"
-        "-File"
-        script
-        "-compiler"
-        compiler
-        "-library"
-        library
-        "-folder"
-        folder
-    ]
-    var running = Process("powershell.exe", arguments)
-    var code = running.run()
-    crash code != null
-    var printed = running.read_output_as_string()
-    crash printed != null
-    var lines = printed.split("\n")
-    lines.each(print_a_line)
+    make_a_folder(folder)
+    var source_path = folder.joined("swapped.spite")
+    copy_a_text("swapped.txt", source_path)
+    swap_in("palette.txt")
+    var number = number_of_a_release()
+    console.print("release before the swap:", number)
+    swap_in("changed.txt")
+    number = number_of_a_release()
+    console.print("release after the swap:", number)
+    damage_the_digests()
+    swap_in("palette.txt")
+    number = number_of_a_release()
+    console.print("release after a damaged digest list:", number)
+    number = number_of_a_run()
+    console.print("development before the swap:", number)
+    swap_in("changed.txt")
+    number = number_of_a_run()
+    console.print("development after the swap:", number)
 }
 
-func print_a_line(line: String) {
-    var trimmed = line.trimmed
-    fallback not trimmed.is_empty
-    console.print(trimmed)
+func swap_in(name: Path) {
+    var palette_path = folder.joined("palette.spite")
+    copy_a_text(name, palette_path)
+    written_time.give(palette_path, _long_ago)
+    crash File(palette_path).last_written() == _long_ago
+}
+
+func damage_the_digests() {
+    var digests_path = folder.joined(".spite/file_digests")
+    var digests = File(digests_path)
+    var whole = digests.read_as_string()
+    crash whole != null and whole.length > _letters_kept
+    var beginning = whole.slice(0, _letters_kept)
+    crash beginning != null
+    crash digests.write_string(beginning)
+}
+
+func number_of_a_release(): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var said = what_it_says(compiler, ["--build"])
+    crash not said.contains("error:")
+    var name = "swapped"
+    if build.target_operating_system == "windows" {
+        name = "swapped.exe"
+    }
+    var printed = what_it_says("{folder}/.spite/build/{name}", [])
+    return number_in(printed)
+}
+
+func number_of_a_run(): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var printed = what_it_says(compiler, [])
+    return number_in(printed)
+}
+
+func what_it_says(command: String, words: List<String>): String {
+    var given = words.copy()
+    if not command.contains("swapped_files") {
+        var here = program.working_directory()
+        crash here != null
+        given.append("--standard-library-path={here}/../../../../standard_library")
+    }
+    var running = Process(command, given)
+    running.working_directory = folder
+    running.with_errors = true
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash code != null and printed != null
+    return printed
+}
+
+func number_in(printed: String): String {
+    var line = printed.replace("\r", "").split("\n").find(tells_the_number)
+    if line == null {
+        return "was not told: {printed}"
+    }
+    return line
+}
+
+func tells_the_number(line: String): Boolean {
+    return line.starts_with("number")
 }
 
 func make_a_folder(path: Path) {
-    var folder = Directory(path)
-    fallback not folder.exists()
-    crash folder.create()
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
 }
 
 func copy_a_text(name: Path, to: Path) {
     var from_path = build.program.joined(name)
-    var from_file = File(from_path)
-    var text = from_file.read_as_string()
+    var text = File(from_path).read_as_string()
     crash text != null
-    var to_file = File(to)
-    crash to_file.write_string(text)
+    crash File(to).write_string(text)
 }

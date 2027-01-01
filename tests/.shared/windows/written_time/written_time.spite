@@ -1,0 +1,63 @@
+var _to_write_what_it_says_of_itself = 256
+var _beside_everybody = 7
+var _only_if_there = 3
+var _a_folder_too = 33554432
+var _from_1601_to_1970: Long = 116444736000000000
+
+func WrittenTime() {
+    crash _system.load_file("kernel32.dll")
+    _system.declarations["open"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("access", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["set_time"] = DynamicLibrary.FunctionDeclaration(
+        "SetFileTime",
+        [
+            DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("created", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("read", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("written", Buffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+}
+
+func give(path: Path, moment: Instant) {
+    var path_text: String = path
+    var opening = DynamicLibrary.Call(_system.declarations["open"])
+    opening.arguments["path"] = path_text.replace("/", "\\")
+    opening.arguments["access"] = _to_write_what_it_says_of_itself
+    opening.arguments["sharing"] = _beside_everybody
+    opening.arguments["security"] = 0
+    opening.arguments["disposition"] = _only_if_there
+    opening.arguments["flags"] = _a_folder_too
+    opening.arguments["template"] = 0
+    var handle: Long = opening.call()
+    crash handle != -1
+    var nanoseconds = moment.since_1970.total('nanoseconds')
+    var steps = Buffer()
+    steps.append_long_little_endian(nanoseconds / 100 + _from_1601_to_1970)
+    var setting = DynamicLibrary.Call(_system.declarations["set_time"])
+    setting.arguments["handle"] = handle
+    setting.arguments["created"] = 0
+    setting.arguments["read"] = 0
+    setting.arguments["written"] = steps
+    crash setting.call() != 0
+    var closing = DynamicLibrary.Call(_system.declarations["close"])
+    closing.arguments["handle"] = handle
+    closing.call()
+}
