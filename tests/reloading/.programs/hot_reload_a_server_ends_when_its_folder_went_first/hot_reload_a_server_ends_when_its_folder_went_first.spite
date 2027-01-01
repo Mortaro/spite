@@ -6,6 +6,7 @@ var child = build.program.joined("gone")
 
 var _look_milliseconds = 100
 var _most_looks = 400
+var _looks_of_a_helper = 30
 
 # ../../../../compiler/documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
 func HotReloadAServerEndsWhenItsFolderWentFirst() {
@@ -59,9 +60,11 @@ func ask_linux() {
     var anew_keeper_path = built_path("compile_server_keeper_ANEW")
     var anew_keeper_port: Integer? = text_of(anew_keeper_path)
     crash anew_keeper_port != null
+    wait_until_the_helper_looks()
     take_the_folder()
     build_it()
-    tell_to_stop(anew_port)
+    var anew_ended = has_ended(anew_port)
+    console.print("the server of a folder made anew ended:", anew_ended)
     crash has_ended(anew_keeper_port)
     var ended_path = built_path("development_start_ended")
     var ended_file = File(ended_path)
@@ -102,6 +105,20 @@ func built_path(ending: String): Path {
     var name: Path? = "gone.{ending}"
     crash name
     return child.joined(".spite/build").joined(name)
+}
+
+func wait_until_the_helper_looks() {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var kept_path = built_path("development_start_kept")
+    var kept_file = File(kept_path)
+    while not kept_file.exists() {
+        program.sleep(pause)
+    }
+    var looks = 0
+    while looks < _looks_of_a_helper {
+        program.sleep(pause)
+        looks = looks + 1
+    }
 }
 
 func held_mark(id: String): LockedFile {
@@ -147,14 +164,10 @@ func has_ended(port: Integer): Boolean {
     if is_free(port) {
         return true
     }
-    tell_to_stop(port)
-    return false
-}
-
-func tell_to_stop(port: Integer) {
     var socket = Tcp.Client()
     fallback socket.connect_locally(port) and socket.write_line("stop")
     socket.close()
+    return false
 }
 
 func is_free(port: Integer): Boolean {

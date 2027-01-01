@@ -599,7 +599,8 @@ The watcher may be unable to reach the server: the folder that held the port is 
 (`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
 couldn't start leaves none behind, however often the keeper tries again. Once a second that process looks for three things, and ends the server at the first or the second:
 
-- the stop file of the run is there, or the program's folder is gone. The keeper can't act on that itself, because it waits for its server;
+- the stop file of the run is there, or the program's folder is gone, or the keeper's mark is, since a folder deleted and made again holds no stop file. The keeper can't act on that
+  itself, because it waits for its server;
 - nobody listens at the port that the keeper's mark names, so the keeper ended, killed included;
 - nobody listens at the server's port, so the server is gone and the process ends too.
 

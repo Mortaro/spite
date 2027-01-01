@@ -165,11 +165,12 @@ func end_the_server_with_its_keeper(id: String) {
 
 # ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
 func look_until_the_run_or_the_keeper_ends(id: String, keeper_port: Integer, launch: Launch) {
+    var mark_path = launch.keeper_mark_of(id)
     var pause = Duration(_look_milliseconds, 'milliseconds')
     var waits = true
     while waits {
         waits = not launch.is_stopped(id) and not launch.is_free(keeper_port)
-        waits = waits and not launch.is_free(environment.ends_the_server_at)
+        waits = waits and launch.is_a_file(mark_path) and not launch.is_free(environment.ends_the_server_at)
         if waits {
             program.sleep(pause)
         }
