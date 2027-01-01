@@ -1934,3 +1934,17 @@ func test_an_attribute_only_its_bytes_know_has_no_slot() {
     program.flags = ["--release", "--low-ir"]
     crash program.answers(["received troll", "a text that is none: true", "a parcel for ada", "a parcel with a damaged label: true", "a parcel with a damaged message: true", "name: true score: false mood: false story: false", "the message in the parcel: false its labels: false"])
 }
+
+# ../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+func test_a_sum_made_twice_is_checked_once() {
+    var program = Started("optimizing", "a_sum_made_twice_is_checked_once")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.stops(["answers: 12004 -43014", "answers: 12004 -43014", "answers: 12003 -43014", "answers: 16 -14", "sums checked in twice: 1", "sums checked in before_a_branch: 1", "sums checked in changed: 2", "sums checked in in_a_branch: 2", "spite: 'left + right' does not fit in an Integer (2147483647 + 1), at a_sum_made_twice_is_checked_once/a_sum_made_twice_is_checked_once.spite:32 in ASumMadeTwiceIsCheckedOnce.twice"])
+}
+
+# ../../compiler/documentation/optimizations.md#values-live-in-registers
+func test_base64_keeps_its_values_in_registers() {
+    var program = Started("optimizing", "base64_keeps_its_values_in_registers")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["encoded: 4000 true", "it writes four letters in each pass: true", "values read from the frame are few: true"])
+}

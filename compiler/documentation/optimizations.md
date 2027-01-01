@@ -6808,7 +6808,13 @@ A constant other than zero repeated in a block is one register too (a `Vector3`'
 register, not three); zero is left alone, since a whole `0` and a decimal `0.0` share its bits and would then share
 a register neither kind can keep.
 
-It does not apply to checked arithmetic, a division or a comparison (which is better made again just before the
+### A sum that was checked is not checked again
+
+An operation that is checked stands before its check. When it is made again from the same registers, its answer is the earlier one, and that one
+passed its check, so the copy needs none: the operation and its check both go. The program stops where it stopped, at the first of the two.
+Base64's `text[at + 1]` beside `bytes[at + 1]` is one sum and one check. Tested by `a_sum_made_twice_is_checked_once`.
+
+It does not apply to a division or a comparison (which is better made again just before the
 branch that reads its flags), nor across blocks to a computation whose answer's register is written more than once
 or in a function of more than 400 blocks. A load the compiler knows never changes (see [a singleton the entry class makes is never tested
 again](#a-singleton-the-entry-class-makes-is-never-tested-again)) is not forgotten at a write of memory or a call.
@@ -7140,12 +7146,12 @@ release or a report laid out after the loop does not hold its register through t
 - The registers given are the ones the target's calling convention keeps across calls
   ([the targets](architecture.md#the-targets)), on Windows x64 the seven `rbx`, `rsi`, `rdi`, `r12` to `r15`,
   saved in the frame by a function that uses them and restored at each return, and the three scratch registers
-  `r10`, `r9` and `r8` (`r9` and `r8` not for a parameter, which may arrive in them) for a value
+  `r10`, `r9` and `r8`, and on Linux `rsi` and `rdi` too (all but `r10` not for a parameter, which may arrive in them) for a value
   none of whose stretches holds a call or an instruction that may call (an allocation, a free, a copy of bytes).
   A checked or dividing arithmetic does not count: its crash report calls the console only on the way to stopping
   the program, and it first copies any number it shows from a scratch register to the number's frame slot. `rax`,
   `rcx`, `rdx` and `r11` stay the scratch registers instructions work in.
-- A value takes `r10` first when it is free over the value's whole life, then a kept register, then `r9` or `r8`.
+- A value takes `r10` first when it is free over the value's whole life, then a kept register, then another scratch register.
 - When no register is free for the whole value, a scratch register may hold it everywhere but the blocks where one
   of its stretches holds a call ([below](#a-value-leaves-a-scratch-register-only-around-a-call)).
 - When no register is free, the value whose uses weigh least for how long it lives is spilled (of the new value
@@ -7156,7 +7162,8 @@ release or a report laid out after the loop does not hold its register through t
   calls.
 - A value spilled and given no scratch register lives in its frame slot for its whole life.
 
-What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live.
+What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live. Tested by
+`base64_keeps_its_values_in_registers`: the loop that writes four letters for three bytes reads at most two values from the frame.
 
 ## Values whose lives do not overlap share a frame slot
 
@@ -7182,7 +7189,7 @@ now finish.
 
 ## A value leaves a scratch register only around a call
 
-A value the scratch registers `r10`, `r9` and `r8` cannot hold for its whole life, because a call in one of its
+A value the scratch registers cannot hold for its whole life, because a call in one of its
 stretches would overwrite them, is split at the edges of the blocks where that happens: it lives in a scratch register
 in every block where none of its stretches holds a call, and in its frame slot in the blocks where one does. Where a
 path goes from a block that holds it in the register to one that holds it in the slot, the register is stored to the
