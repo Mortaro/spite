@@ -169,7 +169,9 @@ belongs in a system's file, or into the target the compiler reads.
 - `_free_megabytes()`: how much memory is free for the program, so tests that run at once don't fill it. On Linux its memory group counts too.
 - `_total_megabytes()`: how much memory the program may use at most, which sets the reserve a test run leaves.
 - `_memory_kills()`: how many processes the system has stopped because memory ran out; 0 where it doesn't count them.
-- `_claims_folder()`, `_process_number()`, `_is_running_process(number)`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run.
+- `_claims_folder()`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run; `null` where they can't.
+- `_process_number()`: the number the system knows this program by, which names its file there.
+- `_is_running_process(number)`: whether the program of that number still runs, so the file of one that ended is removed.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
 - `working_directory()`: the folder the program runs in; `null` when it is gone.
 - `executable_path()`: the program's own file; `null` when the system can't say.
