@@ -1,0 +1,208 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var loops = Loops()
+var counts = [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 33, 64, 100, 1003]
+
+var _largest_byte = 256
+var _large: Long = 3000000000
+var _spread = 7919
+var _darkest: Byte = 100
+
+# ../../../../compiler/documentation/optimizations.md#a-comparison-without-a-sign-runs-in-lanes
+func LoopsOfEveryKindRunInLanes() {
+    load "../../../.shared/written_code"
+    var start = program.command_line().split("#").count - 1
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count, start)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every count is right:", right)
+    var lines = code.low_of_every("LoopsOfEveryKindRunInLanes")
+    var compared = without_a_sign(lines)
+    console.print("loops that compare without a sign in lanes:", compared)
+    var gathered = with_a_mark(lines, " through v")
+    console.print("loops that read through objects in lanes:", gathered)
+    var divided = with_a_mark(lines, " double v")
+    console.print("loops that divide in lanes:", divided)
+}
+
+func is_right(count: Integer, start: Integer): Boolean {
+    var values = List<UnsignedInteger>()
+    var marks = List<Integer>()
+    var first = Buffer()
+    var points = List<Point>()
+    var held = List<Point>()
+    var inner = List<Spot>()
+    var numbers = List<Integer>()
+    var divided = List<Integer>()
+    var place = 0
+    while place < count {
+        var spread: Long = place * _spread + start
+        var value: UnsignedInteger? = spread * _spread % _large
+        crash value != null
+        values.append(value)
+        marks.append(0)
+        var low: Byte? = spread % _largest_byte
+        var high: Byte? = spread * 3 % _largest_byte
+        crash low != null and high != null
+        first.append(low)
+        var weight: Double = place
+        var point = Point(place * 3 - start, weight * 0.5, low)
+        points.append(point)
+        held.append(point)
+        var spot = Spot(place * 5 + start, place)
+        inner.append(spot)
+        var number: Integer? = spread % _large - _large / 2
+        crash number != null
+        numbers.append(number)
+        divided.append(0)
+        place = place + 1
+    }
+    var least: UnsignedInteger? = _large / 2
+    crash least != null
+    var right = true
+    loops.mark_the_large(values, least, marks)
+    place = count - 1
+    while place >= 0 {
+        var value = values[place]
+        crash value != null
+        var expected = 0
+        if value > least {
+            expected = 1
+        }
+        right = right and marks[place] == expected
+        place = place - 1
+    }
+    loops.mark_the_darker(first, _darkest, marks)
+    var places: Long = 0
+    var weights: Double = 0.0
+    var bytes: Long = 0
+    place = count - 1
+    while place >= 0 {
+        var low = first[place]
+        crash low != null
+        var expected = 0
+        if low < _darkest {
+            expected = 1
+        }
+        right = right and marks[place] == expected
+        var point = points[place]
+        crash point
+        places = places + point.place
+        weights = weights + point.weight
+        bytes = bytes + point.mark
+        place = place - 1
+    }
+    loops.sevenths(numbers, divided)
+    right = right and is_divided(numbers, divided, false)
+    loops.left_by_seven(numbers, divided)
+    right = right and is_divided(numbers, divided, true)
+    var inner_places: Long = 0
+    place = count - 1
+    while place >= 0 {
+        var spot = inner[place]
+        crash spot
+        inner_places = inner_places + spot.place + spot.volume % 2
+        place = place - 1
+    }
+    var inner_summed = loops.total_of_the_inner_places(inner)
+    right = right and inner_summed == inner_places - odd_volumes(count, start) and held.count == count
+    var summed = loops.total_of_the_places(points)
+    var weighed = loops.total_of_the_weights(points)
+    var marked = loops.total_of_the_marks(points)
+    right = right and summed == places and weighed == weights and marked == bytes
+    if not right {
+        console.print("wrong with a count of {count}:", summed, places, weighed, weights, marked, bytes)
+    }
+    return right
+}
+
+func odd_volumes(count: Integer, start: Integer): Long {
+    var odd: Long = 0
+    var place = 0
+    while place < count {
+        var width: Long = place * 5 + start + 1
+        var height: Long = place
+        var depth: Long = place + 1
+        odd = odd + width * height * depth % 2
+        place = place + 1
+    }
+    return odd
+}
+
+func is_divided(numbers: List<Integer>, divided: List<Integer>, is_the_rest: Boolean): Boolean {
+    var place = numbers.count - 1
+    while place >= 0 {
+        var number = numbers[place]
+        crash number != null
+        var expected = number / 7
+        if is_the_rest {
+            expected = number % 7
+        }
+        fallback divided[place] == expected
+        place = place - 1
+    }
+    return true
+}
+
+func without_a_sign(lines: List<String>): Integer {
+    var found = 0
+    var loop = vector_loops_in(lines)
+    var index = 0
+    while index < loop.count {
+        var text = loop[index]
+        var turns_the_sign = text.contains("(2147483648)") or text.contains("(-9223372036854775808)")
+        if text.contains(" compare ") and turns_the_sign {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func with_a_mark(lines: List<String>, mark: String): Integer {
+    var found = 0
+    var loop = vector_loops_in(lines)
+    var index = 0
+    while index < loop.count {
+        var text = loop[index]
+        if text.contains(mark) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func vector_loops_in(lines: List<String>): List<String> {
+    var loops_found = List<String>()
+    var current = ""
+    var inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = vector loop of ") {
+            if inside {
+                loops_found.append(current)
+            }
+            inside = true
+            current = line
+        } else if inside and line.starts_with("      ") {
+            current = "{current}\n{line}"
+        } else if inside {
+            loops_found.append(current)
+            inside = false
+        }
+        index = index + 1
+    }
+    if inside {
+        loops_found.append(current)
+    }
+    return loops_found
+}

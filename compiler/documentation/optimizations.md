@@ -10863,6 +10863,105 @@ The pass keeps `counter * scale + shift` as a place in memory for as long as it 
 
 Checked by tests/optimizing/a_counter_used_as_a_number_runs_in_lanes.
 
+### A comparison without a sign runs in lanes
+
+```gdscript piece
+func mark_the_large(values: List<UnsignedInteger>, least: UnsignedInteger, marks: List<Integer>) {
+    var index = 0
+    while index < values.count {
+        var mark = 0
+        if values[index] > least {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+```
+
+An `UnsignedInteger`, an `UnsignedLong` and a `Byte` have no sign, so two of them are compared as numbers without one. The processor's vector
+comparison knows only numbers with a sign. So both sides have their top bit turned first: the smallest number without a sign becomes the
+smallest with one, and the order stays the same. That is
+one `xor` for each side, with a number set out once before the loop. `==` and `!=` need nothing.
+
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### An object inside its list is read in lanes
+
+```gdscript piece
+func total_of(points: List<Point>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < points.count {
+        var point = points[index]
+        crash point
+        total = total + point.x
+        index = index + 1
+    }
+    return total
+}
+```
+
+A list whose objects are made only for it and are only read keeps them inside its storage, one after the other. Then `x` lies at
+`index * size + offset`, and the size of a `Point` is larger than the 4 bytes read. One `gather` reads the four `x` at once: each lane holds the
+place of its pass, the counter times the size.
+
+- **When it applies:** a read of 4 or 8 bytes, where the object's size is a power of two up to 4096 bytes.
+- **When it does not:** a processor without AVX2, and an object whose size isn't a power of two, such as one of 12 bytes.
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A division runs in lanes
+
+```gdscript piece
+func sevenths(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        into[index] = numbers[index] / 7
+        index = index + 1
+    }
+}
+```
+
+The processor divides no whole numbers in its vector registers, but it divides decimals. An `Integer` fits a `Double` exactly, and the quotient of two
+of them, cut to a whole number, is the quotient of the `Integer`s: the `Double` misses the true quotient by less than the distance to the next whole
+number. So both sides become `Double`s, are divided, and the quotient is cut. `%` takes that quotient times the divisor from the number.
+
+- **When it applies:** to `/` and `%` of two `Integer`s where the loop as written tests nothing before it divides: by a number the compiler knows
+  isn't 0.
+- **When it does not:** a `Long`, whose quotient a `Double` can't always hold, and a division that tests its divisor in every pass.
+- **What a program can observe:** only time. Since a `Double` takes 64 bits, the loop runs four at a time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A sum over objects runs in lanes
+
+```gdscript piece
+func total_of(points: List<Point>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < points.count {
+        total = total + points[index].x
+        index = index + 1
+    }
+    return total
+}
+```
+
+A list of objects holds where each object is. The vector loop reads four of these places at once, and one `gather` reads `x` in the four
+objects. The loop as written reads the same places in the same passes, so the vector loop reads nothing it wouldn't.
+
+- **When it applies:** a read of 4 or 8 bytes at a place that a lane holds, where nothing in the loop writes into what the read names
+  (its region). A write that names nothing, or the same region, keeps the loop as written.
+- **When it does not:** a processor without AVX2 has no `gather`, so such a loop runs as written there. A read of one or two bytes through an
+  object stays out too, and so does a write into an object.
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
 ## A call that writes back what the slot already holds is not made
 
 ```gdscript piece

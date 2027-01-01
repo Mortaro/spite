@@ -1,0 +1,48 @@
+var state = VectorLoopState()
+
+func Divisions(starting_state: VectorLoopState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#a-division-runs-in-lanes
+func divide(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
+    var lanes = Lanes(state)
+    if arithmetic.width != 'bits_32' or not arithmetic.is_signed {
+        state.failed = true
+        return
+    }
+    var dividend = lanes.lane_in(arithmetic.left, 'whole_32', false)
+    var divisor = lanes.lane_in(arithmetic.right, 'whole_32', false)
+    fallback not state.failed
+    var wide_dividend = turned(dividend, 'whole_32', 'double')
+    var wide_divisor = turned(divisor, 'whole_32', 'double')
+    var new_lane_starting_target = lanes.new_lane('double')
+    var step = LowIntermediaryRepresentation.Vector.Step('decimal', new_lane_starting_target)
+    step.arithmetic = 'divide'
+    step.format = 'double'
+    step.left = wide_dividend
+    step.right = wide_divisor
+    state.looping.body.append(step)
+    var quotient = turned(step.target, 'double', 'whole_32')
+    if arithmetic.operator == 'remainder' {
+        var translating = Translating(state)
+        var taken = translating.whole_step('multiply', 'whole_32', quotient, divisor)
+        quotient = translating.whole_step('subtract', 'whole_32', dividend, taken)
+    }
+    lanes.set_lane(arithmetic.target, quotient)
+}
+
+func turned(
+    lane: Integer,
+    from_format: LowIntermediaryRepresentation.Vector.Step.Format,
+    format: LowIntermediaryRepresentation.Vector.Step.Format,
+): Integer {
+    var lanes = Lanes(state)
+    var new_lane_starting_target = lanes.new_lane(format)
+    var step = LowIntermediaryRepresentation.Vector.Step('convert', new_lane_starting_target)
+    step.format = format
+    step.from_format = from_format
+    step.left = lane
+    state.looping.body.append(step)
+    return step.target
+}

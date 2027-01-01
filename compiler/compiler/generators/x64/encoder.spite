@@ -12,6 +12,8 @@ var call_end = -1
 var near_jumps = NearJumps()
 
 var _no_operation_opcode = 144
+var _an_index_follows = 4
+var _no_base = 5
 var _operand_size_prefix = 102
 var _displacement_32_with_scaled_index_operands = 132
 var _move_load_opcode = 139
@@ -1605,6 +1607,27 @@ func vector_memory(
     vex(map, prefix, wide, long, register, first, base)
     byte(opcode)
     memory_operand(register, base, displacement)
+}
+
+# ../../../documentation/optimizations.md#a-sum-over-objects-runs-in-lanes
+func vector_gather(
+    wide: Boolean,
+    long: Boolean,
+    opcode: Integer,
+    target: Integer,
+    places: Integer,
+    mask: Integer,
+    displacement: Integer,
+) {
+    indexing = places
+    vex(2, 1, wide, long, target, mask, 0)
+    byte(opcode)
+    var target_bits = low_bits(target)
+    byte(target_bits * 8 + _an_index_follows)
+    var place_bits = low_bits(places)
+    byte(place_bits * 8 + _no_base)
+    dword(displacement)
+    stop_indexing()
 }
 
 func move_if_not_zero(target: Integer, source: Integer) {

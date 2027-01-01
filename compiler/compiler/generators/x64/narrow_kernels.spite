@@ -78,8 +78,12 @@ func NarrowKernels(starting_encoder: Encoder, starting_kernels: VectorKernels) {
 
 # ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
 func takes(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boolean {
-    fallback not looping.body.any(compares_long_ones)
+    fallback not looping.body.any(compares_long_ones) and not looping.body.any(gathers)
     return plan(looping)
+}
+
+func gathers(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
+    return step.operation == 'gather'
 }
 
 func compares_long_ones(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
@@ -365,6 +369,7 @@ func begin_with(step: LowIntermediaryRepresentation.Vector.Step) {
         'entering': fill_with_what_enters(step)
         'broadcast': fill_with_one_number(step)
         'load': crash
+        'gather': crash
         'store': crash
         'decimal': crash
         'whole': crash
@@ -436,6 +441,7 @@ func fill_with_one_number(step: LowIntermediaryRepresentation.Vector.Step) {
 func write_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
     switch step.operation {
         'load': write_a_load(step)
+        'gather': crash
         'store': write_a_store(step)
         'decimal': write_a_decimal(step)
         'whole': write_a_whole(step)
@@ -754,6 +760,11 @@ func write_a_conversion(step: LowIntermediaryRepresentation.Vector.Step) {
         var second_source = register_of(step.left, 1)
         one(_whole_prefix, 90, target, source)
         one(_whole_prefix, 90, scratch, second_source)
+        one(0, _low_half_to_high_opcode, target, scratch)
+    } else if step.from_format == 'double' and step.format == 'whole_32' {
+        var second_half = register_of(step.left, 1)
+        one(_whole_prefix, _convert_doublewords_to_doubles_opcode, target, source)
+        one(_whole_prefix, _convert_doublewords_to_doubles_opcode, scratch, second_half)
         one(0, _low_half_to_high_opcode, target, scratch)
     } else if step.format == 'double' {
         var prefix = _single_prefix
