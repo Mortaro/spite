@@ -5676,8 +5676,8 @@ console.print(ledger.total)
 - **Buys**: the part is not made ([optimizations.md](optimizations.md#a-part-of-a-list-that-is-only-read-is-read-where-it-stands)).
 - **Falls back**: the list, as written. Any write counts, also an append to another list of the same class.
 - **A passed function**: the quick reading of `HighProgram.assignments` takes a call through a function value for a call of any function the
-  program passes. When that is all that stands in the way, the careful reading the chains use (`read_for_narrowings`, made once for the
-  pass) follows the function handed to `each` to where it is called.
+  program passes. When the statements hand on a function value, the careful reading the chains use (`read_for_narrowings`, made once
+  for the pass, and only then) follows the function handed to `each` to where it is called.
 - **Lives in**: `high_optimization_passes/parts_in_place/pass.spite` (`what_changes_a_list`, `careful_study`), which asks `HighProgram.assignments`.
 - **Checked by**: tests/optimizing/a_part_of_a_list_is_copied_when_a_list_changes.
 
