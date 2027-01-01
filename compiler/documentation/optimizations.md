@@ -4376,7 +4376,8 @@ hold:
   it](#an-object-read-after-its-append), or an object a literal makes in place. A local made before a loop that appends
   it is one object put in several slots, so it keeps the list of pointers;
 - every `list[index]` is tested (`if`, `crash`), read for an attribute or a call of the class, or kept in a local
-  that is only read for attributes, written for attributes or called on, and after which nothing in its block may
+  that is only read for attributes, written for attributes, called on or [handed to a function that only reads
+  it](#an-item-handed-to-a-function-that-only-reads-it), and after which nothing in its block may
   grow or write the list (the rule of [a name holding an item](#a-name-holding-an-item-or-an-attribute-is-not-counted));
 - no function of the element class lets `this` go anywhere but its own attributes and its own functions;
 - the list is never turned into a shape, a union or a function value, and no function of the list or the class is
@@ -4434,6 +4435,41 @@ object, nothing may grow or write a list of that class or change which list it i
 as before.
 
 Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
+
+### A name that outlives the place of its list
+
+```gdscript piece
+var box = boxes[1]
+boxes = List<Box>()
+fill_something_else()
+total = total + box.width
+```
+
+`box` is an address in the storage of the list, and a count on it keeps nothing alive. When the last holder of the list lets go
+of it, the storage goes too, and `box` would read whatever lies there next. So the pass follows the way to the list (`this`, a local that is
+never given another value, the attributes and the items in between). When something between the read and the end of the block may
+change that way, the list gets a name of its own, `var box$list = boxes`, right before the read, and the item is read through it. That name
+holds the list, which stays as long as `box` does.
+
+A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
+write one of its items or change the way to it, the list holds pointers, as before.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An item handed to a function that only reads it
+
+```gdscript piece
+var person = people[index]
+person.attributes.each(add)
+```
+
+An item may be handed to a function when [that function only reads what it is
+handed](proofs.md#a-function-only-reads-what-it-is-handed), and when the call can't grow the list, write its items or
+change the way to it. The function gets the address of the slot, and reads the object there as it reads any other. A walk over
+an object's attributes [becomes such calls](#walks-over-classes-values-and-members-are-unrolled-while-compiling), one for each attribute, so a list
+of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The items are whole then, never in one array per attribute.
+
+Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
 ## A list's objects sit in one array per attribute
 

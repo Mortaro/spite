@@ -1,0 +1,76 @@
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+
+var held_as = Dictionary<String, List<String>>()
+var kept = Dictionary<String, Boolean>()
+var studied = Dictionary<String, Boolean>()
+var given = Dictionary<String, Boolean>()
+
+func name_in(function_key: String, name: String): String {
+    return "{function_key}%{name}"
+}
+
+func note_a_name(list_key: String, name: String) {
+    studied[name] = true
+    note(list_key, name)
+}
+
+func note_a_handing(from: String, parameter: String) {
+    given[parameter] = true
+    note(from, parameter)
+}
+
+func note_a_parameter(parameter: String, is_only_read: Boolean) {
+    studied[parameter] = true
+    fallback not is_only_read
+    kept[parameter] = true
+}
+
+func note(from: String, to: String) {
+    var known = held_as[from]
+    if known == null {
+        held_as[from] = [to]
+        return
+    }
+    fallback not known.contains(to)
+    known.append(to)
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func are_only_read(list_key: String): Boolean {
+    var reached = every_name_of(list_key)
+    return reached.all(only_reads)
+}
+
+func only_reads(name: String): Boolean {
+    return studied.contains(name) and not kept.contains(name)
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func are_handed_whole(list_key: String): Boolean {
+    var reached = every_name_of(list_key)
+    return reached.any(given.contains)
+}
+
+func every_name_of(list_key: String): List<String> {
+    var reached = List<String>()
+    add_the_names_of(list_key, reached)
+    var index = 0
+    while index < reached.count {
+        add_the_names_of(reached[index], reached)
+        index = index + 1
+    }
+    return reached
+}
+
+func add_the_names_of(from: String, reached: List<String>) {
+    var names = held_as[from]
+    fallback names != null
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if not reached.contains(name) {
+            reached.append(name)
+        }
+        index = index + 1
+    }
+}

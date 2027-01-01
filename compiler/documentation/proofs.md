@@ -4559,6 +4559,19 @@ refuses nothing (D1781).
 - **Lives in**: `high_optimization_passes/inner_lists`, `filling.spite` for one constructor and `pass.spite` for the program.
 - **Checked by**: tests/memory/a_list_filled_by_its_constructor_lies_inside_its_object.
 
+### A function only reads what it is handed
+
+- **Status**: built.
+- **Rule**: a function only reads a parameter when its body uses it for nothing but attributes (read or written) and calls of the
+  class's own functions, never gives it another value, and hands it on only to functions that only read it too. So nothing of the object
+  is held once the function has returned. Functions that hand the object to each other in a circle are judged together: one that keeps
+  it spoils all. A function that waits, one that is started to run beside its caller, one nobody reaches and one without a body don't count as readers.
+- **Buys**: [an item that lies inside its list may be handed to a function](optimizations.md#an-item-handed-to-a-function-that-only-reads-it).
+- **Falls back**: the list holds pointers; nothing is refused.
+- **Lives in**: `high_optimization_passes/inline_items`, `handed_items.spite`. It is the high representation's answer, asked before the memory is laid out.
+  `kept_parameters` answers a wider question in the low one.
+- **Checked by**: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
+
 ### An inner list is read while its object is held
 
 - **Status**: built.

@@ -1,0 +1,110 @@
+# ../../../../compiler/documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+
+uses console = Console()
+uses program = Program()
+
+var boxes = List<Box>()
+var crates = List<Crate>()
+var chests = List<Chest>()
+var rooms = List<Room>()
+var shelves = List<Shelf>()
+
+var _made = 200
+var _few = 3
+var _shelves = 40
+
+func AnItemOutlivesThePlaceOfItsList() {
+    a_name_outlives_the_list()
+    a_name_outlives_a_list_found_through_another()
+    a_call_throws_its_own_list_away()
+    a_call_grows_its_own_list()
+}
+
+func a_name_outlives_the_list() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var box = Box(index)
+        boxes.append(box)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    var sits_inside = after - before < _made
+    console.print("the boxes sit in their list:", sits_inside)
+    boxes = List<Box>()
+    index = 0
+    while index < _few {
+        var box = Box(index)
+        boxes.append(box)
+        index = index + 1
+    }
+    crash boxes[1]
+    var box = boxes[1]
+    boxes = List<Box>()
+    fill_the_freed_memory()
+    box.across = box.across + 1
+    var told = box.told(10)
+    console.print("a name:", told, boxes.count)
+}
+
+func a_name_outlives_a_list_found_through_another() {
+    var index = 0
+    while index < 2 {
+        var room = Room()
+        room.fill(_few)
+        rooms.append(room)
+        index = index + 1
+    }
+    var first = rooms[0]
+    crash first and first.stools[2]
+    var stool = first.stools[2]
+    first.stools = List<Stool>()
+    fill_the_freed_memory()
+    console.print("through another list:", stool.across, stool.down, first.stools.count)
+}
+
+func a_call_throws_its_own_list_away() {
+    var index = 0
+    while index < _few {
+        var crate = Crate(index)
+        crates.append(crate)
+        index = index + 1
+    }
+    crash crates[1]
+    var told = crates[1].told(this)
+    console.print("a call that throws the list away:", told, crates.count)
+}
+
+func a_call_grows_its_own_list() {
+    fill_the_chests()
+    crash chests[1]
+    chests[1].grow(this)
+    var across = chests.sum_across()
+    console.print("a call that grows the list:", chests[1].across, chests[1].down, across)
+}
+
+func empty_the_crates() {
+    crates = List<Crate>()
+    fill_the_freed_memory()
+}
+
+func fill_the_chests() {
+    var index = 0
+    while index < _made {
+        var chest = Chest(index)
+        chests.append(chest)
+        index = index + 1
+    }
+}
+
+func fill_the_freed_memory() {
+    var index = 0
+    while index < _shelves {
+        var shelf = Shelf()
+        shelf.fill(_few)
+        shelves.append(shelf)
+        index = index + 1
+    }
+    var told = shelves.sum_told()
+    crash told > 0
+}

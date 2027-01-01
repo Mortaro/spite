@@ -1,0 +1,50 @@
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+
+var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
+var watched = List<String>()
+var reassigned: List<String>
+var layout: HighIntermediaryRepresentation.Layout
+
+func WayToAList(
+    list_key: String,
+    starting_reassigned: List<String>,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+) {
+    reassigned = starting_reassigned
+    layout = starting_layout
+    watch_the_items_of(list_key)
+}
+
+func watch_the_items_of(list_key: String) {
+    watched.append("[]{list_key}")
+    watched.append("[+]{list_key}")
+}
+
+# ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list
+func follows(place: Compiler.Value?): Boolean {
+    if place.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return true
+    }
+    if place.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return not reassigned.contains(place.name)
+    }
+    if place.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback place.kind == 'proven'
+        return follows(place.converted)
+    }
+    if place.class == HighIntermediaryRepresentation.Values.Call {
+        return follows_an_item(place)
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback not layout.is_back(place.attribute)
+    watched.append(place.attribute.key)
+    return follows(place.object)
+}
+
+func follows_an_item(read: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var name = read.function.name
+    fallback name == language_names.get_at_name or name == library_members.list_read_value
+    watch_the_items_of(read.function.owner)
+    return follows(read.receiver)
+}
