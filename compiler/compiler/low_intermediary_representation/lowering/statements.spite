@@ -238,7 +238,7 @@ func is_a_borrowed_item_or_null(
 ): Boolean {
     var lowering = FunctionLowering(state)
     fallback state.borrows_parameters and not state.resumable_mode and state.assignments
-    fallback not state.program.settings.runs_swapped_code and state.waits
+    fallback not state.program.settings.swaps_code and state.waits
     fallback lowering.may_point(declare.declared_type) and not lowering.travels_as_two_words(declare.declared_type)
     fallback not state.reassigned_names.contains(declare.name)
     var reads = ListReads(lowering)
@@ -752,7 +752,7 @@ func lowered_or_shared(assign: HighIntermediaryRepresentation.Statements.Assign.
 
 func is_an_empty_list_room(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
     var library_members = Symbols.LibraryMembers()
-    fallback state.program.settings.shares_the_empty_room and assign.attribute.name == library_members.buffer
+    fallback not state.program.settings.swaps_code and assign.attribute.name == library_members.buffer
     fallback state.lowers_the_defaults
     var list_key = assign.attribute.owner
     fallback not state.layout.columnar.contains(list_key) and not state.layout.is_back_held(list_key)

@@ -2,6 +2,7 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var line = 0
 var gathered = Validators.Answer()
+var questions: Symbols.FileQuestions? = null
 
 func must_run_after(): List<Class> {
     return [DroppedConstruction.Validator]
@@ -14,6 +15,7 @@ func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
 func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
     gathered = Validators.Answer()
     walk = being_checked.walk
+    questions = being_checked.questions
     fallback not is_in_the_library
     walk.expressions.each(check_found)
     walk.file.declarations.each(check_declaration)
@@ -36,6 +38,7 @@ func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
         line = found.line
         check_arguments(expression.generic_arguments)
+        check_identifier(found, expression)
     }
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     line = found.line
@@ -51,6 +54,16 @@ func check_member(
     var written = printer.text()
     line = found.line
     check_written(written)
+}
+
+func check_identifier(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+) {
+    fallback identifier.is_a_class_name and stands_in_written_code(found.function_name)
+    fallback found.is_called
+    line = found.line
+    check_made_by_its_plain_name(identifier.name)
 }
 
 func stands_in_written_code(function_name: String): Boolean {
@@ -127,6 +140,23 @@ func check_written(written: String) {
     var is_internal = written == "Spite.Internal" or written.starts_with("Spite.Internal.")
     fallback is_internal or machinery.names.contains(written)
     var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"
+    refuse(text)
+}
+
+# ../../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func check_made_by_its_plain_name(written: String) {
+    var machinery = Symbols.MachineryNames()
+    var meant = "Spite.{written}"
+    fallback machinery.names.contains(meant) and meant != "Spite.Tree"
+    fallback questions
+    var found = questions.find(written, walk.file.namespace)
+    fallback found and found.namespace == meant
+    refuse(
+        "{written} is {meant}, which is internal to Spite and cannot be used outside the standard library: declare your own {written}, or take another name",
+    )
+}
+
+func refuse(text: String) {
     var problem = Diagnostics.Problem(walk.file.path, line, text)
     gathered.mistakes.append(problem)
 }

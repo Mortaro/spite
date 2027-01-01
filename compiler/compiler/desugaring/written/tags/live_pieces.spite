@@ -67,7 +67,7 @@ var region_sites = List<String>()
 var region_site_tags = List<String>()
 var region_site_pieces = List<Integer>()
 var current_region = -1
-var settings = AbstractSyntaxTree.Markup.LiveSettings()
+var adds_live_hooks = false
 var copied_definers = List<Compiler.WrittenStatement>()
 var printed_definers = List<Compiler.WrittenStatement>()
 var piece_lines = Dictionary<String, Integer>()
@@ -232,7 +232,7 @@ func takes(name: String, attribute: String, value: Compiler.Expression): Boolean
     var tag = site_type_of(name)
     ShownValues(this).read_a_given(value, tag, attribute)
     var follows = unfollowed_texts.is_empty
-    fallback settings.keeps_every_brace_live or not reads.is_empty or not watches.is_empty or not follows
+    fallback adds_live_hooks or not reads.is_empty or not watches.is_empty or not follows
     var printer = Printers.Spite.ExpressionPrinter(value)
     var printed = printer.text()
     var index = pieces.count
@@ -954,7 +954,7 @@ func starts_a_child(expression: Compiler.Expression): Boolean {
 
 func accepts_a_region(printed: String, line: Integer): Boolean {
     var follows = unfollowed_texts.is_empty
-    fallback settings.keeps_every_brace_live or not reads.is_empty or not watches.is_empty or not follows
+    fallback adds_live_hooks or not reads.is_empty or not watches.is_empty or not follows
     var index = pieces.count
     pieces.append("")
     var lines = List<String>()
@@ -1485,7 +1485,7 @@ func add_the_setters(lines: List<String>) {
         crash written != null
         var setter = generated.setter_of(name)
         var calls = written_calls.setter_calls(name)
-        var stays = settings.keeps_every_setter and not name.starts_with("_")
+        var stays = adds_live_hooks and not name.starts_with("_")
         var wanted = not written_calls.calls_of(name).is_empty or stays
         if wanted and not never_written.contains(name) and not written_setters.contains(setter) {
             lines.append("func {setter}(value: {written}) \{")
@@ -1499,7 +1499,7 @@ func add_the_setters(lines: List<String>) {
 
 # ../../../../documentation/hot_reload.md#a-reload-that-changes-the-tags
 func get_dispatches(): Boolean {
-    return settings.dispatches_the_writes and not pieces.is_empty
+    return adds_live_hooks and not pieces.is_empty
 }
 
 func add_the_written_calls() {

@@ -1,13 +1,14 @@
 # ../../documentation/cache.md#units
 
 uses cache = Cache()
+uses environment = Environment()
 uses gathering = Diagnostics.Gathering()
 uses generated_lines = Diagnostics.GeneratedLines()
 
 var desugared_key = ""
 
-var _version = 13
-var _desugared_version = 15
+var _version = 14
+var _desugared_version = 16
 
 # ../../documentation/cache.md#units
 func tree_of(parsing: AbstractSyntaxTree): AbstractSyntaxTree.Shapes.SourceFile {
@@ -89,11 +90,11 @@ func desugared(
         desugaring.run(parsing, tree)
         return tree
     }
-    var early_key = desugared_key_of(parsing, desugaring)
+    var early_key = desugared_key_of(parsing)
     var record = cache.record_of(early_key)
     if record {
-        var answers = desugaring.answers_now(record.questions, tree)
-        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var today = desugaring.answers_now(record, tree)
+        var answered_key = answered_key_of(early_key, today)
         var kept = cache.entry(answered_key)
         if kept != null {
             var reading = FileEntry.TreeReading(kept, parsing.path)
@@ -115,7 +116,7 @@ func desugared(
         var rows = generated_lines.rows_of(parsing.path)
         var held = rows_after(rows, held_before)
         var asked = desugaring.asked
-        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var key = answered_key_of(early_key, asked)
         var writing = FileEntry.TreeWriting(parsing.path)
         var bytes = writing.bytes_of_a_desugared(tree, held)
         cache.keep(key, bytes)
@@ -128,21 +129,20 @@ func desugared(
 }
 
 # ../../documentation/cache.md#the-desugared-entry
-func desugared_key_of(parsing: AbstractSyntaxTree, desugaring: Symbols.DesugaredFiles): String {
+func desugared_key_of(parsing: AbstractSyntaxTree): String {
     var read_key = key_of(parsing)
     var key = Key("desugared", _desugared_version)
     key.add(read_key)
-    var live = desugaring.symbols.live_settings()
-    var live_key = live.key_text
-    key.add(live_key)
+    var adds_live_hooks = environment.adds_live_hooks
+    key.add_flag(adds_live_hooks)
     return key.text
 }
 
 # ../../documentation/cache.md#keys
-func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+func answered_key_of(early_key: String, answered: Record): String {
     var key = Key("answered", _desugared_version)
     key.add(early_key)
-    key.add_the_answers(questions, answers)
+    key.add_the_answers(answered)
     return key.text
 }
 

@@ -7,7 +7,7 @@ uses standard_library = Mapping.StandardLibrary()
 var library = Mapping.LibraryFile()
 var clean = "clean"
 
-var _version = 2
+var _version = 3
 
 # ../../documentation/cache.md#the-checked-entry
 func checked(
@@ -28,8 +28,8 @@ func checked(
     var early_key = early_key_of(tree, class_name, desugared_key)
     var record = cache.record_of(early_key)
     if record {
-        var answers = questions.answers_now(record.questions)
-        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var today = questions.answers_now(record)
+        var answered_key = answered_key_of(early_key, today)
         var kept = cache.entry(answered_key)
         if kept != null {
             var walk = AbstractSyntaxTree.Walk(tree)
@@ -45,7 +45,7 @@ func checked(
     rules.run(being_checked)
     if being_checked.is_clean {
         var asked = questions.asked
-        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var key = answered_key_of(early_key, asked)
         var bytes: Buffer = clean
         cache.keep(key, bytes)
         if record == null {
@@ -72,9 +72,9 @@ func early_key_of(tree: AbstractSyntaxTree.Shapes.SourceFile, class_name: String
 }
 
 # ../../documentation/cache.md#the-checked-entry
-func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+func answered_key_of(early_key: String, answered: Record): String {
     var key = Key("checked answers", _version)
     key.add(early_key)
-    key.add_the_answers(questions, answers)
+    key.add_the_answers(answered)
     return key.text
 }

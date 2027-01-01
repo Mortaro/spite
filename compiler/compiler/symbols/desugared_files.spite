@@ -1,3 +1,5 @@
+uses environment = Environment()
+
 var asked = Cache.Record()
 var symbols: SymbolTable
 
@@ -12,7 +14,7 @@ func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile
     var singletons = SingletonAttributes(symbols)
     singletons.asked = asked
     singletons.mark(tree)
-    parsing.live_settings = symbols.live_settings()
+    parsing.adds_live_hooks = environment.adds_live_hooks
     parsing.children_types = children_types_of(tree)
     parsing.brace_types = brace_types_of(tree)
     parsing.tags_taking_whole_lists = tags_taking_whole_lists(tree)
@@ -154,18 +156,18 @@ func types_of_values(tree: AbstractSyntaxTree.Shapes.SourceFile, parsing: Abstra
 }
 
 # ../../documentation/cache.md#the-desugared-entry
-func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+func answers_now(earlier: Cache.Record, tree: AbstractSyntaxTree.Shapes.SourceFile): Cache.Record {
     var singletons = SingletonAttributes(symbols)
     singletons.look_from(tree)
-    var answers = List<String>()
+    var today = Cache.Record()
     var index = 0
-    while index < questions.count {
-        var question = questions[index]
-        var answer = answer_now(question, tree, singletons)
-        answers.append(answer)
+    while index < earlier.asked_questions.count {
+        var row = earlier.asked_questions[index]
+        var answer = answer_now(row.question, tree, singletons)
+        today.add(row.question, answer)
         index = index + 1
     }
-    return answers
+    return today
 }
 
 func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, singletons: SingletonAttributes): String {
