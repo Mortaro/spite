@@ -153,10 +153,11 @@ left 13.04 MB where one left 2.17 MB. So the builds of one cache read in turns (
 
 - A build that doesn't find an entry takes the turn: it locks the file `reading`, which one build can hold at a time. It lists the packs again and looks once more. When
   another build has written the entry meanwhile, it takes that one and gives the turn back. Otherwise it keeps the turn and makes what is missing.
-- While it waits for the turn, a build holds a lock on a file of its own in `waiting/`. When the build that has the turn has made 64 entries, it looks
-  there before it reads the next file, and never in the middle of one, whose record would be made twice. When somebody waits, it writes its pack and gives the turn back. Before it takes the turn again it lets go first whoever waited, by locking their files too:
-  each is free as soon as its build has the turn. So two builds of different programs take turns, and neither waits until the other is done. It writes one pack as
-  ever when nobody waits.
+- While it waits for the turn, a build holds a lock on a file of its own in `waiting/`. When the build that has the turn has made 64 entries, it looks there
+  before it reads the next file. It never does so in the middle of one, whose record would then be made twice. When somebody waits, it writes its pack and gives
+  the turn back. Before it takes the turn again it lets everybody go first who waited, by locking their files too: each is free as soon as its build has the turn.
+  When nobody waits, it goes on and writes one pack as ever.
+- So only one build at a time makes what is missing in a folder, also when the programs have nothing in common. A build that finds everything takes no turn.
 - The turn ends when every file is read, and before a build waits for anything else, such as [another build's fetching of a package](reading.md#the-copy-of-a-pinned-commit).
 
 **A killed build makes nobody wait**, because the system takes its locks away with it. Its file in `waiting/` stays, held by nobody, until [the sweep](#where-it-lives) takes it after a day. What it
