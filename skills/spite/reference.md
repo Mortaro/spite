@@ -670,7 +670,7 @@ its read is the error everywhere.
   template takes the exact name of the member: `map_name()` collects each `name`, and `map_colors()` each `colors`, also when there
   is a `color`. The plural of a member (`map_names()` for `name`) is an error that names `map_name`. A template
   of your own answering `List<member.class>` is named the same way (`collect_<member: AttributeDeclaration>()`). Over a list of a union, a name that
-  is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
+  is both a member class and an attribute every member has (`count_wheel`) is an error: rename one.
 - A `while` that only walks a list doing what one of these does (`var index = 0`, `while index <
   items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
   `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
