@@ -17,6 +17,7 @@ var is_regular = true
 
 var _drop_point = "_cycle_drop_point"
 var _at_once = "_cycle_drop_point_at_once"
+var _letting_go = "_release"
 
 func OnceDropPoints(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
     program = starting_program
@@ -69,10 +70,38 @@ func follow(function: LowIntermediaryRepresentation.LowFunction) {
     while block_index < function.blocks.count {
         if in_a_loop[block_index] != true {
             var block = function.blocks[block_index]
-            block.instructions.each(follow_an_instruction)
+            follow_the_instructions(block.instructions)
         }
         block_index = block_index + 1
     }
+}
+
+func follow_the_instructions(instructions: List<Compiler.Instruction>) {
+    var index = 0
+    while index < instructions.count {
+        var instruction = instructions[index]
+        if not another_drop_point_follows(instructions, index) {
+            follow_an_instruction(instruction)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func another_drop_point_follows(instructions: List<Compiler.Instruction>, start: Integer): Boolean {
+    var first = instructions[start]
+    fallback first.class == LowIntermediaryRepresentation.Instructions.Call and first.function == _drop_point
+    var index = start + 1
+    while index < instructions.count {
+        var instruction = instructions[index]
+        fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+        if instruction.function == _drop_point {
+            return true
+        }
+        fallback instruction.function == _letting_go
+        index = index + 1
+    }
+    return false
 }
 
 func follow_an_instruction(instruction: Compiler.Instruction) {

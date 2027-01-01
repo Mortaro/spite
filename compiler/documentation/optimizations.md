@@ -2014,9 +2014,10 @@ next statement runs.
 - **What it costs.** Nothing in a loop: each such drop point runs at most once, and its search walks what the
   suspects reach, once. Beside a million living objects fifty such statements walked them fifty times, 6 seconds for
   what took 2 milliseconds. So these searches have a budget: what they walk and don't free is added up
-  (`_walked_for_nothing`), and once that is more than the largest such walk and 4,096 objects, the drop point counts an
-  event like any other. All of them together walk at most about twice the largest structure for nothing. A program
-  without cycles has no drop points and is compiled as before.
+  (`_walked_for_nothing`), and once that is more than twice the largest such walk and 4,096 objects, the drop point
+  counts an event like any other. All of them together walk at most about three times the largest structure for nothing.
+  And where several names end together, only the last one's drop point searches. A program without cycles has no drop
+  points and is compiled as before.
 
 **When it applies:** to a program that collects cycles, in both builds, since the moment of a `drop()` can be seen.
 
