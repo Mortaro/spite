@@ -211,6 +211,9 @@ func _settled(forward: String): String {
 func _share_opening(forward: String): String?
 
 func _tidied(forward: String): String {
+    if _is_tidy(forward) {
+        return forward
+    }
     var is_rooted = forward.starts_with("/")
     var parts = forward.split("/")
     var kept = List<String>()
@@ -228,6 +231,24 @@ func _tidied(forward: String): String {
         return "."
     }
     return joined_parts
+}
+
+func _is_tidy(forward: String): Boolean {
+    var begins = 0
+    var index = 0
+    while index < forward.length {
+        if forward.byte_at(index) == 47 {
+            fallback index == 0 or _stays(forward, begins, index)
+            begins = index + 1
+        }
+        index = index + 1
+    }
+    return _stays(forward, begins, forward.length)
+}
+
+func _stays(forward: String, begins: Integer, ends: Integer): Boolean {
+    fallback ends > begins
+    return ends - begins > 2 or forward.byte_at(begins) != 46
 }
 
 func _keep(kept: List<String>, part: String, is_rooted: Boolean) {
