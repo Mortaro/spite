@@ -2675,7 +2675,8 @@ answer walk followed one template, never a second.
   - `_release` frees an object whose count reaches zero through its class's `_free_<class>`: `drop()` first, then
     a list's items, the attributes that hold objects, and a buffer's bytes. A class whose links can hold a structure
     as deep as itself (`lowering/deep_links.spite`) is freed onto a pending list, its `_free_<class>` calling
-    `_free_onto_<class>` and `_free_the_pending` (`lowering/pending_frees.spite`)
+    `_free_onto_<class>` and `_free_the_pending` (`lowering/pending_frees.spite`).
+    A class linked only to its own kind, whose freeing nobody sees, is freed by `_free_the_tree_<class>` instead (`lowering/turned_trees.spite`)
     ([Freeing a deep structure takes no stack per level](optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level)).
   - a cycle no proven form frees is freed by a count that knows it: the holder of a store that can close a cycle
     is a suspect, and trial deletion from the suspects runs at drop points and at the end

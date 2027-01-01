@@ -1611,16 +1611,48 @@ func reach(): Integer {
 }
 ```
 
-**When it does not apply:** a `Work` and a box are freed as before: a structure deep through what a waiting function
-holds still takes a frame per level. The pending list costs 144 bytes of the stack while a structure is freed, a heap
+**When it does not apply:** a `Work` and a box. Neither can make a structure deep: a program can't name the class of a started call, so no
+attribute and no list holds one, and a box holds a value without links. A `Work` lets go of its answer by a call, and that answer is freed like any other structure
+(`tests/memory`, `what_functions_and_started_calls_hold_is_freed_flat`).
+The pending list costs 144 bytes of the stack while a structure is freed, a heap
 block when more than 16 links wait, and a call per link that is not a list's item.
 
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-The next mode is the class's own: a never-seen class whose every link leads back could be freed by turning the tree
-into a spine as it goes (no list at all), and a class holding a `List` of its own kind could keep its children in the
-list block itself; neither is written yet.
+A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+
+### A tree nobody sees freed is turned into a chain
+
+A class whose objects are linked only to their own kind, through two or more attributes, is freed without a pending list (#630): the tree
+is turned into a chain while it is freed, in the memory of the objects that are going anyway.
+
+```gdscript piece
+var left: Branch? = null
+var right: Branch? = null
+```
+
+The last of those attributes is the chain. `_free_the_tree_{key}(object)` (`low_intermediary_representation/lowering/turned_trees.spite`) looks at the others
+first. A child that something else still holds only loses a count. A child that is gone too trades places with its parent: what stood at the end of the
+child's chain goes where the child was, the parent goes to the end of the child's chain, and the child is next. When no such child is left, the object's
+texts and other parts are let go, its memory is given back, and the next of the chain follows. A parent put on a chain is marked with the lowest
+bit of its address, since its count has already been taken down.
+
+Each trade makes the chain one object longer and each object is freed once, so there are at most as many trades as objects. No object needs a call, and no list
+grows on the stack or the heap. `_free_{key}` still lets go of the two children one by one, so an object that lives
+[in the frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) is read as before.
+
+**When it applies** (`DeepLinks.note_a_turned_tree`, asked on every compile):
+
+- freeing an object of the class is [never seen](#a-link-whose-freeing-is-never-seen-goes-last): no `drop()` runs in it or below it, and nothing refers back to it;
+- at least two attributes hold the class itself, and no other attribute and no list of it leads back to the class;
+- the class can't be part of a cycle the program collects, and no parent is kept by its children.
+
+**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()`.
+
+**What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `drop()` could show.
+
+Measured in `a_tree_is_freed_without_a_list`: MEASURED_TREE
 
 ### A shape holds only the classes that fill it
 
@@ -5594,7 +5626,7 @@ The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `
 | `_most_blocks_walked` | 400 blocks | asked for every decimal a loop adds to |
 | `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
 | `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
-| `largest_cells` of the available copies | 4 000 000 bits | the same |
+| `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
 
 The last four rows, `most_tried` and the evaluation's sizes leave out a whole function or an object by its size. No order helps them: one function's
 budget isn't taken from another's.
@@ -10971,6 +11003,10 @@ apart here, and may be folded at the end.
 
 **What a moron can observe:** nothing a program prints; the `.functions` map lists a joined copy as folded.
 **Checked by** `tests/classes/typed_copies_alike_are_one` and `tests/unused/copies_that_read_alike_are_one`.
+
+**What is left to gain is small.** Counted in the compiler itself, built with `--release`: 1 300 of the 2 157 copies share a body, and the 857 others take 3.6 MB of
+104 MB of code. Only 170 of those are as long as another copy of the same function (0.56 MB), and no two of them differ in numbers alone: each calls
+other functions, reads other places or is written in other instructions. So a body shared through one more parameter was not built.
 
 ## A foreign name is never copied
 

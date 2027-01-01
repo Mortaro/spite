@@ -1,0 +1,99 @@
+# ../../../../compiler/documentation/optimizations.md#a-tree-nobody-sees-freed-is-turned-into-a-chain
+
+uses console = Console()
+uses code = WrittenCode()
+
+var _depth = 1000000
+var _levels = 16
+
+func ATreeIsFreedWithoutAList() {
+    load "../../../.shared/written_code"
+    load "../../../.shared/witness"
+    var deep = code.unknown(_depth)
+    deep_on_one_side(deep)
+    console.print("the deep tree is freed")
+    full_on_every_side()
+    what_is_still_held_stays()
+    others_wait_on_a_list()
+    tell("a branch")
+    tell_about("Branch")
+    tell("a branch that says goodbye")
+    tell_about("Farewell")
+    tell("a branch that holds others through a twig")
+    tell_about("Bough")
+    tell("a chain of one link")
+    tell_about("Step")
+}
+
+func tell(what: String) {
+    console.print("{what}:")
+}
+
+func tell_about(name: String) {
+    var is_turned = code.has_function("_free_the_tree_ATreeIsFreedWithoutAList.{name}")
+    var waits = code.has_function("_free_onto_ATreeIsFreedWithoutAList.{name}")
+    console.print("  turned into a chain {is_turned}, waits on a list {waits}")
+}
+
+func deep_on_one_side(deep: Integer) {
+    var root = Branch("root")
+    var count = 1
+    while count < deep {
+        var next = Branch("branch {count}")
+        next.left = root
+        next.middle = Branch("leaf")
+        root = next
+        count = count + 1
+    }
+    console.print("made a tree {count} deep, on top is {root.name}")
+}
+
+func full_on_every_side() {
+    var levels = code.unknown(_levels)
+    var root = grown(levels)
+    var count = root.size
+    console.print("made a full tree of {count}")
+}
+
+func grown(levels: Integer): Branch {
+    var made = Branch("level {levels}")
+    if levels > 1 {
+        made.left = grown(levels - 1)
+        made.right = grown(levels - 1)
+    }
+    return made
+}
+
+func what_is_still_held_stays() {
+    var kept = Branch("kept")
+    kept.left = Branch("below the kept one")
+    hold_twice(kept)
+    var below = kept.left
+    crash below
+    console.print("still held: {kept.name}, {below.name}")
+}
+
+func hold_twice(kept: Branch) {
+    var top = Branch("top")
+    var side = Branch("side")
+    side.left = kept
+    side.middle = kept
+    side.right = Branch("gone")
+    top.left = side
+    top.middle = side
+    top.right = kept
+    console.print("held in {top.size} ways")
+}
+
+func others_wait_on_a_list() {
+    var farewell = Farewell("first")
+    farewell.left = Farewell("second")
+    farewell.right = Farewell("third")
+    var bough = Bough()
+    bough.left = Bough()
+    bough.right = Bough()
+    bough.twig = Twig()
+    var step = Step()
+    step.next = Step()
+    console.print("made {farewell.size} farewells, {bough.size} boughs and {step.size} steps")
+}

@@ -171,3 +171,9 @@ func test_the_inner_loop_is_unrolled_first() {
     program.flags = ["--release", "--low-ir"]
     crash program.answers(["total: 652", "remainders in the loop around the inner one: 3"])
 }
+
+func test_a_tree_is_freed_without_a_list() {
+    var program = Started("optimizing", "a_tree_is_freed_without_a_list")
+    program.flags = ["--release", "--low-ir", "--debug-memory"]
+    crash program.answers(["made a tree 1000000 deep, on top is branch 999999", "the deep tree is freed", "made a full tree of 65535", "held in 15 ways", "still held: kept, below the kept one", "made 3 farewells, 3 boughs and 2 steps", "goodbye first", "goodbye second", "goodbye third", "a branch:", "  turned into a chain true, waits on a list false", "a branch that says goodbye:", "  turned into a chain false, waits on a list true", "a branch that holds others through a twig:", "  turned into a chain false, waits on a list true", "a chain of one link:", "  turned into a chain false, waits on a list false", "allocations: A frees: A"])
+}

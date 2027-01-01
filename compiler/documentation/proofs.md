@@ -4876,16 +4876,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   5. no pass may take a `fallback`: a skipped pass would have written the fallback ring, which a later crash
      prints (D1747). A loop that fails only this one still runs as a worklist, which writes one ring line
      (`spite.skipped`) after each round that skipped a pass, so the crash report says passes were left out.
-- **Missing**: for `Facts.study` the report names (1) the bound on the search, spent by round 6, (4)
-  `read_function` handing on `bodies`, which the [write facts](#whether-a-function-writes-a-parameter) say the
-  passes write (storing a value counts as writing it, and `List.append` stores; so a function's body counts as loop
-  state), and (5) the `fallback`s every pass takes, which the worklist answers with its `spite.skipped` line.
-  `ExactSums.study` (`vector_loops`) joins its arguments' facts into its callee's parameter facts, so it
-  reads the callee's state to join into it; skipping is right only if `Exact.joined` absorbs a fact it has joined
-  before, which a later batch proves from `Exact.joined`.
-  Measured by hand on one self-build round (batch w421b, the loop rewritten in a probe copy only): 2 Facts
-  objects, 6,669 calls, 28,017 passes instead of 22,442,574, `pending` never grew in the loop, and the built
-  compiler was byte-identical. `--validate-unreached` of the compiler took 30.0 s instead of 45.4 s.
+- **Missing**: the two loops this was made for still run as written, and are no longer worth a worklist. Of 48,130 samples
+  of a release build of the compiler, none is in `ExactSums` any more, which took 20 % of a build: it studies the program only once a loop asks it for a
+  fact ([a loop is tried before the whole program is studied](optimizations.md#a-loop-is-tried-before-the-whole-program-is-studied)). `Facts` takes 4.2 %, since it reads
+  callees before callers and goes round only inside a cycle of calls. The report still names what refuses `Facts.study`: (1) the bound on the search, (4)
+  `read_function` handing on `bodies`, and (5) its `fallback`s. `ExactSums.study` would need a proof that `Exact.joined` absorbs a fact it has joined before.
 - **Falls back**: every pass runs every round. The optimisation report lists each such loop under "Fixed-point
   loops that run every pass", with the first refusal of each obligation that fails.
 - **Lives in**: `proofs/fixpoint_loops` (`LoopShape` finds the loop, `PassGroup` the passes, `Scratch` proves (3),

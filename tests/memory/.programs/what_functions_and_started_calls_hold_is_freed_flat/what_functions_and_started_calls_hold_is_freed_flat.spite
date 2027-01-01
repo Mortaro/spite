@@ -1,0 +1,40 @@
+# ../../../../compiler/documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
+
+uses console = Console()
+uses program = Program()
+
+var maker = Maker()
+
+var _depth = 1000000
+var _last_frame = 40
+
+func WhatFunctionsAndStartedCallsHoldIsFreedFlat() {
+    forks_let_go()
+    console.print("the forks are freed")
+    var one_millisecond = Duration(1, 'milliseconds')
+    var frames = 0
+    while frames < _last_frame or maker.finished < 2 {
+        frames = frames + 1
+        if frames == 2 {
+            maker.take_what_waited(_depth)
+            maker.hold_while_waiting(_depth)
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("taken: {maker.taken}")
+    console.print("held: {maker.held}")
+}
+
+func forks_let_go() {
+    var end = End()
+    var root = Fork(end.reach, end.reach)
+    root.is_the_lowest = true
+    var count = 1
+    while count < _depth {
+        var side = End()
+        var next = Fork(root.reach, side.reach)
+        root = next
+        count = count + 1
+    }
+    console.print("made {count} forks, {root.reach()} on top")
+}
