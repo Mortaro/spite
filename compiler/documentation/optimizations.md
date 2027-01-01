@@ -6586,7 +6586,7 @@ then cut to the width with its sign. The copy gives `null` where the `Buffer`'s 
 
 When it does not apply: the name is given another value, or is used for anything but `bytes[index]` and those reads (its count, a slice, a read
 of bytes in the other order, a call it is handed to, a crash report that shows it), when the number is a `Float` or a `Double` and more than a byte
-is read, and in a development build. What a moron can observe: the
+is read, and in a development build. What a program can observe: the
 time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number` and `two_bytes_of_a_number_are_read_from_the_number`.
 
 ## The stack guard is a call of the system
@@ -7206,7 +7206,7 @@ release or a report laid out after the loop does not hold its register through t
   calls.
 - A value spilled and given no scratch register lives in its frame slot for its whole life.
 
-What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live. Tested by
+What a program can observe: nothing but time; a crash report reads its numbers from wherever the values live. Tested by
 `base64_keeps_its_values_in_registers`: the loop that writes four letters for three bytes reads at most two values from the frame.
 
 ## Values whose lives do not overlap share a frame slot
