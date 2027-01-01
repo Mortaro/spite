@@ -1,0 +1,126 @@
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+
+var library_members = Symbols.LibraryMembers()
+var integer = Model.Type('scalar', "Integer")
+var counting: HighIntermediaryRepresentation.HighFunction? = null
+var starting: HighIntermediaryRepresentation.HighFunction? = null
+var built: HighIntermediaryRepresentation.HighFunction
+
+var _count: Compiler.Value? = null
+var _start: Compiler.Value? = null
+
+func Maker(starting_built: HighIntermediaryRepresentation.HighFunction) {
+    built = starting_built
+}
+
+func get_part_class(): String {
+    return built.function.owner
+}
+
+func only_copies_a_part(): Boolean {
+    var statements = built.body.statements
+    var steps = statements.count - 3
+    fallback steps >= 0
+    var index = 0
+    while index < steps {
+        var step = statements[index]
+        fallback is_a_number(step) or answers_null(step)
+        index = index + 1
+    }
+    return makes_the_part(statements[steps], statements[steps + 1], statements[steps + 2])
+}
+
+func is_a_number(step: Compiler.Statement?): Boolean {
+    fallback step.class == HighIntermediaryRepresentation.Statements.Declare and step.value
+    return step.declared_type.kind == 'scalar'
+}
+
+func answers_null(step: Compiler.Statement?): Boolean {
+    fallback step.class == HighIntermediaryRepresentation.Statements.If
+    fallback step.else_branch == null and step.else_if == null and step.then_branch.statements.count == 1
+    var leaving = step.then_branch.statements[0]
+    fallback leaving.class == HighIntermediaryRepresentation.Statements.Return
+    return leaving.value.class == HighIntermediaryRepresentation.Values.NullConstant
+}
+
+func makes_the_part(made: Compiler.Statement?, filled: Compiler.Statement?, answered: Compiler.Statement?): Boolean {
+    fallback made.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback made.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.declared_type.name == part_class and not made.declared_type.is_nullable
+    fallback filled.class == HighIntermediaryRepresentation.Statements.Evaluate and filled.waited == null
+    var copying = filled.value
+    fallback copying.class == HighIntermediaryRepresentation.Values.Call and copying.arguments.count == 3
+    fallback copies_a_run(copying.function) and is_the_local(copying.receiver, made.name)
+    fallback copying.arguments[0].class == HighIntermediaryRepresentation.Values.ThisRead
+    _start = copying.arguments[1]
+    _count = copying.arguments[2]
+    fallback answered.class == HighIntermediaryRepresentation.Statements.Return
+    return is_the_local(answered.value, made.name)
+}
+
+func copies_a_run(function: Model.FunctionModel): Boolean {
+    if function.owner == "Buffer" {
+        return function.name == library_members.buffer_append_buffer
+    }
+    return function.owner == "String" and function.name == library_members.string_append_part
+}
+
+func is_the_local(value: Compiler.Value?, name: String): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.kind == 'nullable' and is_the_local(value.converted, name)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name
+}
+
+func write_the_places() {
+    crash _count and _start
+    counting = place_function("count", _count, -1)
+    starting = place_function("start", _start, 0)
+}
+
+func place_function(
+    what: String,
+    answered: Compiler.Value,
+    without_a_part: Integer,
+): HighIntermediaryRepresentation.HighFunction {
+    var function = built.function.copy()
+    function.name = "{built.function.name}${what}"
+    function.is_synthetic = true
+    function.answer = integer
+    function.parameters = built.function.parameters.copy()
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var body = HighIntermediaryRepresentation.Statements.Block(built.body.line)
+    var index = 0
+    while index < built.body.statements.count - 3 {
+        var step = built.body.statements[index]
+        var copied = copying.statement_of(step)
+        if copied.class == HighIntermediaryRepresentation.Statements.If {
+            var nothing = HighIntermediaryRepresentation.Values.WholeNumber(integer, without_a_part, false)
+            var leaving = HighIntermediaryRepresentation.Statements.Return(nothing, copied.line)
+            copied.then_branch.statements = [leaving]
+        }
+        body.statements.append(copied)
+        index = index + 1
+    }
+    var place = copying.value_of(answered)
+    var answering = HighIntermediaryRepresentation.Statements.Return(place, built.body.line)
+    body.statements.append(answering)
+    return HighIntermediaryRepresentation.HighFunction(function, body)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    return copying.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}

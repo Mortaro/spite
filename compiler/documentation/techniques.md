@@ -24,6 +24,8 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | the same object made from constants again and again | [An object made from constants alone is made once](optimizations.md#an-object-made-from-constants-alone-is-made-once) | 1,000 allocations to none |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
 | a tree of objects with two links or more to their own kind is let go | [A tree nobody sees freed is turned into a chain](optimizations.md#a-tree-nobody-sees-freed-is-turned-into-a-chain) | 491.7 to 244.1 million instructions |
+| a part of a buffer or a text that is only read | [A part that is only read is read where it stands](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands) | 400 parts: 453 allocations to none |
+| a buffer or a text put together from pieces of one length | [A loop that adds pieces sets their room aside](optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside) | 5000 joined pieces: 632 to 579 thousand instructions, and no room left over |
 
 ## Counting who holds an object
 
@@ -62,6 +64,8 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a run of bytes repeated from earlier in the same buffer, one byte at a time | [Bytes written at a place one by one are copied in one block](optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block) | 34.1 to 2.2 million instructions |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
 | more calls and loops want a copy than a budget allows | [The hottest code gets the budgets first](optimizations.md#the-hottest-code-gets-the-budgets-first) | 1 call left in the innermost loop, now 0 |
+| a sum that is checked, made again from the same numbers | [A sum that was checked is not checked again](optimizations.md#a-sum-that-was-checked-is-not-checked-again) | Base64 of 50 MB: 1171 to 970 million instructions |
+| a number checked to fit a `Byte` or an `UnsignedShort` | [A number between 0 and a bound is asked once](optimizations.md#a-number-between-0-and-a-bound-is-asked-once) | 3 million `to_half_precision`: 218 to 188 million instructions |
 
 ## Many threads
 

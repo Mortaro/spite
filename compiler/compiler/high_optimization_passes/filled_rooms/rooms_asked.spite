@@ -1,5 +1,6 @@
 # ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
 
+var lists = HighIntermediaryRepresentation.Building.ShrunkLists()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var declared = Dictionary<String, Compiler.Value>()
 
@@ -23,37 +24,92 @@ func room_added_by(function: Model.FunctionModel): AddedRoom? {
     var body = body_of(function)
     fallback body
     declared = Dictionary<String, Compiler.Value>()
+    var guards = List<HighIntermediaryRepresentation.Statements.If>()
     var index = 0
     while index < body.statements.count {
         var statement = body.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
-            return room_reserved_by(statement.value)
+            var room = room_reserved_by(statement.value)
+            fallback room
+            room.guards = guards
+            return room
         }
-        fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
-        declared[statement.name] = statement.value
+        if statement.class == HighIntermediaryRepresentation.Statements.If {
+            fallback only_stops(statement)
+            guards.append(statement)
+        } else {
+            fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
+            declared[statement.name] = statement.value
+        }
         index = index + 1
     }
     return null
 }
 
+func only_stops(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback branch.else_branch == null and branch.else_if == null
+    return branch.then_branch.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
 func room_reserved_by(value: Compiler.Value?): AddedRoom? {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call
-    fallback value.function.name == "_reserve" and value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "_reserve"
     var wanted = behind(value.arguments[0])
     fallback wanted.class == HighIntermediaryRepresentation.Values.MachineOperation and wanted.operator == 'add'
     var counted = behind(wanted.left)
     fallback counted.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback counted.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    var added = wanted.right
-    fallback added.class == HighIntermediaryRepresentation.Values.WholeNumber and added.number > 0
-    return AddedRoom(value.function, counted.attribute, added.number)
+    var added = behind(wanted.right)
+    fallback added
+    if added.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        fallback added.number > 0
+    }
+    var room = AddedRoom(value.function, counted.attribute, added)
+    if value.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+        room.holder = value.receiver.attribute
+        return room
+    }
+    fallback value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    return room
 }
 
 func behind(value: Compiler.Value?): Compiler.Value? {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return declared[value.name]
+        var given = declared[value.name]
+        if given {
+            return given
+        }
     }
     return value
+}
+
+func counts_what_is_held(counted: Model.AttributeModel): Boolean {
+    var library_members = Symbols.LibraryMembers()
+    if counted.owner == "Buffer" {
+        return counted.name == library_members.buffer_filled_bytes
+    }
+    fallback lists.holds_items(counted.owner) or counted.owner == "String"
+    return counted.name == library_members.length
+}
+
+func shown_place(place: Compiler.Value?): String {
+    if place.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return "this"
+    }
+    if place.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return place.name
+    }
+    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var holder = shown_place(place.object)
+    fallback not holder.is_empty
+    return "{holder}.{place.attribute.name}"
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func is_ready_to_grow(statement: Compiler.Statement?, name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name
+    fallback statement.value.class == HighIntermediaryRepresentation.Values.Call
+    return statement.value.function.name == "_ready_to_grow$made" and is_the_local(statement.value.receiver, name)
 }
 
 # ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once

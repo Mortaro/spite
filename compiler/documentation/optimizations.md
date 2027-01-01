@@ -4743,11 +4743,55 @@ the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the
 fill a list in a `while` of their own are read like any other.
 
 **When it does not apply,** the room grows as before, and the optimisation report says why under "Loops whose room grows
-as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
-(`append_buffer`). Each append still compares the count with the room.
+as they fill". Each append still compares the count with the room, except where it is
+[written in place](#a-new-list-of-numbers-is-written-in-place).
 
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
+
+## A loop that adds pieces sets their room aside
+
+A pass may add a whole run of bytes, or a piece to a text. How long it is stands in the piece, so the loop above it says as much as one
+that adds single items: `passes * length`.
+
+```gdscript piece
+func repeated(piece: Buffer, times: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < times {
+        bytes.append_buffer(piece, 0, piece.filled_bytes)
+        index = index + 1
+    }
+    return bytes
+}
+
+func ruled(word: String, times: Integer): String {
+    var line = ""
+    var index = 0
+    while index < times {
+        line = "{line}{word}-"
+        index = index + 1
+    }
+    return line
+}
+```
+
+`filled_rooms/added_amount.spite` reads the amount out of the function that is called: what it reserves beyond its own count is one of
+its parameters, or the count of one, and the call says what that is. Written texts and numbers add up, and one piece may have a length
+that is only known at run time. A text is first made [ready to grow](#text-appended-to-itself-grows-in-place), as its first pass would
+make it, and only when there is a pass.
+
+**When it applies:** to the loops of [the section above](#a-loop-that-fills-sets-its-room-aside-once), when the piece's length is a count
+nothing in the loop changes. Then the loop must surely reach its end, and the append must not be able to halt, whatever the loop counts
+to: a count of 50,000 is in memory and so is a piece of 50,000 bytes, but not their product. `append_buffer(piece, 0, piece.filled_bytes)`
+can't halt; with another start or count it may, and its room grows as before. The texts a piece is joined from (`"{word}-"`) are
+part of the amount, so their sum fits whenever the room does, and joining them can't halt either.
+
+**When it does not apply:** a piece that differs from pass to pass (`"{text}{index}"`), two pieces whose lengths are both only known at run
+time, and a piece that is the buffer itself. The report names the reason.
+
+**What a program can observe:** the time, the room, and fewer allocations.
+Checked by: tests/loops/a_loop_that_adds_pieces_sets_their_room_aside.
 
 ## A new list of numbers is written in place
 
@@ -4772,7 +4816,8 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **When it applies:** where the room is set aside for one list, with one `append` in the loop's own body, and
 
-- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index;
+- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index.
+  `append` of a single byte to a new `Buffer` is the same;
 - the list is a local made empty, and the counter is set to 0, in the block the loop stands in. Nothing between the two and the loop
   names either, and the loop names the list only in the `append`. So nothing can read the list while its count is behind. A pass that
   halts leaves a list nobody can reach, and freeing a list of numbers does not look at the count.
@@ -4781,6 +4826,45 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **What a program can observe:** only the time. A list that would need more than the 2147483647 bytes a list can have halts before
 the loop, where it halted in one of its passes.
+
+## A part that is only read is read where it stands
+
+A part of a `Buffer` or a text (`slice`, `read_buffer_at`) is a copy: an object, and a block for its bytes. A program that only reads the
+part needs neither. It reads the bytes where they are, in the whole (D1714, mortaro/spite#111, mortaro/spite#225).
+
+```gdscript piece
+func summed(bytes: Buffer, at: Integer): Integer {
+    var part = bytes.read_buffer_at(at, 2048)
+    fallback part
+    var total = 0
+    var index = 0
+    while index < part.filled_bytes {
+        total = total + part[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+`high_optimization_passes/parts_in_place` keeps three values instead of the part: the whole, the place the part begins at and its count,
+which is -1 where the program would have got `null`. `part != null` asks the count, `part.filled_bytes` is the count, and each function
+that is called on the part, or given it, is called in a copy that takes the whole, the beginning and the count.
+
+`part/maker.spite` knows a function that makes a part by its shape: it answers `null` or a new object filled by one copied run of its own
+bytes. `part/reading.spite` writes the copies of the functions that read. What it finds no such reading for keeps the part as it was.
+
+**When it applies:** in a build that sees the whole program, to a part declared in a local that is never assigned again, when
+
+- each use of it asks whether it is there, reads its count, reads a number out of its bytes, or calls a function that does only that;
+- [nothing writes bytes while the part is read](proofs.md#nothing-writes-the-bytes-while-a-part-is-read).
+
+**When it does not apply,** the part is copied: when it is answered, kept in an attribute or a list, printed (a `crash` that names it
+prints it too), changed, handed to a function value, or when a text is built, a buffer filled or a function of C called between its declaration
+and its last use.
+
+**What a program can observe:** the time, and fewer allocations.
+Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
+tests/optimizing/a_part_is_copied_when_c_writes_the_bytes, tests/optimizing/a_part_is_copied_when_a_wait_changes_bytes.
 
 ## A buffer carries room inside only when it is made for a few bytes
 
@@ -7387,9 +7471,14 @@ func digest_of(value: Integer): Integer {
 }
 ```
 
-When it does not apply: the name is given another value, or is used for anything but `bytes[index]` (its count, a slice, a typed
-read, a call it is handed to, a crash report that shows it), and in a development build. What a moron can observe: the
-time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number`.
+Two or four bytes at once (`bytes.read_short_little_endian_at(2)`) are read the same way. The pass copies the `Buffer`'s own function for the
+class of the number (`parts_of_numbers.spite`): the test that the bytes are inside asks the number's size, and the read is the number shifted down,
+then cut to the width with its sign. The copy gives `null` where the `Buffer`'s function does.
+
+When it does not apply: the name is given another value, or is used for anything but `bytes[index]` and those reads (its count, a slice, a read
+of bytes in the other order, a call it is handed to, a crash report that shows it), when the number is a `Float` or a `Double` and more than a byte
+is read, and in a development build. What a program can observe: the
+time and the size of the frame. Tested by `a_byte_of_a_number_is_read_from_the_number` and `two_bytes_of_a_number_are_read_from_the_number`.
 
 ## The stack guard is a call of the system
 
@@ -7654,7 +7743,13 @@ A constant other than zero repeated in a block is one register too (a `Vector3`'
 register, not three); zero is left alone, since a whole `0` and a decimal `0.0` share its bits and would then share
 a register neither kind can keep.
 
-It does not apply to checked arithmetic, a division or a comparison (which is better made again just before the
+### A sum that was checked is not checked again
+
+An operation that is checked stands before its check. When it is made again from the same registers, its answer is the earlier one, and that one
+passed its check, so the copy needs none: the operation and its check both go. The program stops where it stopped, at the first of the two.
+Base64's `text[at + 1]` beside `bytes[at + 1]` is one sum and one check. Tested by `a_sum_made_twice_is_checked_once`.
+
+It does not apply to a division or a comparison (which is better made again just before the
 branch that reads its flags), nor across blocks to a computation whose answer's register is written more than once
 or in a function of more than 400 blocks. A load the compiler knows never changes (see [a singleton the entry class makes is never tested
 again](#a-singleton-the-entry-class-makes-is-never-tested-again)) is not forgotten at a write of memory or a call.
@@ -7988,12 +8083,12 @@ release or a report laid out after the loop does not hold its register through t
 - The registers given are the ones the target's calling convention keeps across calls
   ([the targets](architecture.md#the-targets)), on Windows x64 the seven `rbx`, `rsi`, `rdi`, `r12` to `r15`,
   saved in the frame by a function that uses them and restored at each return, and the three scratch registers
-  `r10`, `r9` and `r8` (`r9` and `r8` not for a parameter, which may arrive in them) for a value
+  `r10`, `r9` and `r8`, and on Linux `rsi` and `rdi` too (all but `r10` not for a parameter, which may arrive in them) for a value
   none of whose stretches holds a call or an instruction that may call (an allocation, a free, a copy of bytes).
   A checked or dividing arithmetic does not count: its crash report calls the console only on the way to stopping
   the program, and it first copies any number it shows from a scratch register to the number's frame slot. `rax`,
   `rcx`, `rdx` and `r11` stay the scratch registers instructions work in.
-- A value takes `r10` first when it is free over the value's whole life, then a kept register, then `r9` or `r8`.
+- A value takes `r10` first when it is free over the value's whole life, then a kept register, then another scratch register.
 - When no register is free for the whole value, a scratch register may hold it everywhere but the blocks where one
   of its stretches holds a call ([below](#a-value-leaves-a-scratch-register-only-around-a-call)).
 - When no register is free, the value whose uses weigh least for how long it lives is spilled (of the new value
@@ -8004,7 +8099,8 @@ release or a report laid out after the loop does not hold its register through t
   calls.
 - A value spilled and given no scratch register lives in its frame slot for its whole life.
 
-What a moron can observe: nothing but time; a crash report reads its numbers from wherever the values live.
+What a program can observe: nothing but time; a crash report reads its numbers from wherever the values live. Tested by
+`base64_keeps_its_values_in_registers`: the loop that writes four letters for three bytes reads at most two values from the frame.
 
 ## Values whose lives do not overlap share a frame slot
 
@@ -8030,7 +8126,7 @@ now finish.
 
 ## A value leaves a scratch register only around a call
 
-A value the scratch registers `r10`, `r9` and `r8` cannot hold for its whole life, because a call in one of its
+A value the scratch registers cannot hold for its whole life, because a call in one of its
 stretches would overwrite them, is split at the edges of the blocks where that happens: it lives in a scratch register
 in every block where none of its stretches holds a call, and in its frame slot in the blocks where one does. Where a
 path goes from a block that holds it in the register to one that holds it in the slot, the register is stored to the
@@ -8853,6 +8949,23 @@ func Sums(): Long {
 ```
 
 `index % 7` is no `idiv`: a multiplication, two shifts, two additions and a subtraction.
+
+## A number between 0 and a bound is asked once
+
+`var byte: Byte? = number` asks whether the number lies between 0 and 255. Seen without its sign, every number below 0 is larger than any
+bound, so `number <= 255` without the sign asks both at once: one comparison and one jump, where two comparisons, their answers and a test of both
+stood. The lowering writes it so (`lowering/conversions.spite`, `fits_the_range`).
+
+```gdscript piece
+func byte_of(number: Integer): Byte {
+    var byte: Byte? = number
+    fallback byte != null
+    return byte
+}
+```
+
+It does not apply to a type that reaches below 0 (`Tiny`, `Short`), to a number without a sign, which is asked once anyway, or to a decimal. What a
+program can observe: nothing but time. Tested by `a_number_between_0_and_a_bound_is_asked_once`.
 
 ## A number never negative divided by a power of two is a shift
 

@@ -1,0 +1,51 @@
+uses console = Console()
+uses program = Program()
+
+var fills = Fills()
+
+var _count = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func ANewBufferIsWrittenInPlace() {
+    var bytes = fills.numbered(_count)
+    var last_of_bytes = bytes[bytes.filled_bytes - 1]
+    console.print("bytes:", bytes.filled_bytes, bytes.reserved_bytes, bytes[0], last_of_bytes)
+    bytes.append(7)
+    last_of_bytes = bytes[bytes.filled_bytes - 1]
+    console.print("goes on growing:", bytes.filled_bytes, last_of_bytes)
+    var none = fills.numbered(0)
+    var fewer_than_none = fills.numbered(-3)
+    console.print("none:", none.filled_bytes, fewer_than_none.filled_bytes)
+    var read = fills.reading_its_count(40)
+    var last_of_read = read[read.filled_bytes - 1]
+    console.print("reads its own count:", read.filled_bytes, last_of_read)
+    var on_top = fills.on_top_of_one(40)
+    var last_of_on_top = on_top[on_top.filled_bytes - 1]
+    console.print("begins with a byte:", on_top.filled_bytes, on_top[0], last_of_on_top)
+    print_who_writes_in_place()
+}
+
+func print_who_writes_in_place() {
+    var path = program.executable_path()
+    crash path
+    var high_path = path.with_extension("high_ir.txt")
+    var text = File(high_path).read_as_string()
+    crash text
+    var lines = text.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            var header = line.replace("function ", "").split("(")[0]
+            crash header != null
+            function = header
+        }
+        var shown = line.split(" | ")[0]
+        crash shown != null
+        if function.contains(".Fills.") and shown.contains("._write_byte_at(") {
+            console.print("in place: {function}")
+        }
+        index = index + 1
+    }
+}

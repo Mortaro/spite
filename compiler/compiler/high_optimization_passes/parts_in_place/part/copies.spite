@@ -1,0 +1,107 @@
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+
+var library_members = Symbols.LibraryMembers()
+var integer = Model.Type('scalar', "Integer")
+var whole_name = "___whole"
+var start = "___start"
+var count = "___count"
+var made = List<HighIntermediaryRepresentation.HighFunction>()
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var _copies = Dictionary<String, Model.FunctionModel>()
+var _refused = Dictionary<String, Boolean>()
+
+func Copies(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    high.built_functions.each(_note_a_body)
+}
+
+func is_built(function: Model.FunctionModel): Boolean {
+    return _bodies.contains(function.key)
+}
+
+func body_of(function: Model.FunctionModel): HighIntermediaryRepresentation.HighFunction? {
+    return _bodies[function.key]
+}
+
+func get_buffer_of_a_text(): Model.AttributeModel {
+    var text = high.model.class_named("String")
+    crash text
+    var buffer = text.attribute_named(library_members.buffer)
+    crash buffer
+    return buffer
+}
+
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func reading_a_part(function: Model.FunctionModel, given_to: Integer): Model.FunctionModel? {
+    var key = "{function.key}|{given_to}"
+    var known = _copies[key]
+    if known {
+        return known
+    }
+    fallback not _refused.contains(key)
+    _refused[key] = true
+    var built = _bodies[function.key]
+    fallback built and _may_be_copied(built)
+    var copied = _copied(built, given_to)
+    fallback copied
+    made.append(copied)
+    _copies[key] = copied.function
+    return copied.function
+}
+
+func add_to_its_class(added: HighIntermediaryRepresentation.HighFunction) {
+    var owner = high.model.class_named(added.function.owner)
+    crash owner
+    owner.declared_functions.append(added.function)
+    high.built_functions.append(added)
+}
+
+func _note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    _bodies[key] = built
+}
+
+func _may_be_copied(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    crash high.waits
+    var key = built.function.key
+    fallback not built.function.is_a_constructor and built.defaults == null
+    return not high.waits.resumable.contains(key) and not high.waits.waits_itself.contains(key)
+}
+
+func _copied(
+    built: HighIntermediaryRepresentation.HighFunction,
+    given_to: Integer,
+): HighIntermediaryRepresentation.HighFunction? {
+    var owner = high.model.class_named(built.function.owner)
+    fallback owner
+    var function = built.function.copy()
+    function.is_synthetic = true
+    function.parameters = built.function.parameters.copy()
+    var part = ""
+    var own_type = owner.type_of_an_instance()
+    var whole: Compiler.Value = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    if given_to < 0 {
+        function.name = "{built.function.name}$part"
+    } else {
+        function.name = "{built.function.name}$part{given_to}"
+        var parameter = function.parameters[given_to]
+        fallback parameter
+        var held_class = high.model.class_named(parameter.parameter_type.name)
+        fallback held_class and not parameter.is_variadic
+        var held = held_class.type_of_an_instance()
+        part = parameter.name
+        whole = HighIntermediaryRepresentation.Values.LocalRead(held, whole_name)
+        function.parameters[given_to] = Model.ParameterModel(whole_name, held, false)
+    }
+    var starting = Model.ParameterModel(start, integer, false)
+    var counting = Model.ParameterModel(count, integer, false)
+    function.parameters.append(starting)
+    function.parameters.append(counting)
+    var reading = Reading(this, part, whole, start, count)
+    var copying = HighOptimizationPasses.BodyCopy(reading)
+    var body = copying.block_of(built.body)
+    fallback reading.reads_only_the_part
+    return HighIntermediaryRepresentation.HighFunction(function, body)
+}

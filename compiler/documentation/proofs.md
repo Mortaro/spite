@@ -1720,7 +1720,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
   memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
 - **Checked by**: tests/optimizing/a_buffer_read_in_a_counted_loop_tests_nothing,
-  tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
+  tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing, tests/optimizing/a_number_changed_on_the_way_is_still_never_negative.
 
 ### A test a dominating test already made is answered
 
@@ -1999,7 +1999,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   `bits_and`, `bits_or` or `bits_xor` of bounded operands the bounds of the result, when it fits its width; a
   remainder at most the divisor's size less one, with the dividend's sign; and a checked operation at most its
   width's range, since it halts otherwise. A register written from itself (a loop's counter, a running total)
-  gets none, only a floor of 0 when every write keeps it from being negative; the floor alone still bounds from below
+  gets none, only a floor of 0 when every write keeps it from being negative (a write with bounds of its own from 0 on, a sum or a pick of two such
+  numbers, the remainder of such a number, or such a number divided by one above 0). Bounds that reach below 0 are raised to 0 in the
+  same way. A pick that may keep what the register holds (`if value > most { value = most }`) adds only the other side's bounds. The floor alone still bounds from below
   what is tested above it, so inside `while index < size` the size is at least 1 and `size - 1` needs no check. At the start of a block, a register written once (or a parameter never written) is bounded too by
   every test on the one way into it: the branches of the blocks before it, as long as each has one predecessor
   (stopping at a block it passed, [below](#every-loop-in-a-proof-settles-with-no-round-limit)), each test of the
@@ -5499,6 +5501,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
 - **A text in the copied class** never stands in the way, also where it is a key of some dictionary: texts are compared by what they say, so nobody can ask which text it is.
+- **C**: a call into C, also one that a called function makes, may write what C was handed (a list of numbers, a `Buffer`), so it keeps the copy.
 - **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
   through its attributes, its items or its keys. `tally.total = tally.total + copied.sum_total()` changes a `Tally`, and no list of orders holds one
   (mortaro/spite#98). A write of the same class keeps the copy, since the object may be the one that was copied.
@@ -5511,7 +5514,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
+- **Checked by**: tests/memory/a_copy_stays_apart_when_c_writes_the_list, tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
   only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
   tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
@@ -5536,6 +5539,24 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   copies a class that could be meant. The high pass `kept_copies` right after it puts the original in the place of each call.
 - **Checked by**: tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original, tests/memory/a_kept_copy_outlives_its_original, tests/memory/a_kept_copy_is_made_when_its_class_changes
   and tests/memory/a_kept_copy_is_made_when_threads_share_its_class.
+
+### Nothing writes the bytes while a part is read
+
+- **Status**: built.
+- **Rule**: from the declaration of a part to the last statement of its block that reads its bytes or its count, no statement and nothing
+  a statement calls writes the bytes of any `Buffer` or gives a text another one, and no other thread counts a `Buffer` or a `String`, so
+  none can write one meanwhile. A branch that leaves the function and reads nothing of the part doesn't count: no part is read after it. The
+  whole is held in a local of its own, so it lives as long as the part would.
+- **C**: every call into C, and opening or closing a library, which runs C too, may write the bytes of any `Buffer`: one it is handed, one it was
+  handed earlier, and one that stands on memory of C. `Assignments` keeps that apart from what Spite itself writes (`bytes_c_may_write` beside
+  `bytes_of_a_buffer`), since C writes only contents, never a buffer's count or where its bytes are, and
+  [a loop may keep those two](#a-loop-keeps-what-its-calls-cannot-write).
+- **Buys**: the part is not copied ([optimizations.md](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands)).
+- **Falls back**: the copy. Any write counts, also one of a buffer that has nothing to do with the whole: a text built between two reads
+  keeps the copy.
+- **Lives in**: `high_optimization_passes/parts_in_place/part/reads.spite`, which asks `HighProgram.assignments`.
+- **Checked by**: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
+  tests/optimizing/a_part_is_copied_when_c_writes_the_bytes.
 
 ### A fused chain leaves its first list
 

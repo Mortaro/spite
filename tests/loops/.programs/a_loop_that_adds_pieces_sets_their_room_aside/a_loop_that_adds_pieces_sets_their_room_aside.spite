@@ -1,0 +1,80 @@
+uses console = Console()
+uses program = Program()
+
+var adding = Adding()
+
+var _asked = 5000
+var _piece_bytes = 300
+var _letters = 20000
+var _more_than_the_text = 200
+var _numbers = 1200
+var _growing_passes = 200
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func ALoopThatAddsPiecesSetsTheirRoomAside() {
+    var piece = Buffer()
+    var index = 0
+    while index < _piece_bytes {
+        piece.append(index % 256)
+        index = index + 1
+    }
+    var repeated = adding.repeated(piece, _asked)
+    var last_of_repeated = repeated[repeated.filled_bytes - 1]
+    console.print("a piece:", repeated.filled_bytes, repeated.reserved_bytes, repeated[_piece_bytes], last_of_repeated)
+    var ended = adding.ended_by_a_line(piece, _asked)
+    var last_of_ended = ended[ended.filled_bytes - 1]
+    console.print("a piece and a byte:", ended.filled_bytes, ended.reserved_bytes, ended[_piece_bytes], last_of_ended)
+    var none = adding.repeated(piece, 0)
+    var below = adding.repeated(piece, -7)
+    var empty = Buffer()
+    var of_nothing = adding.repeated(empty, _asked)
+    console.print(
+        "no pass, and no bytes:",
+        none.filled_bytes,
+        below.filled_bytes,
+        of_nothing.filled_bytes,
+        of_nothing.reserved_bytes,
+    )
+    show_the_texts()
+    show_what_grows_as_before(piece)
+}
+
+func show_the_texts() {
+    var before = program.live_bytes()
+    var letters = adding.letters(_letters)
+    var held = program.live_bytes() - before
+    console.print("a text:", letters.length, held < letters.length + _more_than_the_text)
+    before = program.live_bytes()
+    var words = adding.words("tea", "line:", _asked)
+    held = program.live_bytes() - before
+    var is_begun = words.starts_with("line:tea-tea-")
+    var is_ended = words.ends_with("-tea-tea-")
+    console.print("a text of words:", words.length, held < words.length + _more_than_the_text, is_begun, is_ended)
+    var start: String = words.length
+    var longer = adding.words("x", start, 2)
+    console.print("it begins with another's text:", start, longer)
+    var unchanged = adding.words("x", start, 0)
+    var nothing = adding.words("x", "", -3)
+    console.print("no pass:", unchanged, nothing.is_empty)
+}
+
+func show_what_grows_as_before(piece: Buffer) {
+    var numbered = adding.numbered(_numbers)
+    var is_begun = numbered.starts_with("0,1,2,")
+    var is_ended = numbered.ends_with(",1198,1199,")
+    console.print("pieces that differ:", numbered.length, is_begun, is_ended)
+    var part = adding.some_of(piece, _asked, 10)
+    show("a part that may be too long", part)
+    var doubled = adding.itself(piece, 5)
+    var last_of_doubled = doubled[doubled.filled_bytes - 1]
+    console.print("itself:", doubled.filled_bytes, last_of_doubled)
+    var growing = adding.a_piece_that_grows(_growing_passes)
+    show("a piece that grows", growing)
+    var kept = adding.kept_on_the_way(6)
+    console.print("kept on the way:", kept)
+}
+
+func show(what: String, bytes: Buffer) {
+    var grew_as_before = bytes.reserved_bytes != bytes.filled_bytes and bytes.reserved_bytes <= bytes.filled_bytes * 2
+    console.print("{what}:", bytes.filled_bytes, grew_as_before)
+}

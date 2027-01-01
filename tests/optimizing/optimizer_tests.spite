@@ -2223,3 +2223,80 @@ func test_a_shorter_second_list_stops_in_the_same_pass() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.stops(["item 0: 4", "item 1: 14", "spite: the program stopped at a_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15 in AShorterSecondListStopsInTheSamePass.told, site 6c453025 (weights[index] is missing: index 2, count 2)", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15\tAShorterSecondListStopsInTheSamePass\ttold", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:7\tAShorterSecondListStopsInTheSamePass\tAShorterSecondListStopsInTheSamePass"])
 }
+
+# ../../compiler/documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
+func test_a_sum_made_twice_is_checked_once() {
+    var program = Started("optimizing", "a_sum_made_twice_is_checked_once")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.stops(["answers: 12004 -43014", "answers: 12004 -43014", "answers: 12003 -43014", "answers: 16 -14", "sums checked in twice: 1", "sums checked in before_a_branch: 1", "sums checked in changed: 2", "sums checked in in_a_branch: 2", "spite: 'left + right' does not fit in an Integer (2147483647 + 1), at a_sum_made_twice_is_checked_once/a_sum_made_twice_is_checked_once.spite:33 in ASumMadeTwiceIsCheckedOnce.twice"])
+}
+
+# ../../compiler/documentation/optimizations.md#values-live-in-registers
+func test_base64_keeps_its_values_in_registers() {
+    var program = Started("optimizing", "base64_keeps_its_values_in_registers")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["encoded: 4000 true", "it writes four letters in each pass: true", "values read from the frame are few: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func test_a_part_that_is_only_read_copies_nothing() {
+    var program = Started("optimizing", "a_part_that_is_only_read_copies_nothing")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["sums: 26112000 tails: -40983 commas: 1000 names: 50", "edges of bytes: 0 0 255 -1", "edges of a text: 0 true false false true", "made for a part that is read: 0 0 0", "made for a part that is kept: 2", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_bytes_may_change() {
+    var program = Started("optimizing", "a_part_is_copied_when_bytes_may_change")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["the whole is written: 8 100", "the whole grows: 60 99", "a call writes the whole: 3 1", "the part is written: 141 5", "written later in the loop: 3 50", "another part: 20 another whole: 71", "kept: 4 31 0", "answered: 24 40 0", "a text grows: true", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_c_writes_the_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_c_writes_the_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["a call into C: 4 7", "a call in a function of its own: 4 7", "a call in the loop that reads: 12 7", "memory of C: 4", "read before the call: 4 7", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_a_wait_changes_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_a_wait_changes_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["frame 1: 0 0 now 1", "frame 2: 1 1 now 2", "frame 3: 2 2 now 3", "frame 4: 3 3 now 4", "seen: 124", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func test_two_bytes_of_a_number_are_read_from_the_number() {
+    var program = Started("optimizing", "two_bytes_of_a_number_are_read_from_the_number")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["two bytes of four: [null, -17768, -9030, -292, null] [10240, 61035]", "parts of eight: [1985229328, -1164413356, -19088744, null] [16, -2, null]", "walked: 540160", "the other way around: -17700", "buffers made: 2"])
+}
+
+# ../../compiler/documentation/proofs.md#the-range-of-a-register
+func test_a_number_changed_on_the_way_is_still_never_negative() {
+    var program = Started("optimizing", "a_number_changed_on_the_way_is_still_never_negative")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["answers: 0 0 9", "answers: 0 0 9", "answers: 5 0 12", "divisions left in rounded: 0", "remainders left in rounded: 1", "divisions left in lowered: 0", "remainders left in lowered: 2", "divisions left in capped: 1", "remainders left in capped: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_new_buffer_is_written_in_place() {
+    var program = Started("optimizing", "a_new_buffer_is_written_in_place")
+    program.flags = ["--release", "--inspect=high-ir"]
+    crash program.answers(["bytes: 1000 1000 0 231", "goes on growing: 1001 7", "none: 0 0", "reads its own count: 40 39", "begins with a byte: 41 9 39", "in place: ANewBufferIsWrittenInPlace.Fills.numbered"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-new-list-of-numbers-is-written-in-place
+func test_a_small_buffer_filled_by_a_written_count_takes_no_memory() {
+    var program = Started("optimizing", "a_small_buffer_filled_by_a_written_count_takes_no_memory")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["summed: 996576", "made for a small one: 0", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-number-between-0-and-a-bound-is-asked-once
+func test_a_number_between_0_and_a_bound_is_asked_once() {
+    var program = Started("optimizing", "a_number_between_0_and_a_bound_is_asked_once")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["answers: [-2, -2, 0, 127, 128, 255, -2, -2, -2, -2]", "answers: [-2, -1, 0, 127, -2, -2, -2, -2, -2, -2]", "answers: [-2, -2, 0, 127, 128, 255, 256, 65535, -2, -2]", "of integers: [-2, -2, 0, 255, -2, -2]", "byte_of asks: 1", "tiny_of asks: 2", "short_of asks: 1"])
+}
