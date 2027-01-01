@@ -80,8 +80,9 @@ served 3 and saved
 
 - From the first time a program reads it, the program hears the ask. A program that never reads it ends at once, as before, and carries
   nothing of this.
-- `program.sleep` ends as soon as the program is asked, and doesn't wait at all once it was asked, so the loop sees it at once. Reading a line
-  from the console and waiting for a connection go on waiting.
+- In a release build, `program.sleep` ends as soon as the program is asked, and doesn't wait at all once it was asked, so the loop sees it at
+  once. A development build, and a program that starts work of its own, still sleep to the end, so keep each sleep short. Reading a line from
+  the console and waiting for a connection go on waiting.
 - A second ask ends the program at once, so a program that hangs can still be stopped.
 - On Windows, the system ends a program a few seconds after its console was closed, or when somebody logs off or shuts down.
 

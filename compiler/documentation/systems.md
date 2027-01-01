@@ -160,7 +160,7 @@ belongs in a system's file, or into the target the compiler reads.
 - `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
 - `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
-  Once the program hears asks to close, it ends when one comes, and doesn't wait once one came. Linux waits in `poll` for a pipe that the handler writes
+  Once the program hears asks to close, it ends when one comes (only where the compiler doesn't write a sleep of its own in its place), and doesn't wait once one came. Linux waits in `poll` for a pipe that the handler writes
   one byte into and nobody reads, so a sleep on any thread wakes, also when the signal came just before the wait. Windows waits for its timer or for the
   event the handler sets.
 - `_hear_asks_to_close()`: starts hearing that the program is [asked to close](../../documentation/programs.md#asked-to-close). Linux sets a handler for
