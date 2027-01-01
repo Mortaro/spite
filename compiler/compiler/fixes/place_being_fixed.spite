@@ -124,6 +124,28 @@ func PlaceBeingFixed(starting_kind: Kind, starting_context: HighIntermediaryRepr
     context = starting_context
 }
 
+# ../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
+func get_rests_on_a_narrowing(): Boolean {
+    if kind == 'check' or kind == 'answered_class_test' or kind == 'decided_condition' {
+        return true
+    }
+    return kind == 'presence_test' or kind == 'side_of_a_condition'
+}
+
+# ../../documentation/architecture.md#a-fix-after-building
+func tell_what_stays() {
+    fallback not is_fixed
+    crash context and answer
+    context.tell(answer)
+}
+
+# ../../documentation/architecture.md#a-failure-stops-its-own-check
+func tell_what_stays_and_go_on() {
+    fallback not is_fixed
+    crash context and answer
+    context.tell_and_go_on(answer)
+}
+
 # ../../documentation/proofs.md#proving-what-is-proven-is-an-error
 func take_a_check(site: HighIntermediaryRepresentation.Building.CheckSite) {
     check_site = site

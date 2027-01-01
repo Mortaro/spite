@@ -318,7 +318,7 @@ func build_a_statement(statement: Compiler.WrittenStatement) {
     var being_fixed = Fixes.PlaceBeingFixed('statement', state.values.context)
     being_fixed.values = state.values
     being_fixed.statement = statement
-    fixing.run(being_fixed)
+    fixing.run_at_a_statement(being_fixed)
     var assignments = Assignments(state)
     var loops = Loops(state)
     var switches = Switches(state)
@@ -374,7 +374,7 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     fallback known.is_built_after_remembering(statement)
     var being_fixed = Fixes.PlaceBeingFixed('local', state.context)
     being_fixed.statement = statement
-    fixing.run(being_fixed)
+    fixing.run_at_a_value(being_fixed)
     var declared: Model.Type? = null
     if statement.declared_type {
         var written_type = state.context.resolver.types.type_in(
@@ -386,7 +386,7 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         var typed = Fixes.PlaceBeingFixed('local_type', state.context)
         typed.statement = statement
         typed.first_type = written_type
-        fixing.run(typed)
+        fixing.run_at_a_value(typed)
     }
     var literals_before = state.context.literal_sites.count
     var value = state.values.value_of(statement.value, declared)
@@ -1018,7 +1018,8 @@ func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatemen
     var being_fixed = Fixes.PlaceBeingFixed('returned_local', state.context)
     being_fixed.statement = statement
     being_fixed.answer = returned_local_answer
-    fixing.run_or_tell_and_go_on(being_fixed)
+    fixing.run_at_a_statement(being_fixed)
+    being_fixed.tell_what_stays_and_go_on()
     var fitting = Fitting(state.values.context, state.values)
     if state.context.current_function.answer == null {
         var nothing = HighIntermediaryRepresentation.Statements.Return(null, statement.line)
@@ -1043,7 +1044,7 @@ func built_up_to_its_else_if(
     var being_fixed = Fixes.PlaceBeingFixed('condition', state.values.context)
     being_fixed.values = state.values
     being_fixed.written = statement.condition
-    fixing.run(being_fixed)
+    fixing.run_at_a_statement(being_fixed)
     statement.condition = being_fixed.written
     var written = statement.condition
     crash written

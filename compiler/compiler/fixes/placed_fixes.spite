@@ -1,0 +1,77 @@
+generic $fix
+
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
+uses running_order = RunningOrder()
+
+var _fixes_at = Dictionary<Fixes.PlaceBeingFixed.Kind, List<$fix>>()
+var _made = List<$fix>()
+var _kinds = List<List<Fixes.PlaceBeingFixed.Kind>>()
+var _names = List<String>()
+var _waits = List<List<String>>()
+
+# ../../documentation/architecture.md#a-fix-after-building
+func add(fix: $fix, name: String, waits: List<String>, kinds: List<Fixes.PlaceBeingFixed.Kind>) {
+    _made.append(fix)
+    _kinds.append(kinds)
+    _names.append(name)
+    _waits.append(waits)
+}
+
+# ../../documentation/architecture.md#a-fix-after-building
+func place_in_order() {
+    var order = running_order.placed(_names, _waits)
+    order.each(place)
+}
+
+func place(index: Integer) {
+    var fix = _made[index]
+    var kinds = _kinds[index]
+    crash fix and kinds
+    var at = 0
+    while at < kinds.count {
+        var kind = kinds[at]
+        var placed = _fixes_at[kind]
+        if placed == null {
+            placed = List<$fix>()
+            _fixes_at[kind] = placed
+        }
+        placed.append(fix)
+        at = at + 1
+    }
+}
+
+# ../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
+func run(being_fixed: Fixes.PlaceBeingFixed) {
+    if not being_fixed.rests_on_a_narrowing {
+        run_every(being_fixed)
+        return
+    }
+    var changes_before = writer.later_changes.count
+    var problems_before = writer.later_problems.count
+    var renamings_before = writer.later_renamings.count
+    var replacements_before = replacements.written.count
+    var rewritings_before = writer.later_rewritings.count
+    run_every(being_fixed)
+    writer.rests_on_a_narrowing(
+        changes_before,
+        problems_before,
+        renamings_before,
+        replacements_before,
+        rewritings_before,
+    )
+}
+
+func run_every(being_fixed: Fixes.PlaceBeingFixed) {
+    var fixes = _fixes_at[being_fixed.kind]
+    crash fixes
+    var index = 0
+    while index < fixes.count {
+        var fix = fixes[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+            being_fixed.is_fixed = true
+        }
+        index = index + 1
+    }
+}

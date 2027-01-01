@@ -1,93 +1,74 @@
 singleton
 
-type BuiltFix {
-    belongs_to: Function<List<Fixes.PlaceBeingFixed.Kind>>
+type NamedFix {
+    at_a_name: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type ValueFix {
+    at_a_value: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type StatementFix {
+    at_a_statement: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type ProvenFix {
+    after_the_walk: Function<List<Fixes.PlaceBeingFixed.Kind>>
     must_run_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
 uses writer = Fixes()
-uses replacements = Printers.Spite.Replacements()
-uses running_order = RunningOrder()
 
-var _fixes_at = Dictionary<Fixes.PlaceBeingFixed.Kind, List<BuiltFix>>()
-var _made = List<BuiltFix>()
-var _names = List<String>()
-var _waits = List<List<String>>()
-var _places_a_narrowing_told: List<Fixes.PlaceBeingFixed.Kind> = [
-    'answered_class_test'
-    'check'
-    'decided_condition'
-    'presence_test'
-    'side_of_a_condition'
-]
+var _at_names = Fixes.PlacedFixes<NamedFix>()
+var _at_values = Fixes.PlacedFixes<ValueFix>()
+var _at_statements = Fixes.PlacedFixes<StatementFix>()
+var _walked = Fixes.PlacedFixes<ProvenFix>()
+var _is_placed = false
 
 # ../../../documentation/architecture.md#a-fix-after-building
-func run(being_fixed: Fixes.PlaceBeingFixed) {
-    if _places_a_narrowing_told.contains(being_fixed.kind) {
-        run_where_a_narrowing_told(being_fixed)
-        return
-    }
-    run_every(being_fixed)
+func run_at_a_name(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_names.run(being_fixed)
 }
 
 # ../../../documentation/architecture.md#a-fix-after-building
-func run_or_tell(being_fixed: Fixes.PlaceBeingFixed) {
-    run_every(being_fixed)
-    fallback not being_fixed.is_fixed
-    crash being_fixed.context and being_fixed.answer
-    being_fixed.context.tell(being_fixed.answer)
-}
-
-# ../../../documentation/architecture.md#a-failure-stops-its-own-check
-func run_or_tell_and_go_on(being_fixed: Fixes.PlaceBeingFixed) {
-    run_every(being_fixed)
-    fallback not being_fixed.is_fixed
-    crash being_fixed.context and being_fixed.answer
-    being_fixed.context.tell_and_go_on(being_fixed.answer)
-}
-
-# ../../../documentation/architecture.md#a-fix-rests-on-no-narrowing-a-proof-took-back
-func run_where_a_narrowing_told(being_fixed: Fixes.PlaceBeingFixed) {
-    var changes_before = writer.later_changes.count
-    var problems_before = writer.later_problems.count
-    var renamings_before = writer.later_renamings.count
-    var replacements_before = replacements.written.count
-    var rewritings_before = writer.later_rewritings.count
-    run_every(being_fixed)
-    writer.rests_on_a_narrowing(
-        changes_before,
-        problems_before,
-        renamings_before,
-        replacements_before,
-        rewritings_before,
-    )
+func run_at_a_value(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_values.run(being_fixed)
 }
 
 # ../../../documentation/architecture.md#a-fix-after-building
-func run_every(being_fixed: Fixes.PlaceBeingFixed) {
-    if _made.is_empty {
-        place_the_fixes()
-    }
-    var fixes = _fixes_at[being_fixed.kind]
-    crash fixes
-    var index = 0
-    while index < fixes.count {
-        var fix = fixes[index]
-        if fix.should_run(being_fixed) {
-            fix.rewrite(being_fixed)
-            being_fixed.is_fixed = true
-        }
-        index = index + 1
-    }
+func run_at_a_statement(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_statements.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_after_the_walk(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _walked.run(being_fixed)
 }
 
 # ../../../documentation/architecture.md#a-fix-after-building
 func place_the_fixes() {
+    fallback not _is_placed
+    _is_placed = true
     Fixes.AfterBuilding.nested_classes.each(open)
-    var order = running_order.placed(_names, _waits)
-    order.each(place)
+    _at_names.place_in_order()
+    _at_values.place_in_order()
+    _at_statements.place_in_order()
+    _walked.place_in_order()
 }
 
 func open(folder: Class) {
@@ -95,29 +76,34 @@ func open(folder: Class) {
 }
 
 func add(part: Class) {
-    var fix = part()
-    _made.append(fix)
     var name = part.name_with_outer_classes
-    _names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _waits.append(waits)
-}
-
-func place(index: Integer) {
-    var fix = _made[index]
-    crash fix
-    var kinds = fix.belongs_to()
-    var at = 0
-    while at < kinds.count {
-        var kind = kinds[at]
-        var placed = _fixes_at[kind]
-        if placed == null {
-            placed = List<BuiltFix>()
-            _fixes_at[kind] = placed
-        }
-        placed.append(fix)
-        at = at + 1
+    if part.satisfies_type(NamedFix) {
+        var named = part()
+        var named_earlier = named.must_run_after()
+        var named_waits = named_earlier.map_name_with_outer_classes()
+        var named_kinds = named.at_a_name()
+        _at_names.add(named, name, named_waits, named_kinds)
+    }
+    if part.satisfies_type(ValueFix) {
+        var valued = part()
+        var valued_earlier = valued.must_run_after()
+        var valued_waits = valued_earlier.map_name_with_outer_classes()
+        var valued_kinds = valued.at_a_value()
+        _at_values.add(valued, name, valued_waits, valued_kinds)
+    }
+    if part.satisfies_type(StatementFix) {
+        var stated = part()
+        var stated_earlier = stated.must_run_after()
+        var stated_waits = stated_earlier.map_name_with_outer_classes()
+        var stated_kinds = stated.at_a_statement()
+        _at_statements.add(stated, name, stated_waits, stated_kinds)
+    }
+    if part.satisfies_type(ProvenFix) {
+        var proven = part()
+        var proven_earlier = proven.must_run_after()
+        var proven_waits = proven_earlier.map_name_with_outer_classes()
+        var proven_kinds = proven.after_the_walk()
+        _walked.add(proven, name, proven_waits, proven_kinds)
     }
 }
 
@@ -134,7 +120,7 @@ func fixed_a_walk(
         being_fixed.walk = walk
         being_fixed.class_name = class_name
         being_fixed.symbols = table
-        run(being_fixed)
+        run_after_the_walk(being_fixed)
     }
     var functions = Fixes.PlaceBeingFixed('functions', null)
     functions.class_name = class_name
@@ -149,7 +135,7 @@ func fixed_a_walk(
     } else {
         return walk
     }
-    run(functions)
+    run_after_the_walk(functions)
     if functions.holds_fewer_statements {
         return AbstractSyntaxTree.Walk(walk.file)
     }
@@ -182,7 +168,7 @@ func with_its_calls_moved(
     being_fixed.class_name = class_name
     being_fixed.judge = judge
     being_fixed.symbols = table
-    run(being_fixed)
+    run_after_the_walk(being_fixed)
     crash being_fixed.walk
     return being_fixed.walk
 }

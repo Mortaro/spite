@@ -87,10 +87,15 @@ var program_fix_functions = [
     "func rewrite(being_fixed: Fixes.ProgramBeingFixed) \{"
 ]
 var place_fix_functions = [
-    "func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> \{"
     "func must_run_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.PlaceBeingFixed) \{"
+]
+var place_functions = [
+    "func at_a_name(): List<Fixes.PlaceBeingFixed.Kind> \{"
+    "func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> \{"
+    "func at_a_statement(): List<Fixes.PlaceBeingFixed.Kind> \{"
+    "func after_the_walk(): List<Fixes.PlaceBeingFixed.Kind> \{"
 ]
 var rule_functions = [
     "func must_run_after(): List<Class> \{"
@@ -174,9 +179,20 @@ func note_the_misfits(path: String, text: String, problems: List<String>) {
     }
     if path.starts_with("fixes/after_building/") and path != "fixes/after_building/after_building.spite" {
         note_a_misfit(path, "fix.spite", place_fix_functions, text, problems)
+        note_a_fix_without_a_place(path, text, problems)
     }
     fallback path.starts_with("validators/tree_rules/") and path != "validators/tree_rules/tree_rules.spite"
     note_a_misfit(path, "validator.spite", rule_functions, text, problems)
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-after-building
+func note_a_fix_without_a_place(path: String, text: String, problems: List<String>) {
+    fallback path.ends_with("/fix.spite")
+    var lines = text.split("\n")
+    fallback not place_functions.any(lines.contains)
+    problems.append(
+        "does not say which places it is for: it has none of 'at_a_name', 'at_a_value', 'at_a_statement' and 'after_the_walk'",
+    )
 }
 
 func note_a_misfit(path: String, wanted: String, functions: List<String>, text: String, problems: List<String>) {
