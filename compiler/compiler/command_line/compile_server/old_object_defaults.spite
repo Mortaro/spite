@@ -28,9 +28,11 @@ func keep_the_old_ones(old: HighIntermediaryRepresentation.HighFunction, changed
     }
 }
 
-func writes_its_own(owner: Model.ClassModel, written: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
-    var object = written.object
-    fallback object and object.class == HighIntermediaryRepresentation.Values.ThisRead
+func writes_its_own(
+    owner: Model.ClassModel,
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): Boolean {
+    fallback written.object and written.object.class == HighIntermediaryRepresentation.Values.ThisRead
     return written.attribute.owner == owner.key
 }
 
@@ -44,10 +46,8 @@ func keep_one(
     var attribute = owner.attribute_named(written.name)
     fallback attribute and is_an_object(attribute.attribute_type)
     fallback attribute.attribute_type.is_the_same_as(written.attribute_type)
-    var host = high.model.reload_host
-    fallback host and host.defaults[attribute.key] == null
-    var made = statement.value
-    fallback made
+    fallback high.model.reload_host and high.model.reload_host.defaults[attribute.key] == null
+    fallback statement.value
     crash high.context
     var values = HighIntermediaryRepresentation.Building.Values(high.context)
     var operators = HighIntermediaryRepresentation.Building.Operators(high.context, values)
@@ -57,7 +57,7 @@ func keep_one(
     var held_name = "reload_old_{attribute.name}"
     var old_value = HighIntermediaryRepresentation.Values.LocalRead(attribute.attribute_type, held_name)
     var same = operators.values_equal(held, old_value)
-    var kept = HighIntermediaryRepresentation.OldObjectDefault(attribute, making, held_name, made, same)
+    var kept = HighIntermediaryRepresentation.OldObjectDefault(attribute, making, held_name, statement.value, same)
     high.old_object_defaults.append(kept)
 }
 

@@ -1,33 +1,65 @@
 uses console = Console()
+uses program = Program()
 uses build = Build()
 
-var kept = Counter()
-var written = Counter()
-var changed_inside = Counter()
+var _told_by_the_program = ["sizes: ", "whole builds: ", "spite.fault"]
 
+# ../../../../compiler/documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func HotReloadGivesAChangedObjectDefaultToLiveObjects() {
-    written.insets = Insets(9)
-    changed_inside.insets.size = 5
-    console.print("started")
+    var outside = build.program.joined("hot_reload_gives_a_changed_object_default_to_live_objects")
+    var child = outside.joined("insetting")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var server_log = child.joined(".spite/build/insetting.compile_server.log")
+    remove_a_file(server_log)
+    var server_note = child.joined(".spite/build/insetting.compile_server")
+    remove_a_file(server_note)
+    var entry_file = child.joined("insetting.spite")
+    copy_a_text("insetting.txt", entry_file)
+    var counter_file = child.joined("counter.spite")
+    copy_a_text("counter.txt", counter_file)
+    var insets_file = child.joined("insets.spite")
+    copy_a_text("insets.txt", insets_file)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
 }
 
-# ../../../../documentation/repl.md#remote---repl-port
-func save_the_change() {
-    var changed_path = build.program.joined("changed.txt")
-    var saved_path = build.program.joined("counter.spite")
-    var changed = File(changed_path)
-    var text = changed.read_as_string()
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback _told_by_the_program.any(trimmed.starts_with)
+    console.print(trimmed)
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
     crash text != null
-    var saved = File(saved_path)
-    fallback not saved.write_string(text)
-    console.print("counter.spite could not be written")
+    var to_file = File(to)
+    crash to_file.write_string(text)
 }
 
-func get_sizes(): String {
-    var fresh = Counter()
-    var shown_kept = "{kept.step} {kept.insets.size}"
-    var shown_written = "{written.step} {written.insets.size}"
-    var shown_inside = "{changed_inside.step} {changed_inside.insets.size}"
-    var shown_fresh = "{fresh.step} {fresh.insets.size}"
-    return "kept {shown_kept}, written {shown_written}, changed inside {shown_inside}, new {shown_fresh}"
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
 }
