@@ -1,17 +1,26 @@
 singleton
 
+uses build = Build()
+
 var fixture = DynamicLibrary()
 var callback: Long = 0
 var deepest = 2
 
 func Relay() {
-    var opened = fixture.load_file("fixture.so")
+    var opened = fixture.load_file(library_file)
     crash opened
     fixture.declarations["call_back"] = DynamicLibrary.FunctionDeclaration(
         "call_back",
         [DynamicLibrary.Argument("callback", Long), DynamicLibrary.Argument("value", Long)],
         Long,
     )
+}
+
+func get_library_file(): String {
+    if build.target_operating_system == 'linux' {
+        return "fixture.so"
+    }
+    return "fixture.dll"
 }
 
 func through_c(depth: Long): Long {

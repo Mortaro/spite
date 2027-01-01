@@ -394,10 +394,14 @@ func test_unused_load_of_a_library_folder_is_kept() {
     crash program.answers(["kept"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_a_fault_in_c_inside_a_callback_names_every_caller() {
-    fallback build.target_operating_system == 'linux'
     var program = Started("foreign", "a_fault_in_c_inside_a_callback_names_every_caller")
-    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.so+0x...\tforeign=write_nowhere\tlibrary=fixture.so\tfrom=a_fault_in_c_inside_a_callback_names_every_caller/relay.spite:39", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.written_nowhere", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.AFaultInCInsideACallbackNamesEveryCaller", "spite.caller\t_start"])
+    var library = "fixture.dll"
+    if build.target_operating_system == 'linux' {
+        library = "fixture.so"
+    }
+    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat={library}+0x...\tforeign=write_nowhere\tlibrary={library}\tfrom=a_fault_in_c_inside_a_callback_names_every_caller/relay.spite:48", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.written_nowhere", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.AFaultInCInsideACallbackNamesEveryCaller", "spite.caller\t_start"])
 }
 
 func test_a_call_from_a_thread_c_made_ends_there() {
@@ -477,9 +481,8 @@ func test_a_linux_build_stays_flat_when_c_starts_threads_that_call_back() {
 }
 
 func test_a_report_goes_on_past_c_without_frame_pointers() {
-    fallback build.target_operating_system == 'linux'
     var program = Started("foreign", "a_report_goes_on_past_c_without_frame_pointers")
-    crash program.stops(["before the stop", "spite: the program stopped at a_report_goes_on_past_c_without_frame_pointers/relay.spite:32 in AReportGoesOnPastCWithoutFramePointers.Relay.called_back, site ... (stopping is null)", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:32\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:21\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:26\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:21\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/a_report_goes_on_past_c_without_frame_pointers.spite:11\tAReportGoesOnPastCWithoutFramePointers\tAReportGoesOnPastCWithoutFramePointers"])
+    crash program.stops(["before the stop", "spite: the program stopped at a_report_goes_on_past_c_without_frame_pointers/relay.spite:41 in AReportGoesOnPastCWithoutFramePointers.Relay.called_back, site ... (stopping is null)", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:41\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:30\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:35\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:30\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/a_report_goes_on_past_c_without_frame_pointers.spite:11\tAReportGoesOnPastCWithoutFramePointers\tAReportGoesOnPastCWithoutFramePointers"])
 }
 
 func test_a_singleton_read_from_c_callbacks_does_not_serialise_them() {
@@ -742,6 +745,7 @@ func test_native_fault_foreign() {
     crash program.stops(["before the fault 5", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture...+0x...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=native_fault_foreign/native_fault_foreign.spite:45", "spite.caller\tNativeFaultForeign.read_integer_at", "spite.caller\tNativeFaultForeign.NativeFaultForeign", "spite.caller\t_start"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_routine_fault_in_a_callback() {
     var program = Started("foreign", "routine_fault_in_a_callback")
     program.flags = ["--release"]

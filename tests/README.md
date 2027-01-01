@@ -204,6 +204,9 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 | `test_a_number_in_a_union_goes_into_c` | The same. |
 | `test_a_declaration_in_an_attribute_is_called` | It asks a function of each system's own library. |
 | `test_a_fault_on_a_thread_c_made_names_no_c_call` | The report names the library's file, `fixture.dll` or `fixture.so`. |
+| `test_a_fault_in_c_inside_a_callback_names_every_caller` | The same. |
+| `test_routine_fault_in_a_callback` | The library breaks the heap. On Windows it makes the system's function for memory fault, in C; on Linux it takes a page away, and the program's own heap faults. |
+| `test_native_fault_in_a_routine_from_a_resumable_function` | The same. |
 | `test_foreign_exception_through_a_callback` | Windows reports a C++ exception with its code. On Linux the C++ runtime ends the program with an abort and a sentence of its own. |
 | `test_foreign_wide_c_classes` | Windows adds the functions only it has for wide text. |
 | `test_foreign_wide_rooms` | The same. |
