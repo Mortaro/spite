@@ -186,7 +186,7 @@ func grown_room(owner: Model.ClassModel): HighIntermediaryRepresentation.Stateme
     if is_a_list(owner) {
         doubled(block, held)
     } else {
-        doubled_when_it_fits(block, owner, held)
+        doubled_when_it_fits(block, "grown", held)
     }
     var wanted = HighIntermediaryRepresentation.Values.LocalRead(integer, "wanted")
     at_least(block, wanted)
@@ -236,26 +236,22 @@ func doubled(block: HighIntermediaryRepresentation.Statements.Block, held: Compi
 # ../../../documentation/optimizations.md#a-room-that-cannot-double-grows-to-the-largest-there-is
 func doubled_when_it_fits(
     block: HighIntermediaryRepresentation.Statements.Block,
-    owner: Model.ClassModel,
+    name: String,
     held: Compiler.Value,
 ) {
     var integer = context.scalar_type("Integer")
     var boolean = context.boolean()
     var most = HighIntermediaryRepresentation.Values.WholeNumber(integer, _largest_room, false)
-    var declared = HighIntermediaryRepresentation.Statements.Declare("grown", integer, most, 0, "")
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, integer, most, 0, "")
     block.statements.append(declared)
     var largest = HighIntermediaryRepresentation.Values.WholeNumber(integer, _largest_room_to_double, false)
     var fits = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', held, largest, null)
-    var own_type = owner.type_of_an_instance()
-    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
-    var room_name = room_name_of(owner)
-    var capacity = owner.attribute_named(room_name)
-    crash capacity
-    var held_again = HighIntermediaryRepresentation.Values.AttributeRead(own, capacity)
+    var held_again = again(held)
+    crash held_again
     var two = HighIntermediaryRepresentation.Values.WholeNumber(integer, 2, false)
     var twice = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'multiply', held_again, two, null)
     var doubling = HighIntermediaryRepresentation.Statements.Block(0)
-    var grown = HighIntermediaryRepresentation.Statements.Assign("grown", twice, 0)
+    var grown = HighIntermediaryRepresentation.Statements.Assign(name, twice, 0)
     doubling.statements.append(grown)
     var testing = HighIntermediaryRepresentation.Statements.If(fits, doubling, null, 0, "")
     block.statements.append(testing)
@@ -364,9 +360,12 @@ func make_room_for_of(text: Model.ClassModel): Model.FunctionModel {
     var widened = HighIntermediaryRepresentation.Values.Conversion(wide, 'widen', counted, "")
     var added = HighIntermediaryRepresentation.Values.LocalRead(wide, "added")
     var summed = HighIntermediaryRepresentation.Values.MachineOperation(wide, 'add', widened, added, null)
-    var narrowed = HighIntermediaryRepresentation.Values.Conversion(integer, 'narrow', summed, "")
+    var lengths = List<Compiler.Value>()
+    lengths.append(summed)
+    var fitting = length_that_fits_of(text)
+    var fitted = HighIntermediaryRepresentation.Values.Call(fitting, own, lengths, "", "")
     var wanted = List<Compiler.Value>()
-    wanted.append(narrowed)
+    wanted.append(fitted)
     var own_again = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var storage = HighIntermediaryRepresentation.Values.AttributeRead(own_again, room)
     var reserved = HighIntermediaryRepresentation.Values.Call(reserving, storage, wanted, "", "")
@@ -377,6 +376,15 @@ func make_room_for_of(text: Model.ClassModel): Model.FunctionModel {
     var function = HighIntermediaryRepresentation.HighFunction(made, body)
     context.synthetic_functions.append(function)
     return made
+}
+
+# ../../../documentation/optimizations.md#a-text-too-long-for-its-count-stops-the-program
+func length_that_fits_of(text: Model.ClassModel): Model.FunctionModel {
+    var library_members = Symbols.LibraryMembers()
+    var fitting = text.function_named(library_members.string_length_that_fits)
+    crash fitting
+    context.need(fitting)
+    return fitting
 }
 
 func place_at(made: Model.FunctionModel, attribute: Model.AttributeModel) {
