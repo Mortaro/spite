@@ -1,5 +1,6 @@
 # ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
 
+uses environment = Environment()
 uses scalars = Model.Scalars()
 
 var no_program = Model.ProgramModel()
@@ -35,7 +36,12 @@ var loop_at_hand = 0
 var appended_again = List<AppendedAndRead>()
 var read_after = List<AppendedAndRead>()
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.EmbeddedAttributes.Pass, HighOptimizationPasses.InnerLists.Pass]
+}
+
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback not environment.translates_alone and not environment.watches_the_counts
     return starting_high.is_optimized and starting_high.collections_are_the_librarys
 }
 

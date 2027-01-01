@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -29,8 +31,12 @@ var relations = List<String>()
 var made_count = 0
 var whole: Boolean
 
-func Pass(starting_whole: Boolean) {
-    whole = starting_whole
+func Pass() {
+    whole = environment.optimizes_the_program
+}
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.PreloadedTexts.Pass]
 }
 
 func should_run(checked: HighIntermediaryRepresentation.HighProgram): Boolean {

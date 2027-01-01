@@ -1,13 +1,19 @@
 # ../../../documentation/optimizations.md#a-tree-nobody-asks-about-is-not-kept
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var asked = 0
 var leaves_out = false
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.ClassObjectReads.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.built_functions.any(gives_a_place)
+    return environment.optimizes_the_program and high.is_optimized and high.built_functions.any(gives_a_place)
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

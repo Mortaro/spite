@@ -1,3 +1,5 @@
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -28,8 +30,12 @@ var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kin
 var shrinks_every_class: Boolean
 
 # ../../../documentation/optimizations.md#untouched-attributes-have-no-slot
-func Pass(starting_shrinks_every_class: Boolean) {
-    shrinks_every_class = starting_shrinks_every_class
+func Pass() {
+    shrinks_every_class = environment.optimizes_the_program
+}
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.SmallestLists.Pass]
 }
 
 # ../../../documentation/optimizations.md#untouched-attributes-have-no-slot

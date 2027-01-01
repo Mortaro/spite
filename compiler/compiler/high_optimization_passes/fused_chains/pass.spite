@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -23,8 +25,12 @@ var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
 
 # ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
-func Pass(starting_keeps_to_its_first_items: Boolean) {
-    keeps_to_its_first_items = starting_keeps_to_its_first_items
+func Pass() {
+    keeps_to_its_first_items = environment.translates_alone
+}
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.SetupListCalls.Pass]
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {

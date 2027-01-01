@@ -1,0 +1,62 @@
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+
+generic $pass
+
+uses running_order = RunningOrder()
+uses checks = CommandLine.AskedChecks()
+uses console = Console()
+
+var passes = List<$pass>()
+var names = List<String>()
+
+var _made = List<$pass>()
+var _made_names = List<String>()
+var _waits = List<List<String>>()
+var _repeats = List<List<String>>()
+
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+func find(folder: Class) {
+    folder.nested_classes.each(_open)
+    var order = running_order.placed_with_repeats(_made_names, _waits, _repeats)
+    order.each(_place)
+    _made = List<$pass>()
+    fallback checks.tells_the_pass_order
+    names.each(_tell)
+}
+
+func _open(part: Class) {
+    _add(part)
+    part.nested_classes.each(_add)
+}
+
+func _add(part: Class) {
+    fallback _is_a_pass(part)
+    var pass = part()
+    _made.append(pass)
+    _made_names.append(part.name_with_outer_classes)
+    var earlier = pass.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _waits.append(waits)
+    var repeating = List<Class>()
+    if part.has_function("runs_again_after") {
+        repeating = pass.runs_again_after()
+    }
+    var repeats = repeating.map_name_with_outer_classes()
+    _repeats.append(repeats)
+}
+
+func _is_a_pass(part: Class): Boolean {
+    return part.has_function("optimized") or part.has_function("should_run") or part.has_function("must_run_after")
+}
+
+func _place(index: Integer) {
+    var pass = _made[index]
+    var name = _made_names[index]
+    crash pass and name
+    passes.append(pass)
+    names.append(name)
+}
+
+func _tell(name: String) {
+    console.error("pass: {name}")
+}

@@ -2,6 +2,8 @@
 # ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
 # ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -16,12 +18,16 @@ var rewriting: HighOptimizationPasses.Rewriting? = null
 var follows_element_passes: Boolean
 
 # ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
-func Pass(starting_follows_element_passes: Boolean) {
-    follows_element_passes = starting_follows_element_passes
+func Pass() {
+    follows_element_passes = environment.optimizes_the_program
+}
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.FusedChains.Pass, HighOptimizationPasses.GivenFunctions.Pass]
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.collections_are_the_librarys
+    return not environment.translates_alone and high.is_optimized and high.collections_are_the_librarys
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

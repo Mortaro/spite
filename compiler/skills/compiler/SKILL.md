@@ -373,8 +373,8 @@ tick its boxes: that comes after the [review](reviewing.md).
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
   Every constructor starts with its own block, so a making through a constructor runs no other defaults; what it
   replaces is taken out of that block (`defaults_left_out`).
-- **Only `Environment` knows the build's kind.** A stage never tests hot reload, development, check or REPL: leave the pass out of a
-  list in `pass_lists/`, or hand the stage a setting or an implementation
+- **Only `Environment` knows the build's kind.** A stage never tests hot reload, development, check or REPL: a pass asks
+  `Environment` in `should_run`, or hand the stage a setting or an implementation
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
   `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 
@@ -409,7 +409,7 @@ place in shared code has to be found and changed for it.
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer`. A rule that reads a whole file is found by its folder, `validators/tree_rules/`, and has `must_run_after`, `should_run` and `check` ([how](../../documentation/architecture.md#a-rule-on-the-tree)) |
 | a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite`, but a fix on the syntax tree or one that needs names is found by its folder and has `must_run_after`, `should_run` and `rewrite`; a class that only helps it stands in `fixes/` ([how](../../documentation/architecture.md#a-fix-on-the-tree)) |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `pass_lists/proof_list.spite` |
-| a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, registered in `pass_lists/high_pass_list.spite` |
+| a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, found by its folder, with `must_run_after`, `should_run` and `optimized`, and `runs_again_after` when it runs more than once ([how](../../documentation/architecture.md#how-a-pass-gets-its-place)). Add it to the order in the test `the_passes_run_in_one_order` |
 | a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, registered in `pass_lists/low_pass_list.spite` |
 | something done by hand with a finished compiler (compare two, time one) | a task of the [workbench](../../documentation/workbench.md), `compiler/workbench/`; never a shell or Python script (D5550) |
 | a text the compiler prints from its data | `printers/<name>/printer.spite`, class `Printer(input)` with `text()` |

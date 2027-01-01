@@ -1,11 +1,17 @@
 # ../../../documentation/optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var known_values = HighIntermediaryRepresentation.Closed.KnownValues(program)
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.HiddenHolds.Pass]
+}
+
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return high.is_optimized and high.preloads.holds_a_volume
+    return environment.optimizes_the_program and high.is_optimized and high.preloads.holds_a_volume
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {

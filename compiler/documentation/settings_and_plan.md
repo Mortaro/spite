@@ -148,7 +148,9 @@ optimised one. Only the test that [compares both systems](systems.md#one-program
 **A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
 build need different behaviour, one of three things happens:
 
-- **A pass or proof is left out of a list.** `proof_list.spite`, `high_pass_list.spite` and `low_pass_list.spite` are the
+- **A high pass asks `Environment` in `should_run`**, before it asks what the program holds ([how a pass gets its
+  place](architecture.md#how-a-pass-gets-its-place)).
+- **A low pass or proof is left out of a list.** `proof_list.spite` and `low_pass_list.spite` are the
   lists, in the order they run. A development build runs no low pass at all, so its low list is empty. A build with a REPL leaves out the proof that every
   attribute is read, since a typed line may read it.
 - **A stage is handed a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
@@ -302,6 +304,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
 | `numbered_data` | in a build that swaps code: [names each digest that holds the number of a piece of data](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed), which would change with every new text |
 | `walks` | [counts how often a study asked its question](architecture.md#counting-the-walks) |
+| `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
@@ -322,7 +325,7 @@ Older test hooks have process variables of their own and could move here: `SPITE
 | the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/setting_kinds.spite`, `command_line/command_line.spite` |
 | what a wrong flag is told | `validators/command_line/` |
 | what a build does | `../spite/environment.spite` |
-| the three lists | `pass_lists/` |
+| the two lists | `pass_lists/` |
 
 ---
 

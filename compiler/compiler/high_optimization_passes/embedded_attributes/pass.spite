@@ -1,3 +1,5 @@
+uses environment = Environment()
+
 var model = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(model)
 var assignments: HighIntermediaryRepresentation.Assignments? = null
@@ -20,9 +22,13 @@ var assigned_here = List<String>()
 var depth = 0
 var studies_the_defaults = false
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.TakenParameters.Pass]
+}
+
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return starting_high.is_optimized
+    return not environment.translates_alone and not environment.watches_the_counts and starting_high.is_optimized
 }
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it

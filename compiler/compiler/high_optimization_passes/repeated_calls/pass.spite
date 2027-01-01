@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
 
+uses environment = Environment()
+
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var reaches: Reaches? = null
@@ -9,8 +11,13 @@ var asked = Dictionary<String, Integer>()
 var loops_around = 0
 var hoisted_count = 0
 
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.EmptiedCalls.Pass]
+}
+
 # ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback environment.optimizes_the_program and not environment.keeps_every_fallback
     return starting_high.is_optimized and not lets_others_in(starting_high)
 }
 

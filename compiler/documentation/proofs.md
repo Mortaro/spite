@@ -3083,7 +3083,7 @@ every build.
 - **Falls back**: the call to `String.equals`, as before; so does every marked call of a program whose texts are not
   held whole, which the lowering checks.
 - **Lives in**: `proofs/constant_text_holders` (`places.spite`, the places, the flows and the taint;
-  `proof.spite`, the walk), registered through `HighOptimizationPasses.Proving`.
+  `proof.spite`, the walk), a step of `HighOptimizationPasses.Proving`.
 - **Checked by**: tests/optimizing/texts_compared_by_address (literals through a list, a parameter, an attribute and a
   dictionary compare the same, and a join and a slice equal to a literal still compare equal),
   tests/strings/a_text_from_outside_equals_a_constant (texts out of a union, a Json, a file, a Buffer and a socket equal the
@@ -4672,7 +4672,7 @@ refuses nothing (D1781).
   marks each `contains`, `index_of`, `append` and `truncate` of the family (`Call.is_on_a_set`) and each search loop
   over it (`While.searches_a_set`). A `truncate` drops the index (D4271).
 - **Falls back**: the list as written, searched item by item; nothing is refused.
-- **Lives in**: the proof `proofs/set_lists`, registered among the high passes through `HighOptimizationPasses.Proving`
+- **Lives in**: the proof `proofs/set_lists`, a step among the high passes in `HighOptimizationPasses.Proving`
   right before `indexed_lists`, which acts on its marks; a search loop's shape is
   `high_intermediary_representation/search_loop.spite`; what runs at once is `high_intermediary_representation/run_at_once.spite`
   with `reaches_only_handed_values` on, walked

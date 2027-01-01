@@ -1,0 +1,48 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/architecture.md#how-a-pass-gets-its-place
+func ThePassesRunInOneOrder() {
+    var folder = build.program.joined("few_lines")
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    var path = folder.joined("few_lines.spite")
+    var file = File(path)
+    crash file.write_string("uses console = Console()\n\nfunc FewLines() \{\n    console.print(\"never run\")\n}\n")
+    show_the_order("high", "--release", folder)
+    show_the_order("high", "--hot-reload=false", folder)
+}
+
+func show_the_order(stage: String, flag: String, folder: Path) {
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, [flag, library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "pass_order"
+    var code = building.run()
+    crash code == 0
+    var printed = building.read_output_as_string()
+    crash printed
+    var start = "pass: Compiler.{stage.pascal_case}OptimizationPasses."
+    var order = [stage]
+    var lines = printed.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(start) {
+            var name = line.trimmed.replace(start, "").replace(".Pass", "")
+            order.append(name)
+        }
+        index = index + 1
+    }
+    var shown = order.join(" ")
+    console.print(shown)
+}
