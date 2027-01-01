@@ -2493,13 +2493,26 @@ The sweep takes no lock, because only the owner touches its lists. It is left ou
 sweep would look at more free blocks than were let go of since the last one, by the same price as every other. What it
 gives back isn't counted as fetched again, so it doesn't hold back the sweeps of the next phase.
 
+**What stays half empty.** Counted in the compiler while it built itself (2,850 MB at its highest), by reading the tag of every block every 27 seconds. Four of those moments:
+
+| Seconds since the start | Chunks | Free in them | Chunks less than half in use | A free block whose next one lies in the same chunk |
+| --- | --- | --- | --- | --- |
+| 86 | 13,257 | 32 MB of 828 | 3 % | 3 % |
+| 301 | 26,595 | 422 MB of 1,662 | 29 % | 57 % |
+| 548 | 16,651 | 633 MB of 1,040 | 63 % | 45 % |
+| 575 | 1,237 | 19 MB of 77 | 25 % | 60 % |
+
+Between the last two rows the compiler gave 963 MB of chunks back, and that didn't scatter the free blocks. A sweep takes the blocks of a whole page or chunk out of the lists and leaves the others in their
+order, and after it more of them have their next one nearby. What stays half empty goes to the next objects: [a free block is
+cut](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken) for sizes that have none.
+
 **When it does not apply:** the thread the program began on and threads a C library made, which never sleep in the pool. Work
 that comes back within a quarter of a second, such as the bands of a game's frames, finds the memory where it was.
 
 **What a moron can observe:** only the memory. Work that comes after a longer rest asks the system for its chunks again, one
 for each 64 KiB.
 
-- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back
+- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back, tests/optimizing/a_loop_in_bands_keeps_its_threads_blocks
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
