@@ -24,6 +24,10 @@ var change_signs = ChangeSigns()
 var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
 var declaration_rule = Validators.AbstractSyntaxTree.WrittenDeclaration.Validator()
 var declared_otherwise = List<AbstractSyntaxTree.Tokens.Token>()
+var form_rule = Validators.AbstractSyntaxTree.BorrowedForm.Validator()
+var borrowed_forms = List<AbstractSyntaxTree.Shapes.BorrowedForm>()
+var skipped_words = List<AbstractSyntaxTree.Tokens.Token>()
+var has_noted_the_declared_words = false
 var colons_left_out = List<AbstractSyntaxTree.Shapes.LeftOutColon>()
 var calls_read = 0
 var depth = 0
@@ -67,6 +71,7 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
     comment_places.place_the_last(file, tokens)
     file.colons_left_out = colons_left_out
     file.declared_otherwise = declared_otherwise
+    file.borrowed_forms = borrowed_forms
     return file
 }
 
@@ -927,8 +932,18 @@ func crash_condition(): Compiler.Expression {
 }
 
 func load_statement(): Compiler.WrittenStatement {
+    var has_parentheses = is_a_borrowed_form()
     var start = advance()
+    if has_parentheses {
+        skip_a_word()
+    }
     var folder = expression()
+    if has_parentheses {
+        var path_written = tokens[position - 1]
+        crash path_written
+        skip_a_word()
+        note_a_form(start.lexeme, path_written.lexeme, start.line, false)
+    }
     var written = AbstractSyntaxTree.Shapes.Statements.LoadStatement(folder)
     written.line = start.line
     written.preloads = start.kind == 'keyword_preload'
@@ -1555,6 +1570,9 @@ func quiet_generic_arguments(): List<AbstractSyntaxTree.Shapes.Types.GenericArgu
 }
 
 func primary_expression(): Compiler.Expression {
+    if is_a_borrowed_form() {
+        read_past_a_borrowed_form()
+    }
     var token = current
     var kind = token.kind
     switch kind {
@@ -1616,6 +1634,55 @@ func primary_expression(): Compiler.Expression {
         'keyword_crash': return unfit_value()
         'keyword_generic': return unfit_value()
     }
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func is_a_borrowed_form(): Boolean {
+    var marks = bit_marks
+    fallback marks and not lost and marks.marks_around == null
+    var token = current
+    var kind = token.kind
+    var may_be_one = kind == 'keyword_load' or kind == 'keyword_preload' or kind == 'keyword_this'
+    may_be_one = may_be_one or kind == 'name' and (token.lexeme == "new" or token.lexeme == "self")
+    fallback may_be_one
+    if not has_noted_the_declared_words {
+        form_rule.borrowed.note_the_declared_words(tokens)
+        has_noted_the_declared_words = true
+    }
+    var answer = form_rule.check(tokens, position)
+    return answer.is_fixable
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func read_past_a_borrowed_form() {
+    var written = current
+    var next = tokens[position + 1]
+    var member = tokens[position + 2]
+    var opening = tokens[position + 3]
+    crash next
+    crash member
+    crash opening
+    skip_a_word()
+    if written.lexeme == "new" {
+        note_a_form(written.lexeme, next.lexeme, next.line, false)
+        return
+    }
+    skip_a_word()
+    var is_called = opening.kind == 'open_parenthesis' and opening.line == member.line
+    note_a_form(written.lexeme, member.lexeme, member.line, is_called)
+}
+
+func skip_a_word() {
+    var word = advance()
+    skipped_words.append(word)
+}
+
+func note_a_form(written: String, meant: String, line: Integer, is_called: Boolean) {
+    var marks = bit_marks
+    crash marks
+    var form = AbstractSyntaxTree.Shapes.BorrowedForm(written, meant, line, is_called)
+    borrowed_forms.append(form)
+    marks.note_a_find()
 }
 
 func literal_after(token: AbstractSyntaxTree.Tokens.Token): Compiler.Expression {

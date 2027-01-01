@@ -295,6 +295,12 @@ value without its single quotes and a function's answer without its `:`. It note
 `fixes/while_reading/written_declaration` tells each one, and the printer writes the declaration as Spite has it. Where the
 validator of the same name has no one answer, the parser stops as before.
 
+### A form of another language
+
+`load("level")`, `new Creature()`, `this.age` and `self.age` are read past by the parser in a file that it may repair, where the validator `borrowed_form` has
+one answer: `this.age` stays where the function declares an `age` of its own. The parser notes what it skipped in the file's tree (`borrowed_forms`), and the fix
+`fixes/while_reading/borrowed_form` tells each one. Inside a text's hole they are not read.
+
 ### A choice between two values is an `if`
 
 The parser reads `a ? b : c` wherever a value may stand, in a file that it may repair and where the colon belonging to the question mark is there. It keeps it as

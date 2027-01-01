@@ -86,7 +86,12 @@ func tree_of_the_text(): Shapes.SourceFile {
         marks.forget_what_was_read()
     }
     var rules = Validators.Reading()
-    rules.check_the_spelling(path, tokens, lexer.unread, lexer.comments)
+    var spelled = tokens
+    if not parser.skipped_words.is_empty {
+        spelled = tokens.copy()
+        parser.skipped_words.each(spelled.remove)
+    }
+    rules.check_the_spelling(path, spelled, lexer.unread, lexer.comments)
     var braces = Markup.StandingBraces(tree)
     braces.mark()
     rules.check_the_syntax(path, namespace, tokens, parser.unfit, parser.holes)
@@ -100,6 +105,7 @@ func tree_of_the_text(): Shapes.SourceFile {
         has_read_bits = true
     }
     parser.read_signs.each(tokens.remove)
+    parser.skipped_words.each(tokens.remove)
     var is_written_otherwise = lexer.starts_with_a_byte_order_mark(text) or text.contains("\r")
     is_written_otherwise = is_written_otherwise and not fixes_as_class.is_empty
     if has_read_bits or not parser.read_signs.is_empty or is_written_otherwise {
