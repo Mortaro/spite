@@ -4144,7 +4144,22 @@ large. A larger one grows once, to the 2147483647 bytes an `Integer` can count: 
 1 GiB. A text or a buffer filled piece by piece past 1 GiB then keeps growing instead of stopping at a doubling that
 does not fit (mortaro/spite#1324), and copies its bytes once more, not at every append. A list doubles without asking:
 its `_reserve` stays short enough to be built into its callers, so a short list made in a function needs no room of its
-own in the heap. Checked by: tests/bytes/a_buffer_grows_past_one_gibibyte, tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
+own in the heap. A text that `_ready_to_grow` makes ready for its first append asks the same (`RoomForms.doubled_when_it_fits`).
+Checked by: tests/other_languages/a_buffer_past_one_gibibyte_has_room_for_more.
+
+### A text too long for its count stops the program
+
+A text counts its bytes in an `Integer`, so it holds at most 2147483647. mortaro/spite#1324. A join adds the lengths of its pieces as 64-bit
+numbers, and used to keep the lowest 32 bits of a larger sum: two texts of 1.5 GB joined to one whose `length` was -1294967296.
+
+- A text [joined in one piece](#text-joined-in-one-piece) compares the sum with that limit before it asks for the room (`TextJoins.stop_when_too_long`).
+- A text that is appended to compares the length it will have in `String._make_room_for`.
+
+Both stop through `String._length_that_fits`, a function of the library whose `crash` prints the length and the lines of the program. **What it
+costs:** one comparison and one branch never taken for each join with a text in it and two pieces or more. A text made of one piece, and one
+made of numbers and written words only, is never that long and compares nothing.
+
+- **Checked by**: tests/strings/a_joined_text_too_long_for_its_count_stops, tests/strings/an_appended_text_too_long_for_its_count_stops.
 
 ## A stop inside the library names the program's lines
 
@@ -4155,7 +4170,11 @@ their `spite.frame` lines, as `crash` does. **What it costs:** one call in the c
 stops, and one entry in the table of calls. A stop in the program's own code already names its line and walks
 nothing.
 
-- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line.
+A function the compiler writes (`List._reserve`) has no line and no operation anybody wrote. Its stop walks the calls too, and says "a size" where the
+operation would stand.
+
+- **Checked by**: tests/failure/an_overflow_in_the_library_names_the_programs_line, tests/failure/a_full_buffer_names_the_programs_line (a buffer
+  over memory of C that already counts 2147483647 bytes, so nothing that large is ever taken).
 
 ## A loop that fills sets its room aside once
 

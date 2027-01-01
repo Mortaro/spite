@@ -232,7 +232,8 @@ A second check of the same thing has no place in a program. Neither has a condit
 The compiler takes such a check out. After `crash crates[0]`, `if crates[0]` goes too, unless the list or the index may have changed in between.
 
 A class test that is always true is taken out of an `and`, and the other side stays. In a condition `next and next.count.class == Integer` becomes
-`next`. Where a `Boolean` is needed, as in a `return`, it becomes `next != null`.
+`next`. Everywhere else, as in a `return` or a `var`, the answer stays a `Boolean`: it becomes `next != null`, and a number `count != 0`. Of a text,
+a `Boolean?` and a number that may be null the compiler asks you to write the test yourself, in an `if`.
 
 ### Every path ends in a `return`
 
