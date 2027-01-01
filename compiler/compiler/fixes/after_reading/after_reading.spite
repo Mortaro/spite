@@ -1,41 +1,37 @@
 type ProgramFix {
+    at_a_moment: Function<List<Fixes.ProgramBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
     should_run: Function<Fixes.ProgramBeingFixed, Boolean>
     rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
-    must_run_after: Function<List<Class>>
 }
 
 type LateFix {
+    after_a_late_read: Function<List<Fixes.ProgramBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
     should_run: Function<Fixes.ProgramBeingFixed, Boolean>
     rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
-    must_run_after: Function<List<Class>>
-    runs_after_a_late_read: Function<Boolean>
 }
 
 uses writer = Fixes()
-uses running_order = RunningOrder()
 
 var starts_over = false
 
-var _placed = List<ProgramFix>()
-var _made = List<ProgramFix>()
-var _names = List<String>()
-var _waits = List<List<String>>()
-var _late = List<LateFix>()
-var _late_made = List<LateFix>()
-var _late_names = List<String>()
-var _late_waits = List<List<String>>()
+var _at_a_moment = Fixes.PlacedFixes<ProgramFix, Fixes.ProgramBeingFixed, Fixes.ProgramBeingFixed.Kind>()
+var _after_a_late_read = Fixes.PlacedFixes<LateFix, Fixes.ProgramBeingFixed, Fixes.ProgramBeingFixed.Kind>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_while_reading(table: Symbols.SymbolTable) {
     var being_fixed = Fixes.ProgramBeingFixed(table, 'read')
-    run(being_fixed)
+    place_the_fixes()
+    _at_a_moment.run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
 # ../../../../documentation/packages.md#replacing-a-loaded-class
 func fixed_with_the_packages(table: Symbols.SymbolTable) {
     var being_fixed = Fixes.ProgramBeingFixed(table, 'packaged')
-    run(being_fixed)
+    place_the_fixes()
+    _at_a_moment.run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
@@ -45,7 +41,8 @@ func fixed(table: Symbols.SymbolTable) {
     fallback not starts_over
     var being_fixed = Fixes.ProgramBeingFixed(table, 'named')
     being_fixed.paths = table.paths_read
-    run(being_fixed)
+    place_the_fixes()
+    _at_a_moment.run(being_fixed)
     starts_over = writer.wrote_what_was_found()
 }
 
@@ -58,33 +55,19 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
     var being_fixed = Fixes.ProgramBeingFixed(table, 'late')
     being_fixed.paths = paths
     being_fixed.repeats = repeats
-    run_late(being_fixed)
+    place_the_fixes()
+    _after_a_late_read.run(being_fixed)
     writer.run()
 }
 
 # ../../../documentation/architecture.md#a-fix-on-the-tree
-func run(being_fixed: Fixes.ProgramBeingFixed) {
-    place_the_fixes()
-    var index = 0
-    while index < _placed.count {
-        var fix = _placed[index]
-        if fix.should_run(being_fixed) {
-            fix.rewrite(being_fixed)
-        }
-        index = index + 1
-    }
-}
-
-# ../../../documentation/architecture.md#a-fix-on-the-tree
 func place_the_fixes() {
-    _placed = List<ProgramFix>()
-    _made = List<ProgramFix>()
-    _names = List<String>()
-    _waits = List<List<String>>()
+    _at_a_moment = Fixes.PlacedFixes<ProgramFix, Fixes.ProgramBeingFixed, Fixes.ProgramBeingFixed.Kind>()
+    _after_a_late_read = Fixes.PlacedFixes<LateFix, Fixes.ProgramBeingFixed, Fixes.ProgramBeingFixed.Kind>()
     Fixes.AfterReading.nested_classes.each(open)
     Fixes.AfterLateReading.nested_classes.each(open)
-    var order = running_order.placed(_names, _waits)
-    order.each(place)
+    _at_a_moment.place_in_order()
+    _after_a_late_read.place_in_order()
 }
 
 func open(folder: Class) {
@@ -92,65 +75,21 @@ func open(folder: Class) {
 }
 
 func add(part: Class) {
-    crash part.satisfies_type(ProgramFix)
-    var fix = part()
-    _made.append(fix)
     var name = part.name_with_outer_classes
-    _names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _waits.append(waits)
-}
-
-func place(index: Integer) {
-    var fix = _made[index]
-    crash fix
-    _placed.append(fix)
-}
-
-# ../../../documentation/architecture.md#a-fix-on-the-tree
-func run_late(being_fixed: Fixes.ProgramBeingFixed) {
-    place_the_late_fixes()
-    var index = 0
-    while index < _late.count {
-        var fix = _late[index]
-        if fix.should_run(being_fixed) {
-            fix.rewrite(being_fixed)
-        }
-        index = index + 1
+    if part.satisfies_type(ProgramFix) {
+        var named = part()
+        var named_earlier = named.must_run_after()
+        var named_waits = named_earlier.map_name_with_outer_classes()
+        var moments = named.at_a_moment()
+        _at_a_moment.add(named, name, named_waits, moments)
     }
-}
-
-# ../../../documentation/architecture.md#a-fix-on-the-tree
-func place_the_late_fixes() {
-    _late = List<LateFix>()
-    _late_made = List<LateFix>()
-    _late_names = List<String>()
-    _late_waits = List<List<String>>()
-    Fixes.AfterLateReading.nested_classes.each(open_late)
-    var order = running_order.placed(_late_names, _late_waits)
-    order.each(place_late)
-}
-
-func open_late(folder: Class) {
-    folder.nested_classes.each(add_late)
-}
-
-func add_late(part: Class) {
-    crash part.satisfies_type(LateFix)
-    var fix = part()
-    _late_made.append(fix)
-    var name = part.name_with_outer_classes
-    _late_names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _late_waits.append(waits)
-}
-
-func place_late(index: Integer) {
-    var fix = _late_made[index]
-    crash fix
-    _late.append(fix)
+    if part.satisfies_type(LateFix) {
+        var late = part()
+        var late_earlier = late.must_run_after()
+        var late_waits = late_earlier.map_name_with_outer_classes()
+        var late_moments = late.after_a_late_read()
+        _after_a_late_read.add(late, name, late_waits, late_moments)
+    }
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class

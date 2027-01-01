@@ -2388,13 +2388,23 @@ describe every class a program names, which made this compiler a tenth larger.
 The fixes that need names have the same three functions, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
 finds them in its own folder and in `fixes/after_late_reading/`. That second folder holds the two that also run when a class is read while
 the program is built. Their subject is the whole program and not one file, so each gets a
-[`Fixes.ProgramBeingFixed`](../compiler/fixes/program_being_fixed.spite): the symbol table, and the paths and repeats a late read found.
-That also keeps them out of `TreeFix`, for the reason above: a file that is read again would otherwise be taken to run them. Their
-type is `ProgramFix`, and the two of the second folder also fit `LateFix`, which has `runs_after_a_late_read` as its fourth
-function. The moments are `read` (before a reading error is told), `packaged`,
-`named` (every class is read) and `late`. Each names the one before it in `must_run_after`, since the order of the `fixed:`
-lines and what one leaves for the next depend on it. They are made anew each time. A class that only helps a fix stands in
-`fixes/`, outside the folders that are searched.
+[`Fixes.ProgramBeingFixed`](../compiler/fixes/program_being_fixed.spite): the symbol table, the moment as its `kind`, and the paths and
+repeats a late read found. They are called the way the [fixes after building](#a-fix-after-building) are: a fourth function names the
+moments a fix is for, [placed_fixes.spite](../compiler/fixes/placed_fixes.spite) holds the fixes by their moment, and `should_run`
+asks the fix's validator whether the program holds anything for it, keeping what it answers fixable for `rewrite`. So no `should_run`
+compares the moment, and a fix nobody lists still runs at its moments.
+
+| Fourth function | Type | Moments |
+|---|---|---|
+| `at_a_moment` | `ProgramFix` | `read` (before a reading error is told), `packaged`, `named` (every class is read) |
+| `after_a_late_read` | `LateFix` | `late` (a class was read while the program is built) |
+
+The two of the second folder have both functions. The types are apart for the reason above: a file that is read again would
+otherwise be taken to run every fix of the whole program, and a late read every fix of `named`. Each names the one before it in
+`must_run_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
+moment. A class that only helps a fix stands in `fixes/`, outside the folders that are searched, such as `Fixes.FoundLoad`, a
+`load` that a validator answered fixable. One fix of the tree is still called by name there: `fix_the_doubled_paths` runs
+`doubled_path` over the text of each file before the moment `named`, since what it writes is read again at once.
 
 ### A fix after building
 
