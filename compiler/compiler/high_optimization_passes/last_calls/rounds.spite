@@ -9,12 +9,14 @@ var handed_count = 0
 var rounds_made = 0
 var function: HighIntermediaryRepresentation.HighFunction
 var drops: Drops
+var handing: Handing
 var key: String
 var answers_nothing: Boolean
 
 func Rounds(starting_function: HighIntermediaryRepresentation.HighFunction, starting_drops: Drops) {
     function = starting_function
     drops = starting_drops
+    handing = Handing(starting_function)
     key = starting_function.function.key
     answers_nothing = starting_function.function.answer == null
 }
@@ -24,6 +26,7 @@ func go_round() {
     fallback calls_itself_last_in(function.body)
     fallback lets_go_without_a_word(function.body)
     var body = function.body.statements
+    bound_the_steps(body)
     var round = round_of(body)
     fallback rounds_made > 0
     var made = HighIntermediaryRepresentation.Statements.Block(function.body.line)
@@ -41,6 +44,14 @@ func go_round() {
         made.statements.append(loop)
     }
     function.take_a_new_body(made)
+}
+
+func bound_the_steps(body: List<Compiler.Statement>) {
+    var leaving = way_out_of(body)
+    fallback leaving
+    fallback not calls_itself_last_in(leaving.then_branch)
+    var staying = opposite_of(leaving.condition)
+    handing.bound_by(staying, function.body)
 }
 
 func way_out_of(round: List<Compiler.Statement>): HighIntermediaryRepresentation.Statements.If? {
@@ -204,15 +215,10 @@ func can_go_round(call: HighIntermediaryRepresentation.Values.Call): Boolean {
         var parameter = function.function.parameters[index]
         var argument = call.arguments[index]
         crash parameter
-        fallback is_the_same(parameter, argument) or can_be_handed_on(parameter, argument)
+        fallback handing.is_the_same(parameter, argument) or can_be_handed_on(parameter, argument)
         index = index + 1
     }
     return true
-}
-
-func is_the_same(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
-    fallback argument.class == HighIntermediaryRepresentation.Values.LocalRead
-    return argument.name == parameter.name
 }
 
 func can_be_handed_on(parameter: Model.ParameterModel, argument: Compiler.Value): Boolean {
@@ -232,12 +238,16 @@ func reads_a_list_of_the_frame(value: Compiler.Value): Boolean {
 
 func hand_on(made: List<Compiler.Statement>, call: HighIntermediaryRepresentation.Values.Call, line: Integer) {
     var given = List<Compiler.Statement>()
-    var index = 0
-    while index < call.arguments.count {
+    var order = handing.order_of(call.arguments)
+    var place = 0
+    while place < order.count {
+        var index = order[place]
+        crash index
         var parameter = function.function.parameters[index]
         var argument = call.arguments[index]
         crash parameter
-        if not is_the_same(parameter, argument) {
+        crash argument
+        if handing.is_read_after(order, place, call.arguments, parameter.name) {
             handed_count = handed_count + 1
             var name = "handed$on{handed_count}"
             var handed = HighIntermediaryRepresentation.Statements.Declare(
@@ -251,8 +261,11 @@ func hand_on(made: List<Compiler.Statement>, call: HighIntermediaryRepresentatio
             var read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, name)
             var assigned = HighIntermediaryRepresentation.Statements.Assign(parameter.name, read, line)
             given.append(assigned)
+        } else {
+            var assigned = HighIntermediaryRepresentation.Statements.Assign(parameter.name, argument, line)
+            made.append(assigned)
         }
-        index = index + 1
+        place = place + 1
     }
     given.each(made.append)
     rounds_made = rounds_made + 1
