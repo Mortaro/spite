@@ -33,20 +33,22 @@ func comes_before_the_drop(instruction: Compiler.Instruction?): Boolean {
 }
 
 func without_it(): LowIntermediaryRepresentation.LowFunction {
-    var rest = freeing.copy()
-    rest.blocks = freeing.blocks.copy()
     crash freeing.blocks.first
-    var shortened = freeing.blocks.first.copy()
-    shortened.instructions = List<Compiler.Instruction>()
+    var kept = List<Compiler.Instruction>()
     var index = 0
     while index < freeing.blocks.first.instructions.count {
         var instruction = freeing.blocks.first.instructions[index]
         var goes = index == place or index < place and instruction.class == LowIntermediaryRepresentation.Instructions.Store
         if not goes {
-            shortened.instructions.append(instruction)
+            kept.append(instruction)
         }
         index = index + 1
     }
-    rest.blocks[0] = shortened
+    var shortened = freeing.blocks.first.copy()
+    shortened.instructions = kept
+    var blocks = freeing.blocks.copy()
+    blocks[0] = shortened
+    var rest = freeing.copy()
+    rest.blocks = blocks
     return rest
 }
