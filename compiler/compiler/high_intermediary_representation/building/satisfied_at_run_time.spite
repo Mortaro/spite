@@ -1,0 +1,139 @@
+var state = ReflectionState()
+var writing = Writing(state)
+
+func SatisfiedAtRunTime(starting_state: ReflectionState) {
+    state = starting_state
+    writing = Writing(starting_state)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func asked(described: Compiler.Value, wanted: Model.Type): Compiler.Value {
+    var function = function_for(wanted)
+    var no_arguments = List<Compiler.Value>()
+    return HighIntermediaryRepresentation.Values.Call(function, described, no_arguments, "", "")
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func function_for(wanted: Model.Type): Model.FunctionModel {
+    var asked_types = state.context.satisfied_at_run_time_types
+    var index = 0
+    while index < asked_types.count {
+        var known = asked_types[index]
+        if known.kind == wanted.kind and known.name == wanted.name {
+            var found = state.context.satisfied_at_run_time[index]
+            crash found
+            return found.function
+        }
+        index = index + 1
+    }
+    var class_type = writing.reflection_type("Spite.Class")
+    var class_model = state.context.class_of(class_type)
+    var name = "_satisfies_{state.context.satisfied_at_run_time.count}"
+    var model = class_model.function_named(name)
+    if model == null {
+        var is_synthetic = true
+        var answer = state.context.boolean()
+        var made = Model.FunctionModel(
+            name,
+            class_model.key,
+            answer,
+            null,
+            null,
+            null,
+            null,
+            is_synthetic,
+            false,
+            false,
+            false,
+        )
+        class_model.declared_functions.append(made)
+        model = made
+    }
+    crash model
+    var body = answering_body(class_type, wanted)
+    var function = HighIntermediaryRepresentation.HighFunction(model, body)
+    state.context.synthetic_functions.append(function)
+    state.context.satisfied_at_run_time.append(function)
+    state.context.satisfied_at_run_time_types.append(wanted)
+    return model
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func answer_again() {
+    var class_type = writing.reflection_type("Spite.Class")
+    var index = 0
+    while index < state.context.satisfied_at_run_time.count {
+        var function = state.context.satisfied_at_run_time[index]
+        var wanted = state.context.satisfied_at_run_time_types[index]
+        crash wanted
+        function.body = answering_body(class_type, wanted)
+        index = index + 1
+    }
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func answering_body(class_type: Model.Type, wanted: Model.Type): HighIntermediaryRepresentation.Statements.Block {
+    var library_members = Symbols.LibraryMembers()
+    var language_names = Model.LanguageNames()
+    var calls = Calls(state.values.context, state.values)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(class_type)
+    var long_type = state.context.scalar_type("Long")
+    var reflection = Reflection(state.context, state.values)
+    var fitting_keys = fitting_classes(wanted)
+    var index = 0
+    while index < fitting_keys.count {
+        var key = fitting_keys[index]
+        var no_arguments = List<Compiler.Value>()
+        var fingerprint = calls.method_call(own, library_members.class_fingerprint, no_arguments)
+        var number = reflection.fingerprints.of_a_class(key)
+        var expected = HighIntermediaryRepresentation.Values.WholeNumber(long_type, number, false)
+        var compared = List<Compiler.Value>()
+        compared.append(expected)
+        var is_this_class = calls.method_call(fingerprint, language_names.equals_name, compared)
+        var answered = HighIntermediaryRepresentation.Statements.Block(0)
+        var yes = state.values.boolean_constant(true)
+        var returned = HighIntermediaryRepresentation.Statements.Return(yes, 0)
+        answered.statements.append(returned)
+        var branch = HighIntermediaryRepresentation.Statements.If(is_this_class, answered, null, 0, "")
+        body.statements.append(branch)
+        index = index + 1
+    }
+    if not fitting_keys.is_empty {
+        state.context.fingerprints_asked = true
+    }
+    var no = state.values.boolean_constant(false)
+    var refused = HighIntermediaryRepresentation.Statements.Return(no, 0)
+    body.statements.append(refused)
+    state.context.satisfied_at_run_time_classes = state.context.reflected.count
+    return body
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func fitting_classes(wanted: Model.Type): List<String> {
+    var fitting = Fitting(state.values.context, state.values)
+    var prefix = "Spite.Class:"
+    var found = List<String>()
+    var index = 0
+    while index < state.context.reflected.count {
+        var reflected = state.context.reflected[index]
+        if reflected.starts_with(prefix) {
+            var key = reflected.slice(prefix.length, reflected.length)
+            crash key != null
+            var model = state.context.program.class_named(key)
+            var found_type = class_type_of(key)
+            if model and fitting.satisfies(found_type, wanted) {
+                found.append(key)
+            }
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func class_type_of(key: String): Model.Type {
+    if state.values.scalars.is_a_scalar(key) {
+        return Model.Type('scalar', key)
+    }
+    return Model.Type('object', key)
+}

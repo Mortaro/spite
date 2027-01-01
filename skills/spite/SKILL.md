@@ -449,6 +449,9 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   walk. `Call` of a declaration known only while running fills no arguments (one a walk
   hands over is known in each copy: `call.arguments[parameter.name] = 3`), and `part()` of a class known only
   while running answers a `Console.Shown`.
+- A class handed over (`func told(given: Class)`) is narrowed before what it makes is used, in every copy and while
+  running: `fallback given.satisfies_type(Sounding)` (or `crash`, an `if`, `given == Cat`), then `var made = given()`, then
+  `made.sound`. Before that, `given()` is a `Console.Shown`: `given.name`, `given.functions` and `given()` itself need no check.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with a `fallback` the compiler decides in each copy, such as `function.name == "open"` or `function.owner_class.functions["authorize_{function.name}"]`, never an `if`; an undecided one is refused).
