@@ -13,7 +13,11 @@ var _alone: CompiledPart? = null
 var _died: CompiledPart? = null
 var _judges = false
 var _judged = Dictionary<String, Boolean>()
-var _memory_for_one: Long = 1500
+var _first_guess: Long = 1500
+var _peaks = List<Long>()
+var _reserve: Long = 0
+var _reserve_part: Long = 16
+var _largest_reserve: Long = 1024
 var _most = 1
 var _milliseconds_in_a_day: Long = 86400000
 var _restarts: Fixes.Restarts
@@ -46,6 +50,7 @@ func run(): Integer {
     while finds_an_unread_attribute() {
         compile_what_waits()
     }
+    program.end_the_claim()
     tell_what_they_told()
     if _died {
         _restarts.tell_how_it_ended(_died.answered, null)
@@ -75,10 +80,9 @@ func is_running(compiled: CompiledPart): Boolean {
 func choose_how_many() {
     var processors = program.processor_count()
     _most = processors - processors / 4
-    var free = program.free_megabytes()
-    while _most > 1 and _memory_for_one * _most > free {
-        _most = _most - 1
-    }
+    _reserve = program.total_megabytes() / _reserve_part
+    fallback _reserve > _largest_reserve
+    _reserve = _largest_reserve
 }
 
 func compile_what_waits() {
@@ -109,14 +113,63 @@ func start_what_has_room() {
     while next and has_room(running.count) {
         next.start(false, stops_at)
         running.append(next)
+        tell_the_claim()
         next = next_waiting
     }
     fallback running.count > 1
     running.each(note_its_company)
 }
 
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
 func has_room(running: Integer): Boolean {
-    return running == 0 or running < _most and program.free_megabytes() > _memory_for_one
+    if running == 0 {
+        return true
+    }
+    program.read_the_claims()
+    fallback running < _most and running + program.running_beside < _most
+    var need = need_of_one
+    var promised = promised_by_the_running(need)
+    program.claim(running, promised)
+    var free = program.free_megabytes()
+    return free - promised - program.megabytes_beside - _reserve > need
+}
+
+func get_need_of_one(): Long {
+    if _peaks.is_empty {
+        return _first_guess
+    }
+    var most: Long = 0
+    var index = 0
+    while index < _peaks.count {
+        var peak = _peaks[index]
+        if peak > most {
+            most = peak
+        }
+        index = index + 1
+    }
+    return most
+}
+
+func promised_by_the_running(need: Long): Long {
+    var running = parts.filter(is_running)
+    var promised: Long = 0
+    var index = 0
+    while index < running.count {
+        var compiled = running[index]
+        var held = compiled.held()
+        if held < need {
+            promised = promised + need - held
+        }
+        index = index + 1
+    }
+    return promised
+}
+
+func tell_the_claim() {
+    var need = need_of_one
+    var promised = promised_by_the_running(need)
+    var running = parts.filter(is_running)
+    program.claim(running.count, promised)
 }
 
 func note_its_company(compiled: CompiledPart) {
@@ -144,6 +197,9 @@ func get_next_waiting(): CompiledPart? {
 # ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
 func collect(compiled: CompiledPart) {
     fallback compiled.is_running and compiled.has_ended()
+    if compiled.peak > 0 {
+        _peaks.append(compiled.peak)
+    }
     var request_path = compiled.request_path()
     var told = _restarts.told_by_the_compile(request_path)
     if _restarts.asks_again(told) {
