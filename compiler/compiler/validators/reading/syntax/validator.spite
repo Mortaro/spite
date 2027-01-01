@@ -58,17 +58,18 @@ func find_the_forms(path: String, namespace: String, tokens: List<AbstractSyntax
         var token = tokens[index]
         var next = tokens[index + 1]
         crash next
+        var is_written_here = not token.is_read_by_a_fix
         if token.kind == 'keyword_function' {
             function_name = declared_name(next)
-        } else if token.kind == 'keyword_this' and next.kind == 'dot' {
+        } else if is_written_here and token.kind == 'keyword_this' and next.kind == 'dot' {
             check_a_this(path, namespace, function_name, tokens, index)
-        } else if token.kind == 'keyword_load' and next.kind == 'open_parenthesis' {
+        } else if is_written_here and token.kind == 'keyword_load' and next.kind == 'open_parenthesis' {
             var load_words = load_parentheses_text
             keep_a_form(index, path, next.line, load_words)
-        } else if token.kind == 'keyword_preload' and next.kind == 'open_parenthesis' {
+        } else if is_written_here and token.kind == 'keyword_preload' and next.kind == 'open_parenthesis' {
             var preload_words = preload_parentheses_text
             keep_a_form(index, path, next.line, preload_words)
-        } else if token.kind == 'name' and reserved_words.contains(token.lexeme) {
+        } else if is_written_here and token.kind == 'name' and reserved_words.contains(token.lexeme) {
             var reserved_words_text = reserved_name_text(token.lexeme)
             keep_a_form(index, path, token.line, reserved_words_text)
         }
