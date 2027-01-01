@@ -1,0 +1,381 @@
+var integers = List<Integer>()
+var others = List<Integer>()
+var shorts = List<Short>()
+var bytes = Buffer()
+var tinies = List<Tiny>()
+var longs = List<Long>()
+var floats = List<Float>()
+var doubles = List<Double>()
+
+var _far: Long = 5000000000
+var _far_steps = 7919
+var _integer_span = 2003
+var _half_the_span = 1000
+var _short_steps = 101
+var _short_span = 401
+var _half_the_shorts = 200
+var _byte_span = 250
+var _half_the_bytes = 125
+var _low_ten_bits = 1023
+var _past_every_item = 2000000000
+var _close_to_the_largest = 1500000000
+
+func Loops(count: Integer, start: Integer) {
+    var place = 0
+    while place < count {
+        integers.append(place * _far_steps % _integer_span - _half_the_span + start)
+        others.append(place * 31 % 17 - 8 + start)
+        var short: Short? = place * _short_steps % _short_span - _half_the_shorts + start
+        var byte: Byte? = place * 37 % _byte_span + start
+        crash short != null
+        crash byte != null
+        shorts.append(short)
+        bytes.append(byte)
+        var tiny: Tiny? = place * 37 % _byte_span - _half_the_bytes + start
+        crash tiny != null
+        tinies.append(tiny)
+        var long: Long = place % 5
+        longs.append(long * _far - _far)
+        var held: Float = place * 13 % 29
+        floats.append(held * 0.5 - 3.0)
+        var wide: Double = place * 11 % 31
+        doubles.append(wide * 0.25 - 2.0)
+        place = place + 1
+    }
+}
+
+func get_total(): Integer {
+    var sum: Integer = integers.sum()
+    return sum
+}
+
+func get_long_total(): Long {
+    var sum: Long = 0
+    var index = 0
+    while index < integers.count {
+        sum = sum + integers[index]
+        index = index + 1
+    }
+    return sum
+}
+
+func get_total_of_bytes(): Integer {
+    var sum = 0
+    var index = 0
+    while index < bytes.filled_bytes {
+        sum = sum + bytes[index]
+        index = index + 1
+    }
+    return sum
+}
+
+func get_total_of_tinies(): Integer {
+    var sum = 0
+    var index = 0
+    while index < tinies.count {
+        sum = sum + tinies[index]
+        index = index + 1
+    }
+    return sum
+}
+
+func get_total_of_shorts(): Integer {
+    var sum = 0
+    var index = 0
+    while index < shorts.count {
+        sum = sum + shorts[index]
+        index = index + 1
+    }
+    return sum
+}
+
+func get_product_of_both(): Integer {
+    var sum = 0
+    var index = 0
+    while index < integers.count {
+        crash others[index] != null
+        sum = sum + integers[index].bits_and(_low_ten_bits) * others[index].bits_and(15)
+        index = index + 1
+    }
+    return sum
+}
+
+func get_how_many_are_larger(): Integer {
+    var found = 0
+    var index = 0
+    while index < integers.count {
+        crash others[index] != null
+        if integers[index] > others[index] {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func get_largest(): Integer {
+    var found = 0 - _past_every_item
+    var index = 0
+    while index < integers.count {
+        var value = integers[index]
+        if value > found {
+            found = value
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func get_smallest(): Integer {
+    var found = _past_every_item
+    var index = 0
+    while index < integers.count {
+        var value = integers[index]
+        if value < found {
+            found = value
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func bits(): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < integers.count {
+        crash others[index] != null
+        var value = integers[index]
+        var moved = value.shifted_right(3).bits_exclusive_or(others[index])
+        var kept = value.bits_and(64)
+        made[index] = moved.bits_or(kept)
+        index = index + 1
+    }
+    return made
+}
+
+func places(): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < made.count {
+        made[index] = index.shifted_left(1).bits_or(1)
+        index = index + 1
+    }
+    return made
+}
+
+func at_most(bound: Integer): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < integers.count {
+        var value = integers[index]
+        var chosen = 3
+        if value <= bound {
+            chosen = 5
+        }
+        made[index] = chosen
+        index = index + 1
+    }
+    return made
+}
+
+func held_between(low: Integer, high: Integer): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < integers.count {
+        var value = integers[index]
+        made[index] = value.minimum(high).maximum(low)
+        index = index + 1
+    }
+    return made
+}
+
+func wide_numbers(): List<Long> {
+    var made = longs.copy()
+    var index = 0
+    while index < integers.count {
+        crash longs[index] != null
+        var wide: Long = integers[index]
+        made[index] = wide * 8 + longs[index]
+        index = index + 1
+    }
+    return made
+}
+
+func the_same_long(wanted: Long): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < longs.count {
+        var mark = 0
+        if longs[index] == wanted {
+            mark = 1
+        }
+        made[index] = mark
+        index = index + 1
+    }
+    return made
+}
+
+func larger_longs(bound: Long): List<Integer> {
+    var made = integers.copy()
+    var index = 0
+    while index < longs.count {
+        var mark = 0
+        if longs[index] > bound {
+            mark = 1
+        }
+        made[index] = mark
+        index = index + 1
+    }
+    return made
+}
+
+func scaled(factor: Float): List<Float> {
+    var made = floats.copy()
+    var index = 0
+    while index < floats.count {
+        made[index] = floats[index] * factor - 1.0
+        index = index + 1
+    }
+    return made
+}
+
+func scaled_doubles(factor: Double): List<Double> {
+    var made = doubles.copy()
+    var index = 0
+    while index < doubles.count {
+        made[index] = 1.0 / (doubles[index] + factor)
+        index = index + 1
+    }
+    return made
+}
+
+func roots(): List<Double> {
+    var made = doubles.copy()
+    var index = 0
+    while index < doubles.count {
+        var squared = doubles[index] * doubles[index]
+        made[index] = squared.square_root
+        index = index + 1
+    }
+    return made
+}
+
+func as_floats(): List<Float> {
+    var made = floats.copy()
+    var index = 0
+    while index < integers.count {
+        var value: Float = integers[index]
+        made[index] = value * 0.5
+        index = index + 1
+    }
+    return made
+}
+
+func as_doubles(): List<Double> {
+    var made = doubles.copy()
+    var index = 0
+    while index < integers.count {
+        var value: Double = integers[index]
+        made[index] = value * 0.25
+        index = index + 1
+    }
+    return made
+}
+
+func floats_as_doubles(): List<Double> {
+    var made = doubles.copy()
+    var index = 0
+    while index < floats.count {
+        crash doubles[index] != null
+        var value: Double = floats[index]
+        made[index] = value + doubles[index]
+        index = index + 1
+    }
+    return made
+}
+
+func clipped(most: Float): List<Float> {
+    var made = floats.copy()
+    var index = 0
+    while index < floats.count {
+        var value = floats[index]
+        if value > most {
+            value = most
+        }
+        made[index] = value
+        index = index + 1
+    }
+    return made
+}
+
+func clipped_doubles(most: Double): List<Double> {
+    var made = doubles.copy()
+    var index = 0
+    while index < doubles.count {
+        var value = doubles[index]
+        if value >= most {
+            value = most
+        }
+        made[index] = value
+        index = index + 1
+    }
+    return made
+}
+
+func get_total_of_halves(): Float {
+    var made = [
+        0.5
+        1.5
+        -2.0
+        0.25
+        3.0
+        1.0
+        1.0
+        2.5
+        0.5
+        1.5
+        -2.0
+        0.25
+        3.0
+        1.0
+        1.0
+        2.5
+        0.5
+        1.5
+        -2.0
+        0.25
+        3.0
+        1.0
+        1.0
+        2.5
+        0.5
+        1.5
+        -2.0
+        0.25
+        3.0
+        1.0
+        1.0
+        2.5
+        7.0
+    ]
+    var sum = 0.0
+    var index = 0
+    while index < made.count {
+        sum = sum + made[index] * 0.5
+        index = index + 1
+    }
+    return sum
+}
+
+func total_that_comes_close(): Integer {
+    var index = 0
+    while index < integers.count {
+        var far = _close_to_the_largest
+        if index % 2 == 1 {
+            far = 0 - _close_to_the_largest
+        }
+        integers[index] = far
+        index = index + 1
+    }
+    return total
+}

@@ -77,6 +77,7 @@ func Emitter(
         state.block_keeping,
     )
     state.kernels = VectorKernels(encoder, state.program, state.data_fixups, state.call_shape)
+    state.narrow_kernels = NarrowKernels(encoder, state.kernels)
     state.convention = starting_convention
 }
 
@@ -275,7 +276,7 @@ func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, al
     state.allocation = allocation
     state.small_blocks.sets_slow_halves_apart = state.allocation.state.writes_slow_halves_apart
     if state.program.vector_loops > 0 {
-        state.kernels.plan_the_saved(function, state.allocation)
+        state.narrow_kernels.plan_the_saved(function, state.allocation)
     }
     state.current_block = 0
     var outgoing = state.convention.shadow_space + 8 * block_analysis.most_arguments_of(function)
@@ -333,6 +334,7 @@ func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, al
     cold_stops.emit_the_cold_stops()
     edge_moves.emit_the_edge_stubs()
     emit_the_slow_halves()
+    emit_the_narrow_loops()
     state.block_fixups.each(fixups.fix_a_block)
     encoder.keep_a_last_call_inside()
 }
@@ -357,6 +359,20 @@ func emit_the_slow_halves() {
         index = index + 1
     }
     state.small_blocks.slow_halves.clear()
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func emit_the_narrow_loops() {
+    var index = 0
+    while index < state.narrow_kernels.waiting_loops.count {
+        var waiting = state.narrow_kernels.waiting_loops[index]
+        var here = encoder.position
+        places.note_the_place(here, waiting.place)
+        state.allocation.state.current_block = waiting.block_index
+        state.narrow_kernels.write(waiting)
+        index = index + 1
+    }
+    state.narrow_kernels.waiting_loops.clear()
 }
 
 # ../../../documentation/hot_reload.md#the-parts
@@ -458,9 +474,13 @@ func emit_an_instruction(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.CompareExchange: compare_exchange_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: stop_instruction.emit(instruction)
         LowIntermediaryRepresentation.Instructions.Exit: exit_instruction.emit(instruction)
-        LowIntermediaryRepresentation.Instructions.VectorLoop: state.kernels.emit(instruction, state.allocation)
+        LowIntermediaryRepresentation.Instructions.VectorLoop: emit_a_vector_loop(instruction)
         LowIntermediaryRepresentation.Instructions.Select: select_instruction.emit(instruction)
     }
+}
+
+func emit_a_vector_loop(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
+    state.narrow_kernels.emit(looping, state.allocation, state.current_block_index, state.current_block_place)
 }
 
 func emit_jump(jump: LowIntermediaryRepresentation.Instructions.Jump) {

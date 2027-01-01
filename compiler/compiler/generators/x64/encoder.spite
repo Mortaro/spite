@@ -465,6 +465,17 @@ func sse_operands(prefix: Integer, wide: Boolean, opcode: Integer, register: Int
     byte(_register_direct_mode + register_bits + other_bits)
 }
 
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func sse_memory(prefix: Integer, opcode: Integer, register: Integer, base: Integer, displacement: Integer) {
+    if prefix > 0 {
+        byte(prefix)
+    }
+    memory_rex(false, register, base)
+    byte(15)
+    byte(opcode)
+    memory_operand(register, base, displacement)
+}
+
 func xmm_from_register(xmm: Integer, register: Integer, is_double: Boolean) {
     sse_operands(_sse_mandatory_prefix, is_double, _move_to_xmm_opcode, xmm, register)
 }

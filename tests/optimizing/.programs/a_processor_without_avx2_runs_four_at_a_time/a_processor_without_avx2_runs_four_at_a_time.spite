@@ -1,0 +1,191 @@
+uses console = Console()
+uses program = Program()
+
+var counts = [0, 1, 3, 4, 31, 32, 33, 64, 100, 203]
+var said = ""
+
+var _detected_bytes = [246, 195, 32, 116, 4, 176, 2]
+var _greater_without_avx2 = " 66 0f 66 "
+var _added_without_avx2 = " 66 0f d4 "
+var _other = "asked_as_a_copy"
+var _digest_span = 1000003
+var _some_bound = 200
+var _low = -300
+var _high = 400
+var _far: Long = 5000000000
+var _almost_far: Long = 4999999999
+
+# ../../../../compiler/documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func AProcessorWithoutAvx2RunsFourAtATime() {
+    var start = 0
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        run_all(count, start)
+        index = index + 1
+    }
+    if program.command_line().contains(_other) {
+        console.print(said)
+        return
+    }
+    var finds_the_largest = is_written_with("get_largest", _greater_without_avx2)
+    var adds_the_shorts = is_written_with("get_total_of_shorts", _added_without_avx2)
+    console.print("the largest number is looked for without AVX2 too:", finds_the_largest)
+    console.print("the total of short numbers is added without AVX2 too:", adds_the_shorts)
+    var others = said_without_avx2()
+    console.print("the loops say the same without AVX2:", others == said)
+    if others != said {
+        console.print(said, others)
+    }
+    var lines = said.split("\n")
+    console.print("with 203 items:", lines.last)
+}
+
+func run_all(count: Integer, start: Integer) {
+    var loops = Loops(count, start)
+    var words = List<String>()
+    words.append(
+        "{loops.total} {loops.long_total} {loops.total_of_bytes} {loops.total_of_shorts} {loops.total_of_tinies}",
+    )
+    words.append("{loops.product_of_both} {loops.how_many_are_larger} {loops.largest} {loops.smallest}")
+    var bits = loops.bits()
+    add(words, bits)
+    var places = loops.places()
+    add(words, places)
+    var at_most = loops.at_most(_some_bound)
+    add(words, at_most)
+    var held_between = loops.held_between(_low, _high)
+    add(words, held_between)
+    var wide_numbers = loops.wide_numbers()
+    add_longs(words, wide_numbers)
+    var the_same_long = loops.the_same_long(_far)
+    add(words, the_same_long)
+    var larger_longs = loops.larger_longs(_almost_far)
+    add(words, larger_longs)
+    var scaled = loops.scaled(1.5)
+    add_floats(words, scaled)
+    var scaled_doubles = loops.scaled_doubles(7.25)
+    add_doubles(words, scaled_doubles)
+    var roots = loops.roots()
+    add_doubles(words, roots)
+    var as_floats = loops.as_floats()
+    add_floats(words, as_floats)
+    var as_doubles = loops.as_doubles()
+    add_doubles(words, as_doubles)
+    var floats_as_doubles = loops.floats_as_doubles()
+    add_doubles(words, floats_as_doubles)
+    var clipped = loops.clipped(4.0)
+    add_floats(words, clipped)
+    var clipped_doubles = loops.clipped_doubles(1.25)
+    add_doubles(words, clipped_doubles)
+    words.append("{loops.total_of_halves} {loops.total_that_comes_close()}")
+    var line = words.join(" ")
+    said = "{said}\n{line}"
+}
+
+func add(words: List<String>, values: List<Integer>) {
+    var digest: Long = values.count
+    var index = 0
+    while index < values.count {
+        digest = (digest * 31 + values[index]) % _digest_span
+        index = index + 1
+    }
+    words.append(digest)
+}
+
+func add_longs(words: List<String>, values: List<Long>) {
+    var digest: Long = values.count
+    var index = 0
+    while index < values.count {
+        digest = (digest * 31 + values[index]) % _digest_span
+        index = index + 1
+    }
+    words.append(digest)
+}
+
+func add_floats(words: List<String>, values: List<Float>) {
+    var digest: Double = values.count
+    var index = 0
+    while index < values.count {
+        digest = digest * 0.75 + values[index]
+        index = index + 1
+    }
+    words.append(digest)
+}
+
+func add_doubles(words: List<String>, values: List<Double>) {
+    var digest: Double = values.count
+    var index = 0
+    while index < values.count {
+        digest = digest * 0.75 + values[index]
+        index = index + 1
+    }
+    words.append(digest)
+}
+
+func said_without_avx2(): String {
+    var path = program.executable_path()
+    crash path != null
+    var own_path: Path? = path
+    crash own_path
+    var written = File(own_path).read_as_buffer()
+    crash written
+    var place = place_of_the_answer(written)
+    written[place] = 1
+    var own_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time")
+    var copy_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time_copy")
+    var copy_path: Path? = path.replace(own_name, copy_name)
+    crash copy_path and copy_path != own_path
+    var copied = File(copy_path)
+    crash copied.write_buffer(written)
+    copied.is_executable = true
+    var process = Process(copy_path, [_other])
+    crash process.run() == 0
+    var answer = process.read_output_as_string()
+    crash answer != null and copied.remove()
+    return answer.replace("\r", "").trimmed
+}
+
+func place_of_the_answer(written: Buffer): Integer {
+    var at = 0
+    var found = -1
+    while at + _detected_bytes.count <= written.filled_bytes {
+        if is_the_answer_at(written, at) {
+            crash found == -1
+            found = at + _detected_bytes.count - 1
+        }
+        at = at + 1
+    }
+    crash found >= 0
+    return found
+}
+
+func is_the_answer_at(written: Buffer, at: Integer): Boolean {
+    var index = 0
+    while index < _detected_bytes.count {
+        fallback _detected_bytes[index] == written[at + index]
+        index = index + 1
+    }
+    return true
+}
+
+func is_written_with(name: String, instruction: String): Boolean {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.machine_code.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var pieces = text.split("\nfunction ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        var heading = piece.split(":").first
+        if heading and heading.ends_with(".{name}") {
+            return piece.contains(instruction)
+        }
+        index = index + 1
+    }
+    return false
+}

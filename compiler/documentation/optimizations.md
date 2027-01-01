@@ -10320,7 +10320,7 @@ first takes the smallest of the bounds and halt tests, so the vector loop runs o
 straight on to the loop as written when fewer than one group of passes is left (a list of six items costs four
 instructions); the pass that would halt runs in the loop as written and halts there, naming what it names today. The
 second reads one byte the program's start set from `cpuid`, whether the processor has AVX2 and the system saves its
-registers; a processor without it runs the loop as written. The third, when the loop writes one list and reads
+registers; a processor without it runs the loop [four at a time](#a-processor-without-avx2-runs-four-at-a-time). The third, when the loop writes one list and reads
 another, tests that the two do not overlap over the passes about to run, since only the run knows which lists the loop
 was given: a loop that writes the list it reads at the same place needs no test, and one that does overlap runs as
 written.
@@ -10338,6 +10338,34 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     }
 }
 ```
+
+### A processor without AVX2 runs four at a time
+
+Every x64 processor has SSE2, whose registers hold half as much. So each vector loop is written a second time, after the function, where only the jump of a
+processor without AVX2 reaches it. Each pass does four items: a 32-bit number takes a quarter of one register, and 64-bit numbers take two registers.
+
+```gdscript piece
+func total_of(values: List<Integer>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < values.count {
+        total = total + values[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+SSE2 lacks some of the instructions, so several others stand in for one: a product of two `Integer`s takes eight, the larger of two takes five.
+The bounds, the overlap of the lists and the sums are tested as in the wide loop.
+
+- **When it applies:** to every loop that runs in lanes with AVX2 and has as many passes left as the wide loop needs for one turn.
+- **When it does not:** a loop that asks which of two `Long`s is larger. SSE2 has no such comparison, and what stands in for it costs as much as
+  the loop as written. Nor does it where the registers don't suffice.
+- **What a program can observe:** only the time, and an executable a few hundred bytes larger for each such loop.
+
+Lives in `generators/x64/narrow_kernels.spite`. Checked by `tests/optimizing/.programs/a_processor_without_avx2_runs_four_at_a_time`, which runs a copy of
+itself that answers the question for AVX2 with no.
 
 ### The largest or smallest number of a loop
 
