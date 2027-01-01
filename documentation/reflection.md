@@ -882,6 +882,21 @@ its objects have belongs to an object, which 'held()' makes`. A declaration's cl
 are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
 `alive.returns.name` inside `if alive.returns == Boolean`.
 
+What a function declares as its answer may be a class, a `type` or a union, and the last two have members of their own. A `switch` over it reaches them:
+
+```gdscript piece
+func members_of(declared: FunctionDeclaration): String {
+    var answer = declared.returns
+    switch answer {
+        Type: return told(answer)
+        Union: return told_of_a_union(answer)
+        Class: return answer.name
+    }
+}
+```
+
+There `told(described: Type)` reads `described.attributes`, and `told_of_a_union(described: Union)` reads `described.members`.
+
 A parameter whose type is a `type` or a union may be handed a class too, as `console.print(rock.class)` does. There
 `value.class == Rock` asks what was handed in, as it does of any other value: a `Rock()` answers yes, and the class
 `Rock` itself answers no.

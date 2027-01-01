@@ -1,0 +1,94 @@
+type Part {
+    tree_node: TreeNode<AListInAClassWithAGeneric.Part>
+}
+
+type Piece {
+    name: String
+}
+
+uses console = Console()
+uses moves = Moves()
+
+var _names = 0
+
+func AListInAClassWithAGeneric() {
+    load "fixes/spite"
+    var shelf = Shelf()
+    moves.made = 0
+    change_the_lamps("shelf", shelf.grid, shelf.named)
+    var other = Grid<Lamp>()
+    var kept = lamp()
+    other.items.append(kept)
+    shelf.grid = other
+    tell("shelf other grid", shelf.named)
+    var yard = Yard()
+    moves.made = 0
+    change_the_lamps("yard", yard.lamps, yard.named)
+    change_the_stones("yard", yard.stones, yard.named)
+    var nest = Nest()
+    moves.made = 0
+    change_the_lamps("nest", nest.pair.inner, nest.named)
+    var inner = Grid<Lamp>()
+    var alone = lamp()
+    inner.items.append(alone)
+    nest.pair.inner = inner
+    tell("nest other inner", nest.named)
+    var pair = Pair<Lamp>()
+    nest.pair = pair
+    tell("nest other pair", nest.named)
+}
+
+func change_the_lamps(shape: String, grid: Grid<Lamp>, named: Function<List<AListInAClassWithAGeneric.Piece>>) {
+    var index = 0
+    while index < 4 {
+        var made = lamp()
+        grid.items.append(made)
+        index = index + 1
+    }
+    tell("{shape} append", named)
+    var third = lamp()
+    grid.items.insert(2, third)
+    tell("{shape} insert", named)
+    grid.items.remove(third)
+    tell("{shape} remove", named)
+    var fresh = lamp()
+    grid.items[1] = fresh
+    tell("{shape} write an item", named)
+    grid.items = grid.items.sort_by_name()
+    tell("{shape} sort", named)
+    grid.items.clear()
+    tell("{shape} clear", named)
+}
+
+func change_the_stones(shape: String, grid: Grid<Stone>, named: Function<List<AListInAClassWithAGeneric.Piece>>) {
+    var first = stone()
+    grid.items.append(first)
+    var second = stone()
+    grid.items.append(second)
+    tell("{shape} stones append", named)
+    grid.items.remove_at(0)
+    tell("{shape} stones remove", named)
+}
+
+func lamp(): Lamp {
+    _names = _names + 1
+    var made = Lamp()
+    made.name = "l{_names}"
+    return made
+}
+
+func stone(): Stone {
+    _names = _names + 1
+    var made = Stone()
+    made.name = "s{_names}"
+    return made
+}
+
+func tell(moment: String, named: Function<List<AListInAClassWithAGeneric.Piece>>) {
+    var placed = named()
+    var names = placed.map_names()
+    var shown = names.join(" ")
+    console.print("{moment}: moves {moves.count} made {moves.made} | {shown}")
+    moves.count = 0
+    moves.made = 0
+}
