@@ -3,14 +3,32 @@ uses writer = Fixes()
 var rule = Validators.HighIntermediaryRepresentation.NegatedOrder.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['negated_order']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.built
+    crash being_fixed.statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    var answer = rule.check(being_fixed.context, being_fixed.statement, being_fixed.built)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context
+    crash being_fixed.statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement
+    fixed(being_fixed.context, being_fixed.statement)
+}
+
 # ../../../../../documentation/failure.md#an-if-that-only-returns-what-a-fallback-returns-is-a-fallback
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     guard: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
-    built: Compiler.Value,
 ) {
-    var answer = rule.check(context, guard, built)
-    fallback answer.is_fixable
     var tree = sites.tree_of(context)
     crash tree
     var negated = guard.condition

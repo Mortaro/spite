@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var state: StatementsState
 
 func Switches(starting_state: StatementsState) {
@@ -89,7 +91,6 @@ func with_its_values_named(
         return statement
     }
     var symbols = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
-    var fixing = Fixes.AfterBuilding.EveryFix()
     var cases = List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>()
     var index = 0
     while index < statement.cases.count {
@@ -98,7 +99,10 @@ func with_its_values_named(
         var answer = symbols.check(state.context, switch_case.value, subject_type)
         var name = symbols.text_of(switch_case.value)
         if answer.is_fixable and name != null and switch_case.value {
-            fixing.fixed_a_text_for_a_symbol(state.context, switch_case.value, subject_type)
+            var being_fixed = Fixes.PlaceBeingFixed('text_for_a_symbol', state.context)
+            being_fixed.written = switch_case.value
+            being_fixed.first_type = subject_type
+            fixing.run(being_fixed)
             var symbol = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', name)
             symbol.line = switch_case.line
             var named = switch_case.copy()
@@ -438,8 +442,11 @@ func check_the_cover(
     }
     var rests = Validators.HighIntermediaryRepresentation.RestCase.Validator()
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('rest_case', state.context)
+    being_fixed.statement = statement
+    being_fixed.rest_case = rests
+    being_fixed.answer = rest_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
     fallback rest_answer.is_fine
     var rest_line = rest_line_of(statement, is_an_enum)
     var site = SwitchSite(state.context.current_class, state.context.current_function, statement.line, rest_line)
@@ -452,7 +459,11 @@ func check_the_cover(
     state.context.switch_sites.append(site)
     var exceptions = Validators.HighIntermediaryRepresentation.SwitchException.Validator()
     var exception_answer = exceptions.check(state.context, statement, every, written)
-    fixing.fixed_a_switch_exception(state.context, statement, exceptions, exception_answer)
+    var excepted = Fixes.PlaceBeingFixed('switch_exception', state.context)
+    excepted.statement = statement
+    excepted.switch_exception = exceptions
+    excepted.answer = exception_answer
+    fixing.run_or_tell_and_go_on(excepted)
 }
 
 # ../../../../documentation/control_flow.md#switch-over-a-union
@@ -589,8 +600,11 @@ func check_the_boolean_cover(
     var written = written_cases_of(statement)
     var rests = Validators.HighIntermediaryRepresentation.RestCase.Validator()
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('rest_case', state.context)
+    being_fixed.statement = statement
+    being_fixed.rest_case = rests
+    being_fixed.answer = rest_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
     fallback rest_answer.is_fine
     var rest_line = rest_line_of(statement, true)
     var site = SwitchSite(state.context.current_class, state.context.current_function, statement.line, rest_line)
@@ -632,8 +646,11 @@ func check_the_nullable_cover(
     every_shown.append(names.null_class)
     var rests = Validators.HighIntermediaryRepresentation.RestCase.Validator()
     var rest_answer = rests.check(state.context, statement, subject_type, every, written)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_rest_case(state.context, statement, rests, rest_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('rest_case', state.context)
+    being_fixed.statement = statement
+    being_fixed.rest_case = rests
+    being_fixed.answer = rest_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
     fallback rest_answer.is_fine
     var shown_whole = state.context.shown(subject_type)
     var described_names = DescribedNames()

@@ -3,18 +3,31 @@ uses writer = Fixes()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['loop']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.template_walk and being_fixed.answer
+    var answer = being_fixed.template_walk.check_a_rewrite(being_fixed.context, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.statement and being_fixed.template_walk
+    fixed(being_fixed.context, being_fixed.statement, being_fixed.template_walk)
+}
+
 # ../../../../../documentation/collections.md#member-templates-loops-you-do-not-write
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
-    statement: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+    statement: Compiler.WrittenStatement,
     rule: Validators.HighIntermediaryRepresentation.TemplateWalk.Validator,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, refused)
-    if not answer.is_fixable {
-        context.tell_and_go_on(refused)
-        return
-    }
     var tree = sites.tree_as_written(context)
     crash tree
     var block = sites.block_as_written(context, tree, statement.line)

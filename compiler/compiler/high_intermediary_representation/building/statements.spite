@@ -1,5 +1,6 @@
 uses desugaring = Desugaring()
 uses gathering = Diagnostics.Gathering()
+uses fixing = Fixes.AfterBuilding()
 
 var state: StatementsState
 
@@ -314,8 +315,10 @@ func build_a_statement(statement: Compiler.WrittenStatement) {
     start_a_statement(statement)
     var first_hidden = state.context.scope.hidden_names.count
     var first_call = state.context.logged_calls.count
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_the_type_tests_of(state.values.context, state.values, statement)
+    var being_fixed = Fixes.PlaceBeingFixed('statement', state.values.context)
+    being_fixed.values = state.values
+    being_fixed.statement = statement
+    fixing.run(being_fixed)
     var assignments = Assignments(state)
     var loops = Loops(state)
     var switches = Switches(state)
@@ -369,8 +372,9 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         return
     }
     fallback known.is_built_after_remembering(statement)
-    var pseudo_literals = Fixes.AfterBuilding.PseudoLiteral.Fix()
-    pseudo_literals.fixed_a_local(state.context, statement)
+    var being_fixed = Fixes.PlaceBeingFixed('local', state.context)
+    being_fixed.statement = statement
+    fixing.run(being_fixed)
     var declared: Model.Type? = null
     if statement.declared_type {
         var written_type = state.context.resolver.types.type_in(
@@ -379,8 +383,10 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
             statement.line,
         )
         declared = written_type
-        var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
-        fixing.fixed_a_local(state.context, statement, written_type)
+        var typed = Fixes.PlaceBeingFixed('local_type', state.context)
+        typed.statement = statement
+        typed.first_type = written_type
+        fixing.run(typed)
     }
     var literals_before = state.context.literal_sites.count
     var value = state.values.value_of(statement.value, declared)
@@ -1009,8 +1015,10 @@ func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatemen
     state.context.tell(answer_rule_answer)
     var returned_locals = Validators.HighIntermediaryRepresentation.ReturnedLocal.Validator()
     var returned_local_answer = returned_locals.check(state.context, statement, state.built)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_returned_local(state.context, statement, returned_local_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('returned_local', state.context)
+    being_fixed.statement = statement
+    being_fixed.answer = returned_local_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
     var fitting = Fitting(state.values.context, state.values)
     if state.context.current_function.answer == null {
         var nothing = HighIntermediaryRepresentation.Statements.Return(null, statement.line)
@@ -1031,9 +1039,12 @@ func built_up_to_its_else_if(
     var operators = Operators(state.values.context, state.values)
     var condition_links = ConditionLinks(state.values.context, state.values)
     var ifs = Ifs(state)
-    var fixing = Fixes.AfterBuilding.EveryFix()
     statement.condition = condition_links.written_form(statement.condition)
-    statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
+    var being_fixed = Fixes.PlaceBeingFixed('condition', state.values.context)
+    being_fixed.values = state.values
+    being_fixed.written = statement.condition
+    fixing.run(being_fixed)
+    statement.condition = being_fixed.written
     var written = statement.condition
     crash written
     fallback not ifs.built_for_what_is_known(statement, written)

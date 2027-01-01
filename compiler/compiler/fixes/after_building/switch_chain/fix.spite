@@ -3,17 +3,30 @@ uses writer = Fixes()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['if_statement']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.switch_chain and being_fixed.answer
+    var answer = being_fixed.switch_chain.check_a_rewrite(being_fixed.context, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.switch_chain
+    fixed(being_fixed.context, being_fixed.switch_chain)
+}
+
 # ../../../../../documentation/control_flow.md#switch-over-values
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     rule: Validators.HighIntermediaryRepresentation.SwitchChain.Validator,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, refused)
-    if not answer.is_fixable {
-        context.tell_and_go_on(refused)
-        return
-    }
     var tree = sites.tree_of(context)
     crash tree
     var cases = List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>()

@@ -1,6 +1,7 @@
 uses generated_lines = Diagnostics.GeneratedLines()
 uses made_functions = Diagnostics.MadeFunctions()
 uses environment = Environment()
+uses fixing = Fixes.AfterBuilding()
 
 var state: StatementsState
 
@@ -64,8 +65,10 @@ func judge_a_negated_order(
     var rule = Validators.HighIntermediaryRepresentation.NegatedOrder.Validator()
     var answer = rule.check(state.context, statement, condition)
     if answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_negated_order(state.context, statement, condition)
+        var being_fixed = Fixes.PlaceBeingFixed('negated_order', state.context)
+        being_fixed.statement = statement
+        being_fixed.built = condition
+        fixing.run(being_fixed)
         return
     }
     state.context.tell(answer)

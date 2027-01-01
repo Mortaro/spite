@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var state: StatementsState
 
 func Ifs(starting_state: StatementsState) {
@@ -8,8 +10,10 @@ func Ifs(starting_state: StatementsState) {
 func build_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
     var chains = Validators.HighIntermediaryRepresentation.SwitchChain.Validator()
     var chain_answer = chains.check(state.context, statement)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_switch_chain(state.context, chains, chain_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('if_statement', state.context)
+    being_fixed.switch_chain = chains
+    being_fixed.answer = chain_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
     var statements = Statements(state)
     var links = List<ElseIfLink>()
     var follows_an_if = state.context.block_index > 0 and stands_after_an_if(statement)
