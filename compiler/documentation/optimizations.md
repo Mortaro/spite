@@ -9330,7 +9330,9 @@ left alone, even when its class leads to a written one: each item of `orders.eac
 all of them only read a name from, and the loop runs in bands. Should a written object also hang below such an
 attribute, its count says that two hold it, and the loop runs in order as before. Attributes of the library's classes
 are walked as the class rule says, since their functions are not read for this. Checked by
-tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands.
+tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
+catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
+write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order).
 
 ### A list still empty is held by its owner alone
 
