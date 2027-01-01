@@ -2988,6 +2988,24 @@ every build.
   `low_optimization_passes/further_rooms.spite` before the first placement.
 - **Checked by**: tests/optimizing/a_function_that_calls_itself_keeps_a_small_frame.
 
+### An object with a drop lives in the frame
+
+- **Status**: built (mortaro/spite#87).
+- **Rule**: a `drop()` only gives things back to C, so it keeps nothing of its object. An object of a class with one that never leaves
+  its function therefore lives in the frame like any other, and its `drop()` runs at the release that lets it go: as often, as early and
+  in the same order as on the heap.
+- **How**: the class's `_free_` function calls the `drop()` before it lets go of the attributes. `written_drop.spite` finds that call by its
+  place, `kept_parameters.spite` asks whether the `drop()` keeps its object, and the rest of the free function is read as if the call weren't
+  there. The object counts in its room, and the release that reaches zero sets the count to one, calls the `drop()`, lets go of the
+  attributes and frees nothing.
+- **Buys**: a handle made, used and let go in each pass of a loop allocates nothing.
+- **Falls back**: an object in the heap. That is an object whose `drop()` keeps something of it, one that leaves its function, one
+  whose class may be in a cycle or is freed link by link, and any in
+  [a function that may call itself](#a-function-that-may-call-itself-gets-no-further-rooms). It never lives in registers, since the `drop()`
+  needs its address.
+- **Lives in**: the low proof `proofs/objects_in_the_frame` and the pass `low_optimization_passes/object_placement` (`run_its_drop`).
+- **Checked by**: tests/optimizing/an_object_with_a_drop_lives_in_the_frame.
+
 ### A short text that never leaves its function lives in the frame
 
 - **Status**: partly built (D1990).

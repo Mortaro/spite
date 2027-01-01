@@ -1,0 +1,96 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var ladder = Ladder()
+var kept = List<Chest>()
+
+# ../../../../compiler/documentation/proofs.md#an-object-with-a-drop-lives-in-the-frame
+func AnObjectWithADropLivesInTheFrame() {
+    load "../../../.shared/witness"
+    load "../../../.shared/written_code"
+    var rounds = code.unknown(2)
+    each_round(rounds)
+    replaced(rounds)
+    gone_early(rounds)
+    perhaps_made(rounds)
+    perhaps_made(rounds - 2)
+    handed_on(rounds)
+    kept_elsewhere(rounds)
+    var climbed = ladder.climb(rounds)
+    console.print("the ladder:", climbed)
+    say_what_is_written()
+}
+
+func each_round(rounds: Integer) {
+    var round = 0
+    while round < rounds {
+        var handle = Handle("handle {round}")
+        console.print("with a name of", handle.name.length)
+        round = round + 1
+    }
+    console.print("after every round")
+}
+
+func replaced(rounds: Integer) {
+    var sluice = Sluice("the first sluice {rounds}")
+    console.print("one sluice", sluice.name.length)
+    sluice = Sluice("the second sluice {rounds}")
+    console.print("two sluices", sluice.name.length)
+}
+
+func gone_early(rounds: Integer) {
+    var flag: Flag? = Flag("the flag {rounds}")
+    console.print("the flag is up:", flag != null)
+    flag = null
+    console.print("the flag is down:", flag == null)
+}
+
+func perhaps_made(rounds: Integer) {
+    var gate: Gate? = null
+    if rounds > 0 {
+        gate = Gate("the gate {rounds}")
+    }
+    console.print("a gate:", gate != null)
+}
+
+func handed_on(rounds: Integer) {
+    var lamp = Lamp("the lamp {rounds}")
+    var light = ladder.lit(lamp, rounds + 3)
+    console.print("lit:", light)
+}
+
+func kept_elsewhere(rounds: Integer) {
+    var chest = Chest("the chest {rounds}")
+    kept.append(chest)
+    console.print("kept:", kept.count)
+    kept.clear()
+    console.print("kept no more, but by its name:", chest.name.length)
+}
+
+func say_what_is_written() {
+    say_where("handles", "Handle")
+    say_where("sluices", "Sluice")
+    say_where("flags", "Flag")
+    say_where("gates", "Gate")
+    say_where("lamps", "Lamp")
+    say_where("chests kept elsewhere", "Chest")
+    say_where("rungs of a function that calls itself", "Rung")
+}
+
+func say_where(title: String, class_name: String) {
+    var is_on_the_heap = makes(class_name)
+    console.print("{title} on the heap:", is_on_the_heap)
+}
+
+func makes(class_name: String): Boolean {
+    var lines = code.low_of_every("")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains(".{class_name} ") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

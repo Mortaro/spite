@@ -3952,7 +3952,10 @@ it). A row of items (`{position: positions[entity], velocity: velocities[entity]
 `update_each` is therefore registers, with no allocation per pass
 (`a_row_of_borrowed_items_lives_in_the_frame`: 753 ms before, 530 ms after).
 
-It does not apply to an object whose class has a `drop`, is held back by back references or frees its attributes
+An object whose class has a `drop()` is placed only in the frame, where [its `drop()` runs when it is let
+go](proofs.md#an-object-with-a-drop-lives-in-the-frame).
+
+It does not apply to an object whose class is held back by back references or frees its attributes
 in another way than releasing them, to an object read at an offset that overlaps another read, to one whose
 attribute is read both as signed and unsigned, to one of more than 32 attributes in registers, or to anything in a
 function that waits. A whole number attribute narrower than 64 bits read back from a register is cut and extended
@@ -3967,7 +3970,7 @@ to unknown, and the rounds end within (fields + 1) x blocks changes. The compile
 rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_value_in_frame`).
 
 What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
-`--debug-memory` counts fewer allocations and frees; its `drop`-less class has nothing else to run.
+`--debug-memory` counts fewer allocations and frees. A `drop()` runs as often, as early and in the same order as before.
 
 ```gdscript piece
 func simulate(steps: Integer): Offset {

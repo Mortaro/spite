@@ -9,6 +9,7 @@ var studied_index = -1
 var made_parents = List<Integer>()
 var made_roots = List<Boolean>()
 var makers = Dictionary<String, List<Boolean>>()
+var free_keys = Dictionary<Integer, String>()
 var library_members = Symbols.LibraryMembers()
 var buffer_region = "String.{library_members.buffer}"
 
@@ -27,6 +28,7 @@ func answered(program: LowIntermediaryRepresentation.LoweredProgram): ParameterA
 }
 
 func know_the_functions(program: LowIntermediaryRepresentation.LoweredProgram) {
+    free_keys = program.free_keys
     program.lowered_functions.each(note_a_function)
     known.keeps_no_text_buffer = every_text_buffer_stays(program)
 }
@@ -82,6 +84,10 @@ func note_a_made_root(register: Integer) {
 }
 
 func ask_about_a_call(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+        ask_about_its_drop(instruction.class_id)
+        return
+    }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
     var index = 0
     while index < instruction.arguments.count {
@@ -92,6 +98,17 @@ func ask_about_a_call(instruction: Compiler.Instruction) {
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#an-object-with-a-drop-lives-in-the-frame
+func ask_about_its_drop(class_id: Integer) {
+    var free_key = free_keys[class_id]
+    fallback free_key != null
+    var freeing = known.function_named(free_key)
+    fallback freeing
+    var written_drop = WrittenDrop(freeing)
+    fallback written_drop.key != null
+    settle(written_drop.key, 0)
 }
 
 func may_be_made_here(register: Integer): Boolean {
