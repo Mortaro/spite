@@ -1,0 +1,141 @@
+# ../../../documentation/proofs.md#items-a-list-only-moves-among-its-slots-stay-held
+
+var library_members = Symbols.LibraryMembers()
+var accepted = 0
+var seen = 0
+var held_back = List<ReplacingCall>()
+
+var _most_reads = 2
+
+# ../../../documentation/proofs.md#items-a-list-only-moves-among-its-slots-stay-held
+func study(function: HighIntermediaryRepresentation.HighFunction) {
+    accepted = 0
+    seen = 0
+    held_back = List<ReplacingCall>()
+    var rest = function.rest_after_the_defaults()
+    fallback not moves_in(rest)
+    accepted = 0
+}
+
+func moves_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    var slots_of = Dictionary<String, String>()
+    var slots_left = List<String>()
+    var written = List<String>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        fallback moves_at(statement, slots_of, slots_left, written)
+        index = index + 1
+    }
+    return slots_left.is_empty and written.count == slots_of.count
+}
+
+func moves_at(
+    statement: Compiler.Statement,
+    slots_of: Dictionary<String, String>,
+    slots_left: List<String>,
+    written: List<String>,
+): Boolean {
+    var is_moving = written.count < slots_of.count
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        var slot = slot_read_by(statement.value)
+        if slot.is_empty {
+            return not is_moving
+        }
+        fallback written.is_empty and slots_of.count < _most_reads
+        slots_of[statement.name] = slot
+        slots_left.append(slot)
+        return true
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        var value = statement.value
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_a_write(value) {
+            return notes_a_move(value, slots_of, slots_left, written)
+        }
+        return not is_moving
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.While {
+        fallback not is_moving
+        return moves_in(statement.body)
+    }
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        fallback not is_moving
+        return moves_in_an_if(statement)
+    }
+    fallback statement.class != HighIntermediaryRepresentation.Statements.Block
+    return not is_moving
+}
+
+func moves_in_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback moves_in(branch.then_branch)
+    if branch.else_if {
+        return moves_in_an_if(branch.else_if)
+    }
+    if branch.else_branch {
+        return moves_in(branch.else_branch)
+    }
+    return true
+}
+
+func slot_read_by(value: Compiler.Value?): String {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.name == library_members.list_read_value and value.arguments.count == 1
+    fallback value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    var slot = value.arguments[0]
+    fallback slot.class == HighIntermediaryRepresentation.Values.LocalRead
+    return slot.name
+}
+
+func is_a_write(value: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback value.function.name == library_members.list_write_value and value.arguments.count == 2
+    return value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+# ../../../documentation/proofs.md#items-a-list-only-moves-among-its-slots-stay-held
+func notes_a_move(
+    call: HighIntermediaryRepresentation.Values.Call,
+    slots_of: Dictionary<String, String>,
+    slots_left: List<String>,
+    written: List<String>,
+): Boolean {
+    var slot = call.arguments[0]
+    var moved = call.arguments[1]
+    fallback slot.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback moved.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback slots_of.contains(moved.name) and not written.contains(moved.name)
+    var place = slots_left.index_of(slot.name)
+    fallback place != null
+    slots_left.remove_at(place)
+    written.append(moved.name)
+    accepted = accepted + 1
+    return true
+}
+
+# ../../../documentation/proofs.md#items-a-list-only-moves-among-its-slots-stay-held
+func holds_back(
+    noted: ReplacingCall,
+    function: Model.FunctionModel,
+    receiver: Compiler.Value?,
+    owner: String,
+): Boolean {
+    fallback accepted > 0 and function.name == library_members.list_write_value and function.owner == owner
+    fallback receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    seen = seen + 1
+    held_back.append(noted)
+    return true
+}
+
+func settle(replaced_items: ReplacedItems, owner: String) {
+    if seen != accepted {
+        var index = 0
+        while index < held_back.count {
+            var noted = held_back[index]
+            replaced_items.note_a_call(noted, owner)
+            index = index + 1
+        }
+    }
+    accepted = 0
+    seen = 0
+    held_back = List<ReplacingCall>()
+}
