@@ -1,0 +1,32 @@
+uses console = Console()
+uses program = Program()
+
+var clerk = Clerk()
+
+func NoMessageSpeaksOfCallsInACircle() {
+    var pause = Duration(1, 'milliseconds')
+    var frames = 0
+    while frames < 3 {
+        frames = frames + 1
+        clerk.count(frames)
+        clerk.count_twice(frames)
+        program.sleep(pause)
+    }
+    clerk.show()
+    var tells_a_standstill = is_written("every_started_call_waits_for_another=true")
+    var tells_a_circle = is_written("waits_for_a_call_that_waits_for_it=true")
+    console.print("a standstill is told:", tells_a_standstill)
+    console.print("a circle is told:", tells_a_circle)
+}
+
+func is_written(fact: String): Boolean {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var low_path = "{stem}.low_ir.txt"
+    var written_path: Path? = low_path
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    return written.contains(fact)
+}
