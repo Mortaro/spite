@@ -5738,8 +5738,8 @@ first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and noth
 looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
-run inside another. Only a function that has no steps waits so: one that C calls back, whose stack holds C's own calls, and the constructor of a singleton that the program's own code makes. What such a function
-calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
+run inside another. Only a function that has no steps waits so: one that C calls back, whose stack holds C's own calls, and the constructor of a
+singleton that the program's own code makes. What such a function calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
 in the inner walk is one the outer walk never counts, and it leaves no deadline behind. So a walk that sees a call end also notes that something
 is due at once. The outer walk then goes round again and finds who waited for that call, where it used to stop a correct program as if
 nothing could go on (mortaro/spite#1584). A later walk may forget that note, but it steps every call that isn't busy, so whoever waited has gone on by then.
@@ -5759,7 +5759,8 @@ place: then a second locked function above it on the stack could wait for the fi
 
 The lock stays taken until the function ends, and its owner is still the thread. A call never changes its thread, and the other calls of that thread always
 walked into a lock that it holds, so what shuts out what is as before: another thread waits, a call of the same thread only goes deeper. The depth is a
-count, so the calls may end in any order.
+count, so the calls may end in any order. A function with steps never [shares its lock with readers](#a-function-that-changes-nothing-shares-its-singletons-lock):
+whoever wants to change the singleton waits until no reader is left, and on the same thread the reader left between its steps could not go on.
 
 Since any part of the program can now run while the lock is held, two proofs count such a lock as held everywhere (`KeptLocks`):
 
