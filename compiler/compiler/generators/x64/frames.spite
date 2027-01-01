@@ -218,6 +218,39 @@ func pass_at(places: ArgumentPlaces, arguments: List<Integer>, decimal_sizes: Li
     }
 }
 
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func take_an_answer(call: LowIntermediaryRepresentation.Instructions.CallAt) {
+    var decimal_sizes = [call.answer_decimal_size]
+    if call.presence >= 0 {
+        decimal_sizes.append(call.second_answer_decimal_size)
+    }
+    var places = state.convention.places_of_an_answer(decimal_sizes)
+    var second = places.all[1]
+    if second {
+        bring_an_answer(second, encoder.rdx, call.second_answer_decimal_size)
+    }
+    var first = places.all[0]
+    crash first
+    bring_an_answer(first, encoder.rax, call.answer_decimal_size)
+}
+
+func bring_an_answer(place: ArgumentPlace, register: Integer, decimal_size: Integer) {
+    if place.decimal_register >= 0 {
+        encoder.register_from_xmm(register, place.decimal_register, decimal_size == 8)
+    } else if place.register != register {
+        encoder.move_register(register, place.register)
+    }
+}
+
+# ../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func give_a_decimal_answer() {
+    var decimal_sizes = [state.current_answer_decimal_size]
+    var places = state.convention.places_of_an_answer(decimal_sizes)
+    var place = places.all[0]
+    crash place
+    encoder.decimal_register_from(place.decimal_register, encoder.rax, state.current_answer_decimal_size == 8)
+}
+
 # ../../../documentation/architecture.md#the-targets
 func resumable_prologue(frame_offset: Integer, outgoing: Integer) {
     var frame = state.convention.argument_registers[0]

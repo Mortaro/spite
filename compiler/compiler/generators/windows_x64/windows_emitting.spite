@@ -323,36 +323,37 @@ func routine_name(family: String, name: String, decimal_size: Integer): String {
 }
 
 # ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
-func imports_from_the_system(
-    state: Generators.X64.EmitterState,
+func find_a_foreign_function(
+    finding: Generators.X64.Instructions.ForeignAddress,
     found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
-): Boolean {
-    fallback found.is_always_there and is_always_the_same_library(state, found)
-    var file_name = found.file_name.lower_case
-    var encoder = state.encoder
-    var loaded = encoder.load_from_address(encoder.rax)
-    var fixup = Generators.X64.Fixup(loaded, found.name, 0)
-    if file_name == names.reload_kernel_library {
-        state.import_fixups.append(fixup)
-    } else if file_name == names.c_runtime_library {
-        if not state.library_imports.contains(found.name) {
-            state.library_imports.append(found.name)
-        }
-        state.library_fixups.append(fixup)
+) {
+    if not emitter_state.program.imports_the_system or not names.system_libraries.contains(found.file_name.lower_case) {
+        finding.look_up_in_each_library(found)
+    } else if found.is_always_there {
+        import_from_the_system(found)
     } else {
-        fixup.index = system_library_index(file_name)
-        note_a_system_import(fixup.index, found.name)
-        state.system_fixups.append(fixup)
+        finding.look_up_once(found)
     }
-    return true
 }
 
 # ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
-func is_always_the_same_library(
-    state: Generators.X64.EmitterState,
-    found: LowIntermediaryRepresentation.Instructions.ForeignAddress,
-): Boolean {
-    return state.program.imports_the_system and names.system_libraries.contains(found.file_name.lower_case)
+func import_from_the_system(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
+    var file_name = found.file_name.lower_case
+    var encoder = emitter_state.encoder
+    var loaded = encoder.load_from_address(encoder.rax)
+    var fixup = Generators.X64.Fixup(loaded, found.name, 0)
+    if file_name == names.reload_kernel_library {
+        emitter_state.import_fixups.append(fixup)
+    } else if file_name == names.c_runtime_library {
+        if not emitter_state.library_imports.contains(found.name) {
+            emitter_state.library_imports.append(found.name)
+        }
+        emitter_state.library_fixups.append(fixup)
+    } else {
+        fixup.index = system_library_index(file_name)
+        note_a_system_import(fixup.index, found.name)
+        emitter_state.system_fixups.append(fixup)
+    }
 }
 
 # ../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import

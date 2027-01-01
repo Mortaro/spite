@@ -6,6 +6,8 @@ var scratch_registers: List<Integer> = [10, 9, 8]
 var first_kept_decimal = 6
 var shadow_space = 32
 
+var _answer_registers: List<Integer> = [0, 2]
+
 # ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
 func places_of(
     count: Integer,
@@ -22,6 +24,22 @@ func places_of(
         } else if index < decimal_sizes.count and decimal_sizes[index] != 0 {
             places.in_both(register, index)
         } else {
+            places.in_a_register(register)
+        }
+    }
+    return places
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func places_of_an_answer(decimal_sizes: List<Integer>): Generators.X64.ArgumentPlaces {
+    var places = Generators.X64.ArgumentPlaces()
+    while places.all.count < decimal_sizes.count {
+        var index = places.all.count
+        if index == 0 and decimal_sizes[index] != 0 {
+            places.in_a_decimal_register(0)
+        } else {
+            var register = _answer_registers[index]
+            crash register != null
             places.in_a_register(register)
         }
     }

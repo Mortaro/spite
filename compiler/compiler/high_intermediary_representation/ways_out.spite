@@ -1,12 +1,19 @@
 # ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
 
-var calls_that_come_back = List<String>()
 var leaving = Dictionary<String, Boolean>()
 var leaves_here = false
 var ending = Dictionary<String, Boolean>()
 var ends_here = false
-var names_that_end = ["ExitProcess", "TerminateProcess", "exit_group", "exit", "abort", "_exit"]
 var has_returned = false
+var calls_that_come_back: List<String>
+var calls_that_end: List<String>
+
+# ../../documentation/architecture.md#the-systems
+func WaysOut() {
+    var systems = Generators.Systems()
+    calls_that_come_back = systems.calls_that_come_back()
+    calls_that_end = systems.calls_that_end()
+}
 
 func begin() {
     leaves_here = false
@@ -30,7 +37,7 @@ func note(statement: Compiler.Statement, is_in_the_library: Boolean) {
 }
 
 func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
-    if not is_in_the_library or names_that_end.contains(name) {
+    if not is_in_the_library or calls_that_end.contains(name) {
         ends_here = true
     }
     fallback not is_in_the_library or not calls_that_come_back.contains(name)

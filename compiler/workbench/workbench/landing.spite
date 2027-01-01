@@ -9,13 +9,14 @@ uses build = Build()
 
 var _work = checkout.root.joined("compiler/.spite/landing")
 var _record = LandingRecord()
-var _systems = ["windows", "linux"]
+var _systems = List<String>()
 
 # ../../documentation/workbench.md#prove-a-landing
 func run(): Boolean {
     if git.has_changes() {
         telling.fail("commit your changes first: what it proves is a commit")
     }
+    _find_the_systems()
     var commit = git.answer(["rev-parse", "HEAD"])
     var first = compiler_to_begin_with()
     _record.open(_work, "{commit}|{first}")
@@ -113,4 +114,20 @@ func does(step: String, compiler: Path, words: List<String>, folder: Path): Bool
     console.print("{step}: passed in {seconds}")
     _record.note_passed(step)
     return true
+}
+
+# ../../documentation/architecture.md#the-systems
+func _find_the_systems() {
+    var place = checkout.root.joined("compiler/systems")
+    var folder = Directory(place)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            _systems.append(entry.folder_name)
+        }
+        index = index + 1
+    }
 }

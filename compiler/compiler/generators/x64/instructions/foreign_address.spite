@@ -17,22 +17,19 @@ func ForeignAddress(starting_state: Generators.X64.EmitterState, starting_system
 }
 
 func emit(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
-    if system.imports_from_the_system(state, found) {
-        frames.write_from(found.target, encoder.rax)
-        return
-    }
-    var slot = state.foreign_names.count
-    state.foreign_names.append(found.name)
-    if system.is_always_the_same_library(state, found) {
-        look_up_once(found, slot)
-    } else {
-        look_up_in_each_library(found, slot)
-    }
+    system.find_a_foreign_function(this, found)
     frames.write_from(found.target, encoder.rax)
 }
 
+func new_slot(name: String): Integer {
+    var slot = state.foreign_names.count
+    state.foreign_names.append(name)
+    return slot
+}
+
 # ../../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
-func look_up_once(found: LowIntermediaryRepresentation.Instructions.ForeignAddress, slot: Integer) {
+func look_up_once(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
+    var slot = new_slot(found.name)
     var loaded = encoder.load_from_address(encoder.rax)
     var loaded_fixup = Generators.X64.Fixup(loaded, "", slot)
     state.slot_fixups.append(loaded_fixup)
@@ -46,7 +43,9 @@ func look_up_once(found: LowIntermediaryRepresentation.Instructions.ForeignAddre
     fixups.patch_here(known)
 }
 
-func look_up_in_each_library(found: LowIntermediaryRepresentation.Instructions.ForeignAddress, slot: Integer) {
+# ../../../../documentation/optimizations.md#a-call-to-a-system-library-is-an-import
+func look_up_in_each_library(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
+    var slot = new_slot(found.name)
     frames.read_into(encoder.rcx, found.library)
     var owner_loaded = encoder.load_from_address(encoder.rax)
     var owner_fixup = Generators.X64.Fixup(owner_loaded, "owner", slot)
