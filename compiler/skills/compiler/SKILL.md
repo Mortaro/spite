@@ -436,6 +436,9 @@ place in shared code has to be found and changed for it.
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
+**A long file is fine when it describes one pass.** A reader follows a pass more easily in one file than through helpers scattered over ten. What goes out is code that
+stands in several places: before you write a walk or a small question, look whether another file has it already (D5779).
+
 ## Building with the cache
 
 An entry is found by what a file says, never by where it lies ([the cache](../../documentation/cache.md)). So a second
