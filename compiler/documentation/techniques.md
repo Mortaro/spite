@@ -100,6 +100,19 @@ The second one was built for every program first, and taken out again. What it t
 - **Ask who pays it back.** A list of new objects needed five walks to earn the sorting, and a program that never walked its list got
   8 % slower. A chain earns it with its first walk. So only chains ask.
 
+### Short text inside a 16-byte `String`, measured before it was built
+
+Holding a text of up to 15 bytes inside the `String` value itself (mortaro/spite#394) saves the allocation of every short text
+that is stored, answered or passed on, and costs a test of the form at every read of a text's length or bytes.
+
+| What was counted | Number |
+|---|---|
+| texts freed from the heap, `--validate-unreached` of the workbench, released compiler of 2027-01-01-1313 | 3,021,720 |
+| of them 15 bytes or shorter, which the form would not allocate | 1,553,871 (51 %) |
+| short texts that lived in the frame already and allocate nothing | 785,075 |
+| time of that check | 3.0 to 3.4 s |
+| one short text kept in a list, against one in the frame, ten million times | 0.19 to 0.25 s against 0.11 to 0.19 s: about 8 ns per allocation |
+
 ## What a technique needs before it joins
 
 1. **A case the compiler can recognise.** It goes by what the program does, never by the name of a class.
