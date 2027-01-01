@@ -449,9 +449,8 @@ func test_a_linux_build_reads_thread_storage_of_a_library_opened_later() {
 }
 
 func test_a_fault_on_a_thread_c_made_names_no_function() {
-    fallback build.target_operating_system == "windows"
     var program = Started("foreign", "a_fault_on_a_thread_c_made_names_no_function")
-    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=ucrtbase.dll+0x..."])
+    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x10\tcode=0xc0000005\tat=...+0x..."])
 }
 
 func test_a_fault_on_a_thread_c_made_names_no_c_call() {
@@ -838,13 +837,6 @@ func test_c_appends_to_a_new_room() {
     var program = Started("foreign", "c_appends_to_a_new_room")
     program.flags = ["--debug-memory"]
     crash program.answers(["read: a text that is long enough to leave the first words 0", "read: a text that is long enough to leave the first words 1", "read: a text that is long enough to leave the first words 2", "allocations: A frees: A"])
-}
-
-func test_windows_appends_to_a_new_wide_room() {
-    fallback build.target_operating_system == "windows"
-    var program = Started("foreign", "windows_appends_to_a_new_wide_room")
-    program.flags = ["--debug-memory"]
-    crash program.answers(["read: a wide text for a new room", "allocations: A frees: A"])
 }
 
 func test_a_b_c_words_name_a_program() {

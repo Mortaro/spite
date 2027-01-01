@@ -6,11 +6,6 @@ var root: Path = ".spite/planted"
 
 # ../../../../standard_library/documentation/processes.md
 func APlantedShellNeverRuns() {
-    ask_windows()
-}
-
-func ask_windows() {
-    fallback build.target_operating_system == "windows"
     var own_path = program.executable_path()
     crash own_path
     if own_path.ends_with("starter.exe") {
@@ -24,19 +19,30 @@ func ask_windows() {
     var own_file: Path? = own_path
     crash own_file
     make("{root}/child")
-    var shell_file = root.joined("cmd.exe")
-    plant(own_file, shell_file)
     var starter_file = root.joined("starter.exe")
     plant(own_file, starter_file)
-    var child_shell_file = root.joined("child/cmd.exe")
-    plant(own_file, child_shell_file)
     var batch_file = root.joined("child/batch.cmd")
-    write(batch_file, "@echo the batch file\r\n")
-    var start_file = root.joined("start.cmd")
-    write(start_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
-    var starting = Process("start.cmd", [])
+    var starting = Process("env", ["PATH=.:/usr/bin:/bin", "./starter.exe"])
+    if build.target_operating_system == "windows" {
+        plant_the_shells(own_file, "cmd.exe")
+        write(batch_file, "@echo the batch file\r\n")
+        var start_file = root.joined("start.cmd")
+        write(start_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
+        starting = Process("start.cmd", [])
+    } else {
+        plant_the_shells(own_file, "sh")
+        write(batch_file, "echo the batch file\n")
+        File(batch_file).is_executable = true
+    }
     starting.working_directory = root
     show("the starter", starting)
+}
+
+func plant_the_shells(own_file: Path, name: Path) {
+    var shell_file = root.joined(name)
+    plant(own_file, shell_file)
+    var child_shell_file = root.joined("child").joined(name)
+    plant(own_file, child_shell_file)
 }
 
 func start_everything() {
@@ -75,6 +81,7 @@ func plant(from: Path, place: Path) {
     crash bytes
     var planted = file(place)
     crash planted.write_buffer(bytes)
+    planted.is_executable = true
 }
 
 func write(place: Path, text: String) {

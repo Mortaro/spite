@@ -1,0 +1,55 @@
+uses program = Program()
+
+var code = -1
+var printed = ""
+var compiles = 0
+var flags = ["--release", "--hot-reload=false"]
+var folder: Path
+
+var _numbers = Dictionary<String, Long>()
+var _beginning = "work: "
+var _ending = "work: the compile ended"
+
+# ../../README.md#what-the-compiler-had-to-do
+func CompileWork(starting_folder: Path) {
+    folder = starting_folder
+}
+
+func run() {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    flags.append("--cache-path=.spite/cache")
+    flags.append("--standard-library-path={here}/../../../../standard_library")
+    var compiling = Process(compiler, flags)
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    compiling.environment_variables["SPITE_COMPILER_CHECKS"] = "compile_work"
+    var answered = compiling.run()
+    var said = compiling.read_output_as_string()
+    crash answered != null and said != null
+    code = answered
+    printed = said.replace("\r", "")
+    printed.split("\n").each(read_a_line)
+}
+
+func how_many(what: String): Long {
+    var number = _numbers[what]
+    crash number != null
+    return number
+}
+
+func read_a_line(line: String) {
+    fallback line.starts_with(_beginning)
+    if line == _ending {
+        compiles = compiles + 1
+        return
+    }
+    var words = line.replace(_beginning, "").split(" ")
+    var last = words.remove_last()
+    crash last != null
+    var number: Long? = last
+    crash number != null
+    var what = words.join(" ")
+    _numbers[what] = number
+}

@@ -23,6 +23,7 @@ var pending_deltas = List<Long>()
 var current_block = 0
 var reading_at = 0
 var learned = false
+var asked: Long = 0
 var waiting: WaitingPlaces? = null
 var readers = Readers(0)
 var computed_low: Long = 0
@@ -663,6 +664,7 @@ func learn_a_single(index: Integer) {
     var register = site_registers[index]
     crash register != null
     fallback is_learnable(register) and definitions[register] == 1
+    asked = asked + 1
     var block_index = site_blocks[index]
     var at = site_indexes[index]
     crash block_index != null
@@ -683,6 +685,7 @@ func learn_if_shared(register: Integer) {
     var count = definitions[register]
     crash count != null
     fallback count > 1 and is_learnable(register)
+    asked = asked + 1
     learn_a_shared(register)
 }
 

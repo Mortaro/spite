@@ -1268,8 +1268,11 @@ func test_a_linux_server_listens_on_both_ip_versions() {
 }
 
 func test_a_program_in_a_long_folder_starts() {
-    fallback build.target_operating_system == "windows"
     var program = Started("packages", "a_program_in_a_long_folder_starts")
+    if build.target_operating_system == "linux" {
+        crash program.answers(["a program 250 characters long answers 7", "a program 259 characters long answers 7", "a program 260 characters long answers 7", "a program 400 characters long answers 7", "a working directory 250 characters long answers 7", "a working directory 300 characters long answers 7"])
+        return
+    }
     crash program.answers(["a program 250 characters long answers 7", "a program 259 characters long answers 7", "a program 260 characters long answers 7", "a program 400 characters long answers 7", "a working directory 250 characters long answers 7", "a working directory 300 characters long answers null"])
 }
 

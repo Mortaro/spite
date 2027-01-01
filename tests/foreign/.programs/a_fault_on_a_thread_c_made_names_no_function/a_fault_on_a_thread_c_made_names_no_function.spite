@@ -1,8 +1,18 @@
 uses console = Console()
-uses threads = Threads()
+uses build = Build()
 
+# ../../../../documentation/failure.md#what-a-native-fault-reports
 func AFaultOnAThreadCMadeNamesNoFunction() {
     console.print("before the fault")
-    crash threads.runs_the_text_length_of(16)
+    crash runs_the_text_length_of(16)
     console.print("after the fault")
+}
+
+func runs_the_text_length_of(place: Long): Boolean {
+    if build.target_operating_system == "windows" {
+        var windows = OnWindows()
+        return windows.runs_the_text_length_of(place)
+    }
+    var linux = OnLinux()
+    return linux.runs_the_text_length_of(place)
 }

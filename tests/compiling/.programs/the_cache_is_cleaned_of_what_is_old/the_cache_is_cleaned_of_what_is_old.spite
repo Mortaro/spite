@@ -1,6 +1,6 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
+uses written_time = WrittenTime()
 
 var cleaned: Path = ".spite/cleaned"
 var cache: Path = ".spite/cleaned_cache"
@@ -10,6 +10,7 @@ var _most_packs_of_a_size = 32
 
 # ../../../../compiler/documentation/cache.md#many-sessions-at-once
 func TheCacheIsCleanedOfWhatIsOld() {
+    load "../../../.shared/written_time"
     remove_the_folder(cleaned)
     remove_the_folder(cache)
     make_the_folder(".spite")
@@ -110,20 +111,10 @@ func tree_in(holder_path: Path): Path {
 }
 
 func make_days_old(path: Path, days: Integer) {
-    if build.target_operating_system == "windows" {
-        var script = "(Get-Item -LiteralPath '{path}').LastWriteTime = (Get-Date).AddDays(-{days})"
-        var arguments = ["-NoProfile", "-NonInteractive", "-Command", script]
-        run_to_the_end("powershell", arguments)
-    } else {
-        var arguments = ["-d", "{days} days ago", "{path}"]
-        run_to_the_end("touch", arguments)
-    }
-}
-
-func run_to_the_end(name: String, arguments: List<String>) {
-    var running = Process(name, arguments)
-    var code = running.run()
-    crash code == 0
+    var written = File(path).last_written()
+    crash written
+    var earlier = Duration(-24 * days, 'hours')
+    written_time.give(path, written + earlier)
 }
 
 func make_the_folder(path: Path) {

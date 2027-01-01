@@ -221,7 +221,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
   `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
   `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
-- **Checked by**: tests/compiling/a_large_function_compiles_in_the_time_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
+- **Checked by**: tests/compiling/a_large_function_takes_the_work_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
 
 ### An `if` that leaves proves the rest
 
@@ -1714,7 +1714,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
 - **Checked by**: tests/testing/dominated_tests,
   tests/optimizing/a_test_made_before_a_copied_function_is_not_made_again,
-  tests/compiling/many_tests_of_counters_compile_in_the_time_they_ask.
+  tests/compiling/many_tests_of_counters_take_the_work_they_ask.
 
 ### A proven divisor is not checked
 
@@ -1997,7 +1997,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: four rounds over everything come first, since nearly every function settles in them and needs no
   list of readers.
 - **Lives in**: `proofs/register_ranges` (`Study.learn_where_something_was_learned`, `WaitingPlaces`, `Readers`).
-- **Checked by**: tests/compiling/a_large_function_compiles_in_the_time_its_size_asks, tests/lists/proven_ranges.
+- **Checked by**: tests/compiling/a_large_function_takes_the_work_its_size_asks, tests/lists/proven_ranges.
 
 ### A wider operand is written first
 

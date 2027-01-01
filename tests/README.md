@@ -187,7 +187,7 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
 numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`, and a piece the same way: `piece system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
-their own.
+their own. `style/a_test_for_one_system_says_why` lists each such test with what only its system has.
 
 ### A line written as an object goes
 
@@ -207,7 +207,24 @@ func drop() {
 
 It stands in `tests/.shared/witness/`, and what each system does in its own way in `tests/.shared/linux/witness/` and
 `tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
-needs goes into `.shared/` too, never into a copy beside each.
+needs goes into `.shared/` too, never into a copy beside each. A program that a test writes
+and starts itself loads it from its own place, with more `../`.
+
+### A file written at another time
+
+A file system remembers when a file was last written. A test about that gives the file the moment it needs, and waits for nothing:
+
+```gdscript piece
+uses written_time = WrittenTime()
+
+func Cellar() {
+    load "../../../.shared/written_time"
+    var wine: Path = ".spite/wine.txt"
+    var long_ago: Instant? = "2026-01-02T03:04:05Z"
+    crash long_ago
+    written_time.give(wine, long_ago)
+}
+```
 
 ### No clock decides whether something works
 
@@ -218,12 +235,31 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 | an optimisation was applied | the low representation or the optimization report |
 | a list isn't walked | a count of reads, steps or allocations |
 | a reload compiled only what changed | the server's log |
+| a compile does no more than it must | [what the compiler counted](#what-the-compiler-had-to-do) |
 | something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
 
 The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
-How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Four tests](https://github.com/mortaro/spite/issues/1855) of how long the compiler takes still
-compare a time, until the compiler counts what they ask about. `style/only_time_is_timed` lists the tests that read a clock by
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). `style/only_time_is_timed` lists the tests that read a clock by
 why they do, so a new one says why it does.
+
+### What the compiler had to do
+
+`CompileWork` compiles the program of a folder and reads what
+[the compiler counted](../compiler/documentation/settings_and_plan.md#what-a-compile-had-to-do) meanwhile:
+
+```gdscript piece
+uses console = Console()
+
+func Orchard() {
+    load "../../../.shared/compile_work"
+    var small = CompileWork("small_orchard")
+    small.run()
+    crash small.code == 0 and small.compiles == 1
+    console.print(small.how_many("functions built"))
+}
+```
+
+Compare a program with one twice as large: about twice the number is right, four times isn't.
 
 ### No script of one system
 

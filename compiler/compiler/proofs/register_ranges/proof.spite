@@ -1,3 +1,5 @@
+uses work = CommandLine.WorkCounts()
+
 # ../../../documentation/proofs.md#the-range-of-a-register
 func prove(low: LowIntermediaryRepresentation.LoweredProgram) {
     var index = 0
@@ -6,6 +8,20 @@ func prove(low: LowIntermediaryRepresentation.LoweredProgram) {
         if low.is_selected(function.key) {
             var study = Study(function)
             function.register_ranges = study.ranges_proven()
+            function.ranges_asked = study.asked
+        }
+        index = index + 1
+    }
+    add_the_work(low)
+}
+
+# ../../../documentation/settings_and_plan.md#what-a-compile-had-to-do
+func add_the_work(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) {
+            work.ranges_asked = work.ranges_asked + function.ranges_asked
         }
         index = index + 1
     }
