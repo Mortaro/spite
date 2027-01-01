@@ -3402,6 +3402,31 @@ number) stays code, and so does a fill of a release with at most 16 statements.
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
 
+## A table is copied for the bands as a table
+
+A band calls [a copy of each function that can reach a held back call](#a-call-that-only-changes-a-singleton-waits-for-the-join),
+and a fill that is [a table in the data](#what-a-class-says-about-itself-is-a-table-in-the-data) is such a function
+wherever a band calls a function value. Its copy (`_fill_<class>$logged`) is the table's own lowered form with its calls renamed,
+as a function that has no high form is copied: the same rows, the same `_filled_from_a_table`, and the functions it hands
+the walk go to their copies where they have one.
+
+```gdscript piece
+func count() {
+    var named = Seat.functions["step_3"]
+    fallback named
+    tally.add(named.name.count)
+}
+```
+
+`seats.each_count()` runs in bands, and `Seat` is filled by its table inside them too. Before, the copy was the fill
+lowered again as code: the tests of `reflection` and `lists` built as one release program had 5.5 million lines of low IR, and
+4.2 million of them were such copies of 379 fills (#1709).
+
+**When it does not apply:** a fill that stays code is copied as code.
+
+**What a program can observe:** a smaller executable and a shorter build
+(`tests/optimizing/a_table_is_copied_for_the_bands_as_a_table`).
+
 ## A class is described when the program asks it something
 
 mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each
