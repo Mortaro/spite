@@ -11,11 +11,11 @@ var _kept = 2
 var _links = 100000
 
 func Worker() {
-    var fixture_opened = fixture.load_file("fixture.dll")
+    var fixture_opened = fixture.load_file(waiter.library_file)
     crash fixture_opened
     fixture.declarations["start_later"] = DynamicLibrary.FunctionDeclaration(
         "start_later",
-        [DynamicLibrary.Argument("callback", Long)],
+        [DynamicLibrary.Argument("callback", Long), DynamicLibrary.Argument("block", Buffer)],
         Nothing,
     )
 }
@@ -46,7 +46,12 @@ func get_turned_over(): Integer {
 }
 
 func start_later(callback: Long) {
+    var block = Buffer()
+    while block.filled_bytes < 128 {
+        block.append_long_little_endian(block.filled_bytes)
+    }
     var call = DynamicLibrary.Call(fixture.declarations["start_later"])
     call.arguments["callback"] = callback
+    call.arguments["block"] = block
     call.call()
 }
