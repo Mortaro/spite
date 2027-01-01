@@ -54,6 +54,7 @@ A path is seen from the folder you are in.
 | `--memory-limit=8000` | `time_a_start`, `compare_starts` | stops a start whose processes hold more MB than this together |
 | `--slower=10` | `compare_starts`, `compare_speed` | how many percent slower the new compiler may be (10, or 3 for `compare_speed`) |
 | `--second-round` | `compare_speed` | lets each compiler [build the compiler first](#the-second-round) |
+| `--idle-wait=600` | `compare_speed` | how many seconds it [waits for an idle machine](#it-waits-for-an-idle-machine). With 0 it doesn't wait |
 | `--naive-limit=50` | `time_the_naive_compiler` | how many seconds the test may take |
 | `--version=0.0.1` | `release` | the version to release |
 | `--really-release` | `release` | does it, instead of telling what it would do |
@@ -177,8 +178,13 @@ and a release leaves out those it wrote into their callers. So the task counts t
 holds less than four fifths of the other's.
 
 The memory is looked at in a run of its own before the timed ones, and only in the build and the program that this run started. It shows
-as `?` for a program that ends before it's seen. Let nothing else run meanwhile, and take
+as `?` for a program that ends before it's seen. Take
 [a program that runs for one to five seconds](../skills/compiler/SKILL.md#a-program-to-measure-with).
+
+### It waits for an idle machine
+
+Another program that runs meanwhile makes a time worthless. So nothing is timed before the processors were at most 5 percent busy for three seconds in a row. Until
+then it tells how busy they are. After ten minutes (`--idle-wait`) it gives up and leaves 1. Start nothing else while it times.
 
 ### The second round
 

@@ -1,0 +1,95 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+uses disk = Disk()
+
+var _busy_at_most = 5
+var _quiet_looks = 3
+var _stat_file: Path = "/proc/stat"
+var _place_of_the_idle = 4
+var _place_of_the_waiting = 5
+var _hundred: Long = 100
+var _question = "$every = 'SELECT PercentIdleTime, Timestamp_Sys100NS FROM Win32_PerfRawData_PerfOS_Processor WHERE Name=\"_Total\"'; $first = Get-CimInstance -Query $every; Start-Sleep -Seconds 1; $second = Get-CimInstance -Query $every; $length = $second.Timestamp_Sys100NS - $first.Timestamp_Sys100NS; Write-Output ([string]$length + ' ' + ($second.PercentIdleTime - $first.PercentIdleTime))"
+
+# ../../documentation/workbench.md#it-waits-for-an-idle-machine
+func waited(look: Function<Integer>, most_looks: Integer): Boolean {
+    var quiet = 0
+    var looks = 0
+    while quiet < _quiet_looks and looks < most_looks {
+        var busy = look()
+        quiet = quiet + 1
+        if busy > _busy_at_most {
+            quiet = 0
+            console.print("waiting for an idle machine: {busy} % of its processors are busy")
+        }
+        looks = looks + 1
+    }
+    return quiet == _quiet_looks
+}
+
+# ../../documentation/workbench.md#it-waits-for-an-idle-machine
+func busy_percent(): Integer {
+    if build.target_operating_system == "windows" {
+        return _busy_on_windows()
+    }
+    var before = disk.text_of(_stat_file)
+    var second = Duration(1, 'seconds')
+    program.sleep(second)
+    var after = disk.text_of(_stat_file)
+    return busy_between(before, after)
+}
+
+# ../../documentation/workbench.md#it-waits-for-an-idle-machine
+func busy_between(before: String, after: String): Integer {
+    var first = _times_in(before)
+    var second = _times_in(after)
+    var before_all = first.sum()
+    var after_all = second.sum()
+    crash before_all != null and after_all != null
+    var all = after_all - before_all
+    var idle = _idle_in(second) - _idle_in(first)
+    return _percent(all, idle)
+}
+
+func _times_in(stat: String): List<Long> {
+    var times = List<Long>()
+    var line = stat.lines().first
+    crash line
+    var words = line.split(" ")
+    var index = 0
+    while index < words.count {
+        var time: Long? = words[index]
+        if time != null {
+            times.append(time)
+        }
+        index = index + 1
+    }
+    return times
+}
+
+func _idle_in(times: List<Long>): Long {
+    var idle = times[_place_of_the_idle - 1]
+    var waiting = times[_place_of_the_waiting - 1]
+    crash idle != null and waiting != null
+    return idle + waiting
+}
+
+func _busy_on_windows(): Integer {
+    var asking = Process("powershell", ["-NoProfile", "-Command", _question])
+    crash asking.run() == 0
+    var text = asking.read_output_as_string()
+    crash text != null
+    var words = text.trimmed.split(" ")
+    crash words.count == 2
+    var all: Long? = words[0]
+    var idle: Long? = words[1]
+    crash all != null and idle != null
+    return _percent(all, idle)
+}
+
+func _percent(all: Long, idle: Long): Integer {
+    fallback all > idle
+    var percent: Integer? = (all - idle) * _hundred / all
+    crash percent != null
+    return percent
+}

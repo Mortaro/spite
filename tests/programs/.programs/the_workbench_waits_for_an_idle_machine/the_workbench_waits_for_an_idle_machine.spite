@@ -1,0 +1,24 @@
+uses console = Console()
+
+var _hundred = 100
+
+# ../../../../compiler/documentation/workbench.md#it-waits-for-an-idle-machine
+func TheWorkbenchWaitsForAnIdleMachine() {
+    load "../../../../compiler/workbench/spite"
+    load "../../../../compiler/workbench/workbench"
+    wait_with([80, 5, 3, 6, 0, 5, 1, 90], 20)
+    wait_with([80, 80, 1, 1, 1], 2)
+    var machine = Workbench.IdleMachine()
+    var before = "cpu  100 10 50 800 40 0 0 0 0 0\ncpu0 100 10 50 800 40 0 0 0 0 0\n"
+    var after = "cpu  110 12 63 860 55 0 0 0 0 0\ncpu0 110 12 63 860 55 0 0 0 0 0\n"
+    console.print("busy between two readings: {machine.busy_between(before, after)} %")
+    var now = machine.busy_percent()
+    console.print("this machine tells a percent: {now >= 0 and now <= _hundred}")
+}
+
+func wait_with(percents: List<Integer>, most_looks: Integer) {
+    var told = ToldPercents(percents)
+    var machine = Workbench.IdleMachine()
+    var is_idle = machine.waited(told.next, most_looks)
+    console.print("idle: {is_idle}, after {told.looks} looks")
+}
