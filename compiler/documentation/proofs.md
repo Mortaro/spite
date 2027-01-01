@@ -5836,8 +5836,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   - a pass reads the dictionary, also only its `count`;
   - the program calls `subscribe` of a dictionary of that class: the one who listens would hear of two writes to one key once;
   - writing over an entry may run a `drop`;
-  - the passes do less beside the writes than the writes themselves, which one thread repeats after the join, or a write stands in a loop inside
-    the pass.
+  - the passes do little beside the writes (less than makes a loop worth a band at all), since one thread repeats the writes after the join,
+    or a write stands in a loop inside the pass.
 - **Buys**: bands for loops that work something out for each item and keep it under the item's key.
 - **Missing**: a dictionary held by an attribute; a write made by a function the pass calls.
 - **Lives in**: `high_optimization_passes/banded_loops/keyed_writes.spite`, `parted_lists.spite`, `chunked_appends.spite`,
