@@ -993,7 +993,7 @@ func read_a_function(function: HighFunction) {
         shape_writers.append(key)
     }
     callees[key] = current
-    makings.end_a_function(key, current)
+    makings.end_a_function(key, current_beyond_reports)
     callees_beyond_reports[key] = current_beyond_reports
     makes[key] = current_makes
     touched_owners[key] = current_touched
@@ -1016,6 +1016,7 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     kept_answers_because = "started work reaches {key}"
     fallback not is_reached_from_started_work(key)
     var waited_before = waits(key)
+    var asked_before = makings.waiting_ones_asked_by(this, key)
     var started_count = started.count
     var parallel_count = started_in_parallel.count
     var taken_count = taken_as_values.count
@@ -1035,6 +1036,8 @@ func keeps_its_answers_with(function: HighFunction): Boolean {
     fallback starts_the_same and hands_the_same
     kept_answers_because = "{key} takes a function as a value"
     fallback values_taken_while_reading == 0
+    kept_answers_because = "{key} asks for other singletons whose making waits"
+    fallback makings.waiting_ones_asked_by(this, key) == asked_before
     kept_answers_because = "{key} waits other than before"
     return waits(key) == waited_before
 }
@@ -1085,15 +1088,19 @@ func pauses(key: String): Boolean {
 
 # ../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
 func pauses_or_makes_what_pauses(key: String): Boolean {
-    return makings.reaches(key, pauses_itself)
+    return pauses(key) or not is_a_wait(key) and makings.reaches(key, pauses_itself)
 }
 
 func make_resumable(key: String) {
     fallback not resumable.contains(key) and pauses_or_makes_what_pauses(key)
     resumable.append(key)
-    var called = makings.called_or_made[key]
-    fallback called != null
-    called.each(make_resumable)
+    var called = callees[key]
+    if called != null {
+        called.each(make_resumable)
+    }
+    var called_or_made = makings.called_or_made[key]
+    fallback called_or_made != null
+    called_or_made.each(make_resumable)
 }
 
 # ../../../documentation/concurrency.md#what-the-compiler-does-at-a-wait
@@ -1342,7 +1349,9 @@ func read_a_making(made: Values.MakeObject) {
         note_a_callback_root(made)
     }
     made.arguments.each(read_a_present)
-    makings.note_a_making(made, model)
+    if not is_in_a_report {
+        makings.note_a_making(made, model)
+    }
     fallback made.constructor
     var constructor_key = made.constructor.key
     var made_model = model.class_named(class_key)

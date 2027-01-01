@@ -5815,7 +5815,8 @@ mortaro/spite#1957. `func Book()` of a singleton sleeps, and a second started ca
 comparing the threads can't tell the second call from a `Book` that reaches itself: that correct program was stopped.
 
 **The makings have steps.** `Waits.make_resumable` also follows what a making runs (its constructor, or its defaults), so every function that
-reaches a making that sleeps can be left and gone on with. `waits()` and `pauses()` don't follow makings, as before. `_make_Book` then comes three times:
+reaches a making that sleeps can be left and gone on with. `waits()` and `pauses()` don't follow makings, as before. What only a crash's report makes doesn't
+count, since nothing goes on after it. A wait of the library, such as `Program.sleep`, never gets steps for what it makes: the step that calls it has its own way to wait. `_make_Book` then comes three times:
 plain, and as `$step` and `$frame`. Inside a step, `singleton_of` still loads the slot and compares it with 0 first, so reading a singleton costs the same.
 Only when it isn't made yet, `_scheduler_may_make` answers whether this call makes it or is left until the other one has. When a making ends, something is
 due at once, or a call waiting for it would sleep until an unrelated deadline. A singleton whose making never waits keeps the code it had.
@@ -5837,7 +5838,8 @@ it lies below on the same stack, it could never go on, so the program is stopped
 
 - **Checked by**: tests/singletons/a_call_waits_for_the_singleton_another_call_makes, tests/singletons/a_constructor_waits_for_the_singleton_another_call_makes,
   tests/singletons/a_locked_function_waits_for_the_singleton_another_call_makes,
-  tests/singletons/a_singleton_that_asks_for_itself_after_a_wait_is_told, tests/singletons/singletons_that_two_calls_make_ask_for_each_other.
+  tests/singletons/a_singleton_that_asks_for_itself_after_a_wait_is_told, tests/singletons/singletons_that_two_calls_make_ask_for_each_other,
+  tests/functions/frame_starts_past_a_function_nothing_waits_in (in a build with hot reload, where `Program.sleep` reaches a making that waits).
 
 ## A function value waits through the functions that reach it
 
