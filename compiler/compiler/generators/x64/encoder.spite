@@ -29,6 +29,7 @@ var _shift_right_keeping_the_sign_rax_operands = 248
 var _sse_mandatory_prefix = 102
 var _shuffle_whole_opcode = 112
 var _unpack_low_opcode = 20
+var _second_float_everywhere = 85
 var _move_from_xmm_opcode = 126
 var _single_precision_prefix = 243
 var _double_precision_prefix = 242
@@ -504,6 +505,12 @@ func packed_operation(operation_code: Integer, target: Integer, source: Integer)
 func repeat_the_low_float(target: Integer, source: Integer) {
     sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
     byte(0)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func take_the_second_float(target: Integer, source: Integer) {
+    sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
+    byte(_second_float_everywhere)
 }
 
 func join_the_low_floats(target: Integer, second: Integer) {
