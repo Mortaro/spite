@@ -1,0 +1,61 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _order_count = 20000
+var _prime = 1000003
+
+# ../../../../compiler/documentation/optimizations.md#a-check-walks-only-the-ways-its-passes-go
+func ASharedObjectThePassesOnlyReadKeepsTheBands() {
+    load "../../../.shared/written_code"
+    var catalog = Catalog()
+    var orders = orders_of(catalog)
+    orders.each_work()
+    var alone = total_of(orders)
+    var sharing = orders_of(catalog)
+    share_a_part(sharing, catalog)
+    sharing.each_work()
+    var shared = total_of(sharing)
+    console.print(alone, shared)
+    var written = code.low_of_every("")
+    var walks = code.how_many(written, "Catalog.$held_alone")
+    console.print("walks into the catalog:", walks)
+    var parts = code.how_many(written, "List_of_ASharedObjectThePassesOnlyReadKeepsTheBands_Part.$held_alone")
+    console.print("walks the parts of an order:", parts > 0)
+}
+
+func orders_of(catalog: Catalog): List<Order> {
+    var orders = List<Order>()
+    var made = 0
+    while made < _order_count {
+        var order = Order()
+        order.catalog = catalog
+        var first = Part()
+        order.parts.append(first)
+        var second = Part()
+        order.parts.append(second)
+        orders.append(order)
+        made = made + 1
+    }
+    return orders
+}
+
+func share_a_part(orders: List<Order>, catalog: Catalog) {
+    var first = orders[0]
+    var last = orders[orders.count - 1]
+    crash first and last
+    var shared = first.parts[1]
+    crash shared
+    last.parts[1] = shared
+    catalog.parts.append(shared)
+}
+
+func total_of(orders: List<Order>): Integer {
+    var total = 0
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        total = (total + order.parts.sum_amount()) % _prime
+        index = index + 1
+    }
+    return total
+}

@@ -4909,7 +4909,8 @@ refuses nothing (D1781).
 - **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops go through the queue form, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
   tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
-  front without moving the rest),
+  front without moving the rest), tests/optimizing/a_queue_each_item_drains_in_bands_keeps_its_form (the issue's own program:
+  64 items of `each_` in bands each fill and empty a queue of 32,000, which keeps its form, and the report names no list),
   tests/templates/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
   before they start, so it stays as written and answers the same).
 
