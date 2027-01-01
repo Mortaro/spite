@@ -1993,6 +1993,35 @@ next statement or much later. Now the end of a statement that may have let go of
 few such objects ([memory.md](../../documentation/memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it) says how
 many); otherwise at a later search, as before.
 
+## A cycle let go where its function runs once is freed there
+
+mortaro/spite#1487. The search for cycles runs less often the more objects it kept the last time, so a structure of a
+hundred thousand objects that hold each other stayed in memory long after its last name was gone: made in a function
+the program calls once, it waited for the end of the program. Now a drop point in a function that surely runs once, and
+outside every loop of it, makes the search due at once (`_cycle_drop_point_at_once`), so the cycle goes before the
+next statement runs.
+
+- **Which functions run once** (`lowering/once_drop_points.spite`, once the whole program is lowered): the start
+  (`_start`), and a function called from exactly one place in the whole program, when that place stands in a function
+  that runs once and outside every loop of it. A function whose address is taken, that starts a thread, that the
+  runtime names or that a fault reaches is never one, and neither is a resumable one.
+- **Outside every loop** means a block in no cycle of the function's blocks (its strongly connected components). So a
+  loop the lowering writes itself, around a call of a function value or a walk of a list, counts as a loop too.
+- **What it does.** It sets the word the events count down to zero and asks `_cycle_when_due`, which collects as a
+  drop point does when the search is due: only where no other thread runs code of the program, and never inside a
+  search that is running. It is the same drop point, so a search can already come there today; only its moment is
+  decided. Inlining weighs it as nothing, like a drop point.
+- **What it costs.** Nothing in a loop: each such drop point runs at most once, and its search walks what the
+  suspects reach, once. A program without cycles has no drop points and is compiled as before.
+
+**When it applies:** to a program that collects cycles, in both builds, since the moment of a `drop()` can be seen.
+
+**When it does not apply:** a function called from two places, in a loop or through a function value; there the
+search comes as before.
+
+**What a program can observe:** a large cycle let go in such a function is freed, and its `drop()`s run, before the
+next statement. Checked by: tests/memory/a_ring_let_go_once_is_freed_there.
+
 ## A function value leads only to what flows into it
 
 A function value holds the object its function is called on, so a cycle can run through it. Which classes that may be is
