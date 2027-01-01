@@ -7230,6 +7230,31 @@ Such a build also runs no low pass at all ([architecture.md](architecture.md#the
 **What a program can observe:** only the time; a crash report reads each number from where it lives in the block
 the check was in.
 
+## A value takes a register only in the loops that use it
+
+A total that one loop adds to often lives on through others, until it is printed. Asked for a register over all of them, it found none, since one of the
+others was full or called a function, and then its loop loaded and stored it in every pass:
+
+```gdscript piece
+var total: Long = 0
+var index = 0
+while index < calls {
+    total = total + shelf.read_at(index % item_count)
+    index = index + 1
+}
+console.print("held {total}", some_text())
+```
+
+When the [loops of a depth](#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it) together have no register free, the allocator asks for a register
+over those alone that read or write the value, and then over the one that does so most. In every other loop the value stays in its slot.
+
+- **When it applies:** to a value that no depth gave a register, where the loops that use it save more than the moves at their edges cost.
+- **When it does not:** the same as for a split by depth: not for a decimal without a free register, not across a vector loop, and not in a build
+  that swaps code or holds its functions.
+- **What a program can observe:** only the time.
+
+Lives in `generators/x64/used_loops.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
+
 ## A value that barely uses a loop gives its register to one that does
 
 A value that holds a kept register for its whole life, read once on the way into a hot loop and once after it,
