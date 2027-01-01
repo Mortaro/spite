@@ -1,0 +1,108 @@
+# ../../../documentation/optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again
+
+var program: HighIntermediaryRepresentation.HighProgram
+var library = Mapping.LibraryFile()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var reached = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var met = Dictionary<String, Boolean>()
+var is_open = false
+var is_studied = false
+
+func SeenByDrops(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+}
+
+# ../../../documentation/optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again
+func sees(class_key: String): Boolean {
+    study()
+    return is_open or met.contains(class_key)
+}
+
+func study() {
+    fallback not is_studied
+    is_studied = true
+    var language_names = Model.LanguageNames()
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        bodies[built.function.key] = built
+        index = index + 1
+    }
+    index = 0
+    while index < program.built_functions.count {
+        var declared = program.built_functions[index].function
+        if declared.name == language_names.drop_name and is_the_programs(declared.owner) {
+            reach(declared.key)
+        }
+        index = index + 1
+    }
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    while not waiting.is_empty and not is_open {
+        var key = waiting.remove_last()
+        crash key != null
+        var built = bodies[key]
+        if built {
+            met[built.function.owner] = true
+            rewriting.rewrite_block(built.body)
+        }
+    }
+}
+
+func reach(key: String) {
+    fallback not reached.contains(key)
+    reached[key] = true
+    waiting.append(key)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    meet(value.value_type)
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        reach_the_call(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        reach_the_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        open()
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        open()
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        open()
+    } else if value.class == HighIntermediaryRepresentation.Values.Class.Object {
+        open()
+    }
+    return value
+}
+
+func reach_the_call(call: HighIntermediaryRepresentation.Values.Call) {
+    met[call.function.owner] = true
+    reach(call.function.key)
+}
+
+func reach_the_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var constructor = made.constructor
+    fallback constructor
+    reach(constructor.key)
+}
+
+func meet(met_type: Model.Type) {
+    if met_type.kind == 'object' {
+        met[met_type.name] = true
+    } else if met_type.kind == 'union' {
+        met_type.members.each(meet)
+    } else if met_type.kind == 'shape' {
+        open()
+    }
+}
+
+func open() {
+    is_open = true
+}
+
+func is_the_programs(owner: String): Boolean {
+    crash program.context
+    var model = program.context.program.class_named(owner)
+    if model == null {
+        return true
+    }
+    return not library.holds(model.file.path)
+}

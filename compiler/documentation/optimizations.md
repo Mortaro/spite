@@ -9655,9 +9655,12 @@ loop reads the step once before it starts and finds the counter's slot once.
 (then [made on first use](#a-singleton-is-made-on-first-use-by-a-function-of-its-own) as before), and every function
 the defaults, the fault handler or a destroy can reach. **What a program can observe:** only the time.
 
-A quiet singleton (its defaults and constructor only assign its own attributes from pure values, in a program with
-no `drop()`) read in a loop is tested once before the loop instead: making it earlier cannot be seen, and once made
-its slot never changes, so the loop reads the slot once. This is not done in a `--debug-memory` build, where making
+A quiet singleton (its defaults and constructor only assign its own attributes from pure values, and no `drop()` of
+the program can meet it) read in a loop is tested once before the loop instead: making it earlier cannot be seen, and once made
+its slot never changes, so the loop reads the slot once. A `drop()` meets the singleton when it, or what it calls, reads or
+makes an object of the singleton's class, calls one of its functions, or calls through a function value or a shape, which
+could do either (`untouched_attributes/seen_by_drops.spite`). Only such a `drop()` could see in which order the singletons
+go at the end. This is not done in a `--debug-memory` build, where making
 a singleton a loop that never runs would have made counts one more allocation (`singletons_made_on_first_use_never_counted`
 went from 15.5 ms to 13.9 ms).
 

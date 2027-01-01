@@ -1,0 +1,46 @@
+# ../../../../compiler/documentation/optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again
+
+uses console = Console()
+uses program = Program()
+
+var walkers = List<Walker>()
+
+var _count = 10
+
+func ASingletonAnObjectUsesBesideADropTakesNoRoom() {
+    var lamp = Lamp(3)
+    while walkers.count < _count {
+        var walker = Walker()
+        walkers.append(walker)
+    }
+    var total = 0
+    var index = 0
+    while index < walkers.count {
+        var walker = walkers[index]
+        total = total + walker.dial.step
+        index = index + 1
+    }
+    console.print("walked", total, "lamp", lamp.size)
+    show_what_holds("Walker.dial")
+}
+
+func show_what_holds(attribute: String) {
+    var path = program.executable_path()
+    crash path
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var text = File(written_path).read_as_string()
+    crash text
+    var lines = text.split("\n")
+    var held = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(".{attribute}") {
+            held = held + 1
+        }
+        index = index + 1
+    }
+    console.print("reads and writes of {attribute}: {held}")
+}

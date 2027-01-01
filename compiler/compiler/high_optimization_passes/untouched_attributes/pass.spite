@@ -11,9 +11,7 @@ var quiet_on_the_way = List<String>()
 var works_out_defaults = false
 var worked_out_singletons = List<String>()
 var closed: HighIntermediaryRepresentation.Closed.Makings? = null
-var library = Mapping.LibraryFile()
-var drops_known = false
-var program_drops = false
+var seen_by_drops = SeenByDrops(program)
 var pure_owners = ["List", "Dictionary", "String", "Buffer"]
 var kept_keys = Dictionary<String, Boolean>()
 var shrunk_class: Model.ClassModel? = null
@@ -45,6 +43,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     program = high
     tables_in_the_data = TablesInTheData(high)
+    seen_by_drops = SeenByDrops(high)
     uses.read_the_program(high)
     var proven_numbers = program.numbers_nothing_writes.keys()
     proven_numbers.each(crash_on_a_late_write)
@@ -405,32 +404,6 @@ func is_pure_value(value: Compiler.Value?): Boolean {
     }
 }
 
-func the_program_drops(): Boolean {
-    var language_names = Model.LanguageNames()
-    if drops_known {
-        return program_drops
-    }
-    drops_known = true
-    var index = 0
-    while index < program.built_functions.count {
-        var function = program.built_functions[index]
-        var declared = function.function
-        if declared.name == language_names.drop_name and is_the_programs(declared.owner) {
-            program_drops = true
-        }
-        index = index + 1
-    }
-    return program_drops
-}
-
-func is_the_programs(owner: String): Boolean {
-    var model = context.program.class_named(owner)
-    if model == null {
-        return true
-    }
-    return not library.holds(model.file.path)
-}
-
 func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
     fallback span.count == 1
     crash span.first
@@ -442,11 +415,11 @@ func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
 func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
     var language_names = Model.LanguageNames()
     fallback made.arguments.is_empty and made.value_type.kind == 'object'
-    fallback not the_program_drops()
     var model = context.program.class_named(made.value_type.name)
     fallback model
     fallback model.is_singleton
     fallback model.function_named(language_names.drop_name) == null
+    fallback not seen_by_drops.sees(model.key)
     if program.quiet_singletons.contains(model.key) {
         return true
     }
