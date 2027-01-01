@@ -290,15 +290,60 @@ func beside_the_program(ending: String): List<String> {
 
 # ../../README.md#a-test-that-reads-the-optimised-code
 func bands_of(name: String): Integer {
-    var heading = "function {name}$band"
+    return bands_naming("_parallel_{name}$band")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func bands_naming(part: String): Integer {
     var found = 0
     var index = 0
     while index < _low.count {
         var line = _low[index]
-        if line.starts_with(heading) and line.contains("$band_split: ") {
+        var name = line.split(": ").first
+        crash name != null
+        if line.starts_with("function _parallel_") and name.contains(part) {
             found = found + 1
         }
         index = index + 1
     }
     return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func walk_bands_of(function: String): Integer {
+    return bands_naming("_range_{function}$bands")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_bands(words: String, name: String) {
+    crash has_function(name)
+    var found = bands_of(name)
+    console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_walk_bands(words: String, function: String) {
+    var found = walk_bands_of(function)
+    console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func in_order(names: List<String>): Integer {
+    var found = 0
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        crash has_function(name)
+        if bands_of(name) == 0 {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_bands_naming(words: String, part: String) {
+    var found = bands_naming(part)
+    console.print("{words} in bands: {found}")
 }

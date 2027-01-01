@@ -116,6 +116,11 @@ func Meadow() {
 | `tell(words, lines, mark)` | prints the words and that number |
 | `bytes_of_functions(start)` | how many bytes of code the functions take whose names begin so |
 | `unknown(number)` | the number, in a way the compiler can't work out beforehand |
+| `bands_of(name)` | how many loops of one function run in bands: each has a function `_parallel_<name>$band...` of its own |
+| `walk_bands_of(function)` | the same for a walk of a list given that function, like `items.each_weigh()` |
+| `bands_naming(part)` | how many loops run in bands in functions whose names hold the text, such as the program's name |
+| `in_order(names)` | how many of these functions run none of their loops in bands |
+| `tell_bands(words, name)`, `tell_walk_bands(words, function)`, `tell_bands_naming(words, part)` | prints the words, `in bands:` and that number |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
 because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.
