@@ -13,6 +13,7 @@ var narrow_jump = -1
 var lanes = 8
 var unroll = 1
 var scratch = 0
+var leaves = List<Integer>()
 var lane_total = 0
 var formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
 var is_shared = List<Boolean>()
@@ -537,6 +538,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         pair = pair + 1
     }
     code("48 01 C1")
+    leaves = List<Integer>()
     looping.setup.each(emit_a_setup_step)
     read_the_bases()
     encoder.align_to(16)
@@ -555,6 +557,10 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     encoder.byte(chunk)
     code("48 39 C8")
     encoder.jump_if_to(_jump_if_less_opcode, top)
+    if not leaves.is_empty {
+        leaves.each(land)
+        code("48 89 C1")
+    }
     var index = 0
     while index < looping.accumulators.count {
         var format = looping.accumulator_formats[index]
@@ -734,6 +740,7 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
         'entering': return
         'largest': emit_an_extreme(step, copy)
         'smallest': emit_an_extreme(step, copy)
+        'leave': leave_before_the_sums(step, copy)
     }
 }
 
@@ -925,6 +932,21 @@ func store_small_ones(step: LowIntermediaryRepresentation.Vector.Step, size: Int
     }
     encoder.vector_memory(1, prefix, false, false, opcode, scratch, 0, base, displacement)
     encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func leave_before_the_sums(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
+    var source = physical_of(step.left, copy)
+    var long = is_long(step.left)
+    if copy == 0 {
+        encoder.vector_registers(1, 0, false, long, 40, scratch, 0, source)
+    } else {
+        encoder.vector_registers(1, 1, false, long, _packed_or_opcode, scratch, scratch, source)
+    }
+    fallback copy == unroll - 1
+    encoder.vector_registers(2, 1, false, long, 23, scratch, 0, scratch)
+    var leaving = encoder.jump_if(_jump_if_not_equal_opcode)
+    leaves.append(leaving)
 }
 
 func decimal_prefix(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {

@@ -2,6 +2,7 @@ var state = VectorLoopState()
 
 var _most_blocks_walked = 400
 var _no_exponent = 100000
+var _no_limit: Long = 1152921504606846976
 
 func DecimalTranslating(starting_state: VectorLoopState) {
     state = starting_state
@@ -71,7 +72,7 @@ func translate_a_decimal_link(
     }
     step.left = lane
     step.right = lanes.lane_in(term, step.format, false)
-    note_a_term(accumulator, term)
+    note_a_term(accumulator, term, step.right)
     fallback not state.failed
     var made = 0
     if arithmetic.target == accumulator {
@@ -95,13 +96,14 @@ func bound_the_sum(accumulator: Integer, is_double: Boolean) {
     state.totals.append(total)
 }
 
-func note_a_term(accumulator: Integer, term: Integer) {
+func note_a_term(accumulator: Integer, term: Integer, lane: Integer) {
     var index = 0
     while index < state.totals.count {
         var total = state.totals[index]
         if total.accumulator == accumulator {
             var fact = term_fact(term, total.size)
             total.terms.append(fact)
+            total.term_lanes.append(lane)
         }
         index = index + 1
     }
@@ -123,20 +125,26 @@ func term_fact(term: Integer, size: Integer): Exact {
 
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
 func settle_the_sums() {
+    var unproven = List<RunningTotal>()
     var index = 0
-    while index < state.totals.count and not state.failed {
+    while index < state.totals.count {
         var total = state.totals[index]
-        settle_one(total)
+        var trips = exact_trips_of(total)
+        if trips == null {
+            unproven.append(total)
+        } else if trips < _no_limit and (state.looping.most_trips < 0 or trips < state.looping.most_trips) {
+            state.looping.most_trips = trips
+        }
         index = index + 1
     }
+    fallback not unproven.is_empty
+    var tested_totals = TestedTotals(state)
+    tested_totals.test_while_running(unproven)
 }
 
-func settle_one(total: RunningTotal) {
+func exact_trips_of(total: RunningTotal): Long? {
     var start = total.start
-    if start.is_empty or not start.is_known or start.negative_zero {
-        state.failed = true
-        return
-    }
+    fallback start.is_known and not start.is_empty and not start.negative_zero
     var exponent = _no_exponent
     if not start.is_zero {
         exponent = start.exponent
@@ -144,56 +152,36 @@ func settle_one(total: RunningTotal) {
     var index = 0
     while index < total.terms.count {
         var term = total.terms[index]
-        if term.is_empty or not term.is_known {
-            state.failed = true
-            return
-        }
+        fallback term.is_known and not term.is_empty
         if not term.is_zero {
             exponent = exponent.minimum(term.exponent)
         }
         index = index + 1
     }
-    fallback exponent != _no_exponent
+    if exponent == _no_exponent {
+        return _no_limit
+    }
     var precision = state.sums.precision_of(total.size)
     var smallest = state.sums.smallest_exponent_of(total.size)
     var largest = state.sums.largest_exponent_of(total.size)
-    if exponent < smallest or exponent + precision > largest {
-        state.failed = true
-        return
-    }
+    fallback exponent >= smallest and exponent + precision <= largest
     var each: Long = 0
     index = 0
     while index < total.terms.count {
         var counted = total.terms[index]
-        if not state.sums.aligns(counted, exponent) {
-            state.failed = true
-            return
-        }
+        fallback state.sums.aligns(counted, exponent)
         var counted_largest = counted.largest
-        var most = state.sums.aligned(counted_largest, counted.exponent, exponent)
-        each = each + most
-        if each > state.sums.safe {
-            state.failed = true
-            return
-        }
+        each = each + state.sums.aligned(counted_largest, counted.exponent, exponent)
+        fallback each <= state.sums.safe
         index = index + 1
     }
-    if not state.sums.aligns(start, exponent) {
-        state.failed = true
-        return
-    }
+    fallback state.sums.aligns(start, exponent)
     var start_largest = start.largest
-    var first = state.sums.aligned(start_largest, start.exponent, exponent)
     var room: Long = 1
     room = room.shifted_left(precision)
-    room = room - 1 - first
-    if room < 0 or each <= 0 {
-        state.failed = true
-        return
-    }
-    var trips = room / each
-    fallback state.looping.most_trips < 0 or trips < state.looping.most_trips
-    state.looping.most_trips = trips
+    room = room - 1 - state.sums.aligned(start_largest, start.exponent, exponent)
+    fallback room >= 0 and each > 0
+    return room / each
 }
 
 func entering_fact(register: Integer, size: Integer): Exact {

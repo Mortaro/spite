@@ -1,0 +1,150 @@
+uses console = Console()
+uses program = Program()
+
+var totals = Totals()
+var counts = [0, 1, 7, 8, 9, 33, 100, 1003]
+var sum: Double = 0.0
+var float_sum = 0.0
+
+var _byte_span = 251
+var _late_place = 777
+var _large = 1000000000000000000000000000000.0
+
+# ../../../../compiler/documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func DecimalTotalsOverBytesRunInLanes() {
+    var start = program.command_line().split("#").count - 1
+    var wrong = 0
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        wrong = wrong + wrong_with(count, start)
+        index = index + 1
+    }
+    console.print("totals that differ from adding in order:", wrong)
+    show("total_of")
+    show("total_of_floats")
+    show("two_totals")
+    show("total_of_quotients")
+    show("total_while_writing")
+}
+
+func wrong_with(count: Integer, start: Integer): Integer {
+    var bytes = Buffer()
+    var halves = List<Double>()
+    var quarters = List<Double>()
+    var floats = List<Float>()
+    var place = 0
+    while place < count {
+        var byte: Byte? = place * 37 % _byte_span + start
+        crash byte != null
+        bytes.append(byte)
+        var held: Double = byte
+        halves.append(held * 0.5)
+        quarters.append(held * 0.25 - 16.0)
+        var float: Float = byte
+        floats.append(float * 0.5)
+        place = place + 1
+    }
+    var wrong = 0
+    if not (agree(halves) and agree(quarters) and agree_in_floats(floats) and two_agree(halves, quarters)) {
+        wrong = wrong + 1
+    }
+    var of_halves = totals.total_of(halves)
+    var copied = halves.copy()
+    var of_copied = totals.total_while_writing(copied)
+    var of_quotients = totals.total_of_quotients(halves)
+    if totals.total_of_bytes(bytes) != of_halves or of_quotients > of_halves or of_copied * 2.0 != of_halves {
+        wrong = wrong + 1
+    }
+    var odd_ones: List<Double> = [
+        0.1
+        -0.0
+        infinity * 0.0
+        4294967296.0000005
+        0.0 - 3000000000.25
+        0.000000001
+        infinity
+        0.0 - infinity
+    ]
+    var odd = 0
+    while odd < odd_ones.count {
+        var mixed = halves.copy()
+        if count > _late_place {
+            mixed[_late_place] = odd_ones[odd]
+        } else if count > 0 {
+            mixed[count - 1] = odd_ones[odd]
+        }
+        if not (agree(mixed) and two_agree(quarters, mixed)) {
+            console.print("wrong with item {odd} in {count}")
+            wrong = wrong + 1
+        }
+        odd = odd + 1
+    }
+    var tenths = List<Double>()
+    var float_tenths = List<Float>()
+    place = 0
+    while place < count {
+        var tenth: Double = place
+        tenths.append(tenth * 0.1)
+        var float_tenth: Float = place
+        float_tenths.append(float_tenth * 0.1)
+        place = place + 1
+    }
+    if not (agree(tenths) and agree_in_floats(float_tenths) and two_agree(tenths, halves)) {
+        wrong = wrong + 1
+    }
+    return wrong
+}
+
+func get_infinity(): Double {
+    var large: Double = _large
+    var index = 0
+    while index < 6 {
+        large = large * large
+        index = index + 1
+    }
+    return large
+}
+
+func agree(values: List<Double>): Boolean {
+    sum = 0.0
+    values.each(add)
+    var found = totals.total_of(values)
+    return found.bits == sum.bits
+}
+
+func agree_in_floats(values: List<Float>): Boolean {
+    float_sum = 0.0
+    values.each(add_a_float)
+    return totals.total_of_floats(values) == float_sum
+}
+
+func two_agree(values: List<Double>, weights: List<Double>): Boolean {
+    sum = 0.0
+    values.each(add)
+    var first: Double = sum * 0.5
+    sum = 0.0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        var product: Double = values[index] * weights[index]
+        add(product)
+        index = index + 1
+    }
+    var second: Double = sum * 0.5
+    totals.two_totals(values, weights)
+    return totals.first.bits == first.bits and totals.second.bits == second.bits
+}
+
+func add(value: Double) {
+    sum = sum + value * 2.0
+}
+
+func add_a_float(value: Float) {
+    float_sum = float_sum + value * 1.5
+}
+
+func show(name: String) {
+    var found = totals.loops_in_lanes("Totals.{name}")
+    console.print("{name} runs in lanes:", found > 0)
+}

@@ -10832,6 +10832,42 @@ func scaled_sum(values: List<Float>, shift: Float): Float {
 With `values` filled by `(index % 64) * 0.25` and `shift` a whole number below 8, every term is a multiple of `0.125`
 no larger than `34.375`, so up to 61007 passes run in lanes and every partial total is exact.
 
+## A decimal total is tested while it runs in lanes
+
+```gdscript piece
+func two_totals(values: List<Double>, weights: List<Double>): Double {
+    var total: Double = 0.0
+    var weighed: Double = 0.0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        total = total + values[index]
+        weighed = weighed + values[index] * weights[index]
+        index = index + 1
+    }
+    return total / weighed
+}
+```
+
+Whether a decimal from a list can be added in any order often shows only while the program runs: the list was filled from bytes, from a file or by another
+function. So where [the proof](#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact) can't tell, the loop tests its own terms. Every pass
+computes its terms first, tests them, and adds them last. The sums of the pass are exact, in any order, when
+
+- each term is a multiple of `2^-20` (of `2^-4` for a `Float`), which adding `1.5 * 2^32` and taking it away again shows: the term comes back unchanged
+- the sizes of all terms so far add up to at most `2^27` in each lane (`2^14` for a `Float`), so a total never needs more bits than it has.
+
+Halves, quarters, whole numbers and their products pass. At the first term that doesn't, such as `0.1`, the loop leaves the lanes before it adds anything of that
+pass, and the loop as written goes on from there. Its totals are those it would have had, to the last bit.
+
+A loop may keep several totals. Those that are proven need no test, and all the others share one.
+
+**When it does not apply:** a loop that also writes, since what it wrote before it leaves would be written twice; a term that can be seen to round: a
+division, a square root or a product with a number like `0.1`; or a total that doesn't start from a known number.
+
+**What a program can observe:** only time. A loop that leaves in its first pass spends about 40 instructions on having tried.
+
+Lives in `low_optimization_passes/vector_loops/tested_totals.spite`. Checked by `tests/optimizing/.programs/decimal_totals_over_bytes_run_in_lanes`.
+
 ## Build settings are constants
 
 A read of a `Build` field (`build.serve`, `build.target_operating_system`) is the field's value written into the

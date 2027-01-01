@@ -11,6 +11,7 @@ var has_run_out = false
 var scratch = 0
 var spare = 0
 var skips = List<Integer>()
+var leaves = List<Integer>()
 var widths = LowIntermediaryRepresentation.Numbers()
 var kernels: VectorKernels
 
@@ -19,6 +20,7 @@ var _places_as_bytes: Long = 50462976
 var _decimal_registers = 16
 var _jump_if_less_opcode = 140
 var _jump_if_less_or_equal_opcode = 142
+var _jump_if_not_equal_opcode = 133
 var _jump_if_above_opcode = 135
 var _whole_prefix = 102
 var _single_prefix = 243
@@ -29,6 +31,7 @@ var _high_half_to_low_opcode = 18
 var _unpack_high_doubles_opcode = 21
 var _low_half_to_high_opcode = 22
 var _copy_opcode = 40
+var _compare_first_floats_opcode = 46
 var _square_root_opcode = 81
 var _and_not_opcode = 223
 var _multiply_even_doublewords_opcode = 244
@@ -276,6 +279,7 @@ func write(waiting: NarrowLoop) {
     var is_planned = plan(looping)
     crash is_planned
     skips = List<Integer>()
+    leaves = List<Integer>()
     if looping.most_trips >= 0 {
         var most = looping.most_trips / _lanes_in_a_turn * _lanes_in_a_turn
         encoder.move_immediate(encoder.rdx, most)
@@ -301,6 +305,10 @@ func write(waiting: NarrowLoop) {
     encoder.byte(_lanes_in_a_turn)
     kernels.code("48 39 C8")
     encoder.jump_if_to(_jump_if_less_opcode, top)
+    if not leaves.is_empty {
+        leaves.each(kernels.land)
+        kernels.code("48 89 C1")
+    }
     finish_the_sums(looping)
     kernels.write_from(looping.counter, encoder.rcx)
     encoder.jump_to(waiting.going_on)
@@ -370,6 +378,7 @@ func begin_with(step: LowIntermediaryRepresentation.Vector.Step) {
         'count': crash
         'largest': crash
         'smallest': crash
+        'leave': crash
     }
 }
 
@@ -440,6 +449,7 @@ func write_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
         'count': write_a_count(step)
         'largest': write_an_extreme(step)
         'smallest': write_an_extreme(step)
+        'leave': leave_before_the_sums(step)
         'broadcast': return
         'zero': return
         'places': return
@@ -714,6 +724,25 @@ func write_a_decimal_compare(step: LowIntermediaryRepresentation.Vector.Step) {
         one_for_each_mask(target, step.format == 'whole_64', false)
         half = half + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func leave_before_the_sums(step: LowIntermediaryRepresentation.Vector.Step) {
+    var first = register_of(step.left, 0)
+    copy(scratch, first)
+    if halves_of(step.left) == 2 {
+        var second = register_of(step.left, 1)
+        whole(_or_opcode, scratch, second)
+    }
+    shift(_shift_doublewords_opcode, _shift_left, scratch, 30)
+    shuffle(spare, scratch, _swap_the_halves)
+    whole(_or_opcode, scratch, spare)
+    shuffle(spare, scratch, _swap_the_neighbours)
+    whole(_or_opcode, scratch, spare)
+    clear(spare)
+    one(0, _compare_first_floats_opcode, scratch, spare)
+    var leaving = encoder.jump_if(_jump_if_not_equal_opcode)
+    leaves.append(leaving)
 }
 
 func write_a_conversion(step: LowIntermediaryRepresentation.Vector.Step) {
