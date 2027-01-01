@@ -101,6 +101,41 @@ func steps_below(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression)
     return member.name
 }
 
+# ../../../../documentation/markup.md#a-list-that-a-called-function-places
+func is_a_placed_list(value: Compiler.Expression): Boolean {
+    var function = pieces.function_declarations[pieces.held.function_name]
+    if not pieces.in_a_function or function == null {
+        return pieces.is_a_list(value)
+    }
+    var outer = pieces.types
+    pieces.types = AbstractSyntaxTree.Markup.VisibleTypes()
+    pieces.types.learn_the_file(pieces.file)
+    pieces.types.learn_the_function(function)
+    var is_one = pieces.is_a_list(value)
+    pieces.types = outer
+    return is_one
+}
+
+# ../../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func watch_the_list(value: Compiler.Expression) {
+    var root = pieces.chain_of(value)
+    if root.is_empty {
+        root = pieces.held_root_of(value)
+    }
+    if not root.is_empty {
+        pieces.watch(root, "[]")
+        return
+    }
+    root = local_below(value)
+    fallback not root.is_empty
+    var steps = "[]"
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var above = steps_below(value)
+        steps = "{above}.[]"
+    }
+    pieces.watch(root, steps)
+}
+
 # ../../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func counts_what_is_found(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,

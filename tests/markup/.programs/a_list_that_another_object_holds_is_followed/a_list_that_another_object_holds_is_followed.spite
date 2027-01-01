@@ -1,0 +1,93 @@
+type Part {
+    tree_node: TreeNode<AListThatAnotherObjectHoldsIsFollowed.Part>
+}
+
+type Piece {
+    name: String
+}
+
+type Holder {
+    items: List<Lamp>
+}
+
+type Host {
+    sections: List<Section>
+    named: Function<List<AListThatAnotherObjectHoldsIsFollowed.Piece>>
+}
+
+uses console = Console()
+uses moves = Moves()
+
+func AListThatAnotherObjectHoldsIsFollowed() {
+    load "fixes/spite"
+    var in_a_tag = InATag()
+    change(in_a_tag)
+    var by_index = ByIndex()
+    change(by_index)
+    var first = First()
+    change(first)
+    var chosen = Chosen()
+    chosen.kind = 2
+    change(chosen)
+    var called_local = CalledLocal()
+    change(called_local)
+    var given_local = GivenLocal()
+    change(given_local)
+    var given_a_parameter = GivenAParameter()
+    change(given_a_parameter)
+    var handed = Handed()
+    change(handed)
+    var in_a_case = InACase()
+    change(in_a_case)
+    var two_deep = TwoDeep()
+    change(two_deep)
+    var typed = Typed()
+    change(typed)
+}
+
+func change(host: AListThatAnotherObjectHoldsIsFollowed.Host) {
+    var one = section("one")
+    var two = section("two")
+    var early = lamp("early")
+    one.items.append(early)
+    host.sections.append(one)
+    host.sections.append(two)
+    tell("two sections", host)
+    var late = lamp("late")
+    one.items.append(late)
+    tell("one append", host)
+    one.items.remove_at(0)
+    tell("one remove", host)
+    var fresh = lamp("fresh")
+    one.items = [fresh]
+    tell("one list", host)
+    one.items.append(early)
+    tell("one append", host)
+    var other = lamp("other")
+    two.items.append(other)
+    tell("two append", host)
+    host.sections.remove_at(0)
+    tell("one gone", host)
+    one.items.append(late)
+    tell("append to the gone", host)
+}
+
+func section(name: String): Section {
+    var made = Section()
+    made.name = name
+    return made
+}
+
+func lamp(name: String): Lamp {
+    var made = Lamp()
+    made.name = name
+    return made
+}
+
+func tell(moment: String, host: AListThatAnotherObjectHoldsIsFollowed.Host) {
+    var names = host.named().map_names()
+    var shown = names.join(" ")
+    console.print("{host.class.name} {moment}: moves {moves.count} made {moves.made} | {shown}")
+    moves.count = 0
+    moves.made = 0
+}

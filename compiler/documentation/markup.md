@@ -142,6 +142,23 @@ It always runs whole when the class of the tag has no `{children}`, or writes a 
 as a new list. So it does for texts, numbers and enums, also in a union: a value can't be told from another by what object it is. The desugar asks both of the
 other classes (`BraceTypes.takes_whole_lists`, `may_be_a_value`).
 
+### The type of a list in a brace
+
+A file is desugared before any type is resolved, yet a brace with a list is written out differently from one with an object. So
+[brace_types.spite](../compiler/symbols/brace_types.spite) follows the text of the brace from file to file, attribute by attribute and function by function. What a
+`List` or a `Dictionary` answers is read from the library's own file by [answer_types.spite](../compiler/symbols/answer_types.spite): `$element_type` becomes the
+type of the entries, and a name such as `filter_is_on` is found through the template `filter_<member>` that stands for it. A type that is still missing, as the
+`$answer_type` of `map` is, is what the function returns that the call is given. A local or a parameter that says its class is asked about as if an object of
+that class were made there.
+
+An answer that it can't find is empty. The brace then counts as one with a single object, and a list in it is refused at its line.
+
+### A list that a called function places
+
+`{board()}` runs again when what `board` reads is written, so the reads of that function belong to the brace. Its locals don't: `{given}` inside it is a list or
+not by what `given` is there, and not by what the constructor calls `given`. So while the reads of a called function are gathered, the type of its braces is
+asked with its own locals in sight.
+
 ## Builds with hot reload
 
 A reload has to find the running objects again when tags were added or moved, so a build with `--hot-reload` or a REPL names each tag by its path among

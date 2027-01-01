@@ -100,15 +100,27 @@ func changes_it(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, na
     if called {
         return tells(tree, called)
     }
+    var template = template_of(tree, name)
+    if template == null {
+        return true
+    }
+    return tells(tree, template)
+}
+
+# ../../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func template_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and stands_for(declaration, name) {
-            return tells(tree, declaration)
+            return declaration
         }
         index = index + 1
     }
-    return true
+    return null
 }
 
 func stands_for(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
@@ -152,6 +164,13 @@ func tells(
 
 # ../../../../documentation/markup.md#what-a-list-is-asked
 func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var answered = declared_answer_of(written, where, name)
+    fallback not answered.contains("$")
+    return answered
+}
+
+# ../../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func declared_answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
     var tree = tree_of(written, where)
     fallback tree
     var answered = watches.attribute_type(tree, name)
@@ -160,6 +179,12 @@ func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, nam
         var printer = Printers.Spite.TypePrinter(called.result)
         answered = printer.text()
     }
+    return filled_in(answered, tree, written)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func filled_in(answer: String, tree: AbstractSyntaxTree.Shapes.SourceFile, written: String): String {
+    var answered = answer
     var given = given_types(written)
     var place = 0
     var index = 0
@@ -168,13 +193,13 @@ func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, nam
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration {
             var type_given = given[place]
             if type_given != null {
-                answered = answered.replace("${declaration.name}", type_given)
+                answered = answered.replace(declaration.name, type_given)
             }
             place = place + 1
         }
         index = index + 1
     }
-    fallback not answered.contains("$") and not answered.contains(".class")
+    fallback not answered.contains(".class")
     return answered
 }
 

@@ -1,4 +1,6 @@
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var answers: AnswerTypes? = null
+var asked = ""
 var found_type = ""
 var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var symbols: SymbolTable
@@ -74,6 +76,8 @@ func reads_its_children(tree: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
 func list_type_of(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile): String {
     found_type = ""
     found_in = tree
+    asked = ""
+    answers = AnswerTypes(symbols, whole, tree)
     var generated = AbstractSyntaxTree.Markup.GeneratedMembers(tree)
     var value = generated.parsed_expression(question, 1)
     follow(value)
@@ -108,6 +112,7 @@ func may_be_a_value(item: String, tree: AbstractSyntaxTree.Shapes.SourceFile): B
 func follow(value: Compiler.Expression?) {
     fallback value
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        asked = ""
         follow_a_name(value.name)
         return
     }
@@ -119,7 +124,9 @@ func follow(value: Compiler.Expression?) {
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.IndexExpression {
         follow(value.target)
-        found_type = item_of_a_list(found_type)
+        enter_the_class()
+        fallback answers and not asked.is_empty
+        found_type = answers.entry_of(asked)
         return
     }
     if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
@@ -139,27 +146,52 @@ func follow_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     }
     var name = ""
     if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        asked = ""
         name = call.callee.name
     } else if call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
         follow(call.callee.target)
         enter_the_class()
         name = call.callee.name
     }
-    found_type = answer_of(name)
+    if asked.is_empty {
+        found_type = answer_of(name)
+        return
+    }
+    ask_for(name, call)
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func ask_for(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression?) {
+    fallback answers and found_in
+    found_type = answers.answer_of(asked, found_in, name, call)
+    found_in = answers.found_in
 }
 
 func enter_the_class() {
     var written = without_the_mark(found_type)
     var where = found_in
     found_type = ""
+    asked = ""
     found_in = null
-    fallback where and not written.is_empty and not written.contains("<")
+    fallback where and not written.is_empty
+    if answers {
+        asked = answers.asked_in(written, where)
+    }
+    if not asked.is_empty {
+        found_in = where
+        return
+    }
+    fallback not written.contains("<")
     found_in = tree_of(written, where.namespace)
 }
 
 func follow_a_name(name: String) {
     found_type = ""
     fallback found_in
+    if not asked.is_empty {
+        ask_for(name, null)
+        return
+    }
     var index = 0
     while index < found_in.declarations.count {
         var declaration = found_in.declarations[index]
