@@ -1,0 +1,43 @@
+uses build = Build()
+uses program = Program()
+
+var request_name = "HOLDS_THE_START"
+
+var _most_looks = 30000
+
+func is_asked(): Boolean {
+    var asked = program.environment(request_name)
+    return asked != null and not asked.is_empty
+}
+
+func outside_folder(): Path {
+    var folder: Path? = "{build.program}/killed_start"
+    crash folder
+    return folder
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func hold_until_the_keeper_is_killed() {
+    var outside = outside_folder()
+    var lock_path = outside.joined("quick/.spite/build/quick.development_start.lock")
+    var lock_file = File(lock_path)
+    var held = lock_file.lock()
+    crash held
+    var held_path = outside.joined("held")
+    var held_note = File(held_path)
+    crash held_note.write_string("held")
+    var killed_path = outside.joined("quick/killed")
+    wait_for_a_file(killed_path)
+    held.unlock()
+}
+
+func wait_for_a_file(path: Path) {
+    var file = File(path)
+    var pause = Duration(10, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not file.exists() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    crash file.exists()
+}
