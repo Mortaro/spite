@@ -135,6 +135,11 @@ belongs in a system's file, or into the target the compiler reads.
 - `LockedFile(handle)`: locks the file, waiting as long as somebody else holds it; `_held` says whether it worked.
 - `_unlock_natively()`: unlocks the file and closes it.
 
+### Path
+
+- `_share_opening(forward)`: the server and the share that a path on a network folder begins with, as `//server/share`; `null` when it begins with
+  none. Always `null` on Linux, where two slashes are one.
+
 ### Process
 
 - `run_attached()`: runs the program with this one's input and output, and answers its exit code; `null` when it doesn't start.

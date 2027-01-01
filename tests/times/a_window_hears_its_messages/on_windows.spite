@@ -17,6 +17,7 @@ var _place: Long = 1310730
 var _one_notch: Long = 7864320
 var _width = 320
 var _height = 200
+var _keys_there_are = 256
 
 func OnWindows() {
     crash user.load_file("user32.dll")
@@ -27,6 +28,13 @@ func OnWindows() {
             DynamicLibrary.Argument("message", DynamicLibrary.CInt)
             DynamicLibrary.Argument("word", DynamicLibrary.CPointer)
             DynamicLibrary.Argument("long_word", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CBool,
+    )
+    user.declarations["set_keyboard_state"] = DynamicLibrary.FunctionDeclaration(
+        "SetKeyboardState",
+        [
+            DynamicLibrary.Argument("keys", Buffer)
         ],
         DynamicLibrary.CBool,
     )
@@ -47,6 +55,7 @@ func ask() {
     crash post_message(handle, _left_down, 0, _place)
     crash post_message(handle, _wheel, _one_notch, no_word)
     crash post_message(handle, _close, 0, no_word)
+    crash let_go_of_every_key()
     var heard = window.wait_for_events()
     heard.each(show)
     window.resize(_width * 2, _height)
@@ -69,6 +78,19 @@ func show(event: Window.Event) {
     } else if event.kind == 'close_asked' {
         told.append("close asked")
     }
+}
+
+# ../../../standard_library/documentation/window.md
+func let_go_of_every_key(): Boolean {
+    var keys = Buffer()
+    var index = 0
+    while index < _keys_there_are {
+        keys.append(0)
+        index = index + 1
+    }
+    var call = DynamicLibrary.Call(user.declarations["set_keyboard_state"])
+    call.arguments["keys"] = keys
+    return call.call()
 }
 
 func post_message(window: Long, message: Integer, word: Long, long_word: Long): Boolean {
