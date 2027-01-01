@@ -439,8 +439,9 @@ answers, typed from the declaration (`var worth = call.call()` is an `Integer` f
 
 Calling a class known only while running makes an object of it, of the classes the compiler can make there, wherever
 the class object is held: `part()` with `part: Class`, an attribute `kind()`, or `thing.class()`. What it answers
-is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
-`if made.class == Gear` narrows it. Asking `made` for an attribute or a function that type doesn't
+is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through:
+`fallback part.satisfies_type(Geared)` before `part()` makes a `Geared` ([a class handed over is narrowed
+first](#a-class-handed-over-is-narrowed-first)), and `if made.class == Gear` narrows what was made. Asking `made` for an attribute or a function that type doesn't
 have is refused, and the error says that the class is known only while running and what to write instead. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
@@ -1309,7 +1310,8 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
-while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+while running. Asked of a class handed over that is known only while running, `given.satisfies_type(Named)` is
+answered while running ([below](#a-class-handed-over-is-narrowed-first)). A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
 anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which

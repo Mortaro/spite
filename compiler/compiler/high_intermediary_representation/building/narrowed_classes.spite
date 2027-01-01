@@ -55,38 +55,36 @@ func note_a_compared_class(
     var model = context.program.class_named(key)
     fallback model and not values.scalars.is_a_scalar(key)
     paths.append(path)
-    types.append(model.type_of_an_instance())
+    var instance_type = model.type_of_an_instance()
+    types.append(instance_type)
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
 func made_path_of(target: Compiler.Expression?): String {
     fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var internal_name = context.scope.internal_name_of(target.name)
-    fallback internal_name != null
     fallback is_handed_over(target.name)
+    return path_of_what_is_made(target.name)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func path_of_what_is_made(name: String): String {
+    var internal_name = context.scope.internal_name_of(name)
+    if internal_name == null {
+        return "{name}.()"
+    }
     return "{internal_name}.()"
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
 func is_handed_over(name: String): Boolean {
-    var function = context.current_function
-    var index = 0
-    while index < function.parameters.count {
-        var parameter = function.parameters[index]
-        if parameter.name == name {
-            var held = parameter.parameter_type
-            return held.kind == 'object' and held.name == "Spite.Class" and not held.is_nullable
-        }
-        index = index + 1
-    }
-    return false
+    var rule = Validators.HighIntermediaryRepresentation.UnnarrowedClass.Validator()
+    return rule.is_handed_over(context.current_function, name)
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
 func type_made_by(name: String): Model.Type? {
-    var internal_name = context.scope.internal_name_of(name)
-    fallback internal_name != null
-    return context.scope.narrowed_type_of("{internal_name}.()")
+    var path = path_of_what_is_made(name)
+    return context.scope.narrowed_type_of(path)
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
