@@ -1,0 +1,45 @@
+uses console = Console()
+
+var parts = Dictionary<String, Part>()
+
+func AFallbackThatHandsOnIsListedOnce() {
+    add("wheel", "axle", 3)
+    add("axle", "frame", 5)
+    add("frame", "", 9)
+    add("bell", "handle", 1)
+    console.print("wheel weighs {root_weight("wheel")}")
+    var weight = root_weight("bell")
+    crash weight > 0
+}
+
+func add(name: String, parent: String, weight: Integer) {
+    var part = Part()
+    part.name = name
+    part.parent = parent
+    part.weight = weight
+    parts[name] = part
+}
+
+func part_named(name: String): Part? {
+    var found = parts[name]
+    fallback found
+    return found
+}
+
+func root_of(name: String): Part? {
+    var current = part_named(name)
+    fallback current
+    while not current.parent.is_empty {
+        var above = part_named(current.parent)
+        fallback above
+        current = above
+    }
+    return current
+}
+
+func root_weight(name: String): Integer {
+    var root = root_of(name)
+    fallback root
+    console.print("the root is {root.name}")
+    return root.weight
+}

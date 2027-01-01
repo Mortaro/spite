@@ -159,7 +159,9 @@ if not count > 0 {
 neither does one in a function that answers nothing, except with `--trace-fallbacks` (D5640): such a function handed on no
 value that could explain a crash, and its guard is then as cheap as an `if` (a loop around it keeps its vector form). What
 is returned is `null` for a `T?`, the zero of a number, `false`, an empty text, and an object made with no arguments for a
-class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`.
+class that can be made so. Any other answer type has no plain default, and a rule refuses the `fallback`. Once the whole program is
+built, two proofs take out the notes that can't say where a value went missing
+([proofs](proofs.md#a-crash-report-lists-the-fallbacks-that-help)).
 
 The builder builds the condition itself before it asks for the failure branch. Whether the failure is noted, and so which
 number its site gets, depends on whether the build decided the condition: a part a build setting decides false, or one
