@@ -231,6 +231,9 @@ A second check of the same thing has no place in a program. Neither has a condit
 [always true or always false](failure.md#a-condition-known-while-compiling-asks-nothing), or a copy that you make only to check it.
 The compiler takes such a check out. After `crash crates[0]`, `if crates[0]` goes too, unless the list or the index may have changed in between.
 
+A class test that is always true is taken out of an `and`, and the other side stays. In a condition `next and next.count.class == Integer` becomes
+`next`. Where a `Boolean` is needed, as in a `return`, it becomes `next != null`.
+
 ### Every path ends in a `return`
 
 A function that returns something has to do so on every path. A bare `crash` ends a path as well.
