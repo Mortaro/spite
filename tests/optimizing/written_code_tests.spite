@@ -153,3 +153,39 @@ func test_tables_and_files_known_while_compiling() {
     program.flags = ["--release", "--low-ir", "--machine-code"]
     crash program.answers(["598", "150", "TablesAndFilesKnownWhileCompiling Part", "30", "64", "the program fills its table while it runs: false", "lookups of a key that is written out: 0", "reads of a file that lies in the executable: 0", "class objects filled where they are read: 0"])
 }
+
+func test_a_foreign_call_copies_nothing() {
+    var program = Started("optimizing", "a_foreign_call_copies_nothing")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["31", "30", "rooms in the frame for the struct that c gets: 1", "names looked up where they are written: 1", "blocks on the heap, for the struct or for the name: 0", "foreign calls: 1"])
+}
+
+func test_a_lock_nobody_else_wants_is_a_store() {
+    var program = Started("optimizing", "a_lock_nobody_else_wants_is_a_store")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["read 21920000", "read 21920000", "claims that shut the other threads out: 2", "claims that only store the thread's number: 1", "places that take a chunk, the first and the next: 2", "threads started where work is handed over: 1", "waiting threads woken there instead: 1", "threads that wait for the next work: 2", "rests of the system: 1"])
+}
+
+func test_what_a_singleton_leaves_at_the_end() {
+    var program = Started("optimizing", "what_a_singleton_leaves_at_the_end")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["3", "singletons given back at their turn: 0", "singletons kept to the end: 1", "places that give them back after everything else: 1", "class numbers read in front of the object: 1", "class numbers read from the object: 0"])
+}
+
+func test_a_wait_a_frame_reads_becomes_a_piece() {
+    var program = Started("optimizing", "a_wait_a_frame_reads_becomes_a_piece")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["the frame got the answer: 5", "rounds of a loop that waits in each: 3 things found: 3", "the rest of the block is a function of its own: true"])
+}
+
+func test_what_nothing_writes_is_read_only_data() {
+    var program = Started("optimizing", "what_nothing_writes_is_read_only_data")
+    program.flags = ["--release"]
+    crash program.answers(["the places a crash names, in the data nobody writes: true", "and in the data that is written: false"])
+}
+
+func test_a_decimal_constant_gives_up_its_register() {
+    var program = Started("optimizing", "a_decimal_constant_gives_up_its_register")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["70673520", "1.5", "a constant is read from the data where it is used: true", "a total leaves its register: false"])
+}

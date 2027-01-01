@@ -7351,8 +7351,8 @@ decimal live across a vector loop.
 
 A decimal constant (`0.001`, a `Vector3`'s `1.0`) lives in a decimal register like any decimal. When a value needs a
 decimal register and none is free, a constant whose register is held across that value's life gives it up: every
-read of the constant then writes it from an immediate into a scratch register (`mov eax, imm`, `movd`) right before
-the instruction that reads it, which costs two instructions off the value's chain, where the value would otherwise
+read of the constant then loads it from the executable's data into a scratch register (`movss`, `movsd`) right before
+the instruction that reads it, which costs one instruction off the value's chain, where the value would otherwise
 be moved out to a general register and back on every use.
 
 ## A decimal lives in a decimal register

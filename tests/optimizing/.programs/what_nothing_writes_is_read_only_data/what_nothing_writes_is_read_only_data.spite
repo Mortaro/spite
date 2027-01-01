@@ -1,0 +1,19 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../compiler/documentation/optimizations.md#data-nothing-writes-costs-no-memory-until-read
+func WhatNothingWritesIsReadOnlyData() {
+    var path = program.executable_path()
+    crash path
+    var executable: Path? = path
+    crash executable
+    var bytes = File(executable).read_as_buffer()
+    crash bytes
+    var image = ExecutableImage(bytes)
+    var file_name = File(executable).file_name.replace(".exe", "")
+    var place = "{file_name}.spite:{file_name.length % 30}\tWhat"
+    var is_read_only = image.read_only.holds(place)
+    var is_written = image.written.holds(place)
+    console.print("the places a crash names, in the data nobody writes:", is_read_only)
+    console.print("and in the data that is written:", is_written)
+}
