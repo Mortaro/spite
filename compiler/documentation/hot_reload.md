@@ -599,7 +599,7 @@ tells the start's server to stop and builds the program itself, as it does when 
 folder again first, or the server would never be told (`tests/compiling/a_watcher_ends_when_its_folder_is_taken_away`, `tests/compiling/a_start_goes_on_when_its_folder_is_taken_away`).
 
 The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
-folder is gone, instead of starting servers for it (`tests/compiling/a_keeper_ends_when_its_folder_is_taken_away`).
+folder is gone, instead of starting servers for it. It writes its mark only into a folder that is still there, so it never brings the folder back (`tests/compiling/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 
