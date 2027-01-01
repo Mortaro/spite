@@ -9700,7 +9700,7 @@ stay in order, with the reason, under "Calls run one after the other", and each 
 **What a program can observe:** the time, and which of two crashing calls reports
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). Not in `--hot-reload`, `--repl` or `--development` builds.
 Checked by `tests/optimizing/calls_that_write_apart_run_at_once`, `tests/optimizing/calls_that_may_meet_run_in_order` and
-`tests/optimizing/objects_shared_deep_down_are_written_in_order`.
+`tests/optimizing/objects_shared_deep_down_are_written_in_order`, and `tests/optimizing/calls_at_once_keep_the_form_of_a_list` for the lists.
 
 ### A size known only while the program runs is asked for first
 
