@@ -27,12 +27,12 @@ func fixed(
     }
     if record {
         questions.look_from(tree)
-        var answers = questions.answers_now(record.questions)
-        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var today = questions.answers_now(record)
+        var answered_key = answered_key_of(early_key, today)
         var kept = cache.entry(answered_key)
         if kept != null {
             found_nothing = true
-            questions.mark_from_the_answers(tree, record.questions, answers)
+            questions.mark_from_the_answers(tree, today)
             return tree_fixes.fixed_with_the_tags(tree, class_name, symbols)
         }
     }
@@ -70,7 +70,7 @@ func keep_the_formatted(
 
 func keep_nothing_found(early_key: String, questions: Symbols.FileQuestions, record: Record?) {
     var asked = questions.asked
-    var key = answered_key_of(early_key, asked.questions, asked.answers)
+    var key = answered_key_of(early_key, asked)
     var bytes: Buffer = nothing
     cache.keep(key, bytes)
     fallback record == null
@@ -95,9 +95,9 @@ func early_key_of(tree: AbstractSyntaxTree.Shapes.SourceFile, text: String, clas
 }
 
 # ../../documentation/cache.md#the-fixed-entry
-func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+func answered_key_of(early_key: String, answered: Record): String {
     var key = Key("fixed answers", _version)
     key.add(early_key)
-    key.add_the_answers(questions, answers)
+    key.add_the_answers(answered)
     return key.text
 }

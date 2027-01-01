@@ -156,18 +156,18 @@ func types_of_values(tree: AbstractSyntaxTree.Shapes.SourceFile, parsing: Abstra
 }
 
 # ../../documentation/cache.md#the-desugared-entry
-func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+func answers_now(earlier: Cache.Record, tree: AbstractSyntaxTree.Shapes.SourceFile): Cache.Record {
     var singletons = SingletonAttributes(symbols)
     singletons.look_from(tree)
-    var answers = List<String>()
+    var today = Cache.Record()
     var index = 0
-    while index < questions.count {
-        var question = questions[index]
-        var answer = answer_now(question, tree, singletons)
-        answers.append(answer)
+    while index < earlier.asked_questions.count {
+        var row = earlier.asked_questions[index]
+        var answer = answer_now(row.question, tree, singletons)
+        today.add(row.question, answer)
         index = index + 1
     }
-    return answers
+    return today
 }
 
 func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, singletons: SingletonAttributes): String {

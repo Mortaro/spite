@@ -73,17 +73,16 @@ func mark(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 }
 
 # ../../documentation/cache.md#the-fixed-entry
-func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, questions: List<String>, answers: List<String>) {
+func mark_from_the_answers(tree: AbstractSyntaxTree.Shapes.SourceFile, answered: Cache.Record) {
     var marked = Dictionary<String, String>()
     var index = 0
-    while index < questions.count {
-        var question = questions[index]
-        var parts = question.split("\t")
-        var answer = answers[index]
-        if parts.count == 2 and answer != null {
+    while index < answered.asked_questions.count {
+        var row = answered.asked_questions[index]
+        var parts = row.question.split("\t")
+        if parts.count == 2 {
             var written = parts[1]
             crash not written.is_empty
-            marked[written] = answer
+            marked[written] = row.answer
         }
         index = index + 1
     }
@@ -169,19 +168,19 @@ func rewrites_a_load(keyword: String, written: String): Boolean {
 }
 
 # ../../documentation/cache.md#the-checked-entry
-func answers_now(questions: List<String>): List<String> {
+func answers_now(earlier: Cache.Record): Cache.Record {
     var again = FileQuestions(symbols, path)
     again.marking = marking
     again.namespace = namespace
-    var answers = List<String>()
+    var today = Cache.Record()
     var index = 0
-    while index < questions.count {
-        var question = questions[index]
-        var answer = again.answer_now(question)
-        answers.append(answer)
+    while index < earlier.asked_questions.count {
+        var row = earlier.asked_questions[index]
+        var answer = again.answer_now(row.question)
+        today.add(row.question, answer)
         index = index + 1
     }
-    return answers
+    return today
 }
 
 func answer_now(question: String): String {

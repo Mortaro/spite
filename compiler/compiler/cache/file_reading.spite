@@ -93,8 +93,8 @@ func desugared(
     var early_key = desugared_key_of(parsing, desugaring)
     var record = cache.record_of(early_key)
     if record {
-        var answers = desugaring.answers_now(record.questions, tree)
-        var answered_key = answered_key_of(early_key, record.questions, answers)
+        var today = desugaring.answers_now(record, tree)
+        var answered_key = answered_key_of(early_key, today)
         var kept = cache.entry(answered_key)
         if kept != null {
             var reading = FileEntry.TreeReading(kept, parsing.path)
@@ -116,7 +116,7 @@ func desugared(
         var rows = generated_lines.rows_of(parsing.path)
         var held = rows_after(rows, held_before)
         var asked = desugaring.asked
-        var key = answered_key_of(early_key, asked.questions, asked.answers)
+        var key = answered_key_of(early_key, asked)
         var writing = FileEntry.TreeWriting(parsing.path)
         var bytes = writing.bytes_of_a_desugared(tree, held)
         cache.keep(key, bytes)
@@ -139,10 +139,10 @@ func desugared_key_of(parsing: AbstractSyntaxTree, desugaring: Symbols.Desugared
 }
 
 # ../../documentation/cache.md#keys
-func answered_key_of(early_key: String, questions: List<String>, answers: List<String>): String {
+func answered_key_of(early_key: String, answered: Record): String {
     var key = Key("answered", _desugared_version)
     key.add(early_key)
-    key.add_the_answers(questions, answers)
+    key.add_the_answers(answered)
     return key.text
 }
 
