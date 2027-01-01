@@ -11327,9 +11327,13 @@ its function is made when something names it. The listing makes it, in its attri
 functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
 its object could list different functions (mortaro/spite#1208).
 
+A class's listing is made once and kept in the build's `Context`. It is made again only when the class's functions or
+attributes changed since (another count, another last one, or another list), and never kept for a class with a member
+template, whose listing depends on the walk it is asked in (mortaro/spite#2017).
+
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/reflection/every_listing_names_the_setters_of_a_template,
+**Checked by:** tests/compiling/a_class_lists_its_functions_once, tests/reflection/every_listing_names_the_setters_of_a_template,
 tests/templates/every_listing_names_the_getters_of_a_template, tests/templates/function_values.
 
 ## A listed equals is built when something calls it
