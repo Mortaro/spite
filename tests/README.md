@@ -132,7 +132,7 @@ func Meadow() {
 | `takes_a_lock(class)`, `lock_of(function)` | whether functions of a singleton wait for a lock, and which one a function waits for, as `data <label>` |
 | `mentions(text)` | how many lines of the low representation hold the text |
 | `made_on_the_heap(class)` | how many places in the program make an object of the class on the heap |
-| `drop_notes(function, name)`, `tell_drop_notes(function, name)`, `drop_lines(function, name)` | what the low representation notes at each drop of one name, or where it leaves one out, and on which lines |
+| `drop_notes(function, name)`, `tell_drop_notes(function, name)`, `drop_lines(function, name)` | what the low representation notes at each drop of one name, or where it leaves one out, and on which lines. `tell_drop_notes` prints them by their line |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
 because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.

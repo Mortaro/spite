@@ -482,7 +482,7 @@ func stores(function: String, field: String): Integer {
 # ../../README.md#a-test-that-reads-the-optimised-code
 func texts_made_in(function: String): Integer {
     var lines = low(function)
-    var kind = "= {class_id_of_a_text()} | class_key= "
+    var kind = "= {class_id_of_a_text} | class_key= "
     var found = 0
     var index = 0
     while index < lines.count {
@@ -510,7 +510,7 @@ func made_in_the_room(lines: List<String>, room: Integer, kind: String): Boolean
     return false
 }
 
-func class_id_of_a_text(): Integer {
+func get_class_id_of_a_text(): Integer {
     var index = 0
     while index < _low.count {
         var line = _low[index]
@@ -678,11 +678,22 @@ func drop_note_in(line: String, named: String): String {
 func tell_drop_notes(function: String, name: String) {
     var notes = drop_notes(function, name)
     crash not notes.is_empty
+    var ordered = notes.sort_by(line_of_a_note)
     var index = 0
-    while index < notes.count {
-        console.print(notes[index])
+    while index < ordered.count {
+        console.print(ordered[index])
         index = index + 1
     }
+}
+
+func line_of_a_note(note: String): Integer {
+    var after = note.split(" at line ").last
+    crash after != null
+    var number = after.split(":").first
+    crash number != null
+    var line: Integer? = number
+    crash line != null
+    return line
 }
 
 # ../../README.md#a-test-that-reads-the-optimised-code
