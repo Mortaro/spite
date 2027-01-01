@@ -296,7 +296,7 @@ The fixes of tags read the tag's class directly and run on every build.
 |---|---|
 | the store: reading, writing, the tree of one compiler | `cache/cache.spite`, `cache/seal.spite` |
 | the choice of folder | `command_line/cache_root.spite` |
-| keys and records | `cache/key.spite`, `cache/record.spite` |
+| keys and records | `cache/key.spite`, `cache/record.spite` (a row for each question, `cache/asked_question.spite`) |
 | the four entries | `cache/file_reading.spite`, `cache/file_entry/`, `cache/checked_files.spite`, `cache/fixed_files.spite` |
 | the questions of a file | `symbols/file_questions.spite`, `symbols/desugared_files.spite` |
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |

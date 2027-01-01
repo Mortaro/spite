@@ -1,34 +1,73 @@
 # ../../documentation/cache.md#keys
 
-var questions = List<String>()
-var answers = List<String>()
+var asked_questions = List<AskedQuestion>()
 
 # ../../documentation/cache.md#keys
 func Record(from: Buffer): Record? {
     var reading = ByteReading(from)
     var read = Record()
-    read.questions = reading.texts()
-    read.answers = reading.texts()
-    fallback reading.is_whole and read.questions.count == read.answers.count
+    var left = reading.count()
+    while left > 0 {
+        var question = reading.text()
+        var answer = reading.text()
+        read.add(question, answer)
+        left = left - 1
+    }
+    fallback reading.is_whole
     return read
 }
 
 # ../../documentation/cache.md#keys
 func add(question: String, answer_digest: String) {
-    questions.append(question)
-    answers.append(answer_digest)
+    var row = AskedQuestion(question, answer_digest)
+    asked_questions.append(row)
 }
 
 # ../../documentation/cache.md#keys
 func answer_to(question: String): String? {
-    var place = questions.index_of(question)
-    fallback place != null
-    return answers[place]
+    var index = 0
+    while index < asked_questions.count {
+        var row = asked_questions[index]
+        if row.question == question {
+            return row.answer
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func get_questions(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < asked_questions.count {
+        var row = asked_questions[index]
+        found.append(row.question)
+        index = index + 1
+    }
+    return found
+}
+
+func get_answers(): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < asked_questions.count {
+        var row = asked_questions[index]
+        found.append(row.answer)
+        index = index + 1
+    }
+    return found
 }
 
 func written(): Buffer {
     var writing = ByteWriting()
-    writing.texts(questions)
-    writing.texts(answers)
+    var row_count = asked_questions.count
+    writing.count(row_count)
+    var index = 0
+    while index < asked_questions.count {
+        var row = asked_questions[index]
+        writing.text(row.question)
+        writing.text(row.answer)
+        index = index + 1
+    }
     return writing.bytes
 }
