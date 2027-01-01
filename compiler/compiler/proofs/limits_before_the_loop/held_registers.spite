@@ -9,6 +9,7 @@ var _lives = LowOptimizationPasses.RegisterLives()
 var _edges = LowOptimizationPasses.BlockEdges()
 var _is_read = false
 var _takes_none = List<Boolean>()
+var _is_touched = List<Boolean>()
 var _held = List<Boolean>()
 var _held_count = 0
 var _most = 0
@@ -26,9 +27,68 @@ func HeldRegisters(
     registers = starting_registers
 }
 
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+func lets_a_count_go(limited: LowIntermediaryRepresentation.LimitedLoop): Boolean {
+    fallback leaves_at_the_last_test(limited)
+    if is_only_tested(limited, limited.count) {
+        return true
+    }
+    var index = 0
+    while index < limited.limits.count {
+        var count = limited.limits[index]
+        if is_only_tested(limited, count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func leaves_at_the_last_test(limited: LowIntermediaryRepresentation.LimitedLoop): Boolean {
+    var tested = limited.tested.last
+    crash tested != null
+    var block = function.blocks[tested]
+    crash block
+    var branch = block.instructions.last
+    crash branch.class == LowIntermediaryRepresentation.Instructions.Branch
+    return not nests.holds(limited.header, branch.when_true) or not nests.holds(limited.header, branch.when_false)
+}
+
+func is_only_tested(limited: LowIntermediaryRepresentation.LimitedLoop, count: Integer): Boolean {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.holds(limited.header, block_index) {
+            var block = function.blocks[block_index]
+            crash block
+            var end = block.instructions.count
+            if block_index == limited.header or limited.tested.contains(block_index) {
+                end = end - 2
+            }
+            fallback not is_read_before(block, end, count)
+        }
+        block_index = block_index + 1
+    }
+    return true
+}
+
+func is_read_before(block: LowIntermediaryRepresentation.LowBlock, end: Integer, register: Integer): Boolean {
+    var index = 0
+    while index < end {
+        var instruction = block.instructions[index]
+        crash instruction
+        operands.read(instruction)
+        if operands.uses.contains(register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func leaves_one_free(header: Integer): Boolean {
     read_the_function_once()
     fallback _edges.is_regular
+    note_what_is_touched(header)
     _most = 0
     _calls = false
     var block_index = 0
@@ -42,6 +102,31 @@ func leaves_one_free(header: Integer): Boolean {
         return _most < _usable_across_a_call
     }
     return _most < _usable
+}
+
+func note_what_is_touched(header: Integer) {
+    _is_touched.clear()
+    while _is_touched.count < function.register_count {
+        _is_touched.append(false)
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.holds(header, block_index) {
+            function.blocks[block_index].instructions.each(touch_its_operands)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func touch_its_operands(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.uses.each(touch)
+    operands.defines.each(touch)
+}
+
+func touch(register: Integer) {
+    fallback register >= 0
+    _is_touched[register] = true
 }
 
 func read_the_function_once() {
@@ -84,7 +169,7 @@ func walk_back_through(block_index: Integer) {
     while index >= 0 {
         var instruction = block.instructions[index]
         crash instruction
-        _calls = _calls or not runs_in_place(instruction)
+        _calls = _calls or not (runs_in_place(instruction) or instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic)
         operands.read(instruction)
         operands.defines.each(let_go)
         operands.uses.each(hold)
@@ -103,7 +188,7 @@ func let_all_go() {
 }
 
 func hold(register: Integer) {
-    fallback _takes_none[register] != true and _held[register] != true
+    fallback _is_touched[register] == true and _takes_none[register] != true and _held[register] != true
     _held[register] = true
     _held_count = _held_count + 1
 }

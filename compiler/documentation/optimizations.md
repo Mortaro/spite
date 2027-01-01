@@ -7593,8 +7593,8 @@ two. When the loop reaches the count of the shorter list, it asks its written co
 It works for any number of lists, and for a `fallback` as well as a `crash`, when the tests stand at the beginning of the pass. A loop that
 [runs in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) already tested its lists before it started.
 
-The limit takes a register for the whole loop. So a loop that already fills its registers keeps its tests: eight values at the same time are as many
-as every system has, and five when the loop calls a function.
+The limit takes a register for the whole loop: the one of a count that the loop now reads nowhere. When the loop needs both counts for something else, it
+keeps its tests unless a register is free: eight values at the same time are as many as every system has, and five when the loop calls a function.
 
 **What a program can observe:** nothing but time. The first missing item stops the program in the same pass, after the same work, with the same report.
 
