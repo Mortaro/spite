@@ -1,0 +1,69 @@
+type Shown {
+    name: String
+}
+
+union Pet {
+    Dog
+    Cat
+}
+
+var _told = ""
+var _dogs = [Dog("Rex"), Dog("Ada"), Dog("Bo")]
+
+# ../../../documentation/functions_and_operators.md#a-function-that-also-takes-null-fits
+func test_a_list_takes_a_function_of_a_type() {
+    var names = _dogs.map(name_of)
+    crash names == ["Rex", "Ada", "Bo"]
+    var short = _dogs.filter(is_short)
+    crash short.map_name() == ["Bo"]
+    crash _dogs.any(is_short)
+    crash not _dogs.all(is_short)
+    _told = ""
+    _dogs.each(tell)
+    crash _told == "Rex Ada Bo "
+    var numbered = _dogs.map_with_index(numbered_name)
+    crash numbered == ["0 Rex", "1 Ada", "2 Bo"]
+}
+
+# ../../../documentation/functions_and_operators.md#a-function-that-also-takes-null-fits
+func test_a_list_takes_a_function_of_a_union() {
+    var sounds = _dogs.map(sound_of)
+    crash sounds == ["Rex barks", "Ada barks", "Bo barks"]
+    _told = ""
+    _dogs.each(tell_the_sound)
+    crash _told == "Rex barks Ada barks Bo barks "
+}
+
+# ../../../documentation/functions_and_operators.md#a-function-that-also-takes-null-fits
+func test_a_function_of_a_type_is_held_and_called() {
+    var held: Function<Dog, String> = name_of
+    var first = _dogs[0]
+    crash held(first) == "Rex"
+}
+
+func name_of(shown: Shown): String {
+    return shown.name
+}
+
+func is_short(shown: Shown): Boolean {
+    return shown.name.length < 3
+}
+
+func numbered_name(shown: Shown, index: Integer): String {
+    return "{index} {shown.name}"
+}
+
+func tell(shown: Shown) {
+    _told = "{_told}{shown.name} "
+}
+
+func sound_of(pet: Pet): String {
+    if pet.class == Dog {
+        return "{pet.name} barks"
+    }
+    return "{pet.name} purrs"
+}
+
+func tell_the_sound(pet: Pet) {
+    _told = "{_told}{sound_of(pet)} "
+}
