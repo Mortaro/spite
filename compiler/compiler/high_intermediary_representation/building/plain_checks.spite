@@ -1,0 +1,65 @@
+var state: StatementsState
+
+func PlainChecks(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func note_a_check(condition: Compiler.Expression?, keyword: String) {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    note_a_name(condition, keyword)
+}
+
+func note_a_name(condition: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression, keyword: String) {
+    var is_a_member = is_a_parameter(condition.name) or state.context.current_class.attribute_named(condition.name)
+    var local_name = state.context.scope.internal_name_of(condition.name)
+    if local_name != null and not is_a_member {
+        note_a_local(local_name, condition.name, keyword)
+        return
+    }
+    var is_declared_plainly = is_a_parameter(condition.name) or state.context.current_class.attribute_named(condition.name)
+    fallback is_declared_plainly
+    var written_value = state.values.value_of(condition, null)
+    var site = CheckSite('plain_value', state.context)
+    site.is_converted = written_value.class == HighIntermediaryRepresentation.Values.Conversion
+    site.checked_type = written_value.value_type
+    site.keyword = keyword
+    site.written = condition.name
+    state.context.note_a_check_site(site)
+    note_a_removed_check(site)
+}
+
+func note_a_local(local_name: String, written: String, keyword: String) {
+    fallback state.context.plain_locals.contains(local_name)
+    var declared_type = state.context.scope.types[local_name]
+    fallback declared_type
+    var site = CheckSite('plain_value', state.context)
+    site.checked_type = declared_type
+    site.keyword = keyword
+    site.written = written
+    state.context.note_a_check_site(site)
+    note_a_removed_check(site)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func note_a_removed_check(site: CheckSite) {
+    var library = Mapping.LibraryFile()
+    var path = state.context.path
+    fallback not site.is_converted and not library.is_written_by_the_compiler(path)
+    var checked_type = site.checked_type
+    var is_plain = checked_type.kind == 'object' or checked_type.kind == 'union' or checked_type.kind == 'shape'
+    fallback is_plain and not checked_type.is_nullable
+    state.context.removes_a_plain_check = true
+}
+
+func is_a_parameter(name: String): Boolean {
+    var index = 0
+    while index < state.context.current_function.parameters.count {
+        var parameter = state.context.current_function.parameters[index]
+        if parameter.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
