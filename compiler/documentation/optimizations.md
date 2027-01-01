@@ -5767,11 +5767,11 @@ for good, and the program was stopped with it (mortaro/spite#1428). Such a threa
 waits for no running call (`FlightWriting.work_to_wait_for`), since those belong to the program's thread. The table keeps that
 thread's number, which `_start` notes.
 
-**Calls that can't go on** would stand still for ever, so the program stops with a message: when no call goes on and none
-sleeps (`every_started_call_waits_for_another=true`). Calls that wait for each other at their rests can't happen, because every such wait
-points towards the front of one list ([which calls it waits for](#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with)),
-so no step looks for a circle and no call notes whom it waits for. What is left is a wait in place inside a started call, as told next. A fault
-of the compiler that made a circle would be told by the same message, once the last other call has ended.
+**Calls that wait for each other** would stand still for ever, so the program stops with a message. After a step that left a
+call waiting for another started call, the scheduler follows whom that one waits for, and stops when it comes back to the
+first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and nothing sleeps, it stops too
+(`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
+looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
 run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function
