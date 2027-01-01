@@ -1867,6 +1867,22 @@ took the fault, so a fault inside a foreign call is reported with the foreign fu
 answers too (a code it does not watch), the signal's default comes back and the instruction faults again, so the
 kernel ends the program as it would have.
 
+#### A report goes on past C
+
+A C library needn't keep frame pointers, and the `rbp` chain leads nowhere once it is in C: the walk meets a return address that no
+function of the program has (mortaro/spite#2019). What it needs instead, the frame of the foreign call under way, is in a slot of the
+thread already: `prepare_a_foreign_call` writes it there, packed as the stack pointer at the call and the distance to `rbp`, and
+`finish_a_foreign_call` clears it. A function that C calls (`ForeignNotes.keep`, in `call_through` of `callbacks.spite`) keeps that frame on
+its own stack, with the note it found in a second slot, and makes itself that slot's note; when it returns, it puts both slots back. The
+note of the running call stays right after a callback that called C itself, and the notes lie inside each other as the calls do.
+
+So when the walk meets an address outside the program (`went_on_at_a_foreign_call` in `fault_report_writing.spite`), it goes on at the
+return address the foreign call left: at the fault itself (a fault inside the library) with the running call's frame, and on the way up (out of a
+function C called) with the innermost kept note, then the one outside it. A note is taken only when it lies below the walk's stack pointer and near it,
+and a frame only when it lies above, so a note that a stop left behind ends the walk instead of leading it astray. On a thread that C made, no
+call of the program is under way and the walk ends there, as before. Windows keeps no such frame (the slot stays 0), because its unwind
+tables describe the C functions too, and its walk never takes a note.
+
 #### A fault where the stack has ended
 
 A C function takes its whole frame at once, so when the stack runs out in it, `rsp` can lie far below the last page there is.
