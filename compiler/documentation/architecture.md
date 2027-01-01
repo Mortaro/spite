@@ -610,8 +610,10 @@ to the generator, so it starts fast and a reload can tell a function unchanged f
 `LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
 every function on every thread before the first low pass, since lowering writes some functions with registers numbered
 by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
-reading all the instructions again to find the highest (mortaro/spite#963). The generator still reads the function itself.
-Checked by tests/failure/low_passes_read_the_register_count.
+reading all the instructions again to find the highest (mortaro/spite#963). The count may be higher than the highest
+register left, so two kinds still read the instructions: the generator, and a pass that numbers new registers from the
+highest one used, so that the frame stays as small (`lent_text_rooms`, and only in a function it gives a room). Checked by
+tests/failure/low_passes_read_the_register_count.
 
 ### An object in the pass list keeps nothing between runs
 
