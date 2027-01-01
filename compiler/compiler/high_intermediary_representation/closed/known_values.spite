@@ -13,6 +13,7 @@ var singletons_used = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var _most_bytes: Long = 200000
 var _locals = Dictionary<String, Value>()
 var _bytes_behind = Dictionary<String, Long>()
+var _behind_a_larger = Dictionary<String, Boolean>()
 var _declared = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
 var _assigned = Dictionary<String, Boolean>()
 var _statements = List<Compiler.Statement>()
@@ -36,6 +37,7 @@ func enter(entered: HighIntermediaryRepresentation.HighFunction) {
     function = entered
     _locals = Dictionary<String, Value>()
     _bytes_behind = Dictionary<String, Long>()
+    _behind_a_larger = Dictionary<String, Boolean>()
     _has_looked = false
 }
 
@@ -119,15 +121,29 @@ func names_looked_at(statement: Compiler.Statement): List<String> {
     _names_found = List<String>()
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_statement(statement)
+    var files = outside.preloaded_files
+    var larger_before = files.larger_reads
+    var stands_on_a_larger = names_in(value).any(is_behind_a_larger)
+    if stands_on_a_larger and files.has_wasted_its_steps {
+        return Value('unknown')
+    }
     return _names_found
 }
 
+    var reads_a_larger = stands_on_a_larger or files.larger_reads > larger_before
+    if reads_a_larger and makings.has_run_out {
+        files.waste(makings.steps)
+    }
 func rewritten(value: Compiler.Value): Compiler.Value {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name) {
         _names_found.append(value.name)
     }
     return value
 }
+func is_behind_a_larger(name: String): Boolean {
+    return _behind_a_larger.contains(name)
+}
+
 
 func know_the_locals_in(value: Compiler.Value) {
     var names = names_in(value)
@@ -165,8 +181,12 @@ func is_only_looked_at(name: String): Boolean {
         var looked_at = looked_at_in(statement)
         var is_its_own = statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name
         if looked_at.contains(name) and not is_its_own {
+    var larger_before = outside.preloaded_files.larger_reads
             fallback only_looks(statement)
         }
+    if outside.preloaded_files.larger_reads > larger_before or names_in(given).any(is_behind_a_larger) {
+        _behind_a_larger[name] = true
+    }
         index = index + 1
     }
     return true

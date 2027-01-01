@@ -2713,11 +2713,17 @@ every build.
   - **an attribute no write but its default reaches**, of a text or a buffer the run knows the bytes of: its default's value.
   - **a singleton made with known arguments**, such as `Volume("shaders")`: its making is run once, and of its attributes
     those are known that nothing writes after a making and that hold a number, `null` or a text.
-  - **a preloaded file** of up to 100000 bytes: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
+  - **a preloaded file**: the files are the ones the executable will hold, read through the same `Symbols.VolumeTable`.
 - **Never runs an effect**: the run has no foreign call, no console, no clock and no file of the disk. It gives up there, and the `crash` is asked
   when the program runs, as it is after too many steps (100000, and 40 more for each byte of a preloaded file behind the values asked), 48
   calls deep, over a decimal, or over anything it doesn't know. The same
   code without `preload` reads the disk, so it is asked at run time.
+- **A larger file**: one over 100000 bytes counts as 25000 of them. So a program that reads the head of each block and steps over the rest, as one
+  does that looks for a part in a `.blend`, is followed through a file of any size up to 100 MB, and one that reads every byte isn't. Runs
+  over larger files that gave up share 4 million steps in a build; after them no larger file is asked, so a program that
+  carries a long text pays for it once and not at every `crash`.
+- **Two texts of other bytes are two objects**: `written == name` asks first if both are the same object. Of two constant texts that isn't known, since
+  equal ones are kept once, unless their bytes differ.
 - **Only over a preloaded file**: a `crash` over a text the program itself writes, or over a file its volume doesn't hold, still stops the program
   when it runs, as `tests/strings/color_from_text` says it does. So a program without a `Volume` isn't studied, and compiles as fast as before.
 - **A filled default waits**: a default that fills a list or a dictionary, that nothing writes again and that comes to its end alone, without
@@ -2749,7 +2755,8 @@ every build.
   them, and so is a line that stops.
 - **Buys**: a part, a table or a text that a program asks its own files for by a wrong name is found when the program is built.
 - **Lives in**: `high_intermediary_representation/closed` (`sure_stop.spite`, noted by `makings.spite`), asked by `proofs/folded_crashes`.
-- **Checked by**: tests/packages/a_call_that_stops_over_a_preloaded_file, tests/packages/a_call_that_may_stop_over_a_preloaded_file_runs.
+- **Checked by**: tests/packages/a_call_that_stops_over_a_preloaded_file, tests/packages/a_part_missing_from_a_preloaded_blend,
+  tests/packages/a_part_of_a_blend_is_asked_at_run_time, tests/packages/a_call_that_may_stop_over_a_preloaded_file_runs.
 
 ### A crash only a name reaches
 

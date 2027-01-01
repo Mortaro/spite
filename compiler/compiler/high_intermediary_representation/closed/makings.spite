@@ -110,6 +110,10 @@ func allow_for_bytes(bytes: Long) {
     allowed_steps = allowed_steps + bytes * _steps_for_a_byte
 }
 
+func get_has_run_out(): Boolean {
+    return has_failed and allowed_steps < steps
+}
+
 func forget_the_answers() {
     answered = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
     refused = Dictionary<String, Boolean>()
@@ -863,7 +867,11 @@ func compared_objects(
     left: Value,
     right: Value,
 ): Value {
-    if left.object == null or right.object == null or left.object.is_constant and right.object.is_constant {
+    if left.object == null or right.object == null {
+        return unknown()
+    }
+    var are_constant = left.object.is_constant and right.object.is_constant
+    if are_constant and not hold_other_bytes(left.object, right.object) {
         return unknown()
     }
     var is_same = left.object === right.object
@@ -874,6 +882,13 @@ func compared_objects(
         return boolean_of(not is_same)
     }
     return unknown()
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func hold_other_bytes(left: Object, right: Object): Boolean {
+    fallback left.storage and right.storage
+    fallback left.storage.content != null and right.storage.content != null
+    return left.storage.content != right.storage.content
 }
 
 func comparison_of(
