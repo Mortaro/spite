@@ -72,11 +72,16 @@ func found(measure: String): String {
     var shown = "changes {_changed} of {_functions} functions, {_kept_their_size} of them keeping their size"
     var growth = "{measure} {_size_before} to {_size}, functions {_functions_before} to {_functions}"
     var untouched = "{_untouched} of them changed by no turn before, {measure} {_untouched_size_before} to {_untouched_size}"
-    var first = "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
+    var first = first_change
     if _uncounted > 0 {
         return "{shown}; {growth}; {untouched}; {first}; {uncounted_text}"
     }
     return "{shown}; {growth}; {untouched}; {first}"
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func get_first_change(): String {
+    return "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
 }
 
 # ../../documentation/architecture.md#another-turn-for-every-pass
@@ -85,7 +90,11 @@ func tell(pass: String, finding: String, again: Integer) {
         error_lines.tell("another turn: {pass} changes nothing")
         return
     }
-    error_lines.tell("another turn: {pass} {finding}; a second turn changes {again}")
+    if again == 0 {
+        error_lines.tell("another turn: {pass} {finding}; a second turn changes 0")
+        return
+    }
+    error_lines.tell("another turn: {pass} {finding}; a second turn changes {again}, {first_change}")
 }
 
 # ../../documentation/architecture.md#another-turn-for-every-pass
