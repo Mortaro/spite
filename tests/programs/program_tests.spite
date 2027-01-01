@@ -185,7 +185,14 @@ func test_symbol_without_context() {
 func test_target_operating_system() {
     var program = Compiled("programs", "target_operating_system")
     program.flags = ["--target-operating-system=beos"]
-    crash program.is_refused(["error: '--target-operating-system=beos' names no operating system the library has a folder for: windows, linux or mac"])
+    crash program.is_refused(["error: '--target-operating-system=beos' names no system the compiler can build for: windows or linux"])
+}
+
+func test_target_operating_system_without_a_backend() {
+    var program = Compiled("programs", "target_operating_system")
+    program.copies_in = ".copies/without_a_backend"
+    program.flags = ["--target-operating-system=mac"]
+    crash program.is_refused(["error: '--target-operating-system=mac' names a system the compiler writes no executable for yet: it writes them for windows and linux, and the library's mac folder is not filled in"])
 }
 
 func test_ternary_choice() {

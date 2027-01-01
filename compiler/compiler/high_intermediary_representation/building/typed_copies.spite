@@ -151,25 +151,23 @@ func copied_function_type(given: Model.Type, wanted: Model.Type): Model.Type? {
     fallback answers_an_open_type(wanted_present)
     var given_signature = present.signature_or_empty()
     var wanted_signature = wanted_present.signature_or_empty()
-    fallback not given_signature.is_variadic and not wanted_signature.is_variadic
-    fallback given_signature.parameters.count == wanted_signature.parameters.count
-    var index = 0
-    while index < given_signature.parameters.count {
-        var given_parameter = given_signature.parameters[index]
-        var wanted_parameter = wanted_signature.parameters[index]
-        crash wanted_parameter
-        fallback values.is_the_same_type(given_parameter, wanted_parameter)
-        index = index + 1
-    }
     fallback given_signature.answer and wanted_signature.answer
     var given_answer: Model.Type = given_signature.answer
     var wanted_answer: Model.Type = wanted_signature.answer
     fallback not values.is_the_same_type(given_answer, wanted_answer)
     fallback copied_type(given_answer, wanted_answer)
-    if wanted.is_nullable {
-        return present.nullable()
+    var handed_signature = Model.Signature(wanted_signature.parameters, given_answer, wanted_signature.is_variadic)
+    var handed = present.copy()
+    handed.signature = handed_signature
+    var takes_them = values.same_signature(present, handed)
+    fallback takes_them or values.takes_wider_parameters(present, handed)
+    if takes_them {
+        handed = present
     }
-    return present
+    if wanted.is_nullable {
+        return handed.nullable()
+    }
+    return handed
 }
 
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
