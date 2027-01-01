@@ -1,0 +1,105 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _given = 20
+var _prime = 1009
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-around-another-loop
+func ALoopAroundAnotherIsWrittenOut() {
+    load "../../../.shared/written_code"
+    var given = code.unknown(_given)
+    var numbers = List<Integer>()
+    while numbers.count < given {
+        numbers.append(numbers.count * 3)
+    }
+    var nothing = List<Integer>()
+    var measured: List<Function<List<Integer>, Integer>> = [
+        asking_each_step
+        asking_nothing
+        asking_its_own
+        leaving_early
+    ]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers)
+        var of_nothing = function(nothing)
+        console.print(answer, of_nothing)
+        index = index + 1
+    }
+    say_the_steps("asking_each_step")
+    say_the_steps("asking_nothing")
+    say_the_steps("asking_its_own")
+}
+
+func say_the_steps(name: String) {
+    var lines = code.low("ALoopAroundAnotherIsWrittenOut.{name}")
+    var products = code.how_many(lines, " multiply ")
+    var asked = code.how_many(lines, " remainder ")
+    console.print("{name}: products {products}, remainders {asked}")
+}
+
+func asking_each_step(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if step == 1 {
+                total = total + numbers[index] % 7
+            } else {
+                total = total + numbers[index] % 5
+            }
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+
+func asking_nothing(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            total = (total + numbers[index]) % _prime
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+
+func asking_its_own(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if numbers[index] > 30 {
+                total = (total + numbers[index]) % _prime
+            }
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+
+func leaving_early(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if step == 2 and index == 4 {
+                return total
+            }
+            total = total + numbers[index] - step
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}

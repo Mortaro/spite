@@ -335,15 +335,38 @@ func body_of(loop: Integer): List<Boolean> {
 }
 
 func is_innermost(loop: Integer): Boolean {
+    var nothing_refused = List<Integer>()
+    return holds_only(loop, nothing_refused)
+}
+
+# ../../../documentation/optimizations.md#a-loop-around-another-loop
+func holds_only(loop: Integer, refused: List<Integer>): Boolean {
     var body = body_of(loop)
     var header = header_of(loop)
     var index = 0
     while index < headers.count {
         var other = headers[index]
-        fallback other == header or body[other] != true
+        fallback other == header or body[other] != true or refused.contains(other)
         index = index + 1
     }
     return true
+}
+
+# ../../../documentation/optimizations.md#a-loop-around-another-loop
+func stands_in_an_inner_loop(loop: Integer, block_index: Integer): Boolean {
+    var body = body_of(loop)
+    var header = header_of(loop)
+    var index = 0
+    while index < headers.count {
+        var other = headers[index]
+        var inner = bodies[index]
+        crash inner != null
+        if other != header and body[other] == true and inner[block_index] == true {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func ordered_body(loop: Integer): List<Integer> {

@@ -2877,8 +2877,8 @@ Each object of this class used to hold seven texts' addresses in a list of its o
 
 **When it applies**, in a release build, in every class, singletons and the entry class too:
 
-- the attribute's type is a library `List` or `Dictionary` whose items, keys and values are `String`s, whole numbers of
-  any width, `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, and its default is written out of constants, no key twice. Each
+- the attribute's type is a library `List` or `Dictionary` whose items and values are `String`s, numbers of any width, decimals too,
+  `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, whose keys are no decimals, and its default is written out of constants, no key twice. Each
   text must be one that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
 - nothing writes the attribute outside its default, and it's read only through the object itself (`this`). Every read
   is the receiver of a call that neither changes the list nor answers it (`contains`, `join`, `each`, `count`, ...),
@@ -2897,7 +2897,7 @@ the library's `Dictionary`; `tests/dictionaries/a_dictionary_of_constants_is_mad
 
 **When it does not apply** the object gets its own list as before: when a function keeps, answers or changes the list,
 on an `===` between lists, a read through another object, a `type`, a union or a conversion, a `copy()` of the object,
-a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of decimals or objects. A development,
+a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of objects. A development,
 `--repl` or `--hot-reload` build gives each object its own list, because the next save may start changing it, and then
 two objects made before the save must not share it (`tests/reloading/hot_reload_starts_changing_a_constant_list`).
 
@@ -2951,6 +2951,47 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A constant table is read while compiling
+
+The entry reads above see a key that is written out at the read. Often it's written one call further out:
+
+```gdscript piece
+singleton
+
+var _squares: List<Integer> = []
+
+func Squares() {
+    var index = 0
+    while index < 8 {
+        _squares.append(index * index)
+        index = index + 1
+    }
+}
+
+func square_of(at: Integer): Integer {
+    var square = _squares[at]
+    crash square != null
+    return square
+}
+```
+
+`squares.square_of(3)` knows its place only after `square_of` is [written into its caller](#small-functions-are-inlined). Then the
+machine code would load the count of the table, compare 3 with it, load where the items lie, and load the item. All of that stands in the
+[executable's data](#a-list-of-constants-nothing-changes-is-made-once) and never changes, so the compiler reads it itself: the call is the
+number 9.
+
+With a place that only the run knows, the test of the bound stays, against a number instead of a load. Where the place is proven to
+be in the table (`round % 4` of four items), the test goes too, and what is left is one load from a known address.
+
+**When it applies:** to each load whose address is a table of constants plus a distance known while compiling. A number becomes
+the number, and a pointer the address it leads to. The counts inside a table are left alone, since holding the table writes them.
+
+**What a program can observe:** nothing but time.
+
+**Where:** `low_optimization_passes/table_reads`, before each round of the placement, so the passes after it see the numbers.
+
+- **Checked by**: tests/optimizing/a_constant_table_is_read_while_compiling
+
 ## A table the program fills by itself is worked out
 
 ```gdscript piece
@@ -2981,7 +3022,7 @@ the constructor is empty (mortaro/spite#78). A list that a function answers goes
 
 **When it applies**, in a release build:
 
-- the list holds whole numbers, `Boolean`s or an enum's values, more than 8 and at most 4,096 of them;
+- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them;
 - it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
   written, since a loop is shorter than its numbers;
 - its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
@@ -5209,7 +5250,7 @@ and that could not halt, are replaced.
 
 ## Short loops on known counts are unrolled
 
-A loop that is not nested around another loop, and whose number of passes the evaluation can count from what it
+A loop whose number of passes the evaluation can count from what it
 knows at the loop's start, is written out as that many copies of its body when it runs at most 16 passes and the
 copies hold at most 1024 instructions. Each copy then knows the counter's value, so the reads and the tests on it
 fold: a walk over a list of three known items becomes three straight pieces of code, each with its item known.
@@ -5241,6 +5282,39 @@ loop is never reached any more; otherwise the loop is left as written. After a l
 it are counted again, up to 8 unrollings in a function.
 
 What a moron can observe: the time, and a larger executable where a loop was written out.
+
+### A loop around another loop
+
+A loop may hold one that can't be written out, because only the run knows how often it goes round. The outer one is still written out
+when that decides a test inside the inner one (mortaro/spite#81):
+
+```gdscript piece
+func weigh(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if step == 1 {
+                total = total + numbers[index] * 2
+            } else {
+                total = total + numbers[index]
+            }
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+```
+
+The result is three loops over `numbers`, one after another, and none of them asks for `step`. Before, each item asked.
+
+To count the passes, the compiler follows the inner loop inside one pass of the outer one until what it knows stops changing. The outer
+loop stays as written when no test inside the inner one is decided by its pass: three copies of the same loop would only be longer.
+The limits are the same: 16 passes, 1024 instructions for all copies.
+
+- **Checked by**: tests/optimizing/a_loop_around_another_is_written_out
 
 ## A call given a known closure gets its own copy of the callee
 
@@ -5278,6 +5352,44 @@ closure is then only made, read and let go in its caller, so it is
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
 than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
 a closure the copy hands on, stores, compares or counts. What a moron can observe: one allocation less per such walk.
+
+## A question the loop cannot change is asked before it
+
+```gdscript piece
+var total = 0
+var is_squared: Boolean
+
+func add(value: Integer) {
+    if is_squared {
+        total = total + value * value
+    } else {
+        total = total + value
+    }
+}
+```
+
+`values.each(meter.add)` is one loop after [inlining](#a-function-called-in-a-loop-is-inlined-into-it), and the load of `is_squared`
+[stands before it](#a-loop-makes-the-first-test-of-a-call-itself), because nothing in the loop writes it. Only the jump was left, asked for
+each value. Now it's asked once: if it holds, one loop squares every value, if not, another one only adds. Both are simpler than the one
+they came from, so later passes can do more with them (mortaro/spite#72).
+
+**When it applies:** to a branch in a loop that holds no other loop, when
+
+- the register it asks is written nowhere in the loop, and both answers stay in the loop;
+- the loop has at most 40 operations, and a function gets at most 120 of them in addition. A larger loop isn't doubled;
+- nothing in the loop calls, allocates or frees. Beside that, one jump costs nothing.
+
+**When it does not apply:** a question whose answer the loop may change, itself or through another thread, is loaded in each round, so its
+register is written in the loop. Where both answers are short sums, [the cleaning](architecture.md#the-low-passes-in-order) has already
+made one loop that picks the value without a jump, and that stays: it's smaller than two loops.
+
+**What a program can observe:** nothing but time. A loop that never runs asks the question once more than before, and reads
+nothing for it that wasn't already read.
+
+**Where:** `low_optimization_passes/questions_before_loops`, between two rounds of cleaning, so the first one has moved the loads and the
+second one clears both loops.
+
+- **Checked by**: tests/optimizing/a_question_is_asked_before_its_loop
 
 ## A class is split where a constant attribute decides its branches
 

@@ -1,0 +1,17 @@
+func should_run(low: LowIntermediaryRepresentation.LoweredProgram): Boolean {
+    return not low.table_counts.is_empty
+}
+
+# ../../../documentation/optimizations.md#a-constant-table-is-read-while-compiling
+func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var tables = KnownTables(low)
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) and not function.is_resumable {
+            var pass = Pass(function, tables)
+            pass.read_the_tables()
+        }
+        index = index + 1
+    }
+}
