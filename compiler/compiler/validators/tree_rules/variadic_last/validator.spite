@@ -1,0 +1,56 @@
+var path = ""
+var class_name = ""
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [NoMembers.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var file = being_checked.walk.file
+    gathered = Validators.Answer()
+    path = file.path
+    class_name = being_checked.class_name
+    file.declarations.each(check_declaration)
+    return gathered
+}
+
+func check_declaration(declaration: Compiler.Declaration) {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    check_function(declaration)
+}
+
+func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    var last = function.parameters.count - 1
+    var index = 0
+    while index < last {
+        var parameter = function.parameters[index]
+        if parameter.is_variadic {
+            var text = "'...{parameter.name}' takes every argument from here on, so it is the last parameter: move it to the end"
+            var problem = Diagnostics.Problem(path, function.line, text)
+            problem.class_name = class_name
+            problem.function_name = function.name
+            gathered.mistakes.append(problem)
+        }
+        index = index + 1
+    }
+    fallback function.parameters.last and function.parameters.last.is_variadic and not is_a_list(function.parameters.last.declared_type)
+    var text = "'...{function.parameters.last.name}' receives the arguments as a list: write '...{function.parameters.last.name}: List<Type>' with the type of each argument"
+    var problem = Diagnostics.Problem(path, function.line, text)
+    problem.class_name = class_name
+    problem.function_name = function.name
+    gathered.mistakes.append(problem)
+}
+
+func is_a_list(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    if declared_type == null {
+        return true
+    }
+    fallback declared_type.path.count == 1
+    crash declared_type.path.first != null
+    return declared_type.path.first == "List"
+}

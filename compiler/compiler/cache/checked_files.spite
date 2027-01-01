@@ -1,6 +1,7 @@
 # ../../documentation/cache.md#the-checked-entry
 
 uses cache = Cache()
+uses rules = Validators.TreeRules()
 uses standard_library = Mapping.StandardLibrary()
 
 var library = Mapping.LibraryFile()
@@ -16,10 +17,13 @@ func checked(
     links: Symbols.LinkedFiles,
     desugared_key: String,
 ): AbstractSyntaxTree.Walk {
-    var rules = Validators.AbstractSyntaxTree.EveryRule()
     var questions = Symbols.FileQuestions(symbols, tree.path)
     if desugared_key.is_empty {
-        return rules.check(tree, class_name, symbols, questions, links)
+        var walk = AbstractSyntaxTree.Walk(tree)
+        var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'read')
+        being_checked.links = links
+        rules.run(being_checked)
+        return walk
     }
     var early_key = early_key_of(tree, class_name, desugared_key)
     var record = cache.record_of(early_key)
@@ -29,12 +33,17 @@ func checked(
         var kept = cache.entry(answered_key)
         if kept != null {
             var walk = AbstractSyntaxTree.Walk(tree)
-            rules.check_the_comments(walk, class_name, links, symbols)
+            var kept_file = Validators.FileBeingChecked(walk, class_name, questions, 'kept')
+            kept_file.links = links
+            rules.run(kept_file)
             return walk
         }
     }
-    var walk = rules.check(tree, class_name, symbols, questions, links)
-    if rules.is_clean {
+    var walk = AbstractSyntaxTree.Walk(tree)
+    var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'read')
+    being_checked.links = links
+    rules.run(being_checked)
+    if being_checked.is_clean {
         var asked = questions.asked
         var key = answered_key_of(early_key, asked.questions, asked.answers)
         var bytes: Buffer = clean

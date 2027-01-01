@@ -29,8 +29,8 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
                                            written into it by desugaring/written: each attribute's getter
                                            and setter, equals, copy and deep_copy, as plain Spite a written member
                                            of the same name replaces); then
-                                           validators/abstract_syntax_tree; once every class is read, fixes/symbols,
-                                           then validators/mapping
+                                           validators/tree_rules; once every class is read,
+                                           fixes/after_reading, then validators/mapping
     name_resolution                        the model; then validators/name_resolution, then a reopening that
                                            changes the type of a standard library attribute or the parameters or
                                            answer of a standard library function (validators/mapping/reopened_type,
@@ -39,7 +39,7 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
     high_intermediary_representation       every reached function built (building only builds); a short form that
                                            depends on types is made plain by desugaring/typed on the way
     proofs                                 the proofs, in their order (below), the rules of
-                                           validators/abstract_syntax_tree that need the built program among them
+                                           validators/tree_rules that need the built program among them
     fixes                                  the fixes found while or after building written, and the compile
                                            restarted on the fixed files (`Fixes.Fixes`'s `run`, below)
     high_optimization_passes               the high passes, in their order (below)
@@ -151,7 +151,7 @@ A proof whose marks several passes or a later stage read is still a step of its 
    A refusal the builder still makes asks this walk first, for all but `present_values`.
    Then, `conversions_that_only_answer`: which conversions the program writes only work out their answer, so that an
    unread name one of them makes can go; see `proofs.md`.
-2. `rules_after_building`: the rules of `validators/abstract_syntax_tree` that need the built program (the call
+2. `rules_after_building`: the rules of `validators/tree_rules` that need the built program (the call
    inside a call, unused names, and the lone hole, which reads whether each hole the builder built is text and
    whether its value is surely there, and is written directly when it is), and the
    reopening of the program's or a package's class that changes an attribute's type or a function's or
@@ -638,10 +638,10 @@ tests/unused/a_lowered_function_leads_to_nothing_shared.
 One layout for each kind of folder, so opening one says where its entry is. `folder_layout/` walks the compiler's own
 folder classes with `crash`es decided while compiling, so a stage without its entry, a pass or proof folder without its
 class, a low pass without the entry named for its folder (D1923), a rule folder without `Validator` or holding anything
-else, a fix layer without `EveryFix` (the syntax tree's is [found by its folder](#a-fix-on-the-tree)) or a printer without `Printer` refuses the build, under `--validate-unreached` too (D1885,
+else, a fix layer without `EveryFix` (those of the syntax tree and those that need names are [found by their folder](#a-fix-on-the-tree)) or a printer without `Printer` refuses the build, under `--validate-unreached` too (D1885,
 `spite_spec`'s `compiler_folder_layout_broken`). A `Validator` holds a `check*`, the entry that is handed content and
 finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages_are_true` holds that every stage has its entry, and that the pages of this folder with a section
-"Where to look" name only files and folders that exist. The size of every file is held by `validators/abstract_syntax_tree/file_content_budget`
+"Where to look" name only files and folders that exist. The size of every file is held by `validators/reading/file_content_budget`
 (D1854, D1925).
 
 | Folder kind | What it holds today |
@@ -651,8 +651,8 @@ finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages
 | low pass | `low_optimization_passes/<pass>/<pass>.spite` (the entry the stage registers, named for the folder) and `pass.spite` (class `Pass`, the per-function work), with its helpers; some folders hold several entries (D1923) |
 | proof | `proofs/<proof>/proof.spite` (class `Proof`) and its helpers |
 | [short form](desugaring.md) | `desugaring/written/` or `desugaring/typed/`, one class for one form, in a folder of its own when it needs helpers. Helpers of several forms stand in `desugaring/` |
-| validator rule | `validators/<layer>/<rule>/validator.spite` (class `Validator` with a `check*` or a `refuse*`) and nothing else; `every_rule.spite` in the layer |
-| fix rule | `fixes/<layer>/<rule>/fix.spite` (class `Fix`), and `every_fix.spite` in the layer (`tree_fixes.spite` for the syntax tree); `fixes/fixes.spite` writes |
+| validator rule | `validators/<layer>/<rule>/validator.spite` (class `Validator` with a `check*` or a `refuse*`) and nothing else; `every_rule.spite` in the layer, or the [folder's own class](#a-rule-on-the-tree) |
+| fix rule | `fixes/<layer>/<rule>/fix.spite` (class `Fix`), and `every_fix.spite` in the layer (`tree_fixes.spite` for the syntax tree, `fixes/after_reading/after_reading.spite` for the names); `fixes/fixes.spite` writes |
 | printer | `printers/<printer>/printer.spite` (class `Printer`) |
 | emitter | `generators/<target>/instructions/<instruction>.spite` per instruction kind |
 | builder (`high_intermediary_representation/building`, `low_intermediary_representation/lowering`) | flat folders of one file per concern; a hub holding the exhaustive `switch`, and a `<hub>_state.spite` where the concerns share one state object: `lowering/function_lowering.spite` (`FunctionLoweringState`), `building/statements.spite` (`StatementsState`), `building/reflection.spite` (`ReflectionState`); `building/values.spite` has no state file, since its concerns take the `Values`. `low_optimization_passes/vector_loops` (`VectorLoopState`) is a pass split the same way |
@@ -885,7 +885,7 @@ position, `first()` and `is_empty()` over `nested_classes` or `Spite.Class.insta
 and `CopiesWritten` reads the whole program for written copies only when the walked file is a generic class.
 A late read checks the unions of a generic class it brings in once the resolver's own pass has run, and runs what
 `symbols` runs over the program files it brings in (`SymbolTable.check_the_late_reads`): the doubled paths, the
-repeated unions and types (`late_repeats` picks the repeats a late file is in, `Fixes.Symbols.EveryFix.fixed_late`
+repeated unions and types (`late_repeats` picks the repeats a late file is in, `Fixes.AfterReading.fixed_late`
 moves them) and the mapping
 rules that read files (`Validators.Mapping.EveryRule.check_the_late`). A session
 without hot reload (`--repl --hot-reload=false`) still reads every program file, since its lines are compiled against
@@ -2107,7 +2107,7 @@ a name is used again, so a broken brace or name never floods the list. `spelling
 never closes to the quote that was meant to close it, and tells a word from another language where it is first written. Holes in texts are read
 by a lexer and parser of their own, and their tokens and pieces are judged the same way.
 
-`validators/abstract_syntax_tree/every_rule.spite` runs `spelling` once the file is lexed (before `fixes/tokens`: a
+`validators/reading/reading.spite` runs `spelling` once the file is lexed (before `fixes/tokens`: a
 file whose spelling is wrong stops there, since its tokens are not what was meant) and `syntax` once it is parsed,
 gathers what they find in line order and hands it all to `Diagnostics.Failure.stop_every`, so one compile tells every
 reading mistake of a file.
@@ -2117,7 +2117,7 @@ A refusal stops the check it happened in, and the compile goes on to the other c
 
 | The check | What a refusal does | Why |
 |---|---|---|
-| a rule of `validators/abstract_syntax_tree` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (mortaro/spite#805) |
+| a rule of `validators/tree_rules` on a read file, a proof | `Failure` keeps the problem and returns, and the walk goes on (`gathering.goes_on`); a rule gathers every mistake it finds into its one answer | they only read a whole tree or program; the compile server's rebuild of changed functions goes on the same way, and a read the building cannot make stands in as `Values.unbuilt()`, a null of type `nothing`, and the class asked of such a value (a call on it, a hole showing it) as the class being built (`Context.class_of`), since the answer is the gathered refusal and that build is thrown away (mortaro/spite#805) |
 | a rule that asks for another shape of a statement the builder builds the same either way (a `while` that is a template walk, an `if` chain that is a switch, a rest case, a returned local, a call on the same instance) when its fix cannot be written (a file holding markup) | `Context.tell_and_go_on` gathers it like a proof and the building goes on (mortaro/spite#812) | the statement builds the same, so nothing is left half way; a round each cost a whole compile, which on a program of 7,000 files was 5 to 20 minutes per such line |
 | building a function or a class's defaults | the check is marked failed (`Failure.stop_every`, `Gathering.a_failed_check`); the rest of that function's statements are not built (`Gathering.stops_the_running_check`), what it asked to have built is asked for again only by others (`Builder.leave_what_a_failed_check_asked_for`), every later problem of the failed check is dropped, and the building goes on to the next function in the same compile | a round each was a whole compile: a check with 15 such errors cost 16 compiles, and a large program's 64 rounds took 40 minutes (mortaro/spite#977). A read the build cannot make stands in as `Values.unbuilt()`, as in the compile server (#805), and the compile ends before the proofs, so the half-built function is never used |
 | reading a file (its lexer and parser) | the same: the check `reading <path>` is marked failed, the rest of that file's mistakes are dropped (a syntax mistake after a spelling one), and `SymbolTable.read_one_class` leaves the file's tree out, as if the file were not there; the other files are still read | the lexer and parser always read a file to its end (an `Unreadable` token, an `Unfit` piece), so a read is never left half way; leaving the tree out is what a fresh compile that skipped the file did |
@@ -2166,14 +2166,14 @@ tells every error it gathered.
 What has exactly one fix is fixed in a program's own file instead of refused (D800, D1767). `fixes/<layer>/` holds
 one rule per folder (`fixes/<layer>/<rule>/fix.spite`, a class `Fix()`), and each layer reaches its rules through
 one entry, called the way a pass is, just before that layer's validators, so a validator only ever sees what stays an
-error. The syntax tree's entry is [`TreeFixes`](#a-fix-on-the-tree), which finds its fixes by their folder; the
-other layers' is `Fixes.<Layer>.EveryFix`, which lists them:
+error. The syntax tree's entry is [`TreeFixes`](#a-fix-on-the-tree) and the one of the fixes that need names is `Fixes.AfterReading`, which
+both find their fixes by their folder; the other layers' is `Fixes.<Layer>.EveryFix`, which lists them:
 
 | Layer | Entry, called from | Rules |
 |---|---|---|
 | tokens | `fixes/tokens/every_fix.spite`'s `fixed`, per file between the lexer and the spelling rules, so they see only what stays an error (`AbstractSyntaxTree.run`) | `byte_order_mark` (one at the very start of a file, which the lexer steps over), `line_break`, `misspelt_keyword`, `borrowed_word` (`import "folder"` or `require "folder"` alone on a line inside a function becomes `load "folder"`; `nil`, `let`, `const`, `fn`, `def`, `elif`), `written_number` (an exponent or a misplaced `_`), `borrowed_form` (`load(...)`, `new X(`, `this.`/`self.`), `borrowed_mark` (`&&`, `\|\|`, `!`, a line-ending `;`, `&Type`, from the lexer's unread marks), `written_declaration` (`enum X = {`, entry commas, a missing answer `:`), `generic_line` (`generic $a, $b`, one `generic` line each) and `left_over` (code after a `}` on its line), which move the tokens after them one line down so the parser reads them on a line of their own; and after the parse, `missing_colon` (a case or a written key the parser stopped at for a missing `:`, with more on its line, gets the `:` and the file is parsed again) |
 | syntax tree | `tree_fixes.spite`'s `fixed_with_the_answers` and `fixed_with_the_tags`, per file as it is read (`SymbolTable.read_class`) | first of all, as the file is parsed, `bit_operator` (`fix_while_reading`, below [bits written with the signs of another language](fixes.md#bits-written-with-the-signs-of-another-language)), then `compound_assignment` (`+=` and the rest, `++`, `--`, which the parser reads into an ordinary assignment marked with how it was written, [a change written with the signs of another language](fixes.md#a-change-written-with-the-signs-of-another-language)); `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_answers` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `after_return`, `walked_index` (`value[attribute]` in a template over attributes, on a value whose class declares neither `get_at` nor `set_at`), `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `else_after_leaving` (what follows a body that always leaves needs no `else`; the whole chain is taken apart in one step), `null_on_the_left` (`null != value`), `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `comparison_chain` (`left < 0 == right < 0` gets its brackets, and `a < b < c` becomes `a < b and b < c`), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `single_round` (a `while` whose first round is surely its last becomes an `if`), `nested_if` (an `if` holding only an `if`); with the symbol table, asked through `Symbols.FileQuestions` so a file they leave alone is kept as the fixed entry (`fixed_with_the_answers`, [cache contract](cache.md#the-fixed-entry)), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes); after them, every time, the tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`), which read the tag's class |
-| symbols | `fixes/symbols/every_fix.spite`'s `fixed`, once, when every class is read (`Symbols.run`), and it writes and restarts right there | `misnamed_path` (a file or folder of the program the mapping noted as having one right spelling is renamed, with the last segment of every `load` naming it, unless a `load` it cannot rewrite reaches it; what stays is refused by `validators/mapping/misnamed_path`), `moved_paths` (last, and only when a fix of this pass moves something: it names the files and markdown pages that may follow, and `Fixes.FollowedMoves` rewrites their paths in the text about to be saved, after every tree is printed and read back and before the first file is written, so one step serves printed files, files holding tags and pages; `validators/mapping/moved_paths` works each path out from all of `Fixes.later_moves`, and refuses, as a fault of the compiler, a text that changed more than a path), `library_load` (a `load` of the standard library in use goes: every program has it), `unneeded_load`, `repeated_declaration` (a `union` or `type` two classes of a root declare with one name and content moves to the class of the lowest folder holding every copy, where every class inside names it plainly); `fixed_while_reading` runs first, before a reading error is told: `misnamed_member` (an attribute, function or enum value the `names` rule held for its one snake_case spelling, renamed in every program file) |
+| names | `fixes/after_reading/after_reading.spite`'s `fixed`, once, when every class is read (`Symbols.run`), and it writes and restarts right there | `misnamed_path` (a file or folder of the program the mapping noted as having one right spelling is renamed, with the last segment of every `load` naming it, unless a `load` it cannot rewrite reaches it; what stays is refused by `validators/mapping/misnamed_path`), `moved_paths` (last, and only when a fix of this pass moves something: it names the files and markdown pages that may follow, and `Fixes.FollowedMoves` rewrites their paths in the text about to be saved, after every tree is printed and read back and before the first file is written, so one step serves printed files, files holding tags and pages; `validators/mapping/moved_paths` works each path out from all of `Fixes.later_moves`, and refuses, as a fault of the compiler, a text that changed more than a path), `library_load` (a `load` of the standard library in use goes: every program has it), `unneeded_load`, `repeated_declaration` (a `union` or `type` two classes of a root declare with one name and content moves to the class of the lowest folder holding every copy, where every class inside names it plainly); `fixed_while_reading` runs first, before a reading error is told: `misnamed_member` (an attribute, function or enum value the `names` rule held for its one snake_case spelling, renamed in every program file) |
 | after building | `fixes/after_building/every_fix.spite`: `fixed_a_check` from the proof `proven_checks` before each refusal, `fixed_a_terminal_if` from `guard_asserts`, `fixed_a_walk` before the rules after building, `fixed_an_attribute` from `every_attribute_is_read`, `fixed_a_comparison` from `Operators.binary_value` while building, `fixed_a_negated_order` from `Crashes.judge_a_negated_order` while building a `fallback`, `fixed_a_type_test` and `fixed_the_type_tests_of` from `Statements` before a statement is built, `fixed_a_template_walk` from `Loops` before a `while` is built, `fixed_a_switch_chain` from `Ifs` before an `if` is built, `fixed_a_rest_case` from `Switches` while it reads a switch's cover, `fixed_a_switch_exception` from `Switches` after it | `proven_check` (a `crash` or `fallback` line that proves nothing), `decided_condition` (an `if`, a `while` or a `fallback` decided while compiling), `known_if` (an `if` on what is already narrowed, proven or a decided class test), `terminal_if` (the last `if` of a function that answers nothing, and one with only the empty answer after it), `if_chain` (`if`s in a row that can't both be true), `presence_test` (`value != null` for every longer way to ask it, and `value == null` for a `not value` whose value can never be false: `Operators.condition_of` leaves the asked type in `Context.asked_type`, and a `not` the builder made itself says so in `is_made_while_building`), `singleton_use` (a `var` or a local that only holds a singleton becomes `uses`), `pseudo_literal` (`Color("#fff")`, `Color(1.0, ...)` and `Path("a")` as their text), `path_text` (a text only used as a path is declared a `Path`), `copy_to_narrow`, `ignored_parameter` (an unread parameter of a function that replaces another by reopening becomes `_name`), `unread_plain_local`, `unread_attribute`, `swapped_comparison` (`count < total` with a wider `total` becomes `total > count`: the tree's sides swap in place, since the build already read them), `negated_order` (`fallback not (count < 0 or count > limit)` becomes `fallback count >= 0 and count <= limit` when every order it turns compares whole numbers: the syntax-tree `default_guard` cannot see types and keeps the `not`, and building notes each order's types in `Context.orders`), `type_test` (`value.class == AnyCustom` against a `type` or a union, in an `if`, `while`, `fallback`, `return` or local's value, through `and`, `or` and `not`, becomes `value.class.satisfies_type(AnyCustom)`, and `!=` its `not`: the call replaces the binary in its parent before the statement is built); while building and resolving names: `respelled_member`, `suggested_type`, `generic_arguments`, `symbol_for_text`, `operator_call` (through a `type` or a union too, and `set_at` on a line of its own as `[] =`), `accessor_call` (with `get_attribute('x')`, `set_attribute('x', value)` and `get_this()`), `conversion_by_name`, `class_test_on_a_value`, `returned_local`; `template_walk` (a `while` a template says becomes that template's line, the counter, the result's empty start and a returned answer after it going: the rule writes the line and the fixer parses it), `switch_chain` (three `if`s or more comparing one enum value with its values and returning become one `switch`, when they name every value, a trailing `return` or `crash` going, or when one statement after them, or their `else`, becomes the case of the values they leave out), `rest_case` (a `_:` after cases naming every member or value goes; any other `_:` in a program's file is the error), `switch_exception` (from `Switches.check_the_cover`, which knows the values: a switch whose cases name every value or member and all do the same but one becomes an `if` on that one with the shared case in its `else`; a switch over an enum that leaves values out stays, since a value left out goes on after it), `suggested_type` names a class in a call too (`Server.Component.Eye()` becomes `Component.Eye()`: `Types.called_path_at` finds the written path on the line in the file's tree, and the fix registers its replacement; a loaded folder's file, never rewritten, keeps the error), `generic_arguments` removes `<...>` after a codegen value inside a generic class too, since it means nothing in every instance alike, and `accessor_call` writes `count.set_this(4)` as `count = 4`. An expression these replace is registered with `Printers.Spite.Replacements` and printed in place of the one written, since the build is still reading the tree (a slot assigned while building made the proofs distrust every read across it); in a function that holds tags, where the file is printed from the tree as written, `FixableSite.tree_of_a_value` finds the value's twin in that tree by its line, column and text (`Fixes.twin_of`) and `reach_the_value` registers it (`Replacements.add_a_twin`), so the replacement, a swap or a respelling reaches that place alone and the tags stay as written; the symbols fix `decimal_point` writes its point on the twin too (`Symbols.FixesAsWritten.twin_of`) |
 
 ### A fix on the tree
@@ -2200,11 +2200,22 @@ A fix stands in the folder of the time it runs at:
 The types differ by one function so that the proofs keep them apart. A call through a type may run any class that fits it,
 so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
 would be lost. A fix of the first two folders fits `TreeFix` too, so the run over all of them holds every fix.
-[fix_order.spite](../compiler/fix_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
+[running_order.spite](../compiler/running_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
 hold counts as run. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
 describe every class a program names, which made this compiler a tenth larger.
 
-[`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what both get: the tree, the class's name, the
+The fixes that need names have the same three functions, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
+finds them in its own folder and in `fixes/after_late_reading/`. That second folder holds the two that also run when a class is read while
+the program is built. Their subject is the whole program and not one file, so each gets a
+[`Fixes.ProgramBeingFixed`](../compiler/fixes/program_being_fixed.spite): the symbol table, and the paths and repeats a late read found.
+That also keeps them out of `TreeFix`, for the reason above: a file that is read again would otherwise be taken to run them. Their
+type is `ProgramFix`, and the two of the second folder also fit `LateFix`, which has `runs_after_a_late_read` as its fourth
+function. The moments are `read` (before a reading error is told), `packaged`,
+`named` (every class is read) and `late`. Each names the one before it in `must_run_after`, since the order of the `fixed:`
+lines and what one leaves for the next depend on it. They are made anew each time. A class that only helps a fix stands in
+`fixes/`, outside the folders that are searched.
+
+[`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what a fix on the tree gets: the tree, the class's name, the
 questions or symbols of the moment, and the walk they share. A fix that needs a walk over the tree as it now stands takes
 `fresh_walk()`, and one that changed what a walk holds calls `forget_the_walk()`. One object of each fix lasts for the
 whole compile, so a fix starts everything it keeps again in `rewrite`.
@@ -2472,7 +2483,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   rules run right after the file is parsed, before the next file is read.
 - A validator never changes what it is given.
 - Each layer reaches its rules through one entry, `validators/<layer>/every_rule.spite`, called the way a pass is
-  (D1750): the syntax tree's `check` per file, name resolution's `check` once the model is resolved, the high
+  (D1750): the syntax tree's [`TreeRules`](#a-rule-on-the-tree) per file, name resolution's `check` once the model is resolved, the high
   representation's `check_an_evaluation` and the like as the builder meets each statement, the command line's
   `check` once the program's `Build` settles
   the settings (`take_the_build`), and the mapping's `check` once every mapped class is read (the end of
@@ -2511,7 +2522,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   written for it (a printer, a validator handed a Boolean that does IO and rewrites, a caller handing words, a
   fixer that decides, a rule that stops in place), to show each is refused.
 - A file over its file content budget ([the rule](https://github.com/mortaro/spite/blob/master/documentation/style.md#the-file-content-budget))
-  is told alone, by `validators/abstract_syntax_tree/file_content_budget` as soon as the file is parsed: the file is
+  is told alone, by `validators/reading/file_content_budget` as soon as the file is parsed: the file is
   then read no further, so no fix or walk meets a tree of any length (D2594). No list or flag excuses a file.
 - A file's rules read one `AbstractSyntaxTree.Walk.Walk`: every block, statement and expression of the file with
   its line and function, made once. A message quotes code through `printers/spite`.
@@ -2519,6 +2530,41 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   and a reload runs only those.
 - The message says what the old compiler's message says (the old compiler's diagnostic programs), in this compiler's
   words, and a [test](../../tests/README.md) pins it.
+
+### A rule on the tree
+
+The rules that read a whole file share one type, `TreeRule`, declared by
+[tree_rules.spite](../compiler/validators/tree_rules/tree_rules.spite) (D5653, D5654). It finds them in its own folder with
+`nested_classes`, so a rule nobody lists still runs, and a class there that doesn't fit the type is an error that names it. A new rule is
+one folder with a `validator.spite`, class `Validator`, with three functions:
+
+| Function | Answers |
+|---|---|
+| `must_run_after(): List<Class>` | the rules it follows |
+| `should_run(moment): Boolean` | whether this is its moment. It gets nothing else, so which rules a moment has is worked out once |
+| `check(being_checked): Validators.Answer` | what is wrong with the file |
+
+The moments are `read` (the file was just read and its fixes are done), `kept` (the cache knows that the file is clean, so only
+the rule that reads other files, `comments`, is asked again), `holes` (after building, when the types in a text are known) and `built`
+(after that, when the calls in arguments and the names nothing reads are told).
+
+[`Validators.FileBeingChecked`](../compiler/validators/file_being_checked.spite) is what each gets: the walk over the file, the class's
+name, the questions the cache records, and what only one moment has, such as the pages that comments link to. `is_clean` turns false when a rule finds something or
+hands it on to a later fix (`Validators.Answer.waits`), and then the cache doesn't keep the file as clean.
+
+The errors of a file are told in the order of its rules, and each rule tells its own from top to bottom. Of two errors on one line only the
+first is told, so the order also decides which one somebody reads. That's why each rule names the one before it, and a changed
+`must_run_after` is a change of what the compiler says.
+
+The rules are made anew for each file and let go after it. A rule keeps the walk and the questions it was given, and through them the
+symbol table, which has to go when the building is done.
+
+The other rules about a file's text stand elsewhere, since they don't read a whole file's tree:
+
+| Folder | What it holds |
+|---|---|
+| `validators/reading/` | `spelling`, `syntax`, `markup` and `file_content_budget`, which say whether a file can be read at all. [reading.spite](../compiler/validators/reading/reading.spite) calls each by its name, inside the parser |
+| `validators/abstract_syntax_tree/` | rules that a fix or a step asks about one place: a token, a statement, a tag. Two of them, `esoteric_numbers` and `decimal_point`, are asked about all files at once |
 
 ### Code the compiler writes is marked
 

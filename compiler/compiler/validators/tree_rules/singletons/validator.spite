@@ -1,0 +1,389 @@
+uses standard_library = Mapping.StandardLibrary()
+
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
+var names = Mapping.Names()
+var value_classes = AbstractSyntaxTree.Names.ValueClasses()
+var class_name = ""
+var function_name = ""
+var line = 0
+var made_singleton = ""
+var classes_called_on_no_object = ["Spite.Fault", "Spite.Settings"]
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [RoomMaking.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    gathered = Validators.Answer()
+    walk = being_checked.walk
+    class_name = being_checked.class_name
+    questions = being_checked.questions
+    function_name = ""
+    walk.attribute_declarations.each(check_attribute)
+    if binds_its_singletons_at_the_top {
+        walk.statements.each(check_statement)
+    }
+    return gathered
+}
+
+# ../../../../../documentation/repl.md#typing-spite-into-a-running-program
+func get_binds_its_singletons_at_the_top(): Boolean {
+    var library = Mapping.LibraryFile()
+    return not library.is_typed_lines(walk.file.path)
+}
+
+func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    line = attribute.line
+    var value = attribute.value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(value) {
+        made_singleton = constructed_name(value)
+        value.arguments.each(check_literal_argument)
+        value.arguments.each(scan)
+        return
+    }
+    scan_present(value)
+}
+
+func check_literal_argument(argument: Compiler.Expression) {
+    fallback not is_a_literal(argument)
+    var printer = Printers.Spite.ExpressionPrinter(argument)
+    var written = printer.text()
+    refuse(
+        "'{written}' is not a literal: a singleton's arguments are literals the compiler reads, because each distinct argument list is its own instance of '{made_singleton}', made the first time it is asked for",
+    )
+}
+
+func is_a_literal(argument: Compiler.Expression): Boolean {
+    if argument.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        return true
+    }
+    if argument.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral {
+        return argument.pieces.all(has_no_hole)
+    }
+    if argument.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        var operand = argument.operand
+        if operand.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+            return true
+        }
+    }
+    return false
+}
+
+func has_no_hole(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece): Boolean {
+    fallback piece.hole == null
+    return true
+}
+
+func check_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    function_name = found.function_name
+    check_any_statement(found.statement)
+}
+
+func check_any_statement(statement: Compiler.WrittenStatement?) {
+    crash statement
+    line = statement.line
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: check_local(statement)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: check_assignment(statement)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: scan_present(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: scan_present(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: scan_present(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: scan_present(statement.condition)
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
+        AbstractSyntaxTree.Shapes.Statements.Block: return
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: scan_present(statement.value)
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: scan_present(statement.value)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: scan_present(statement.value)
+    }
+}
+
+func check_assignment(assignment: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement) {
+    scan_present(assignment.target)
+    scan_present(assignment.value)
+}
+
+func check_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
+    var value = local.value
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(value) {
+        check_local_singleton(value)
+        value.arguments.each(scan)
+        return
+    }
+    scan_present(value)
+}
+
+func check_local_singleton(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    fallback may_bind(walk.file.namespace, walk.file.path)
+    var made_name = constructed_name(made)
+    var printer = Printers.Spite.ExpressionPrinter(made)
+    var written = printer.text()
+    var bound = bound_name(made_name)
+    var place = "at the top of the file"
+    if not binds_alone(bound, written) {
+        place = "{place}, under another name, since '{bound}' is taken there"
+    }
+    refuse("'{made_name}' is a singleton, bound here as a local: write 'uses {bound} = {written}' {place}")
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func may_bind(namespace: String, path: String): Boolean {
+    fallback not classes_called_on_no_object.contains(namespace)
+    return not value_classes.holds(namespace) or not standard_library.holds(path)
+}
+
+func scan_present(expression: Compiler.Expression?) {
+    fallback expression
+    scan(expression)
+}
+
+func scan(expression: Compiler.Expression) {
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: scan_call(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: scan_member(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: scan_index(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: scan_binary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: scan_present(expression.operand)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: expression.pieces.each(scan_piece)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: expression.entries.each(scan)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: expression.pairs.each(scan)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: scan_entry(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return
+    }
+}
+
+func scan_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    if is_a_singleton(call) {
+        refuse_inline(call, "")
+    }
+    scan_present(call.callee)
+    call.arguments.each(scan)
+}
+
+func scan_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
+    var target = member.target
+    if target.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(target) {
+        refuse_inline(target, member.name)
+    }
+    scan_present(target)
+}
+
+func scan_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) {
+    scan_present(indexed.target)
+    scan_present(indexed.index)
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func scan_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var links = [binary]
+    var lowest = binary
+    var next = scanned_left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = scanned_left_link_of(lowest)
+    }
+    scan_present(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        scan_present(link.right)
+        index = index - 1
+    }
+}
+
+func scanned_left_link_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return left
+}
+
+func scan_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
+    scan_present(piece.hole)
+}
+
+func scan_entry(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral) {
+    scan_present(entry.key)
+    scan_present(entry.value)
+}
+
+func refuse_inline(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, member: String) {
+    var made_name = constructed_name(made)
+    var printer = Printers.Spite.ExpressionPrinter(made)
+    var written = printer.text()
+    var bound = bound_name(made_name)
+    var used = bound
+    if not member.is_empty {
+        used = "{bound}.{member}"
+    }
+    refuse("'{made_name}' is a singleton: write 'uses {bound} = {written}' at the top of the file, and use '{used}'")
+}
+
+func bound_name(made_name: String): String {
+    var key_names = Model.KeyNames()
+    var last_piece = key_names.last_piece_of(made_name, ".")
+    return names.snake_case_of(last_piece)
+}
+
+func is_a_singleton(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    fallback call.bound_as.is_empty
+    var made_name = constructed_name(call)
+    fallback not made_name.is_empty
+    fallback call.generic_arguments.all(is_a_plain_type)
+    return questions.is_a_singleton(made_name, walk.file.namespace)
+}
+
+func is_a_plain_type(argument: AbstractSyntaxTree.Shapes.Types.GenericArgument): Boolean {
+    fallback argument.is_type
+    fallback argument.type_reference
+    return is_a_plain_path(argument.type_reference.path)
+}
+
+func is_a_plain_path(path: List<String>): Boolean {
+    fallback path.first != null
+    var first = path.first.byte_at(0)
+    return first >= 65 and first <= 90
+}
+
+func constructed_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var callee = call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and callee.is_a_class_name {
+        return callee.name
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and callee.is_a_class_name {
+        var printer = Printers.Spite.ExpressionPrinter(callee)
+        return printer.text()
+    }
+    return ""
+}
+
+func refuse(text: String) {
+    var problem = Diagnostics.Problem(walk.file.path, line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_among_the_attributes = function_name.is_empty
+    gathered.mistakes.append(problem)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_local_binding(
+    starting_walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+    local: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+): Validators.Answer {
+    walk = starting_walk
+    class_name = starting_class_name
+    questions = starting_questions
+    fallback binds_its_singletons_at_the_top
+    fallback may_bind(walk.file.namespace, walk.file.path)
+    var made = local.value
+    fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and is_a_singleton(made)
+    fallback local.declared_type == null
+    fallback made.arguments.all(is_a_literal)
+    var printer = Printers.Spite.ExpressionPrinter(made)
+    var written = printer.text()
+    fallback binds_alone(local.name, written)
+    var fixable = Validators.Answer()
+    fixable.fix = "write 'uses {local.name} = {written}' at the top of the file"
+    return fixable
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_an_inline_binding(
+    starting_walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    starting_questions: Symbols.FileQuestions,
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): Validators.Answer {
+    walk = starting_walk
+    class_name = starting_class_name
+    questions = starting_questions
+    fallback binds_its_singletons_at_the_top
+    fallback may_bind(walk.file.namespace, walk.file.path)
+    fallback is_a_singleton(made)
+    fallback made.arguments.all(is_a_literal)
+    fallback not is_a_binding(made)
+    var made_name = constructed_name(made)
+    var bound = bound_name(made_name)
+    var printer = Printers.Spite.ExpressionPrinter(made)
+    var written = printer.text()
+    fallback binds_alone(bound, written)
+    var fixable = Validators.Answer()
+    fixable.fix = "write 'uses {bound} = {written}' at the top of the file"
+    return fixable
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func binding_name_of(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var made_name = constructed_name(made)
+    return bound_name(made_name)
+}
+
+func binds_alone(name: String, written: String): Boolean {
+    fallback walk.function_named(name) == null
+    fallback not walk.assigns(name)
+    var index = 0
+    while index < walk.attribute_declarations.count {
+        var attribute = walk.attribute_declarations[index]
+        fallback attribute.name != name or holds_the_binding(attribute.value, written)
+        index = index + 1
+    }
+    index = 0
+    while index < walk.function_declarations.count {
+        var function = walk.function_declarations[index]
+        var parameter = function.parameters.find_by_name(name)
+        fallback parameter == null
+        index = index + 1
+    }
+    index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            fallback holds_the_binding(statement.value, written)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func holds_the_binding(value: Compiler.Expression?, written: String): Boolean {
+    fallback value
+    var printer = Printers.Spite.ExpressionPrinter(value)
+    var held = printer.text()
+    return held == written
+}
+
+func is_a_binding(made: Compiler.Expression): Boolean {
+    var index = 0
+    while index < walk.attribute_declarations.count {
+        var attribute = walk.attribute_declarations[index]
+        if attribute.value === made {
+            return true
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === made {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

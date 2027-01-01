@@ -61,8 +61,8 @@ func test_union_declared_with_equals() {
 }
 ```
 
-`is_refused` compiles the program and is true if the compiler refuses it with exactly these lines, in any order. `is_healed` is for a program
-that compiles once the compiler has fixed it. `...` in a line stands for anything. When the answer is another one, the test shows it.
+`is_refused` compiles the program and is true if the compiler refuses it with exactly these lines, in any order, and
+`is_refused_in_order` wants them in this order too. `is_healed` is for a program that compiles once the compiler has fixed it. `...` in a line stands for anything. When the answer is another one, the test shows it.
 
 A test works on a copy, so the program itself is never changed.
 

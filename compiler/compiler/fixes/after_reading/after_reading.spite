@@ -1,0 +1,202 @@
+type ProgramFix {
+    should_run: Function<Fixes.ProgramBeingFixed, Boolean>
+    rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+}
+
+type LateFix {
+    should_run: Function<Fixes.ProgramBeingFixed, Boolean>
+    rewrite: Function<Fixes.ProgramBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+    runs_after_a_late_read: Function<Boolean>
+}
+
+uses writer = Fixes()
+uses running_order = RunningOrder()
+
+var starts_over = false
+
+var _placed = List<ProgramFix>()
+var _made = List<ProgramFix>()
+var _names = List<String>()
+var _waits = List<List<String>>()
+var _late = List<LateFix>()
+var _late_made = List<LateFix>()
+var _late_names = List<String>()
+var _late_waits = List<List<String>>()
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed_while_reading(table: Symbols.SymbolTable) {
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'read')
+    run(being_fixed)
+    starts_over = writer.wrote_what_was_found()
+}
+
+# ../../../../documentation/packages.md#replacing-a-loaded-class
+func fixed_with_the_packages(table: Symbols.SymbolTable) {
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'packaged')
+    run(being_fixed)
+    starts_over = writer.wrote_what_was_found()
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed(table: Symbols.SymbolTable) {
+    fix_the_doubled_paths(table, table.paths_read)
+    fallback not starts_over
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'named')
+    being_fixed.paths = table.paths_read
+    run(being_fixed)
+    starts_over = writer.wrote_what_was_found()
+}
+
+# ../../../../documentation/compiler.md#every-function-is-checked
+func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<Symbols.Repetition>) {
+    fix_the_doubled_paths(table, paths)
+    if starts_over {
+        writer.start_over()
+    }
+    var being_fixed = Fixes.ProgramBeingFixed(table, 'late')
+    being_fixed.paths = paths
+    being_fixed.repeats = repeats
+    run_late(being_fixed)
+    writer.run()
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func run(being_fixed: Fixes.ProgramBeingFixed) {
+    place_the_fixes()
+    var index = 0
+    while index < _placed.count {
+        var fix = _placed[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func place_the_fixes() {
+    _placed = List<ProgramFix>()
+    _made = List<ProgramFix>()
+    _names = List<String>()
+    _waits = List<List<String>>()
+    Fixes.AfterReading.nested_classes.each(open)
+    Fixes.AfterLateReading.nested_classes.each(open)
+    var order = running_order.placed(_names, _waits)
+    order.each(place)
+}
+
+func open(folder: Class) {
+    folder.nested_classes.each(add)
+}
+
+func add(part: Class) {
+    var fix = part()
+    _made.append(fix)
+    var name = part.name_with_outer_classes
+    _names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _waits.append(waits)
+}
+
+func place(index: Integer) {
+    var fix = _made[index]
+    crash fix
+    _placed.append(fix)
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func run_late(being_fixed: Fixes.ProgramBeingFixed) {
+    place_the_late_fixes()
+    var index = 0
+    while index < _late.count {
+        var fix = _late[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func place_the_late_fixes() {
+    _late = List<LateFix>()
+    _late_made = List<LateFix>()
+    _late_names = List<String>()
+    _late_waits = List<List<String>>()
+    Fixes.AfterLateReading.nested_classes.each(open_late)
+    var order = running_order.placed(_late_names, _late_waits)
+    order.each(place_late)
+}
+
+func open_late(folder: Class) {
+    folder.nested_classes.each(add_late)
+}
+
+func add_late(part: Class) {
+    var fix = part()
+    _late_made.append(fix)
+    var name = part.name_with_outer_classes
+    _late_names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _late_waits.append(waits)
+}
+
+func place_late(index: Integer) {
+    var fix = _late_made[index]
+    crash fix
+    _late.append(fix)
+}
+
+# ../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func fix_the_doubled_paths(table: Symbols.SymbolTable, paths: List<String>) {
+    starts_over = false
+    var problems = List<Diagnostics.Problem>()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        if table.may_fix_later(path) {
+            var found = doubled_paths_of(table, path)
+            found.each(problems.append)
+        }
+        index = index + 1
+    }
+    fallback not problems.is_empty
+    writer.tell(problems)
+    crash problems.first
+    writer.restart_cause = problems.first.text
+    starts_over = true
+}
+
+# ../../../../documentation/classes_and_files.md#a-folder-is-a-class
+func doubled_paths_of(table: Symbols.SymbolTable, path: String): List<Diagnostics.Problem> {
+    var tree = table.files[path]
+    var class_file = table.class_files[path]
+    fallback tree and class_file
+    var text = table.text_of_the_class(path)
+    var first_line = 1
+    var lexer = AbstractSyntaxTree.Lexer(text, first_line)
+    var tokens = lexer.tokens_of()
+    var doubled = Fixes.AbstractSyntaxTree.DoubledPath.Fix()
+    var shortened = doubled.shortened_in(table, tree, class_file.simple_name, tokens, text)
+    fallback not doubled.found_problems.is_empty
+    var before = AbstractSyntaxTree.Words()
+    before.read_a_file(text)
+    var after = AbstractSyntaxTree.Words()
+    after.read_a_file(shortened)
+    var rewritings = List<Diagnostics.Rewriting>()
+    var index = 0
+    while index < doubled.found_problems.count {
+        var problem = doubled.found_problems[index]
+        problem.rewritings.each(rewritings.append)
+        index = index + 1
+    }
+    var words_answer = writer.check_the_words(path, before, after, doubled.found_problems, rewritings)
+    words_answer.tell()
+    fallback not words_answer.is_a_mistake
+    writer.save(path, shortened)
+    return doubled.found_problems
+}

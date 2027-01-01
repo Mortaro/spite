@@ -1,0 +1,365 @@
+var path = ""
+var class_name = ""
+var names = Mapping.Names()
+var lexer = AbstractSyntaxTree.Lexer("", 0)
+var borrowed = Validators.AbstractSyntaxTree.BorrowedWord.Validator()
+var argument_templates = List<String>()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+var gathered = Validators.Answer()
+var proposed = List<String>()
+var proposed_in = ""
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'built'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var walk = being_checked.walk
+    gathered = Validators.Answer()
+    proposed = List<String>()
+    proposed_in = ""
+    walked = walk
+    path = walk.file.path
+    class_name = being_checked.class_name
+    argument_templates = List<String>()
+    walk.function_declarations.each(note_an_argument_template)
+    walk.expressions.each(check_found)
+    return gathered
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    if found.function_name != proposed_in {
+        proposed = List<String>()
+        proposed_in = found.function_name
+    }
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    check_arguments(found, expression)
+}
+
+func check_arguments(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    fallback not is_a_spread(call)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var inner = first_call_in(argument)
+        if inner {
+            refuse(found, call, inner)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_spread(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    fallback call.arguments.count == 1
+    var only = call.arguments[0]
+    fallback only.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    return walks_a_template(only)
+}
+
+func walks_a_template(spreading: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var callee = spreading.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return argument_templates.contains(callee.name)
+}
+
+# ../../../../../documentation/metaprogramming.md#templates-over-arguments
+func note_an_argument_template(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback function.slot_at >= 0
+    var slot = function.parameters[0]
+    fallback slot and slot.declared_type
+    fallback slot.declared_type.path.last == "Argument"
+    argument_templates.append(function.name)
+}
+
+func first_call_in(expression: Compiler.Expression?): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    crash expression
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return call_that_is_no_name(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return first_call_in(expression.target)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return first_call_in_index(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return first_call_in_binary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return first_call_in(expression.operand)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return null
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return null
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return null
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return null
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return null
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return null
+    }
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func call_that_is_no_name(
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback call.bound_as.is_empty
+    return call
+}
+
+func first_call_in_index(
+    index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    var in_target = first_call_in(index.target)
+    if in_target {
+        return in_target
+    }
+    return first_call_in(index.index)
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func first_call_in_binary(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    var links = [binary]
+    var lowest = binary
+    var next = call_left_link_of(lowest)
+    while next {
+        links.append(next)
+        lowest = next
+        next = call_left_link_of(lowest)
+    }
+    var found = first_call_in(lowest.left)
+    var index = links.count - 1
+    while found == null and index >= 0 {
+        var link = links[index]
+        crash link
+        found = first_call_in(link.right)
+        index = index - 1
+    }
+    return found
+}
+
+func call_left_link_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var left = binary.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    return left
+}
+
+func refuse(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    outer: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    inner: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    crash outer.callee
+    var outer_printer = Printers.Spite.ExpressionPrinter(outer.callee)
+    var outer_text = outer_printer.text()
+    var inner_printer = Printers.Spite.ExpressionPrinter(inner)
+    var inner_text = inner_printer.text()
+    var text = "'{inner_text}' is called inside an argument of '{outer_text}': compute it first into a named 'var' and pass the name"
+    if outer.is_a_range_literal {
+        var range_printer = Printers.Spite.ExpressionPrinter(outer)
+        var range_text = range_printer.text()
+        text = "'{inner_text}' is called inside the range '{range_text}': compute it first into a named 'var' and write the name"
+    }
+    var made_class = constructed_class(inner)
+    if not made_class.is_empty {
+        var plain_name = name_for(made_class)
+        var named = untaken_name(walked, found.function_name, plain_name, proposed)
+        proposed.append(named)
+        text = "'{inner_text}' is constructed inside an argument of '{outer_text}': a constructor call is never an argument, so make it first on a line of its own, 'var {named} = {inner_text}', and pass '{named}'"
+        var choice = choice_over(inner)
+        if choice {
+            text = guarded_text(choice, inner_text, outer_text, named)
+        }
+    }
+    var problem = Diagnostics.Problem(path, found.line, text)
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_among_the_attributes = found.function_name.is_empty
+    gathered.mistakes.append(problem)
+}
+
+# ../../../../../documentation/style.md#one-call-per-line
+func choice_over(
+    inner: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walked.expressions.count {
+        var found = walked.expressions[index]
+        if found.expression === inner {
+            return found.choice
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func guarded_text(
+    choice: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    inner_text: String,
+    outer_text: String,
+    named: String,
+): String {
+    var printer = Printers.Spite.ExpressionPrinter(choice.left)
+    var asked_first = printer.text()
+    var word = "and"
+    if choice.operator == 'or' {
+        word = "or"
+    }
+    return "'{inner_text}' is constructed inside an argument of '{outer_text}', on the right of '{word}', so it is made only after '{asked_first}' is asked: a constructor call is never an argument, and on a line of its own it would be made before that. Write a guard that asks '{asked_first}' in front of this line, then 'var {named} = {inner_text}' on a line of its own, and pass '{named}'"
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func untaken_name(walk: AbstractSyntaxTree.Walk, function_name: String, wanted: String, taken: List<String>): String {
+    var name = wanted
+    var count = 1
+    while is_taken(walk, function_name, name, taken) {
+        count = count + 1
+        name = "{wanted}_{count}"
+    }
+    return name
+}
+
+func is_taken(walk: AbstractSyntaxTree.Walk, function_name: String, name: String, taken: List<String>): Boolean {
+    if taken.contains(name) {
+        return true
+    }
+    return is_declared(walk, function_name, name)
+}
+
+func is_declared(walk: AbstractSyntaxTree.Walk, function_name: String, name: String): Boolean {
+    var attribute = walk.attribute_declarations.find_by_name(name)
+    if walk.function_named(name) or attribute {
+        return true
+    }
+    if is_a_parameter(walk, name, function_name) {
+        return true
+    }
+    return declares_in(walk, function_name, name)
+}
+
+func is_a_parameter(walk: AbstractSyntaxTree.Walk, name: String, function_name: String): Boolean {
+    var function = walk.function_named(function_name)
+    fallback function
+    var parameter = function.parameters.find_by_name(name)
+    fallback parameter
+    return true
+}
+
+func constructed_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var callee = call.callee
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return class_name_of_identifier(callee)
+    }
+    if callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return class_name_of_member(callee)
+    }
+    return ""
+}
+
+func class_name_of_identifier(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression): String {
+    fallback identifier.is_a_class_name
+    return identifier.name
+}
+
+func class_name_of_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): String {
+    fallback member.is_a_class_name
+    return member.name
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_hoist(
+    walk: AbstractSyntaxTree.Walk,
+    function_name: String,
+    made: Compiler.Expression?,
+    taken: List<String>,
+    questions: Symbols.FileQuestions,
+): Validators.Answer {
+    fallback not function_name.is_empty
+    var library = Mapping.LibraryFile()
+    fallback not library.is_written_by_the_compiler(walk.file.path)
+    fallback made.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    var made_class = constructed_class(made)
+    fallback not made_class.is_empty
+    crash made.callee
+    var callee_printer = Printers.Spite.ExpressionPrinter(made.callee)
+    var made_written = callee_printer.text()
+    var may_be_a_text = made.arguments.count == 1 or is_a_color_as_a_text(made, made_class)
+    fallback not may_be_a_text or not questions.may_be_a_conversion(made_written, walk.file.namespace)
+    fallback not questions.is_a_singleton(made_written, walk.file.namespace)
+    var function = walk.function_named(function_name)
+    fallback function
+    var plain_name = name_for(made_class)
+    fallback not is_declared(walk, function_name, plain_name)
+    var named = hoisted_name(walk, function_name, made, taken)
+    var fixable = Validators.Answer()
+    fixable.fix = "make it first on a line of its own, as '{named}'"
+    return fixable
+}
+
+# ../../../../../documentation/values_and_types.md
+func is_a_color_as_a_text(made: AbstractSyntaxTree.Shapes.Expressions.CallExpression, made_class: String): Boolean {
+    fallback made_class == "Color"
+    var literals = Validators.NameResolution.PseudoLiteral.Validator()
+    fallback literals.color_written_by(made)
+    return true
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func hoisted_name(
+    walk: AbstractSyntaxTree.Walk,
+    function_name: String,
+    made: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    taken: List<String>,
+): String {
+    var made_class = constructed_class(made)
+    var plain_name = name_for(made_class)
+    return untaken_name(walk, function_name, plain_name, taken)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func name_for(made_class: String): String {
+    var named = names.snake_case_of(made_class)
+    if lexer.keywords.contains(named) or borrowed.messages.contains(named) {
+        return "made_{named}"
+    }
+    return named
+}
+
+func declares_in(walk: AbstractSyntaxTree.Walk, function_name: String, named: String): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        var is_a_local = statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == named
+        if is_a_local and found.function_name == function_name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/cache.md#the-fixed-entry
+func may_be_a_conversion(symbols: Symbols.SymbolTable, written: String, namespace: String): Boolean {
+    var found = symbols.class_files_of(written, namespace)
+    var index = 0
+    while index < found.count {
+        var class_file = found[index]
+        var tree = symbols.files[class_file.path]
+        if tree == null {
+            tree = symbols.tree_to_ask_about(class_file)
+        }
+        if tree and tree.declarations.any(declares_a_conversion) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_a_conversion(declaration: Compiler.Declaration): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    return declaration.is_a_conversion
+}

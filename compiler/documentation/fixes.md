@@ -299,7 +299,7 @@ that nobody reads. A loop that writes tags stays.
 | who writes the files and starts the compile again | `fixes/fixes.spite` |
 | a word or mark from another language | `fixes/tokens/` |
 | the shape or order of one file | `fixes/abstract_syntax_tree/` |
-| names, files and folders of the whole program | `fixes/symbols/`, `fixes/move.spite` |
+| names, files and folders of the whole program | `fixes/after_reading/`, `fixes/after_late_reading/`, `fixes/move.spite` |
 | what needs the types or the proofs | `fixes/after_building/` |
 | whether something can be fixed | the rule of the same name in `validators/` |
 

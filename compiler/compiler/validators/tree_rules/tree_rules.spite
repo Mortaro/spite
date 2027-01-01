@@ -1,0 +1,96 @@
+singleton
+
+type TreeRule {
+    must_run_after: Function<List<Class>>
+    should_run: Function<Validators.FileBeingChecked.Moment, Boolean>
+    check: Function<Validators.FileBeingChecked, Validators.Answer>
+}
+
+uses running_order = RunningOrder()
+
+var _placed = List<Validators.RulesOfAMoment>()
+var _placing = Validators.RulesOfAMoment('read')
+var _names = List<String>()
+var _waits = List<List<String>>()
+var _made = List<TreeRule?>()
+
+# ../../../documentation/architecture.md#a-rule-on-the-tree
+func run(being_checked: Validators.FileBeingChecked) {
+    var placed = placed_for(being_checked.moment)
+    var rules = rules_made_for(placed)
+    var index = 0
+    while index < placed.order.count {
+        var rule_index = placed.order[index]
+        var rule = rules[rule_index]
+        crash rule
+        var answer = rule.check(being_checked)
+        if not answer.is_fine or not answer.notes.is_empty or answer.waits {
+            being_checked.is_clean = false
+        }
+        answer.tell()
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-rule-on-the-tree
+func placed_for(moment: Validators.FileBeingChecked.Moment): Validators.RulesOfAMoment {
+    var index = 0
+    while index < _placed.count {
+        var earlier = _placed[index]
+        if earlier.moment == moment {
+            return earlier
+        }
+        index = index + 1
+    }
+    _placing = Validators.RulesOfAMoment(moment)
+    _names = List<String>()
+    _waits = List<List<String>>()
+    Validators.TreeRules.nested_classes.each(open_to_ask)
+    var order = running_order.placed(_names, _waits)
+    order.each(place)
+    _placed.append(_placing)
+    return _placing
+}
+
+func open_to_ask(folder: Class) {
+    folder.nested_classes.each(ask)
+}
+
+func ask(part: Class) {
+    var rule = part()
+    var name = part.name_with_outer_classes
+    _names.append(name)
+    var earlier = rule.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _waits.append(waits)
+    var is_wanted = rule.should_run(_placing.moment)
+    _placing.wanted.append(is_wanted)
+}
+
+func place(index: Integer) {
+    fallback _placing.wanted[index] == true
+    _placing.order.append(index)
+}
+
+# ../../../documentation/architecture.md#a-rule-on-the-tree
+func rules_made_for(placed: Validators.RulesOfAMoment): List<TreeRule?> {
+    _placing = placed
+    _made = List<TreeRule?>()
+    Validators.TreeRules.nested_classes.each(open)
+    var rules = _made
+    _made = List<TreeRule?>()
+    return rules
+}
+
+func open(folder: Class) {
+    folder.nested_classes.each(add)
+}
+
+func add(part: Class) {
+    if _placing.wanted[_made.count] != true {
+        _made.append(null)
+        return
+    }
+    var rule = part()
+    _made.append(rule)
+}
