@@ -5557,6 +5557,48 @@ Measured (#569): 32 objects are reached in 17 of the compiler's functions and 36
 Measured (#602) building the compiler and the 3 145 spec programs: a quiet singleton's check goes 1 singleton deep in the compiler and 4 in the spec programs (3 before the new
 `quiet_singleton_chain_five_deep`), so the old 4 never stopped it.
 
+### The hottest code gets the budgets first
+
+A program can want more copies than a budget allows. The code that runs most then gets them, and code that runs once stays as it was
+written (#584). How hot code is comes from the program itself, never from a measured run, so every build answers the same.
+
+- **How hot a block is** (`low_optimization_passes/heat.spite`): the loops around it in its function (`LoopDepths`), and the loops around the calls that lead to
+  that function. A function called from a loop inside a loop starts at 2. The hottest way in counts, blocks marked rare pass nothing on, and a function whose
+  address is taken counts as called from one loop more, since a walk may call it for every item. Past 8 everything is equally hot, so a recursion ends.
+- **Copies for known closures, for known numbers and of split classes**: every call that wants a copy is found first. When they are more than the 64 of the
+  budget, the hottest get them (`HottestFirst`), and equally hot ones in the order of the program. A copy that wants copies itself is as hot as the call
+  it was made for.
+- **Inlining into loops**: when the calls in a function's loops want more than the 400 instructions of its room, the innermost loops are served first.
+  The calls outside loops come last, as before.
+- **Unrolling**: with more loops in a function than the 8 it may try, the loops inside other loops are tried first.
+
+A program within its budgets is compiled exactly as before, because the heat is only worked out when a budget is too small. Nothing here is a proof: which
+calls get a copy never changes what the program does.
+
+The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `the_innermost_loop_is_inlined_first` and
+`the_inner_loop_is_unrolled_first` in `tests/optimizing`.
+
+### Why each budget is there
+
+| Budget | Stops at | Why there is one |
+|---|---|---|
+| `most_clones`, `most_splits`, `most_number_copies` | 64 copies in a program | the size of the program: one function can be wanted for every closure, class or number it meets |
+| `most_clone_size`, `most_copied_size` | 4 000 and 400 instructions in the function copied | the size too: a call costs nothing beside a body that long |
+| `_room_in_loops`, `largest_caller`, `most_inlined` | 400 instructions in loops, 4 000 in all, 64 calls | a loop that outgrows the processor's instruction cache runs slower than the calls it saved |
+| `most_trips`, `most_unrolled_instructions`, `most_unrolls` | 16 passes, 1 024 instructions, 8 loops | each try evaluates the whole function once more |
+| `most_instructions`, `most_cells` | 20 000 instructions, 600 000 registers times blocks | the evaluation keeps what it knows of every register for every block, which is memory |
+| `steps_per_call`, `_function_step_limit` | 100 000 and 300 000 steps | the compiler runs the program's own code here, and that may never end |
+| `most_memory_words`, `deepest` | 4 194 304 words, 200 calls deep | the same, for memory and for the compiler's own stack |
+| `most_tried`, `_most_walk_steps` | 32 objects, 20 000 blocks | each object walks the whole function, so a long constructor would take the square of its length |
+| `_most_successor_steps` | 4 000 blocks | asked for every call, and the walk may cross the whole function |
+| `_most_blocks_walked` | 400 blocks | asked for every decimal a loop adds to |
+| `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
+| `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
+| `largest_cells` of the available copies | 4 000 000 bits | the same |
+
+The last four rows, `most_tried` and the evaluation's sizes leave out a whole function or an object by its size. No order helps them: one function's
+budget isn't taken from another's.
+
 ### Two whole passes repeat until a round changes nothing
 
 `loop_invariants` moves what each loop does not change over all the loops, and again (the next round moves out of

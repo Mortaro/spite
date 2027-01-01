@@ -77,8 +77,10 @@ func unroll_the_loops(limit: Integer) {
         unrolling.find_the_loops(flow.reached)
         var chosen = -1
         var trips = -1
-        var loop = 0
-        while loop < unrolling.headers.count and chosen < 0 {
+        var tries_left = most_unrolls - unrolled
+        var waiting = loops_in_order(unrolling, tries_left)
+        var loop = waiting.next_place()
+        while loop >= 0 and chosen < 0 {
             var header = unrolling.header_of(loop)
             var worth_trying = header != 0 and not refused.contains(header) and flow.is_reached(header)
             if worth_trying and unrolling.is_innermost(loop) {
@@ -90,7 +92,7 @@ func unroll_the_loops(limit: Integer) {
                     refused.append(header)
                 }
             }
-            loop = loop + 1
+            loop = waiting.next_place()
         }
         fallback chosen >= 0
         var chosen_header = unrolling.header_of(chosen)
@@ -106,6 +108,22 @@ func unroll_the_loops(limit: Integer) {
         }
         unrolled = unrolled + 1
     }
+}
+
+# ../../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+func loops_in_order(unrolling: Unrolling, tries_left: Integer): LowOptimizationPasses.HottestFirst {
+    var waiting = LowOptimizationPasses.HottestFirst()
+    var is_tight = unrolling.headers.count > tries_left
+    var loop = 0
+    while loop < unrolling.headers.count {
+        var depth = 0
+        if is_tight {
+            depth = unrolling.depth_of(loop)
+        }
+        waiting.add(loop, depth)
+        loop = loop + 1
+    }
+    return waiting
 }
 
 func counted_trips(unrolling: Unrolling, loop: Integer): Integer {

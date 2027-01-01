@@ -421,7 +421,7 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     }
     takes_the_rest = false
     ran_out_of_room = false
-    var inlined = inlined_calls(function, 0)
+    var inlined = inlined_in_loops(function)
     if not is_kept_small {
         room_left = own_size / _part_outside_loops + _room_outside_loops
     }
@@ -430,6 +430,83 @@ func inline_into(function: LowIntermediaryRepresentation.LowFunction) {
     function.leaves_a_call_out = ran_out_of_room and not is_late
     fallback inlined > 0
     changed_keys.append(function.key)
+}
+
+# ../../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+func inlined_in_loops(function: LowIntermediaryRepresentation.LowFunction): Integer {
+    if room_wanted(function, null) <= room_left {
+        return inlined_calls(function, 0)
+    }
+    var depths = LowOptimizationPasses.LoopDepths(function)
+    if depths.deepest < 2 or room_wanted(function, depths) <= room_left {
+        return inlined_calls(function, 0)
+    }
+    var inlined = 0
+    var depth = depths.deepest
+    while depth >= 0 {
+        inlined = inlined_at_depth(function, depths, depth, inlined)
+        depth = depth - 1
+    }
+    return inlined
+}
+
+func inlined_at_depth(
+    function: LowIntermediaryRepresentation.LowFunction,
+    depths: LowOptimizationPasses.LoopDepths,
+    depth: Integer,
+    inlined_before: Integer,
+): Integer {
+    var inlined = inlined_before
+    var block_index = 0
+    while block_index < function.blocks.count and inlined < most_inlined {
+        if depths.depth_of(block_index) == depth and inlined_in_block(function, block_index) {
+            inlined = inlined + 1
+            depths.add_the_blocks_of_a_call(block_index)
+        } else {
+            block_index = block_index + 1
+        }
+    }
+    return inlined
+}
+
+func room_wanted(
+    function: LowIntermediaryRepresentation.LowFunction,
+    depths: LowOptimizationPasses.LoopDepths?,
+): Integer {
+    var wanted = 0
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var is_counted = true
+        if depths {
+            is_counted = depths.depth_of(block_index) > 0
+        }
+        if is_counted {
+            var block = function.blocks[block_index]
+            wanted = wanted + room_wanted_in(block)
+        }
+        block_index = block_index + 1
+    }
+    return wanted
+}
+
+func room_wanted_in(block: LowIntermediaryRepresentation.LowBlock): Integer {
+    var wanted = 0
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+            wanted = wanted + room_wanted_by(instruction)
+        }
+        index = index + 1
+    }
+    return wanted
+}
+
+func room_wanted_by(call: LowIntermediaryRepresentation.Instructions.Call): Integer {
+    fallback inlinable.contains(call.function) and calls_of(call.function) != 1
+    var weight = weights[call.function]
+    fallback weight != null and weight > _size_of_a_call
+    return weight - _size_of_a_call
 }
 
 func inlined_calls(function: LowIntermediaryRepresentation.LowFunction, inlined_before: Integer): Integer {

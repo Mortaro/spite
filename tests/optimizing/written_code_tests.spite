@@ -153,3 +153,21 @@ func test_tables_and_files_known_while_compiling() {
     program.flags = ["--release", "--low-ir", "--machine-code"]
     crash program.answers(["598", "150", "TablesAndFilesKnownWhileCompiling Part", "30", "64", "the program fills its table while it runs: false", "lookups of a key that is written out: 0", "reads of a file that lies in the executable: 0", "class objects filled where they are read: 0"])
 }
+
+func test_hot_calls_get_the_copies_first() {
+    var program = Started("optimizing", "hot_calls_get_the_copies_first")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["early: 34615 750", "late: 16240 750", "calls of the copy for the number: 1", "calls of the function as written: 0", "calls of the copy for the function: 1", "calls of the walk as written: 0"])
+}
+
+func test_the_innermost_loop_is_inlined_first() {
+    var program = Started("optimizing", "the_innermost_loop_is_inlined_first")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["total: 179", "calls in the inner loop: 0", "calls in the outer loop: 16"])
+}
+
+func test_the_inner_loop_is_unrolled_first() {
+    var program = Started("optimizing", "the_inner_loop_is_unrolled_first")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["total: 652", "remainders in the loop around the inner one: 3"])
+}

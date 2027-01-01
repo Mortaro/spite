@@ -22,6 +22,7 @@ var clone_states = List<Known.State>()
 var clone_arguments = List<List<Integer>>()
 var clone_chains = Dictionary<String, List<String>>()
 var clone_origins = Dictionary<String, String>()
+var heat: LowOptimizationPasses.Heat? = null
 
 var _step_of_a_fill = "._made_alike_"
 
@@ -186,15 +187,26 @@ func take_the_evaluated(evaluated: EvaluatedFunction, index: Integer) {
 }
 
 func specialize_the_calls() {
-    var index = 0
-    while index < candidates.count and clone_keys.count < most_clones {
-        specialize(index)
-        index = index + 1
+    find_the_heat(candidates.count > most_clones)
+    var waiting = LowOptimizationPasses.HottestFirst()
+    var listed = 0
+    while listed < candidates.count {
+        wait_for_a_copy(waiting, listed)
+        listed = listed + 1
+    }
+    var place = waiting.next_place()
+    while place >= 0 and clone_keys.count < most_clones {
+        specialize(place)
+        while listed < candidates.count {
+            wait_for_a_copy(waiting, listed)
+            listed = listed + 1
+        }
+        place = waiting.next_place()
     }
     fallback not clone_keys.is_empty
     var inlining = LowOptimizationPasses.Inlining.Pass(program)
     inlining.inline_only(clone_keys)
-    index = 0
+    var index = 0
     while index < clones.count {
         var clone = clones[index]
         reevaluate(index, clone)
@@ -202,6 +214,25 @@ func specialize_the_calls() {
     }
     var receivers = ClosureReceivers(program)
     receivers.hand_over(clones)
+}
+
+# ../../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+func find_the_heat(is_tight: Boolean) {
+    heat = null
+    fallback is_tight
+    heat = LowOptimizationPasses.Heat(program.lowered_functions)
+}
+
+func heat_of(caller: LowIntermediaryRepresentation.LowFunction, block_index: Integer): Integer {
+    fallback heat
+    return heat.of(caller.key, block_index)
+}
+
+func wait_for_a_copy(waiting: LowOptimizationPasses.HottestFirst, place: Integer) {
+    var candidate = candidates[place]
+    crash candidate
+    var warmth = heat_of(candidate.caller, candidate.block)
+    waiting.add(place, warmth)
 }
 
 func reevaluate(index: Integer, clone: LowIntermediaryRepresentation.LowFunction) {
@@ -250,6 +281,10 @@ func specialize(index: Integer) {
     clone_states.append(candidate.state)
     var arguments = called.arguments.copy()
     clone_arguments.append(arguments)
+    if heat {
+        var warmth = heat.of(caller.key, candidate.block)
+        heat.add_a_copy(clone, warmth)
+    }
     redirect(caller, candidate.block, candidate.place, called, key)
 }
 
@@ -318,13 +353,35 @@ func cloned_function(
 # ../../../documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
 func split_by_known_attributes() {
     fallback trusts_the_split
-    var count = program.lowered_functions.count
+    var sites = List<CallSite>()
     var index = 0
-    while index < count and split_keys.count < most_splits {
+    while index < program.lowered_functions.count {
         var caller = program.lowered_functions[index]
-        split_the_calls_of(caller)
+        add_the_known_calls_of(caller, sites)
         index = index + 1
     }
+    find_the_heat(sites.count > most_splits)
+    var waiting = waiting_in_order(sites)
+    var place = waiting.next_place()
+    while place >= 0 and split_keys.count < most_splits {
+        var site = sites[place]
+        crash site
+        split_a_call(site.caller, site.block, site.place, site.called)
+        place = waiting.next_place()
+    }
+}
+
+# ../../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
+func waiting_in_order(sites: List<CallSite>): LowOptimizationPasses.HottestFirst {
+    var waiting = LowOptimizationPasses.HottestFirst()
+    var index = 0
+    while index < sites.count {
+        var site = sites[index]
+        var warmth = heat_of(site.caller, site.block)
+        waiting.add(index, warmth)
+        index = index + 1
+    }
+    return waiting
 }
 
 # ../../../documentation/proofs.md#a-split-class-behaves-as-the-class
@@ -360,15 +417,16 @@ func reaches_a_trusted_function_unseen(lowered: LowIntermediaryRepresentation.Lo
     return false
 }
 
-func split_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
+func add_the_known_calls_of(caller: LowIntermediaryRepresentation.LowFunction, sites: List<CallSite>) {
     var block_index = 0
     while block_index < caller.blocks.count {
         var block = caller.blocks[block_index]
         var place = 0
-        while place < block.instructions.count and split_keys.count < most_splits {
+        while place < block.instructions.count {
             var instruction = block.instructions[place]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.known_arguments {
-                split_a_call(caller, block_index, place, instruction)
+                var site = CallSite(caller, block_index, place, instruction)
+                sites.append(site)
             }
             place = place + 1
         }
@@ -457,16 +515,35 @@ func loads_replaced(
 
 # ../../../documentation/optimizations.md#a-call-given-known-numbers-gets-its-own-copy-of-the-callee
 func copy_for_known_numbers() {
-    var count = program.lowered_functions.count
+    var sites = List<CallSite>()
     var index = 0
-    while index < count {
+    while index < program.lowered_functions.count {
         var caller = program.lowered_functions[index]
-        copy_the_calls_of(caller)
+        add_the_given_calls_of(caller, sites)
         index = index + 1
+    }
+    var wanted = Dictionary<String, Boolean>()
+    index = 0
+    while index < sites.count {
+        var wanting = sites[index]
+        wanted[wanting.copy_name] = true
+        index = index + 1
+    }
+    find_the_heat(wanted.count > most_number_copies)
+    var waiting = waiting_in_order(sites)
+    var place = waiting.next_place()
+    while place >= 0 {
+        var site = sites[place]
+        crash site
+        var copied = copy_given(site)
+        if not copied.is_empty {
+            redirect(site.caller, site.block, site.place, site.called, copied)
+        }
+        place = waiting.next_place()
     }
 }
 
-func copy_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
+func add_the_given_calls_of(caller: LowIntermediaryRepresentation.LowFunction, sites: List<CallSite>) {
     var constants = known_numbers.constants_of(caller)
     fallback not constants.is_empty
     var block_index = 0
@@ -476,9 +553,10 @@ func copy_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
         while place < block.instructions.count {
             var instruction = block.instructions[place]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-                var copied = copy_given(caller, instruction, constants)
-                if not copied.is_empty {
-                    redirect(caller, block_index, place, instruction, copied)
+                var site = CallSite(caller, block_index, place, instruction)
+                name_the_copy(site, constants)
+                if not site.given.is_empty {
+                    sites.append(site)
                 }
             }
             place = place + 1
@@ -487,36 +565,35 @@ func copy_the_calls_of(caller: LowIntermediaryRepresentation.LowFunction) {
     }
 }
 
-func copy_given(
-    caller: LowIntermediaryRepresentation.LowFunction,
-    called: LowIntermediaryRepresentation.Instructions.Call,
-    constants: Dictionary<Integer, Long>,
-): String {
-    var callee = known_program.by_key[called.function]
+func name_the_copy(site: CallSite, constants: Dictionary<Integer, Long>) {
+    var callee = known_program.by_key[site.called.function]
     fallback callee
-    fallback callee.key != caller.key and callee.parameter_count == called.arguments.count
+    fallback callee.key != site.caller.key and callee.parameter_count == site.called.arguments.count
     var worth_knowing = known_numbers.positions_worth_knowing(callee)
-    var given = Dictionary<Integer, Long>()
-    var named = callee.key
+    site.copy_name = callee.key
     var index = 0
     while index < worth_knowing.count {
         var position = worth_knowing[index]
-        var argument = called.arguments[position]
+        var argument = site.called.arguments[position]
         crash argument != null
         var number = constants[argument]
         if number != null {
-            given[position] = number
-            named = "{named}|{position}={number}"
+            site.given[position] = number
+            site.copy_name = "{site.copy_name}|{position}={number}"
         }
         index = index + 1
     }
-    fallback not given.is_empty
-    var made = number_copies[named]
+}
+
+func copy_given(site: CallSite): String {
+    var made = number_copies[site.copy_name]
     if made != null {
         return made
     }
-    var key = made_for_the_numbers(callee, given)
-    number_copies[named] = key
+    var callee = known_program.by_key[site.called.function]
+    crash callee
+    var key = made_for_the_numbers(callee, site.given)
+    number_copies[site.copy_name] = key
     return key
 }
 
