@@ -1,0 +1,166 @@
+type Listing {
+    how_many_of: Function<List<String>, Integer>
+}
+
+uses console = Console()
+uses code = WrittenCode()
+
+var whole_numbers: List<Long> = []
+var numbers: List<Integer> = []
+var words: List<String> = []
+var small_numbers: List<Short> = []
+var by_name = Dictionary<String, List<Short>>()
+var short_words = Words()
+
+func ASetThatMeetsOtherListsKeepsTheirClass() {
+    load "../../../.shared/written_code"
+    copy_a_set()
+    compare_a_set()
+    ask_a_set_through_a_type()
+    hold_a_set_in_a_dictionary()
+    part_a_set_that_comes_and_goes()
+    console.print("parted: {is_parted("Long")} {is_parted("Integer")} {is_parted("String")} {is_parted("Short")}")
+    console.print("parted: {is_parted("UnsignedInteger")}")
+}
+
+func is_parted(element: String): Boolean {
+    return code.has_function("List_of_{element}$set.append")
+}
+
+func copy_a_set() {
+    var plain = filled_with_whole_numbers(40)
+    whole_numbers = plain.copy()
+    var found = 0
+    var index: Long = 0
+    while index < 1000 {
+        if whole_numbers.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    whole_numbers.append(1000)
+    console.print("copied: {found} {plain.count} {whole_numbers.contains(1000)} {plain.contains(1000)}")
+}
+
+func filled_with_whole_numbers(count: Integer): List<Long> {
+    var made = List<Long>()
+    var index = 0
+    while index < count {
+        made.append(index * 5)
+        index = index + 1
+    }
+    return made
+}
+
+func compare_a_set() {
+    var index = 0
+    while index < 50 {
+        numbers.append(index)
+        index = index + 1
+    }
+    var found = 0
+    index = 0
+    while index < 1000 {
+        if numbers.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    var same = List<Integer>()
+    index = 0
+    while index < 50 {
+        same.append(index)
+        index = index + 1
+    }
+    var was_the_same = numbers == same
+    same[3] = 4
+    console.print("compared: {found} {was_the_same} {numbers == same}")
+}
+
+func ask_a_set_through_a_type() {
+    var index = 0
+    while index < 60 {
+        words.append("word {index}")
+        index = index + 1
+    }
+    var listed: Listing = short_words
+    console.print("through a type: {listed.how_many_of(words)} {words.contains("word 59")}")
+    var others = ["word 1"]
+    others[0] = "word 2"
+    console.print("others: {others.contains("word 1")} {others.contains("word 2")}")
+}
+
+func hold_a_set_in_a_dictionary() {
+    by_name["first"] = small_numbers
+    var index: Short = 0
+    while index < 50 {
+        small_numbers.append(index)
+        index = index + 1
+    }
+    var held = by_name["first"]
+    crash held
+    var found = 0
+    index = 0
+    while index < 1000 {
+        if held.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    var plain: List<Short> = [1, 2]
+    plain[1] = 7
+    console.print("held: {found} {small_numbers.count} {plain.contains(7)} {plain.contains(2)}")
+}
+
+func part_a_set_that_comes_and_goes() {
+    var kept: List<UnsignedInteger>? = null
+    var total = 0
+    var round = 0
+    while round < 4 {
+        kept = even_numbers_in(round)
+        if round == 2 {
+            kept = null
+        }
+        total = total + found_in(kept)
+        round = round + 1
+    }
+    var plain: List<UnsignedInteger> = [3, 4]
+    plain[0] = 9
+    console.print("comes and goes: {total} {plain[0]} {plain.count}")
+}
+
+func even_numbers_in(round: Integer): List<UnsignedInteger>? {
+    fallback round != 1
+    var made = List<UnsignedInteger>()
+    var index: UnsignedInteger = 0
+    while index < 64 {
+        made.append(index * 2)
+        index = index + 1
+    }
+    return made
+}
+
+func found_in(places: List<UnsignedInteger>?): Integer {
+    fallback places
+    var found = 0
+    var index: UnsignedInteger = 0
+    while index < 1000 {
+        if places.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    places.truncate(20)
+    index = 0
+    while index < 1000 {
+        if places.contains(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    places.append(1000)
+    if places.contains(1000) {
+        found = found + 1
+    }
+    return found
+}

@@ -4696,6 +4696,28 @@ refuses nothing (D1781).
   (a list a frame's work appends to between the bands that search it: all of its searches run beside a frame loop, so none
   builds an index).
 
+### The lists of a set part from the other lists of their class
+
+- **Status**: built (mortaro/spite#434).
+- **Rule**: a family of [lists used only as a set](#a-list-used-only-as-a-set) can have a class of its own when the compiler sees
+  every place that holds one of its lists and every place that makes one. Then no list of another family ever stands where
+  one of this family is expected, or the other way round. A family stays with its class when one of its lists
+  - is an item of a list or a dictionary;
+  - comes from a function of `List` or `Dictionary` that makes a new one (`copy()`, `filter`, `keys()`), or from anything but a list
+    written out, `List()`, a name, an attribute, an answer or `null`;
+  - is handed to a function of `List` or `Dictionary` (`==` does that);
+  - is used by code that may run at once with other code, or goes through a call through a `type`;
+  - is asked for its class.
+
+  One such family keeps the whole class together: its lists need the index, and the others can't be told from them. A class
+  parts only when it has lists of both kinds.
+- **Buys**: [only the lists used as a set hold the index](optimizations.md#only-the-lists-used-as-a-set-hold-the-index).
+- **Falls back**: every list of the class holds the index's two attributes.
+- **Lives in**: `proofs/set_lists/parting.spite`, told by the walk of the set proof; what parts is in
+  `high_intermediary_representation/parted_lists.spite`.
+- **Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (a list beside a set takes the same bytes as in a program without one),
+  tests/lists/a_set_that_meets_other_lists_keeps_their_class (each of the families above answers the same, and its class isn't parted)
+
 ### A set the bands search is made ready before them
 
 - **Status**: built (mortaro/spite#1192, mortaro/spite#411).

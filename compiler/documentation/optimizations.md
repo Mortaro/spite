@@ -4592,6 +4592,40 @@ the counter is set to 0 by the statement right before the loop, the loop's body 
 way round, of the item and a name the loop does not change) answering the counter, and the step by one, and the list
 is a name or an attribute of `this`.
 
+
+### Only the lists used as a set hold the index
+
+The index is two attributes: 16 bytes in each list and two stores when one is made. A program that uses one
+`List<Integer>` as a set and makes a million others would pay for them a million times. So the lists of the set get a class of their
+own, `List_of_Integer$set`, and every other `List<Integer>` stays as it is written: 32 bytes.
+
+```gdscript piece
+var seen: List<Integer> = []
+
+func visited(places: List<Integer>): Boolean {
+    return places.all(is_seen)
+}
+
+func is_seen(place: Integer): Boolean {
+    return seen.contains(place)
+}
+```
+
+`seen` is searched and holds the index. The lists handed to `visited` are only read, and hold none.
+
+**When it applies:** in a release build, to a class of lists of which some are a set and some are not, when [the lists of each of
+its sets can part](proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class) from the others. Otherwise every list of that
+class holds the two attributes, as before.
+
+**What it costs:** the functions a set is used with are written twice, once for each class. A class whose lists are all sets, or none, costs nothing.
+
+**What a program can observe:** only memory and time. Both classes have the name `List<Integer>`, and the error of a `crash` shows that.
+
+**Where:** `high_optimization_passes/indexed_lists/parted_classes.spite` makes the second class and gives it to every name, parameter,
+answer and attribute the proof lists in `HighProgram.parted_lists`.
+
+**Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (mortaro/spite#434)
+
 ## A list used as a queue keeps where it starts
 
 A `List` the program only appends to, takes from the front, counts and peeks at keeps the place of its first item
