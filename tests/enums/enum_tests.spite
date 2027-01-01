@@ -361,6 +361,25 @@ func test_the_operating_system_is_an_enum_in_the_file() {
     crash program.is_changed("the_operating_system_is_an_enum.spite", ["-     return build.target_operating_system == \"windows\" or \"linux\" == build.operating_system", "+     return build.target_operating_system == 'windows' or build.operating_system == 'linux'", "-         \"windows\": return \".dll\"", "-         \"linux\": return \".so\"", "+         'windows': return \".dll\"", "+         'linux': return \".so\""])
 }
 
+func test_a_switch_with_two_fixes_is_fixed_at_once() {
+    var program = Started("enums", "a_switch_with_two_fixes_is_fixed_at_once")
+    program.fixes = _two_fixes_of_a_switch
+    crash program.answers(["1 down true", "2 up false", "3 up false"])
+}
+
+func test_a_switch_with_two_fixes_is_fixed_at_once_in_the_file() {
+    var program = Compiled("enums", "a_switch_with_two_fixes_is_fixed_at_once")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_two_fixes_of_a_switch)
+    crash program.is_changed("a_switch_with_two_fixes_is_fixed_at_once.spite", ["-         _: return 4", "+     if level == 'low' {", "+     return level == 'low'"])
+}
+
+func test_a_switch_on_a_text_with_one_case_is_an_if() {
+    var program = Started("enums", "a_switch_on_a_text_with_one_case_is_an_if")
+    program.fixes = ["a_switch_on_a_text_with_one_case_is_an_if.spite:10: fixed: a switch with one case and '_:' is an if; wrote 'if name == \"low\"', returning early, and then what '_:' did"]
+    crash program.answers(["1 2"])
+}
+
 func test_an_enum_has_no_order() {
     var program = Compiled("enums", "an_enum_has_no_order")
     crash program.is_refused([

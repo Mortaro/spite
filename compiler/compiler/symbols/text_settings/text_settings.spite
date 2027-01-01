@@ -325,10 +325,9 @@ func look_at_a_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryEx
         left.understood = left.understood + 1
         compare(left, right, binary.right)
     }
-    if right {
-        right.understood = right.understood + 1
-        compare(right, left, binary.left)
-    }
+    fallback right
+    right.understood = right.understood + 1
+    compare(right, left, binary.left)
 }
 
 func compare(setting: Setting, other: Setting?, compared: Compiler.Expression?) {
@@ -420,7 +419,7 @@ func takes_it_at(setting: Setting, called: String, argument_count: Integer, plac
             var function = found.declarations[0]
             fallback function
             var taken = function.parameters[place]
-            if taken.name == parameter.name {
+            if taken and taken.name == parameter.name {
                 return true
             }
         }
@@ -565,17 +564,16 @@ func reflect(namespace: String) {
 }
 
 func look_at_a_target(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression) {
-    var target = member.target
-    fallback target
+    fallback member.target
     if member.name == language_names.attributes_member {
-        var written = owner_of(target)
-        if target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and target.is_a_class_name {
-            written = owner_named(target.name)
+        var written = owner_of(member.target)
+        if member.target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and member.target.is_a_class_name {
+            written = owner_named(member.target.name)
         }
         reflect(written)
     }
-    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
-    fallback setting_names.contains(member.name) and binding_names.contains(target.name)
+    fallback member.target.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback setting_names.contains(member.name) and binding_names.contains(member.target.name)
     var index = 0
     while index < settings.count {
         var setting = settings[index]
@@ -612,9 +610,8 @@ func judge_a_setting(setting: Setting) {
     if is_taken(setting, setting.enum_name) {
         setting.enum_name = "{setting.enum_name}Kind"
     }
-    if is_taken(setting, setting.enum_name) {
-        setting.stays_a_text = true
-    }
+    fallback is_taken(setting, setting.enum_name)
+    setting.stays_a_text = true
 }
 
 func may_be_a_value(value: String): Boolean {

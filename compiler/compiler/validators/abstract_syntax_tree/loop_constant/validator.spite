@@ -138,7 +138,6 @@ func changes_in_the_loop(name: String): Boolean {
 func kind_of_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
     fallback not written.is_nullable and written.arguments.is_empty and written.path.count == 1
     var name = written.path[0]
-    crash name != null
     fallback is_a_number(name) or name == _boolean or name == _text
     return name
 }
@@ -163,16 +162,15 @@ func kind_of(value: Compiler.Expression?): String {
 }
 
 func kind_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    var is_a_boolean = literal.kind == 'keyword_true' or literal.kind == 'keyword_false'
+    if is_a_boolean {
+        return _boolean
+    }
     if literal.kind == 'integer_literal' {
         return "Integer"
     }
-    if literal.kind == 'decimal_literal' {
-        return "Float"
-    }
-    if literal.kind == 'keyword_true' or literal.kind == 'keyword_false' {
-        return _boolean
-    }
-    return ""
+    fallback literal.kind == 'decimal_literal'
+    return "Float"
 }
 
 func kind_of_a_name(name: String): String {

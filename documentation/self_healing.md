@@ -87,6 +87,7 @@ shows you an error.
 | | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
+| | a line in a `while` that [does the same in every pass](control_flow.md#what-a-loop-doesnt-change-stands-before-it) | the line before the `while` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
@@ -108,6 +109,7 @@ shows you an error.
 | | a comma between two entries of an enum or a union, or after the last | each entry on its own line |
 | | an enum value written without quotes or in double quotes | the value in single quotes |
 | | `job == "knight"`, `"knight": …` in a `switch`, with an enum | `job == 'knight'`, `'knight': …` |
+| | `var level = "low"` in `spite/environment.spite`, when the program only compares it with `"high"` and the like | [an enum of these texts](programs.md#a-setting-with-a-few-values-is-an-enum) |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.
 

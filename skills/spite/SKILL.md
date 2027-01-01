@@ -331,6 +331,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `fallback given != null`, `var port: Integer? = given`. A build answers only for itself: a client and a server
   from one source are `if build.serve { } else { }`, each asks its own functions (`.reads`, `.writes`), and they tell
   each other when they connect ([reference.md](reference.md), "Settings").
+
+  A setting with a few fixed values is an enum (`var level: Level = 'low'`), so a wrong word on the command line is an error that lists them. The system is one
+  too: `build.target_operating_system == 'linux'` or `'windows'`.
+
 - A folder is a class too, and its file named like it is that class's own file: `framework/framework.spite` is
   `Framework`, `framework/component.spite` is `Framework.Component` (never `Framework.Framework.Component`, rewritten
   with a `fixed:` line). A folder with no such file is an empty class. The entry class is the program's root:

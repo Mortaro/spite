@@ -1,5 +1,52 @@
 uses build = Build()
 
+func test_a_compared_build_setting_is_an_enum() {
+    var program = Started("settings", "a_compared_build_setting_is_an_enum")
+    program.fixes = _fixes_of_a_build_setting
+    crash program.answers(["calm false"])
+}
+
+func test_a_compared_build_setting_refuses_another_value() {
+    var program = Compiled("settings", "a_compared_build_setting_is_an_enum")
+    program.copies_in = ".copies/refused"
+    program.flags = ["--mood=furious"]
+    crash program.is_refused(["error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry"])
+}
+
+func test_a_compared_setting_is_an_enum() {
+    var program = Started("settings", "a_compared_setting_is_an_enum")
+    program.fixes = _fixes_of_a_setting
+    program.arguments = ["--level=middle"]
+    crash program.answers(["middle 5 false", "not middle: halfway", "halfway"])
+}
+
+func test_a_compared_setting_is_an_enum_in_the_file() {
+    var program = Compiled("settings", "a_compared_setting_is_an_enum")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_fixes_of_a_setting)
+    crash program.is_changed("../spite/environment.spite", ["- var level = \"low\"", "+ enum Level {", "+     'low'", "+     'high'", "+     'middle'", "+     'highest'", "+ var level: Level = 'low'"])
+}
+
+func test_a_compared_setting_refuses_another_value() {
+    var program = Started("settings", "a_compared_setting_is_an_enum")
+    program.fixes = _fixes_of_a_setting
+    program.copies_in = ".copies/refused"
+    program.arguments = ["--level=hihg"]
+    crash program.stops(["error: '--level=hihg' is not one of its values: low, high, middle, highest"])
+}
+
+func test_a_setting_used_as_a_text_stays_one() {
+    var program = Started("settings", "a_setting_used_as_a_text_stays_one")
+    program.arguments = ["--greeting=good evening"]
+    crash program.answers(["false false false", "false false", "false pictures", "false 12", "true", "false yes", "false 2", "false here"])
+}
+
+func test_an_enum_of_a_setting_finds_a_free_name() {
+    var program = Started("settings", "an_enum_of_a_setting_finds_a_free_name")
+    program.fixes = _fixes_with_a_taken_name
+    crash program.answers(["false false"])
+}
+
 func test_a_check_on_a_build_setting_stays_in_development() {
     var program = Compiled("settings", "a_check_on_a_build_setting_stays_in_development")
     program.flags = ["--development"]
