@@ -1,8 +1,10 @@
+uses ports = FreePort()
+
 var trusted = Tls.Certificate()
 var done = false
 var heard = List<String>()
 
-var _port = 47901
+var _port = ports.take_for("first")
 var _bulk_size = 40000
 var _pattern_length = 251
 
@@ -29,7 +31,8 @@ func visit() {
     var text = client.read_as_string()
     crash text != null
     heard.append("the client read '{text}'")
-    heard.append("the client was talking to {client.remote_address} port {client.remote_port}")
+    var is_the_servers_port = client.remote_port == _port
+    heard.append("the client was talking to {client.remote_address} at the port of the server: {is_the_servers_port}")
     var after = client.read_line()
     var shown = "a line"
     if after == null {

@@ -1,0 +1,55 @@
+singleton
+
+uses _program = Program()
+
+var _most_tries = 100
+var _taken = Dictionary<String, Integer>()
+
+# A port nobody holds now, so that two runs of one test on one machine never meet. The system picks one for a datagram socket, and it is kept only if a server can listen on it too.
+func take(): Integer {
+    var tries = 0
+    while tries < _most_tries {
+        tries = tries + 1
+        var port = _one_that_both_can_take()
+        if port != null {
+            return port
+        }
+    }
+    crash false
+    return 0
+}
+
+# The same port for every ask of one name in a run, for the classes of one program that meet at a port.
+func take_for(name: String): Integer {
+    var known = _taken[name]
+    if known != null {
+        return known
+    }
+    var port = take()
+    _taken[name] = port
+    return port
+}
+
+# The port the test gave this run with --port=N, the same one it gave the compiler with --repl-port=N, for a program that connects to itself.
+func of_this_run(): Integer {
+    var mark = "--port="
+    var line = _program.command_line()
+    var parts = line.split(mark)
+    crash parts.count == 2
+    var digits = parts[1].split(" ")[0]
+    crash digits != null
+    var port: Integer? = digits
+    crash port != null
+    return port
+}
+
+func _one_that_both_can_take(): Integer? {
+    var datagrams = Udp.Server()
+    fallback datagrams.open_locally(0)
+    var port = datagrams.port
+    datagrams.close()
+    var stream = Tcp.Server()
+    fallback stream.listen_locally(port)
+    stream.close()
+    return port
+}

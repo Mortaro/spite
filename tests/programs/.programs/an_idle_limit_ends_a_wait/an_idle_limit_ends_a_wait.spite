@@ -1,14 +1,16 @@
 uses console = Console()
 uses clock = Clock()
 uses program = Program()
+uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _port = 47948
+var _port = ports.take()
 var _large = 30000000
 var _most_letters = 100
 
 func AnIdleLimitEndsAWait() {
+    load "../../../.shared/free_port"
     if program.environment("DRIPS") != null {
         drip()
         return
@@ -46,7 +48,7 @@ func a_client_that_drips() {
     var path = program.executable_path()
     crash path
     var child = Process(path, [])
-    child.environment_variables["DRIPS"] = "true"
+    child.environment_variables["DRIPS"] = "{_port}"
     crash child.start()
     var connection = server.accept()
     crash connection
@@ -58,8 +60,12 @@ func a_client_that_drips() {
 }
 
 func drip() {
+    var given = program.environment("DRIPS")
+    crash given != null
+    var port: Integer? = given
+    crash port != null
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(port)
     var pause = Duration(100, 'milliseconds')
     var sent = 0
     while sent < _most_letters and client.write_string("a") {
