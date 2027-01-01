@@ -218,13 +218,7 @@ func value_of_the_call(
     }
     var class_path = values.written_class_path_of(call.callee)
     if not class_path.is_empty {
-        var made = constructed(call, class_path, expected)
-        var walked_maker = made_from_the_walked_class_name(maker)
-        if walked_maker.is_empty {
-            return made
-        }
-        var narrowing = NarrowedClasses(context, values)
-        return narrowing.made_in_a_copy(made, walked_maker)
+        return constructed(call, class_path, expected)
     }
     var callee = call.callee
     if callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -698,7 +692,8 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     }
     var walked_class = made_from_the_walked_class(call, name)
     if walked_class {
-        return walked_class
+        var narrowing = NarrowedClasses(context, values)
+        return narrowing.made_in_a_copy(walked_class, name)
     }
     var rebound = templates.rebound_template_call(call, name)
     if rebound {
@@ -791,14 +786,6 @@ func made_from_the_walked_class(
     var walked_type: Model.Type = binding.member_type
     var class_path = walked_type.name.split(".")
     return constructed_as(call, walked_type, class_path, null)
-}
-
-# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
-func made_from_the_walked_class_name(maker: Compiler.Expression?): String {
-    fallback maker.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
-    var rule = Validators.HighIntermediaryRepresentation.UnnarrowedClass.Validator()
-    fallback rule.is_handed_over(context.current_function, maker.name)
-    return maker.name
 }
 
 func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {

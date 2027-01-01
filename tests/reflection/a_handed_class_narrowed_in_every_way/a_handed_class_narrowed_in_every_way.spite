@@ -1,0 +1,82 @@
+type Sounding {
+    sound: String
+}
+
+var _told = List<String>()
+
+func test_a_handed_class_narrowed_in_every_way() {
+    by_an_if(Cat)
+    by_an_if(Fish)
+    by_a_leaving_if(Cat)
+    by_a_leaving_if(Fish)
+    by_an_else(Cat)
+    by_an_else(Fish)
+    by_a_crash(Cat)
+    in_a_loop(Cat)
+    var crate = Crate<Integer>()
+    crate.told(Cat)
+    var crate_told = crate.told_sounds.join(", ")
+    crash crate_told == "meow"
+    var copied = told_so_far()
+    crash copied == "if meow, no Fish, left Fish, stayed meow, else meow, other Fish, crash meow, loop meow, loop meow"
+    var classes: List<Class> = [Cat, Fish]
+    classes.each(by_an_if)
+    classes.each(by_a_leaving_if)
+    classes.each(by_an_else)
+    var cats: List<Class> = [Cat]
+    cats.each(by_a_crash)
+    cats.each(in_a_loop)
+    cats.each(crate.told)
+    crash crate.told_sounds.count == 2
+    var found_while_running = told_so_far()
+    crash found_while_running == "if meow, no Fish, stayed meow, left Fish, else meow, other Fish, crash meow, loop meow, loop meow"
+}
+
+func told_so_far(): String {
+    var joined = _told.join(", ")
+    _told = List<String>()
+    return joined
+}
+
+func by_an_if(given: Class) {
+    if given.satisfies_type(Sounding) {
+        var made = given()
+        _told.append("if {made.sound}")
+    } else {
+        _told.append("no {given.name}")
+    }
+}
+
+func by_a_leaving_if(given: Class) {
+    if not given.satisfies_type(Sounding) {
+        _told.append("left {given.name}")
+        return
+    }
+    var made = given()
+    _told.append("stayed {made.sound}")
+}
+
+func by_an_else(given: Class) {
+    if given != Cat {
+        _told.append("other {given.name}")
+    } else {
+        var made = given()
+        _told.append("else {made.sound}")
+    }
+}
+
+func by_a_crash(given: Class) {
+    crash given.satisfies_type(Sounding)
+    var made = given()
+    _told.append("crash {made.sound}")
+}
+
+func in_a_loop(given: Class) {
+    fallback given.satisfies_type(Sounding)
+    var count = 0
+    while count < 2 {
+        var made = given()
+        _told.append("loop {made.sound}")
+        count = count + 1
+    }
+}

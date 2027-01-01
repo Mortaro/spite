@@ -4,6 +4,7 @@ var code = Printers.Spite.WrittenCode()
 var lines = Dictionary<Integer, Boolean>()
 
 var _names = List<String>()
+var _class_names = List<String>()
 var _parameters = List<String>()
 var _attributes = List<String>()
 var _templates = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
@@ -129,8 +130,12 @@ func names_in_the_statement(statement: Compiler.WrittenStatement): List<String> 
 func note_a_parameter(parameter: Model.ParameterModel) {
     var described = parameter.parameter_type
     fallback is_a_kind_a_call_decides(described) or described.is_a_bound_attribute or parameter.is_variadic or _walked.contains(described.name)
-    note(parameter.name)
     _parameters.append(parameter.name)
+    if described.name == "Spite.Class" and not described.is_nullable and not parameter.is_variadic {
+        _class_names.append(parameter.name)
+        return
+    }
+    note(parameter.name)
 }
 
 func is_a_kind_a_call_decides(described: Model.Type): Boolean {
@@ -209,8 +214,16 @@ func read_a_condition(condition: Compiler.Expression?, line: Integer, is_inside:
     var is_open = is_inside or names_an_open_one(text)
     if is_open {
         lines[line] = true
+        var is_open_beside_a_class = names_one_known_open(text)
         var plain = names_in(text, true)
-        plain.each(note)
+        var index = 0
+        while index < plain.count {
+            var name = plain[index]
+            if is_open_beside_a_class or not _class_names.contains(name) {
+                note(name)
+            }
+            index = index + 1
+        }
     }
     return is_open
 }
@@ -241,6 +254,49 @@ func reads_an_open_line(statement: Compiler.WrittenStatement, is_inside: Boolean
 }
 
 func names_an_open_one(text: String): Boolean {
+    if names_one_known_open(text) {
+        return true
+    }
+    var index = 0
+    while index < _class_names.count {
+        var name = _class_names[index]
+        if asks_more_than_narrowing(text, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/architecture.md#a-function-that-takes-a-class-is-checked-as-it-is-written
+func asks_more_than_narrowing(text: String, name: String): Boolean {
+    var narrowing_forms = ["()", ".satisfies_type(", " == ", " != "]
+    var at = 0
+    var end = name.length
+    while end <= text.length {
+        if is_the_name_at(text, name, at, end) {
+            var behind = text.slice(end, text.length)
+            crash behind != null
+            if not narrowing_forms.any(behind.starts_with) {
+                return true
+            }
+        }
+        at = at + 1
+        end = end + 1
+    }
+    return false
+}
+
+func is_the_name_at(text: String, name: String, at: Integer, end: Integer): Boolean {
+    fallback text.slice(at, end) == name
+    fallback end == text.length or not is_in_a_name(text, end)
+    if at == 0 {
+        return true
+    }
+    return text[at - 1] != "." and not is_in_a_name(text, at - 1)
+}
+
+func names_one_known_open(text: String): Boolean {
     var written = names_in(text, false)
     var index = 0
     while index < written.count {

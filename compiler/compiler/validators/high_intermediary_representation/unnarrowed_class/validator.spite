@@ -24,6 +24,28 @@ func check(
 }
 
 # ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func check_what_is_handed_on(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+): Validators.Answer {
+    var held = given.made_by_the_class
+    fallback is_handed_over(context.current_function, held)
+    var present = wanted.present()
+    var full_name = context.shown(present)
+    var shown = name_written_here(context, full_name)
+    var article = every_rule.article_of(shown)
+    var check = "{held}.satisfies_type({shown})"
+    if wanted.kind == 'object' {
+        check = "{held} == {shown}"
+    }
+    return every_rule.mistake(
+        context,
+        "'{held}' is a class handed over, so what '{held}()' makes is not known to be {article} {shown} until the class is narrowed: write 'fallback {check}' before '{held}()'",
+    )
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
 func is_handed_over(function: Model.FunctionModel, name: String): Boolean {
     var walk_copy = function.walk_copy_or_empty()
     if walk_copy.binds_a_class and name == function.bound_parameter {
@@ -82,13 +104,18 @@ func class_of_the_copy(context: HighIntermediaryRepresentation.Building.Context,
     fallback model
     fallback model.attribute_named(name) or model.function_named(name) or model.getter_of(name)
     var shown = every_rule.plain_class_name(model.shown)
+    return name_written_here(context, shown)
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func name_written_here(context: HighIntermediaryRepresentation.Building.Context, shown: String): String {
     var own = "{context.current_class.shown}."
-    if shown.starts_with(own) {
-        var short = shown.slice(own.length, shown.length)
-        crash short != null
-        return short
+    if not shown.starts_with(own) {
+        return shown
     }
-    return shown
+    var short = shown.slice(own.length, shown.length)
+    crash short != null
+    return short
 }
 
 # ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first

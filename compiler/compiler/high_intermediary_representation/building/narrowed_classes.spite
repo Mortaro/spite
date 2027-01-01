@@ -82,6 +82,22 @@ func is_handed_over(name: String): Boolean {
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func is_in_a_copy_for_a_class(): Boolean {
+    var walk_copy = context.current_function.walk_copy
+    fallback walk_copy
+    if walk_copy.binds_a_class {
+        return true
+    }
+    fallback walk_copy.known_arguments
+    var known = walk_copy.known_arguments.values()
+    return known.any(is_a_known_class)
+}
+
+func is_a_known_class(known: Model.KnownValue): Boolean {
+    return known.kind == 'class'
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
 func type_made_by(name: String): Model.Type? {
     var path = path_of_what_is_made(name)
     return context.scope.narrowed_type_of(path)
@@ -141,4 +157,27 @@ func satisfied_at_run_time(
     var reflection = Reflection(context, values)
     var satisfied = SatisfiedAtRunTime(reflection.state)
     return satisfied.asked(receiver, wanted)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func judge_what_is_handed_on(given: Model.Type, wanted: Model.Type) {
+    fallback wanted.kind == 'shape' or wanted.kind == 'union' or wanted.kind == 'object' and wanted.name != "String"
+    fallback wanted.kind != 'shape' or not is_met_before_narrowing(given, wanted)
+    var rule = Validators.HighIntermediaryRepresentation.UnnarrowedClass.Validator()
+    var rule_answer = rule.check_what_is_handed_on(context, given, wanted)
+    context.tell(rule_answer)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func is_met_before_narrowing(given: Model.Type, wanted: Model.Type): Boolean {
+    var shape = context.program.shape_keyed(wanted.name)
+    crash shape
+    var constraints = Constraints(context, values)
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        fallback constraints.is_filled(given, member)
+        index = index + 1
+    }
+    return true
 }

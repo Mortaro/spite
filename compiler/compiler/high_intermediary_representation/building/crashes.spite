@@ -267,6 +267,11 @@ func build_crash(statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement)
     if constants.holds_for_certain(statement.condition) {
         var always_true = state.values.boolean_constant(true)
         statements.note_a_check_that_always_holds(always_true, "crash", statement.condition, build_reads_before)
+        var narrowing = NarrowedClasses(state.values.context, state.values)
+        if narrowing.is_in_a_copy_for_a_class() {
+            statements.read_facts(statement.condition)
+            statements.narrow_all(state.facts_paths, state.facts_types)
+        }
         return
     }
     if PickedArguments(state.context, state.values).is_known_there(statement.condition) {
