@@ -27,8 +27,8 @@ func AProcessorWithoutAvx2RunsFourAtATime() {
         index = index + 1
     }
     var path = program.executable_path()
-    crash path != null
-    if path.contains(_copy) {
+    crash path
+    if path.name.contains(_copy) {
         console.print(said)
         return
     }
@@ -135,20 +135,17 @@ func add_doubles(words: List<String>, values: List<Double>) {
 }
 
 func said_without_avx2(): String {
-    var path = program.executable_path()
-    crash path != null
-    var own_path: Path? = path
+    var own_path = program.executable_path()
     crash own_path
     var written = File(own_path).read_as_buffer()
     crash written
     var place = place_of_the_answer(written)
     written[place] = 1
-    var own_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time")
     var copy_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time_copy")
-    var folder = path.slice(0, path.length - own_name.length)
-    crash folder != null
-    var copy_path: Path? = "{folder}{copy_name}"
-    crash copy_path and copy_path != own_path
+    var copy_file: Path? = copy_name
+    crash copy_file
+    var copy_path = own_path.parent().joined(copy_file)
+    crash copy_path != own_path
     var copied = File(copy_path)
     crash copied.write_buffer(written)
     copied.is_executable = true
@@ -184,8 +181,8 @@ func is_the_answer_at(written: Buffer, at: Integer): Boolean {
 
 func is_written_with(name: String, instruction: String): Boolean {
     var path = program.executable_path()
-    crash path != null
-    var stem = path.replace(".exe", "")
+    crash path
+    var stem = path.with_extension("")
     var text_path: Path? = "{stem}.machine_code.txt"
     crash text_path
     var text = File(text_path).read_as_string()

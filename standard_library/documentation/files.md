@@ -214,6 +214,10 @@ levels/desert levels/sea/map.txt
 whether these are the same. That is about text only: on Windows `Levels` and `levels` are one folder but two paths, and a link isn't
 followed.
 
+Every path the library gives you is written with `/`, on Windows too: where the program stands, what is in a folder, what a
+`FileSystemWatcher` noticed. Where Windows itself needs a `\`, the library writes it. On Linux a name may hold a `\`, and a file that
+a folder lists keeps it: `entry.file_name` of such a file is `old\notes.txt`. A text you write yourself is always tidied to `/`.
+
 You can use paths longer than 260 letters on Windows too.
 
 ```gdscript title=typed_paths/typed_paths.spite entry

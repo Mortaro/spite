@@ -167,8 +167,8 @@ belongs in a system's file, or into the target the compiler reads.
 - `_processor_count()`: how many processors the computer has, which says how many tests may run at once.
 - `_free_megabytes()`: how much memory is free, so tests that run at once don't fill it.
 - `sleep(duration)`: waits; 0 or less doesn't. The compiler makes a check point of it in a development build, so nothing in the library that must only rest calls it.
-- `working_directory()`: the folder the program runs in; `null` when it is gone.
-- `executable_path()`: the program's own file; `null` when the system can't say.
+- `working_directory()`: the folder the program runs in, as a `Path` written with `/`; `null` when it is gone.
+- `executable_path()`: the program's own file, as a `Path` written with `/`; `null` when the system can't say.
 - `_executable_ending()`: what a program's file name ends in: `.exe` on Windows, nothing on Linux.
 - `environment(name)`: the variable; `null` when there is none.
 - `command_line()`: the line that started the program.

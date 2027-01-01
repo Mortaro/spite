@@ -33,7 +33,7 @@ func sleep(duration: Duration) {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/foreign_libraries.md#rooms
-func working_directory(): String? {
+func working_directory(): Path? {
     var size = _longest_classic_path
     var room = DynamicLibrary.CWideBuffer(size)
     var answered = kernel.current_directory(size, room)
@@ -43,10 +43,11 @@ func working_directory(): String? {
         answered = kernel.current_directory(size, room)
     }
     fallback answered != 0
-    return room
+    var folder: String = room
+    return _with_forward_slashes(folder)
 }
 
-func executable_path(): String? {
+func executable_path(): Path? {
     var size = _longest_classic_path
     var room = DynamicLibrary.CWideBuffer(size)
     var answered = kernel.module_file_name(0, room, size)
@@ -57,7 +58,12 @@ func executable_path(): String? {
     }
     fallback answered != 0
     var path: String = room
-    return _without_the_long_mark(path)
+    var plain = _without_the_long_mark(path)
+    return _with_forward_slashes(plain)
+}
+
+func _with_forward_slashes(path: String): String {
+    return path.replace("\\", "/")
 }
 
 func _executable_ending(): String {

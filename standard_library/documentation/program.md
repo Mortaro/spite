@@ -25,15 +25,15 @@ waited, and the variable is null
 
 | Write | You get |
 |---|---|
-| `program.environment("HOME")` | a variable of the environment, or `null` if it isn't set. On Linux it is `null` too if its bytes aren't text. For settings of your own, [`Environment`](#environment) is easier |
-| `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins, or `null` |
-| `program.executable_path()` | the file it was started from, or `null`. Windows may put `\\?\` before a long path; that is left out |
+| `program.environment("HOME")` | the text of a variable of the environment, or `null` if it isn't set. It stays the text it is; where it names a place, `var home: Path? = text` makes it one, with `/`. On Linux it is `null` too if its bytes aren't text. For settings of your own, [`Environment`](#environment) is easier |
+| `program.working_directory()` | the folder it was started in, where a path such as `levels/forest.txt` begins: a [`Path`](files.md#path), or `null` |
+| `program.executable_path()` | the file it was started from: a [`Path`](files.md#path), or `null`. Windows may put `\\?\` before a long path; that is left out |
 | `program.executable_file_name("game")` | the name with the system's program ending: `game.exe` on Windows, `game` on Linux. A name that already ends so (`game.exe`, `GAME.EXE` on Windows) is given back as it is. An empty name **stops the program** |
 | `program.command_line()` | everything it was started with, in one text. Again, [`Environment`](#environment) is easier |
 | `program.live_allocations()` | how many pieces of memory are in use |
 | `program.live_bytes()` | how many bytes those are |
 
-The two paths are `null` if the system doesn't tell or if they aren't proper text. An environment variable that is set to nothing is `null` on
+The two paths are written with `/` on every system, and are `null` if the system doesn't tell or if they aren't proper text. An environment variable that is set to nothing is `null` on
 Windows and an empty text on Linux.
 
 Take `live_bytes` before and after something to see what it left behind. A program that asks counts each piece of memory, which
@@ -49,7 +49,7 @@ func WhereItRuns() {
     crash folder
     crash file
     var line = program.command_line()
-    console.print(folder.is_empty, file.is_empty, line.is_empty)
+    console.print(folder.is_rooted, file.is_rooted, line.is_empty)
     var before = program.live_allocations()
     var bytes_before = program.live_bytes()
     var words = line.split(" ")
@@ -59,7 +59,7 @@ func WhereItRuns() {
 }
 ```
 ```output
-false false false
+true true false
 true true false
 ```
 

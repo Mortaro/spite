@@ -849,7 +849,7 @@ func remove_what_only_they_read(problems: List<Diagnostics.Problem>) {
 # ../../documentation/fixes.md#what-a-moved-file-names-follows-it
 func follow_the_moves(paths: List<String>, texts: List<String>) {
     var working = program.working_directory()
-    crash working != null
+    crash working
     var following = FollowedMoves(later_moves, working)
     var followers = later_followers.keys()
     var index = 0
@@ -870,8 +870,7 @@ func follow_in_a_file(following: FollowedMoves, path: String, paths: List<String
         texts[place] = following.followed(path, printed)
         return
     }
-    var written = path.replace("\\", "/")
-    fallback fixed_files.fixes(written)
+    fallback fixed_files.fixes(path)
     var text = text_before_the_moves(path)
     fallback text != null
     var changed = following.followed(path, text)
@@ -940,7 +939,7 @@ func leave_out_the_running_files() {
     var index = 0
     while index < later_problems.count {
         var problem = later_problems[index]
-        var path = problem.file_path.replace("\\", "/")
+        var path = problem.file_path
         if fixed_files.fixes(path) {
             kept.append(problem)
         }
@@ -951,8 +950,7 @@ func leave_out_the_running_files() {
     index = 0
     while index < paths.count {
         var path = paths[index]
-        var written = path.replace("\\", "/")
-        if not fixed_files.fixes(written) {
+        if not fixed_files.fixes(path) {
             later_trees.remove_at(path)
         }
         index = index + 1

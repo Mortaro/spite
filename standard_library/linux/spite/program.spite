@@ -19,16 +19,20 @@ func sleep(duration: Duration) {
     _system.rest(milliseconds)
 }
 
-func working_directory(): String? {
+func working_directory(): Path? {
     var room = Buffer(_longest_path)
     var size: Long = _longest_path
     var answered = _working_directory_into(room, size)
     fallback answered != 0 and answered != -1
-    return _text_before_zero(room)
+    var folder = _text_before_zero(room)
+    fallback folder != null
+    return folder
 }
 
-func executable_path(): String? {
-    return _link_target("/proc/self/exe")
+func executable_path(): Path? {
+    var target = _link_target("/proc/self/exe")
+    fallback target != null
+    return target
 }
 
 func _executable_ending(): String {

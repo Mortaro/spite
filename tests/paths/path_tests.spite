@@ -1,3 +1,16 @@
+uses build = Build()
+
+func test_a_listed_name_keeps_its_backslash() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("paths", "a_listed_name_keeps_its_backslash")
+    crash program.answers(["the folder old\\notes", "the file inner.md holds inner moved true to inner.md", "the file a\\b.md holds odd moved true to a\\b.md", "the file b.md holds plain moved true to b.md", "removed true"])
+}
+
+func test_every_path_is_written_with_a_slash() {
+    var program = Started("paths", "every_path_is_written_with_a_slash")
+    crash program.answers(["typed saves\\ada and as a path saves/ada", "the program's file is rooted: true and tidy: true", "the folder it runs in is rooted: true and tidy: true", "the file is in the folder's build: true", "listed listed/inside/note.txt", "noticed true"])
+}
+
 func test_a_getter_with_an_effect_in_the_middle_of_a_path() {
     var program = Compiled("paths", "a_getter_with_an_effect_in_the_middle_of_a_path")
     crash program.is_refused(["a_getter_with_an_effect_in_the_middle_of_a_path.spite:6: error: 'hero.best.life' calls 'AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best' again here, and 'AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best' may change what it answers, so the check before proves nothing about this read: hold it once with 'var held = hero.best.life' and narrow 'held' (in AGetterWithAnEffectInTheMiddleOfAPath.AGetterWithAnEffectInTheMiddleOfAPath)", "hero.spite:9: error: 'get_best' does something (it changes its own object), so it must be the function 'best()', but a_getter_with_an_effect_in_the_middle_of_a_path.spite:6 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterWithAnEffectInTheMiddleOfAPath.Hero.get_best)"])
@@ -183,12 +196,102 @@ func test_spite_path_stays_where_a_nearer_class_hides_it() {
 
 func test_the_name_of_a_path_split_out() {
     var program = Compiled("paths", "the_name_of_a_path_split_out")
-    crash program.is_refused(["the_name_of_a_path_split_out.spite:10: error: the last part after a '/' is the name of a path: write 'path.name' on the 'Path' (in TheNameOfAPathSplitOut.show)"])
+    crash program.is_refused(["the_name_of_a_path_split_out.spite:11: error: the last part after a '/' is the name of a path: write 'path.name' on the 'Path' (in TheNameOfAPathSplitOut.show)"])
 }
 
 func test_the_name_of_a_path_split_out_is_fixed() {
     var program = Compiled("paths", "the_name_of_a_path_split_out_is_fixed")
     crash program.is_healed(["the_name_of_a_path_split_out_is_fixed.spite:5: fixed: '\"\{path}\".split(\"/\").last' is the name of a path; wrote 'path.name' (in TheNameOfAPathSplitOutIsFixed.TheNameOfAPathSplitOutIsFixed)"])
+}
+
+func test_a_path_cut_by_hand_asks_the_path() {
+    var program = Started("paths", "a_path_cut_by_hand_asks_the_path")
+    program.fixes = [
+        "a_path_cut_by_hand_asks_the_path.spite:12: fixed: 'crash parts.last != null' asks for a part that a path always has; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:16: fixed: 'parts.last' is the name of a path; wrote 'path.name'"
+        "a_path_cut_by_hand_asks_the_path.spite:11: fixed: 'var parts = \"\{path}\".split(\"/\")' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:14: fixed: 'written.ends_with(\".png\")' asks for the ending of a path; wrote 'path.extension == \"png\"'"
+        "a_path_cut_by_hand_asks_the_path.spite:15: fixed: 'not \"\{path}\".ends_with(\".txt\")' asks for the ending of a path; wrote 'path.extension != \"txt\"'"
+        "a_path_cut_by_hand_asks_the_path.spite:20: fixed: 'pieces.last' is the ending of a path; wrote 'path.extension'"
+        "a_path_cut_by_hand_asks_the_path.spite:19: fixed: 'var pieces = name.split(\".\")' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:21: fixed: 'name.split(\".\").first' is the name of a path without its ending; wrote 'path.name_without_extension()'"
+        "a_path_cut_by_hand_asks_the_path.spite:22: fixed: 'name.replace(\".png\", \"\")' is the name of a path without its ending; wrote 'path.name_without_extension()'"
+        "a_path_cut_by_hand_asks_the_path.spite:27: fixed: '\"\{path}\".replace(\".png\", \".spite\")' is a path with another ending; wrote 'var spite = path.with_extension(\"spite\")'"
+        "a_path_cut_by_hand_asks_the_path.spite:35: fixed: 'name.slice(0, name.length - 3)' is the name of a path without its ending; wrote 'path.name_without_extension()'"
+        "a_path_cut_by_hand_asks_the_path.spite:38: fixed: '\"\{folder}/\{without}.zip\"' is a path with another ending; wrote 'var packed = path.with_extension(\"zip\")'"
+        "a_path_cut_by_hand_asks_the_path.spite:18: fixed: 'var name = path.name' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:33: fixed: 'var name = path.name' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:36: fixed: 'var folder = path.parent()' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:37: fixed: 'var without = path.name_without_extension()' only took a path apart; removed it"
+        "a_path_cut_by_hand_asks_the_path.spite:13: fixed: '\"\{path}\"' was a text of one value and nothing else; declared the value directly, 'var written: String = path'"
+        "a_path_cut_by_hand_asks_the_path.spite:24: fixed: this value cannot be null here (it is a Path), so 'crash' on it proved nothing; removed the check"
+        "a_path_cut_by_hand_asks_the_path.spite:32: fixed: this value cannot be null here (it is a Path), so 'crash' on it proved nothing; removed the check"
+        "a_path_cut_by_hand_asks_the_path.spite:11: fixed: 'written' was never read, and making it does nothing; removed it"
+    ]
+    crash program.answers(["goblin.png true", "png", "goblin goblin", "imp.png true", "png", "imp imp", "monsters/troll.spite", "archive.tar archive.tar.zip"])
+}
+
+func test_a_cut_name_is_always_there() {
+    var program = Started("paths", "a_cut_name_is_always_there")
+    program.fixes = [
+        "a_cut_name_is_always_there.spite:10: fixed: '\"\{path}\".split(\"/\").last' is the name of a path; wrote 'path.name'"
+        "a_cut_name_is_always_there.spite:11: fixed: 'fallback last != null' asks for a part that a path always has; removed it"
+        "a_cut_name_is_always_there.spite:13: fixed: '\"\{path}\".split(\".\").last' is the ending of a path; wrote 'path.extension'"
+        "a_cut_name_is_always_there.spite:14: fixed: 'ending != null and ending.length > 2' asks for a part that a path always has; wrote 'ending.length > 2'"
+        "a_cut_name_is_always_there.spite:17: fixed: 'path.name.slice(0, path.name.length - 4)' is the name of a path without its ending; wrote 'path.name_without_extension()'"
+        "a_cut_name_is_always_there.spite:18: fixed: 'shorter != null' asks for a part that a path always has; wrote 'true'"
+        "a_cut_name_is_always_there.spite:21: fixed: 'path.name.split(\".\").first' is the name of a path without its ending; wrote 'path.name_without_extension()'"
+        "a_cut_name_is_always_there.spite:22: fixed: 'first == null' asks for a part that a path always has; wrote 'false'"
+        "a_cut_name_is_always_there.spite:25: fixed: 'pieces.last == null' asks for a part that a path always has; wrote 'false'"
+        "a_cut_name_is_always_there.spite:24: fixed: 'var pieces = \"\{path}\".split(\"/\")' only took a path apart; removed it"
+        "a_cut_name_is_always_there.spite:17: fixed: 'if true' was decided while compiling and was always true here, so it told a reader nothing; removed the 'if' and kept the code it runs"
+        "a_cut_name_is_always_there.spite:23: fixed: 'if false' was decided while compiling and was always false here, so the code it guarded never ran; removed it and kept its 'else'"
+    ]
+    crash program.answers(["goblin.png", "png", "goblin", "goblin false", "something", "troll.png", "png", "troll", "troll false", "something"])
+}
+
+func test_a_text_cut_by_hand_becomes_a_path() {
+    var program = Started("paths", "a_text_cut_by_hand_becomes_a_path")
+    program.fixes = [
+        "a_text_cut_by_hand_becomes_a_path.spite:13: fixed: this 'if' was the last thing the function did and had no 'else', so it only checked 'place.ends_with(\".txt\")'; wrote 'fallback place.ends_with(\".txt\")' and moved the code it ran left"
+        "a_text_cut_by_hand_becomes_a_path.spite:12: fixed: 'crash parts.last != null' asks for a part that a path always has; removed it"
+        "a_text_cut_by_hand_becomes_a_path.spite:14: fixed: 'parts.last' is the name of a path; wrote 'place.name'"
+        "a_text_cut_by_hand_becomes_a_path.spite:11: fixed: 'var parts = place.split(\"/\")' only took a path apart; removed it"
+        "a_text_cut_by_hand_becomes_a_path.spite:13: fixed: 'place.ends_with(\".txt\")' asks for the ending of a path; wrote 'place.extension == \"txt\"'"
+        "a_text_cut_by_hand_becomes_a_path.spite:8: fixed: 'place' is used as a path; declared it 'place: Path'"
+        "a_text_cut_by_hand_becomes_a_path.spite:10: fixed: 'path' was already narrowed by the proof that every value it can hold is present; removed this check"
+        "a_text_cut_by_hand_becomes_a_path.spite:9: fixed: 'path' only copied 'place' so it could be narrowed; narrowed 'place' itself and used it directly"
+    ]
+    crash program.answers(["today.txt today.txt", "later.txt later.txt"])
+}
+
+func test_a_known_name_is_joined() {
+    var program = Started("paths", "a_known_name_is_joined")
+    program.fixes = [
+        "a_known_name_is_joined.spite:10: fixed: '\"\{folder}/\{name}\"' joins two paths as text; wrote 'var path = folder.joined(name)'"
+        "a_known_name_is_joined.spite:11: fixed: this value cannot be null here (it is a Path), so 'fallback' on it proved nothing; removed the check"
+    ]
+    crash program.answers(["today.txt today.txt", "later.txt old/later.txt"])
+}
+
+func test_a_name_that_may_be_rooted_is_not_joined() {
+    var program = Compiled("paths", "a_name_that_may_be_rooted_is_not_joined")
+    crash program.is_refused(["a_name_that_may_be_rooted_is_not_joined.spite:10: error: a path is put together as a text here: write 'folder.joined(name)', where both are a 'Path'"])
+}
+
+func test_the_ending_of_a_hidden_file_is_asked() {
+    var program = Compiled("paths", "the_ending_of_a_hidden_file_is_asked")
+    crash program.is_refused(["the_ending_of_a_hidden_file_is_asked.spite:9: error: the ending of a path is asked here: write 'path.extension == \"txt\"' on the 'Path'", "the_ending_of_a_hidden_file_is_asked.spite:12: error: the last part after a '.' is the ending of a path: write 'path.extension' on the 'Path'"])
+}
+
+func test_a_path_cut_by_hand_another_way_stays() {
+    var program = Started("paths", "a_path_cut_by_hand_another_way_stays")
+    crash program.answers(["goblin goblin goblin", "monsters/goblin.zip", "archive archive.tar.gz archive.ta", "./archive.tar.zip", " .gitignore .gitig", "./.gitignore.zip"])
+}
+
+func test_a_text_for_a_path_is_left_alone() {
+    var program = Started("paths", "a_text_for_a_path_is_left_alone")
+    crash program.answers(["false today.txt 2 the notes stand in ../notes", "argument.txt is argument.txt", "imp.png true /monsters/imp.png", "imp.png true"])
 }
 
 func test_volume_literal_path_names_nothing() {

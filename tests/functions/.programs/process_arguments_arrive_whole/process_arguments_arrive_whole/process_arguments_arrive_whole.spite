@@ -81,7 +81,7 @@ func settings(role: String): List<String> {
 
 func child(role: String): Process {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var given = settings(role)
     var made = Process(path, given)
     made.working_directory = folder
@@ -111,7 +111,7 @@ func by_run_attached() {
 
 func by_start() {
     var working = program.working_directory()
-    crash working != null
+    crash working
     var starting = child("started")
     starting.arguments.append("--into={working}/{folder}/started.txt")
     var started = starting.start()
@@ -191,7 +191,7 @@ func through_a_batch_file() {
 
 func a_missing_folder() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var lost = Process(path, ["--role=child"])
     var no_such_folder_path = folder.joined("no_such_folder")
     lost.working_directory = no_such_folder_path
@@ -211,10 +211,8 @@ func read_by_the_counting_batch_file(argument: String) {
 
 func folder_it_runs_in(): String {
     var folder_path = program.working_directory()
-    crash folder_path != null
-    var steps = folder_path.replace("\\", "/").split("/")
-    crash steps.last != null
-    return steps.last
+    crash folder_path
+    return folder_path.name
 }
 
 func odd_folders() {
@@ -230,7 +228,7 @@ func runs_in(name: Path) {
         crash made.create()
     }
     var path = program.executable_path()
-    crash path != null
+    crash path
     var inside = Process(path, ["--role=folder"])
     inside.working_directory = name
     var code = inside.run()
@@ -243,7 +241,7 @@ func runs_in(name: Path) {
 
 func an_empty_command() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var empty = Process("", [path, "--role=folder"])
     var code = empty.run()
     var started = code != null
@@ -255,7 +253,7 @@ func an_empty_command() {
 
 func refused_variables() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var with_equals = Process(path, ["--role=child"])
     with_equals.environment_variables["A=B"] = "x"
     var equals_code = with_equals.run()
