@@ -4173,7 +4173,8 @@ numbers, and used to keep the lowest 32 bits of a larger sum: two texts of 1.5 G
 - A text [joined in one piece](#text-joined-in-one-piece) compares the sum with that limit before it asks for the room (`TextJoins.stop_when_too_long`).
 - A text that is appended to compares the length it will have in `String._make_room_for`.
 
-Both stop through `String._length_that_fits`, a function of the library whose `crash` prints the length and the lines of the program. **What it
+Both stop through `String._length_that_fits`, a function of the library that says in one line how long the text would be and how long it may be,
+and whose `crash` then prints the lines of the program. **What it
 costs:** one comparison and one branch never taken for each join with a text in it and two pieces or more. A text made of one piece, and one
 made of numbers and written words only, is never that long and compares nothing.
 
