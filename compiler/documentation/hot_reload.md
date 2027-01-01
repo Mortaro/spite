@@ -394,6 +394,13 @@ session and returns, and each later check point asks `answered_line` whether the
 
 A program that was started alone waits for its line, as it does for a save.
 
+### A save leaves the last typed line alone
+
+The session file keeps the last typed line after it ran. Only a question that says `line` brings a line, so a save that comes later is answered for
+the saved files alone: the old line is neither built nor checked again, a save of the same bytes is `unchanged`, and a line the quick checks once refused
+doesn't send the save to a whole compile. Before, a save on Linux often came while the next server was still starting, so it was asked alone and counted
+as the line once more (`tests/reloading/.programs/repl_a_save_after_a_typed_line_leaves_the_line_alone`).
+
 ### A program used on another one does not watch
 
 A tool built as a development build, such as the compiler itself, carries the reloader too, and its sources may change while it works on something else. So a program

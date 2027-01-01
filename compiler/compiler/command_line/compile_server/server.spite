@@ -374,9 +374,10 @@ func answered_the_question(
     var launch = Launch(command_line)
     var asking = words[0]
     var quick_call = QuickCall(command_line)
+    var carries_a_line = words.contains("line")
     if asking == "program" {
         environment.reload_at = address
-        if quick_call.asks() {
+        if carries_a_line and quick_call.asks() {
             first_calls.forget_the_start()
             quick_call.write_the_call()
             quick_call.told.append("unchanged")
@@ -393,10 +394,10 @@ func answered_the_question(
                 "the server started while the files differed from what the program runs",
             )
         }
-        if not quick_call.lets_the_server_answer() {
+        if carries_a_line and not quick_call.lets_the_server_answer() {
             return answered_in_full(connection, quick, address, "the line loads a file")
         }
-        quick.takes_the_line = quick_call.has_a_typed_line
+        quick.takes_the_line = carries_a_line and quick_call.has_a_typed_line
     } else if not holds_the_program {
         var not_held = ["full", "the server holds no build of the program", "end"]
         write_every_line(connection, not_held)
