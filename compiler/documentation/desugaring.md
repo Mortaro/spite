@@ -104,7 +104,7 @@ What each class writes is plain Spite. Where a later stage still asks, the plain
 | `var label = "a"` in a class | `attributes["label"].value = "a"`, a line [at the start of each constructor](high_representation.md#a-default-is-a-write-to-its-storage) | `typed/attribute_defaults.spite` | counted with the block below | passes that leave out a default the constructor replaces |
 | `fallback` | an `if` that notes and returns | `typed/fallback_parts.spite`, `typed/fallbacks.spite` | 15 / 18 | most know the call to `Spite.Asserts.failed`; three files ask for marks that only a `fallback` gets |
 | `shout("a", "b")` for `...words` | `shout(["a", "b"])` | `typed/variadic_calls.spite` | 0 / 0 | |
-| an argument its parameter casts | `show(String(index))` | `typed/argument_casts.spite` | 0 / 0 | |
+| a value that its place casts: an argument, a `var`, an assignment, a `return`, an item | `show(String(index))`, `return String(index)` | `typed/casts.spite` | 0 / 0 | |
 | `map`, `map_with_index`, `sum_by`, `filter_file` | a member of the list, one for each answer | `typed/list_forms.spite` | 4 / 5 | two proofs know `sum_by` by name |
 | an object cast to or from `Json` | a function on `Json` | `typed/json_writing/`, `typed/json_or_null.spite`, `typed/json_reading/` | 0 / 0 | |
 | an object cast to or from `Buffer` | a function | `typed/bytes_writing/`, `typed/bytes_reading/` | 0 / 0 | |
@@ -148,7 +148,7 @@ item, by the code that was written.
 | `f == g` for two function values | `function_comparers.spite` | 1 / 1 | which function a value holds, and for which object, can't be read in Spite |
 | values read and written by reflection, and those a reload fills in | `reflection.spite`, `writers.spite`, `fills.spite` | 10 / 13 | which attributes there are is known only when every class is built |
 | a call to a C function | `call_declarations/`, `foreign_crossing.spite` | 67 / 121 | registers and raw addresses |
-| a value kept as another type at a `var`, a `return` or an item | `fitting.spite` | 111 / 258 | putting a `T` where a `T?` or a `type` is wanted changes no value, [so there is no call to write](high_representation.md#what-the-builder-still-fits). Where a class declares a conversion, plain Spite can say it |
+| a value kept as another type at a `var`, a `return` or an item | `fitting.spite` | 111 / 258 | putting a `T` where a `T?` or a `type` is wanted changes no value, [so there is no call to write](high_representation.md#what-the-builder-still-fits). Where a class declares a conversion, `typed/casts.spite` writes it |
 
 `1..5` is not in the lists: the parser writes `Range(1, 5)` itself. Neither are `+=` and `++`, since those are fixes that
 change your file.
