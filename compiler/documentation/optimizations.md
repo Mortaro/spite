@@ -4330,9 +4330,11 @@ writes `kept._reserve(60)` right after the list is made.
 
 **In a test build** `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
 end of the block it is declared in, that notes its count under the function and the line it is made on. The notes go
-to a singleton the compiler writes for the test run (`testing/tested_rooms.spite`). Each test runs as a process of its
-own, and one that passes writes what it noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the
-executable. A run of every test empties that folder first, so a test that is gone leaves no note.
+to a singleton the compiler writes for the test run (`testing/tested_rooms.spite`). The pass gives each line a slot
+while it compiles, and the test run makes all of them before anything else, so noting allocates nothing and a test that
+counts its own allocations counts the same. Each test runs as a process of its own, and one that passes writes what it
+noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the executable. A run of every test empties that
+folder first, so a test that is gone leaves no note.
 
 **In a release build** `high_optimization_passes/rooms_from_tests` runs after the loops have set their rooms aside. It
 reads every file of `.spite/build/tested_rooms` of the program's folder, takes the largest count noted for each line,
