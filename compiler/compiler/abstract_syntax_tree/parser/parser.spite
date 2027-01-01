@@ -22,6 +22,8 @@ var numbers_are_the_compilers = false
 var bit_marks: BitMarks? = null
 var change_signs = ChangeSigns()
 var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
+var declaration_rule = Validators.AbstractSyntaxTree.WrittenDeclaration.Validator()
+var declared_otherwise = List<AbstractSyntaxTree.Tokens.Token>()
 var colons_left_out = List<AbstractSyntaxTree.Shapes.LeftOutColon>()
 var calls_read = 0
 var depth = 0
@@ -64,6 +66,7 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
     }
     comment_places.place_the_last(file, tokens)
     file.colons_left_out = colons_left_out
+    file.declared_otherwise = declared_otherwise
     return file
 }
 
@@ -175,6 +178,9 @@ func enum_declaration(): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration 
     var start = advance()
     var name = class_name_expected('enum_name')
     var values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
+    if check('equals') {
+        reads_past_a_sign()
+    }
     if opening_brace_expected() {
         read_enum_values(values)
     } else {
@@ -188,6 +194,9 @@ func enum_declaration(): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration 
 
 func read_enum_values(values: List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>) {
     while not finished and not check('close_brace') and not lost {
+        if is_a_value_without_its_quotes() {
+            read_as_a_symbol()
+        }
         var token = current
         if token.kind != 'symbol_literal' {
             keep_unfit('enum_value')
@@ -201,11 +210,63 @@ func read_enum_values(values: List<AbstractSyntaxTree.Shapes.Declarations.EnumVa
         }
         var value = AbstractSyntaxTree.Shapes.Declarations.EnumValue(symbol.text, number)
         values.append(value)
-        if not check('symbol_literal') {
+        var has_a_comma = check('comma') and reads_past_a_sign()
+        if not check('symbol_literal') and not has_a_comma {
             end_of_statement()
         }
     }
     closing_brace_expected()
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func reads_past_a_sign(): Boolean {
+    var marks = bit_marks
+    fallback marks and not lost
+    var answer = declaration_rule.check(tokens, position)
+    fallback answer.is_fixable
+    var sign = advance()
+    read_signs.append(sign)
+    declared_otherwise.append(sign)
+    marks.note_a_find()
+    return true
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func is_a_value_without_its_quotes(): Boolean {
+    fallback bit_marks and not lost
+    var token = current
+    fallback token.kind == 'name' or token.kind == 'text_literal'
+    var answer = declaration_rule.check(tokens, position)
+    return answer.is_fixable
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func read_as_a_symbol() {
+    var marks = bit_marks
+    crash marks
+    var written = current
+    var symbol = AbstractSyntaxTree.Tokens.Token(
+        'symbol_literal',
+        written.lexeme,
+        written.lexeme,
+        written.line,
+        written.column,
+    )
+    declared_otherwise.append(written)
+    tokens[position] = symbol
+    marks.note_a_find()
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func is_answering_without_a_colon(): Boolean {
+    var marks = bit_marks
+    fallback marks and not lost and position > 0
+    var answer = declaration_rule.check(tokens, position - 1)
+    fallback answer.is_fixable
+    var type_written = current
+    declared_otherwise.append(type_written)
+    marks.note_a_find()
+    return true
 }
 
 func empty_enum(line: Integer): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
@@ -255,7 +316,8 @@ func read_union_members(
         var segments = path.split(".")
         var member_type = AbstractSyntaxTree.Shapes.Types.NamedType(segments, arguments)
         types.append(member_type)
-        if not check('class_name') {
+        var has_a_comma = check('comma') and reads_past_a_sign()
+        if not check('class_name') and not has_a_comma {
             end_of_statement()
         }
     }
@@ -418,6 +480,8 @@ func function_declaration(): AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     var result: AbstractSyntaxTree.Shapes.Types.NamedType? = null
     if check('colon') {
         step()
+        result = type_reference()
+    } else if check('class_name') and is_answering_without_a_colon() {
         result = type_reference()
     }
     var body: AbstractSyntaxTree.Shapes.Statements.Block? = null

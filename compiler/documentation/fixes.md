@@ -288,6 +288,13 @@ A case of a `switch` and a written key are followed by a `:`. In a file that it 
 value stands on the same line, as in `{"tea" 2}`, and notes it in the file's tree (`colons_left_out`). The fix `fixes/while_reading/missing_colon` tells
 each one, and the printer writes the colon. It stays an error where nothing follows on the line: before a `,`, before a `}` and at the end of the line.
 
+### A declaration written as elsewhere
+
+In a file that it may repair, the parser reads past a `=` after the name of an `enum`, past the `,` between the entries of an `enum` or a `union`, an enum's
+value without its single quotes and a function's answer without its `:`. It notes the words in the file's tree (`declared_otherwise`), the fix
+`fixes/while_reading/written_declaration` tells each one, and the printer writes the declaration as Spite has it. Where the
+validator of the same name has no one answer, the parser stops as before.
+
 ### A choice between two values is an `if`
 
 The parser reads `a ? b : c` wherever a value may stand, in a file that it may repair and where the colon belonging to the question mark is there. It keeps it as

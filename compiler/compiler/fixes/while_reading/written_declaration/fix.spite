@@ -1,0 +1,72 @@
+var rule = Validators.AbstractSyntaxTree.WrittenDeclaration.Validator()
+var class_name = ""
+var file_path = ""
+var found_problems = List<Diagnostics.Problem>()
+
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
+# ../../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): List<Diagnostics.Problem> {
+    found_problems = List<Diagnostics.Problem>()
+    class_name = starting_class_name
+    file_path = file.path
+    file.declared_otherwise.each(fix_the_declaration)
+    file.declared_otherwise = List<AbstractSyntaxTree.Tokens.Token>()
+    return found_problems
+}
+
+func fix_the_declaration(written: AbstractSyntaxTree.Tokens.Token) {
+    if written.kind == 'equals' {
+        tell(written.line, "an enum's values follow its name in braces, with no '='; removed the '='")
+    } else if written.kind == 'comma' {
+        tell(
+            written.line,
+            "the entries of an enum or a union are one per line, not separated by commas; removed the ',' and wrote one entry per line",
+        )
+    } else if written.kind == 'class_name' {
+        tell(
+            written.line,
+            "a function's answer is written after a ':', as in 'func total(): Integer'; wrote ': {written.lexeme}'",
+        )
+    } else {
+        tell_a_value(written)
+    }
+}
+
+func tell_a_value(written: AbstractSyntaxTree.Tokens.Token) {
+    tell(written.line, "an enum's values are symbols, in single quotes; wrote '{written.lexeme}'")
+    var symbol = AbstractSyntaxTree.Tokens.Token(
+        'symbol_literal',
+        written.lexeme,
+        written.lexeme,
+        written.line,
+        written.column,
+    )
+    var told = found_problems[found_problems.count - 1]
+    crash told
+    var before = written.as_written
+    var after = symbol.as_written
+    told.rewrites(before, after)
+}
+
+func tell(line: Integer, text: String) {
+    var problem = Diagnostics.Problem(file_path, line, text)
+    problem.class_name = class_name
+    problem.is_fix = true
+    found_problems.append(problem)
+}
