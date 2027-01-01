@@ -2753,7 +2753,8 @@ A default can also call other functions and still do nothing that anybody notice
 `var standard_library_path: Path = "standard_library://"`, and making a `Path` splits and joins texts. When no built function reads
 such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
 makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
-outside of what it makes leaves together with the attribute.
+outside of what it makes leaves together with the attribute. The items of a list written out are judged one by one the same way, so
+`[Color("red"), Color("blue")]` leaves when nothing reads it, and stays when a `Color` has a `drop` or prints.
 
 A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
 attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
