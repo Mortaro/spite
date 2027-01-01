@@ -4605,7 +4605,8 @@ refuses nothing (D1781).
   `started_in_parallel` out and that `Waits` notes a parallel start apart in its two places.
 - **Buys**: a program whose two long calculations run at once no longer reads its own attributes again in every pass of its
   other loops, and a program with a callback reads once what the callback does not write.
-- **Falls back**: the older rule, by class: an attribute of a class no such work touches. It decides for a loop that such
+- **Falls back**: the older rule, by class: an attribute of a class no such work touches (`find_the_shared_classes`, which follows the functions C calls back and leaves
+  the threads the compiler starts out, as the study does). It decides for a loop that such
   work may itself run, since the program goes on beside it, and for every loop when the work may call a function nobody knows.
   A read of memory without a name, as in the loops a waiting thread runs, stays where it is.
 - **Lives in**: `low_intermediary_representation/studied_calls.spite` (`note_what_runs_beside`), `proofs/what_calls_write`
