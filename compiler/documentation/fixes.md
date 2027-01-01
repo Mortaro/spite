@@ -176,7 +176,7 @@ inside out. Who makes a call, and the calls in its own arguments, go with it.
 The proof `rules_after_building` runs it, since only a built program says what a call may change and which parameter it fills. `AbstractSyntaxTree.InnerCalls` walks a
 statement in the order it runs and decides, for the error and the fix alike, and `MovedCalls` asks the study of assignments, which is made only when a call has to
 be asked about. The moved calls are written at once and the compile starts again, before a later proof reads the tree. A file that another fix still waits
-to write is left to the next round.
+to write is left to the next round. A line typed into a running program is never rewritten, and its error only asks for a `var`.
 
 ### A loop over a list another object holds
 
