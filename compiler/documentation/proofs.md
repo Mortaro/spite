@@ -6368,9 +6368,9 @@ reads every attribute it fills, in every class it reaches. What only that functi
   'Metronome': singletons initialise each other in a circle, ...". A circle of ordinary objects alone is not this
   rule.
 - **Why an allowed circle is safe**: a singleton on a circle is held in its slot (at 64) as soon as it is allocated,
-  and the same thread asking for it again while it is made is handed that object instead of halting; since nothing
+  and whoever closes the circle while it is made is handed that object instead of halting; since nothing
   on the circle reads a link while it is made, nobody sees the attributes not yet given. Another thread still waits
-  until it is made.
+  until it is made, and so does [another started call](optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it).
 - **A constructor's lines**: a circle that needs a line of a constructor is refused too, with the same words, when that line always runs: a construction
   before the constructor's first `if`, `while`, `switch`, `return`, `fallback` or `crash`. Such a singleton isn't handed out while it is made, so the
   program would stop each time it is asked for, whether or not anything on the circle is read. A circle one of whose singletons is also on a circle

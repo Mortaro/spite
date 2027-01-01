@@ -2754,7 +2754,7 @@ still the folded one. A value that only reads folds with nothing kept.
 
 ## Singletons that make each other
 
-mortaro/spite#1791. A singleton that is asked for while it is being made stops the program, and the message names the
+mortaro/spite#1791. A singleton that reaches itself while it is being made stops the program, and the message names the
 way back to it ("singleton 'A' binds 'B', which binds 'A'"). The compiler looks for that way once for every singleton,
 at the code that would stop (`Waits.circle_of`). Which singletons one singleton makes is worked out once and kept
 (`singletons_made_once`). Working it out again at every step took more than ten minutes for a program with some
