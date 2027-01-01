@@ -2092,9 +2092,10 @@ bytes takes a 48-byte block with its tag; 16 bytes apart, every object whose siz
 to the rounding.
 
 - **The size class is worked out while compiling.** An allocation whose size is a constant (every object, every
-  box, every frame) of up to 120 bytes is written in place: a load of its class's list head, a test, two moves to
+  box, every frame) of up to 1016 bytes is written in place: a load of its class's list head, a test, two moves to
   unlink the block, its tag, and the stores that clear it, with a call to the shared routine only when the list is
-  empty. In a program with threads the place first finds the thread's own lists through its thread slot (two loads
+  empty. Up to 120 bytes are cleared by one store for each 8 bytes, more by a loop of five instructions that stores 16 at a time
+  (mortaro/spite#84). In a program with threads the place first finds the thread's own lists through its thread slot (two loads
   and two tests), and calls the routine when the thread has none yet. A size known only at run time calls the
   shared routine, which works the class out from the size.
 - **Freeing is a few instructions in place**: the block's tag gives its class, the block is marked free and pushed
@@ -2132,8 +2133,9 @@ routines, the list and the report function are written only for `--debug-memory`
 **When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes come from the
 system heap; a `--debug-memory` build calls its routines for every allocation and free.
 
-**What a moron can observe:** only the time and the memory. Memory freed into a class stays with that class until
-its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
+**What a moron can observe:** only the time and the memory. Memory freed into a class serves smaller sizes too
+([below](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken)), and larger ones once its whole chunk is free
+([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
 fault of the compiler that reads freed memory shows at once instead of by luck.
 
 ```gdscript piece
@@ -2151,6 +2153,42 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+## A free block is cut into smaller ones before a new chunk is taken
+
+mortaro/spite#84. A freed block goes on the list of its size class, and only that class took from it. A program that let go of
+many large objects and then made many small ones held both: the free blocks of the first and new chunks for the second.
+
+```gdscript piece
+func FreeBlocksAreCut() {
+    var kept = some_of_many_texts()
+    var chain = chain_of(600000)
+    console.print(kept.count, chain.number)
+}
+```
+
+`some_of_many_texts` makes 40,000 texts of 900 letters and keeps each fourth. No page is all free, so nothing goes back to the
+system. The chain's objects took 14 MB of new chunks beside 27 MB of free blocks. Now they lie in those blocks.
+
+Before the shared routine takes a new chunk from the system, it looks for a free block at least twice as large as the one asked
+for, from the largest class down (`cut_larger_free_blocks` in `generators/x64/small_blocks.spite`):
+
+- It cuts the block into blocks of the asked size, one after the other, and goes on with the next block of that class until it
+  has at least 32 of them. So a run of new objects lies side by side (D5614), and the look over the lists is paid once for 32.
+- What is left of each block goes on the list of its own size. 8 bytes are too few for a block. They count as cut away from
+  the chunk, so the chunk still goes back to the system once all its blocks are free.
+
+**Why it never takes more memory.** Blocks are only cut when the thread has no free block of the asked size and its chunk is used
+up. So the blocks of a size never come to more than that size needed at its peak and one round of cutting. Before, the thread held the
+sum of the peaks of all sizes. That is still the most it can hold.
+
+**When it does not apply:** small free blocks aren't joined into a larger one. Only a whole free chunk or page does that, through the
+system. A block less than twice as large stays whole, because it would give one block and a rest. A `--debug-memory` build, a REPL
+session and a build that swaps its code keep each block in its class, since they find their blocks by it.
+
+**What a program can observe:** the memory.
+
+- **Checked by**: tests/optimizing/free_blocks_are_cut_for_smaller_objects
 
 ## Scattered free memory is grouped while a loop fills it with objects that stay
 

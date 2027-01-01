@@ -778,6 +778,24 @@ func test_a_thread_that_stays_asleep_gives_its_small_blocks_back() {
     crash program.answers(["sum of what was let go: {sum}", "the sleeping threads gave them back: true", "sum of what stays: {sum}", "sum of what is made after it: {sum}"])
 }
 
+func test_free_blocks_are_cut_for_smaller_objects() {
+    var program = Started("optimizing", "free_blocks_are_cut_for_smaller_objects")
+    program.flags = ["--release"]
+    crash program.answers(["the small objects lie where the texts were: true", "sum of the small objects: 179999700000", "texts that stayed as they were: 10000", "texts made after them: 10000", "sum of the small objects made again: 179999700000", "texts that are still as they were: 20000"])
+}
+
+func test_free_blocks_are_cut_on_every_thread() {
+    var program = Started("optimizing", "free_blocks_are_cut_on_every_thread")
+    program.flags = ["--release"]
+    crash program.answers(["wrong texts and objects: 0", "sum of what the workers handed over: 3199840000", "wrong texts among those handed over: 0"])
+}
+
+func test_large_objects_are_made_in_place() {
+    var program = Started("optimizing", "large_objects_are_made_in_place")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["what new objects held: 0 0", "made in place: true true", "calls for 256 bytes: 0", "calls for 264 bytes: 0"])
+}
+
 func test_a_total_that_adds_in_a_branch_is_not_checked() {
     var program = Started("optimizing", "a_total_that_adds_in_a_branch_is_not_checked")
     program.flags = ["--release", "--low-ir"]

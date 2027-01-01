@@ -26,6 +26,7 @@ var live_tag = 1527775232
 var table_lock_label = -1
 var counts = false
 var keeps_large_blocks = false
+var moves_free_blocks = false
 var chunk_header = "60"
 var large_header = "10"
 var tracked_allocating = -1
@@ -42,7 +43,9 @@ var call_shape: Generators.X64.CallShape
 var keeping: Generators.X64.BlockKeeping
 var routine_code: RoutineCode
 
-var _largest_inlined_size: Long = 120
+var _largest_inlined_size: Long = 1016
+var _most_words_stored_one_by_one = 16
+var _bytes_stored_at_once = 16
 var _largest_tagged_class = 65535
 var _jump_if_below_opcode = 130
 var _jump_if_above_or_equal_opcode = 131
@@ -88,6 +91,7 @@ func emit_the_routines(starting_stop_routine: Integer) {
     large_header = keeping.large_header
     counts = program.counts_in_states
     keeps_large_blocks = keeping.keeps_large_blocks and not counts
+    moves_free_blocks = keeps_large_blocks and not keeping.counts_each_allocation
     program.lowered_functions.each(note_a_function)
     fallback allocates
     lay_out_the_state()
@@ -424,6 +428,7 @@ func emit_the_allocating_routine() {
     code("48 83 C0 08")
     encoder.jump_to(tagging)
     land(chunk_used_up)
+    cut_larger_free_blocks(retrying)
     code("48 89 54 24 28 4C 89 5C 24 30")
     code("B9 00 00 01 00")
     system.call_a_primitive("pages")
@@ -814,6 +819,58 @@ func give_back_the_chunks_all_free() {
     code("4C 8B 5C 24 40 49 81 6B 30 00 00 01 00 49 81 83 C0 05 00 00 00 00 01 00 48 8B 44 24 20")
     encoder.jump_to(each_chunk)
     land(all_given)
+}
+
+# ../../../documentation/optimizations.md#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken
+func cut_larger_free_blocks(retrying: Integer) {
+    fallback moves_free_blocks
+    code("83 FA 40")
+    var none_twice_as_large = encoder.jump_if(_jump_if_above_opcode)
+    code("44 8D 04 12 41 BA 80 00 00 00")
+    var looking = encoder.position
+    code("4B 8B 44 D3 40 48 85 C0")
+    var found = encoder.jump_if(_jump_if_not_equal_opcode)
+    code("41 83 EA 01 45 39 C2")
+    encoder.jump_if_to(_jump_if_above_or_equal_opcode, looking)
+    var none_free = encoder.jump()
+    land(found)
+    code("49 89 44 D3 40 C7 44 24 20 20 00 00 00")
+    var each_block = encoder.position
+    code("4C 8B 00 4F 89 44 D3 40 44 89 D1 49 83 6B 40 01")
+    cut_the_pieces()
+    keep_what_is_left_of_the_block()
+    code("83 7C 24 20 00")
+    var enough = encoder.jump_if(_jump_if_less_or_equal_opcode)
+    code("4B 8B 44 D3 40 48 85 C0")
+    var no_further_block = encoder.jump_if(_jump_if_equal_opcode)
+    code("49 89 01")
+    encoder.jump_to(each_block)
+    land(enough)
+    land(no_further_block)
+    code("49 C7 01 00 00 00 00")
+    encoder.jump_to(retrying)
+    land(none_twice_as_large)
+    land(none_free)
+}
+
+func cut_the_pieces() {
+    var each_piece = encoder.position
+    code("45 8B 43 18 44 89 40 FC 44 8D 82 00 00 20 5B 44 89 40 F8 49 83 43 40 01 83 6C 24 20 01")
+    code("49 89 C1 48 8D 04 D0 49 89 01 29 D1 39 D1")
+    encoder.jump_if_to(_jump_if_above_or_equal_opcode, each_piece)
+}
+
+func keep_what_is_left_of_the_block() {
+    code("83 F9 01")
+    var nothing_left = encoder.jump_if(_jump_if_below_opcode)
+    var too_small = encoder.jump_if(_jump_if_equal_opcode)
+    code("45 8B 43 18 44 89 40 FC 44 8D 81 00 00 20 5B 44 89 40 F8")
+    code("4D 8B 44 CB 40 4C 89 00 49 89 44 CB 40 49 83 43 40 01")
+    var listed = encoder.jump()
+    land(too_small)
+    code("48 83 E8 08 48 25 00 00 FF FF 48 83 40 10 08")
+    land(nothing_left)
+    land(listed)
 }
 
 func emit_the_tracking_routines() {
@@ -1284,15 +1341,37 @@ func allocate_inline(size: Long) {
     encoder.dword(head)
     code("49 FF 4B 40 C7 40 F8")
     encoder.dword(live_tag + size_class)
+    clear_the_taken_block(size_class)
+    no_state.append(empty)
+    go_on_after_a_slow_half(no_state, size)
+}
+
+# ../../../documentation/optimizations.md#small-blocks-come-from-the-compilers-own-free-lists
+func clear_the_taken_block(size_class: Integer) {
+    var room = 8 * size_class - 8
+    if size_class > _most_words_stored_one_by_one {
+        clear_in_a_loop(room)
+        return
+    }
     code("31 C9 48 89 08")
     var offset = 8
-    while offset < 8 * size_class - 8 {
+    while offset < room {
         code("48 89 48")
         encoder.byte(offset)
         offset = offset + 8
     }
-    no_state.append(empty)
-    go_on_after_a_slow_half(no_state, size)
+}
+
+func clear_in_a_loop(room: Integer) {
+    var left = room % _bytes_stored_at_once
+    code("0F 57 C0 B9")
+    encoder.dword(room - left)
+    var storing = encoder.position
+    code("0F 11 44 08 F0 83 E9 10")
+    encoder.jump_if_to(_jump_if_not_equal_opcode, storing)
+    fallback left > 0
+    code("48 89 88")
+    encoder.dword(room - left)
 }
 
 # ../../../documentation/optimizations.md#the-slow-half-of-an-allocation-is-written-after-the-function
