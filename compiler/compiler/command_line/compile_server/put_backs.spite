@@ -7,8 +7,10 @@ var skipping_libraries = Dictionary<String, String>()
 var addresses = List<String>()
 
 var _library_prefix = "library "
-var _header_size = 16
-var _slot_pair_size = 16
+var _header_size = 24
+var _pair_size = 16
+var _writes_count_at = 12
+var _jumps_count_at = 20
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
 func note_a_library(address: String, written: List<String>) {
@@ -56,13 +58,13 @@ func skip(address: String) {
     var launch = Launch(command_line)
     var path = library_paths[address]
     crash path != null
-    var skipping = written_without_slots(path)
+    var skipping = written_without_jumps(path)
     fallback not skipping.is_empty
     skipping_libraries[address] = skipping
     var log_path = command_line.beside_the_executable("compile_server.log")
     launch.append_a_line(
         log_path,
-        "the library at {address} was put back after a crash: another process takes it with no slot written",
+        "the library at {address} was put back after a crash: another process takes it with no jump written",
     )
 }
 
@@ -78,23 +80,26 @@ func digest_of_the_host(): String {
 }
 
 # ../../../documentation/development_builds.md#a-library-put-back-after-a-crash-goes-to-no-other-process
-func written_without_slots(path: String): String {
+func written_without_jumps(path: String): String {
     var file_path: Path? = path
     crash file_path
     var file = File(file_path)
     var bytes = file.read_as_buffer()
     fallback bytes != null
     var size = bytes.read_integer_little_endian_at(8)
-    var slot_count = bytes.read_integer_little_endian_at(12)
+    var write_count = bytes.read_integer_little_endian_at(_writes_count_at)
+    var jump_count = bytes.read_integer_little_endian_at(_jumps_count_at)
     fallback size != null
-    fallback slot_count != null
+    fallback write_count != null
+    fallback jump_count != null
     var kept_count = _header_size + size
-    var imports_at = kept_count + _slot_pair_size * slot_count
+    var imports_at = kept_count + _pair_size * write_count + _pair_size * jump_count
     var total = bytes.filled_bytes
     fallback imports_at <= total
     var skipping = Buffer()
     skipping.append_buffer(bytes, 0, kept_count)
-    skipping.write_integer_little_endian_at(12, 0)
+    skipping.write_integer_little_endian_at(_writes_count_at, 0)
+    skipping.write_integer_little_endian_at(_jumps_count_at, 0)
     skipping.append_buffer(bytes, imports_at, total - imports_at)
     var skipping_path: Path? = "{path}_put_back"
     crash skipping_path

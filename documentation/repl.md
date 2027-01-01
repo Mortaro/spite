@@ -422,7 +422,7 @@ In a release build nothing is ever reloaded, so the check costs nothing there.
 
 ### How it works
 
-- Every function is called through a slot that holds its address. A reload writes the new code into memory and changes the slots.
+- A reload writes the new code into memory, and a jump to it at the start of each function that changed. A function that never changes runs without one.
 - A second process, the compile server, keeps the compiled program in memory. After a save it compiles only what changed. That is why most saves are quick.
   A larger change, such as a new file or another signature, takes a full compile. The program goes on meanwhile, and says once that it does. If you save again before
   that is done, only the newest save counts.
