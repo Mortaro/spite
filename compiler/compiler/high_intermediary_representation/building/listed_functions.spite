@@ -25,6 +25,59 @@ func of(model: Model.ClassModel): List<Model.FunctionModel> {
     return placed
 }
 
+# ../../../documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func listed_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var equality = Equality(context, values)
+    equality.list_the_given_equals(model)
+    var written = written_named(model, name)
+    if written {
+        return written
+    }
+    var accessor = listed_accessor_named(model, name)
+    if accessor {
+        return accessor
+    }
+    return given_named(model, name)
+}
+
+func written_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var index = 0
+    while index < model.declared_functions.count {
+        var declared = model.declared_functions[index]
+        if declared.name == name and is_the_class_own(model, declared) and reflection.declarations.is_listed(declared) {
+            return declared
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func listed_accessor_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    var attribute = model.attribute_named(stored_name_of(name))
+    fallback attribute and may_list_accessors_of(attribute)
+    var names = Model.AccessorNames()
+    fallback names.getter_of(attribute.name) == name or names.setter_of(attribute.name) == name
+    var accessor = model.function_named(name)
+    if accessor == null {
+        accessor = accessor_of(model, name)
+    }
+    fallback accessor and accessor.name == name and reflection.declarations.is_listed(accessor)
+    return accessor
+}
+
+func given_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
+    fallback not name.contains("$") and not names_an_accessor(model, name)
+    var index = 0
+    while index < model.declared_functions.count {
+        var declared = model.declared_functions[index]
+        if declared.name == name and reflection.declarations.is_listed(declared) {
+            return declared
+        }
+        index = index + 1
+    }
+    return null
+}
+
 func named(model: Model.ClassModel, name: String): Model.FunctionModel? {
     var known = model.function_named(name)
     if known {

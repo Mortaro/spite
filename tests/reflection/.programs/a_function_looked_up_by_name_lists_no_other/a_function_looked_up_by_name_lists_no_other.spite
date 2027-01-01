@@ -1,0 +1,75 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _functions = 30
+var _folder: Path = ".spite/seat"
+
+# ../../../../compiler/documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func AFunctionLookedUpByNameListsNoOther() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", library])
+    building.working_directory = _folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "listings"
+    var code = building.run()
+    crash code != null
+    console.print("ended with {code}")
+    var printed = building.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(show_the_count)
+    var executable = ".\\seat.exe"
+    if build.target_operating_system != "windows" {
+        executable = "./seat"
+    }
+    var running = Process(executable, [])
+    running.working_directory = _folder.joined(".spite/build")
+    crash running.run() != null
+    var answered = running.read_output_as_string()
+    crash answered != null
+    console.print(answered.trimmed)
+}
+
+func show_the_count(line: String) {
+    fallback line.starts_with("functions of a known class listed whole: ")
+    console.print(line.trimmed)
+}
+
+func write_the_program() {
+    var lines = ["uses console = Console()", "", "func Seat() \{", "    Seat.functions.each(look)", "}", ""]
+    lines.append("func look(function: FunctionDeclaration) \{")
+    lines.append("    var owner = function.owner_class")
+    lines.append("    if owner.functions[\"authorize_\{function.name}\"] \{")
+    lines.append("        console.print(\"guarded \{function.name}\")")
+    lines.append("    }")
+    lines.append("}")
+    var index = 0
+    while index < _functions {
+        lines.append("")
+        lines.append("func step_{index}(): Integer \{")
+        lines.append("    return {index}")
+        lines.append("}")
+        index = index + 1
+    }
+    lines.append("")
+    lines.append("func authorize_step_3(): Boolean \{")
+    lines.append("    return true")
+    lines.append("}")
+    lines.append("")
+    write_a_file("seat.spite", lines)
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string(text)
+}

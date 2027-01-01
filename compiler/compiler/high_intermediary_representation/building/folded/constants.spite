@@ -1,5 +1,6 @@
 uses scalars = Model.Scalars()
 uses environment = Environment()
+uses checks = CommandLine.AskedChecks()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -567,12 +568,23 @@ func listed_member_looked_up(looked_up: AbstractSyntaxTree.Shapes.Expressions.In
     var questions = Questions(values.context, values)
     var class_key = questions.constant_class_of(listing.target)
     fallback class_key != null
-    var listed = member_of_a_class(class_key, listing.name)
-    fallback listed and lists_the_member(listed, name)
     if lists_attributes {
+        var listed = member_of_a_class(class_key, listing.name)
+        fallback listed and lists_the_member(listed, name)
         return named_member(name, 'attribute', class_key)
     }
+    fallback lists_a_function(class_key, name)
     return named_member(name, 'function', class_key)
+}
+
+# ../../../../documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func lists_a_function(described: String, name: String): Boolean {
+    var model = context.program.class_named(described)
+    fallback model
+    var declared = ListedFunctions(context, values).listed_named(model, name)
+    fallback declared
+    var reflection = Reflection(context, values)
+    return reflection.declarations.is_written_or_given(declared)
 }
 
 func named_member(name: String, kind: Model.KnownValue.Kind, owner: String): Model.KnownValue {
@@ -794,6 +806,9 @@ func attributes_of(model: Model.ClassModel): Model.KnownValue? {
 }
 
 func add_the_functions_of(model: Model.ClassModel, listed: Model.KnownValue) {
+    if checks.counts_the_listings {
+        context.whole_function_listings = context.whole_function_listings + 1
+    }
     var reflection = Reflection(context, values)
     var functions = ListedFunctions(context, values).of(model)
     var index = 0
