@@ -1979,6 +1979,47 @@ func test_the_largest_number_of_a_loop_is_found_in_lanes() {
     crash program.answers(["every number is found: true", "what the loop starts with: 5 2000000000 -2000000000 100", "a loop keeps the largest and the largest in lanes: true", "a loop keeps the smallest and the smallest in lanes: true", "a loop keeps the largest and the smallest in lanes: true", "the largest Long runs in lanes: false"])
 }
 
+# ../../compiler/documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+func test_bytes_written_at_a_place_are_one_step() {
+    var program = Started("optimizing", "bytes_written_at_a_place_are_one_step")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["1190", "946", "993", "block copies that go forwards, of a run that repeats: 1", "of a whole buffer: 1", "of every second byte: 0"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-value-takes-a-register-only-in-the-loops-that-use-it
+func test_a_total_keeps_its_register_in_the_loop_that_adds_to_it() {
+    var program = Started("optimizing", "a_total_keeps_its_register_in_the_loop_that_adds_to_it")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["the line holds its total 349650000: true", "the line holds its total 349650000: true", "a total is kept in a register where it grows: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func test_a_processor_without_avx2_runs_four_at_a_time() {
+    var program = Started("optimizing", "a_processor_without_avx2_runs_four_at_a_time")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["the largest number is looked for without AVX2 too: true", "the total of short numbers is added without AVX2 too: true", "the loops say the same without AVX2: true", "with 203 items: 3386 3386 25361 -1664 -14 775929 105 988 -1000 490137 693517 625445 900146 154251 826655 989204 17.830846803869914 0.42584787450985473 10.58176084228046 744.4940677362549 372.24703386812746 24.77375955582691 8.862144924849956 3.5640443639377013 19 1500000000 353119.5 352719.26 674973 703969"])
+}
+
+# ../../compiler/documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func test_small_numbers_are_written_in_lanes() {
+    var program = Started("optimizing", "small_numbers_are_written_in_lanes")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["numbers written wrong: 0", "turn_the_shorts runs in lanes: true", "keep_the_low_bits runs in lanes: true", "mark_the_same runs in lanes: true", "fill_the_shorts runs in lanes: true", "add_to_the_shorts runs in lanes: false", "loops that turn bytes in lanes: 4"])
+}
+
+func test_a_buffer_too_short_stops_at_its_end() {
+    var program = Started("optimizing", "a_buffer_too_short_stops_at_its_end")
+    program.flags = ["--release"]
+    crash program.stops(["turned: 1 1", "spite: the program stopped at standard_library://common/spite/buffer.spite:122 in Buffer.set_at, site 5005861b (index=40, value=6, filled_bytes=40, reserved_bytes=47)", "spite.frame\ta_buffer_too_short_stops_at_its_end/a_buffer_too_short_stops_at_its_end.spite:28\tABufferTooShortStopsAtItsEnd\tturn", "spite.frame\ta_buffer_too_short_stops_at_its_end/a_buffer_too_short_stops_at_its_end.spite:21\tABufferTooShortStopsAtItsEnd\tABufferTooShortStopsAtItsEnd"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func test_decimal_totals_over_bytes_run_in_lanes() {
+    var program = Started("optimizing", "decimal_totals_over_bytes_run_in_lanes")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["totals that differ from adding in order: 0", "total_of runs in lanes: true", "total_of_floats runs in lanes: true", "two_totals runs in lanes: true", "total_of_quotients runs in lanes: false", "total_while_writing runs in lanes: false"])
+}
+
 # ../../compiler/documentation/optimizations.md#the-counter-is-a-number-too
 func test_a_counter_used_as_a_number_runs_in_lanes() {
     var program = Started("optimizing", "a_counter_used_as_a_number_runs_in_lanes")
@@ -1995,37 +2036,37 @@ func test_an_attribute_only_its_bytes_know_has_no_slot() {
 
 func test_a_sum_per_key_walks_the_list_once() {
     var program = Started("optimizing", "a_sum_per_key_walks_the_list_once")
-    program.flags = ["--release", "--low-ir"]
+    program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["profits: 952043 77246 0", "prices: 33852.86981327195", "prices added by hand: 33852.86981327195", "counted: 29769 85 32608", "from seven on: -929322", "of the kept sales: 952043", "while one is changed: 1583356", "while the list grows: 2170620", "when it stops early: 5918", "two sums: 2204306", "for other numbers: 4353972", "profits has a table: true", "prices has a table: true", "counted has a table: true", "from_seven has a table: true", "get_of_the_kept_sales has a table: true", "while_one_is_changed has a table: false", "while_the_list_grows has a table: false", "stopped_early has a table: false", "two_sums has a table: false", "for_other_numbers has a table: false"])
 }
 
 func test_a_sum_per_key_that_does_not_fit_stops_as_before() {
     var program = Started("optimizing", "a_sum_per_key_that_does_not_fit_stops_as_before")
-    program.flags = ["--release", "--low-ir"]
+    program.flags = ["--release", "--inspect=low-ir"]
     crash program.stops(["it has a table: true", "spite: 'profit + sales[index].profit' does not fit in an Integer (17 + 2147483640), at a_sum_per_key_that_does_not_fit_stops_as_before/a_sum_per_key_that_does_not_fit_stops_as_before.spite:38 in ASumPerKeyThatDoesNotFitStopsAsBefore.mixed_sums"])
 }
 
 func test_a_sum_per_key_sees_what_a_started_call_changed() {
     var program = Started("optimizing", "a_sum_per_key_sees_what_a_started_call_changed")
-    program.flags = ["--release", "--low-ir"]
+    program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["it saw what the other call sold: 20800 84800", "it has a table: true"])
 }
 
 func test_a_computed_decimal_is_picked_without_a_branch() {
     var program = Started("optimizing", "a_computed_decimal_is_picked_without_a_branch")
-    program.flags = ["--release", "--low-ir"]
+    program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["answers: 97 1.75 48.5 2.854090745040594 2.0618556701030926", "odd values: 60 inf 0 0", "twice_the_last_large tests besides the loop's: 0", "moved_and_scaled tests besides the loop's: 0", "turned_into_a_decimal tests besides the loop's: 0", "slowed_down tests besides the loop's: 1", "shared_out tests besides the loop's: 1"])
 }
 
 func test_a_call_that_changes_nothing_is_not_made() {
     var program = Started("optimizing", "a_call_that_changes_nothing_is_not_made")
-    program.flags = ["--release", "--high-ir"]
+    program.flags = ["--release", "--inspect=high-ir"]
     crash program.answers(["with a number 0/0 13/1 20/2", "by name 0/0 13/1 20/2", "in a branch 0/0 13/1 20/2", "through another 0/0 13/1 20/2", "with the item 0/0 13/1 20/2", "with two 0/0 11/1 20/2", "for the same place 0/0 10/1 20/2", "for another place 10/0 10/1 10/2", "after a replacement 0/0 10/1 20/2", "after another page 0/0 500/1 20/2", "after a new place 0/0 10/1 10/2", "on another shelf 0/0 20/1 20/2", "when it may not have taken 0/0 0/1 20/2", "when the place moved 0/0 20/1 20/2", "when one differs 0/0 10/7 20/2", "in a later pass 0/5 0/6 0/7", "needless_with_a_number: 0", "needless_by_name: 0", "needless_in_a_branch: 0", "needless_through_another: 0", "needless_with_the_item: 0", "needless_with_two: 0", "needless_for_the_same_place: 0", "needed_for_another_place: 2", "needed_after_a_replacement: 1", "needed_after_another_page: 1", "needed_after_a_new_place: 1", "needed_on_another_shelf: 1", "needed_when_it_may_not_have_taken: 1", "needed_when_the_place_moved: 1", "needed_when_one_differs: 1", "needed_in_a_later_pass: 1"])
 }
 
 func test_a_chain_of_checked_sums_extends_once() {
     var program = Started("optimizing", "a_chain_of_checked_sums_extends_once")
-    program.flags = ["--release", "--machine-code"]
+    program.flags = ["--release", "--inspect=machine-code"]
     crash program.answers(["chained: -603 -651", "a loop inside a loop: -950", "kept in a list: -603 [39, 29, 2127, 2247, -457, -426, -411, -603]", "picked at the end: 304 286", "as a long: 2545", "when it stops early: -2127", "for no pass: -24 -604", "chained extends its checked sums: 1", "in_a_loop_inside_a_loop extends its checked sums: 1", "kept_in_a_list extends its checked sums: 1", "picked_at_the_end extends its checked sums: 2", "as_a_long extends its checked sums: 2", "when_it_stops_early extends its checked sums: 2", "for_no_pass extends its checked sums: 1"])
 }
 
@@ -2039,4 +2080,18 @@ func test_a_chain_of_checked_sums_stops_as_before() {
     crash program.stops(["spite: 'total + numbers[index] * each - index * _each_time_less' does not fit in an Integer (-2147483598 - 3000), at a_chain_of_checked_sums_stops_as_before/a_chain_of_checked_sums_stops_as_before.spite:31 in AChainOfCheckedSumsStopsAsBefore.added_up"])
     program.arguments = ["--falls-at=3"]
     crash program.stops(["added: -7257", "spite: 'total * 7' does not fit in an Integer (-572797031 * 7), at a_chain_of_checked_sums_stops_as_before/a_chain_of_checked_sums_stops_as_before.spite:41 in AChainOfCheckedSumsStopsAsBefore.multiplied_up"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop
+func test_a_second_list_is_tested_before_the_loop() {
+    var program = Started("optimizing", "a_second_list_is_tested_before_the_loop")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["two lists: 438018 172974 1", "three lists: 396198 612979", "a shorter list ends it: 438018 348803", "a shorter list is left out: 672631 658684", "a counter that jumps: 18992", "tests in a pass over two lists: 1", "over three lists: 1", "many running numbers: 272", "tests in a pass over them: 1", "both counts in use: 1670896", "tests in a pass without a free register: 2"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop
+func test_a_shorter_second_list_stops_in_the_same_pass() {
+    var program = Started("optimizing", "a_shorter_second_list_stops_in_the_same_pass")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.stops(["item 0: 4", "item 1: 14", "spite: the program stopped at a_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15 in AShorterSecondListStopsInTheSamePass.told, site 6c453025 (weights[index] is missing: index 2, count 2)", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15\tAShorterSecondListStopsInTheSamePass\ttold", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:7\tAShorterSecondListStopsInTheSamePass\tAShorterSecondListStopsInTheSamePass"])
 }

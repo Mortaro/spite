@@ -1,0 +1,57 @@
+uses console = Console()
+uses clock = Clock()
+uses code = WrittenCode()
+
+var shelf = Shelf()
+
+var _item_count = 1000
+var _bytes_of_an_addition = 4
+
+# ../../../../compiler/documentation/optimizations.md#a-value-takes-a-register-only-in-the-loops-that-use-it
+func ATotalKeepsItsRegisterInTheLoopThatAddsToIt() {
+    load "../../../.shared/written_code"
+    while shelf.values.count < _item_count {
+        shelf.values.append(shelf.values.count * 7)
+    }
+    var calls = code.unknown(100000)
+    var started = clock.now()
+    var total: Long = 0
+    var index = 0
+    while index < calls {
+        total = total + shelf.read_at(index % _item_count)
+        index = index + 1
+    }
+    var needed = clock.now() - started
+    say("held {total} in {needed}", total)
+    var again = clock.now()
+    var sum: Long = 0
+    var step = 0
+    while step < calls {
+        sum = sum + shelf.item_of(shelf.values, step % _item_count)
+        step = step + 1
+    }
+    var later = clock.now() - again
+    say("read {sum} in {later}", sum)
+    say_what_is_written()
+}
+
+func say(line: String, total: Long) {
+    var holds_it = line.contains(total)
+    console.print("the line holds its total {total}:", holds_it)
+}
+
+func say_what_is_written() {
+    var name = "ATotalKeepsItsRegisterInTheLoopThatAddsToIt"
+    var lines = code.machine("{name}.{name}")
+    var totals = lines.filter(adds_to_a_total)
+    var most = code.most_bytes(totals, " add ")
+    console.print("a total is kept in a register where it grows:", most <= _bytes_of_an_addition)
+}
+
+func adds_to_a_total(line: String): Boolean {
+    var written = line.split(" | ").last
+    fallback written
+    var total = written.split(" ").first
+    fallback total
+    return written.starts_with("{total} = {total} add ")
+}

@@ -1,0 +1,221 @@
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+
+var state = VectorLoopState()
+
+var _early = List<LowIntermediaryRepresentation.Vector.Step>()
+var _late = List<LowIntermediaryRepresentation.Vector.Step>()
+var _written_late = List<Integer>()
+var _tested = List<Integer>()
+var _format: LowIntermediaryRepresentation.Vector.Step.Format = 'double'
+var _mask_format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_64'
+var _size = 8
+var _flag = -1
+var _double_exponent = -20
+var _float_exponent = -4
+var _half_again_of_a_double: Long = 4753549406689558528
+var _half_again_of_a_float: Long = 1228931072
+var _without_the_sign_of_a_double: Long = 9223372036854775807
+var _without_the_sign_of_a_float: Long = 2147483647
+var _largest_sum_of_a_double: Long = 4728779608739020800
+var _largest_sum_of_a_float: Long = 1182793728
+
+func TestedTotals(starting_state: VectorLoopState) {
+    state = starting_state
+}
+
+func test_while_running(totals: List<RunningTotal>) {
+    fallback totals.first
+    _size = totals.first.size
+    if _size == 4 {
+        _format = 'float'
+        _mask_format = 'whole_32'
+    }
+    if state.stream_stores.contains(true) or not totals.all(can_be_tested) {
+        state.failed = true
+        return
+    }
+    state.looping.body.each(put_the_sums_last)
+    var lanes = Lanes(state)
+    var sum = lanes.new_lane(_format)
+    var emptied = LowIntermediaryRepresentation.Vector.Step('zero', sum)
+    emptied.format = _format
+    state.looping.setup.append(emptied)
+    var index = 0
+    while index < totals.count {
+        var total = totals[index]
+        test_the_terms_of(total, sum)
+        index = index + 1
+    }
+    var largest = chosen(_largest_sum_of_a_double, _largest_sum_of_a_float)
+    var most = lanes.number_lane(largest, _format)
+    var is_past = compared('greater', sum, most)
+    raise_the_flag(is_past)
+    var leaving = LowIntermediaryRepresentation.Vector.Step('leave', -1)
+    leaving.left = _flag
+    _early.append(leaving)
+    _late.each(_early.append)
+    state.looping.body = _early
+}
+
+func chosen(of_a_double: Long, of_a_float: Long): Long {
+    if _size == 8 {
+        return of_a_double
+    }
+    return of_a_float
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func can_be_tested(total: RunningTotal): Boolean {
+    var start = total.start
+    fallback total.size == _size and start.is_known and not start.is_empty and not start.negative_zero
+    var exponent = exponent_tested
+    fallback state.sums.aligns(start, exponent) and total.term_lanes.all(may_be_exact)
+    var precision = state.sums.precision_of(_size)
+    var half: Long = 1
+    half = half.shifted_left(precision - 1)
+    return state.sums.aligned(start.largest, start.exponent, exponent) <= half
+}
+
+func get_exponent_tested(): Integer {
+    if _size == 8 {
+        return _double_exponent
+    }
+    return _float_exponent
+}
+
+func put_the_sums_last(step: LowIntermediaryRepresentation.Vector.Step) {
+    var is_late = is_carried(step.target) or _written_late.contains(step.left) or _written_late.contains(step.right)
+    if not is_late {
+        _early.append(step)
+        return
+    }
+    _late.append(step)
+    _written_late.append(step.target)
+}
+
+func is_carried(lane: Integer): Boolean {
+    var index = 0
+    while index < state.looping.setup.count {
+        var step = state.looping.setup[index]
+        if step.target == lane {
+            return step.operation != 'broadcast'
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func may_be_exact(lane: Integer): Boolean {
+    var made = step_that_makes(lane)
+    fallback made
+    if made.operation == 'broadcast' and made.source < 0 {
+        var number = state.sums.decoded(made.number, _size)
+        return number.is_known and state.sums.aligns(number, exponent_tested)
+    }
+    if made.operation != 'decimal' {
+        return true
+    }
+    fallback made.arithmetic != 'divide' and made.arithmetic != 'square_root'
+    return may_be_exact(made.left) and may_be_exact(made.right)
+}
+
+func step_that_makes(lane: Integer): LowIntermediaryRepresentation.Vector.Step? {
+    var index = 0
+    while index < state.looping.setup.count {
+        var step = state.looping.setup[index]
+        if step.target == lane {
+            return step
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < state.looping.body.count {
+        var step = state.looping.body[index]
+        if step.target == lane {
+            return step
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func test_the_terms_of(total: RunningTotal, sum: Integer) {
+    var index = 0
+    while index < total.term_lanes.count {
+        var lane = total.term_lanes[index]
+        add_its_size(lane, sum)
+        if not _tested.contains(lane) {
+            _tested.append(lane)
+            test_a_term(lane)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func test_a_term(lane: Integer) {
+    var lanes = Lanes(state)
+    var number = chosen(_half_again_of_a_double, _half_again_of_a_float)
+    var rounding = lanes.number_lane(number, _format)
+    var moved = lanes.new_lane(_format)
+    calculate('decimal', 'add', moved, lane, rounding)
+    var moved_back = lanes.new_lane(_format)
+    calculate('decimal', 'subtract', moved_back, moved, rounding)
+    var differs = compared('not_equal', moved_back, lane)
+    raise_the_flag(differs)
+}
+
+func add_its_size(lane: Integer, sum: Integer) {
+    var lanes = Lanes(state)
+    var number = chosen(_without_the_sign_of_a_double, _without_the_sign_of_a_float)
+    var without_the_sign = lanes.number_lane(number, _mask_format)
+    var size = lanes.new_lane(_mask_format)
+    calculate('whole', 'bits_and', size, lane, without_the_sign)
+    calculate('decimal', 'add', sum, sum, size)
+}
+
+func calculate(
+    operation: LowIntermediaryRepresentation.Vector.Step.Operation,
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    target: Integer,
+    left: Integer,
+    right: Integer,
+) {
+    var step = LowIntermediaryRepresentation.Vector.Step(operation, target)
+    step.arithmetic = arithmetic
+    step.left = left
+    step.right = right
+    step.format = _format
+    if operation == 'whole' {
+        step.format = _mask_format
+    }
+    _early.append(step)
+}
+
+func compared(
+    comparison: LowIntermediaryRepresentation.Instructions.Compare.Comparison,
+    left: Integer,
+    right: Integer,
+): Integer {
+    var lanes = Lanes(state)
+    var lane = lanes.new_lane(_mask_format)
+    var step = LowIntermediaryRepresentation.Vector.Step('decimal_compare', lane)
+    step.comparison = comparison
+    step.format = _mask_format
+    step.from_format = _format
+    step.left = left
+    step.right = right
+    _early.append(step)
+    return lane
+}
+
+func raise_the_flag(lane: Integer) {
+    if _flag < 0 {
+        _flag = lane
+        return
+    }
+    var lanes = Lanes(state)
+    var joined = lanes.new_lane(_mask_format)
+    calculate('whole', 'bits_or', joined, _flag, lane)
+    _flag = joined
+}

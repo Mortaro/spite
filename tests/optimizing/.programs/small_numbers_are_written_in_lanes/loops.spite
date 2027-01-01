@@ -1,0 +1,107 @@
+uses program = Program()
+
+var key: Byte = 90
+var short_key: Short = 12345
+var mask: Tiny = 77
+
+var _written = ""
+
+func turn_the_bytes(input: Buffer, output: Buffer) {
+    var index = 0
+    while index < input.filled_bytes {
+        output[index] = input[index].bits_exclusive_or(key)
+        index = index + 1
+    }
+}
+
+func turn_the_shorts(input: List<Short>, output: List<Short>) {
+    var index = 0
+    while index < input.count {
+        output[index] = input[index].bits_exclusive_or(short_key).bits_or(1)
+        index = index + 1
+    }
+}
+
+func keep_the_low_bits(input: List<Tiny>, output: List<Tiny>) {
+    var index = 0
+    while index < input.count {
+        output[index] = input[index].bits_and(mask)
+        index = index + 1
+    }
+}
+
+func mark_the_same(shorts: List<Short>, others: List<Short>, marks: List<Boolean>) {
+    var index = 0
+    while index < marks.count {
+        crash shorts[index] != null and others[index] != null
+        marks[index] = shorts[index] == others[index]
+        index = index + 1
+    }
+}
+
+func fill_the_shorts(shorts: List<Short>, value: Short) {
+    var index = 0
+    while index < shorts.count {
+        shorts[index] = value
+        index = index + 1
+    }
+}
+
+func turn_within(output: Buffer) {
+    var index = 0
+    while index < output.filled_bytes {
+        output[index] = output[index].bits_exclusive_or(key)
+        index = index + 1
+    }
+}
+
+func add_to_the_shorts(shorts: List<Short>) {
+    var index = 0
+    while index < shorts.count {
+        shorts[index] = shorts[index] + 1
+        index = index + 1
+    }
+}
+
+func loops_in_lanes(name: String): Integer {
+    if _written.is_empty {
+        _written = low_text()
+    }
+    var found = 0
+    var pieces = _written.split("\nfunction ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if piece.starts_with("SmallNumbersAreWrittenInLanes.{name}") {
+            found = found + piece.split("vector loop of").count - 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func get_loops_that_turn_bytes(): Integer {
+    var found = 0
+    var pieces = _written.split("vector loop of")
+    var index = 1
+    while index < pieces.count {
+        var steps = pieces[index].split("\n  block ").first
+        crash steps
+        if steps.contains("bits_xor") and steps.contains("bits_8") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func low_text(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

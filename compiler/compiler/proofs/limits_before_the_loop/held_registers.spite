@@ -1,0 +1,212 @@
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var registers = Proofs.BoundsProvenBySignedTests.Study(function)
+var operands = LowOptimizationPasses.Operands()
+var nests: LowOptimizationPasses.GroupedBlocks.LoopNests
+
+var _lives = LowOptimizationPasses.RegisterLives()
+var _edges = LowOptimizationPasses.BlockEdges()
+var _is_read = false
+var _takes_none = List<Boolean>()
+var _is_touched = List<Boolean>()
+var _held = List<Boolean>()
+var _held_count = 0
+var _most = 0
+var _calls = false
+var _usable = 8
+var _usable_across_a_call = 5
+
+func HeldRegisters(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_nests: LowOptimizationPasses.GroupedBlocks.LoopNests,
+    starting_registers: Proofs.BoundsProvenBySignedTests.Study,
+) {
+    function = starting_function
+    nests = starting_nests
+    registers = starting_registers
+}
+
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+func lets_a_count_go(limited: LowIntermediaryRepresentation.LimitedLoop): Boolean {
+    fallback leaves_at_the_last_test(limited)
+    if is_only_tested(limited, limited.count) {
+        return true
+    }
+    var index = 0
+    while index < limited.limits.count {
+        var count = limited.limits[index]
+        if is_only_tested(limited, count) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func leaves_at_the_last_test(limited: LowIntermediaryRepresentation.LimitedLoop): Boolean {
+    crash limited.tested.last != null
+    var block = function.blocks[limited.tested.last]
+    crash block
+    var branch = block.instructions.last
+    crash branch.class == LowIntermediaryRepresentation.Instructions.Branch
+    return not nests.holds(limited.header, branch.when_true) or not nests.holds(limited.header, branch.when_false)
+}
+
+func is_only_tested(limited: LowIntermediaryRepresentation.LimitedLoop, count: Integer): Boolean {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.holds(limited.header, block_index) {
+            var block = function.blocks[block_index]
+            var end = block.instructions.count
+            if block_index == limited.header or limited.tested.contains(block_index) {
+                end = end - 2
+            }
+            fallback not is_read_before(block, end, count)
+        }
+        block_index = block_index + 1
+    }
+    return true
+}
+
+func is_read_before(block: LowIntermediaryRepresentation.LowBlock, end: Integer, register: Integer): Boolean {
+    var index = 0
+    while index < end {
+        var instruction = block.instructions[index]
+        crash instruction
+        operands.read(instruction)
+        if operands.uses.contains(register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func leaves_one_free(header: Integer): Boolean {
+    read_the_function_once()
+    fallback _edges.is_regular
+    note_what_is_touched(header)
+    _most = 0
+    _calls = false
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.holds(header, block_index) {
+            walk_back_through(block_index)
+        }
+        block_index = block_index + 1
+    }
+    if _calls {
+        return _most < _usable_across_a_call
+    }
+    return _most < _usable
+}
+
+func note_what_is_touched(header: Integer) {
+    _is_touched.clear()
+    while _is_touched.count < function.register_count {
+        _is_touched.append(false)
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.holds(header, block_index) {
+            function.blocks[block_index].instructions.each(touch_its_operands)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func touch_its_operands(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.uses.each(touch)
+    operands.defines.each(touch)
+}
+
+func touch(register: Integer) {
+    fallback register >= 0
+    _is_touched[register] = true
+}
+
+func read_the_function_once() {
+    fallback not _is_read
+    _is_read = true
+    _edges.read_the_function(function)
+    fallback _edges.is_regular
+    _lives.read_the_lives(function, _edges, function.register_count)
+    var register = 0
+    while register < function.register_count {
+        _takes_none.append(false)
+        _held.append(false)
+        register = register + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        function.blocks[block_index].instructions.each(note_what_takes_none)
+        block_index = block_index + 1
+    }
+}
+
+func note_what_takes_none(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic or instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
+        _takes_none[instruction.left] = true
+        _takes_none[instruction.right] = true
+        _takes_none[instruction.target] = true
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Constant or instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        fallback registers.definitions[instruction.target] == 1
+        _takes_none[instruction.target] = true
+    }
+}
+
+func walk_back_through(block_index: Integer) {
+    let_all_go()
+    _lives.leaving.of(block_index).each(hold)
+    note_the_most()
+    var block = function.blocks[block_index]
+    crash block
+    var index = block.instructions.count - 1
+    while index >= 0 {
+        var instruction = block.instructions[index]
+        crash instruction
+        _calls = _calls or not (runs_in_place(instruction) or instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic)
+        operands.read(instruction)
+        operands.defines.each(let_go)
+        operands.uses.each(hold)
+        note_the_most()
+        index = index - 1
+    }
+}
+
+func let_all_go() {
+    var register = 0
+    while register < _held.count {
+        _held[register] = false
+        register = register + 1
+    }
+    _held_count = 0
+}
+
+func hold(register: Integer) {
+    fallback _is_touched[register] == true and _takes_none[register] != true and _held[register] != true
+    _held[register] = true
+    _held_count = _held_count + 1
+}
+
+func let_go(register: Integer) {
+    fallback _held[register] == true
+    _held[register] = false
+    _held_count = _held_count - 1
+}
+
+func note_the_most() {
+    _most = _most.maximum(_held_count)
+}
+
+func runs_in_place(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load or instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Check or instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
+        return true
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Branch or operands.is_pure(instruction)
+}

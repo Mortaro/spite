@@ -1,0 +1,150 @@
+# ../../../documentation/optimizations.md#a-value-takes-a-register-only-in-the-loops-that-use-it
+
+var loops = List<List<Integer>>()
+var heaviest = -1
+var lives_through_others = false
+var state: AllocationState
+var lives: Lives
+
+func UsedLoops(starting_state: AllocationState) {
+    state = starting_state
+    lives = Lives(starting_state)
+}
+
+func learn(register: Integer, depth: Integer) {
+    loops = List<List<Integer>>()
+    heaviest = -1
+    lives_through_others = false
+    var waiting = deep_blocks(register, depth)
+    var heaviest_weight: Long = 0
+    var blocks = state.work.value_blocks[register]
+    crash blocks != null
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        if is_in(waiting, block_index) {
+            var connected = connected_to(block_index, waiting)
+            var weight = weight_of(register, connected)
+            if weight > 0 {
+                if weight > heaviest_weight {
+                    heaviest = loops.count
+                    heaviest_weight = weight
+                }
+                loops.append(connected)
+            } else {
+                lives_through_others = true
+            }
+        }
+        index = index + 1
+    }
+}
+
+func outside_of_all(register: Integer): List<Integer> {
+    var kept = Dictionary<Long, Boolean>()
+    var index = 0
+    while index < loops.count {
+        var connected = loops[index]
+        note_all(connected, kept)
+        index = index + 1
+    }
+    return outside_of(register, kept)
+}
+
+func outside_of_the_heaviest(register: Integer): List<Integer> {
+    var kept = Dictionary<Long, Boolean>()
+    var connected = loops[heaviest]
+    crash connected != null
+    note_all(connected, kept)
+    return outside_of(register, kept)
+}
+
+func note_all(blocks: List<Integer>, noted: Dictionary<Long, Boolean>) {
+    var index = 0
+    while index < blocks.count {
+        var key: Long = blocks[index]
+        noted[key] = true
+        index = index + 1
+    }
+}
+
+func outside_of(register: Integer, kept: Dictionary<Long, Boolean>): List<Integer> {
+    var found = List<Integer>()
+    var blocks = state.work.value_blocks[register]
+    crash blocks != null
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        if not is_in(kept, block_index) {
+            note(kept, block_index, true)
+            found.append(block_index)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func deep_blocks(register: Integer, depth: Integer): Dictionary<Long, Boolean> {
+    var found = Dictionary<Long, Boolean>()
+    var blocks = state.work.value_blocks[register]
+    crash blocks != null
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        var own_depth = state.work.depths[block_index]
+        crash own_depth != null
+        if own_depth >= depth {
+            note(found, block_index, true)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func connected_to(first: Integer, waiting: Dictionary<Long, Boolean>): List<Integer> {
+    var found = [first]
+    note(waiting, first, false)
+    var index = 0
+    while index < found.count {
+        var block_index = found[index]
+        var coming = state.predecessors[block_index]
+        var leaving = state.work.successors[block_index]
+        crash coming != null
+        crash leaving != null
+        reach(coming, waiting, found)
+        reach(leaving, waiting, found)
+        index = index + 1
+    }
+    return found
+}
+
+func reach(neighbours: List<Integer>, waiting: Dictionary<Long, Boolean>, found: List<Integer>) {
+    var index = 0
+    while index < neighbours.count {
+        var block_index = neighbours[index]
+        if is_in(waiting, block_index) {
+            note(waiting, block_index, false)
+            found.append(block_index)
+        }
+        index = index + 1
+    }
+}
+
+func weight_of(register: Integer, blocks: List<Integer>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < blocks.count {
+        total = total + lives.weight_in(register, blocks[index])
+        index = index + 1
+    }
+    return total
+}
+
+func is_in(blocks: Dictionary<Long, Boolean>, block_index: Integer): Boolean {
+    var key: Long = block_index
+    return blocks[key] == true
+}
+
+func note(blocks: Dictionary<Long, Boolean>, block_index: Integer, value: Boolean) {
+    var key: Long = block_index
+    blocks[key] = value
+}

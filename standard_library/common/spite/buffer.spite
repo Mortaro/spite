@@ -791,6 +791,13 @@ func _holds_the_run(target: Buffer, start: Integer, wanted: Integer): Boolean {
     return target === this or start <= filled_bytes - wanted
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+func _holds_both_runs(target: Buffer, start: Integer, at: Integer, wanted: Integer): Boolean {
+    var shortest_worth_a_copy = 32
+    fallback wanted >= shortest_worth_a_copy
+    return _inside(start, wanted) and target._inside(at, wanted)
+}
+
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
 func _append_the_run(other: Buffer, start: Integer, wanted: Integer) {
     var kept = filled_bytes

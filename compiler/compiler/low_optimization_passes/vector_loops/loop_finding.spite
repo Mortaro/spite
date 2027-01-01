@@ -8,6 +8,8 @@ func count_the_definitions() {
     state.definitions = List<Integer>()
     state.known = List<Boolean>()
     state.values = List<Long>()
+    state.counts_above = Dictionary<Integer, Integer>()
+    state.taken_off = Dictionary<Integer, Integer>()
     var register = 0
     while register < state.register_total {
         state.definitions.append(0)
@@ -27,10 +29,12 @@ func count_the_definitions() {
         }
         block_index = block_index + 1
     }
+    var last_places = LastPlaces(state)
     block_index = 0
     while block_index < state.function.blocks.count {
         var constant_block = state.function.blocks[block_index]
         constant_block.instructions.each(note_a_constant)
+        constant_block.instructions.each(last_places.note_a_last_place)
         block_index = block_index + 1
     }
 }
@@ -268,8 +272,7 @@ func start_the_loop(bound: Integer) {
     state.stream_stores = List<Boolean>()
     state.has_checked_sums = false
     state.stepped = false
-    state.sum_terms = List<Exact>()
-    state.sum_start = Exact()
+    state.totals = List<RunningTotal>()
     state.body_count = 0
     state.kinds[state.counter] = 6
     state.scales[state.counter] = 1

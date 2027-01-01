@@ -1,0 +1,108 @@
+uses console = Console()
+uses program = Program()
+
+var loops = Loops()
+var counts = [0, 1, 7, 8, 9, 31, 32, 33, 64, 100, 1003]
+
+var _short_steps = 101
+var _short_span = 40001
+var _half_the_shorts = 20000
+var _byte_span = 256
+var _tiny_span = 250
+var _half_the_tinies = 125
+
+# ../../../../compiler/documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func SmallNumbersAreWrittenInLanes() {
+    var start = program.command_line().split("#").count - 1
+    var wrong = 0
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        wrong = wrong + wrong_with(count, start)
+        index = index + 1
+    }
+    console.print("numbers written wrong:", wrong)
+    show("turn_the_shorts")
+    show("keep_the_low_bits")
+    show("mark_the_same")
+    show("fill_the_shorts")
+    show("add_to_the_shorts")
+    var turning = loops.loops_that_turn_bytes
+    console.print("loops that turn bytes in lanes:", turning)
+}
+
+func wrong_with(count: Integer, start: Integer): Integer {
+    var bytes = Buffer()
+    var shorts = List<Short>()
+    var tinies = List<Tiny>()
+    var place = 0
+    while place < count {
+        var byte: Byte? = place * 37 % _byte_span + start
+        var short: Short? = place * _short_steps % _short_span - _half_the_shorts + start
+        var tiny: Tiny? = place * 37 % _tiny_span - _half_the_tinies + start
+        crash byte != null
+        crash short != null
+        crash tiny != null
+        bytes.append(byte)
+        shorts.append(short)
+        tinies.append(tiny)
+        place = place + 1
+    }
+    var turned_bytes = bytes.copy()
+    loops.turn_the_bytes(bytes, turned_bytes)
+    var turned_back = bytes.copy()
+    loops.turn_the_bytes(turned_bytes, turned_back)
+    var turned_shorts = shorts.copy()
+    loops.turn_the_shorts(shorts, turned_shorts)
+    var turned_twice = shorts.copy()
+    loops.turn_the_shorts(turned_shorts, turned_twice)
+    var low_bits = tinies.copy()
+    loops.keep_the_low_bits(tinies, low_bits)
+    var same_bits = tinies.copy()
+    loops.keep_the_low_bits(low_bits, same_bits)
+    var marks = List<Boolean>()
+    place = 0
+    while place < count {
+        marks.append(false)
+        place = place + 1
+    }
+    loops.mark_the_same(shorts, turned_shorts, marks)
+    var filled = shorts.copy()
+    loops.fill_the_shorts(filled, -7)
+    var within = bytes.copy()
+    loops.turn_within(within)
+    var within_twice = within.copy()
+    loops.turn_within(within_twice)
+    var added = shorts.copy()
+    loops.add_to_the_shorts(added)
+    var wrong = 0
+    place = count - 1
+    while place >= 0 {
+        var byte = bytes[place]
+        var short = shorts[place]
+        var tiny = tinies[place]
+        crash byte != null
+        crash short != null
+        crash tiny != null
+        var turned_byte = byte.bits_exclusive_or(loops.key)
+        var turned_short = short.bits_exclusive_or(loops.short_key).bits_or(1)
+        var bytes_agree = turned_bytes[place] == turned_byte and within[place] == turned_byte
+        var shorts_agree = turned_shorts[place] == turned_short and filled[place] == -7 and added[place] == short + 1
+        var is_marked = short == turned_short
+        var bytes_are_back = turned_back[place] == byte and within_twice[place] == byte
+        var shorts_are_back = turned_twice[place] == short.bits_or(1)
+        if not (bytes_are_back and shorts_are_back and same_bits[place] == low_bits[place]) {
+            wrong = wrong + 1
+        }
+        if not (bytes_agree and shorts_agree and marks[place] == is_marked and low_bits[place] == tiny.bits_and(loops.mask)) {
+            wrong = wrong + 1
+        }
+        place = place - 1
+    }
+    return wrong
+}
+
+func show(name: String) {
+    var found = loops.loops_in_lanes("Loops.{name}")
+    console.print("{name} runs in lanes:", found > 0)
+}

@@ -16,18 +16,21 @@ func whole_format_of(
     return 'whole_32'
 }
 
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
 func translate_a_whole(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     var lanes = Lanes(state)
     var format = whole_format_of(arithmetic.width)
-    if arithmetic.width != 'bits_64' and arithmetic.width != 'bits_32' {
-        state.failed = true
-        return
-    }
-    if format == 'whole_32' and not arithmetic.is_signed {
-        state.failed = true
-        return
-    }
     var operator = arithmetic.operator
+    var is_small = arithmetic.width != 'bits_64' and arithmetic.width != 'bits_32'
+    var stays_small = operator == 'bits_and' or operator == 'bits_or' or operator == 'bits_xor'
+    if is_small and not stays_small {
+        state.failed = true
+        return
+    }
+    if format == 'whole_32' and not (is_small or arithmetic.is_signed) {
+        state.failed = true
+        return
+    }
     var keeps_low_bits = operator != 'shift_right'
     var step = LowIntermediaryRepresentation.Vector.Step('whole', 0)
     step.arithmetic = operator

@@ -6,6 +6,9 @@ uses tally = Tally()
 var stones = List<Stone>()
 var kept: Stone? = null
 
+var _locked_low = "f0 48 ff"
+var _locked_high = "f0 49 ff"
+
 # ../../../../compiler/documentation/optimizations.md#counts-are-atomic-only-in-a-program-with-threads
 func AProgramOfOneThreadTakesNoLock() {
     load "../../../.shared/written_code"
@@ -25,8 +28,9 @@ func say_what_is_written() {
     var name = "AProgramOfOneThreadTakesNoLock"
     var whole = code.every_low_line
     code.tell("locks in the whole program", whole, "    lock r")
-    var is_locked = code.holds_bytes(code.every_machine_line, "retain ", "f0")
-    console.print("a count is taken with a lock:", is_locked)
+    var locks_a_low_one = code.holds_bytes(code.every_machine_line, "retain ", _locked_low)
+    var locks_a_high_one = code.holds_bytes(code.every_machine_line, "retain ", _locked_high)
+    console.print("a count is taken with a lock:", locks_a_low_one or locks_a_high_one)
     var adding = code.low("{name}.added")
     code.tell("makings of a singleton where it is used", adding, "_singleton")
     var allowing = code.low("{name}.allowed")

@@ -1,0 +1,190 @@
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var nests = LowOptimizationPasses.GroupedBlocks.LoopNests()
+var registers = Proofs.BoundsProvenBySignedTests.Study(function)
+var largest_function = 400
+var longest_path = 16
+var held = HeldRegisters(function, nests, registers)
+
+var _copied = 0
+var _going_on = -1
+
+func Study(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func note_the_loops() {
+    fallback not function.is_resumable and function.blocks.count >= 3 and function.blocks.count <= largest_function
+    nests.read_the_function(function)
+    var headers = (1..function.blocks.count - 1).filter(is_an_inner_header)
+    fallback not headers.is_empty
+    registers = Proofs.BoundsProvenBySignedTests.Study(function)
+    registers.register_total = function.register_count
+    registers.read_the_definitions()
+    registers.find_the_never_negative()
+    held = HeldRegisters(function, nests, registers)
+    headers.each(note_a_loop)
+}
+
+func is_an_inner_header(block: Integer): Boolean {
+    var latches = nests.latches[block]
+    crash latches != null
+    fallback not latches.is_empty
+    var other = 0
+    while other < function.blocks.count {
+        fallback nests.around(other) != block
+        other = other + 1
+    }
+    return true
+}
+
+func note_a_loop(header: Integer) {
+    var entering = only_way_into(header)
+    fallback entering >= 0
+    var testing = function.blocks[header]
+    crash testing
+    var branch = testing.instructions.last
+    fallback branch.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback nests.holds(header, branch.when_true) and not nests.holds(header, branch.when_false)
+    var compared = compare_at_the_end_of(testing, branch.condition)
+    fallback compared
+    fallback compared.comparison == 'less' and compared.is_signed
+    var counter = registers.same_value_of(compared.left)
+    fallback registers.is_never_negative(counter) and stays_through(header, compared.right)
+    var limited = LowIntermediaryRepresentation.LimitedLoop(header, entering, counter, compared.right)
+    follow_the_path(limited, branch.when_true)
+    fallback not limited.limits.is_empty
+    fallback held.lets_a_count_go(limited) or held.leaves_one_free(header)
+    function.limited_loops.append(limited)
+}
+
+func only_way_into(header: Integer): Integer {
+    var found = -1
+    var coming = nests.flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        var from = coming[index]
+        if not nests.holds(header, from) {
+            if found >= 0 {
+                return -1
+            }
+            found = from
+        }
+        index = index + 1
+    }
+    if found >= 0 and enters_a_vector_loop(found) {
+        return -1
+    }
+    return found
+}
+
+func enters_a_vector_loop(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    return block.instructions.any(is_a_vector_loop)
+}
+
+func is_a_vector_loop(instruction: Compiler.Instruction): Boolean {
+    return instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop
+}
+
+func compare_at_the_end_of(
+    block: LowIntermediaryRepresentation.LowBlock,
+    condition: Integer,
+): LowIntermediaryRepresentation.Instructions.Compare? {
+    fallback block.instructions.count >= 2
+    var compared = block.instructions[block.instructions.count - 2]
+    crash compared
+    fallback compared.class == LowIntermediaryRepresentation.Instructions.Compare
+    fallback compared.target == condition and registers.definitions[condition] == 1
+    return compared
+}
+
+func stays_through(header: Integer, register: Integer): Boolean {
+    fallback registers.definitions[register] == 1
+    if register < function.parameter_count {
+        return true
+    }
+    var made_in = registers.defined_in[register]
+    crash made_in != null
+    return made_in >= 0 and not nests.holds(header, made_in)
+}
+
+# ../../../documentation/proofs.md#one-limit-stands-for-the-counts-of-several-lists
+func follow_the_path(limited: LowIntermediaryRepresentation.LimitedLoop, first: Integer) {
+    _copied = 0
+    var walked = List<Integer>()
+    var current = first
+    while current >= 0 and not walked.contains(current) and belongs_to_the_path(limited, current) {
+        walked.append(current)
+        var limit = limit_tested_in(limited, current)
+        if limit >= 0 {
+            limited.tested.append(current)
+            limited.going_on.append(_going_on)
+            if not limited.limits.contains(limit) {
+                limited.limits.append(limit)
+            }
+            limited.path = walked.copy()
+        }
+        current = next_on_the_path(current)
+    }
+}
+
+func belongs_to_the_path(limited: LowIntermediaryRepresentation.LimitedLoop, block_index: Integer): Boolean {
+    fallback nests.holds(limited.header, block_index) and nests.flow.predecessors_of(block_index).count == 1
+    var block = function.blocks[block_index]
+    crash block
+    _copied = _copied + block.instructions.count
+    fallback _copied <= longest_path and block.instructions.all(held.runs_in_place)
+    return not registers.writes_between(block_index, 0, block.instructions.count, limited.counter, limited.counter)
+}
+
+func limit_tested_in(limited: LowIntermediaryRepresentation.LimitedLoop, block_index: Integer): Integer {
+    _going_on = -1
+    var block = function.blocks[block_index]
+    crash block
+    var branch = block.instructions.last
+    if branch.class != LowIntermediaryRepresentation.Instructions.Branch or branch.when_true == branch.when_false {
+        return -1
+    }
+    var compared = compare_at_the_end_of(block, branch.condition)
+    if compared == null {
+        return -1
+    }
+    if registers.same_value_of(compared.left) != limited.counter or not stays_through(limited.header, compared.right) {
+        return -1
+    }
+    var below = way_below(compared, branch)
+    if below < 0 or not nests.holds(limited.header, below) {
+        return -1
+    }
+    _going_on = below
+    return compared.right
+}
+
+func way_below(
+    compared: LowIntermediaryRepresentation.Instructions.Compare,
+    branch: LowIntermediaryRepresentation.Instructions.Branch,
+): Integer {
+    if compared.comparison == 'less' {
+        return branch.when_true
+    }
+    if compared.comparison == 'greater_or_equal' {
+        return branch.when_false
+    }
+    return -1
+}
+
+func next_on_the_path(block_index: Integer): Integer {
+    if _going_on >= 0 {
+        return _going_on
+    }
+    var block = function.blocks[block_index]
+    crash block
+    var last = block.instructions.last
+    if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        return last.block
+    }
+    return -1
+}

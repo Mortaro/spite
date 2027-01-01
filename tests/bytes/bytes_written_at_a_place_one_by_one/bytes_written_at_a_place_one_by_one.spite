@@ -1,0 +1,132 @@
+# ../../../compiler/documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+
+var _letters = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJ"
+var _long = 1000
+
+func test_a_run_written_over_what_it_reads_repeats() {
+    var output = zeros(50)
+    output[0] = 1
+    output[1] = 2
+    output[2] = 3
+    write(output, output, 0, 3, 47)
+    crash output.filled_bytes == 50
+    var index = 0
+    while index < 50 {
+        crash index % 3 + 1 == output[index]
+        index = index + 1
+    }
+}
+
+func test_a_run_written_before_what_it_reads_moves_down() {
+    var output: Buffer = _letters
+    write(output, output, 5, 2, 40)
+    crash text_of(output) == "0156789abcdefghijklmnopqrstuvwxyzABCDEFGHIGHIJ"
+}
+
+func test_a_run_written_into_another_buffer() {
+    var output = zeros(_long)
+    var from: Buffer = _letters
+    write(output, from, 4, _long - 40, 40)
+    crash output[_long - 41] == 0
+    crash output[_long - 40] == from[4]
+    crash output[_long - 1] == from[43]
+    write(output, from, 0, 0, 3)
+    write(output, from, 0, 3, 0)
+    crash output[2] == from[2]
+    crash output[3] == 0
+}
+
+func test_every_byte_of_one_buffer_is_written_into_another() {
+    var output = zeros(60)
+    var from: Buffer = _letters
+    write_all(output, from, 10)
+    crash output[9] == 0
+    crash output[10] == from[0]
+    crash output[55] == from[45]
+    crash output[56] == 0
+    write_what_is_there(output, from, 1, 3, 35)
+    crash output[3] == from[1]
+    crash output[37] == from[35]
+    crash output[38] == from[28]
+}
+
+func test_a_run_that_ends_too_early_writes_what_there_was() {
+    var output = zeros(60)
+    var from: Buffer = _letters
+    crash not writes(output, from, 6, 0, 50)
+    crash output[39] == from[45]
+    crash output[40] == 0
+    crash not writes(output, from, -1, 0, 40)
+    crash output[0] == from[6]
+    crash writes(output, from, 0, 0, 40)
+    crash output[39] == from[39]
+}
+
+func test_an_index_is_at_the_end_after_its_run() {
+    var output = zeros(60)
+    var from: Buffer = _letters
+    var index = 3
+    while index < 45 {
+        var byte = from[index]
+        crash byte != null
+        output[index] = byte
+        index = index + 1
+    }
+    crash index == 45
+    crash output[2] == 0
+    crash output[3] == from[3]
+    crash output[44] == from[44]
+    crash output[45] == 0
+}
+
+func write(output: Buffer, from: Buffer, start: Integer, at: Integer, length: Integer) {
+    var index = 0
+    while index < length {
+        var byte = from[start + index]
+        crash byte != null
+        output[at + index] = byte
+        index = index + 1
+    }
+}
+
+func write_what_is_there(output: Buffer, from: Buffer, start: Integer, at: Integer, length: Integer) {
+    var index = 0
+    while index < length {
+        crash from[start + index] != null
+        output[at + index] = from[start + index]
+        index = index + 1
+    }
+}
+
+func write_all(output: Buffer, from: Buffer, at: Integer) {
+    var index = 0
+    while index < from.filled_bytes {
+        output[at + index] = from[index]
+        index = index + 1
+    }
+}
+
+func writes(output: Buffer, from: Buffer, start: Integer, at: Integer, length: Integer): Boolean {
+    var index = 0
+    while index < length {
+        var byte = from[start + index]
+        fallback byte != null
+        output[at + index] = byte
+        index = index + 1
+    }
+    return true
+}
+
+func zeros(count: Integer): Buffer {
+    var made = Buffer()
+    while made.filled_bytes < count {
+        made.append(0)
+    }
+    return made
+}
+
+func text_of(bytes: Buffer): String {
+    var text: String? = bytes
+    crash text != null
+    return text
+}

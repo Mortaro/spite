@@ -1338,6 +1338,28 @@ none, appends it and steps the index by one up to an end; the buffers, the start
 assign. The byte may have a name or be written twice (`crash source[index] != null`, then `output.append(source[index])`).
 A development build keeps the loop. What a moron can observe: the time.
 
+### Bytes written at a place one by one are copied in one block
+
+The same pass takes a loop that writes each byte at a place of its own instead of appending it:
+
+```gdscript piece
+func repeat_from(output: Buffer, from: Integer, at: Integer, length: Integer) {
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output[at + index] = copied
+        index = index + 1
+    }
+}
+```
+
+It asks once whether every byte to read and every place to write is there (`Buffer._holds_both_runs`), and then copies forwards
+(`Buffer._copy_forward`). So a run written over what it still has to read repeats, as in the loop. Writing at a place changes no length,
+so the end may also be an attribute, as in `while index < from.filled_bytes`, and the read needs no `crash` where the compiler has proven it. A
+loop that steps two counters, or reads or writes every second byte, stays as written. Checked by `tests/bytes/bytes_written_at_a_place_one_by_one` and
+`test_bytes_written_at_a_place_are_one_step`.
+
 ## A number's own value is its register
 
 Inside a number's class, `get_this()` reads the number from the `Buffer` the class declares as `_buffer`. The
@@ -7522,6 +7544,31 @@ Such a build also runs no low pass at all ([architecture.md](architecture.md#the
 **What a program can observe:** only the time; a crash report reads each number from where it lives in the block
 the check was in.
 
+## A value takes a register only in the loops that use it
+
+A total that one loop adds to often lives on through others, until it is printed. Asked for a register over all of them, it found none, since one of the
+others was full or called a function, and then its loop loaded and stored it in every pass:
+
+```gdscript piece
+var total: Long = 0
+var index = 0
+while index < calls {
+    total = total + shelf.read_at(index % item_count)
+    index = index + 1
+}
+console.print("held {total}", some_text())
+```
+
+When the [loops of a depth](#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it) together have no register free, the allocator asks for a register
+over those alone that read or write the value, and then over the one that does so most. In every other loop the value stays in its slot.
+
+- **When it applies:** to a value that no depth gave a register, where the loops that use it save more than the moves at their edges cost.
+- **When it does not:** the same as for a split by depth: not for a decimal without a free register, not across a vector loop, and not in a build
+  that swaps code or holds its functions.
+- **What a program can observe:** only the time.
+
+Lives in `generators/x64/used_loops.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
+
 ## A value that barely uses a loop gives its register to one that does
 
 A value that holds a kept register for its whole life, read once on the way into a hot loop and once after it,
@@ -7550,9 +7597,22 @@ lives, the register is free. When one is, the value that was in the way the last
 the others, the latest first, since a value starts where the ones just placed live. When a value gives its register
 up, or keeps only a part of its stretches, the bits of that register are made again from the values it still holds. A
 set bit alone never refuses a register, so the answer is the same as asking every value. In the same way the values a
-register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
-along the function, from where each loop starts and ends. Checked by
+register holds are only read through when one of them has ended. Checked by
 `tests/compiling/a_large_function_takes_the_work_its_size_asks`.
+
+## How deep a block lies is how many loops hold it
+
+A use weighs 32 times as much in each loop around it, so the allocator counts for every block the loops that hold it: the blocks from which a loop's first
+block is reached again, where every path into the loop passes that first block.
+
+It used to count each jump to a block written earlier. But what rarely runs is written after the function and jumps back into it, so every block between counted
+as one loop deeper. A long function that prints a few lines had straight code "30 loops deep", and there its real loops weighed no more than the code beside
+them. So a running total lost its register to a value used once (mortaro/spite#144).
+
+- **When it applies:** to every function with a loop or with code that is written apart.
+- **What a program can observe:** only time.
+
+Lives in `generators/x64/loop_depths.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
 
 ## A result takes the register of the operand it ends
 
@@ -7824,6 +7884,33 @@ func add_up(values: List<Float>): Float {
 
 **What a program can observe:** nothing but time; an index the tests cannot prove is still tested and still halts
 with the same report.
+
+## A second list in a counted loop is tested before the loop
+
+```gdscript piece
+func weighed(values: List<Integer>, weights: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        total = total + values[index] * weights[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+The loop asks once, before it starts, which of the two lists is shorter, and runs to that count. Each pass then has one test, the loop's own, instead of
+two. When the loop reaches the count of the shorter list, it asks its written condition. If `values` goes on, the pass begins with its
+`crash`, which stops the program as before; if not, the loop is over ([the proof](proofs.md#one-limit-stands-for-the-counts-of-several-lists)).
+
+It works for any number of lists, and for a `fallback` as well as a `crash`, when the tests stand at the beginning of the pass. A loop that
+[runs in lanes](#a-counted-loop-over-numbers-runs-eight-at-a-time) already tested its lists before it started.
+
+The limit takes a register for the whole loop: the one of a count that the loop now reads nowhere. When the loop needs both counts for something else, it
+keeps its tests unless a register is free: eight values at the same time are as many as every system has, and five when the loop calls a function.
+
+**What a program can observe:** nothing but time. The first missing item stops the program in the same pass, after the same work, with the same report.
 
 ## An attribute a loop only reads is read before it
 
@@ -10642,7 +10729,7 @@ first takes the smallest of the bounds and halt tests, so the vector loop runs o
 straight on to the loop as written when fewer than one group of passes is left (a list of six items costs four
 instructions); the pass that would halt runs in the loop as written and halts there, naming what it names today. The
 second reads one byte the program's start set from `cpuid`, whether the processor has AVX2 and the system saves its
-registers; a processor without it runs the loop as written. The third, when the loop writes one list and reads
+registers; a processor without it runs the loop [four at a time](#a-processor-without-avx2-runs-four-at-a-time). The third, when the loop writes one list and reads
 another, tests that the two do not overlap over the passes about to run, since only the run knows which lists the loop
 was given: a loop that writes the list it reads at the same place needs no test, and one that does overlap runs as
 written.
@@ -10660,6 +10747,57 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
     }
 }
 ```
+
+### Numbers of one and two bytes are written in lanes
+
+```gdscript piece
+func turn(input: Buffer, output: Buffer, key: Byte) {
+    var index = 0
+    while index < input.filled_bytes {
+        output[index] = input[index].bits_exclusive_or(key)
+        index = index + 1
+    }
+}
+```
+
+A `Byte`, `Tiny`, `Short` or `Boolean` is held in a lane of four bytes, as an `Integer` is. When the loop writes it, the eight lanes are cut to their low
+bytes and packed next to each other, so one store writes eight items.
+
+A `Buffer` asks `index > filled_bytes - 1` where a list asks `index >= count`. Both are the same limit, so the loop above runs its passes up to
+`filled_bytes` in lanes, and a buffer that is too short stops the program at the same byte as before (`last_places.spite`).
+
+**When it does not apply:** arithmetic that may not fit. `values[index] + 1` on a `Short` has a test in every pass, and the loop runs as written. `bits_and`,
+`bits_or` and `bits_exclusive_or` always fit.
+
+**What a program can observe:** nothing but time.
+
+### A processor without AVX2 runs four at a time
+
+Every x64 processor has SSE2, whose registers hold half as much. So each vector loop is written a second time, after the function, where only the jump of a
+processor without AVX2 reaches it. Each pass does four items: a 32-bit number takes a quarter of one register, and 64-bit numbers take two registers.
+
+```gdscript piece
+func total_of(values: List<Integer>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < values.count {
+        total = total + values[index]
+        index = index + 1
+    }
+    return total
+}
+```
+
+SSE2 lacks some of the instructions, so several others stand in for one: a product of two `Integer`s takes eight, the larger of two takes five.
+The bounds, the overlap of the lists and the sums are tested as in the wide loop.
+
+- **When it applies:** to every loop that runs in lanes with AVX2 and has as many passes left as the wide loop needs for one turn.
+- **When it does not:** a loop that asks which of two `Long`s is larger. SSE2 has no such comparison, and what stands in for it costs as much as
+  the loop as written. Nor does it where the registers don't suffice.
+- **What a program can observe:** only the time, and an executable a few hundred bytes larger for each such loop.
+
+Lives in `generators/x64/narrow_kernels.spite`. Checked by `tests/optimizing/.programs/a_processor_without_avx2_runs_four_at_a_time`, which runs a copy of
+itself that answers the question for AVX2 with no.
 
 ### The largest or smallest number of a loop
 
@@ -11124,8 +11262,9 @@ loop as written is still there and does the same work, and no fact depends on th
 is about the program as it was written.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
-decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
-order: the loop still runs in lanes if it has no such total, and runs as written if it has.
+decimal read from a file), or a total the proof cannot follow. Then the loop
+[tests its terms while it runs](#a-decimal-total-is-tested-while-it-runs-in-lanes), or keeps its order where that section says it can't. A starting total
+that may be `-0.0` always keeps the loop's order.
 
 **What a program can observe:** only time; the answer is the same to the last bit.
 
@@ -11194,6 +11333,42 @@ call itself, since the table takes up to 4 KB of its frame.
 **What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
 `tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
 `a_sum_per_key_sees_what_a_started_call_changed`.
+
+## A decimal total is tested while it runs in lanes
+
+```gdscript piece
+func two_totals(values: List<Double>, weights: List<Double>): Double {
+    var total: Double = 0.0
+    var weighed: Double = 0.0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        total = total + values[index]
+        weighed = weighed + values[index] * weights[index]
+        index = index + 1
+    }
+    return total / weighed
+}
+```
+
+Whether a decimal from a list can be added in any order often shows only while the program runs: the list was filled from bytes, from a file or by another
+function. So where [the proof](#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact) can't tell, the loop tests its own terms. Every pass
+computes its terms first, tests them, and adds them last. The sums of the pass are exact, in any order, when
+
+- each term is a multiple of `2^-20` (of `2^-4` for a `Float`), which adding `1.5 * 2^32` and taking it away again shows: the term comes back unchanged
+- the sizes of all terms so far add up to at most `2^27` in each lane (`2^14` for a `Float`), so a total never needs more bits than it has.
+
+Halves, quarters, whole numbers and their products pass. At the first term that doesn't, such as `0.1`, the loop leaves the lanes before it adds anything of that
+pass, and the loop as written goes on from there. Its totals are those it would have had, to the last bit.
+
+A loop may keep several totals. Those that are proven need no test, and all the others share one.
+
+**When it does not apply:** a loop that also writes, since what it wrote before it leaves would be written twice; a term that can be seen to round: a
+division, a square root or a product with a number like `0.1`; or a total that doesn't start from a known number.
+
+**What a program can observe:** only time. A loop that leaves in its first pass spends about 40 instructions on having tried.
+
+Lives in `low_optimization_passes/vector_loops/tested_totals.spite`. Checked by `tests/optimizing/.programs/decimal_totals_over_bytes_run_in_lanes`.
 
 ## Build settings are constants
 

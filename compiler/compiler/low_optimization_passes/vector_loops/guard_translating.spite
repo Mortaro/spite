@@ -8,6 +8,7 @@ func GuardTranslating(starting_state: VectorLoopState) {
 
 func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compare) {
     var lanes = Lanes(state)
+    var last_places = LastPlaces(state)
     var left_kind = lanes.operand_kind(compare.left)
     var right_kind = lanes.operand_kind(compare.right)
     var target = compare.target
@@ -23,7 +24,7 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
         ask_for_a_start_from_zero(compare)
         return
     }
-    if left_kind == 6 and is_outside(right_kind) or right_kind == 6 and is_outside(left_kind) {
+    if left_kind == 6 and last_places.is_a_last_place(right_kind) or right_kind == 6 and last_places.is_a_last_place(left_kind) {
         make_a_guard(compare, left_kind, right_kind)
         return
     }
@@ -110,13 +111,19 @@ func make_a_guard(
     left_kind: Integer,
     right_kind: Integer,
 ) {
-    var lanes = Lanes(state)
+    var last_places = LastPlaces(state)
     var limit = -1
     var stays_below = compare.comparison == 'less' or compare.comparison == 'greater'
     if left_kind == 6 and is_outside(right_kind) and (compare.comparison == 'less' or compare.comparison == 'greater_or_equal') {
         limit = compare.right
     } else if right_kind == 6 and is_outside(left_kind) and (compare.comparison == 'greater' or compare.comparison == 'less_or_equal') {
         limit = compare.left
+    } else if left_kind == 6 and (compare.comparison == 'less_or_equal' or compare.comparison == 'greater') {
+        limit = last_places.limit_above(compare.right)
+        stays_below = compare.comparison == 'less_or_equal'
+    } else if right_kind == 6 and (compare.comparison == 'greater_or_equal' or compare.comparison == 'less') {
+        limit = last_places.limit_above(compare.left)
+        stays_below = compare.comparison == 'greater_or_equal'
     }
     if limit < 0 {
         state.failed = true
@@ -125,10 +132,7 @@ func make_a_guard(
     if not compare.is_signed {
         state.looping.counts_from_zero = true
     }
-    var alias = lanes.integer_at(state.aliases, limit)
-    if alias >= 0 {
-        limit = alias
-    }
+    limit = last_places.held_outside(limit)
     state.kinds[compare.target] = 4
     state.guard_limits[compare.target] = limit
     state.guard_positive[compare.target] = stays_below
@@ -178,6 +182,6 @@ func translate_a_guard(branch: LowIntermediaryRepresentation.Instructions.Branch
         state.failed = true
         return
     }
-    fallback not state.looping.limits.contains(limit)
-    state.looping.limits.append(limit)
+    var last_places = LastPlaces(state)
+    last_places.stay_below(limit)
 }

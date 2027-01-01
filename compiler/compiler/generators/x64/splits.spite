@@ -4,6 +4,7 @@ var intervals: Intervals
 var lives: Lives
 var occupancy: Occupancy
 var gains: DepthGains
+var used_loops: UsedLoops
 
 func Splits(starting_state: AllocationState) {
     state = starting_state
@@ -12,6 +13,7 @@ func Splits(starting_state: AllocationState) {
     lives = Lives(starting_state)
     occupancy = Occupancy(starting_state)
     gains = DepthGains(starting_state)
+    used_loops = UsedLoops(starting_state)
 }
 
 # ../../../documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
@@ -269,7 +271,34 @@ func takes_a_loop_split(register: Integer): Boolean {
         }
         depth = depth - 1
     }
+    return takes_the_loops_that_use_it(register)
+}
+
+# ../../../documentation/optimizations.md#a-value-takes-a-register-only-in-the-loops-that-use-it
+func takes_the_loops_that_use_it(register: Integer): Boolean {
+    var depth = gains.by_depth.count - 1
+    while depth >= 1 {
+        used_loops.learn(register, depth)
+        if used_loops.lives_through_others {
+            var unused = used_loops.outside_of_all(register)
+            if takes_a_split_that_pays(register, unused) {
+                return true
+            }
+        }
+        if used_loops.loops.count > 1 {
+            var lighter = used_loops.outside_of_the_heaviest(register)
+            if takes_a_split_that_pays(register, lighter) {
+                return true
+            }
+        }
+        depth = depth - 1
+    }
     return false
+}
+
+func takes_a_split_that_pays(register: Integer, slot_blocks: List<Integer>): Boolean {
+    var gain = split_gain(register, slot_blocks)
+    return gain > 0 and takes_a_split_outside(register, slot_blocks, gain)
 }
 
 # ../../../documentation/architecture.md#checking-the-split-gains
@@ -290,6 +319,10 @@ func check_the_gains(register: Integer) {
 
 func takes_a_split_at(register: Integer, depth: Integer, gain: Long): Boolean {
     var slot_blocks = shallower_blocks(register, depth)
+    return takes_a_split_outside(register, slot_blocks, gain)
+}
+
+func takes_a_split_outside(register: Integer, slot_blocks: List<Integer>, gain: Long): Boolean {
     fallback not slot_blocks.is_empty
     var kept_starts = List<Integer>()
     var kept_ends = List<Integer>()

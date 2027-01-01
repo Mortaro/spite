@@ -7,6 +7,7 @@ var end: Compiler.Value
 var source: Compiler.Value
 var start: Compiler.Value
 var target: Compiler.Value
+var place: Compiler.Value?
 
 func Run(
     starting_loop: HighIntermediaryRepresentation.Statements.While,
@@ -15,6 +16,7 @@ func Run(
     starting_source: Compiler.Value,
     starting_start: Compiler.Value,
     starting_target: Compiler.Value,
+    starting_place: Compiler.Value?,
 ) {
     loop = starting_loop
     index = starting_index
@@ -22,10 +24,16 @@ func Run(
     source = starting_source
     start = starting_start
     target = starting_target
+    place = starting_place
 }
 
 func first_read(): Compiler.Value {
     return runs.from(start, index.name, index.value_type)
+}
+
+func first_written(): Compiler.Value? {
+    fallback place
+    return runs.from(place, index.name, index.value_type)
 }
 
 func any_left(): Compiler.Value {

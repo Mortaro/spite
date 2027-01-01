@@ -1,0 +1,971 @@
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+
+var encoder = Encoder()
+var waiting_loops = List<NarrowLoop>()
+var used = List<Boolean>()
+var formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
+var registers = List<Integer>()
+var set_up = List<Boolean>()
+var free = List<Integer>()
+var has_run_out = false
+var scratch = 0
+var spare = 0
+var skips = List<Integer>()
+var leaves = List<Integer>()
+var widths = LowIntermediaryRepresentation.Numbers()
+var kernels: VectorKernels
+
+var _lanes_in_a_turn = 4
+var _places_as_bytes: Long = 50462976
+var _decimal_registers = 16
+var _jump_if_less_opcode = 140
+var _jump_if_less_or_equal_opcode = 142
+var _jump_if_not_equal_opcode = 133
+var _jump_if_above_opcode = 135
+var _whole_prefix = 102
+var _single_prefix = 243
+var _double_prefix = 242
+var _load_opcode = 16
+var _store_opcode = 17
+var _high_half_to_low_opcode = 18
+var _unpack_high_doubles_opcode = 21
+var _low_half_to_high_opcode = 22
+var _copy_opcode = 40
+var _compare_first_floats_opcode = 46
+var _square_root_opcode = 81
+var _and_not_opcode = 223
+var _multiply_even_doublewords_opcode = 244
+var _unpack_low_bytes_opcode = 96
+var _unpack_low_words_opcode = 97
+var _unpack_low_doublewords_opcode = 98
+var _pack_words_opcode = 103
+var _unpack_high_doublewords_opcode = 106
+var _pack_doublewords_opcode = 107
+var _compare_greater_doublewords_opcode = 102
+var _move_into_vector_opcode = 110
+var _shuffle_doublewords_opcode = 112
+var _shift_doublewords_opcode = 114
+var _shift_quadwords_opcode = 115
+var _compare_equal_doublewords_opcode = 118
+var _load_low_half_opcode = 126
+var _move_out_of_vector_opcode = 126
+var _compare_decimals_opcode = 194
+var _shuffle_floats_opcode = 198
+var _add_quadwords_opcode = 212
+var _store_low_half_opcode = 214
+var _and_opcode = 219
+var _convert_doublewords_to_doubles_opcode = 230
+var _or_opcode = 235
+var _xor_opcode = 239
+var _subtract_doublewords_opcode = 250
+var _subtract_quadwords_opcode = 251
+var _add_doublewords_opcode = 254
+var _shift_right = 2
+var _shift_right_signed = 4
+var _shift_left = 6
+var _swap_the_halves = 78
+var _swap_the_neighbours = 177
+var _high_half_twice = 238
+var _low_half_twice = 68
+var _every_second_first = 8
+var _every_second_of_both = 136
+var _odd_ones = 245
+
+func NarrowKernels(starting_encoder: Encoder, starting_kernels: VectorKernels) {
+    encoder = starting_encoder
+    kernels = starting_kernels
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func takes(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boolean {
+    fallback not looping.body.any(compares_long_ones)
+    return plan(looping)
+}
+
+func compares_long_ones(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
+    var is_for_equality = step.comparison == 'equal' or step.comparison == 'not_equal'
+    return step.operation == 'compare' and step.format == 'whole_64' and not is_for_equality
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func plan_the_saved(function: LowIntermediaryRepresentation.LowFunction, allocation: Allocation) {
+    kernels.plan_the_saved(function, allocation)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            if instruction.class == LowIntermediaryRepresentation.Instructions.VectorLoop and takes(instruction) {
+                kernels.used = used
+                kernels.save_what_the_plan_uses()
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+}
+
+func emit(
+    looping: LowIntermediaryRepresentation.Instructions.VectorLoop,
+    allocation: Allocation,
+    block_index: Integer,
+    place: String,
+) {
+    kernels.allocation = allocation
+    var goes_narrow = takes(looping)
+    kernels.emit(looping, allocation, goes_narrow)
+    fallback kernels.narrow_jump >= 0
+    var waiting = NarrowLoop(kernels.narrow_jump, looping, block_index, encoder.position, place)
+    waiting_loops.append(waiting)
+}
+
+func format_of(lane: Integer): LowIntermediaryRepresentation.Vector.Step.Format {
+    var format = formats[lane]
+    crash format
+    return format
+}
+
+func is_wide(lane: Integer): Boolean {
+    var format = format_of(lane)
+    return format == 'double' or format == 'whole_64'
+}
+
+func halves_of(lane: Integer): Integer {
+    if is_wide(lane) {
+        return 2
+    }
+    return 1
+}
+
+func note_a_lane(lane: Integer, format: LowIntermediaryRepresentation.Vector.Step.Format, is_set_up: Boolean) {
+    while formats.count <= lane {
+        formats.append('whole_32')
+        registers.append(-1)
+        registers.append(-1)
+        set_up.append(false)
+    }
+    formats[lane] = format
+    set_up[lane] = is_set_up
+}
+
+func plan(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boolean {
+    formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
+    registers = List<Integer>()
+    set_up = List<Boolean>()
+    has_run_out = false
+    find_what_is_free(looping)
+    fallback kernels.plan_the_bases(looping)
+    scratch = take()
+    spare = take()
+    var index = 0
+    while index < looping.setup.count {
+        var step = looping.setup[index]
+        note_a_lane(step.target, step.format, true)
+        give_registers(step.target, step.operation == 'broadcast')
+        index = index + 1
+    }
+    index = 0
+    while index < looping.body.count {
+        var step = looping.body[index]
+        if step.target >= 0 and (step.target >= formats.count or set_up[step.target] != true) {
+            note_a_lane(step.target, step.format, false)
+        }
+        index = index + 1
+    }
+    var last_uses = last_uses_in(looping)
+    index = 0
+    while index < looping.body.count {
+        give_back_before(last_uses, index)
+        var step = looping.body[index]
+        if step.target >= 0 and register_of(step.target, 0) < 0 {
+            give_registers(step.target, false)
+        }
+        index = index + 1
+    }
+    return not has_run_out
+}
+
+func find_what_is_free(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
+    var reserved = List<Integer>()
+    var operands = LowOptimizationPasses.Operands()
+    operands.read(looping)
+    var index = 0
+    while index < operands.uses.count {
+        var home = kernels.allocation.answers.decimal_home_of(operands.uses[index])
+        reserved.append(home)
+        index = index + 1
+    }
+    free = List<Integer>()
+    used = List<Boolean>()
+    var physical = _decimal_registers - 1
+    while physical >= 0 {
+        used.append(false)
+        if not reserved.contains(physical) {
+            free.append(physical)
+        }
+        physical = physical - 1
+    }
+}
+
+func take(): Integer {
+    if free.is_empty {
+        has_run_out = true
+        return 0
+    }
+    var physical = free[free.count - 1]
+    crash physical != null
+    free.remove_at(free.count - 1)
+    used[physical] = true
+    return physical
+}
+
+func give_registers(lane: Integer, is_for_both_halves: Boolean) {
+    var first = take()
+    registers[lane * 2] = first
+    registers[lane * 2 + 1] = first
+    fallback is_wide(lane) and not is_for_both_halves
+    registers[lane * 2 + 1] = take()
+}
+
+func last_uses_in(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): List<Integer> {
+    var last_uses = List<Integer>()
+    while last_uses.count < formats.count {
+        last_uses.append(-1)
+    }
+    var index = 0
+    while index < looping.body.count {
+        var step = looping.body[index]
+        if step.target >= 0 {
+            last_uses[step.target] = index
+        }
+        if step.left >= 0 {
+            last_uses[step.left] = index
+        }
+        if step.right >= 0 {
+            last_uses[step.right] = index
+        }
+        index = index + 1
+    }
+    return last_uses
+}
+
+func give_back_before(last_uses: List<Integer>, index: Integer) {
+    fallback index > 0
+    var lane = 0
+    while lane < last_uses.count {
+        if last_uses[lane] == index - 1 and set_up[lane] != true {
+            var low = register_of(lane, 0)
+            var high = register_of(lane, 1)
+            free.append(low)
+            if high != low {
+                free.append(high)
+            }
+        }
+        lane = lane + 1
+    }
+}
+
+func register_of(lane: Integer, half: Integer): Integer {
+    var physical = registers[lane * 2 + half]
+    crash physical != null
+    return physical
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func write(waiting: NarrowLoop) {
+    kernels.land(waiting.jump)
+    var looping = waiting.looping
+    var is_planned = plan(looping)
+    crash is_planned
+    skips = List<Integer>()
+    leaves = List<Integer>()
+    if looping.most_trips >= 0 {
+        var most = looping.most_trips / _lanes_in_a_turn * _lanes_in_a_turn
+        encoder.move_immediate(encoder.rdx, most)
+        kernels.code("48 39 D1 48 0F 4F CA")
+    }
+    kernels.code("48 83 E1")
+    encoder.byte(256 - _lanes_in_a_turn)
+    kernels.code("48 85 C9")
+    var capped = encoder.jump_if(_jump_if_less_or_equal_opcode)
+    skips.append(capped)
+    var pair = 0
+    while pair < looping.disjoint_sizes.count {
+        kernels.check_a_pair(looping, pair, skips)
+        pair = pair + 1
+    }
+    kernels.code("48 01 C1")
+    looping.setup.each(begin_with)
+    kernels.read_the_bases()
+    encoder.align_to(16)
+    var top = encoder.position
+    looping.body.each(write_a_step)
+    kernels.code("48 83 C0")
+    encoder.byte(_lanes_in_a_turn)
+    kernels.code("48 39 C8")
+    encoder.jump_if_to(_jump_if_less_opcode, top)
+    if not leaves.is_empty {
+        leaves.each(kernels.land)
+        kernels.code("48 89 C1")
+    }
+    finish_the_sums(looping)
+    kernels.write_from(looping.counter, encoder.rcx)
+    encoder.jump_to(waiting.going_on)
+    while not skips.is_empty {
+        var skipping = skips[skips.count - 1]
+        crash skipping != null
+        skips.remove_at(skips.count - 1)
+        encoder.land_at(skipping, waiting.going_on)
+    }
+}
+
+func one(prefix: Integer, opcode: Integer, target: Integer, source: Integer) {
+    encoder.sse_operands(prefix, false, opcode, target, source)
+}
+
+func whole(opcode: Integer, target: Integer, source: Integer) {
+    one(_whole_prefix, opcode, target, source)
+}
+
+func copy(target: Integer, source: Integer) {
+    fallback target != source
+    one(0, _copy_opcode, target, source)
+}
+
+func clear(target: Integer) {
+    whole(_xor_opcode, target, target)
+}
+
+func shuffle(target: Integer, source: Integer, order: Integer) {
+    whole(_shuffle_doublewords_opcode, target, source)
+    encoder.byte(order)
+}
+
+func shift(opcode: Integer, direction: Integer, target: Integer, count: Integer) {
+    whole(opcode, direction, target)
+    encoder.byte(count)
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func combine(prefix: Integer, opcode: Integer, target: Integer, left: Integer, right: Integer) {
+    var other = right
+    if target == right and target != left {
+        copy(scratch, right)
+        other = scratch
+    }
+    copy(target, left)
+    one(prefix, opcode, target, other)
+}
+
+func begin_with(step: LowIntermediaryRepresentation.Vector.Step) {
+    switch step.operation {
+        'zero': fill_with_zeros(step)
+        'places': fill_with_places(step)
+        'entering': fill_with_what_enters(step)
+        'broadcast': fill_with_one_number(step)
+        'load': crash
+        'store': crash
+        'decimal': crash
+        'whole': crash
+        'compare': crash
+        'decimal_compare': crash
+        'convert': crash
+        'widen': crash
+        'narrow': crash
+        'absolute': crash
+        'copy': crash
+        'count': crash
+        'largest': crash
+        'smallest': crash
+        'leave': crash
+    }
+}
+
+func fill_with_zeros(step: LowIntermediaryRepresentation.Vector.Step) {
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        clear(target)
+        half = half + 1
+    }
+}
+
+func fill_with_places(step: LowIntermediaryRepresentation.Vector.Step) {
+    crash step.format == 'whole_32'
+    var target = register_of(step.target, 0)
+    encoder.move_immediate(encoder.rdx, _places_as_bytes)
+    encoder.sse_operands(_whole_prefix, false, _move_into_vector_opcode, target, encoder.rdx)
+    spread_small_ones(target, 1, false)
+}
+
+func fill_with_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
+    crash step.format == 'whole_32'
+    var target = register_of(step.target, 0)
+    kernels.read_into(encoder.rdx, step.source)
+    encoder.sse_operands(_whole_prefix, false, _move_into_vector_opcode, target, encoder.rdx)
+    shuffle(target, target, 0)
+}
+
+func fill_with_one_number(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    var size = kernels.size_of(step.format)
+    var source = -1
+    if step.source >= 0 {
+        var held = kernels.allocation.answers.decimal_size_of(step.source)
+        if held == size {
+            source = kernels.allocation.answers.decimal_home_of(step.source)
+        }
+    }
+    if source < 0 {
+        if step.source >= 0 {
+            kernels.read_into(encoder.rdx, step.source)
+        } else {
+            encoder.move_immediate(encoder.rdx, step.number)
+        }
+        encoder.sse_operands(_whole_prefix, true, _move_into_vector_opcode, target, encoder.rdx)
+        source = target
+    }
+    var order = 0
+    if size == 8 {
+        order = _low_half_twice
+    }
+    shuffle(target, source, order)
+}
+
+func write_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
+    switch step.operation {
+        'load': write_a_load(step)
+        'store': write_a_store(step)
+        'decimal': write_a_decimal(step)
+        'whole': write_a_whole(step)
+        'compare': write_a_compare(step)
+        'decimal_compare': write_a_decimal_compare(step)
+        'convert': write_a_conversion(step)
+        'widen': write_a_widening(step)
+        'narrow': write_a_narrowing(step)
+        'absolute': write_an_absolute(step)
+        'copy': write_a_copy(step)
+        'count': write_a_count(step)
+        'largest': write_an_extreme(step)
+        'smallest': write_an_extreme(step)
+        'leave': leave_before_the_sums(step)
+        'broadcast': return
+        'zero': return
+        'places': return
+        'entering': return
+    }
+}
+
+func write_a_load(step: LowIntermediaryRepresentation.Vector.Step) {
+    var size = widths.size_of_width(step.width)
+    var target = register_of(step.target, 0)
+    var base = kernels.memory_of(step, size)
+    if size == 1 {
+        encoder.sse_memory(_whole_prefix, _move_into_vector_opcode, target, base, step.offset)
+    } else if size == 2 {
+        encoder.sse_memory(_single_prefix, _load_low_half_opcode, target, base, step.offset)
+    } else {
+        encoder.sse_memory(0, _load_opcode, target, base, step.offset)
+    }
+    if size == 8 {
+        var second = register_of(step.target, 1)
+        encoder.sse_memory(0, _load_opcode, second, base, step.offset + 16)
+    }
+    encoder.stop_indexing()
+    if size < 4 {
+        spread_small_ones(target, size, step.is_signed)
+    } else if size == 4 and is_wide(step.target) {
+        spread_to_both_halves(step.target, target, step.is_signed)
+    }
+}
+
+func spread_small_ones(target: Integer, size: Integer, is_signed: Boolean) {
+    if is_signed {
+        if size == 1 {
+            whole(_unpack_low_bytes_opcode, target, target)
+        }
+        whole(_unpack_low_words_opcode, target, target)
+        shift(_shift_doublewords_opcode, _shift_right_signed, target, 32 - 8 * size)
+        return
+    }
+    clear(scratch)
+    if size == 1 {
+        whole(_unpack_low_bytes_opcode, target, scratch)
+    }
+    whole(_unpack_low_words_opcode, target, scratch)
+}
+
+func spread_to_both_halves(lane: Integer, source: Integer, is_signed: Boolean) {
+    var low = register_of(lane, 0)
+    var high = register_of(lane, 1)
+    if is_signed {
+        copy(scratch, source)
+        shift(_shift_doublewords_opcode, _shift_right_signed, scratch, 31)
+    } else {
+        clear(scratch)
+    }
+    copy(high, source)
+    copy(low, source)
+    whole(_unpack_low_doublewords_opcode, low, scratch)
+    whole(_unpack_high_doublewords_opcode, high, scratch)
+}
+
+func write_a_store(step: LowIntermediaryRepresentation.Vector.Step) {
+    var size = widths.size_of_width(step.width)
+    var source = register_of(step.left, 0)
+    if size < 4 {
+        pack_small_ones(source, size)
+        store_small_ones(step, size)
+        return
+    }
+    var base = kernels.memory_of(step, size)
+    encoder.sse_memory(0, _store_opcode, source, base, step.offset)
+    if size == 8 {
+        var second = register_of(step.left, 1)
+        encoder.sse_memory(0, _store_opcode, second, base, step.offset + 16)
+    }
+    encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func pack_small_ones(source: Integer, size: Integer) {
+    var count = 32 - 8 * size
+    var back = _shift_right_signed
+    if size == 1 {
+        back = _shift_right
+    }
+    copy(scratch, source)
+    shift(_shift_doublewords_opcode, _shift_left, scratch, count)
+    shift(_shift_doublewords_opcode, back, scratch, count)
+    whole(_pack_doublewords_opcode, scratch, scratch)
+    fallback size == 1
+    whole(_pack_words_opcode, scratch, scratch)
+}
+
+func store_small_ones(step: LowIntermediaryRepresentation.Vector.Step, size: Integer) {
+    var base = kernels.memory_of(step, size)
+    var opcode = _store_low_half_opcode
+    if size == 1 {
+        opcode = _move_out_of_vector_opcode
+    }
+    encoder.sse_memory(_whole_prefix, opcode, scratch, base, step.offset)
+    encoder.stop_indexing()
+}
+
+func decimal_prefix(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
+    fallback format == 'double'
+    return _whole_prefix
+}
+
+func write_a_decimal(step: LowIntermediaryRepresentation.Vector.Step) {
+    var prefix = decimal_prefix(step.format)
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        var right = register_of(step.right, half)
+        var opcode = decimal_opcode_of(step.arithmetic)
+        if opcode == _square_root_opcode {
+            one(prefix, opcode, target, right)
+        } else {
+            var left = register_of(step.left, half)
+            combine(prefix, opcode, target, left, right)
+        }
+        half = half + 1
+    }
+}
+
+func decimal_opcode_of(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator): Integer {
+    switch arithmetic {
+        'add': return 88
+        'subtract': return 92
+        'multiply': return 89
+        'divide': return 94
+        'square_root': return _square_root_opcode
+        'remainder': crash
+        'bits_and': crash
+        'bits_or': crash
+        'bits_xor': crash
+        'shift_left': crash
+        'shift_right': crash
+        'rotate_right': crash
+    }
+}
+
+func write_a_whole(step: LowIntermediaryRepresentation.Vector.Step) {
+    var wide = is_wide(step.target)
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        var left = register_of(step.left, half)
+        if step.arithmetic == 'shift_left' or step.arithmetic == 'shift_right' {
+            copy(target, left)
+            shift_by_a_number(step, target, wide)
+        } else if step.arithmetic == 'multiply' {
+            crash not wide
+            var factor = register_of(step.right, 0)
+            multiply(target, left, factor)
+        } else {
+            var opcode = whole_opcode_of(step.arithmetic, wide)
+            var right = register_of(step.right, half)
+            combine(_whole_prefix, opcode, target, left, right)
+        }
+        half = half + 1
+    }
+}
+
+func shift_by_a_number(step: LowIntermediaryRepresentation.Vector.Step, target: Integer, wide: Boolean) {
+    var opcode = _shift_doublewords_opcode
+    if wide {
+        opcode = _shift_quadwords_opcode
+    }
+    var direction = _shift_left
+    if step.arithmetic == 'shift_right' {
+        direction = _shift_right
+        if step.is_signed {
+            crash not wide
+            direction = _shift_right_signed
+        }
+    }
+    shift(opcode, direction, target, step.offset)
+}
+
+func whole_opcode_of(
+    arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    wide: Boolean,
+): Integer {
+    switch arithmetic {
+        'add': return kernels.added_code(wide)
+        'subtract': return kernels.subtracted_code(wide)
+        'bits_and': return _and_opcode
+        'bits_or': return _or_opcode
+        'bits_xor': return _xor_opcode
+        'multiply': crash
+        'divide': crash
+        'remainder': crash
+        'shift_left': crash
+        'shift_right': crash
+        'rotate_right': crash
+        'square_root': crash
+    }
+}
+
+# ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func multiply(target: Integer, left: Integer, right: Integer) {
+    shuffle(scratch, left, _odd_ones)
+    shuffle(spare, right, _odd_ones)
+    whole(_multiply_even_doublewords_opcode, scratch, spare)
+    copy(spare, left)
+    whole(_multiply_even_doublewords_opcode, spare, right)
+    shuffle(target, spare, _every_second_first)
+    shuffle(scratch, scratch, _every_second_first)
+    whole(_unpack_low_doublewords_opcode, target, scratch)
+}
+
+func write_a_compare(step: LowIntermediaryRepresentation.Vector.Step) {
+    var wide = is_wide(step.target)
+    var negated = step.comparison == 'not_equal' or step.comparison == 'less_or_equal' or step.comparison == 'greater_or_equal'
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        var left = register_of(step.left, half)
+        var right = register_of(step.right, half)
+        if step.comparison == 'equal' or step.comparison == 'not_equal' {
+            combine(_whole_prefix, _compare_equal_doublewords_opcode, target, left, right)
+            if wide {
+                shuffle(scratch, target, _swap_the_neighbours)
+                whole(_and_opcode, target, scratch)
+            }
+        } else if step.comparison == 'less' or step.comparison == 'greater_or_equal' {
+            combine(_whole_prefix, _compare_greater_doublewords_opcode, target, right, left)
+        } else {
+            combine(_whole_prefix, _compare_greater_doublewords_opcode, target, left, right)
+        }
+        one_for_each_mask(target, wide, negated)
+        half = half + 1
+    }
+}
+
+func one_for_each_mask(target: Integer, wide: Boolean, negated: Boolean) {
+    if negated {
+        whole(_compare_equal_doublewords_opcode, scratch, scratch)
+        var subtracting = kernels.subtracted_code(wide)
+        whole(subtracting, target, scratch)
+    } else if wide {
+        shift(_shift_quadwords_opcode, _shift_right, target, 63)
+    } else {
+        shift(_shift_doublewords_opcode, _shift_right, target, 31)
+    }
+}
+
+func write_a_decimal_compare(step: LowIntermediaryRepresentation.Vector.Step) {
+    var prefix = decimal_prefix(step.from_format)
+    var predicate = 1
+    switch step.comparison {
+        'less': predicate = 1
+        'greater': predicate = 1
+        'less_or_equal': predicate = 2
+        'greater_or_equal': predicate = 2
+        'equal': predicate = 0
+        'not_equal': predicate = 4
+    }
+    var is_turned = step.comparison == 'greater' or step.comparison == 'greater_or_equal'
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        var first = register_of(step.left, half)
+        var second = register_of(step.right, half)
+        if is_turned {
+            combine(prefix, _compare_decimals_opcode, target, second, first)
+        } else {
+            combine(prefix, _compare_decimals_opcode, target, first, second)
+        }
+        encoder.byte(predicate)
+        one_for_each_mask(target, step.format == 'whole_64', false)
+        half = half + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func leave_before_the_sums(step: LowIntermediaryRepresentation.Vector.Step) {
+    var first = register_of(step.left, 0)
+    copy(scratch, first)
+    if halves_of(step.left) == 2 {
+        var second = register_of(step.left, 1)
+        whole(_or_opcode, scratch, second)
+    }
+    shift(_shift_doublewords_opcode, _shift_left, scratch, 30)
+    shuffle(spare, scratch, _swap_the_halves)
+    whole(_or_opcode, scratch, spare)
+    shuffle(spare, scratch, _swap_the_neighbours)
+    whole(_or_opcode, scratch, spare)
+    clear(spare)
+    one(0, _compare_first_floats_opcode, scratch, spare)
+    var leaving = encoder.jump_if(_jump_if_not_equal_opcode)
+    leaves.append(leaving)
+}
+
+func write_a_conversion(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    var source = register_of(step.left, 0)
+    if step.from_format == 'whole_32' and step.format == 'float' {
+        one(0, 91, target, source)
+    } else if step.from_format == 'double' and step.format == 'float' {
+        var second_source = register_of(step.left, 1)
+        one(_whole_prefix, 90, target, source)
+        one(_whole_prefix, 90, scratch, second_source)
+        one(0, _low_half_to_high_opcode, target, scratch)
+    } else if step.format == 'double' {
+        var prefix = _single_prefix
+        var opcode = _convert_doublewords_to_doubles_opcode
+        if step.from_format == 'float' {
+            prefix = 0
+            opcode = 90
+        }
+        var second_target = register_of(step.target, 1)
+        shuffle(scratch, source, _high_half_twice)
+        one(prefix, opcode, target, source)
+        one(prefix, opcode, second_target, scratch)
+    }
+}
+
+func write_a_widening(step: LowIntermediaryRepresentation.Vector.Step) {
+    var source = register_of(step.left, 0)
+    spread_to_both_halves(step.target, source, step.is_signed)
+}
+
+func write_a_narrowing(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    var low = register_of(step.left, 0)
+    var high = register_of(step.left, 1)
+    copy(target, low)
+    one(0, _shuffle_floats_opcode, target, high)
+    encoder.byte(_every_second_of_both)
+}
+
+func write_an_absolute(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    var source = register_of(step.left, 0)
+    copy(scratch, source)
+    shift(_shift_doublewords_opcode, _shift_right_signed, scratch, 31)
+    copy(target, source)
+    whole(_xor_opcode, target, scratch)
+    whole(_subtract_doublewords_opcode, target, scratch)
+}
+
+func write_a_copy(step: LowIntermediaryRepresentation.Vector.Step) {
+    var half = 0
+    while half < halves_of(step.target) {
+        var target = register_of(step.target, half)
+        var source = register_of(step.left, half)
+        copy(target, source)
+        half = half + 1
+    }
+}
+
+func write_a_count(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    encoder.sse_operands(_whole_prefix, false, _move_into_vector_opcode, target, encoder.rax)
+    shuffle(target, target, 0)
+    var places = register_of(step.left, 0)
+    whole(_add_doublewords_opcode, target, places)
+}
+
+func write_an_extreme(step: LowIntermediaryRepresentation.Vector.Step) {
+    var target = register_of(step.target, 0)
+    var left = register_of(step.left, 0)
+    var right = register_of(step.right, 0)
+    if target == right {
+        keep_the_extreme(target, left, step.operation == 'largest')
+        return
+    }
+    copy(target, left)
+    keep_the_extreme(target, right, step.operation == 'largest')
+}
+
+func keep_the_extreme(target: Integer, other: Integer, is_largest: Boolean) {
+    if is_largest {
+        copy(spare, target)
+        whole(_compare_greater_doublewords_opcode, spare, other)
+    } else {
+        copy(spare, other)
+        whole(_compare_greater_doublewords_opcode, spare, target)
+    }
+    whole(_and_opcode, target, spare)
+    whole(_and_not_opcode, spare, other)
+    whole(_or_opcode, target, spare)
+}
+
+func finish_the_sums(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
+    var index = 0
+    while index < looping.accumulators.count {
+        var lane = kernels.accumulator_lane(looping, index)
+        var joining = kernels.extreme_step_of(looping, lane)
+        if joining {
+            join_the_extremes(lane, joining.operation == 'largest')
+        } else {
+            join_the_lanes(lane)
+        }
+        var check = looping.check_lanes[index]
+        crash check != null
+        if check >= 0 {
+            join_the_lanes(check)
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < looping.accumulators.count {
+        check_the_sum(looping, index)
+        index = index + 1
+    }
+    index = 0
+    while index < looping.accumulators.count {
+        write_the_sum(looping, index)
+        index = index + 1
+    }
+}
+
+func join_the_extremes(lane: Integer, is_largest: Boolean) {
+    var kept = register_of(lane, 0)
+    shuffle(scratch, kept, _swap_the_halves)
+    keep_the_extreme(kept, scratch, is_largest)
+    shuffle(scratch, kept, 1)
+    keep_the_extreme(kept, scratch, is_largest)
+}
+
+func join_the_lanes(lane: Integer) {
+    var total = register_of(lane, 0)
+    var second = register_of(lane, 1)
+    var format = format_of(lane)
+    switch format {
+        'float': join_four_floats(total)
+        'double': join_two_doubles(total, second)
+        'whole_32': join_four_wholes(total)
+        'whole_64': join_two_wholes(total, second)
+    }
+}
+
+func join_four_floats(total: Integer) {
+    one(0, _high_half_to_low_opcode, scratch, total)
+    one(0, 88, total, scratch)
+    shuffle(scratch, total, 1)
+    one(_single_prefix, 88, total, scratch)
+}
+
+func join_two_doubles(total: Integer, other: Integer) {
+    one(_whole_prefix, 88, total, other)
+    copy(scratch, total)
+    one(_whole_prefix, _unpack_high_doubles_opcode, scratch, scratch)
+    one(_double_prefix, 88, total, scratch)
+}
+
+func join_four_wholes(total: Integer) {
+    shuffle(scratch, total, _swap_the_halves)
+    whole(_add_doublewords_opcode, total, scratch)
+    shuffle(scratch, total, 1)
+    whole(_add_doublewords_opcode, total, scratch)
+}
+
+func join_two_wholes(total: Integer, other: Integer) {
+    whole(_add_quadwords_opcode, total, other)
+    shuffle(scratch, total, _high_half_twice)
+    whole(_add_quadwords_opcode, total, scratch)
+}
+
+func check_the_sum(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer) {
+    var check_lane = looping.check_lanes[index]
+    var accumulator = looping.accumulators[index]
+    var most = looping.check_limits[index]
+    crash check_lane != null
+    crash accumulator != null
+    crash most != null
+    fallback check_lane >= 0
+    var checked = register_of(check_lane, 0)
+    encoder.sse_operands(_whole_prefix, true, _move_out_of_vector_opcode, checked, encoder.rdx)
+    kernels.read_into(encoder.r11, accumulator)
+    kernels.code("4C 89 D8 48 C1 F8 3F 49 31 C3 49 29 C3 49 01 D3")
+    encoder.move_immediate(encoder.rax, most)
+    kernels.code("49 39 C3")
+    var too_big = encoder.jump_if(_jump_if_above_opcode)
+    skips.append(too_big)
+}
+
+func write_the_sum(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer) {
+    var accumulator = looping.accumulators[index]
+    var format = looping.accumulator_formats[index]
+    crash accumulator != null
+    crash format
+    var lane = kernels.accumulator_lane(looping, index)
+    var total = register_of(lane, 0)
+    if format == 'float' or format == 'double' {
+        write_a_decimal_sum(accumulator, total, format == 'double')
+        return
+    }
+    if kernels.extreme_step_of(looping, lane) {
+        encoder.sse_operands(_whole_prefix, false, _move_out_of_vector_opcode, total, encoder.rdx)
+        kernels.code("48 63 D2")
+        kernels.write_from(accumulator, encoder.rdx)
+        return
+    }
+    encoder.sse_operands(_whole_prefix, format == 'whole_64', _move_out_of_vector_opcode, total, encoder.rdx)
+    kernels.read_into(encoder.r11, accumulator)
+    if format == 'whole_32' {
+        kernels.code("41 01 D3 4D 63 DB")
+    } else {
+        kernels.code("49 01 D3")
+    }
+    kernels.write_from(accumulator, encoder.r11)
+}
+
+func write_a_decimal_sum(accumulator: Integer, total: Integer, is_double: Boolean) {
+    var home = kernels.allocation.answers.decimal_home_of(accumulator)
+    if home >= 0 {
+        encoder.scalar_operation(88, home, total, is_double)
+        return
+    }
+    kernels.read_into(encoder.rdx, accumulator)
+    encoder.xmm_from_register(scratch, encoder.rdx, is_double)
+    encoder.scalar_operation(88, scratch, total, is_double)
+    encoder.register_from_xmm(encoder.rdx, scratch, is_double)
+    kernels.write_from(accumulator, encoder.rdx)
+}

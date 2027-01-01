@@ -9,7 +9,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 
 > The two times of a line come from the same program and the same machine, before and after. The lines were measured on
 > different days with different programs, so don't compare one line with another, and don't expect the same gain in
-> your program.
+> your program. Newer lines count instructions instead, which come out the same on every machine.
 
 ## Where objects and lists lie
 
@@ -49,6 +49,12 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a division and a remainder of the same two numbers | [A division and a remainder of the same two numbers are one division](optimizations.md#a-division-and-a-remainder-of-the-same-two-numbers-are-one-division) | 56.9 ms to 29.0 ms |
 | one of two functions called through a value | [A call through one of two functions tests which it is](optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is) | 1.85 s to 1.18 s |
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
+| a running total in a long function | [A value takes a register only in the loops that use it](optimizations.md#a-value-takes-a-register-only-in-the-loops-that-use-it), [how deep a block lies](optimizations.md#how-deep-a-block-lies-is-how-many-loops-hold-it) | 2.02 to 0.02 million writes to memory |
+| a product of two or three lists read at the same place | [A second list in a counted loop is tested before the loop](optimizations.md#a-second-list-in-a-counted-loop-is-tested-before-the-loop) | 93.7 to 79.1 million instructions |
+| two totals of decimals that came from a file or from bytes | [A decimal total is tested while it runs in lanes](optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes) | 34.2 to 13.8 million instructions |
+| a total of whole numbers on a processor without AVX2 | [A processor without AVX2 runs four at a time](optimizations.md#a-processor-without-avx2-runs-four-at-a-time) | 10.1 to 6.1 million instructions |
+| bytes or short numbers turned, masked or compared, and written to another list | [Numbers of one and two bytes are written in lanes](optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes) | 42.2 to 2.9 million instructions |
+| a run of bytes repeated from earlier in the same buffer, one byte at a time | [Bytes written at a place one by one are copied in one block](optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block) | 34.1 to 2.2 million instructions |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
 | more calls and loops want a copy than a budget allows | [The hottest code gets the budgets first](optimizations.md#the-hottest-code-gets-the-budgets-first) | 1 call left in the innermost loop, now 0 |
 

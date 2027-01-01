@@ -9,9 +9,11 @@ var no_convention: CallingConvention = No.Convention()
 var allocation = Allocation(no_function, no_convention)
 var detection = -1
 var flag_label = -1
+var narrow_jump = -1
 var lanes = 8
 var unroll = 1
 var scratch = 0
+var leaves = List<Integer>()
 var lane_total = 0
 var formats = List<LowIntermediaryRepresentation.Vector.Step.Format>()
 var is_shared = List<Boolean>()
@@ -23,6 +25,8 @@ var data_fixups: List<Fixup>
 var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
+var _pack_words_opcode = 103
+var _pack_doublewords_opcode = 107
 var _unpack_high_quadwords_opcode = 109
 var _widen_bytes_to_doublewords_opcode = 49
 var _smallest_doublewords_opcode = 57
@@ -42,6 +46,7 @@ var _jump_if_less_opcode = 140
 var _jump_if_less_or_equal_opcode = 142
 var _compare_decimals_opcode = 194
 var _add_quadwords_opcode = 212
+var _store_low_half_opcode = 214
 var _packed_and_opcode = 219
 var _convert_doublewords_to_doubles_opcode = 230
 var _packed_or_opcode = 235
@@ -474,13 +479,18 @@ func land(at: Integer) {
     encoder.land_at(at, here)
 }
 
-func emit(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, starting_allocation: Allocation) {
+func emit(
+    looping: LowIntermediaryRepresentation.Instructions.VectorLoop,
+    starting_allocation: Allocation,
+    goes_narrow: Boolean,
+) {
     allocation = starting_allocation
+    narrow_jump = -1
     fallback flag_label >= 0 and plan(looping)
-    emit_the_kernel(looping)
+    emit_the_kernel(looping, goes_narrow)
 }
 
-func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
+func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, goes_narrow: Boolean) {
     var chunk = lanes * unroll
     var skips = List<Integer>()
     read_into(encoder.rax, looping.counter)
@@ -507,7 +517,11 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     at_the_flag()
     code("83 FA 02")
     var no_vectors = encoder.jump_if(_jump_if_not_equal_opcode)
-    skips.append(no_vectors)
+    if goes_narrow {
+        narrow_jump = no_vectors
+    } else {
+        skips.append(no_vectors)
+    }
     if looping.most_trips >= 0 {
         var most = looping.most_trips / chunk * chunk
         encoder.move_immediate(encoder.rdx, most)
@@ -524,17 +538,9 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         pair = pair + 1
     }
     code("48 01 C1")
+    leaves = List<Integer>()
     looping.setup.each(emit_a_setup_step)
-    var base_index = 0
-    while base_index < base_registers.count {
-        var base = base_registers[base_index]
-        var home = base_homes[base_index]
-        crash home != null
-        if home == encoder.rdx or home == encoder.r11 {
-            read_into(home, base)
-        }
-        base_index = base_index + 1
-    }
+    read_the_bases()
     encoder.align_to(16)
     var top = encoder.position
     var step_index = 0
@@ -551,6 +557,10 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     encoder.byte(chunk)
     code("48 39 C8")
     encoder.jump_if_to(_jump_if_less_opcode, top)
+    if not leaves.is_empty {
+        leaves.each(land)
+        code("48 89 C1")
+    }
     var index = 0
     while index < looping.accumulators.count {
         var format = looping.accumulator_formats[index]
@@ -588,6 +598,19 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
     write_from(looping.counter, encoder.rcx)
     skips.each(land)
     rollbacks.each(land)
+}
+
+func read_the_bases() {
+    var base_index = 0
+    while base_index < base_registers.count {
+        var base = base_registers[base_index]
+        var home = base_homes[base_index]
+        crash home != null
+        if home == encoder.rdx or home == encoder.r11 {
+            read_into(home, base)
+        }
+        base_index = base_index + 1
+    }
 }
 
 func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer): Integer {
@@ -717,6 +740,7 @@ func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
         'entering': return
         'largest': emit_an_extreme(step, copy)
         'smallest': emit_an_extreme(step, copy)
+        'leave': leave_before_the_sums(step, copy)
     }
 }
 
@@ -784,15 +808,25 @@ func opcode_of_an_extreme(step: LowIntermediaryRepresentation.Vector.Step): Inte
 }
 
 func extreme_opcode_of(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, lane: Integer): Integer {
+    var step = extreme_step_of(looping, lane)
+    fallback step
+    return opcode_of_an_extreme(step)
+}
+
+func extreme_step_of(
+    looping: LowIntermediaryRepresentation.Instructions.VectorLoop,
+    lane: Integer,
+): LowIntermediaryRepresentation.Vector.Step? {
     var index = 0
     while index < looping.body.count {
         var step = looping.body[index]
         if step.target == lane {
-            return opcode_of_an_extreme(step)
+            fallback step.operation == 'largest' or step.operation == 'smallest'
+            return step
         }
         index = index + 1
     }
-    return 0
+    return null
 }
 
 func reduce_to_the_extreme(lane: Integer, opcode: Integer) {
@@ -852,10 +886,67 @@ func emit_a_store(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
     var size = widths.size_of_width(step.width)
     var source = physical_of(step.left, copy)
     var displacement = step.offset + copy * lanes * size
+    if size < 4 {
+        pack_small_ones(source, size)
+        store_small_ones(step, size, displacement)
+        return
+    }
     var base = memory_of(step, size)
     var long = lanes * size == 32
     encoder.vector_memory(1, 0, false, long, 17, source, 0, base, displacement)
     encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func pack_small_ones(source: Integer, size: Integer) {
+    var long = lanes == 8
+    var is_byte = size == 1
+    var extension = 4
+    if is_byte {
+        extension = 2
+    }
+    var count = 32 - 8 * size
+    encoder.vector_registers(1, 1, false, long, _shift_doublewords_by_immediate_opcode, 6, scratch, source)
+    encoder.byte(count)
+    encoder.vector_registers(1, 1, false, long, _shift_doublewords_by_immediate_opcode, extension, scratch, scratch)
+    encoder.byte(count)
+    encoder.vector_registers(1, 1, false, long, _pack_doublewords_opcode, scratch, scratch, scratch)
+    if long {
+        encoder.vector_registers(3, 1, true, true, 0, scratch, 0, scratch)
+        encoder.byte(8)
+    }
+    fallback is_byte
+    encoder.vector_registers(1, 1, false, false, _pack_words_opcode, scratch, scratch, scratch)
+}
+
+func store_small_ones(step: LowIntermediaryRepresentation.Vector.Step, size: Integer, displacement: Integer) {
+    var base = memory_of(step, size)
+    var written = lanes * size
+    var prefix = 1
+    var opcode = _move_out_of_vector_opcode
+    if written == 16 {
+        prefix = 0
+        opcode = 17
+    } else if written == 8 {
+        opcode = _store_low_half_opcode
+    }
+    encoder.vector_memory(1, prefix, false, false, opcode, scratch, 0, base, displacement)
+    encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func leave_before_the_sums(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
+    var source = physical_of(step.left, copy)
+    var long = is_long(step.left)
+    if copy == 0 {
+        encoder.vector_registers(1, 0, false, long, 40, scratch, 0, source)
+    } else {
+        encoder.vector_registers(1, 1, false, long, _packed_or_opcode, scratch, scratch, source)
+    }
+    fallback copy == unroll - 1
+    encoder.vector_registers(2, 1, false, long, 23, scratch, 0, scratch)
+    var leaving = encoder.jump_if(_jump_if_not_equal_opcode)
+    leaves.append(leaving)
 }
 
 func decimal_prefix(format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {

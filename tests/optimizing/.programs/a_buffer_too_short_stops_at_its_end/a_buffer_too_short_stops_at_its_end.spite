@@ -1,0 +1,31 @@
+uses console = Console()
+uses program = Program()
+
+var _bytes_read = 41
+var _bytes_written = 40
+
+# ../../../../compiler/documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func ABufferTooShortStopsAtItsEnd() {
+    var key: Byte? = program.command_line().split("#").count
+    crash key != null
+    var input = Buffer()
+    var output = Buffer()
+    while input.filled_bytes < _bytes_read {
+        input.append(7)
+        if input.filled_bytes <= _bytes_written {
+            output.append(0)
+        }
+    }
+    turn(output, output, key)
+    console.print("turned:", output[0], output[_bytes_written - 1])
+    turn(input, output, key)
+    console.print("not reached")
+}
+
+func turn(input: Buffer, output: Buffer, key: Byte) {
+    var index = 0
+    while index < input.filled_bytes {
+        output[index] = input[index].bits_exclusive_or(key)
+        index = index + 1
+    }
+}

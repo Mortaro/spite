@@ -1,0 +1,103 @@
+uses program = Program()
+
+var _blocks = List<String>()
+var _following = List<List<Integer>>()
+var _written = ""
+
+func LowText() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text
+    _written = text
+}
+
+func tests_in_the_loop(function_name: String): Integer {
+    find_the_blocks_of(function_name)
+    var fewest = _blocks.count
+    var index = 0
+    while index < _blocks.count {
+        var seen = List<Integer>()
+        var tests = fewest_tests(index, index, seen)
+        if tests >= 0 and tests < fewest {
+            fewest = tests
+        }
+        index = index + 1
+    }
+    return fewest
+}
+
+func fewest_tests(from_block: Integer, goal: Integer, seen: List<Integer>): Integer {
+    var next = _following[from_block]
+    var block = _blocks[from_block]
+    crash next != null
+    crash block != null
+    var own = 0
+    if block.contains("\n    if r") {
+        own = 1
+    }
+    if next.contains(goal) {
+        return own
+    }
+    var fewest = -1
+    var index = 0
+    while index < next.count {
+        var following = next[index]
+        if not seen.contains(following) {
+            var further = seen.copy()
+            further.append(following)
+            var tests = fewest_tests(following, goal, further)
+            if tests >= 0 and (fewest < 0 or tests + own < fewest) {
+                fewest = tests + own
+            }
+        }
+        index = index + 1
+    }
+    return fewest
+}
+
+func find_the_blocks_of(function_name: String) {
+    var functions = _written.split("\nfunction ")
+    _blocks = List<String>()
+    _following = List<List<Integer>>()
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.contains(".{function_name}: ") {
+            keep_the_blocks_of(function)
+        }
+        index = index + 1
+    }
+}
+
+func keep_the_blocks_of(function: String) {
+    var parts = function.split("\n  block ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        _blocks.append(part)
+        var next = blocks_after(part)
+        _following.append(next)
+        index = index + 1
+    }
+}
+
+func blocks_after(block: String): List<Integer> {
+    var found = List<Integer>()
+    var parts = block.split(" to block ")
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        var words = part.split(" ")
+        var first = words[0]
+        crash first != null
+        var number: Integer? = first.replace(",", "")
+        crash number != null
+        found.append(number)
+        index = index + 1
+    }
+    return found
+}

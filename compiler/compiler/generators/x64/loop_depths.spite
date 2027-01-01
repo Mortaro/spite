@@ -1,0 +1,106 @@
+# ../../../documentation/optimizations.md#how-deep-a-block-lies-is-how-many-loops-hold-it
+
+var state: AllocationState
+var answers: Answers
+
+var _dominance = LowOptimizationPasses.Dominance()
+var _innermost = List<Integer>()
+var _around = List<Integer>()
+var _last_header_seen = List<Integer>()
+
+func LoopDepths(starting_state: AllocationState) {
+    state = starting_state
+    answers = Answers(starting_state)
+}
+
+func find_the_depths() {
+    var block_count = state.function.blocks.count
+    answers.fill_with_numbers(state.work.depths, block_count, 0)
+    fallback state.work.layout.any(leads_back)
+    _dominance.read_the_edges(state.work.successors, state.predecessors)
+    answers.fill_with_numbers(_innermost, block_count, -1)
+    answers.fill_with_numbers(_around, block_count, -1)
+    answers.fill_with_numbers(_last_header_seen, block_count, -1)
+    _dominance.order.each(fill_the_loop_of)
+    _dominance.order.each(count_the_loops_around)
+    _innermost.clear()
+    _around.clear()
+    _last_header_seen.clear()
+    _dominance = LowOptimizationPasses.Dominance()
+}
+
+func leads_back(block: Integer): Boolean {
+    var leaving = state.work.successors[block]
+    var from = state.work.layout_positions[block]
+    crash leaving != null
+    crash from != null
+    var index = 0
+    while index < leaving.count {
+        var successor = leaving[index]
+        var to = state.work.layout_positions[successor]
+        crash to != null
+        if to <= from {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func fill_the_loop_of(header: Integer) {
+    var coming = state.predecessors[header]
+    crash coming != null
+    var waiting = List<Integer>()
+    var index = 0
+    while index < coming.count {
+        var block = coming[index]
+        if closes_a_loop(block, header) {
+            waiting.append(block)
+        }
+        index = index + 1
+    }
+    fallback not waiting.is_empty
+    var outer = _innermost[header]
+    crash outer != null
+    _around[header] = outer
+    _innermost[header] = header
+    _last_header_seen[header] = header
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken != null
+        if _last_header_seen[taken] != header {
+            _last_header_seen[taken] = header
+            _innermost[taken] = header
+            var before = state.predecessors[taken]
+            crash before != null
+            before.each(waiting.append)
+        }
+    }
+}
+
+func closes_a_loop(block: Integer, header: Integer): Boolean {
+    var header_place = _dominance.order_of[header]
+    var block_place = _dominance.order_of[block]
+    crash header_place != null
+    crash block_place != null
+    return block_place >= header_place and _dominance.dominates(header, block)
+}
+
+func count_the_loops_around(block: Integer) {
+    var header = _innermost[block]
+    crash header != null
+    fallback header >= 0
+    var depth = state.work.depths[header]
+    crash depth != null
+    if block == header {
+        var outer = _around[header]
+        crash outer != null
+        depth = 1
+        if outer >= 0 {
+            var outer_depth = state.work.depths[outer]
+            crash outer_depth != null
+            depth = outer_depth + 1
+        }
+    }
+    state.work.depths[block] = depth
+}
