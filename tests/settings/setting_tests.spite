@@ -212,7 +212,7 @@ func test_underscore_flag_exact_words() {
 func test_unknown_compiler_flag() {
     var program = Compiled("settings", "unknown_compiler_flag")
     program.flags = ["--serve=true"]
-    crash program.is_refused(["error: '--serve' is not a compiler option, and this program's Build declares no 'serve' (it declares validate_unreached, build, executable_path, high_ir, low_ir, final_classes, desugar, optimization_report, optimized, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var serve = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var serve = ...' and give it to the program's executable; spite --help lists them"])
+    crash program.is_refused(["error: '--serve' is not a compiler option, and this program's Build declares no 'serve' (it declares validate_unreached, executable_path, optimization_report, development, repl, repl_port, hot_reload, debug_memory, trace_fallbacks, operating_system, target_operating_system, standard_library_path, program). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var serve = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var serve = ...' and give it to the program's executable; spite --help lists them"])
     program.flags = ["--mode=release"]
     crash program.is_refused(["error: '--mode' is not a compiler option, and this program's Build declares no 'mode'..."])
     program.flags = ["--output=game.exe"]
@@ -401,11 +401,6 @@ func test_test_flag_runs_a_program_of_only_tests() {
     crash program.answers(["pass TestFlagRunsAProgramOfOnlyTests.test_adds", "1 tests, 1 passed, 0 failed"])
 }
 
-func test_build_desugar_writes_the_final_classes_desugared() {
-    var program = Started("settings", "build_desugar_writes_the_final_classes_desugared")
-    crash program.answers(["10", "printed: var first = readings.get_at(0)", "printed: return first.sum(3)"])
-}
-
 func test_build_settings_read() {
     var program = Started("settings", "build_settings_read")
     crash program.answers(["report written true", "allocations: ... frees: ..."])
@@ -544,7 +539,7 @@ func test_a_started_call_sees_a_flag_set_after_it_started() {
 
 func test_a_build_setting_that_is_written() {
     var program = Compiled("settings", "a_build_setting_that_is_written")
-    crash program.is_refused(["a_build_setting_that_is_written.spite:5: error: 'build.trace_fallbacks' is a setting decided while compiling, which the program reads as a constant, so it cannot be written: set it on the command line, '--trace-fallbacks=...', or in '../spite/build.spite', beside the program's folder (in ABuildSettingThatIsWritten.ABuildSettingThatIsWritten)"])
+    crash program.is_refused(["a_build_setting_that_is_written.spite:5: error: 'build.repl' is a setting decided while compiling, which the program reads as a constant, so it cannot be written: set it on the command line, '--repl=...', or in '../spite/build.spite', beside the program's folder (in ABuildSettingThatIsWritten.ABuildSettingThatIsWritten)"])
 }
 
 func test_format_is_no_flag() {
