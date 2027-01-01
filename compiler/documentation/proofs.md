@@ -5813,6 +5813,30 @@ in order there without `Loud` as well, since the shape could be another pass's i
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
 
+### A dictionary the passes only write gets its entries from the chunks
+
+- **Status**: built for a dictionary held by a local or a parameter (mortaro/spite#436, D-next).
+- **Rule**: a pass may write entries of a dictionary (`sums[item.number] = item.sum`) when
+  [the rule for a list it appends to](#a-list-the-function-made-is-appended-to-by-chunks) holds for it: a local of the function
+  around the loop that is never assigned again there, and that the loop uses for nothing but writing. Each chunk writes into a
+  dictionary of its own; after the join their entries are written into the dictionary, chunk after chunk, each in the order its keys came.
+  So the same key twice keeps the value of the later position, and the place its first write gave it: what running in
+  order leaves. The keys need not be proven to differ.
+- **A dictionary that could be the same one**: one that is given as a parameter, or handed on by the function, is asked about
+  like a list that is: the loop runs as one band when another place holds the very same dictionary.
+- **Falls back**: the loop runs in order, and `--optimization-report` says why, when
+  - a pass reads the dictionary, also only its `count`;
+  - the program calls `subscribe` of a dictionary of that class: the one who listens would hear of two writes to one key once;
+  - writing over an entry may run a `drop`;
+  - the passes do less beside the writes than the writes themselves, which one thread repeats after the join, or a write stands in a loop inside
+    the pass.
+- **Buys**: bands for loops that work something out for each item and keep it under the item's key.
+- **Missing**: a dictionary held by an attribute; a write made by a function the pass calls.
+- **Lives in**: `high_optimization_passes/banded_loops/keyed_writes.spite`, `parted_lists.spite`, `chunked_appends.spite`,
+  `owned/writes.spite` (`study_a_keyed_write`).
+- **Checked by**: tests/optimizing/band_passes_write_a_dictionary,
+  tests/optimizing/band_passes_that_keep_their_dictionary_writes_in_order.
+
 ### A call that only changes a singleton waits for the join
 
 - **Status**: built for calls from bands (mortaro/spite#441, D2210, D2211).

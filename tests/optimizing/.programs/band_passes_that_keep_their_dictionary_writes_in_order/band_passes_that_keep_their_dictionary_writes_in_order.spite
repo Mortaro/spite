@@ -1,0 +1,131 @@
+uses console = Console()
+uses build = Build()
+
+var told: Long = 0
+var tellings = 0
+
+var _item_count = 4000
+var _prime = 1000000007
+
+func BandPassesThatKeepTheirDictionaryWritesInOrder() {
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var counted = counted_by_rest(items)
+    console.print("counted:", counted[0], counted[6], counted.count)
+    write_over_enders(items)
+    var listened = Dictionary<String, Integer>()
+    listened.subscribe(tell)
+    write_what_is_told(items, listened)
+    console.print("told:", tellings, told, listened.count)
+    var lengths = Dictionary<Long, Integer>()
+    grow_by_the_count(items, lengths)
+    console.print("grown:", lengths.count, lengths[10], lengths[1000])
+    var shared = Dictionary<Integer, Long>()
+    var marks = Dictionary<Integer, Long>()
+    write_two(items, shared, marks)
+    console.print("apart:", shared.count, marks.count, shared[1], marks[1])
+    var both = Dictionary<Integer, Long>()
+    write_two(items, both, both)
+    console.print("the same:", both.count, both[1])
+    write_little(items, shared, marks)
+    console.print("little:", shared.count, marks.count, shared[1])
+    print_report()
+}
+
+func counted_by_rest(items: List<Item>): Dictionary<Integer, Integer> {
+    var found = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        var rest = item.number % 7
+        var before = found[rest]
+        if before == null {
+            found[rest] = 1
+        } else {
+            found[rest] = before + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func write_over_enders(items: List<Item>) {
+    var enders = Dictionary<Integer, Ender>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        var ender = Ender(item.number)
+        enders[item.number % 10] = ender
+        index = index + 1
+    }
+}
+
+func write_what_is_told(items: List<Item>, listened: Dictionary<String, Integer>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        listened["number {item.number % 100}"] = item.number
+        index = index + 1
+    }
+}
+
+func tell(change: DictionaryChange<String, Integer>) {
+    fallback change.value != null
+    tellings = tellings + 1
+    told = (told * 31 + change.value) % _prime
+}
+
+func grow_by_the_count(items: List<Item>, lengths: Dictionary<Long, Integer>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        lengths[item.number] = lengths.count
+        index = index + 1
+    }
+}
+
+func write_two(items: List<Item>, shared: Dictionary<Integer, Long>, marks: Dictionary<Integer, Long>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        item.weigh()
+        shared[item.number % 1000] = item.sum
+        marks[item.number % 100] = item.number
+        index = index + 1
+    }
+}
+
+func write_little(items: List<Item>, shared: Dictionary<Integer, Long>, marks: Dictionary<Integer, Long>) {
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        shared[item.number] = item.number
+        marks[item.number] = item.sum
+        index = index + 1
+    }
+}
+
+func print_report() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split(" runs in order: ")
+        if line.contains("Item>` runs in order") and parts.last != null {
+            console.print("in order:", parts.last)
+        }
+        index = index + 1
+    }
+}

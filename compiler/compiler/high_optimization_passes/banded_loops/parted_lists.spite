@@ -1,6 +1,7 @@
 # ../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
 
 var walk = Proofs.FixpointLoops.ValueWalk()
+var language_names = Model.LanguageNames()
 var no_program = Model.ProgramModel()
 var scanned = HighIntermediaryRepresentation.HighProgram(no_program)
 var names = List<String>()
@@ -42,7 +43,7 @@ func note_a_candidate(
     declared: List<String>,
 ) {
     fallback not names.contains(name) and not declared.contains(name)
-    fallback list_type.kind == 'object' and list_type.name.starts_with("List_of_") and not list_type.is_nullable
+    fallback list_type.kind == 'object' and is_a_collection(list_type.name) and not list_type.is_nullable
     count_the_uses(name, middle)
     fallback reads == appends
     fallback not is_assigned(name, enclosing)
@@ -102,7 +103,7 @@ func note_the_makings_of(built: HighIntermediaryRepresentation.HighFunction) {
 
 func note_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
     var of_type = making.value_type
-    fallback of_type.kind == 'object' and of_type.name.starts_with("List_of_") and not of_type.is_nullable
+    fallback of_type.kind == 'object' and is_a_collection(of_type.name) and not of_type.is_nullable
     fallback not scanned.list_makings.contains(of_type.name)
     scanned.list_makings[of_type.name] = making
 }
@@ -129,7 +130,26 @@ func loose_type_of(name: String): Model.Type {
     return found
 }
 
+func is_a_collection(class_key: String): Boolean {
+    return class_key.starts_with("List_of_") or class_key.starts_with("Dictionary_of_")
+}
+
+func holds_a_dictionary(): Boolean {
+    var index = 0
+    while index < types.count {
+        var held = types[index]
+        if held and held.name.starts_with("Dictionary_of_") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func is_an_append(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    if call.function.name == language_names.set_at_name and call.function.owner.starts_with("Dictionary_of_") {
+        return true
+    }
     var library_members = Symbols.LibraryMembers()
     return call.function.name == library_members.list_append and call.function.owner.starts_with("List_of_")
 }
@@ -165,7 +185,7 @@ func count_the_uses(name: String, block: HighIntermediaryRepresentation.Statemen
         if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
             reads = reads + 1
         } else if value.class == HighIntermediaryRepresentation.Values.Call and is_read(value.receiver, name) {
-            if value.function.owner.starts_with("List_of_") and value.function.name != library_members.subscribe {
+            if is_a_collection(value.function.owner) and value.function.name != library_members.subscribe {
                 receiver_uses = receiver_uses + 1
             }
             if is_an_append(value) {

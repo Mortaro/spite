@@ -1,0 +1,34 @@
+singleton
+
+uses build = Build()
+
+var _library = DynamicLibrary()
+
+func System() {
+    var name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        name = "kernel32.dll"
+    }
+    crash _library.load_file(name)
+    _library.declarations["delete_file"] = DynamicLibrary.FunctionDeclaration(
+        "DeleteFileW",
+        [DynamicLibrary.Argument("path", DynamicLibrary.CWideString)],
+        DynamicLibrary.CInt,
+    )
+    _library.declarations["unlink"] = DynamicLibrary.FunctionDeclaration(
+        "unlink",
+        [DynamicLibrary.Argument("path", DynamicLibrary.CString)],
+        DynamicLibrary.CInt,
+    )
+}
+
+func removed(path: String): Integer {
+    if build.target_operating_system == "windows" {
+        var deleting = DynamicLibrary.Call(_library.declarations["delete_file"])
+        deleting.arguments["path"] = path
+        return deleting.call()
+    }
+    var unlinking = DynamicLibrary.Call(_library.declarations["unlink"])
+    unlinking.arguments["path"] = path
+    return unlinking.call()
+}
