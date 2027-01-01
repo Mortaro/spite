@@ -4,8 +4,9 @@ uses _program = Program()
 
 var _most_tries = 100
 var _taken = Dictionary<String, Integer>()
+var _names = List<String>()
+var _given_as = "SPITE_TEST_PORT_"
 
-# A port nobody holds now, so that two runs of one test on one machine never meet. The system picks one for a datagram socket, and it is kept only if a server can listen on it too.
 func take(): Integer {
     var tries = 0
     while tries < _most_tries {
@@ -15,32 +16,47 @@ func take(): Integer {
             return port
         }
     }
-    crash false
+    crash
     return 0
 }
 
-# The same port for every ask of one name in a run, for the classes of one program that meet at a port.
 func take_for(name: String): Integer {
     var known = _taken[name]
     if known != null {
         return known
     }
-    var port = take()
+    var port = _given(name)
+    if port == null {
+        port = take()
+    }
     _taken[name] = port
+    _names.append(name)
     return port
 }
 
-# The port the test gave this run with --port=N, the same one it gave the compiler with --repl-port=N, for a program that connects to itself.
+func give_to(child: Process) {
+    var index = 0
+    while index < _names.count {
+        var name = _names[index]
+        var port = _taken[name]
+        crash port != null
+        child.environment_variables["{_given_as}{name}"] = port
+        index = index + 1
+    }
+}
+
 func of_this_run(): Integer {
-    var mark = "--port="
-    var line = _program.command_line()
-    var parts = line.split(mark)
-    crash parts.count == 2
-    var digits = parts[1].split(" ")[0]
-    crash digits != null
-    var port: Integer? = digits
+    var given = _program.environment("SPITE_TEST_PORT")
+    crash given != null
+    var port: Integer? = given
     crash port != null
     return port
+}
+
+func _given(name: String): Integer? {
+    var text = _program.environment("{_given_as}{name}")
+    fallback text != null
+    return text
 }
 
 func _one_that_both_can_take(): Integer? {

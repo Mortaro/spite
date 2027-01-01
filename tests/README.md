@@ -305,8 +305,8 @@ test about that runs only on Linux.
 No file of the tests holds a port number, since two runs of the tests on one computer, such as the release and the development run of one commit,
 would meet at it. A program that listens asks for a free port: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its
 first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
-starts with `--repl-port` gets its port from the test, which names it twice: `program.flags = ["--repl-port={port}"]` and
-`program.arguments = ["--port={port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
+starts with `--repl-port` gets its port from the test: `Started` takes a free one for each program, so the test writes
+`program.flags = ["--repl-port={program.port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
 port in an environment variable. What a program prints about a port says whether it is the one asked for, not its number.
 
 The test `no_test_names_a_fixed_port` looks through every file and fails at a line that names a number of a port in a file that listens. A test about the
