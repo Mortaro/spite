@@ -394,6 +394,12 @@ func test_unused_load_of_a_library_folder_is_kept() {
     crash program.answers(["kept"])
 }
 
+func test_a_fault_in_c_inside_a_callback_names_every_caller() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("foreign", "a_fault_in_c_inside_a_callback_names_every_caller")
+    crash program.stops(["before the fault", "spite.fault\twrite-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.so+0x...\tforeign=write_nowhere\tlibrary=fixture.so\tfrom=a_fault_in_c_inside_a_callback_names_every_caller/relay.spite:39", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.written_nowhere", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.called_back", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.Relay.through_c", "spite.caller\tAFaultInCInsideACallbackNamesEveryCaller.AFaultInCInsideACallbackNamesEveryCaller", "spite.caller\t_start"])
+}
+
 func test_a_call_from_a_thread_c_made_ends_there() {
     var program = Started("foreign", "a_call_from_a_thread_c_made_ends_there")
     crash program.answers(["C sorted its numbers: true", "asked 2 rang 2"])
@@ -468,6 +474,12 @@ func test_a_linux_build_stays_flat_when_c_starts_threads_that_call_back() {
     var program = Started("foreign", "a_linux_build_stays_flat_when_c_starts_threads_that_call_back")
     program.flags = ["--release"]
     crash program.answers(["the first threads added up to 39800", "the next threads added up to 8997000", "the memory stayed flat: true"])
+}
+
+func test_a_report_goes_on_past_c_without_frame_pointers() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("foreign", "a_report_goes_on_past_c_without_frame_pointers")
+    crash program.stops(["before the stop", "spite: the program stopped at a_report_goes_on_past_c_without_frame_pointers/relay.spite:32 in AReportGoesOnPastCWithoutFramePointers.Relay.called_back, site ... (stopping is null)", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:32\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:21\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:26\tAReportGoesOnPastCWithoutFramePointers.Relay\tcalled_back", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/relay.spite:21\tAReportGoesOnPastCWithoutFramePointers.Relay\tthrough_c", "spite.frame\ta_report_goes_on_past_c_without_frame_pointers/a_report_goes_on_past_c_without_frame_pointers.spite:11\tAReportGoesOnPastCWithoutFramePointers\tAReportGoesOnPastCWithoutFramePointers"])
 }
 
 func test_a_singleton_read_from_c_callbacks_does_not_serialise_them() {
@@ -682,15 +694,7 @@ func test_wide_text_on_every_system() {
     if build.target_operating_system == "windows" {
         length_with_an_emoji = 8
     }
-    crash program.answers([
-        "lengths: 5 {length_with_an_emoji} 0"
-        "arrived: héllo 🎉"
-        "arrived: héllo 🎉, 日本 𝄞"
-        "room: 40"
-        "read in a struct: 11 16"
-        "a new room is empty: true"
-        "what is no text is null: true"
-    ])
+    crash program.answers(["lengths: 5 {length_with_an_emoji} 0", "arrived: héllo 🎉", "arrived: héllo 🎉, 日本 𝄞", "room: 40", "read in a struct: 11 16", "a new room is empty: true", "what is no text is null: true"])
 }
 
 func test_c_appends_to_a_new_wide_room() {
