@@ -2,17 +2,29 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
+var holder = Holder()
+
 var _most_minutes = 5
 
 # ../../../../compiler/documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
 func HotReloadAStartGoesOnWhenItsKeeperIsKilled() {
-    var outside: Path? = "{build.program}/killed_start"
-    crash outside
+    if holder.is_asked() {
+        holder.hold_until_the_keeper_is_killed()
+        return
+    }
+    var outside = holder.outside_folder()
     var child = outside.joined("quick")
     make_a_folder(outside)
     make_a_folder(child)
+    var made = child.joined(".spite")
+    make_a_folder(made)
+    var built = child.joined(".spite/build")
+    make_a_folder(built)
     var quick_file = child.joined("quick.spite")
     copy_a_text("quick.txt", quick_file)
+    start_the_holder()
+    var held_path = outside.joined("held")
+    holder.wait_for_a_file(held_path)
     var here = program.working_directory()
     crash here != null
     var compiler = program.environment("SPITE_COMPILER")
@@ -27,6 +39,15 @@ func HotReloadAStartGoesOnWhenItsKeeperIsKilled() {
     crash printed != null
     var lines = printed.split("\n")
     lines.each(print_a_line)
+}
+
+func start_the_holder() {
+    var own = program.executable_path()
+    crash own != null
+    var no_arguments = List<String>()
+    var holding = Process(own, no_arguments)
+    holding.environment_variables[holder.request_name] = "yes"
+    crash holding.start()
 }
 
 func script_run(outside: Path, compiler: String, library: String, child: String): Process {
