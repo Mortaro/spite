@@ -43,7 +43,7 @@ func holds_what_it_writes(work: Work, walks: BandedLoops.Owned.Walks): Boolean {
     while index < followed.count {
         var made = making_of(followed[index])
         if made {
-            name = used_after(made.arguments, walks, followed)
+            name = used_after(made, walks, followed)
             if not name.is_empty {
                 return true
             }
@@ -53,11 +53,15 @@ func holds_what_it_writes(work: Work, walks: BandedLoops.Owned.Walks): Boolean {
     return false
 }
 
-func used_after(arguments: List<Compiler.Value>, walks: BandedLoops.Owned.Walks, followed: List<String>): String {
+func used_after(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    walks: BandedLoops.Owned.Walks,
+    followed: List<String>,
+): String {
     var index = 0
-    while index < arguments.count {
-        var argument = arguments[index]
-        if argument.class == HighIntermediaryRepresentation.Values.LocalRead and is_walked(argument.value_type, walks) {
+    while index < made.arguments.count {
+        var argument = made.arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.LocalRead and is_asked_about(made, argument, walks) {
             if _uses.in_statements_from(_after, 0, argument.name) > 0 {
                 return argument.name
             }
@@ -70,9 +74,22 @@ func used_after(arguments: List<Compiler.Value>, walks: BandedLoops.Owned.Walks,
     return ""
 }
 
-func is_walked(of_type: Model.Type, walks: BandedLoops.Owned.Walks): Boolean {
-    fallback of_type.kind == 'object'
-    return walks.walked_classes.contains(of_type.name) or walks.class_reaches(of_type.name)
+func is_asked_about(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    handed: HighIntermediaryRepresentation.Values.LocalRead,
+    walks: BandedLoops.Owned.Walks,
+): Boolean {
+    var model = walks.program.model.class_named(made.value_type.name)
+    fallback model
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.attribute_type.is_the_same_as(handed.value_type) and walks.is_walked(attribute) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func making_of(local_name: String?): HighIntermediaryRepresentation.Values.MakeObject? {

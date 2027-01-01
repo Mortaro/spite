@@ -4878,7 +4878,7 @@ console.print(ledger.total)
   an object made with another one.
 - **Buys**: the calls are copied into the function and keep their numbers in registers, as before. Asking in vain made such a loop 8 to 20 % slower.
 - **Missing**: these calls could run at once, since the function does nothing with the object meanwhile. That needs a count that knows which names of the
-  function hold it. An object handed over by a call that isn't a `make` is asked about as it runs, and so is a list.
+  function hold it. An object handed over by a call that isn't a `make` is asked about as it runs.
 - **Lives in**: `calls_apart/held_here.spite`.
 - **Checked by**: tests/optimizing/calls_that_may_meet_run_in_order.
 
