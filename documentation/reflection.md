@@ -1445,7 +1445,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values().keys().join(" ")
+    var names = described.values.keys().join(" ")
     console.print(names)
 }
 ```
@@ -1660,7 +1660,7 @@ writes: position, trail
 ```
 
 A call into another class adds what that function reads and writes, on whatever object it runs: `render` below reads
-`name` and `health` of `Character` through `character.describe()`, and `hit` writes `health` and `log` through
+`name` and `health` of `Character` through `character.describe`, and `hit` writes `health` and `log` through
 `character.hurt(1)` (and `character`, the attribute it called a changing function on). Through a `type`, a call
 reaches every class that fills it, and a function handed to a call (`items.each(describe)`) counts as called there.
 The standard library's own attributes are never listed.
@@ -1721,7 +1721,7 @@ var health = 10
 var armor = 2
 var log = List<String>()
 
-func describe(): String {
+func get_describe(): String {
     return "{name} ({health})"
 }
 
@@ -1735,7 +1735,7 @@ var character = Character()
 var color = "white"
 
 func render(): String {
-    var described = character.describe()
+    var described = character.describe
     return "{described} in {color}"
 }
 

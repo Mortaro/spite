@@ -11,7 +11,7 @@ func Monster(new_name: String, new_health: Integer) {
     health = new_health
 }
 
-func alive(): Boolean {
+func get_alive(): Boolean {
     return health > 0
 }
 ```
@@ -715,7 +715,7 @@ func Pair(new_left: $left_type, new_right: $right_type) {
     right = new_right
 }
 
-func describe(): String {
+func get_describe(): String {
     return "{left} and {right}"
 }
 ```
@@ -724,10 +724,10 @@ uses console = Console()
 
 func GenericsBasics() {
     var scoreboard = Pair<String, Long>("Aria", 42)
-    var description = scoreboard.describe()
+    var description = scoreboard.describe
     console.print(description)
     var inferred = Pair("Hero", 7)
-    var inferred_description = inferred.describe()
+    var inferred_description = inferred.describe
     console.print(inferred_description)
 }
 ```
@@ -786,7 +786,7 @@ func Weapon(new_damage: $damage_type, magic: Boolean) {
     is_magic = magic
 }
 
-func hit(): $damage_type {
+func get_hit(): $damage_type {
     if is_magic {
         return damage * 2
     }
@@ -799,8 +799,8 @@ uses console = Console()
 func CodegenValuesDoc() {
     var staff = Weapon(10, true)
     var club = Weapon(2.5, false)
-    var staff_hit = staff.hit()
-    var club_hit = club.hit()
+    var staff_hit = staff.hit
+    var club_hit = club.hit
     console.print(staff_hit, club_hit)
 }
 ```
@@ -907,7 +907,7 @@ What a list or a dictionary holds has a name too: `$value_type.element_type`, `$
 ```gdscript title=describe_kind/kind.spite
 generic $kind_type
 
-func name(): String {
+func get_name(): String {
     if $kind_type == String {
         return "text"
     }
@@ -916,12 +916,12 @@ func name(): String {
     }
     if $kind_type == Null {
         var inner = Kind<$kind_type.value_type>()
-        var inner_name = inner.name()
+        var inner_name = inner.name
         return "{inner_name}, or nothing"
     }
     if $kind_type == List {
         var element = Kind<$kind_type.element_type>()
-        var element_name = element.name()
+        var element_name = element.name
         return "a list of {element_name}"
     }
     return "something else"
@@ -932,13 +932,13 @@ uses console = Console()
 
 func DescribeKind() {
     var nested = Kind<List<List<Integer>>>()
-    var nested_name = nested.name()
+    var nested_name = nested.name
     console.print(nested_name)
     var maybe = Kind<String?>()
-    var maybe_name = maybe.name()
+    var maybe_name = maybe.name
     console.print(maybe_name)
     var flag = Kind<Boolean>()
-    var flag_name = flag.name()
+    var flag_name = flag.name
     console.print(flag_name)
 }
 ```
@@ -994,7 +994,7 @@ false true
 ```gdscript title=codegen_class_name/column.spite
 generic $component_type
 
-func label(): String {
+func get_label(): String {
     var name = $component_type.name
     return "a column of {name}"
 }
@@ -1004,7 +1004,7 @@ uses console = Console()
 
 func CodegenClassName() {
     var words = Column<String>()
-    var label = words.label()
+    var label = words.label
     console.print(label)
 }
 ```
