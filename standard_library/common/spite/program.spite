@@ -4,6 +4,9 @@ uses console = Console()
 
 var _tests_are_awaited = false
 var _a_test_has_run = false
+var _running_beside = 0
+var _megabytes_beside: Long = 0
+var _own_claim: Path? = null
 
 func live_allocations(): Long {
     return _live_allocations()
@@ -60,3 +63,83 @@ func _live_bytes(): Long
 func _processor_count(): Integer
 
 func _free_megabytes(): Long
+
+func _total_megabytes(): Long
+
+func _memory_kills(): Long
+
+func _claims_folder(): Path?
+
+func _process_number(): Integer
+
+func _is_running_process(number: Integer): Boolean
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _claim(running: Integer, megabytes: Long) {
+    var folder = _claims_folder()
+    fallback folder != null
+    if _own_claim == null {
+        var shared = Directory(folder)
+        fallback shared.exists() or shared.create() or shared.exists()
+        var number = _process_number()
+        var name: Path? = "{number}"
+        crash name
+        _own_claim = folder.joined(name)
+    }
+    var own = _own_claim
+    var file = File(own)
+    fallback file.write_string("{running} {megabytes}")
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _read_the_claims() {
+    _running_beside = 0
+    _megabytes_beside = 0
+    var folder = _claims_folder()
+    fallback folder != null
+    var shared = Directory(folder)
+    var entries = shared.entries()
+    fallback entries != null
+    var own = _process_number()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            _add_a_claim(entry, own)
+        }
+        index = index + 1
+    }
+}
+
+func _add_a_claim(file: File, own: Integer) {
+    var number: Integer? = file.file_name
+    fallback number != null and number != own
+    if not _is_running_process(number) {
+        _forget_a_claim(file)
+        return
+    }
+    var text = file.read_as_string()
+    fallback text != null
+    var pieces = text.split(" ")
+    var running_text = pieces.first
+    var megabytes_text = pieces.last
+    fallback running_text != null and megabytes_text != null
+    var running: Integer? = running_text
+    var megabytes: Long? = megabytes_text
+    fallback running != null and megabytes != null
+    _running_beside = _running_beside + running
+    _megabytes_beside = _megabytes_beside + megabytes
+}
+
+func _forget_a_claim(file: File) {
+    fallback file.remove()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _end_the_claim() {
+    var own = _own_claim
+    fallback own != null
+    _own_claim = null
+    var file = File(own)
+    fallback file.remove()
+}

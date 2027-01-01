@@ -5,6 +5,8 @@ var _memory_status_size = 64
 var _bytes_in_a_megabyte: Long = 1048576
 var _timer_all_access = 2031619
 var _longest_classic_path = 260
+var _may_wait_for_it = 1048576
+var _still_running = 258
 
 func _end_process(code: Integer) {
     kernel.exit_process(code)
@@ -254,4 +256,38 @@ func _free_megabytes(): Long {
         least = can_be_given_out
     }
     return least / _bytes_in_a_megabyte
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _total_megabytes(): Long {
+    var status = Buffer(_memory_status_size)
+    status._take_zeroed(_memory_status_size)
+    status.write_integer_little_endian_at(0, _memory_status_size)
+    var asked = kernel.global_memory_status(status)
+    fallback asked != 0
+    var total = status.read_long_little_endian_at(8)
+    crash total != null
+    return total / _bytes_in_a_megabyte
+}
+
+func _memory_kills(): Long {
+    return 0
+}
+
+func _claims_folder(): Path? {
+    var temporary = environment("TEMP")
+    fallback temporary != null
+    return "{temporary}\\spite_runs"
+}
+
+func _process_number(): Integer {
+    return kernel.current_process_id()
+}
+
+func _is_running_process(number: Integer): Boolean {
+    var handle = kernel.open_process(_may_wait_for_it, 0, number)
+    fallback handle != 0
+    var waited = _wait_for_single_object(handle, 0)
+    _close_handle(handle)
+    return waited == _still_running
 }

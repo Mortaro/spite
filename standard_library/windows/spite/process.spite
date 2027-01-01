@@ -4,6 +4,9 @@ uses _program = Program()
 var _beside: Long = 0
 var _beside_reading: Long = 0
 var _pipe_size = 1048576
+var _memory_counters_size = 72
+var _largest_held_at = 8
+var _bytes_in_a_megabyte: Long = 1048576
 var _startup_size = 104
 var _information_size = 24
 var _security_size = 24
@@ -275,9 +278,24 @@ func _has_ended_beside(): Boolean {
     var asked = _exit_code_of_process(_beside, answer)
     crash asked != 0
     _ended_with = answer.read_integer_little_endian_at(0)
+    _peak_megabytes = _largest_held_by(_beside)
     _close_handle(_beside)
     _close_handle(_beside_reading)
     return true
+}
+
+func _largest_held_by(process: Long): Long {
+    var counters = Buffer(_memory_counters_size)
+    counters._take_zeroed(_memory_counters_size)
+    var asked = kernel._process_memory(process, counters, _memory_counters_size)
+    fallback asked != 0
+    var bytes = counters.read_long_little_endian_at(_largest_held_at)
+    crash bytes != null
+    return bytes / _bytes_in_a_megabyte
+}
+
+func _megabytes_held(): Long {
+    return 0
 }
 
 func _read_all_that_waits() {
