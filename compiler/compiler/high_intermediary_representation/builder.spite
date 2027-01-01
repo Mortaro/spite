@@ -1433,16 +1433,21 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     return attribute.owner == "Build"
 }
 
-func build_the_default_of(attribute: Model.AttributeModel) {
+func starts_empty(attribute: Model.AttributeModel): Boolean {
     if attribute.is_a_key_slot {
-        statements_state.built.append(nothing_yet(attribute))
+        return true
+    }
+    fallback attribute.declaration
+    return attribute.declaration.value == null
+}
+
+func build_the_default_of(attribute: Model.AttributeModel) {
+    if starts_empty(attribute) {
+        var starting_empty = nothing_yet(attribute)
+        statements_state.built.append(starting_empty)
         return
     }
     fallback attribute.declaration
-    if attribute.declaration.value == null {
-        statements_state.built.append(nothing_yet(attribute))
-        return
-    }
     var line = attribute.declaration.line
     context.line = line
     if attribute.name == tree_names.place {
@@ -1466,7 +1471,8 @@ func build_the_default_of(attribute: Model.AttributeModel) {
 func take_the_given_setting(attribute: Model.AttributeModel) {
     var given = context.build_value_given(attribute.name)
     crash given != null
-    fallback statements_state.built.last and statements_state.built.last.class == Statements.Assign.Attribute
     var reads = Building.BuildSettingReads(context, statements_state.values)
-    statements_state.built.last.value = reads.value_of_a_text(attribute, given)
+    var value = reads.value_of_a_text(attribute, given)
+    fallback statements_state.built.last and statements_state.built.last.class == Statements.Assign.Attribute
+    statements_state.built.last.value = value
 }
