@@ -78,12 +78,8 @@ func NarrowKernels(starting_encoder: Encoder, starting_kernels: VectorKernels) {
 
 # ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
 func takes(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): Boolean {
-    fallback not looping.body.any(compares_long_ones) and not looping.body.any(gathers)
+    fallback not looping.body.any(compares_long_ones)
     return plan(looping)
-}
-
-func gathers(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
-    return step.operation == 'gather'
 }
 
 func compares_long_ones(step: LowIntermediaryRepresentation.Vector.Step): Boolean {
@@ -369,7 +365,6 @@ func begin_with(step: LowIntermediaryRepresentation.Vector.Step) {
         'entering': fill_with_what_enters(step)
         'broadcast': fill_with_one_number(step)
         'load': crash
-        'gather': crash
         'store': crash
         'decimal': crash
         'whole': crash
@@ -441,7 +436,6 @@ func fill_with_one_number(step: LowIntermediaryRepresentation.Vector.Step) {
 func write_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
     switch step.operation {
         'load': write_a_load(step)
-        'gather': crash
         'store': write_a_store(step)
         'decimal': write_a_decimal(step)
         'whole': write_a_whole(step)

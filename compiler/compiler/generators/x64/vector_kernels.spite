@@ -25,10 +25,6 @@ var data_fixups: List<Fixup>
 var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
-var _gather_by_doublewords_opcode = 144
-var _multiply_signed_doublewords_to_quadwords_opcode = 40
-var _multiply_doublewords_opcode = 64
-var _gather_by_quadwords_opcode = 145
 var _pack_words_opcode = 103
 var _pack_doublewords_opcode = 107
 var _unpack_high_quadwords_opcode = 109
@@ -394,8 +390,8 @@ func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLo
     var index = 0
     while index < looping.body.count {
         var step = looping.body[index]
-        var touches = step.operation == 'load' or step.operation == 'store' or step.operation == 'gather'
-        if touches and step.base >= 0 and not base_registers.contains(step.base) {
+        var touches = step.operation == 'load' or step.operation == 'store'
+        if touches and not base_registers.contains(step.base) {
             var home = allocation.answers.home_of(step.base)
             if home < 0 or allocation.answers.constant_of(step.base) {
                 if spare == 0 {
@@ -727,7 +723,6 @@ func memory_of(step: LowIntermediaryRepresentation.Vector.Step, size: Integer): 
 func emit_a_step(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
     switch step.operation {
         'load': emit_a_load(step, copy)
-        'gather': emit_a_gather(step, copy)
         'store': emit_a_store(step, copy)
         'decimal': emit_a_decimal(step, copy)
         'whole': emit_a_whole(step, copy)
@@ -872,37 +867,6 @@ func emit_a_load(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer)
     encoder.stop_indexing()
 }
 
-# ../../../documentation/optimizations.md#a-sum-over-objects-runs-in-lanes
-func emit_a_gather(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer) {
-    var size = widths.size_of_width(step.width)
-    var target = physical_of(step.target, copy)
-    var places = physical_of(step.left, copy)
-    var wide_places = format_of(step.left) == 'whole_64'
-    var widest = size
-    if wide_places {
-        widest = 8
-    }
-    var long = lanes * widest == 32
-    var filled = lanes * size == 32
-    var decimal = step.format == 'float' or step.format == 'double'
-    var opcode = _gather_by_doublewords_opcode
-    if wide_places {
-        opcode = _gather_by_quadwords_opcode
-    }
-    if decimal {
-        opcode = opcode + 2
-    }
-    encoder.vector_registers(1, 1, false, filled, _compare_equal_doublewords_opcode, scratch, scratch, scratch)
-    if step.base < 0 {
-        encoder.vector_gather(size == 8, long, opcode, target, places, scratch, step.offset)
-        return
-    }
-    var base = base_home_of(step.base)
-    encoder.index_by(places, 1)
-    encoder.vector_memory(2, 1, size == 8, long, opcode, target, scratch, base, step.offset)
-    encoder.stop_indexing()
-}
-
 func extending_code(size: Integer, is_signed: Boolean): Integer {
     var opcode = 37
     if size == 1 {
@@ -1035,11 +999,10 @@ func emit_a_whole(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
     var right = physical_of(step.right, copy)
     var adding = added_code(wide)
     var subtracting = subtracted_code(wide)
-    var multiplying = multiplied_code(wide)
     switch step.arithmetic {
         'add': encoder.vector_registers(1, 1, false, long, adding, target, left, right)
         'subtract': encoder.vector_registers(1, 1, false, long, subtracting, target, left, right)
-        'multiply': encoder.vector_registers(2, 1, false, long, multiplying, target, left, right)
+        'multiply': encoder.vector_registers(2, 1, false, long, 64, target, left, right)
         'bits_and': encoder.vector_registers(1, 1, false, long, _packed_and_opcode, target, left, right)
         'bits_or': encoder.vector_registers(1, 1, false, long, _packed_or_opcode, target, left, right)
         'divide': crash
@@ -1050,14 +1013,6 @@ func emit_a_whole(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
         'rotate_right': crash
         'square_root': crash
     }
-}
-
-# ../../../documentation/optimizations.md#an-object-inside-its-list-is-read-in-lanes
-func multiplied_code(wide: Boolean): Integer {
-    if wide {
-        return _multiply_signed_doublewords_to_quadwords_opcode
-    }
-    return _multiply_doublewords_opcode
 }
 
 func added_code(wide: Boolean): Integer {

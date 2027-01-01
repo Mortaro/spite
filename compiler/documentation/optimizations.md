@@ -11948,32 +11948,6 @@ one `xor` for each side, with a number set out once before the loop. `==` and `!
 
 Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
 
-### An object inside its list is read in lanes
-
-```gdscript piece
-func total_of(points: List<Point>): Long {
-    var total: Long = 0
-    var index = 0
-    while index < points.count {
-        var point = points[index]
-        crash point
-        total = total + point.x
-        index = index + 1
-    }
-    return total
-}
-```
-
-A list whose objects are made only for it and are only read keeps them inside its storage, one after the other. Then `x` lies at
-`index * size + offset`, and the size of a `Point` is larger than the 4 bytes read. One `gather` reads the four `x` at once: each lane holds the
-place of its pass, the counter times the size, worked out in 64 bits so that no long list makes it wrong.
-
-- **When it applies:** a read of 4 or 8 bytes, where the object takes at most 4096 bytes.
-- **When it does not:** a processor without AVX2.
-- **What a program can observe:** only time.
-
-Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
-
 ### A division runs in lanes
 
 ```gdscript piece
@@ -11997,30 +11971,20 @@ number. So both sides become `Double`s, are divided, and the quotient is cut. `%
 
 Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
 
-### A sum over objects runs in lanes
+### A read through the place an item holds stays in order
 
-```gdscript piece
-func total_of(points: List<Point>): Long {
-    var total: Long = 0
-    var index = 0
-    while index < points.count {
-        total = total + points[index].x
-        index = index + 1
-    }
-    return total
-}
-```
+A sum over objects, and a read of objects kept inside their list, were tried in lanes with the gather instruction of AVX2 (mortaro/spite#154):
+both counted fewer instructions and ran slower than the loop as written, and many Intel processors gather more slowly still since the repair of a
+security fault in it. Measured with a small C program that does what each form does, the best of nine rounds, in nanoseconds an item:
 
-A list of objects holds where each object is. The vector loop reads four of these places at once, and one `gather` reads `x` in the four
-objects. The loop as written reads the same places in the same passes, so the vector loop reads nothing it wouldn't.
-
-- **When it applies:** a read of 4 or 8 bytes at a place that a lane holds, where nothing in the loop writes into what the read names
-  (its region). A write that names nothing, or the same region, keeps the loop as written.
-- **When it does not:** a processor without AVX2 has no `gather`, so such a loop runs as written there. A read of one or two bytes through an
-  object stays out too, and so does a write into an object.
-- **What a program can observe:** only time.
-
-Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+| Loop | Ryzen 4800H, in order | in lanes | Ryzen 5950X, in order | in lanes |
+|---|---|---|---|---|
+| divide by 7 (4,000 numbers) | 0.80 | 0.29 | 1.07 | 0.30 |
+| remainder by 7 | 1.01 | 0.29 | 1.42 | 0.35 |
+| sum over objects | 0.43 | 0.59 | 0.68 | 0.95 |
+| objects inside their list | 0.44 | 0.59 | 0.56 | 0.88 |
+| sum over objects (1,000,000) | 2.45 | 2.83 | 2.31 | 2.84 |
+| objects inside their list (1,000,000) | 2.12 | 2.66 | 1.69 | 2.03 |
 
 ## A call that writes back what the slot already holds is not made
 
