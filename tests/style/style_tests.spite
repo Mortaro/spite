@@ -10,13 +10,15 @@ func test_a_color_no_text_holds_stays() {
 
 func test_a_date_is_no_pseudo_literal() {
     var program = Compiled("style", "a_date_is_no_pseudo_literal")
-    crash program.is_refused(["DATE"])
+    crash program.is_refused(["a_date_is_no_pseudo_literal.spite:7: error: 'Date(\"2026-12-24\")' calls a cast constructor by name, and the compiler applies a cast constructor only where a value meets the class it makes: give '\"2026-12-24\"' a place that wants it, as in 'var converted: Date? = \"2026-12-24\"'", "calendar.spite:1: error: 'Date(\"2026-12-24\")' calls a cast constructor by name, and the compiler applies a cast constructor only where a value meets the class it makes", "a_date_is_no_pseudo_literal.spite:20: fixed: 'Date(\"2026-12-24\")' is what writing '\"2026-12-24\"' here already does, since its place casts it; wrote '\"2026-12-24\"'"])
 }
 
 func test_a_pseudo_literal_costs_no_more_than_its_call() {
     var program = Started("style", "a_pseudo_literal_costs_no_more_than_its_call")
     program.flags = ["--release", "--low-ir", "--machine-code"]
-    program.fixes = ["a_pseudo_literal_costs_no_more_than_its_call.spite:27: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote 'var tint: Color = \"#ff0000\"' (in APseudoLiteralCostsNoMoreThanItsCall.as_a_text)"]
+    program.fixes = [
+        "a_pseudo_literal_costs_no_more_than_its_call.spite:27: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote 'var tint: Color = \"#ff0000\"' (in APseudoLiteralCostsNoMoreThanItsCall.as_a_text)"
+    ]
     crash program.answers(["1", "1", "the text takes no more steps than the call: true", "colours read or made while it runs: 0"])
 }
 
@@ -27,7 +29,13 @@ func test_a_pseudo_literal_is_fixed() {
 
 func test_a_list_of_pseudo_literals_names_its_class() {
     var program = Started("style", "a_list_of_pseudo_literals_names_its_class")
-    program.fixes = ["a_list_of_pseudo_literals_names_its_class.spite:3: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var palette: List<Color>' (in AListOfPseudoLiteralsNamesItsClass)", "a_list_of_pseudo_literals_names_its_class.spite:6: fixed: 'Color(0.0, 0.0, 1.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var colors: List<Color>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)", "a_list_of_pseudo_literals_names_its_class.spite:7: fixed: 'Path(\"a/b\")' is a literal, and its place names the class; wrote it as a text in 'var folders: List<Path>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)", "a_list_of_pseudo_literals_names_its_class.spite:8: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var by_name: Dictionary<String, Color>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)", "a_list_of_pseudo_literals_names_its_class.spite:9: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var rows: List<List<Color>>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)"]
+    program.fixes = [
+        "a_list_of_pseudo_literals_names_its_class.spite:3: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var palette: List<Color>' (in AListOfPseudoLiteralsNamesItsClass)"
+        "a_list_of_pseudo_literals_names_its_class.spite:6: fixed: 'Color(0.0, 0.0, 1.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var colors: List<Color>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)"
+        "a_list_of_pseudo_literals_names_its_class.spite:7: fixed: 'Path(\"a/b\")' is a literal, and its place names the class; wrote it as a text in 'var folders: List<Path>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)"
+        "a_list_of_pseudo_literals_names_its_class.spite:8: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var by_name: Dictionary<String, Color>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)"
+        "a_list_of_pseudo_literals_names_its_class.spite:9: fixed: 'Color(1.0, 0.0, 0.0, 1.0)' is a literal, and its place names the class; wrote it as a text in 'var rows: List<List<Color>>' (in AListOfPseudoLiteralsNamesItsClass.AListOfPseudoLiteralsNamesItsClass)"
+    ]
     crash program.answers(["0.5 1 b 1 0.5 1"])
 }
 

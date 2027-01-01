@@ -161,18 +161,80 @@ func null_test_of(written: Compiler.Expression): AbstractSyntaxTree.Shapes.Expre
     var index = 0
     while index < walk.expressions.count {
         var expression = walk.expressions[index].expression
-        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.left === written {
-            fallback expression.operator == 'not_equal' or expression.operator == 'equal_equal'
-            fallback is_null(expression.right)
-            return expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            var asked = value_tested(expression)
+            if asked and asked === written {
+                return expression
+            }
         }
         index = index + 1
     }
     return null
 }
 
-func is_null(written: Compiler.Expression?): Boolean {
-    return written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'keyword_null'
+func value_tested(test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    fallback test.compares_with_null and test.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return test.left.target
+}
+
+# ../../../../documentation/failure.md
+func null_tests_of_its_holder(
+    written: Compiler.Expression,
+): List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression> {
+    var tests = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+    var holding = statement_holding(written)
+    fallback holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var holder = holding.statement.name
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            var asked = value_tested(expression)
+            if walk.is_the_name(asked, holder) {
+                tests.append(expression)
+            }
+        }
+        index = index + 1
+    }
+    return tests
+}
+
+# ../../../../documentation/control_flow.md
+func may_be_written(written: Compiler.Expression): Boolean {
+    var holder = ""
+    var holding = statement_holding(written)
+    if holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        holder = holding.statement.name
+    }
+    fallback not is_asked_for_its_class(written, holder)
+    return holder.is_empty or is_steady(holder) or null_tests_of_its_holder(written).is_empty
+}
+
+func is_asked_for_its_class(written: Compiler.Expression, holder: String): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == "class" {
+            var is_about_it = expression.target === written or walk.is_the_name(expression.target, holder)
+            if is_about_it and not is_a_null_test(expression) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_null_test(class_read: Compiler.Expression): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.left === class_read {
+            return expression.compares_with_null
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../documentation/control_flow.md

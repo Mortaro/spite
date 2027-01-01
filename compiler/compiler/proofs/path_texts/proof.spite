@@ -7,6 +7,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 var flow = Flow()
+var cutting = Fixes.AfterBuilding.PathText.Fix()
 var programs_classes = Model.ProgramClasses()
 var told_places = Dictionary<String, Boolean>()
 var followed_back = Dictionary<String, Boolean>()
@@ -21,6 +22,7 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
     entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
     flow = Flow()
+    cutting = Fixes.AfterBuilding.PathText.Fix()
     told_places = Dictionary<String, Boolean>()
     followed_back = Dictionary<String, Boolean>()
     member_names = Dictionary<String, Boolean>()
@@ -47,6 +49,7 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     }
     flow.listed.each(check_a_slot)
     context.path_text_sites.each(check_a_site)
+    take_the_unread_parts_away()
     flow.listed.each(fix_a_slot)
     entered.leave()
 }
@@ -456,9 +459,39 @@ func was_cut_by_hand(site: HighIntermediaryRepresentation.Building.PathTextSite)
     if not answer.is_fixable {
         return rule.is_cut_already(cut)
     }
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.wrote_the_cut(context, cut, answer)
+    cutting.wrote_the_cut(context, cut, answer)
     return true
+}
+
+# ../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func take_the_unread_parts_away() {
+    var looked_at = Dictionary<String, Boolean>()
+    var index = 0
+    while index < cutting.cuts.count {
+        var site = cutting.cuts[index].site
+        var key = site.function.key
+        if not looked_at.contains(key) {
+            looked_at[key] = true
+            entered.enter(site.owner, site.function, site.line)
+            context.is_in_made_code = site.is_in_made_code
+            var paths = paths_cut_in(key)
+            cutting.took_the_unread_parts_away(context, paths)
+        }
+        index = index + 1
+    }
+}
+
+func paths_cut_in(function_key: String): List<String> {
+    var paths = List<String>()
+    var index = 0
+    while index < cutting.cuts.count {
+        var cut = cutting.cuts[index]
+        if cut.site.function.key == function_key and cut.path_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            paths.append(cut.path_written.name)
+        }
+        index = index + 1
+    }
+    return paths
 }
 
 # ../../../../standard_library/documentation/files.md

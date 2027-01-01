@@ -262,8 +262,6 @@ forest.txt is kept as .spite/saves/levels/forest.txt
 
 - Paths are put together with `joined`, never as a text with a `/` in it.
 - The last part, its ending and the folder are `name`, `extension` and `parent()`, not a text that you split.
-- The compiler writes `joined`, `name`, `extension`, `name_without_extension()` and `with_extension` for you where the text you cut by hand
-  gives the same. Where it might not, such as `.gitignore`, which has no `extension`, you get an error that says what to write.
 - A text from outside, such as a line of a file or an answer somebody typed, is asked once, where it comes in: `var place: Path? = line`.
 
 ## Network folders

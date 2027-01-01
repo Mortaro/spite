@@ -7,6 +7,9 @@ var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var programs_classes = Model.ProgramClasses()
 var members = Symbols.PathMembers()
 var rule = Validators.HighIntermediaryRepresentation.PathText.Validator()
+var cuts = List<Proofs.PathTexts.HandCut>()
+var written_over = List<Compiler.Expression>()
+var removed = List<Compiler.WrittenStatement>()
 
 # ../../../../../standard_library/documentation/files.md
 func fixed(
@@ -130,6 +133,7 @@ func wrote_the_cut(
     answer: Validators.Answer,
 ) {
     fallback answer.is_fixable and hand_cut.path_written
+    fallback may_all_be_replaced(context, hand_cut.replaced)
     var line_before = context.line
     var index = 0
     while index < hand_cut.replaced.count {
@@ -140,11 +144,55 @@ func wrote_the_cut(
             answer_the_test(context, hand_cut, test)
         } else {
             write_what_was_cut(context, hand_cut, old, hand_cut.path_written)
+            answer_what_its_holder_is_asked(context, hand_cut, old)
         }
         index = index + 1
     }
     take_the_split_away(context, hand_cut)
+    cuts.append(hand_cut)
     context.line = line_before
+}
+
+func may_all_be_replaced(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: List<Compiler.Expression>,
+): Boolean {
+    var index = 0
+    while index < written.count {
+        var expression = written[index]
+        fallback rule.may_be_replaced(context, expression)
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func took_the_unread_parts_away(context: HighIntermediaryRepresentation.Building.Context, paths: List<String>) {
+    var unread = Proofs.PathTexts.UnreadParts(context, paths, written_over, removed)
+    var statements = unread.statements()
+    var index = 0
+    while index < statements.count {
+        var found = statements[index]
+        remove(context, found, "only took a path apart")
+        index = index + 1
+    }
+}
+
+# ../../../../../documentation/failure.md
+func answer_what_its_holder_is_asked(
+    context: HighIntermediaryRepresentation.Building.Context,
+    hand_cut: Proofs.PathTexts.HandCut,
+    old: Compiler.Expression,
+) {
+    fallback hand_cut.meant == 'name' or hand_cut.meant == 'extension' or hand_cut.meant == 'stem'
+    var tests = hand_cut.names.null_tests_of_its_holder(old)
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        context.line = hand_cut.names.line_of(test)
+        answer_the_test(context, hand_cut, test)
+        index = index + 1
+    }
 }
 
 # ../../../../../documentation/failure.md
@@ -196,6 +244,7 @@ func remove(
     context.line = line
     var problem = problem_at(context, "'{old_text}' {reason}; removed it")
     writer.removed_later(tree, found.holder.statements, line, problem)
+    removed.append(found.statement)
 }
 
 func write_what_was_cut(
@@ -273,6 +322,7 @@ func replace(
     var old_text = written_by(old)
     var new_text = written_by(new)
     replacements.add(old, new)
+    written_over.append(old)
     var problem = problem_at(context, "'{old_text}' {reason}; wrote '{new_text}'")
     writer.found_later(tree, problem)
 }

@@ -87,6 +87,9 @@ shows you an error.
 | | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
+| A path taken apart as a text | `"{folder}/{name}"` | `folder.joined(name)` |
+| | `"{path}".split("/").last`, where it gives the same as `path.name` | `path.name` |
+| | `path.name.replace(".png", "")`, where every path that arrives gives the same | `path.name_without_extension()` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
 | | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
