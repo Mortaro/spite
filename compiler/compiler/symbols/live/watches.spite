@@ -766,7 +766,12 @@ func follow_a_local(
     var function = holds.function_named(reader, place)
     crash function
     holds.start_typing()
-    holds.type_a_value(reader, function, value)
+    var declaring = holds.declaration_in(function.body, name)
+    if declaring and declaring.declared_type {
+        holds.type_a_declared(reader, function, declaring)
+    } else {
+        holds.type_a_value(reader, function, value)
+    }
     var written = bare(holds.found_type)
     var read = members_of(root, roots, members)
     if written.is_empty or holds.found_in == null {

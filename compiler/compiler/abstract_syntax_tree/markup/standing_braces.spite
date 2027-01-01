@@ -26,7 +26,7 @@ func mark_a_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: mark_a_block(statement.body)
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: statement.cases.each(mark_a_case)
         AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: mark_an_element(statement.markup)
-        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: mark_an_element(statement.markup)
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
@@ -38,7 +38,10 @@ func mark_a_statement(statement: Compiler.WrittenStatement) {
 # ../../../../documentation/markup.md#statements-among-the-children
 func mark_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
     fallback element
+    var outer = beside_tags
+    beside_tags = true
     element.children.each(mark_a_child)
+    beside_tags = outer
 }
 
 func mark_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {

@@ -39,10 +39,12 @@ func learn_a_name(name: String, written_type: AbstractSyntaxTree.Shapes.Types.Na
     var head = head_of(written_type)
     if not head.is_empty {
         declared[name] = head
+        values.remove_at(name)
         note_a_nullable(name, written_type)
         return
     }
     fallback value
+    declared.remove_at(name)
     values[name] = value
 }
 
@@ -82,19 +84,32 @@ func learn_a_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: learn_a_block(statement.body)
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: statement.cases.each(learn_a_case)
         AbstractSyntaxTree.Shapes.Statements.Block: learn_a_block(statement)
-        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: learn_an_element(statement.markup)
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
-        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: learn_an_element(statement.markup)
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
     }
 }
 
+# ../../../../documentation/markup.md#statements-among-the-children
+func learn_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    element.children.each(learn_a_child)
+}
+
+func learn_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    learn_an_element(child.element)
+    fallback child.statement
+    learn_a_statement(child.statement)
+}
+
 func learn_a_local(local: AbstractSyntaxTree.Shapes.Statements.VariableStatement) {
     taken.append(local.name)
     if local.markup {
         declared[local.name] = "markup"
+        learn_an_element(local.markup)
         return
     }
     learn_a_name(local.name, local.declared_type, local.value)
@@ -157,12 +172,27 @@ func question_about(expression: Compiler.Expression?): String {
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     var callee = question_about(expression.callee)
     fallback not callee.is_empty
-    return "{callee}()"
+    var handed = function_handed_to(expression)
+    return "{callee}({handed})"
+}
+
+# ../../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func function_handed_to(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var only = call.arguments.first
+    fallback call.arguments.count == 1 and only
+    fallback only.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not taken.contains(only.name) and results.contains(only.name)
+    return only.name
 }
 
 func question_about_a_name(name: String): String {
     if not taken.contains(name) {
         return name
+    }
+    var written = declared[name]
+    if written != null {
+        fallback written != "markup"
+        return "{written}()"
     }
     var value = values[name]
     fallback value

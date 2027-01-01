@@ -1,0 +1,67 @@
+type Part {
+    tree_node: TreeNode<WhatAListAnswersStandsInATree.Part>
+}
+
+type Piece {
+    tree_node: TreeNode<WhatAListAnswersStandsInATree.Piece>
+}
+
+type Host {
+    items: List<Lamp>
+    shown: Function<String>
+}
+
+uses console = Console()
+
+func WhatAListAnswersStandsInATree() {
+    var filtered = Filtered()
+    change(filtered)
+    var sorted = Sorted()
+    change(sorted)
+    var labelled = Labelled()
+    change(labelled)
+    var mapped = Mapped()
+    change(mapped)
+    var keyed = Keyed()
+    keyed.lamps["a"] = lamp("a", 1)
+    keyed.lamps["b"] = lamp("b", 2)
+    console.print("keyed: {keyed.shown()}")
+    keyed.lamps.remove_at("a")
+    console.print("keyed: {keyed.shown()}")
+    var section = Section()
+    keyed.sections["a"] = section
+    var third = lamp("c", 3)
+    section.items.append(third)
+    console.print("keyed: {keyed.shown()}")
+    section.items.remove_at(0)
+    console.print("keyed: {keyed.shown()}")
+}
+
+func change(host: WhatAListAnswersStandsInATree.Host) {
+    var big = lamp("big", 9)
+    host.items.append(big)
+    var small = lamp("small", 1)
+    host.items.append(small)
+    tell("append", host)
+    var off = lamp("off", 5)
+    off.is_on = false
+    host.items.insert(1, off)
+    tell("insert", host)
+    off.is_on = true
+    off.size = 0
+    tell("written", host)
+    host.items.remove(big)
+    tell("remove", host)
+}
+
+func lamp(name: String, size: Integer): Lamp {
+    var made = Lamp()
+    made.name = name
+    made.size = size
+    made.label.text = "label of {name}"
+    return made
+}
+
+func tell(moment: String, host: WhatAListAnswersStandsInATree.Host) {
+    console.print("{host.class.name} {moment}: {host.shown()}")
+}

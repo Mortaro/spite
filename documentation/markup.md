@@ -127,7 +127,10 @@ A constructor runs once for each object, like every constructor. What changes la
 
 ### A brace at the top of a constructor
 
-`{extra}` on a line of its own places what `extra` holds. If it is a list, [each of its entries](#a-list-in-a-brace-is-followed) is placed.
+`{extra}` on a line of its own places what `extra` holds. If it is a list, [each of its entries](#a-list-in-a-brace-is-followed) is placed. `{badge()}`
+places what a function of the class itself returns.
+
+Any other call, such as `{items.copy()}`, is a brace only in a constructor that has a tag, too. Without one, it is a plain block that holds a call.
 
 ## A brace runs again when what it reads is written
 
@@ -378,7 +381,10 @@ pot
 false
 ```
 
-- It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`.
+- It can be any list that a brace can follow: an attribute, one of another object, as in `{store.items}`, what a function returns, or `children`. It can be
+  in an entry of another list: `{section.items}` in a `while` over the sections follows the list of each section.
+- It can be what a list or a dictionary answers, as in `{items.filter_is_on()}`, `{items.sort_by_size()}` or `{lamps.values()}`. That is a new list each
+  time, but an entry that is in the old and the new one stays where it is.
 - It costs the same inside another component's tag, `<Board>{books}</Board>`, also for `insert` and `remove_at` near the end. Inside an `if` or a `while`
   the whole block runs again: the entries that stay are not touched, but each one is looked at. So it is for a class that has no
   `{children}` or writes its own `set_children` or `get_children`: it gets a new list each time.

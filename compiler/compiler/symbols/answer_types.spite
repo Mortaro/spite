@@ -1,3 +1,4 @@
+var found_in: AbstractSyntaxTree.Shapes.SourceFile? = null
 var asked_by: AbstractSyntaxTree.Shapes.SourceFile
 var operations: Live.Operations
 var symbols: SymbolTable
@@ -5,7 +6,7 @@ var watches: Live.Watches
 var whole: WholeTypes
 
 # ../../../documentation/markup.md#a-list-in-a-brace-is-followed
-func ContainerTypes(
+func AnswerTypes(
     starting_symbols: SymbolTable,
     starting_whole: WholeTypes,
     asking: AbstractSyntaxTree.Shapes.SourceFile,
@@ -18,7 +19,11 @@ func ContainerTypes(
 }
 
 # ../../documentation/markup.md#the-type-of-a-list-in-a-brace
-func container_in(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+func asked_in(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    var types = Live.Types(watches)
+    if types.is_a_type(written, where) {
+        return written
+    }
     fallback written.contains("<")
     var known = whole.known_type_of(written, where)
     fallback watches.is_a_container(known)
@@ -26,6 +31,7 @@ func container_in(written: String, where: AbstractSyntaxTree.Shapes.SourceFile):
 }
 
 func entry_of(container: String): String {
+    fallback watches.is_a_container(container)
     var item = watches.item_of(container, "List<")
     if not item.is_empty {
         return item
@@ -37,18 +43,39 @@ func entry_of(container: String): String {
 
 # ../../documentation/markup.md#the-type-of-a-list-in-a-brace
 func answer_of(
-    container: String,
+    asked: String,
     where: AbstractSyntaxTree.Shapes.SourceFile,
     name: String,
-    handed: Compiler.Expression?,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression?,
 ): String {
-    if not operations.is_declared(container, where, name) {
-        return answer_of_a_template(container, where, name)
+    found_in = where
+    if not watches.is_a_container(asked) {
+        return answer_of_a_type(asked, where, name, call)
     }
-    if name == "map" or name == "map_with_index" {
-        return list_answered_by(handed)
+    if not operations.is_declared(asked, where, name) {
+        return answer_of_a_template(asked, where, name)
     }
-    return operations.answer_of(container, where, name)
+    if call and (name == "map" or name == "map_with_index") {
+        return list_answered_by(call.arguments.first)
+    }
+    return operations.answer_of(asked, where, name)
+}
+
+# ../../../documentation/markup.md#an-object-held-as-a-type
+func answer_of_a_type(
+    asked: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression?,
+): String {
+    var types = Live.Types(watches)
+    if call {
+        types.type_an_answer(asked, where, name)
+    } else {
+        types.type_a_member(asked, where, name)
+    }
+    found_in = watches.found_in
+    return watches.found_type
 }
 
 # ../../documentation/markup.md#the-type-of-a-list-in-a-brace
