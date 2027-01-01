@@ -434,8 +434,9 @@ func store(
 ) {
     var fitting = Fitting(state.values.context, state.values)
     var statements = Statements(state)
-    fitting.is_on_its_own_line = true
+    fitting.is_on_its_own_line = state.context.default_being_built.is_empty
     var value = fitting.fitted_value_of(statement.value, attribute.attribute_type)
+    hold_the_owner_back(attribute, value)
     if state.context.program.stores_its_own_held_back(attribute) {
         var comparers = FunctionComparers(state.context, state.values)
         var held = comparers.stored_by_its_own(value, object)
@@ -477,6 +478,19 @@ func store(
     statements.add(made)
     fallback was_narrowed or was_null
     narrow_a_present_assignment(value, attribute.attribute_type, path)
+}
+
+# ../../../documentation/proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back
+func hold_the_owner_back(attribute: Model.AttributeModel, value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.kind == 'nullable' and value.converted
+        hold_the_owner_back(attribute, value.converted)
+        return
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback state.context.program.function_held_back(attribute)
+    value.holds_its_receiver_back = true
+    value.holds_its_owner_for_the_call = true
 }
 
 func forget_the_printed_path(path: String) {

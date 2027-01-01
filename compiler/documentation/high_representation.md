@@ -427,6 +427,23 @@ making leaves out, the fills of a reload) is marked as well. The defaults a cons
 own block, and `HighFunction.defaults_left_out` names them. The lowering sets `lowers_the_defaults` while it lowers
 the block.
 
+### A default is a write to its storage
+
+`var label = "a {size}"` is built as the line a constructor would write:
+
+```gdscript inside
+attributes["label"].value = "a {size}"
+```
+
+It writes the storage, so no setter runs and no wrapper of one. `desugaring/typed/attribute_defaults.spite` writes the line, and the builder builds it
+like any other assignment. Only these stay as they were, because no line says them:
+
+- **An attribute without a default** starts empty, also one whose type has no `null`.
+- **The place of an object in a tree of tags** is filled by a call the compiler makes.
+- **An attribute of `Build` that was given on the command line** takes that value instead of the written one.
+
+A default is a little stricter than the same line in a constructor: a number that may be null isn't turned into 0.
+
 ## What the later stages record on it
 
 The representation is data. What a proof or pass finds out is kept beside it, in the same folder, for the

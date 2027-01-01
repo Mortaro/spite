@@ -101,6 +101,7 @@ What each class writes is plain Spite. Where a later stage still asks, the plain
 | a getter, a setter, `equals`, `copy`, `deep_copy` nobody wrote | the function, written out | `written/members.spite` | 4 / 6 | proofs that let a made member do what a written one may not |
 | an enum from a text or a number | a chain of `if` | `written/enum_conversions.spite` | 0 / 0 | |
 | `"a {x}"` | `"a ".sum(String(x))` | `typed/text_templates.spite` | 15 / 29 | passes that make joins faster. They [read the shape](architecture.md#a-join-is-read-from-its-shape), so a hand-written sum gains the same |
+| `var label = "a"` in a class | `attributes["label"].value = "a"`, a line [at the start of each constructor](high_representation.md#a-default-is-a-write-to-its-storage) | `typed/attribute_defaults.spite` | counted with the block below | passes that leave out a default the constructor replaces |
 | `fallback` | an `if` that notes and returns | `typed/fallback_parts.spite`, `typed/fallbacks.spite` | 15 / 18 | most know the call to `Spite.Asserts.failed`; three files ask for marks that only a `fallback` gets |
 | `shout("a", "b")` for `...words` | `shout(["a", "b"])` | `typed/variadic_calls.spite` | 0 / 0 | |
 | an argument its parameter casts | `show(String(index))` | `typed/argument_casts.spite` | 0 / 0 | |
@@ -142,7 +143,7 @@ item, by the code that was written.
 | the object inside `copy()` | `copying.spite` | 2 / 2 | it is made without its constructor |
 | the table of a `deep_copy()` | `copying.spite` | counted above | a copy may meet the same object again, of any class; a table of any class has no type |
 | `equals` of a class that can reach itself | `equality.spite` | 2 / 2 | the guard remembers the comparisons under way, by the address of both objects |
-| the defaults a constructor runs first | `declarations.spite`, `replaced_declarations.spite` | 39 / 108 | a block that runs before the parameters are there is no function anyone can call |
+| the block of defaults a constructor starts with | `builder.spite`, `default_order.spite` | 39 / 108 | its lines are plain, but they run before the parameters are there: a parameter may have the name of an attribute that a default reads |
 | a singleton and its `uses` | `used_singletons.spite` | 45 / 64 | "the one object of this class" has no longer form |
 | `f == g` for two function values | `function_comparers.spite` | 1 / 1 | which function a value holds, and for which object, can't be read in Spite |
 | values read and written by reflection, and those a reload fills in | `reflection.spite`, `writers.spite`, `fills.spite` | 10 / 13 | which attributes there are is known only when every class is built |

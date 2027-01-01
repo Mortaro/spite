@@ -1,4 +1,5 @@
 uses gathering = Diagnostics.Gathering()
+uses desugaring = Desugaring()
 uses scalar_answers = Model.ScalarAnswers()
 uses byte_enums = Model.ByteEnums()
 uses error_lines = Diagnostics.ErrorLines()
@@ -1387,17 +1388,13 @@ func default_groups_of(owner: Model.ClassModel): List<Statements.Block> {
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
         context.default_being_built = attribute.name
-        var assigned: Compiler.Statement? = null
+        statements_state.built = List<Compiler.Statement>()
         if not context.open_defaults.contains("{owner.key}.{attribute.name}") {
-            assigned = default_of(attribute)
+            build_the_default_of(attribute)
         }
         context.default_being_built = ""
         var group = Statements.Block(0)
-        context.pending.each(group.statements.append)
-        context.pending = List<Compiler.Statement>()
-        if assigned {
-            group.statements.append(assigned)
-        }
+        group.statements = statements_state.built
         groups.append(group)
         index = index + 1
     }
@@ -1436,46 +1433,42 @@ func owner_is_the_build(attribute: Model.AttributeModel): Boolean {
     return attribute.owner == "Build"
 }
 
-func default_of(attribute: Model.AttributeModel): Compiler.Statement? {
+func build_the_default_of(attribute: Model.AttributeModel) {
     if attribute.is_a_key_slot {
-        return nothing_yet(attribute)
-    }
-    fallback attribute.declaration
-    var line = attribute.declaration.line
-    if attribute.declaration.value == null {
-        return nothing_yet(attribute)
-    }
-    context.line = line
-    var values = Building.Values(context)
-    if attribute.name == tree_names.place {
-        var tree_places = Building.TreePlaces(context, values)
-        return tree_places.default_of_the_place(context.current_class, line)
-    }
-    var fitting = Building.Fitting(values.context, values)
-    var literals = Building.Literals(values.context, values)
-    var literals_before = context.literal_sites.count
-    var value = fitting.fitted_value_of(attribute.declaration.value, attribute.attribute_type)
-    context.note_a_default_literal(attribute, literals_before)
-    if owner_is_the_build(attribute) {
-        var given = context.build_value_given(attribute.name)
-        crash given != null
-        var reads = Building.BuildSettingReads(context, values)
-        value = reads.value_of_a_text(attribute, given)
-    }
-    hold_the_owner_back(attribute, value)
-    var own = literals.this_value()
-    return Statements.Assign.Attribute(own, attribute, value, line)
-}
-
-# ../../documentation/proofs.md#a-function-value-bound-to-its-own-owner-holds-it-back
-func hold_the_owner_back(attribute: Model.AttributeModel, value: Compiler.Value) {
-    if value.class == Values.Conversion {
-        fallback value.kind == 'nullable' and value.converted
-        hold_the_owner_back(attribute, value.converted)
+        statements_state.built.append(nothing_yet(attribute))
         return
     }
-    fallback value.class == Values.Function.Value
-    fallback context.program.function_held_back(attribute)
-    value.holds_its_receiver_back = true
-    value.holds_its_owner_for_the_call = true
+    fallback attribute.declaration
+    if attribute.declaration.value == null {
+        statements_state.built.append(nothing_yet(attribute))
+        return
+    }
+    var line = attribute.declaration.line
+    context.line = line
+    if attribute.name == tree_names.place {
+        var tree_places = Building.TreePlaces(context, statements_state.values)
+        var placed = tree_places.default_of_the_place(context.current_class, line)
+        if placed {
+            statements.add(placed)
+        }
+        return
+    }
+    var literals_before = context.literal_sites.count
+    var met = Desugaring.MetForm('attribute_default', context, statements_state.values)
+    met.attribute = attribute.declaration
+    desugaring.desugar(met)
+    met.branch.each(statements.build_a_statement)
+    context.note_a_default_literal(attribute, literals_before)
+    if owner_is_the_build(attribute) {
+        take_the_given_setting(attribute)
+    }
+}
+
+func take_the_given_setting(attribute: Model.AttributeModel) {
+    var given = context.build_value_given(attribute.name)
+    crash given != null
+    var assigned = statements_state.built.last
+    fallback assigned and assigned.class == Statements.Assign.Attribute
+    var reads = Building.BuildSettingReads(context, statements_state.values)
+    assigned.value = reads.value_of_a_text(attribute, given)
 }
