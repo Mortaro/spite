@@ -16,7 +16,7 @@
 **Small pull requests, merged often, 2026-12-25 02:25.** The owner: "do make sure work of agents get merged when correct tho we wanna keep updating the installed compiler and the one agents use so its always a up to date version as best as possible, instead of having cloud machines running forever adding more to their trains". So:
 
 - **One session, one branch, one pull request, at most five issues. Then you are finished.** The owner: "we should also probably just let these agents "finish" merge their work and start fresh ones".
-- How you finish: run the whole Linux suite once, take away the draft mark, and write one comment on the pull request: `Ready: <commit>`, the issues it holds, and under "Left" what of your list you didn't do and what you learned about it. Then end your turn. Don't begin another part and don't wait for the landing.
+- How you finish: run the near tests once more on the last commit (see "Only the near tests"), take away the draft mark, and write one comment on the pull request: `Ready: <commit>`, the issues it holds, and under "Left" what of your list you didn't do and what you learned about it. Then end your turn. Don't begin another part and don't wait for the landing.
 - The main session reads exactly that commit, merges it, and starts a fresh session for what is left.
 - If a fault is found in your part, you get a message with it. Repair only that, on the same branch, and name the new commit with `Ready:`.
 - Something that takes long doesn't hold back what is finished: say so in the pull request, and leave it out of the branch until it's done.
@@ -24,15 +24,19 @@
 
 **Where a test ran, 2026-12-25 02:25.** The tests run on Linux: that is what your word "passes" means. Wine is not Windows. You may use it to look at something, but a result from Wine ticks no box, and a time measured there says nothing about Windows. Give the pull request a part "Where it ran" with three lines: Linux (which tests, how many failed), Wine (which tests, or "not used"), and what still has to run on Windows. The main session runs those on a real Windows PC before the landing.
 
-**The whole suite on Linux, in both builds, once for each pull request, and timed (2026-12-31).** The owner: "Linux will become our primary system if thats possible with windows just confirming". So what you prove on Linux is the proof. Run the near tests after each issue, as before. When the last issue of a pull request is in, build the compiler once more, commit, and run everything with the script of this branch:
+**Only the near tests, never the whole suite (2027-01-01, replaces the rule of 2026-12-31).** A landing joins many pull requests and runs every test on both systems, so a whole run of yours proves the same thing twice and took two of every five hours. Run only the folders of `tests/` your change can reach:
+
+- every folder in which you changed or added a test;
+- the folders about what you changed: a pass or a proof `optimizing`, `loops`, `memory`; a fix or an error `style` and the folder of its subject; a reload `reloading`; a page `pages`;
+- `programs`, when you added or moved a pass, a fix or a validator: it holds the rules about them and their order.
 
 ```bash
 curl -fsSL -o /tmp/suite.sh https://raw.githubusercontent.com/Mortaro/spite/cloud_briefs/suite.sh
-bash /tmp/suite.sh compiler/compiler/.spite/build/compiler release
-bash /tmp/suite.sh compiler/compiler/.spite/build/compiler development
+bash /tmp/suite.sh compiler/compiler/.spite/build/compiler development loops memory
+bash /tmp/suite.sh compiler/compiler/.spite/build/compiler release loops memory
 ```
 
-Start it in the background, with nothing else running, so that its time means something. It tests the last commit, each folder of `tests/` as a program of its own, half as many at once as there are processors. It ends with a table: **copy the table of both builds into "Where it ran"**, the time included. It calls a run failed when a folder has no whole result. Compare every failure with the version you started from: run the failed folders again with the compiler you downloaded (`suite.sh spite-path release times names` runs only the folders `times` and `names`). A test that fails only with yours is a fault of your work: repair it, or take that commit out. Don't run a test again until it passes.
+The second line is only for work that changes what a release program does, such as an optimisation. Both take the development build of the compiler, which can make release programs too: you need no release build of the compiler, unless you measure time. Copy the short table into "Where it ran" and name the folders. Compare a failure with the version you started from: run that folder with the compiler you downloaded (`suite.sh spite-path release loops`). A test that fails only with yours is a fault of your work: repair it, or take that commit out. Don't run a test again until it passes. If your change can reach everything, say so under "Left", and the landing looks there first.
 
 **Who decided what, 2026-12-25 01:20:** comments on pull requests come from the main session, which is Claude, though they appear under the owner's account. A decision row says "decided by Mortaro" only where his own words are quoted with quotation marks in a comment, an issue or an earlier row. Everything else, also what a review asks for, is "Claude's".
 
@@ -55,7 +59,7 @@ Start it in the background, with nothing else running, so that its time means so
 | what the compiler made | `--high-ir`, `--low-ir`, `--machine-code`, `--final-classes` | `--inspect=high-ir`, `low-ir`, `machine-code`, `classes`, `desugared-classes` |
 | one line to the running program | `--connect --command=` | `--eval=` |
 
-**Build the compiler as a development build while you work.** It takes about 9 minutes and 4.5 GB on a small machine, where a release build takes 26. Use it for every build in between and for the near tests. Only the last build of a pull request, the one the whole suite runs with, is a release build. A development build is slower to run, so measure time with a release build only.
+**Build the compiler as a development build while you work.** It takes about 9 minutes and 4.5 GB on a small machine, where a release build takes 26. Use it for every build in between and for the near tests. A release build is only for measuring time. A development build is slower to run, so measure time with a release build only.
 
 If something stops you, open a draft pull request against `next` and write it there: that is where the main session reads you.
 
