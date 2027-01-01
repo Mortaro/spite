@@ -286,6 +286,9 @@ the executable counts what it does and writes one line for each function that ra
 code that would have been written without them, and no pass sees them. What a block adds is known before the program runs, so a block adds it once, at its start.
 Each block adds to the row of the function it ended up in: a function that was copied into its caller is counted there.
 
+The search for the function that frees an object of an unknown class takes as many steps as the program has classes to ask about, and each system's library has its own.
+So each search counts as one block and one instruction.
+
 Counting begins right before the program's entry is called and ends right after it returned. What the system hands a program (its environment, its folder, its streams) is
 read before that, so the same program gives the same numbers on every run and on every machine with the same system and processor. Three things would change them, and a
 program that is counted does without them: several threads, a dictionary whose keys are ordered by an address, and input.

@@ -2,6 +2,7 @@
 
 var kinds = ["blocks", "instructions", "calls", "allocations", "counts", "locks"]
 
+var _blocks = 0
 var _instructions = 0
 var _calls = 0
 var _allocations = 0
@@ -9,7 +10,25 @@ var _counts = 0
 var _locks = 0
 
 func amounts(): List<Integer> {
-    return [1, _instructions, _calls, _allocations, _counts, _locks]
+    return [_blocks, _instructions, _calls, _allocations, _counts, _locks]
+}
+
+func take_a_block() {
+    _blocks = _blocks + 1
+}
+
+func take_a_step() {
+    take_a_block()
+    _instructions = _instructions + 1
+}
+
+func take_a_call(instruction: Compiler.Instruction) {
+    fallback instruction.class == Instructions.Call
+    _calls = _calls + 1
+}
+
+func get_has_calls(): Boolean {
+    return _calls > 0
 }
 
 func take(instruction: Compiler.Instruction) {

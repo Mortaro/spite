@@ -5,6 +5,7 @@ var program = LoweredProgram()
 var _beginning = "_counted_work_begins"
 var _telling = "_counted_work_is_told"
 var _entry = "_start"
+var _searches_for_a_class = ["_free_by_class", "_free_onto_by_class", "_cycle_walk_by_class"]
 var _bytes_of_a_row = 48
 var _bytes_of_a_name = 16
 var _counters = -1
@@ -43,6 +44,8 @@ func _count_a_function(function: LowFunction) {
     _function = function
     if function.key == _entry {
         _count_what_the_entry_does()
+    } else if _searches_for_a_class.contains(function.key) {
+        function.blocks.each(_count_a_block_of_a_search)
     } else {
         function.blocks.each(_count_a_whole_block)
     }
@@ -51,6 +54,17 @@ func _count_a_function(function: LowFunction) {
 
 func _count_a_whole_block(block: LowBlock) {
     _count_a_part(block, 0, block.instructions.count)
+}
+
+func _count_a_block_of_a_search(block: LowBlock) {
+    var work = WorkOfABlock()
+    var is_the_first = block == _function.blocks.first
+    block.instructions.each(work.take_a_call)
+    if is_the_first {
+        work.take_a_step()
+    }
+    fallback is_the_first or work.has_calls
+    _put_in_front(block, 0, work)
 }
 
 func _count_what_the_entry_does() {
@@ -107,16 +121,21 @@ func _place_of(block: LowBlock, key: String): Integer {
 
 func _count_a_part(block: LowBlock, first: Integer, after_the_last: Integer) {
     fallback first < after_the_last
-    var made = List<Compiler.Instruction>()
     var work = WorkOfABlock()
-    var index = 0
-    while index < block.instructions.count {
-        if index >= first and index < after_the_last {
-            work.take(block.instructions[index])
-        }
+    work.take_a_block()
+    var index = first
+    while index < after_the_last {
+        var instruction = block.instructions[index]
+        crash instruction
+        work.take(instruction)
         index = index + 1
     }
-    index = 0
+    _put_in_front(block, first, work)
+}
+
+func _put_in_front(block: LowBlock, first: Integer, work: WorkOfABlock) {
+    var made = List<Compiler.Instruction>()
+    var index = 0
     while index < block.instructions.count {
         if index == first {
             _add_the_work(made, work)
