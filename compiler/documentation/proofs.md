@@ -2678,6 +2678,23 @@ every build.
   tests/constructors/default_kept_runs_into_a_crash, tests/settings/a_default_reading_settings_is_never_made,
   tests/settings/a_default_reading_settings_is_never_made_development, tests/settings/default_kept_decides_by_a_setting.
 
+### A loop in bands is followed in order
+
+- **Status**: built.
+- **Rule**: the [run of a making](#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) meets loops that
+  earlier passes cut into bands, and calls they start at once. Both answer the same whatever number of threads runs them,
+  so the run takes the one way it can follow: one processor, each started call finished where it starts, each join
+  answering what the call answered. What a band asks the compiler for (`_processor_count`, `_same_object`, the rooms for
+  claims and parts) is answered by `closed/intrinsics.spite`. Work that needs more, such as a call to C, ends the run as it
+  does anywhere else.
+- **Buys**: [a making that runs to its end](optimizations.md#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet) stays
+  quiet when a function it calls gets bands. Without it `ProgramClasses.of`, a `filter` that got bands, made the
+  compiler's `Layout` a default it had to build for every `FunctionLowering`, and a small program took 3.2 s to compile
+  instead of 1.25 s.
+- **Falls back**: the default is made and then replaced.
+- **Lives in**: `high_intermediary_representation/closed/intrinsics.spite` and `closed/makings.spite`, embedded.
+- **Checked by**: tests/memory/a_default_whose_making_filters_in_bands_is_left_out (counts with `--debug-memory`).
+
 ### The one class a `type` admits
 
 - **Status**: built (wider than the old rule).

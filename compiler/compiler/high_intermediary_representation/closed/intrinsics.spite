@@ -47,6 +47,10 @@ func answer(
     if call.function.key == "Buffer._copy_bytes" {
         return bytes_copied(receiver, arguments)
     }
+    var in_order = asked_by_a_band(name, arguments)
+    if in_order {
+        return in_order
+    }
     fallback owner
     var element = owner.bound_types["$element_type"]
     fallback element
@@ -66,6 +70,31 @@ func answer(
     }
     fallback name == library_members.list_forget_value
     return item_forgotten(element, receiver, arguments)
+}
+
+# ../../../documentation/proofs.md#a-loop-in-bands-is-followed-in-order
+func asked_by_a_band(name: String, arguments: List<Value>): Value? {
+    if name == "_processor_count$made" or name == "_bands_that_pay$made" {
+        return number_of(1)
+    }
+    if name == "_same_object$made" {
+        return are_the_same(arguments)
+    }
+    if name == "_claim_room$made" or name == "_parts_room$made" {
+        return nothing()
+    }
+    fallback name == "_log_replay$made" or name == "_parts_free$made" or name == "_ticks_now$made"
+    return nothing()
+}
+
+func are_the_same(arguments: List<Value>): Value {
+    if arguments.first and arguments.last and arguments.first.object and arguments.last.object {
+        if arguments.first.object === arguments.last.object {
+            return number_of(1)
+        }
+        return number_of(0)
+    }
+    return nothing()
 }
 
 func number_of(number: Long): Value {
