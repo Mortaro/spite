@@ -1964,6 +1964,13 @@ func test_a_part_is_copied_when_bytes_may_change() {
 }
 
 # ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func test_a_part_is_copied_when_c_writes_the_bytes() {
+    var program = Started("optimizing", "a_part_is_copied_when_c_writes_the_bytes")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["a call into C: 4 7", "a call in a function of its own: 4 7", "a call in the loop that reads: 12 7", "memory of C: 4", "read before the call: 4 7", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
 func test_a_part_is_copied_when_a_wait_changes_bytes() {
     var program = Started("optimizing", "a_part_is_copied_when_a_wait_changes_bytes")
     program.flags = ["--release", "--debug-memory"]

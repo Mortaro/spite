@@ -1,0 +1,65 @@
+uses memory = CLibrary()
+
+var _seven = 7
+
+func written_here(bytes: Buffer): Integer {
+    var part = bytes.slice(4)
+    crash part
+    var call = DynamicLibrary.Call(memory.library.declarations["fill"])
+    call.arguments["bytes"] = bytes
+    call.arguments["value"] = _seven
+    call.arguments["count"] = bytes.filled_bytes
+    call.call()
+    return first_of(part)
+}
+
+func written_in_a_function(bytes: Buffer): Integer {
+    var part = bytes.read_buffer_at(4, 8)
+    crash part
+    memory.fill(bytes, _seven)
+    return first_of(part)
+}
+
+func written_in_a_loop(bytes: Buffer): Integer {
+    var part = bytes.slice(4)
+    crash part
+    var total = 0
+    var round = 0
+    while round < 3 {
+        total = total + first_of(part)
+        memory.fill(bytes, _seven)
+        round = round + 1
+    }
+    return total
+}
+
+func of_memory_of_c(size: Integer): Integer {
+    var address = memory.allocated(size)
+    var given: DynamicLibrary.CMemory = address
+    given.size = size
+    var bytes: Buffer? = given
+    crash bytes
+    bytes[4] = 4
+    var part = bytes.slice(4)
+    crash part
+    memory.fill_what_it_gave(address, _seven, size)
+    var first = first_of(part)
+    memory.give_back(address)
+    return first
+}
+
+func read_before_the_call(bytes: Buffer): Integer {
+    var part = bytes.slice(4)
+    crash part
+    var first = first_of(part)
+    memory.fill(bytes, _seven)
+    return first
+}
+
+func first_of(part: Buffer): Integer {
+    var first = part[0]
+    if first == null {
+        return -1
+    }
+    return first
+}

@@ -1,0 +1,71 @@
+singleton
+
+uses build = Build()
+
+var library = DynamicLibrary()
+
+func CLibrary() {
+    var name = "msvcrt.dll"
+    if build.target_operating_system != "windows" {
+        name = "libc.so.6"
+    }
+    var opened = library.load_file(name)
+    crash opened
+    library.declarations["fill"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("bytes", Buffer)
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("count", Long)
+        ],
+        Nothing,
+    )
+    library.declarations["fill_what_it_gave"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("count", Long)
+        ],
+        Nothing,
+    )
+    library.declarations["allocate"] = DynamicLibrary.FunctionDeclaration(
+        "calloc",
+        [DynamicLibrary.Argument("count", Long), DynamicLibrary.Argument("size", Long)],
+        DynamicLibrary.CPointer,
+    )
+    library.declarations["give_back"] = DynamicLibrary.FunctionDeclaration(
+        "free",
+        [DynamicLibrary.Argument("address", DynamicLibrary.CPointer)],
+        Nothing,
+    )
+}
+
+func fill(bytes: Buffer, value: Integer) {
+    var call = DynamicLibrary.Call(library.declarations["fill"])
+    call.arguments["bytes"] = bytes
+    call.arguments["value"] = value
+    call.arguments["count"] = bytes.filled_bytes
+    call.call()
+}
+
+func fill_what_it_gave(address: DynamicLibrary.CPointer, value: Integer, count: Integer) {
+    var call = DynamicLibrary.Call(library.declarations["fill_what_it_gave"])
+    call.arguments["address"] = address
+    call.arguments["value"] = value
+    call.arguments["count"] = count
+    call.call()
+}
+
+func allocated(size: Integer): DynamicLibrary.CPointer {
+    var call = DynamicLibrary.Call(library.declarations["allocate"])
+    call.arguments["count"] = 1
+    call.arguments["size"] = size
+    return call.call()
+}
+
+func give_back(address: DynamicLibrary.CPointer) {
+    var call = DynamicLibrary.Call(library.declarations["give_back"])
+    call.arguments["address"] = address
+    call.call()
+}

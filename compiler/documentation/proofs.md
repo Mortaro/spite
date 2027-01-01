@@ -5335,6 +5335,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **C**: a call into C, also one that a called function makes, may write what C was handed (a list of numbers, a `Buffer`), so it keeps the copy.
 - **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
   through its attributes, its items or its keys. `tally.total = tally.total + copied.sum_total()` changes a `Tally`, and no list of orders holds one
   (mortaro/spite#98). A write of the same class keeps the copy, since the object may be the one that was copied.
@@ -5347,7 +5348,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: the speed proof `proofs/copies_nothing_changes`, registered among the high passes right after
   `no_thread_counts` (it reads what each call may assign, `HighProgram.assignments`, and the waits), which marks the
   declaration (`Declare.shares_the_original`); the high pass `shared_copies` right after it only acts on the mark.
-- **Checked by**: tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
+- **Checked by**: tests/memory/a_copy_stays_apart_when_c_writes_the_list, tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
   only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
   tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
@@ -5361,11 +5362,16 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   a statement calls writes the bytes of any `Buffer` or gives a text another one, and no other thread counts a `Buffer` or a `String`, so
   none can write one meanwhile. A branch that leaves the function and reads nothing of the part doesn't count: no part is read after it. The
   whole is held in a local of its own, so it lives as long as the part would.
+- **C**: every call into C, and opening or closing a library, which runs C too, may write the bytes of any `Buffer`: one it is handed, one it was
+  handed earlier, and one that stands on memory of C. `Assignments` keeps that apart from what Spite itself writes (`bytes_c_may_write` beside
+  `bytes_of_a_buffer`), since C writes only contents, never a buffer's count or where its bytes are, and
+  [a loop may keep those two](#a-loop-keeps-what-its-calls-cannot-write).
 - **Buys**: the part is not copied ([optimizations.md](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands)).
 - **Falls back**: the copy. Any write counts, also one of a buffer that has nothing to do with the whole: a text built between two reads
   keeps the copy.
 - **Lives in**: `high_optimization_passes/parts_in_place/part/reads.spite`, which asks `HighProgram.assignments`.
-- **Checked by**: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change.
+- **Checked by**: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
+  tests/optimizing/a_part_is_copied_when_c_writes_the_bytes.
 
 ### A fused chain leaves its first list
 
