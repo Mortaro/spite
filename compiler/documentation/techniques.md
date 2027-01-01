@@ -63,7 +63,7 @@ case first.
 
 | Technique | Where it wins | Where it loses |
 |---|---|---|
-| whole objects stored in the list instead of beside it | a list read many times: 64 ms to 39 ms | a list filled once and read once: 6.6 ms to 14.6 ms, because growing it moves more |
+| whole objects stored in the list instead of beside it | a list read many times: 64 ms to 39 ms | a list of large items, filled once and read once: 3.2 ms to 4.4 ms, because growing it moves more. So [only small items lie whole](optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small) |
 | freed memory sorted at every free, so that new objects lie together | a million objects made from scattered free memory, then walked: up to 35 times as long without it | the compiler itself: 8 % slower, because every object that is freed paid for the sorting |
 
 The second one was built for every program first, and taken out again. What it taught:

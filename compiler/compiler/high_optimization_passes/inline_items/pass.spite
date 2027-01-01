@@ -40,6 +40,8 @@ var handed = HandedItems()
 var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 
+var _largest_whole_item = 80
+
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
     return starting_high.is_optimized and starting_high.collections_are_the_librarys
 }
@@ -84,6 +86,8 @@ func keep_if_clean(kept: Dictionary<String, Integer>, list_key: String) {
     crash element
     var are_read_apart = not not_columnar.contains(list_key) and not handed.are_handed_whole(list_key)
     var fits = are_read_apart and element.declared_attributes.all(fits_a_column)
+    var holds_rooms = element.declared_attributes.any(is_a_room)
+    fallback fits or not holds_rooms or stride <= _largest_whole_item
     kept[list_key] = stride
     layout.inline_elements[element_key] = true
     fallback fits
@@ -914,7 +918,8 @@ func stays_while_it_is_used(item: Compiler.Value?, using: Compiler.Value, list_k
     fallback assignments
     var read = read_call_of(item)
     crash read
-    var way = WayToAList(list_key, reassigned, layout)
+    var never_given_another = List<String>()
+    var way = WayToAList(list_key, never_given_another, layout)
     return way.follows(read.receiver) and assignments.values_leave_alone([using], 0, way.watched)
 }
 

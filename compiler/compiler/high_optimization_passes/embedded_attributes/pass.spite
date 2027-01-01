@@ -21,6 +21,7 @@ var assigned_here = List<String>()
 var depth = 0
 var studies_the_defaults = false
 var reading_functions = Dictionary<String, Boolean>()
+var believed = List<String>()
 var keeping_functions = Dictionary<String, Boolean>()
 var is_starting = false
 
@@ -1021,18 +1022,37 @@ func class_only_read_at(function: Model.FunctionModel, position: Integer): Strin
     var nothing = ""
     var function_key = function.key
     var place = "{function_key}#{position}"
-    var known = reading_functions[place]
-    if known == null {
-        reading_functions[place] = false
-        known = only_reads_at(function, position)
-        reading_functions[place] = known
-    }
-    if known == false or is_starting {
+    if is_starting or not is_only_read_at(place, function, position) {
         return nothing
     }
     var parameter = function.parameters[position]
     crash parameter
     return parameter.parameter_type.name
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func is_only_read_at(place: String, function: Model.FunctionModel, position: Integer): Boolean {
+    var known = reading_functions[place]
+    if known != null {
+        return known
+    }
+    var is_the_first = believed.is_empty
+    reading_functions[place] = true
+    believed.append(place)
+    var only_reads = only_reads_at(function, position)
+    reading_functions[place] = only_reads
+    if is_the_first {
+        if not only_reads {
+            believed.each(forget_what_was_believed)
+        }
+        believed.clear()
+    }
+    return only_reads
+}
+
+func forget_what_was_believed(place: String) {
+    fallback reading_functions[place] == true
+    reading_functions.remove_at(place)
 }
 
 func only_reads_at(function: Model.FunctionModel, position: Integer): Boolean {

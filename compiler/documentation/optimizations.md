@@ -4363,7 +4363,7 @@ hold:
   attributes are all numbers, `Boolean`s, enums, [texts or other
   objects](#a-lists-objects-may-hold-texts-and-other-objects), or objects it holds inside it (see [an object only its holder
   holds lives inside it](#an-object-only-its-holder-holds-lives-inside-it)) when the list's objects can then sit in
-  one array per attribute (below);
+  one array per attribute (below) or are [small enough](#an-item-with-a-part-lies-whole-only-while-it-is-small);
 - every function of the list that the program can reach is its making, `append` (and what it calls to grow),
   `get_at`, or one whose body keeps the rules below: each item it reads
   (`var item = _read_value(index)`) is kept in a local that is only read for attributes, written for attributes or
@@ -4446,8 +4446,9 @@ rows.append(row)
 
 A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
 under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
-more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so do rows that hold texts or
-objects, since a list of those has items of its own to let go of.
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
+`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
+since a list of those has items of its own to let go of.
 
 Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
 
@@ -4582,11 +4583,6 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
 
-A list of such items is held this way only in one array per attribute, never whole in its storage: whole, the items are larger than the pointers they
-replace, and a list filled once and read once spends more on growing that storage than it saves
-(`defaults_the_constructor_replaces_are_never_made`: 6.6 ms as pointers, 14.6 ms whole in the storage, 4.4 ms in
-one array per attribute).
-
 **What a program can observe:** only time and memory.
 
 ```gdscript piece
@@ -4607,6 +4603,25 @@ func sum_points(): Long {
 `point` is the position, and `point.down` and `point.across` are reads of two arrays.
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each such list in the layout.
+
+### An item with a part lies whole only while it is small
+
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
+list holds a pointer to it.
+
+The storage of a list moves each time it grows, and a large item makes that move cost more than the separate object did. The worst case is a list
+whose length nobody knows before, filled once and read once. With 50,000 items in such a list:
+
+| Bytes of an item | Apart | Whole in the storage |
+| --- | --- | --- |
+| 80 | 1.57 ms | 1.57 ms |
+| 104 | 1.90 ms | 2.05 ms |
+| 192 | 3.19 ms | 4.44 ms |
+
+Reading a list of 192 bytes an item ten times doesn't make up for it either (5.79 ms and 6.75 ms). It is only faster when the length is known before
+the list is filled (2.74 ms and 2.21 ms), and the limit doesn't look at that yet.
+Checked by tests/optimizing/an_item_with_a_part_lies_whole_only_while_it_is_small.
 
 ## A list used as a set keeps a hash index
 
