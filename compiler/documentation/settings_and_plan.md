@@ -244,7 +244,7 @@ A test that compiles programs of its own should use the cache its run was given,
 test program that folder in the process variable `SPITE_TEST_CACHE`, and nothing when no folder was named. The tests of this repository read it in `tests/compiled.spite`, and
 without it they keep the programs they build in one folder of their own.
 
-- **Checked by**: tests/compiling/a_test_run_tells_its_cache.
+- **Checked by**: tests/testing/a_test_run_tells_its_cache.
 
 ### Checks for whoever works on the compiler
 

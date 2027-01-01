@@ -13,20 +13,35 @@ func NoMessageSpeaksOfCallsInACircle() {
         program.sleep(pause)
     }
     clerk.show()
-    var tells_a_standstill = is_written("every_started_call_waits_for_another=true")
-    var tells_a_circle = is_written("waits_for_a_call_that_waits_for_it=true")
+    var tells_a_standstill = is_in_the_executable("every started call waits for another=true")
+    var tells_a_circle = is_in_the_executable("waits for a call that waits for it=true")
     console.print("a standstill is told:", tells_a_standstill)
     console.print("a circle is told:", tells_a_circle)
 }
 
-func is_written(fact: String): Boolean {
+func is_in_the_executable(words: String): Boolean {
     var path = program.executable_path()
     crash path != null
-    var stem = path.replace(".exe", "")
-    var low_path = "{stem}.low_ir.txt"
-    var written_path: Path? = low_path
-    crash written_path
-    var written = File(written_path).read_as_string()
+    var executable: Path? = path
+    crash executable
+    var written = File(executable).read_as_buffer()
     crash written != null
-    return written.contains(fact)
+    var fact: Buffer = words.replace(" ", "_")
+    var at = 0
+    while at <= written.filled_bytes - fact.filled_bytes {
+        if stands_at(at, fact, written) {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func stands_at(start: Integer, fact: Buffer, written: Buffer): Boolean {
+    var index = 0
+    while index < fact.filled_bytes {
+        fallback written[start + index] == fact[index]
+        index = index + 1
+    }
+    return true
 }

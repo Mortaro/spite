@@ -166,7 +166,8 @@ Before a build writes a pack it lists the folder again and leaves out the entrie
 [compile server](hot_reload.md#a-compile-server-translates-a-changed-body-alone) does while it compiles the program, and never while it waits for a save.
 
 - **Checked by**: tests/compiling/six_compiles_at_once_make_each_entry_once (counts the bytes and the entries made, never the time),
-  tests/compiling/a_killed_compile_makes_nobody_wait.
+  tests/compiling/a_killed_compile_makes_nobody_wait, tests/testing/the_parts_of_a_test_run_make_each_entry_once,
+  tests/reloading/a_reload_writes_into_the_cache_it_was_given.
 
 ## Sealed by this machine
 
