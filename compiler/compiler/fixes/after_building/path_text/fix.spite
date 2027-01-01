@@ -135,10 +135,67 @@ func wrote_the_cut(
     while index < hand_cut.replaced.count {
         var old = hand_cut.replaced[index]
         context.line = hand_cut.names.line_of(old)
-        write_what_was_cut(context, hand_cut, old, hand_cut.path_written)
+        var test = hand_cut.names.null_test_of(old)
+        if test {
+            answer_the_test(context, hand_cut, test)
+        } else {
+            write_what_was_cut(context, hand_cut, old, hand_cut.path_written)
+        }
         index = index + 1
     }
+    take_the_split_away(context, hand_cut)
     context.line = line_before
+}
+
+# ../../../../../documentation/failure.md
+func answer_the_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    hand_cut: Proofs.PathTexts.HandCut,
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+) {
+    var is_asked_to_be_there = test.operator == 'not_equal'
+    var combined = hand_cut.names.condition_holding(test)
+    if combined and is_asked_to_be_there {
+        var other = combined.left
+        if other === test {
+            other = combined.right
+        }
+        crash other
+        replace(context, combined, other, "asks for a part that a path always has")
+        return
+    }
+    var asking = hand_cut.names.statement_asking(test)
+    if asking and is_asked_to_be_there {
+        remove(context, asking, "asks for a part that a path always has")
+        return
+    }
+    var answer = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_false', "false")
+    if is_asked_to_be_there {
+        answer = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_true', "true")
+    }
+    replace(context, test, answer, "asks for a part that a path always has")
+}
+
+func take_the_split_away(context: HighIntermediaryRepresentation.Building.Context, hand_cut: Proofs.PathTexts.HandCut) {
+    fallback hand_cut.site.kind == 'split'
+    var holding = hand_cut.names.statement_holding(hand_cut.site.written)
+    fallback holding
+    remove(context, holding, "only took a path apart")
+}
+
+func remove(
+    context: HighIntermediaryRepresentation.Building.Context,
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    reason: String,
+) {
+    crash found.statement and found.holder
+    var tree = sites.tree_of(context)
+    fallback tree
+    var line = found.statement.line
+    var old_text = code.of_a_statement(found.statement)
+    context.line = line
+    var problem = problem_at(context, "'{old_text}' {reason}; removed it")
+    writer.removed_later(tree, found.holder.statements, line, problem)
 }
 
 func write_what_was_cut(

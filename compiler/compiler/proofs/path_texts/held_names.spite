@@ -138,16 +138,83 @@ func reads_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
 }
 
 func holder_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var holding = statement_holding(call)
+    fallback holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_steady(holding.statement.name)
+    return holding.statement.name
+}
+
+func statement_holding(call: Compiler.Expression): AbstractSyntaxTree.Walk.Found.Statement? {
     var index = 0
     while index < walk.statements.count {
-        var statement = walk.statements[index].statement
-        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.value === call {
-            fallback is_steady(statement.name)
-            return statement.name
+        var found = walk.statements[index]
+        if found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.value === call {
+            return found
         }
         index = index + 1
     }
-    return ""
+    return null
+}
+
+# ../../../../documentation/failure.md
+func null_test_of(written: Compiler.Expression): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.left === written {
+            fallback expression.operator == 'not_equal' or expression.operator == 'equal_equal'
+            fallback is_null(expression.right)
+            return expression
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_null(written: Compiler.Expression?): Boolean {
+    return written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'keyword_null'
+}
+
+# ../../../../documentation/control_flow.md
+func condition_holding(
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.operator == 'and' and (expression.left === test or expression.right === test) {
+            return expression
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func statement_asking(
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Walk.Found.Statement? {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if is_asked_in(found, test) {
+            return found
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_asked_in(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    if found.statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return found.statement.condition === test
+    }
+    if found.statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return found.statement.condition === test
+    }
+    return false
 }
 
 func line_of(written: Compiler.Expression): Integer {

@@ -25,7 +25,7 @@ func point_source(): String {
     var program_folder = absolute_of(folder)
     var working_folder = literal_of(program_folder)
     var executable = program.executable_path()
-    crash executable != null
+    crash executable
     var compiler = literal_of(executable)
     var shown_words = argument_words().map(word_literal_of)
     var arguments = shown_words.join(", ")
@@ -62,8 +62,9 @@ func point_source(): String {
 
 func add_the_stem() {
     lines.append("    var running = Program()")
-    lines.append("    var executable = running.executable_path()")
-    lines.append("    crash executable.class == String")
+    lines.append("    var own = running.executable_path()")
+    lines.append("    crash own")
+    lines.append("    var executable: String = own")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
     lines.append("        var length = executable.length")
@@ -126,8 +127,9 @@ func add_the_first_call() {
     lines.append("    crash reloader.reserve_the_room()")
     lines.append("    var address = reloader.next_address")
     lines.append("    var running = Program()")
-    lines.append("    var executable = running.executable_path()")
-    lines.append("    crash executable.class == String")
+    lines.append("    var own = running.executable_path()")
+    lines.append("    crash own")
+    lines.append("    var executable: String = own")
     lines.append("    var stem = executable")
     lines.append("    if executable.ends_with(\".exe\") \{")
     lines.append("        var length = executable.length")
@@ -220,7 +222,7 @@ func choose_the_watches() {
     var index = 0
     while index < models.count {
         var model = models[index]
-        var path = model.file.path.replace("\\", "/")
+        var path = model.file.path
         if not path.is_empty and not path.starts_with("{folder}/") {
             var cut = path.length
             var found = false
@@ -263,10 +265,9 @@ func add_the_folder(folder: String) {
 
 func absolute_of(given: String?): String {
     var directory = program.working_directory()
-    crash directory != null
-    var working = directory.replace("\\", "/")
+    crash directory
     if given == null {
-        return working
+        return directory
     }
     var forward = given.replace("\\", "/")
     var is_absolute = forward.starts_with("/") or forward.index_of(":") == 1
@@ -274,9 +275,9 @@ func absolute_of(given: String?): String {
         return forward
     }
     if forward == "." {
-        return working
+        return directory
     }
-    return "{working}/{forward}"
+    return "{directory}/{forward}"
 }
 
 # ../../../../documentation/settings_and_plan.md#a-setting-as-text
@@ -302,8 +303,7 @@ func path_literal_of(path: String): String {
 }
 
 func literal_of(path: String): String {
-    var forward = path.replace("\\", "/")
-    return without_marks(forward)
+    return without_marks(path)
 }
 
 func without_marks(text: String): String {

@@ -6,7 +6,7 @@ var keyword = "load"
 var _file_opening = "file://"
 var _this_computer = "localhost/"
 
-func check(written: String, named_in: String, line: Integer, starting_working: String?): Validators.Answer {
+func check(written: String, named_in: String, line: Integer, starting_working: Path?): Validators.Answer {
     if written.is_empty {
         return mistake(
             named_in,
@@ -23,7 +23,7 @@ func check(written: String, named_in: String, line: Integer, starting_working: S
     }
     var forward = written.replace("\\", "/")
     fallback is_absolute(forward)
-    crash starting_working != null
+    crash starting_working
     working = starting_working
     var loading_folder = absolute_folder_of(named_in)
     var target = normalized(forward)
@@ -90,15 +90,13 @@ func is_a_drive(segment: String): Boolean {
 }
 
 func absolute_folder_of(path: String): String {
-    var forward = path.replace("\\", "/")
-    var segments = forward.split("/")
+    var segments = path.split("/")
     crash segments.remove_last() != null
     var folder = segments.join("/")
     if is_absolute(folder) {
         return normalized(folder)
     }
-    var forward_working = working.replace("\\", "/")
-    var joined = "{forward_working}/{folder}"
+    var joined = "{working}/{folder}"
     return normalized(joined)
 }
 

@@ -38,8 +38,7 @@ func HandCut(
     names = HeldNames(context)
     if site.kind == 'split' or site.kind == 'ending' or site.kind == 'cut' {
         read_a_call()
-    }
-    if site.kind == 'joined' {
+    } else if site.kind == 'joined' {
         read_a_rejoining()
     }
 }
@@ -100,9 +99,8 @@ func read_a_split(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
         return
     }
     meant = 'extension'
-    if asked == "/" {
-        meant = 'name'
-    }
+    fallback asked == "/"
+    meant = 'name'
 }
 
 func read_a_cut(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String) {
@@ -111,7 +109,7 @@ func read_a_cut(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name
         var length = names.length_cut_off(call)
         fallback length > 1
         is_cut_off_by_length = true
-        written_instead = "{length}"
+        written_instead = length
         meant = 'stem'
         replaced.append(call)
         return
@@ -139,7 +137,6 @@ func read_a_rejoining() {
     var between = literal.pieces[1]
     var stem = literal.pieces[2]
     var last = literal.pieces[3]
-    fallback folder and between and stem and last
     fallback between.text == "/" and stem.hole and last.hole == null and is_an_ending(last.text)
     var path = names.path_asked(folder.hole, members.parent)
     var same_path = names.path_asked(stem.hole, members.stem)

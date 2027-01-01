@@ -182,13 +182,12 @@ func taken_lock(): LockedFile {
 
 # ../../documentation/reading.md#the-copy-of-a-pinned-commit
 func inner_of(path: String): String? {
-    var forward = path.replace("\\", "/")
     var mark = "{copy_folder}/"
-    var at = forward.index_of(mark)
+    var at = path.index_of(mark)
     fallback at != null
     var start = at + mark.length
-    var length = forward.length
-    return forward.slice(start, length)
+    var length = path.length
+    return path.slice(start, length)
 }
 
 func scope_of(inner: String): String? {
@@ -396,7 +395,7 @@ func run_with_the_index(arguments: List<String>) {
 
 func absolute_copy(): String {
     var working = program.working_directory()
-    crash working != null
+    crash working
     return "{working}/{copy_folder}"
 }
 
@@ -480,13 +479,12 @@ func repository_above(folder: String): String {
 }
 
 func absolute_of(folder: String): String {
-    var forward = folder.replace("\\", "/")
+    var forward = folder
     var is_absolute = forward.starts_with("/") or forward.length > 1 and forward[1] == ":"
     if not is_absolute {
         var working = program.working_directory()
-        crash working != null
-        var working_forward = working.replace("\\", "/")
-        forward = "{working_forward}/{forward}"
+        crash working
+        forward = "{working}/{forward}"
     }
     var kept = List<String>()
     var segments = forward.split("/")

@@ -1,0 +1,31 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../standard_library/documentation/files.md#path
+func AFolderNamedWithABackslashIsPassedOver() {
+    var folder = Directory("made")
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    crash folder.create()
+    crash Directory("made/old\\notes").create()
+    write("made/made.spite", "uses console = Console()\n\nfunc Made() \{\n    console.print(\"made\")\n}\n")
+    write("made/old\\notes/note.spite", "var text = \"never read\"\n")
+    write("made/old\\note.spite", "var text = \"never read\"\n")
+    var compiler = program.environment("SPITE_COMPILER")
+    var here = program.working_directory()
+    crash compiler != null and here
+    var library = here.joined("../../../../standard_library")
+    var compiling = Process(compiler, ["--release", "--standard-library-path={library}"])
+    compiling.working_directory = "made"
+    compiling.with_errors = true
+    var code = compiling.run()
+    var printed = compiling.read_output_as_string()
+    crash printed != null
+    console.print(printed.trimmed, code)
+    crash folder.remove_all()
+}
+
+func write(path: Path, text: String) {
+    crash File(path).write_string(text)
+}

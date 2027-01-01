@@ -13,7 +13,7 @@ func ask_windows() {
     fallback build.target_operating_system == "windows"
     var own_path = program.executable_path()
     crash own_path
-    if own_path.ends_with("starter.exe") {
+    if own_path.name == "starter.exe" {
         start_everything()
         return
     }
@@ -21,15 +21,13 @@ func ask_windows() {
     if brought.exists() {
         crash brought.remove_all()
     }
-    var own_file: Path? = own_path
-    crash own_file
     make("{root}/child")
     var shell_file = root.joined("cmd.exe")
-    plant(own_file, shell_file)
+    plant(own_path, shell_file)
     var starter_file = root.joined("starter.exe")
-    plant(own_file, starter_file)
+    plant(own_path, starter_file)
     var child_shell_file = root.joined("child/cmd.exe")
-    plant(own_file, child_shell_file)
+    plant(own_path, child_shell_file)
     var batch_file = root.joined("child/batch.cmd")
     write(batch_file, "@echo the batch file\r\n")
     var start_file = root.joined("start.cmd")

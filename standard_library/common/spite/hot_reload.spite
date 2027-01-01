@@ -198,8 +198,7 @@ func holds_saved_code(paths: List<String>): Boolean {
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        var forward = path.replace("\\", "/")
-        if forward.ends_with(".spite") and not forward.contains("/.spite/") {
+        if path.ends_with(".spite") and not path.contains("/.spite/") {
             return true
         }
         index = index + 1
@@ -219,7 +218,7 @@ func reload_now(): String {
     }
     var address = next_address
     var executable = program.executable_path()
-    if executable == null {
+    if not executable {
         return refused("the program's own path could not be read")
     }
     if not quiet and not _runs_alone() {
@@ -493,7 +492,7 @@ func refused(why: String): String {
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#typing-spite-into-a-running-program
 func session_path(): String {
     var executable = program.executable_path()
-    crash executable != null
+    crash executable
     return "{_without_exe(executable)}.reload_session"
 }
 
@@ -585,7 +584,7 @@ func _asked_for_the_line(session: String): String? {
         return _refused_line("no room near the program could be reserved for the new code")
     }
     var executable = program.executable_path()
-    if executable == null {
+    if not executable {
         return _refused_line("the program's own path could not be read")
     }
     session_facts = List<String>()
@@ -815,7 +814,7 @@ func _put_back_the_manifest() {
 
 func _executable_stem(): String {
     var executable = program.executable_path()
-    crash executable != null
+    crash executable
     return _without_exe(executable)
 }
 
@@ -910,9 +909,8 @@ func _tell_when_the_server_is_gone() {
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-program-used-on-another-one-does-not-watch
 func _is_the_program_worked_on(): Boolean {
     var here = program.working_directory()
-    fallback here != null
-    var forward = here.replace("\\", "/")
-    var standing = "{forward}/".lower_case
+    fallback here
+    var standing = "{here}/".lower_case
     var built = "{working_folder}/".lower_case
     return standing.starts_with(built) or built.starts_with(standing)
 }

@@ -59,7 +59,7 @@ func with_extension(ending: String): Path {
     } else if not ending.is_empty {
         together = "{together}.{ending}"
     }
-    made._text = made._normalised(together)
+    made._text = made._settled(together)
     made._written = made._opened(made._text)
     return made
 }
@@ -114,7 +114,7 @@ func joined(other: Path): Path {
     }
     var together = "{_text}{separator}{other._text}"
     var made = Path()
-    made._text = made._normalised(together)
+    made._text = made._settled(together)
     made._written = made._opened(made._text)
     return made
 }
@@ -162,11 +162,38 @@ func _is_a_path(text: String): Boolean {
 }
 
 func _normalised(written: String): String {
-    var opening = _volume_opening(written)
-    if opening != null {
-        return _normalised_on_a_volume(written, opening)
-    }
     var forward = written.replace("\\", "/")
+    return _settled(forward)
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory
+func _entry(listed_name: String): Path {
+    var made = Path()
+    var deeper = _one_deeper(_text, listed_name)
+    made._text = made._settled(deeper)
+    made._written = _one_deeper(_written, listed_name)
+    return made
+}
+
+func _one_deeper(folder: String, listed_name: String): String {
+    if folder.ends_with("/") {
+        return "{folder}{listed_name}"
+    }
+    return "{folder}/{listed_name}"
+}
+
+func _last_part(): String? {
+    fallback _written.contains("\\")
+    var name = get_name()
+    fallback _written.ends_with(name)
+    return name
+}
+
+func _settled(forward: String): String {
+    var opening = _volume_opening(forward)
+    if opening != null {
+        return _normalised_on_a_volume(forward, opening)
+    }
     var share = _share_opening(forward)
     if share == null {
         return _tidied(forward)
@@ -243,8 +270,7 @@ func _normalised_on_a_volume(written: String, opening: String): String {
     var written_length = written.length
     var rest = written.slice(opening_length, written_length)
     crash rest != null
-    var forward = rest.replace("\\", "/")
-    var inside = _tidied("/{forward}")
+    var inside = _tidied("/{rest}")
     var inside_length = inside.length
     var without_the_root = inside.slice(1, inside_length)
     crash without_the_root != null

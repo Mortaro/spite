@@ -150,9 +150,7 @@ func program_path(): Path {
 
 # ../../documentation/cache.md#where-it-lives
 func open_the_cache() {
-    var compiler_text = program.executable_path()
-    fallback compiler_text != null
-    var compiler: Path? = compiler_text
+    var compiler = program.executable_path()
     fallback compiler
     var root = CacheRoot()
     var folder = root.folder(program_folder)
@@ -445,8 +443,7 @@ func beside_the_executable(extension: String): Path {
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func is_written_by_a_build(path: String): Boolean {
-    var forward = path.replace("\\", "/")
-    return forward.starts_with("{program_folder}/.spite/")
+    return path.starts_with("{program_folder}/.spite/")
 }
 
 func has_an_entry_file(): Boolean {
@@ -480,7 +477,7 @@ func last_program(): Mapping.WrittenProgram {
 func executable_path(): String {
     var given = environment.executable_path
     if not given.is_empty {
-        return given
+        return given.replace("\\", "/")
     }
     var build = build_folder()
     var generating = Generators.GeneratorOfTheBuild()
@@ -522,8 +519,8 @@ func entry_name_of(folder: String): String {
 func resolved_folder(named: String): String {
     if named == "." {
         var working = program.working_directory()
-        crash working != null
-        return working.replace("\\", "/")
+        crash working
+        return working
     }
     return named
 }

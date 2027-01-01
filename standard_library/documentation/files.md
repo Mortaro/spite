@@ -211,6 +211,10 @@ levels/desert levels/sea/map.txt
 whether these are the same. That is about text only: on Windows `Levels` and `levels` are one folder but two paths, and a link isn't
 followed.
 
+Every path the library gives you is written with `/`, on Windows too: where the program stands, what is in a folder, what a
+`FileSystemWatcher` noticed. Where Windows itself needs a `\`, the library writes it. On Linux a name may hold a `\`, and a file that
+a folder lists keeps it: `entry.file_name` of such a file is `old\notes.txt`. A text you write yourself is always tidied to `/`.
+
 You can use paths longer than 260 letters on Windows too.
 
 ```gdscript title=typed_paths/typed_paths.spite entry
@@ -258,6 +262,8 @@ forest.txt is kept as .spite/saves/levels/forest.txt
 
 - Paths are put together with `joined`, never as a text with a `/` in it.
 - The last part, its ending and the folder are `name`, `extension` and `parent()`, not a text that you split.
+- The compiler writes `joined`, `name`, `extension`, `name_without_extension()` and `with_extension` for you where the text you cut by hand
+  gives the same. Where it might not, such as `.gitignore`, which has no `extension`, you get an error that says what to write.
 - A text from outside, such as a line of a file or an answer somebody typed, is asked once, where it comes in: `var place: Path? = line`.
 
 ## Network folders

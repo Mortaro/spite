@@ -1502,14 +1502,23 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Status**: built.
 - **Rule**: a text is a path when what it is given to becomes a `Path`, followed through locals, attributes, parameters and
   answers, never by its name. A declaration is rewritten only when all it is given is a literal or already a `Path`; elsewhere the
-  text is refused where it becomes one.
-- **Falls back**: a function kept as a value, a member of a `type`, a generic class, the library's own files and the texts of a `Build`
+  text is refused where it becomes one. A path cut by hand (`"{path}".split("/").last`, `name.ends_with(".png")`, `name.split(".").first`,
+  `"{folder}/{name}"`) is written as the question that `Path` answers when both give the same for every text the path is made from, each of
+  which is a literal that was tried both ways, or when the ending was asked before. `split` and `ends_with` on a text like that don't keep
+  it a text.
+- **Falls back**: where a literal would answer something else (`.gitignore` asked by its text ends with `.gitignore`, and its `extension` is
+  empty) or a value from outside can arrive, the cut by hand is refused with the question to write, and the milder ones stay as they are.
+  A function kept as a value, a member of a `type`, a generic class, the library's own files and the texts of a `Build`
   are left alone. A release writes [the value of a `Build` setting](optimizations.md#build-settings-are-constants) in its place, so there
   nothing can follow it, and both kinds of build answer the same.
-- **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on), `validators/high_intermediary_representation/path_text`,
+- **Lives in**: `proofs/path_texts` (`flow.spite` follows what is handed on, `hand_cut.spite` tries a cut both ways, `held_names.spite` finds
+  the names that hold its parts), `validators/high_intermediary_representation/path_text`,
   `fixes/after_building/path_text`.
 - **Checked by**: tests/strings/a_text_only_used_as_a_path_is_fixed, tests/paths/a_path_from_outside_is_asked, tests/settings/a_path_setting_stays_a_text_in_development,
-  tests/strings/a_text_that_is_no_path_stays, tests/strings/a_name_handed_on_until_it_is_a_path_stays_a_text.
+  tests/strings/a_text_that_is_no_path_stays, tests/strings/a_name_handed_on_until_it_is_a_path_stays_a_text,
+  tests/paths/a_path_cut_by_hand_asks_the_path, tests/paths/a_text_cut_by_hand_becomes_a_path, tests/paths/a_known_name_is_joined;
+  tests/paths/a_name_that_may_be_rooted_is_not_joined, tests/paths/the_ending_of_a_hidden_file_is_asked,
+  tests/paths/a_path_cut_by_hand_another_way_stays, tests/paths/a_text_for_a_path_is_left_alone.
 
 ### A switch covers every case
 

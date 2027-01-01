@@ -82,7 +82,7 @@ func AskedTwice() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()
@@ -446,7 +446,7 @@ func ShortChat() {
 
 func start_the_server() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var other = Process(path, [])
     other.environment_variables["ANSWERS"] = "true"
     crash other.start()

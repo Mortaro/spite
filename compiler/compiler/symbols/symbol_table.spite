@@ -162,7 +162,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     fallback not gathering.has_failed(reading_check)
     var desugared_key = file_reading.desugared_key
     if tree.held_markup {
-        var forward = class_file.path.replace("\\", "/")
+        var forward = class_file.path
         markup_paths.append(forward)
     }
     read_the_loads(class_file, tree)
@@ -248,8 +248,7 @@ func may_write_a_later_fix(path: String): Boolean {
 
 # ../../../documentation/markup.md#how-it-is-written
 func holds_markup(path: String): Boolean {
-    var forward = path.replace("\\", "/")
-    return markup_paths.contains(forward)
+    return markup_paths.contains(path)
 }
 
 # ../../documentation/fixes.md#a-misnamed-file-or-folder-is-renamed
@@ -368,12 +367,10 @@ func check_after_building(
 func is_library_path(path: String): Boolean {
     var library = Mapping.LibraryFile()
     fallback not library.is_typed_lines(path)
-    var forward = path.replace("\\", "/")
     var index = 0
     while index < library_folders.count {
         var folder = library_folders[index]
-        var forward_folder = folder.replace("\\", "/")
-        if forward.starts_with("{forward_folder}/") {
+        if path.starts_with("{folder}/") {
             return true
         }
         index = index + 1
@@ -570,17 +567,16 @@ func note_both_unchosen(branch: AbstractSyntaxTree.Shapes.Statements.IfStatement
 func note_an_unchosen_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, class_file: Mapping.ClassFile) {
     var written = load_reader.text_of(loaded)
     fallback written != null
-    var folder = "{folder_of(class_file.path)}/{written}"
-    var forward = folder.replace("\\", "/")
-    unchosen_folders.append(forward)
+    var loading_folder = folder_of(class_file.path)
+    var folder = loaded_place(loading_folder, written)
+    unchosen_folders.append(folder)
 }
 
 func is_unchosen(path: String): Boolean {
-    var forward = path.replace("\\", "/")
     var index = 0
     while index < unchosen_folders.count {
         var folder = unchosen_folders[index]
-        if forward.starts_with("{folder}/") {
+        if path.starts_with("{folder}/") {
             return true
         }
         index = index + 1
@@ -632,7 +628,7 @@ func read_one_load(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement, c
     var loading_path: Path? = loading_folder
     crash loading_path
     fallback from_the_library or not loads_the_standard_library(written, loading_path, class_file.path, loaded.line)
-    var folder = "{loading_folder}/{written}"
+    var folder = loaded_place(loading_folder, written)
     if from_the_library {
         folder = beside(loading_folder, written)
     }
@@ -680,7 +676,7 @@ func read_one_preload(loaded: AbstractSyntaxTree.Shapes.Statements.LoadStatement
     var relative_answer = relative.check(written, class_file.path, loaded.line, working)
     relative_answer.tell()
     var loading_folder = folder_of(class_file.path)
-    var written_place = "{loading_folder}/{written}"
+    var written_place = loaded_place(loading_folder, written)
     var written_path: Path? = written_place
     crash written_path
     var pins = pins_of(loaded, written, class_file)
@@ -747,7 +743,7 @@ func preloaded_place(
     var place = load_reader.place_of(written)
     switch place {
         GitPath: return preloaded_copy(place, pins, class_file)
-        Path: return "{loading_folder}/{written}"
+        Path: return loaded_place(loading_folder, written)
     }
 }
 
@@ -902,8 +898,14 @@ func package_of(path: String): String {
     return packages.package_of(path)
 }
 
+# ../../../documentation/programs.md#how-a-program-is-loaded
+func loaded_place(loading_folder: String, written: String): String {
+    var forward = written.replace("\\", "/")
+    return "{loading_folder}/{forward}"
+}
+
 func beside(folder: String, written: String): String {
-    var segments = folder.replace("\\", "/").split("/")
+    var segments = folder.split("/")
     var rest = written
     while rest.starts_with("../") and not segments.is_empty {
         var last_index = segments.count - 1
@@ -964,12 +966,13 @@ func note_a_library(
     fallback leading
     var written = load_reader.text_of(loaded)
     fallback written != null
-    var folder = "{folder_of(class_file.path)}/{written}"
+    var loading_folder = folder_of(class_file.path)
+    var folder = loaded_place(loading_folder, written)
     library_folders.append(folder)
 }
 
 func folder_of(path: String): String {
-    var segments = path.replace("\\", "/").split("/")
+    var segments = path.split("/")
     crash segments.remove_last() != null
     return segments.join("/")
 }
@@ -1264,7 +1267,7 @@ func common_first(library_files: List<Mapping.ClassFile>): List<Mapping.ClassFil
     var index = 0
     while index < library_files.count {
         var class_file = library_files[index]
-        var written = class_file.path.replace("\\", "/")
+        var written = class_file.path
         var is_the_common_folder = written.starts_with("{standard_library.folder}/common/")
         if is_the_common_folder or written.contains("/standard_library/common/") {
             first.append(class_file)
