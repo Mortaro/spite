@@ -130,17 +130,17 @@ func walk_from(root: Integer) {
         var edge = next_edge.last
         crash block != null and edge != null
         var leaving = successors[block]
-        crash leaving
+        crash leaving != null
         if edge < leaving.count {
             next_edge[next_edge.count - 1] = edge + 1
             var next = leaving[edge]
             take_an_edge(block, next, path, next_edge)
         } else {
-            path.remove_last()
-            next_edge.remove_last()
-            var parent = path.last
-            if parent != null {
-                lower_to(parent, lowest[block])
+            var left = path.remove_last()
+            var taken = next_edge.remove_last()
+            crash left != null and taken != null
+            if path.last != null {
+                lower_to(path.last, lowest[block])
             }
             if lowest[block] == order_of[block] {
                 close_a_component(block)
@@ -159,9 +159,8 @@ func take_an_edge(block: Integer, next: Integer, path: List<Integer>, next_edge:
         next_edge.append(0)
         return
     }
-    if is_on_the_stack[next] == true {
-        lower_to(block, order_of[next])
-    }
+    fallback is_on_the_stack[next] == true
+    lower_to(block, order_of[next])
 }
 
 func enter(block: Integer) {
@@ -176,9 +175,8 @@ func lower_to(block: Integer, reached: Integer?) {
     crash reached != null
     var own = lowest[block]
     crash own != null
-    if reached < own {
-        lowest[block] = reached
-    }
+    fallback reached < own
+    lowest[block] = reached
 }
 
 func close_a_component(root: Integer) {
@@ -222,28 +220,26 @@ func add_the_successors(function: LowIntermediaryRepresentation.LowFunction, blo
     var block = function.blocks[block_index]
     crash block
     var leaving = successors[block_index]
-    crash leaving
+    crash leaving != null
     var position = 0
     while position + 1 < block.instructions.count {
         var inner = block.instructions[position]
-        crash inner
         if ends_the_block(inner) {
             is_regular = false
         }
         position = position + 1
     }
-    var last = block.instructions.last
-    if last {
-        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
-            add_an_edge(leaving, last.block)
+    if block.instructions.last {
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            add_an_edge(leaving, block.instructions.last.block)
             return
         }
-        if last.class == LowIntermediaryRepresentation.Instructions.Branch {
-            add_an_edge(leaving, last.when_true)
-            add_an_edge(leaving, last.when_false)
+        if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            add_an_edge(leaving, block.instructions.last.when_true)
+            add_an_edge(leaving, block.instructions.last.when_false)
             return
         }
-        fallback not ends_the_block(last)
+        fallback not ends_the_block(block.instructions.last)
     }
     fallback block_index + 1 < function.blocks.count
     add_an_edge(leaving, block_index + 1)

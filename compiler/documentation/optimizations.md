@@ -1768,8 +1768,8 @@ next statement runs.
 
 **When it applies:** to a program that collects cycles, in both builds, since the moment of a `drop()` can be seen.
 
-**When it does not apply:** a function called from two places, in a loop, through a function value or in a build that
-swaps code through its table; there the search comes as before.
+**When it does not apply:** a function called from two places, in a loop or through a function value; there the
+search comes as before.
 
 **What a program can observe:** a large cycle let go in such a function is freed, and its `drop()`s run, before the
 next statement. Checked by: tests/memory/a_ring_let_go_once_is_freed_there.
