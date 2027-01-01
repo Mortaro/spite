@@ -41,24 +41,10 @@ func _write_code(at: Long, written: Buffer) {
 func _protected(address: Long, size: Integer, protection: Integer): Boolean {
     var before = Buffer(4)
     before.append_integer_little_endian(0)
-    _open_the_code_calls()
-    var declared = _code_pages.declarations["protect"]
-    crash declared
-    var call = DynamicLibrary.Call(declared)
-    call.arguments["address"] = address
-    var counted: Long = size
-    call.arguments["size"] = counted
-    call.arguments["protection"] = protection
-    call.arguments["before"] = before
-    var answer: Integer = call.call()
-    return answer != 0
-}
-
-func _open_the_code_calls() {
-    fallback _code_pages.declarations.is_empty
-    var opened = _code_pages.load_file("kernel32.dll")
+    var system = DynamicLibrary()
+    var opened = system.load_file("kernel32.dll")
     crash opened
-    _code_pages.declarations["protect"] = DynamicLibrary.FunctionDeclaration(
+    system.declarations["protect"] = DynamicLibrary.FunctionDeclaration(
         "VirtualProtect",
         [
             DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
@@ -68,6 +54,14 @@ func _open_the_code_calls() {
         ],
         DynamicLibrary.CInt,
     )
+    var call = DynamicLibrary.Call(system.declarations["protect"])
+    call.arguments["address"] = address
+    var counted: Long = size
+    call.arguments["size"] = counted
+    call.arguments["protection"] = protection
+    call.arguments["before"] = before
+    var answer: Integer = call.call()
+    return answer != 0
 }
 
 func _settle_the_new_code(address: Long, size: Integer) {

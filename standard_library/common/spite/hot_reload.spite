@@ -21,8 +21,7 @@ var _crash_report = ""
 var _put_back_slots = List<Long>()
 var _put_back_values = List<Long>()
 var _put_back_code_at = List<Long>()
-var _put_back_code = List<Buffer>()
-var _code_pages = DynamicLibrary()
+var _put_back_code = Buffer()
 var _may_be_taken_back = false
 var _swapped_now = false
 var _waits_for_the_server = false
@@ -673,9 +672,6 @@ func _write_a_slot(slot: Long, value: Long)
 func _write_code(at: Long, written: Buffer)
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
-func _open_the_code_calls()
-
-# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
 func _stop_the_other_threads()
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
@@ -720,7 +716,7 @@ func swap_in(path: String, address: Long): String {
         _put_back_slots = List<Long>()
         _put_back_values = List<Long>()
         _put_back_code_at = List<Long>()
-        _put_back_code = List<Buffer>()
+        _put_back_code = Buffer()
     }
     var pair = 0
     while pair < slot_count {
@@ -761,7 +757,7 @@ func _lead_to(function_start: Long, target: Long) {
     var before = running.read_buffer_at(0, _written_at_a_start)
     crash before != null
     _put_back_code_at.append(room)
-    _put_back_code.append(before)
+    _put_back_code.append_buffer(before, 0, _written_at_a_start)
     var written = before.copy()
     var distance: Integer? = target - function_start
     crash distance != null
@@ -847,10 +843,10 @@ func _put_back_the_swap() {
         index = index - 1
     }
     _stop_the_other_threads()
-    var code_index = _put_back_code.count - 1
+    var code_index = _put_back_code_at.count - 1
     while code_index >= 0 {
         var room = _put_back_code_at[code_index]
-        var before = _put_back_code[code_index]
+        var before = _put_back_code.read_buffer_at(code_index * _written_at_a_start, _written_at_a_start)
         crash room != null
         crash before != null
         _write_code(room, before)
@@ -860,7 +856,7 @@ func _put_back_the_swap() {
     _put_back_slots = List<Long>()
     _put_back_values = List<Long>()
     _put_back_code_at = List<Long>()
-    _put_back_code = List<Buffer>()
+    _put_back_code = Buffer()
     _put_back_the_manifest()
     _drop_the_question()
     _drop_the_question_for_a_line()
