@@ -5515,7 +5515,7 @@ console.print(ledger.total)
   value whose class is not known, is plain. It holds for the whole program only when nothing else can run beside
   it: no `ForeignCallback` (C may call it on a thread of its own; then only
   [the classes it doesn't count](#a-callback-counts-only-the-classes-it-reaches) are plain), no start whose join is not in its own block (the
-  work may outlive the function that started it), and no interactive build (the prompt and the reloader start
+  work may outlive the function that started it; the join may declare its answer, assign it, or answer nothing), and no interactive build (the prompt and the reloader start
   threads of their own).
   The lowering then checks the rule against what it wrote: from every function that does not run alone (the
   functions the compiler writes itself among them, but `_start`, which runs before any thread), it follows every
@@ -6421,11 +6421,15 @@ in order there without `Loud` as well, since the shape could be another pass's i
   a loop with two conditions, one of which may still end it; a condition with a call, a getter, a text or an object in it; a program with a foreign
   callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
   `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
+- **What it costs**: the functions that leave, and those that end the program, are each one set of bits, made once
+  (`WaysOut.leaves_in`, `ends_in`). A call of a loop asks whether that set and what the call reaches have a function in
+  common. Looking every function up again for each call made the compiler's own Linux build take more than 50 minutes
+  instead of 20. Counted by tests/compiling/loops_look_the_ways_out_up_once.
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/tree_rules/unchanged_loop`,
   `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
   and the class of each target (`calls_that_come_back`, `calls_that_end`).
 - **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends;
-  tests/loops/loops_ended_by_what_they_call, tests/loops/parallel_loop_that_leaves, tests/reloading/repl_port_check_point_in_a_spin_loop.
+  tests/loops/loops_ended_by_what_they_call, tests/loops/a_crash_in_a_called_function_ends_a_loop, tests/loops/parallel_loop_that_leaves, tests/reloading/repl_port_check_point_in_a_spin_loop.
 
 ### A write to an object only this function holds must be read
 
