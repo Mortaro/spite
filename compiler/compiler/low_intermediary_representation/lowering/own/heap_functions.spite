@@ -1,0 +1,31 @@
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+
+var writes_the_heap = false
+var writes_the_pages = false
+var program = LowIntermediaryRepresentation.LoweredProgram()
+
+func HeapFunctions(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func write() {
+    var no_program = Model.ProgramModel()
+    var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+    var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
+    var slots = Dictionary<String, Integer>()
+    var state = FunctionLoweringState()
+    state.start_from(layout, program, slots)
+    var lowering = FunctionLowering(state)
+    if program.uses_threads {
+        var machine = MachineWriting(lowering)
+        var kit = MemoryKit(machine)
+        kit.write_the_waiting()
+    }
+    if writes_the_heap {
+        var heap = HeapWriting(lowering)
+        heap.write()
+    }
+    fallback writes_the_pages
+    var pages = PagesWriting(lowering)
+    pages.write()
+}

@@ -1,14 +1,16 @@
 uses console = Console()
 uses clock = Clock()
+uses ports = FreePort()
 
 var server = Http.Server()
 var asked = 0
 
-var _port = 47945
+var _port = ports.take_for("first")
 var _idle_milliseconds: Long = 50
 var _pause_milliseconds: Long = 12
 
 func ASilentClientIsDroppedAfterAWhile() {
+    load "../../../.shared/free_port"
     server.idle_limit = Duration(_idle_milliseconds, 'milliseconds')
     crash server.listen_locally(_port)
     var half_a_request = connected("GET / HTTP/1.1\r\nhost: he")

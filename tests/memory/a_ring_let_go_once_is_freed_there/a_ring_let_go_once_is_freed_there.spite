@@ -1,0 +1,27 @@
+var _answers = [
+    "the ring held 4999950000, and it is gone: true"
+    "the string starts with bead 0"
+    "the first bead of the string is freed"
+    "after the string"
+    "round 0 starts with bead 0"
+    "round 1 starts with bead 0"
+    "after the rounds"
+    "the kept ring starts with link 0"
+    "the first bead of round 0 is freed"
+    "the first bead of round 1 is freed"
+]
+
+# ../../../compiler/documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func test_a_ring_let_go_once_is_freed_there() {
+    var program = Started("memory", "a_ring_let_go_once_is_freed_there")
+    program.flags = ["--hot-reload=false"]
+    crash program.answers(_answers)
+    program.flags = ["--release"]
+    crash program.answers(_answers)
+    var checked = _answers.copy()
+    checked.append("allocations: A frees: A")
+    program.flags = ["--debug-memory"]
+    crash program.answers(checked)
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(checked)
+}

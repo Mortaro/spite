@@ -1,0 +1,40 @@
+uses console = Console()
+uses program = Program()
+uses ports = FreePort()
+
+var server = Tcp.Server()
+var messages = Udp.Server()
+
+var _port = ports.take_for("first")
+
+# ../../../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
+func ProcessesAndSocketsAreLoweredAlike() {
+    load "../../../.shared/free_port"
+    var echoing = Process("echo", ["ok"])
+    var ended = echoing.run()
+    crash ended != null
+    var said = echoing.read_output_as_string()
+    crash said != null
+    console.print("{ended} {said.trimmed}")
+    var beside = Process("echo", ["beside"])
+    crash beside.start()
+    crash server.listen_locally(_port)
+    var client = Tcp.Client()
+    crash client.connect_locally(_port)
+    var peer = server.accept()
+    crash peer
+    crash client.write_line("hello")
+    var line = peer.read_line()
+    crash line != null
+    console.print(line)
+    client.close()
+    peer.close()
+    server.close()
+    crash messages.open_locally(_port)
+    var pause = Duration(5, 'milliseconds')
+    program.sleep(pause)
+    var home = program.environment("HOME")
+    console.print("home is known: {home != null}")
+    var here = program.working_directory()
+    console.print("here is known: {here != null}")
+}

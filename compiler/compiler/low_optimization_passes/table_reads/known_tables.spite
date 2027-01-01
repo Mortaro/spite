@@ -1,0 +1,87 @@
+# ../../../documentation/optimizations.md#a-constant-table-is-read-while-compiling
+
+var numbers = LowIntermediaryRepresentation.Numbers()
+var pointers = Dictionary<Integer, Dictionary<Integer, Integer>>()
+var counts = Dictionary<Integer, Dictionary<Integer, Boolean>>()
+var program: LowIntermediaryRepresentation.LoweredProgram
+
+var _word = 8
+var _bits_in_a_byte = 8
+
+func KnownTables(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+    var labels = program.table_counts.keys()
+    labels.each(note_the_counts_of)
+    var index = 0
+    while index < program.pointer_labels.count {
+        note_a_pointer(index)
+        index = index + 1
+    }
+}
+
+func note_the_counts_of(label: Integer) {
+    var places = program.table_counts[label]
+    crash places != null
+    var changing = Dictionary<Integer, Boolean>()
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        changing[place] = true
+        index = index + 1
+    }
+    counts[label] = changing
+    pointers[label] = Dictionary<Integer, Integer>()
+}
+
+func note_a_pointer(index: Integer) {
+    var label = program.pointer_labels[index]
+    var place = program.pointer_places[index]
+    crash label != null and place != null
+    var known = pointers[label]
+    fallback known != null
+    known[place] = index
+}
+
+func holds(label: Integer): Boolean {
+    return counts.contains(label)
+}
+
+func pointer_at(label: Integer, place: Integer): Integer? {
+    var known = pointers[label]
+    fallback known != null
+    return known[place]
+}
+
+func number_at(label: Integer, place: Integer, loaded: LowIntermediaryRepresentation.Instructions.Load): Long? {
+    var size = numbers.size_of_width(loaded.width)
+    var bytes = program.data[label]
+    crash bytes != null
+    fallback place >= 0 and place + size <= bytes.filled_bytes
+    fallback not meets_a_word(label, place, size)
+    var number: Long = 0
+    var index = size - 1
+    while index >= 0 {
+        var code = bytes[place + index]
+        crash code != null
+        number = number.shifted_left(_bits_in_a_byte).bits_or(code)
+        index = index - 1
+    }
+    if loaded.is_swapped {
+        number = numbers.swapped(number, size)
+    }
+    return numbers.extended(number, size, loaded.is_signed)
+}
+
+func meets_a_word(label: Integer, place: Integer, size: Integer): Boolean {
+    var pointed = pointers[label]
+    var counted = counts[label]
+    crash pointed != null and counted != null
+    var at = place - _word + 1
+    while at < place + size {
+        if pointed.contains(at) or counted.contains(at) {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}

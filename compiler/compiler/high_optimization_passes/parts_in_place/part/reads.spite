@@ -1,0 +1,96 @@
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+
+var reads = 0
+var part: String
+
+func Reads(starting_part: String) {
+    part = starting_part
+}
+
+func reads_in(statement: Compiler.Statement): Boolean {
+    reads = 0
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var only = [statement]
+    var copied = copying.statements_of(only)
+    return copied.is_empty or reads > 0
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.PresenceTest and (value.tested.class == HighIntermediaryRepresentation.Values.LocalRead and value.tested.name == part) {
+        return HighIntermediaryRepresentation.Values.WholeNumber(value.value_type, 1, false)
+    }
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    return copying.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    if name == part {
+        reads = reads + 1
+    }
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
+
+# ../../../../documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func add_what_runs_beside(statement: Compiler.Statement, running: List<Compiler.Statement>) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        add_a_block(statement, running)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        add_a_condition(statement.condition, statement.line, running)
+        add_a_block(statement.body, running)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        add_the_branches(statement, running)
+    } else {
+        running.append(statement)
+    }
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func add_the_branches(branch: HighIntermediaryRepresentation.Statements.If, running: List<Compiler.Statement>) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        add_a_condition(current.condition, current.line, running)
+        add_a_branch(current.then_branch, running)
+        link = current.else_if
+        if link == null {
+            add_a_branch(current.else_branch, running)
+        }
+    }
+}
+
+func add_a_branch(branch: HighIntermediaryRepresentation.Statements.Block?, running: List<Compiler.Statement>) {
+    fallback branch
+    fallback not leaves_for_good(branch) or reads_in(branch)
+    add_a_block(branch, running)
+}
+
+func add_a_block(block: HighIntermediaryRepresentation.Statements.Block, running: List<Compiler.Statement>) {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        add_what_runs_beside(statement, running)
+        index = index + 1
+    }
+}
+
+func add_a_condition(condition: Compiler.Value?, line: Integer, running: List<Compiler.Statement>) {
+    fallback condition
+    var asked = HighIntermediaryRepresentation.Statements.Evaluate(condition, line)
+    running.append(asked)
+}
+
+func leaves_for_good(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    var last = block.statements.last
+    if last.class == HighIntermediaryRepresentation.Statements.Block {
+        return leaves_for_good(last)
+    }
+    return last.class == HighIntermediaryRepresentation.Statements.Return or last.class == HighIntermediaryRepresentation.Statements.Stop
+}

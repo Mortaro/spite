@@ -1,5 +1,6 @@
 uses desugaring = Desugaring()
 uses gathering = Diagnostics.Gathering()
+uses fixing = Fixes.AfterBuilding()
 
 var state: StatementsState
 
@@ -314,8 +315,10 @@ func build_a_statement(statement: Compiler.WrittenStatement) {
     start_a_statement(statement)
     var first_hidden = state.context.scope.hidden_names.count
     var first_call = state.context.logged_calls.count
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_the_type_tests_of(state.values.context, state.values, statement)
+    var being_fixed = Fixes.PlaceBeingFixed('statement', state.values.context)
+    being_fixed.values = state.values
+    being_fixed.statement = statement
+    fixing.run_at_a_statement(being_fixed)
     var assignments = Assignments(state)
     var loops = Loops(state)
     var switches = Switches(state)
@@ -369,8 +372,9 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
         return
     }
     fallback known.is_built_after_remembering(statement)
-    var pseudo_literals = Fixes.AfterBuilding.PseudoLiteral.Fix()
-    pseudo_literals.fixed_a_local(state.context, statement)
+    var being_fixed = Fixes.PlaceBeingFixed('local', state.context)
+    being_fixed.statement = statement
+    fixing.run_at_a_value(being_fixed)
     var declared: Model.Type? = null
     if statement.declared_type {
         var written_type = state.context.resolver.types.type_in(
@@ -379,8 +383,10 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
             statement.line,
         )
         declared = written_type
-        var fixing = Fixes.AfterBuilding.WrittenLiteralType.Fix()
-        fixing.fixed_a_local(state.context, statement, written_type)
+        var typed = Fixes.PlaceBeingFixed('local_type', state.context)
+        typed.statement = statement
+        typed.first_type = written_type
+        fixing.run_at_a_value(typed)
     }
     var literals_before = state.context.literal_sites.count
     var value = state.values.value_of(statement.value, declared)
@@ -392,7 +398,7 @@ func build_variable(statement: AbstractSyntaxTree.Shapes.Statements.VariableStat
     var given_type = value.value_type.present()
     if declared {
         fitting.is_on_its_own_line = true
-        value = fitting.fitted(value, declared)
+        value = fitting.plainly_fitted(statement.value, value, declared)
         local_type = declared
     }
     var hidden = state.context.scope.hidden_by(statement.name)
@@ -1009,8 +1015,11 @@ func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatemen
     state.context.tell(answer_rule_answer)
     var returned_locals = Validators.HighIntermediaryRepresentation.ReturnedLocal.Validator()
     var returned_local_answer = returned_locals.check(state.context, statement, state.built)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_returned_local(state.context, statement, returned_local_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('returned_local', state.context)
+    being_fixed.statement = statement
+    being_fixed.answer = returned_local_answer
+    fixing.run_at_a_statement(being_fixed)
+    being_fixed.tell_what_stays_and_go_on()
     var fitting = Fitting(state.values.context, state.values)
     if state.context.current_function.answer == null {
         var nothing = HighIntermediaryRepresentation.Statements.Return(null, statement.line)
@@ -1018,7 +1027,7 @@ func build_return(statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatemen
         return
     }
     var answer: Model.Type = state.context.current_function.answer
-    var value = fitting.fitted_value_of(statement.value, answer)
+    var value = fitting.plainly_fitted_value_of(statement.value, answer)
     var made = HighIntermediaryRepresentation.Statements.Return(value, statement.line)
     add(made)
 }
@@ -1031,9 +1040,12 @@ func built_up_to_its_else_if(
     var operators = Operators(state.values.context, state.values)
     var condition_links = ConditionLinks(state.values.context, state.values)
     var ifs = Ifs(state)
-    var fixing = Fixes.AfterBuilding.EveryFix()
     statement.condition = condition_links.written_form(statement.condition)
-    statement.condition = fixing.fixed_a_type_test(state.values.context, state.values, statement.condition)
+    var being_fixed = Fixes.PlaceBeingFixed('condition', state.values.context)
+    being_fixed.values = state.values
+    being_fixed.written = statement.condition
+    fixing.run_at_a_statement(being_fixed)
+    statement.condition = being_fixed.written
     var written = statement.condition
     crash written
     fallback not ifs.built_for_what_is_known(statement, written)
@@ -1563,6 +1575,11 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         state.context.scope.leave()
         return
     }
+    if binary.operator == 'or' {
+        var copies = ClassTestCopies(state)
+        copies.read_what_an_or_proves(binary)
+        return
+    }
     if binary.operator == 'less' {
         loops.read_a_binary_bound(binary)
         return
@@ -1692,6 +1709,7 @@ func read_a_count_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpre
     read_a_counted_member(binary, counted, callee)
 }
 
+# ../../../documentation/optimizations.md#why-each-budget-is-there
 func read_a_counted_member(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     counted: Compiler.Expression,

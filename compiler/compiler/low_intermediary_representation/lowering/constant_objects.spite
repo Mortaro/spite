@@ -1,0 +1,80 @@
+# ../../../documentation/optimizations.md#an-object-made-from-constants-alone-is-made-once
+
+var state: FunctionLoweringState
+
+var _word = 8
+
+func ConstantObjects(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+func may_stand_in_the_data(class_key: String, constant: HighIntermediaryRepresentation.ConstantObject): Boolean {
+    fallback state.layout.holds_texts_whole and not state.layout.is_back_held(class_key)
+    var inside = state.layout.classes_laid_inside()
+    fallback not inside.contains(class_key)
+    var model = state.layout.program.class_named(class_key)
+    crash model
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if state.layout.has_a_slot(attribute) {
+            fallback is_written_whole(attribute, constant.values[attribute.name])
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_written_whole(attribute: Model.AttributeModel, value: Compiler.Value?): Boolean {
+    var key = attribute.key
+    fallback value and state.layout.has_slot_named(key)
+    fallback not state.layout.is_embedded(attribute) and not state.layout.is_lent(attribute)
+    fallback not state.layout.is_back(attribute)
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        var lowering = FunctionLowering(state)
+        return lowering.width_of(attribute.attribute_type) != 'bits_16'
+    }
+    return true
+}
+
+func address_of(class_key: String, constant: HighIntermediaryRepresentation.ConstantObject): Integer {
+    var lowering = FunctionLowering(state)
+    var label = state.known_static(constant.written_name)
+    if label == null {
+        label = written(class_key, constant)
+    }
+    var object = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(object, label)
+    lowering.emit(addressed)
+    return object
+}
+
+func written(class_key: String, constant: HighIntermediaryRepresentation.ConstantObject): Integer {
+    var bytes = Buffer()
+    var size = state.layout.made_size_of(class_key)
+    while bytes.filled_bytes < size {
+        bytes.append(0)
+    }
+    if state.layout.has_a_class_word(class_key) {
+        var class_id: Long = state.class_number(class_key)
+        bytes.write_long_little_endian_at(0, class_id)
+    }
+    bytes.write_long_little_endian_at(_word, state.layout.immortal_count)
+    var label = state.data_label(bytes)
+    if state.layout.has_a_class_word(class_key) {
+        state.note_a_class_word(label, 0, class_key)
+    }
+    state.note_a_table_count(label, _word)
+    var model = state.layout.program.class_named(class_key)
+    crash model
+    var writing = StaticClassObjects(state)
+    writing.given = constant.values
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        writing.write_an_attribute(label, attribute)
+        index = index + 1
+    }
+    state.keep_a_static(constant.written_name, label)
+    return label
+}

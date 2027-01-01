@@ -1,0 +1,42 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _itself = "ObjectsOfOtherThreadsGoBackToThem"
+var _compares_the_thread = "66 83 79 fc 00"
+var _workers = 32
+var _marks = 50000
+var _rounds = 12
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-on-the-first-thread-lets-objects-go-without-asking
+func ObjectsOfOtherThreadsGoBackToThem() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    while numbers.count < _workers {
+        numbers.append(numbers.count)
+    }
+    var shelf = Shelf()
+    var round = 0
+    while round < _rounds {
+        var made = numbers.map(marks_of)
+        var worker = 0
+        while worker < made.count {
+            var marks = made[worker]
+            marks.each(shelf.put)
+            worker = worker + 1
+        }
+        round = round + 1
+    }
+    console.print("sum of the marks:", shelf.total)
+    var lines = code.machine("_free_List_of_{_itself}_Mark$alone")
+    var comparisons = code.how_many(lines, _compares_the_thread)
+    console.print("a list of marks asks whose it is before it goes:", comparisons > 0)
+}
+
+func marks_of(number: Integer): List<Mark> {
+    var marks = List<Mark>()
+    while marks.count < _marks {
+        var mark = Mark(number + marks.count)
+        marks.append(mark)
+    }
+    return marks
+}

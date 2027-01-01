@@ -149,9 +149,9 @@ var progress = Diagnostics.Progress()
 func Compiler() {
     preload "../../standard_library"
     load "../spite"
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         load "../systems/windows"
-    } else if build.target_operating_system == "linux" {
+    } else if build.target_operating_system == 'linux' {
         load "../systems/linux"
     }
     var help = CommandLine.Help()
@@ -283,7 +283,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     var symbols = symbol_stage.run()
     fallback not symbol_stage.starts_over
     cache.keep_the_file_digests()
-    cache.write_what_waits()
+    cache.let_others_read()
     reached("resolving names")
     var resolution = NameResolution(
         symbols,
@@ -293,6 +293,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
         command_line.bare_flags,
     )
     var model = resolution.run()
+    cache.give_way_after_each_class()
     command_line.take_the_build(model)
     model.reload_host = command_line.reload_host
     model.running = command_line.running_program()
@@ -306,6 +307,7 @@ func optimized(command_line: CommandLine, outputs: Outputs): HighIntermediaryRep
     var proofs = proof_listing.listed
     building.judge_the_sites_with(proofs.recorded_sites)
     var built = building.run()
+    cache.write_what_waits()
     if gathering.has_found_something {
         fallback not gathering.starts_over_after_the_fixes()
         gathering.tell_what_was_found()

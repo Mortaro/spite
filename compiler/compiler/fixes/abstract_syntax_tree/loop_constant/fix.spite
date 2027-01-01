@@ -1,0 +1,103 @@
+var rule = Validators.AbstractSyntaxTree.LoopConstant.Validator()
+var found_problems = List<Diagnostics.Problem>()
+var class_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+
+func must_run_after(): List<Class> {
+    return [NestedIf.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'checked'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.fresh_walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+    fallback not added.is_empty
+    being_fixed.forget_the_walk()
+}
+
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    found_problems = List<Diagnostics.Problem>()
+    rule.start_a_file()
+    class_name = starting_class_name
+    walked = walk
+    var index = walk.statements.count - 1
+    while index >= 0 {
+        var found = walk.statements[index]
+        if found.statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
+            fix_a_loop(found, found.statement)
+        }
+        index = index - 1
+    }
+    return found_problems
+}
+
+func fix_a_loop(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+) {
+    fallback rule.begin(walked, found, loop) and not walked.waits(found)
+    crash loop.body and found.holder
+    var leaving = List<Compiler.WrittenStatement>()
+    var staying = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < loop.body.statements.count {
+        var statement = loop.body.statements[index]
+        var answer = rule.check_a_statement(statement)
+        if answer.is_fixable {
+            leaving.append(statement)
+        } else {
+            staying.append(statement)
+        }
+        index = index + 1
+    }
+    fallback not leaving.is_empty and not staying.is_empty
+    loop.body.statements = staying
+    write_before(loop, found.holder, leaving)
+    index = 0
+    while index < leaving.count {
+        tell(found.function_name, leaving[index], loop)
+        index = index + 1
+    }
+}
+
+func write_before(
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+    holder: AbstractSyntaxTree.Shapes.Statements.Block,
+    leaving: List<Compiler.WrittenStatement>,
+) {
+    var written = List<Compiler.WrittenStatement>()
+    var index = 0
+    while index < holder.statements.count {
+        var statement = holder.statements[index]
+        if statement === loop {
+            leaving.each(written.append)
+        }
+        written.append(statement)
+        index = index + 1
+    }
+    holder.statements = written
+}
+
+func tell(
+    function_name: String,
+    statement: Compiler.WrittenStatement,
+    loop: AbstractSyntaxTree.Shapes.Statements.WhileStatement,
+) {
+    var line = statement.line
+    statement.line = loop.line
+    fallback rule.leaves_for_the_first_time(statement)
+    var printer = Printers.Spite.StatementPrinter(statement)
+    var shown = printer.text()
+    var text = "'{shown}' is the same in every pass of the loop; wrote it before the loop"
+    var problem = Diagnostics.Problem(walked.file.path, line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_fix = true
+    found_problems.append(problem)
+}

@@ -1,0 +1,77 @@
+# ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
+
+var times_named = 0
+
+var _walk = Proofs.FixpointLoops.ValueWalk()
+var _times_read_through = 0
+var _name: String
+
+# ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
+func KeptName(starting_name: String) {
+    _name = starting_name
+}
+
+func is_only_read_through(statement: Compiler.Statement): Boolean {
+    times_named = 0
+    _times_read_through = 0
+    var inside = statements_in(statement)
+    fallback not inside.any(gives_it_anew)
+    inside.each(note_a_write)
+    var reading = HighOptimizationPasses.Rewriting(this)
+    reading.rewrite_statement(statement)
+    return times_named == _times_read_through
+}
+
+func is_named_in(statement: Compiler.Statement): Boolean {
+    var is_read_through = is_only_read_through(statement)
+    return not is_read_through or times_named > 0
+}
+
+func writes_in(statement: Compiler.Statement): List<String> {
+    var inside = statements_in(statement)
+    return inside.filter(writes_through_it).map(owner_written)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if is_it(value) {
+        times_named = times_named + 1
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_it(value.object) {
+        _times_read_through = _times_read_through + 1
+    }
+    return value
+}
+
+func statements_in(statement: Compiler.Statement): List<Compiler.Statement> {
+    var found: List<Compiler.Statement> = [statement]
+    _walk.add_inner_statements(found, statement)
+    return found
+}
+
+func gives_it_anew(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return statement.name == _name
+    }
+    return statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == _name
+}
+
+func note_a_write(statement: Compiler.Statement) {
+    fallback writes_through_it(statement)
+    _times_read_through = _times_read_through + 1
+}
+
+func writes_through_it(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_it(statement.object)
+}
+
+func owner_written(statement: Compiler.Statement): String {
+    crash statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return statement.attribute.owner
+}
+
+func is_it(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return _name.is_empty
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == _name
+}

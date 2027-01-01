@@ -1,0 +1,128 @@
+# ../../../documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+
+var written: Long = 0
+var counted: Compiler.Value? = null
+var is_known = true
+var may_halt = false
+var asked: RoomsAsked
+
+var _call: HighIntermediaryRepresentation.Values.Call? = null
+
+func AddedAmount(starting_asked: RoomsAsked) {
+    asked = starting_asked
+}
+
+func add_a_call(call: HighIntermediaryRepresentation.Values.Call, room: AddedRoom) {
+    _call = call
+    add(room.added)
+    var index = 0
+    while index < room.guards.count {
+        var guard = room.guards[index]
+        if not _never_stops(guard) {
+            may_halt = true
+        }
+        index = index + 1
+    }
+}
+
+func add(value: Compiler.Value) {
+    var given = _given_for(value)
+    if given.class == HighIntermediaryRepresentation.Values.WholeNumber and given.number >= 0 {
+        written = written + given.number
+    } else if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        add_the_count_of(given.object, given.attribute)
+    } else {
+        add_what_is_counted(given)
+    }
+}
+
+func add_the_count_of(held: Compiler.Value?, count: Model.AttributeModel) {
+    crash held
+    if held.class == HighIntermediaryRepresentation.Values.TextConstant {
+        written = written + held.text.length
+    } else if held.class == HighIntermediaryRepresentation.Values.Call and held.function.key == "String.sum" {
+        var ending = held.arguments[0]
+        add_the_count_of(held.receiver, count)
+        add_the_count_of(ending, count)
+    } else {
+        var read = HighIntermediaryRepresentation.Values.AttributeRead(held, count)
+        add_what_is_counted(read)
+    }
+}
+
+func add_what_is_counted(value: Compiler.Value) {
+    is_known = is_known and counted == null
+    counted = value
+}
+
+func _given_for(value: Compiler.Value?): Compiler.Value {
+    crash value
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var given = _argument_named(value.name)
+        if given {
+            return given
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var holding = _given_for(value.object)
+        return HighIntermediaryRepresentation.Values.AttributeRead(holding, value.attribute)
+    }
+    return value
+}
+
+func _argument_named(name: String): Compiler.Value? {
+    crash _call
+    var index = 0
+    while index < _call.function.parameters.count {
+        var parameter = _call.function.parameters[index]
+        if parameter.name == name {
+            return _call.arguments[index]
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func _never_stops(guard: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback guard.condition.class == HighIntermediaryRepresentation.Values.Negation
+    return _surely_holds(guard.condition.negated)
+}
+
+func _surely_holds(condition: Compiler.Value?): Boolean {
+    fallback condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    if condition.operator == 'and' {
+        return _surely_holds(condition.left) and _surely_holds(condition.right)
+    }
+    if condition.operator == 'greater_or_equal' {
+        return _is_zero(condition.right) and _is_zero_or_more(condition.left)
+    }
+    fallback condition.operator == 'less_or_equal' and _is_zero(condition.left)
+    var left_over = condition.right
+    fallback left_over.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback left_over.operator == 'subtract'
+    return _is_the_same_count(left_over.left, left_over.right)
+}
+
+func _is_zero(value: Compiler.Value?): Boolean {
+    var given = _given_for(value)
+    fallback given.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return given.number == 0
+}
+
+func _is_zero_or_more(value: Compiler.Value?): Boolean {
+    var given = _given_for(value)
+    if given.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return given.number >= 0
+    }
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    return asked.counts_what_is_held(given.attribute)
+}
+
+func _is_the_same_count(value: Compiler.Value?, other: Compiler.Value?): Boolean {
+    var given = _given_for(value)
+    var other_given = _given_for(other)
+    fallback given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback other_given.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback asked.counts_what_is_held(given.attribute)
+    var shown = asked.shown_place(given)
+    return not shown.is_empty and shown == asked.shown_place(other_given)
+}

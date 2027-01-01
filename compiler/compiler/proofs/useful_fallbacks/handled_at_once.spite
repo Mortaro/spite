@@ -1,0 +1,146 @@
+# ../../../documentation/proofs.md#a-fallback-whose-answer-is-asked-at-once-is-not-listed
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var calls = Dictionary<String, Integer>()
+var asked_at_once = Dictionary<String, Integer>()
+var given_as_values = Dictionary<String, Boolean>()
+var left_out = 0
+
+# ../../../documentation/proofs.md#a-fallback-whose-answer-is-asked-at-once-is-not-listed
+func leave_out_what_is_asked_at_once(functions: List<HighIntermediaryRepresentation.HighFunction>) {
+    functions.each(count_the_calls)
+    functions.each(leave_out_in)
+}
+
+func count_the_calls(function: HighIntermediaryRepresentation.HighFunction) {
+    var statements = walk.statements_in(function.body)
+    statements.each(count_in_a_statement)
+}
+
+func count_in_a_statement(statement: Compiler.Statement) {
+    var values = walk.values_of(statement)
+    values.each(count_a_value)
+    if statement.class == HighIntermediaryRepresentation.Statements.If and is_a_plain_question(statement) {
+        count_what_is_asked(statement.condition)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        count_what_is_asked(statement.condition)
+    }
+}
+
+func count_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        add_one(calls, value.function.key)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        given_as_values[value.function.key] = true
+    }
+}
+
+# ../../../documentation/proofs.md#a-fallback-whose-answer-is-asked-at-once-is-not-listed
+func is_a_plain_question(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback branch.crashes_unless.is_empty and branch.leaves_unless.is_empty
+    var noted = NotedFallback(branch, branch.then_branch, 0)
+    fallback not noted.is_a_noted_fallback(branch)
+    return not leaves_in(branch.then_branch) and not leaves_in(branch.else_branch)
+}
+
+func leaves_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block and not block.statements.is_empty
+    crash block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+func count_what_is_asked(condition: Compiler.Value?) {
+    fallback condition
+    if condition.class == HighIntermediaryRepresentation.Values.Call {
+        add_one(asked_at_once, condition.function.key)
+    } else if condition.class == HighIntermediaryRepresentation.Values.Negation {
+        count_what_is_asked(condition.negated)
+    } else if condition.class == HighIntermediaryRepresentation.Values.MachineOperation and is_a_question(condition.operator) {
+        count_what_is_asked(condition.left)
+        count_what_is_asked(condition.right)
+    }
+}
+
+func is_a_question(operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator): Boolean {
+    return operator != 'add' and operator != 'subtract' and operator != 'multiply' and operator != 'divide' and operator != 'remainder'
+}
+
+func add_one(counts: Dictionary<String, Integer>, key: String) {
+    var count = counts[key]
+    if count == null {
+        counts[key] = 1
+    } else {
+        counts[key] = count + 1
+    }
+}
+
+func leave_out_in(function: HighIntermediaryRepresentation.HighFunction) {
+    fallback function.function.answer
+    var key = function.function.key
+    fallback not given_as_values.contains(key)
+    var called = calls[key]
+    fallback called
+    fallback asked_at_once[key] == called
+    var exits = AnsweredExits(function)
+    var index = 0
+    while index < exits.fallbacks.count {
+        var noted = exits.fallbacks[index]
+        leave_out_when_it_only_compares(noted, function)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-fallback-whose-answer-is-asked-at-once-is-not-listed
+func leave_out_when_it_only_compares(noted: NotedFallback, function: HighIntermediaryRepresentation.HighFunction) {
+    fallback noted.is_noted
+    var values = List<Compiler.Value>()
+    walk.add_deep(values, noted.guard.condition)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        fallback only_compares(value, function)
+        index = index + 1
+    }
+    noted.leave_out_the_note()
+    left_out = left_out + 1
+}
+
+func only_compares(value: Compiler.Value, function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: return is_a_parameter(value.name, function)
+        HighIntermediaryRepresentation.Values.WholeNumber: return true
+        HighIntermediaryRepresentation.Values.DecimalNumber: return true
+        HighIntermediaryRepresentation.Values.TextConstant: return true
+        HighIntermediaryRepresentation.Values.NullConstant: return true
+        HighIntermediaryRepresentation.Values.MachineOperation: return true
+        HighIntermediaryRepresentation.Values.Negation: return true
+        HighIntermediaryRepresentation.Values.PresenceTest: return true
+        HighIntermediaryRepresentation.Values.Conversion: return true
+        HighIntermediaryRepresentation.Values.Call: return value.function.owner == "Boolean" and value.arguments.count == 1
+        HighIntermediaryRepresentation.Values.ThisRead: return false
+        HighIntermediaryRepresentation.Values.AttributeRead: return false
+        HighIntermediaryRepresentation.Values.MakeObject: return false
+        HighIntermediaryRepresentation.Values.ForeignCall: return false
+        HighIntermediaryRepresentation.Values.Class.Membership: return false
+        HighIntermediaryRepresentation.Values.Function.Value: return false
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.Class.Object: return false
+        HighIntermediaryRepresentation.Values.Class.OfValue: return false
+        HighIntermediaryRepresentation.Values.Function.Fact: return false
+    }
+}
+
+func is_a_parameter(name: String, function: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var parameters = function.function.parameters
+    var index = 0
+    while index < parameters.count {
+        var parameter = parameters[index]
+        if parameter.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

@@ -1,0 +1,47 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var game = Game()
+
+var _rounds = 3
+
+# ../../../../compiler/documentation/proofs.md#an-item-held-while-another-list-is-written
+func AnItemIsHeldUncountedWhileAnotherListIsWritten() {
+    load "../../../.shared/written_code"
+    var depth = code.unknown(2)
+    var played = game.played(_rounds, depth) + game.played(_rounds + 9, depth)
+    console.print("played:", played, game.discard.count)
+    var redrawn = game.redrawn(_rounds, depth) + game.redrawn(_rounds - 1, depth)
+    console.print("drawn again:", redrawn)
+    var shared = a_few_cards("shared")
+    var twins = Twins(shared, shared)
+    var emptied = twins.emptied(_rounds - 1, depth) + twins.emptied(_rounds, depth)
+    console.print("one list by two names:", emptied, shared.count)
+    var others = a_few_cards("others")
+    var more = a_few_cards("more")
+    var handed = game.handed(game.hand, game.hand, depth) + game.handed(others, more, depth)
+    console.print("handed in:", handed, game.hand.count, others.count, more.count)
+    say_what_is_written()
+}
+
+func a_few_cards(name: String): List<Card> {
+    var cards = List<Card>()
+    while cards.count < _rounds {
+        var card = Card("{name} {cards.count}")
+        cards.append(card)
+    }
+    return cards
+}
+
+func say_what_is_written() {
+    say("another list is written", "Game.played")
+    say("the list itself is written", "Game.redrawn")
+    say("the list is written by another name", "Twins.emptied")
+    say("the list may be the one that is written", "Game.handed")
+}
+
+func say(title: String, function: String) {
+    var lines = code.low_of_every("AnItemIsHeldUncountedWhileAnotherListIsWritten.{function}")
+    var counts = code.how_many(lines, "retain ")
+    console.print("{title}, the item is counted:", counts > 0)
+}

@@ -185,7 +185,14 @@ func test_symbol_without_context() {
 func test_target_operating_system() {
     var program = Compiled("programs", "target_operating_system")
     program.flags = ["--target-operating-system=beos"]
-    crash program.is_refused(["error: '--target-operating-system=beos' names no operating system the library has a folder for: windows, linux or mac"])
+    crash program.is_refused(["error: '--target-operating-system=beos' names no system the compiler can build for: windows or linux"])
+}
+
+func test_target_operating_system_without_a_backend() {
+    var program = Compiled("programs", "target_operating_system")
+    program.copies_in = ".copies/without_a_backend"
+    program.flags = ["--target-operating-system=mac"]
+    crash program.is_refused(["error: '--target-operating-system=mac' names a system the compiler writes no executable for yet: it writes them for windows and linux, and the library's mac folder is not filled in"])
 }
 
 func test_ternary_choice() {
@@ -487,7 +494,7 @@ func test_testing_discovery() {
 
 func test_tls_exchange() {
     var program = Started("programs", "tls_exchange")
-    crash program.answers(["the certificate as text starts with -----BEGIN CERTIFICATE-----", "the text holds no key, so a server with it listens: false", "the client heard 'hello ada'", "the server got 40000 bytes, in order: true", "the client read '€ and more'", "the client was talking to 127.0.0.1 port 47901", "after the server closed: null, closed true, a write answers false", "the server heard 'ada' from 127.0.0.1"])
+    crash program.answers(["the certificate as text starts with -----BEGIN CERTIFICATE-----", "the text holds no key, so a server with it listens: false", "the client heard 'hello ada'", "the server got 40000 bytes, in order: true", "the client read '€ and more'", "the client was talking to 127.0.0.1 at the port of the server: true", "after the server closed: null, closed true, a write answers false", "the server heard 'ada' from 127.0.0.1"])
 }
 
 func test_tls_greeting() {
@@ -497,7 +504,7 @@ func test_tls_greeting() {
 
 func test_tls_refusals() {
     var program = Started("programs", "tls_refusals")
-    crash program.answers(["nobody: false, nobody answered at 127.0.0.1 port 47903", "untrusted: false, the certificate localhost sent is not trusted: no authority this machine trusts signed it, and the client was not told to trust it", "wrong name: false, the certificate the server sent is not for 127.0.0.1", "a refused client is closed: true, a write answers false", "trusted: refusal ''", "a server whose certificate has no key listens: false", "the first line the server heard was 'the trusted one'"])
+    crash program.answers(["nobody: false, nobody answered at 127.0.0.1 port PORT", "untrusted: false, the certificate localhost sent is not trusted: no authority this machine trusts signed it, and the client was not told to trust it", "wrong name: false, the certificate the server sent is not for 127.0.0.1", "a refused client is closed: true, a write answers false", "trusted: refusal ''", "a server whose certificate has no key listens: false", "the first line the server heard was 'the trusted one'"])
 }
 
 func test_a_circle_is_found_after_many_threads_waited() {
@@ -573,9 +580,10 @@ func test_pinned_widgets() {
     crash program.answers(["gadget x3"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_process_edges() {
     var program = Started("programs", "process_edges")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["before a run: output null null errors null null", "exit code 3 output bytes 7 error bytes 8 errors trouble", "keeps_errors_apart false: errors null null", "with both flags the output holds 2 lines and the errors read apart hold 0 bytes", "the child's bytes as written: 5 65 26 13 10 255", "bytes that are not UTF-8 read as text: null", "an unknown command is the shell's exit code 127", "stopped true the output until then holds the first line true", "run() of a stopped child answers null", "before the child", "the child writes here", "after the child 0"])
         return
     }
@@ -630,7 +638,7 @@ func test_tls_accepts_past_a_silent_client() {
 
 func test_web_socket_accept_plain_request() {
     var program = Started("programs", "web_socket_accept_plain_request")
-    crash program.stops(["asks to upgrade false", "spite: the program stopped at standard_library://common/spite/web_socket/server.spite:... in WebSocket.Server.accept, site a1fa4134", "spite.frame\tweb_socket_accept_plain_request/web_socket_accept_plain_request.spite:19\tWebSocketAcceptPlainRequest\tWebSocketAcceptPlainRequest"])
+    crash program.stops(["asks to upgrade false", "spite: the program stopped at standard_library://common/spite/web_socket/server.spite:... in WebSocket.Server.accept, site a1fa4134", "spite.frame\tweb_socket_accept_plain_request/web_socket_accept_plain_request.spite:21\tWebSocketAcceptPlainRequest\tWebSocketAcceptPlainRequest"])
 }
 
 func test_web_socket_server_side() {
@@ -780,12 +788,12 @@ func test_a_udp_receive_after_a_send_to_a_closed_port_gets_the_next_datagram() {
 
 func test_the_fixes_on_the_tree_run_in_one_order() {
     var program = Started("programs", "the_fixes_on_the_tree_run_in_one_order")
-    crash program.answers(["BitOperator CompoundAssignment Ternary DoubledPath OwnNamespace ConversionParameter ConversionAnswer MisplacedComment ReplacedDefault InlinedPropNumber LoadPath EmptyConstructor RepeatedEntry DeclarationOrder AfterReturn LocalNames ComparisonChain JoinedText RangeLiteral NullOnTheLeft RepeatedKey LoneHole SwitchCases SingleRound NestedIf ElseAfterLeaving DefaultGuard OwnStorage SingletonBinding ConstructorArgument WalkedIndex SameTagBranches DefaultProp", "BorrowedForm", "ByteOrderMark", "LineBreak", "MissingColon", "WrittenDeclaration", "MisnamedMember", "MisnamedPath RootSettingsFile LibraryFolder LibraryLoad UnneededLoad PrefixedClasses RepeatedDeclaration UnionOfOne PassedSingleton MovedPaths", "ReopenedRootClass", "CallArgument RangeStep UnusedNames", "DeclarationOrder AfterReturn RoomMaking Singletons SingletonUse DroppedConstruction InternalUse ShadowedFunction Constructions DeclaredOnce LoneDeclaration EnumValues UnionMembers NoMembers VariadicLast EmptyConstructor LoadStatement TypeUse ComputedReceiver NestedIfElse DefaultGuard Names SwitchCases ComparisonChain JoinedText NullValue NullDefault HeldNothing GivenTree AttributeWithoutDefault UnchangedLoop Comments Signatures OnlyAnswersAMember", "LoneHole"])
+    crash program.answers(["BitOperator CompoundAssignment Ternary DoubledPath OwnNamespace ConversionParameter ConversionAnswer MisplacedComment ReplacedDefault InlinedPropNumber LoadPath EmptyConstructor RepeatedEntry DeclarationOrder AfterReturn LocalNames ComparisonChain JoinedText RangeLiteral NullOnTheLeft RepeatedKey LoneHole SwitchCases SingleRound NestedIf LoopConstant ElseAfterLeaving DefaultGuard OwnStorage SingletonBinding ConstructorArgument WalkedIndex SameTagBranches DefaultProp", "BorrowedForm", "ByteOrderMark", "LineBreak", "MissingColon", "WrittenDeclaration", "MisnamedMember", "MisnamedPath RootSettingsFile LibraryFolder LibraryLoad UnneededLoad PrefixedClasses RepeatedDeclaration UnionOfOne PassedSingleton TextSetting MovedPaths", "ReopenedRootClass", "CallArgument RangeStep UnusedNames", "DeclarationOrder AfterReturn RoomMaking Singletons SingletonUse DroppedConstruction InternalUse ShadowedFunction Constructions DeclaredOnce LoneDeclaration EnumValues UnionMembers NoMembers VariadicLast EmptyConstructor LoadStatement TypeUse ComputedReceiver NestedIfElse DefaultGuard Names SwitchCases ComparisonChain JoinedText NullValue NullDefault HeldNothing GivenTree AttributeWithoutDefault UnchangedLoop Comments Signatures OnlyAnswersAMember", "LoneHole"])
 }
 
 func test_the_passes_run_in_one_order() {
     var program = Started("programs", "the_passes_run_in_one_order")
-    crash program.answers(["high LastCalls HiddenHolds PreloadedTexts FixpointWorklists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed ConstantTables RenewedLists FoldedRuns Proving.ChildrenStayWithTheirOwner NumbersByByte AppendedRuns CopiedRuns AnsweredFacts PassedConstants LiteralAnswers EmptiedCalls RepeatedCalls WrittenBackItems FoldedLookups WalkedLists SetupListCalls FusedChains KnownFunctions GivenFunctions BandedLoops RenewedLists.Slots OverlappedWork FoldedDictionaries ClassObjectReads UnaskedTreePlaces UnreadFields UnreadFills StaticClassObjects UnreachedFunctions FilledFromBytes TrailReaders ConstantTexts ConstantTexts.MadeEachTime AppendedTexts Proving.SetLists IndexedLists QueuedLists SmallestLists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed UntouchedAttributes UnaskedCallDeclarations LayoutsByUse SplitClasses StaticObjects UnsubscribedObservers.MadeAtFirstUse CallAssignments SingletonLocks Proving.LoneAtomicAttributes Proving.NoThreadCounts Proving.CopiesNothingChanges SharedCopies UnreachedFunctions UnwrittenTrails ReplacedDefaults TrimmedBuffers BufferRooms TakenParameters.NothingTaken Proving.HelpersStayWithTheirMaker TakenParameters EmbeddedAttributes InnerLists InlineItems LentAttributes FilledRooms Proving.ReloadReachesMovedObjects Proving.SteadySingletonAttributes Proving.AloneCounts Proving.ListsHandedToReaders Proving.ConstantTextHolders", "high LastCalls HiddenHolds PreloadedTexts FixpointWorklists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed ConstantTables RenewedLists FoldedRuns Proving.ChildrenStayWithTheirOwner NumbersByByte AppendedRuns CopiedRuns AnsweredFacts PassedConstants LiteralAnswers EmptiedCalls RepeatedCalls WrittenBackItems FoldedLookups WalkedLists SetupListCalls FusedChains KnownFunctions GivenFunctions BandedLoops RenewedLists.Slots OverlappedWork FoldedDictionaries ClassObjectReads UnaskedTreePlaces UnreadFields UnreadFills StaticClassObjects UnreachedFunctions FilledFromBytes TrailReaders ConstantTexts ConstantTexts.MadeEachTime AppendedTexts Proving.SetLists IndexedLists QueuedLists SmallestLists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed UntouchedAttributes UnaskedCallDeclarations LayoutsByUse SplitClasses StaticObjects UnsubscribedObservers.MadeAtFirstUse CallAssignments SingletonLocks Proving.LoneAtomicAttributes Proving.NoThreadCounts Proving.CopiesNothingChanges SharedCopies UnreachedFunctions UnwrittenTrails ReplacedDefaults TrimmedBuffers BufferRooms TakenParameters.NothingTaken Proving.HelpersStayWithTheirMaker TakenParameters EmbeddedAttributes InnerLists InlineItems LentAttributes FilledRooms Proving.ReloadReachesMovedObjects Proving.SteadySingletonAttributes Proving.AloneCounts Proving.ListsHandedToReaders Proving.ConstantTextHolders", "low IdenticalFunctions.TypedCopies Proving.WhatCallsWrite ColdReports Proving.ReachedByStops MadeSingletons ConstantFolding JumpThreading CompileTimeEvaluation Inlining CompileTimeEvaluation CompileTimeEvaluation.SpecializedCalls FurtherRooms KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues ObjectPlacement.PlacedAgain DirectCalls Inlining.LateInlining KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues HeldByPlaced KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues EveryFunction LentTextRooms UncountedConstants ReleasedInPlace GroupedBlocks WorthwhileShares VectorLoops PairedDivisions AvailableCopies.ShapedBlocks Rotations VersionCoalescing.SharedCopies LiveValues CopyCoalescing PackedPairs LiveValues CommonSubexpressions CopyPropagation ProvenBounds JumpThreading.SettledJumps CheckedRanges.SettledRanges DeadCode LoopInvariants.SettledLoads LiveValues Proving.LimitsBeforeTheLoop LimitedLoops KeyedSums NarrowSums UnreachedFunctions IdenticalFunctions RareBlocks", "low"])
+    crash program.answers(["high LastCalls HiddenHolds PreloadedTexts FixpointWorklists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed ConstantTables RenewedLists FoldedRuns Proving.ChildrenStayWithTheirOwner NumbersByByte AppendedRuns CopiedRuns AnsweredFacts PassedConstants LiteralAnswers EmptiedCalls RepeatedCalls WrittenBackItems FoldedLookups WalkedLists SetupListCalls FusedChains KnownFunctions GivenFunctions BandedLoops RenewedLists.Slots OverlappedWork FoldedDictionaries ClassObjectReads UnaskedTreePlaces UnreadFields UnreadFills StaticClassObjects UnreachedFunctions FilledFromBytes TrailReaders ConstantTexts ConstantTexts.MadeEachTime AppendedTexts FinishedTexts Proving.SetLists IndexedLists QueuedLists SmallestLists CallsApart UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed UntouchedAttributes UnaskedCallDeclarations LayoutsByUse SplitClasses StaticObjects UnsubscribedObservers.MadeAtFirstUse CallAssignments SingletonLocks Proving.LoneAtomicAttributes Proving.NoThreadCounts Proving.CopiesNothingChanges SharedCopies PartsInPlace Proving.ClassesNothingChanges KeptCopies UnreachedFunctions UnwrittenTrails ReplacedDefaults TrimmedBuffers BufferRooms TakenParameters.NothingTaken Proving.HelpersStayWithTheirMaker TakenParameters EmbeddedAttributes InnerLists InlineItems LentAttributes FilledRooms Proving.ReloadReachesMovedObjects Proving.SteadySingletonAttributes Proving.AloneCounts Proving.ListsHandedToReaders Proving.RowsThatLend Proving.ItemsHeldApart Proving.ConstantTextHolders", "high LastCalls HiddenHolds PreloadedTexts FixpointWorklists UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed ConstantTables RenewedLists FoldedRuns Proving.ChildrenStayWithTheirOwner NumbersByByte AppendedRuns CopiedRuns AnsweredFacts PassedConstants LiteralAnswers EmptiedCalls RepeatedCalls WrittenBackItems FoldedLookups WalkedLists SetupListCalls FusedChains KnownFunctions GivenFunctions BandedLoops RenewedLists.Slots OverlappedWork FoldedDictionaries ClassObjectReads UnaskedTreePlaces UnreadFields UnreadFills StaticClassObjects UnreachedFunctions FilledFromBytes TrailReaders ConstantTexts ConstantTexts.MadeEachTime AppendedTexts FinishedTexts Proving.SetLists IndexedLists QueuedLists SmallestLists CallsApart UnsubscribedObservers UnsubscribedObservers.HeldOwners UnsubscribedObservers.ToldWhenSubscribed UntouchedAttributes UnaskedCallDeclarations LayoutsByUse SplitClasses StaticObjects UnsubscribedObservers.MadeAtFirstUse CallAssignments SingletonLocks Proving.LoneAtomicAttributes Proving.NoThreadCounts Proving.CopiesNothingChanges SharedCopies PartsInPlace Proving.ClassesNothingChanges KeptCopies UnreachedFunctions UnwrittenTrails ReplacedDefaults TrimmedBuffers BufferRooms TakenParameters.NothingTaken Proving.HelpersStayWithTheirMaker TakenParameters EmbeddedAttributes InnerLists InlineItems LentAttributes FilledRooms Proving.ReloadReachesMovedObjects Proving.SteadySingletonAttributes Proving.AloneCounts Proving.ListsHandedToReaders Proving.RowsThatLend Proving.ItemsHeldApart Proving.ConstantTextHolders", "low IdenticalFunctions.TypedCopies Proving.WhatCallsWrite ColdReports Proving.ReachedByStops MadeSingletons ConstantFolding JumpThreading CompileTimeEvaluation Inlining CompileTimeEvaluation CompileTimeEvaluation.SpecializedCalls FurtherRooms TableReads KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues ObjectPlacement.PlacedAgain DirectCalls Inlining.LateInlining TableReads KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues HeldByPlaced LentObjectRooms QuestionsBeforeLoops TableReads KnownHeaders PartsThroughHolders ObjectPlacement MadeSingletons.Settled ConstantFolding JumpThreading CopyPropagation DeadCode AvailableCopies StaticSingleAssignment EdgeCopies VersionCoalescing LiveValues UnreadObjects SteadyOrOther CountedPairs CommonSubexpressions CopyPropagation ProvenBounds CheckedRanges PowerDivisions ConstantFolding JumpThreading RemainderTests LoopInvariants CommonSubexpressions CopyPropagation DeadCode Selections CopyCoalescing DeadCode ProvenBounds.SettledBounds DeadCode AvailableCopies LiveValues EveryFunction LentTextRooms UncountedConstants ReleasedInPlace GroupedBlocks WorthwhileShares VectorLoops PairedDivisions AvailableCopies.ShapedBlocks Rotations VersionCoalescing.SharedCopies LiveValues CopyCoalescing PackedPairs LiveValues CommonSubexpressions CopyPropagation ProvenBounds JumpThreading.SettledJumps CheckedRanges.SettledRanges DeadCode LoopInvariants.SettledLoads LiveValues Proving.LimitsBeforeTheLoop LimitedLoops KeyedSums NarrowSums FreesOnTheFirstThread UnreachedFunctions IdenticalFunctions RareBlocks OwnFreeBlocks", "low"])
 }
 
 func test_a_pass_gets_its_place() {
@@ -799,14 +807,14 @@ func test_compiler_rules_are_validators() {
 }
 
 func test_datagrams() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("programs", "datagrams")
-    crash program.answers(["server open: true, client open: true", "server port: 47811, the client was given a port: true", "sent: true", "server got 112,105,110,103 from 127.0.0.1", "the datagram came from the client's port: true", "replied: true, client got 5 bytes", "an empty datagram arrives as 0 bytes", "a second server on the same port: false", "a closed server receives nothing"])
+    crash program.answers(["server open: true, client open: true", "the server has the port asked for: true, the client was given a port: true", "sent: true", "server got 112,105,110,103 from 127.0.0.1", "the datagram came from the client's port: true", "replied: true, client got 5 bytes", "an empty datagram arrives as 0 bytes", "a second server on the same port: false", "a closed server receives nothing"])
 }
 
 func test_ipv6_addresses() {
     var program = Started("programs", "ipv6_addresses")
-    crash program.answers(["connected to 127.0.0.1: true, the server read 'over 127.0.0.1'", "connected to ::1: true, the server read 'over ::1'", "connected to localhost: true, the server read 'over localhost'", "nobody on ::1 port 47323: false", "6 bytes from ::1", "12 bytes from 127.0.0.1", "an IPv4 socket sends to ::1: false"])
+    crash program.answers(["connected to 127.0.0.1: true, the server read 'over 127.0.0.1'", "connected to ::1: true, the server read 'over ::1'", "connected to localhost: true, the server read 'over localhost'", "nobody on ::1 at a port nobody holds: false", "6 bytes from ::1", "12 bytes from 127.0.0.1", "an IPv4 socket sends to ::1: false"])
 }
 
 func test_small_blocks_freed_on_another_thread() {
@@ -814,19 +822,24 @@ func test_small_blocks_freed_on_another_thread() {
     crash program.answers(["400140000", "200130000"])
 }
 
+func test_threads_share_one_heap() {
+    var program = Started("programs", "threads_share_one_heap")
+    crash program.answers(["blocks checked 8448, wrong 0", "the memory went back: true"])
+}
+
 func test_tcp_remote_address() {
     var program = Started("programs", "tcp_remote_address")
-    crash program.answers(["the server sees 127.0.0.1, from a port of its own: true", "the client sees 127.0.0.1 port 47336", "after the client left, the server still sees 127.0.0.1"])
+    crash program.answers(["the server sees 127.0.0.1, from a port of its own: true", "the client sees 127.0.0.1 at the listening port: true", "after the client left, the server still sees 127.0.0.1"])
 }
 
 func test_udp_ping() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("programs", "udp_ping")
     crash program.answers(["ping from 127.0.0.1", "pong"])
 }
 
 func test_what_a_program_rebuilds_every_round_stays_on_linux() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("programs", "what_a_program_rebuilds_every_round_stays_on_linux")
     program.flags = ["--release"]
     crash program.answers(["lists: 8424000000", "the first rounds gave their memory back: true", "only a few rounds did: true", "trees: 1177716960", "only a few rounds gave the tree's memory back: true"])

@@ -1,20 +1,23 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
+uses ports = FreePort()
 
 var kernel = DynamicLibrary()
 var server = Tcp.Server()
 var client = Tcp.Client()
 
-var _port = 48731
+var _port = 0
 var _most_looks = 600
 var _most_answers = 100
 var _look_pause_milliseconds = 50
 
 # ../../../../standard_library/documentation/processes.md
 func APortIsFreeOnceItsProgramEnds() {
+    load "../../../.shared/free_port"
+    _port = the_port()
     var library_file = "kernel32.dll"
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         library_file = "fixture.so"
     }
     var opened = kernel.load_file(library_file)
@@ -34,12 +37,23 @@ func APortIsFreeOnceItsProgramEnds() {
     look_at("run_attached")
 }
 
+func the_port(): Integer {
+    var given = program.environment("THE_PORT")
+    if given == null {
+        return ports.take()
+    }
+    var port: Integer? = given
+    crash port != null
+    return port
+}
+
 func look_at(way: String) {
     forget("ended")
     forget("looked")
     forget("left")
     var child = itself()
     child.environment_variables["LISTENS_AND_STARTS"] = way
+    child.environment_variables["THE_PORT"] = _port
     crash child.start()
     var has_ended = came("ended")
     var answers = keeps_answering()
@@ -79,7 +93,7 @@ func listen_and_start(way: String) {
 func end_the_listener(listener: String) {
     var command = "taskkill"
     var flags = ["/F", "/PID", listener]
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         command = "/bin/kill"
         flags = ["-9", listener]
     }
@@ -93,7 +107,7 @@ func end_the_listener(listener: String) {
 
 func itself(): Process {
     var path = program.executable_path()
-    crash path != null
+    crash path
     return Process(path, [])
 }
 

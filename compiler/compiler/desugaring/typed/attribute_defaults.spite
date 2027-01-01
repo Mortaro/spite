@@ -1,0 +1,23 @@
+# ../../../documentation/desugaring.md#the-typed-half
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'attribute_default'
+}
+
+# ../../../documentation/desugaring.md#the-order
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+# ../../../documentation/high_representation.md#a-default-is-a-write-to-its-storage
+func desugar(met: Desugaring.MetForm) {
+    crash met.attribute and met.attribute.value
+    var texts = Fallbacks()
+    var name = texts.text_literal(met.attribute.name)
+    var listed = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression("attributes")
+    var indexed = AbstractSyntaxTree.Shapes.Expressions.IndexExpression(listed, name)
+    indexed.is_desugared = true
+    var storage = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(indexed, "value")
+    var written = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(storage, met.attribute.value)
+    written.line = met.attribute.line
+    met.branch.append(written)
+}

@@ -1858,7 +1858,8 @@ particles.each(settle)
 positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the function is one pass. The compiler
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
-call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, the walk runs in order as written.
+call writes its answer into its own slot, so the list comes out in the elements' order. A `filter` keeps the items of each
+band in a list of its own and joins those lists in order. A `map` or a `filter` runs in bands when its list is given to a `var` or returned. When the proof fails, the walk runs in order as written.
 A `var` that only ever holds one function of its own object (`var step = settle`) is that function. Given any other function
 value, the walk runs in order too, and the optimization report names it. The compiler knows a map by its loop, not
 its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
@@ -2038,6 +2039,20 @@ What you can observe: the time, and which crash reports. Such a call shows nothi
 answers is what running the calls one after another gives. If one crashes, the first crash that happens stops the
 program at once with its report, listing the frames of the thread that crashed, and nothing after it runs; when two
 would crash, either report may be the one you see, and you see exactly one. Not in an inspectable build.
+
+### Calls in a row that change different things run at once
+
+```gdscript piece
+first.work()
+second.work()
+```
+
+Calls that change something run at once too, when none of them changes what another one uses. They may be functions of two classes, two functions of one
+object that use different attributes, or the same function of two objects. For two objects, the program first looks whether anything else holds what they change.
+If so, the calls run in order.
+
+Each call must weigh enough. When that depends on a number known only while the program runs, as in `walker.walk(rounds)`, the number is compared first.
+The [optimization report](compiler.md#read-what-was-not-optimised) names the calls that run at once and, for heavy calls that run in order, why.
 
 ## Registers and the machine code
 

@@ -1,0 +1,587 @@
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+var kit = MemoryKit(machine)
+var heap_label = -1
+
+var _state_size = 464
+var _carved_to = 16
+var _chunk_end = 24
+var _mapped = 32
+var _let_go_lately = 40
+var _looked_at_chunks = 48
+var _let_go_in_all = 56
+var _fetched_again = 64
+var _gone_back = 72
+var _lists = 80
+var _word = 8
+var _header = 16
+var _asked = 8
+var _offset_in_chunk = 12
+var _class_count: Long = 48
+var _smallest_class: Long = 3
+var _class_before_the_first: Long = 20
+var _smallest_block_less_one: Long = 127
+var _largest_in_a_class: Long = 262_144
+var _sizes_in_a_doubling: Long = 4
+var _chunk: Long = 4_194_304
+var _room_of_a_chunk: Long = 4_186_112
+var _start_of_the_room: Long = 8_192
+var _free_bytes_of_pages = 2_048
+var _gone_bytes = 4_096
+var _next_looked_at = 4_104
+var _page: Long = 4_096
+var _bits_of_a_page: Long = 12
+var _pages_of_a_chunk: Long = 1_024
+var _first_page_of_the_room: Long = 2
+var _page_gone_back: Long = 65_535
+var _least_to_look_for: Long = 16_777_216
+var _part_to_look_for: Long = 8
+var _part_fetched_again: Long = 16
+
+func HeapWriting(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+    kit = MemoryKit(machine)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write() {
+    heap_label = machine.named_state(_state_size, "heap.blocks")
+    write_the_taking()
+    write_the_taking_alone()
+    write_the_giving_back()
+    write_the_growing()
+    write_the_fetching()
+    write_the_letting_go()
+    write_the_noting()
+    write_the_looking()
+    write_the_sweep()
+    write_the_counting_of_the_free()
+    write_the_emptying()
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_taking() {
+    machine.begin("_own_heap.take", 2)
+    var size = 0
+    var written_by_the_caller = 1
+    var whole = machine.plus_number(size, _header)
+    var is_large = machine.compared_to('greater', whole, _largest_in_a_class)
+    var in_a_class = machine.opened_when(is_large)
+    var alone = machine.one_listed(size)
+    var mapped = machine.called("_own_heap.take_alone", alone)
+    machine.answered(mapped)
+    machine.closed(in_a_class)
+    var last_byte = machine.plus_number(whole, -1)
+    var smallest = machine.constant_of(_smallest_block_less_one)
+    var rest = machine.either(last_byte, smallest)
+    var measured = machine.one_listed(rest)
+    var highest = machine.answered_by_the_system("highest_bit", measured)
+    var shift = machine.plus_number(highest, -2)
+    var quarter = machine.arithmetic('shift_right', rest, shift)
+    var quarters = machine.plus_number(quarter, 1)
+    var room = machine.arithmetic('shift_left', quarters, shift)
+    var doublings = kit.times(shift, _sizes_in_a_doubling)
+    var numbered = machine.sum_of(doublings, quarter)
+    var class_number = machine.plus_number(numbered, -_class_before_the_first)
+    var heap = machine.data_at(heap_label)
+    kit.take_the_lock(heap)
+    var list = list_of(heap, class_number)
+    var block = machine.loaded(list, 0)
+    var is_empty = machine.is_zero(block)
+    var used_up = machine.opened_unless(is_empty)
+    var following = machine.loaded(block, 0)
+    machine.stored(list, 0, following)
+    kit.count(heap, _let_go_lately, 'subtract', room)
+    kit.let_the_lock_go(heap)
+    machine.stored(block, 0, class_number)
+    kit.stored_half_word(block, _asked, size)
+    var used_again = machine.plus_number(block, _header)
+    kit.clear_from(used_again, written_by_the_caller, size)
+    machine.answered(used_again)
+    machine.closed(used_up)
+    carve(heap, size, class_number, room)
+    machine.finish()
+}
+
+func list_of(heap: Integer, class_number: Integer): Integer {
+    var scaled = kit.times(class_number, _word)
+    var place = machine.sum_of(heap, scaled)
+    return machine.plus_number(place, _lists)
+}
+
+func carve(heap: Integer, size: Integer, class_number: Integer, room: Integer) {
+    var carved = machine.loaded(heap, _carved_to)
+    var block = machine.kept(carved)
+    var cut_end = machine.sum_of(carved, room)
+    var end = machine.loaded(heap, _chunk_end)
+    var is_beyond = machine.compared('greater', cut_end, end)
+    var fits = machine.opened_when(is_beyond)
+    var nothing = machine.none_listed()
+    var fetched = machine.called("_own_heap.fetch_a_chunk", nothing)
+    machine.copied(block, fetched)
+    var is_out_of_memory = machine.is_zero(fetched)
+    var has_a_chunk = machine.opened_when(is_out_of_memory)
+    kit.let_the_lock_go(heap)
+    machine.answered(fetched)
+    machine.closed(has_a_chunk)
+    machine.closed(fits)
+    var carved_to = machine.sum_of(block, room)
+    machine.stored(heap, _carved_to, carved_to)
+    var end_now = machine.loaded(heap, _chunk_end)
+    kit.let_the_lock_go(heap)
+    var chunk = machine.plus_number(end_now, -_chunk)
+    var offset = machine.difference_of(block, chunk)
+    machine.stored(block, 0, class_number)
+    kit.stored_half_word(block, _asked, size)
+    kit.stored_half_word(block, _offset_in_chunk, offset)
+    var fresh = machine.plus_number(block, _header)
+    machine.answered(fresh)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_taking_alone() {
+    machine.begin("_own_heap.take_alone", 1)
+    var size = 0
+    var length = pages_for(size)
+    var asked = machine.one_listed(length)
+    var block = machine.answered_by_the_system("memory_mapped", asked)
+    var is_out_of_memory = machine.is_zero(block)
+    var has_memory = machine.opened_when(is_out_of_memory)
+    machine.answered(block)
+    machine.closed(has_memory)
+    machine.stored(block, 0, length)
+    machine.stored(block, _asked, size)
+    var fresh = machine.plus_number(block, _header)
+    machine.answered(fresh)
+    machine.finish()
+}
+
+func pages_for(size: Integer): Integer {
+    var beyond = machine.plus_number(size, _page + _header - 1)
+    var whole_pages = machine.constant_of(-_page)
+    return machine.both(beyond, whole_pages)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_giving_back() {
+    machine.begin("_own_heap.give_back", 1)
+    var is_none = machine.is_zero(0)
+    var is_a_block = machine.opened_when(is_none)
+    machine.answered_nothing()
+    machine.closed(is_a_block)
+    var block = machine.plus_number(0, -_header)
+    var class_number = machine.loaded(block, 0)
+    var is_alone = machine.compared_to('greater_or_equal', class_number, _class_count)
+    var in_a_class = machine.opened_when(is_alone)
+    var mapping = machine.two_listed(block, class_number)
+    machine.system_primitive("memory_unmapped", mapping)
+    machine.answered_nothing()
+    machine.closed(in_a_class)
+    var room = room_of(class_number)
+    var heap = machine.data_at(heap_label)
+    kit.take_the_lock(heap)
+    var list = list_of(heap, class_number)
+    var following = machine.loaded(list, 0)
+    machine.stored(block, 0, following)
+    machine.stored(list, 0, block)
+    kit.count(heap, _let_go_in_all, 'add', room)
+    kit.count(heap, _let_go_lately, 'add', room)
+    look_for_free_pages(heap)
+    kit.let_the_lock_go(heap)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func room_of(class_number: Integer): Integer {
+    var last_bits = machine.constant_of(_sizes_in_a_doubling - 1)
+    var step = machine.both(class_number, last_bits)
+    var quarters = machine.plus_number(step, _sizes_in_a_doubling + 1)
+    var two = machine.constant_of(2)
+    var doublings = machine.arithmetic('shift_right', class_number, two)
+    var shift = machine.plus_number(doublings, _sizes_in_a_doubling)
+    return machine.arithmetic('shift_left', quarters, shift)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func look_for_free_pages(heap: Integer) {
+    var lately = machine.loaded(heap, _let_go_lately)
+    var is_much = machine.compared_to('greater_or_equal', lately, _least_to_look_for)
+    var little = machine.opened_when(is_much)
+    var mapped = machine.loaded(heap, _mapped)
+    var compared_part = kit.times(lately, _part_to_look_for)
+    var is_a_part = machine.compared('greater_or_equal', compared_part, mapped)
+    var small_part = machine.opened_when(is_a_part)
+    var fetched = machine.loaded(heap, _fetched_again)
+    var compared_fetched = kit.times(fetched, _part_fetched_again)
+    var in_all = machine.loaded(heap, _let_go_in_all)
+    var pays = machine.compared('less_or_equal', compared_fetched, in_all)
+    var mostly_fetched_again = machine.opened_when(pays)
+    var nothing = machine.none_listed()
+    machine.called_for_nothing("_own_heap.sweep", nothing)
+    machine.closed(mostly_fetched_again)
+    machine.closed(small_part)
+    machine.closed(little)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_growing() {
+    machine.begin("_own_heap.grow", 2)
+    var taken = 0
+    var size = 1
+    var block = machine.plus_number(taken, -_header)
+    var class_number = machine.loaded(block, 0)
+    var held = machine.variable(0)
+    var is_in_a_class = machine.compared_to('less', class_number, _class_count)
+    var alone = machine.opened_when(is_in_a_class)
+    var room = room_of(class_number)
+    var usable = machine.plus_number(room, -_header)
+    var small_asked = machine.loaded_half_word(block, _asked)
+    machine.copied(held, small_asked)
+    var fits = machine.compared('less_or_equal', size, usable)
+    var too_small = machine.opened_when(fits)
+    kit.stored_half_word(block, _asked, size)
+    kit.clear_from(taken, held, size)
+    machine.answered(taken)
+    machine.closed(too_small)
+    machine.closed(alone)
+    var is_alone = machine.compared_to('greater_or_equal', class_number, _class_count)
+    var moves = machine.opened_when(is_alone)
+    var large_asked = machine.loaded(block, _asked)
+    machine.copied(held, large_asked)
+    var length = pages_for(size)
+    var has_as_many_pages = machine.compared('equal', length, class_number)
+    var other_pages = machine.opened_when(has_as_many_pages)
+    machine.stored(block, _asked, size)
+    kit.clear_from(taken, held, size)
+    machine.answered(taken)
+    machine.closed(other_pages)
+    machine.closed(moves)
+    var is_shorter = machine.compared('less', size, held)
+    var as_long = machine.opened_when(is_shorter)
+    machine.copied(held, size)
+    machine.closed(as_long)
+    var asked = machine.two_listed(size, held)
+    var fresh = machine.called("_own_heap.take", asked)
+    var is_there = kit.opened_unless_zero(fresh)
+    var carried = LowIntermediaryRepresentation.Instructions.CopyBytes(fresh, taken, held, true)
+    machine.writing.emit(carried)
+    var let_go = machine.one_listed(taken)
+    machine.called_for_nothing("_own_heap.give_back", let_go)
+    machine.closed(is_there)
+    machine.answered(fresh)
+    machine.finish()
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_fetching() {
+    machine.begin("_own_heap.fetch_a_chunk", 0)
+    var asked = kit.listed_number(_chunk)
+    var chunk = machine.answered_by_the_system("memory_mapped", asked)
+    var is_out_of_memory = machine.is_zero(chunk)
+    var has_memory = machine.opened_when(is_out_of_memory)
+    machine.answered(chunk)
+    machine.closed(has_memory)
+    var heap = machine.data_at(heap_label)
+    var carved = machine.loaded(heap, _carved_to)
+    var end = machine.loaded(heap, _chunk_end)
+    var rest = machine.difference_of(end, carved)
+    var used_up = kit.opened_unless_zero(rest)
+    var last_chunk = machine.plus_number(end, -_chunk)
+    var offset = machine.difference_of(carved, last_chunk)
+    var leaving = machine.three_listed(last_chunk, offset, rest)
+    machine.called_for_nothing("_own_heap.let_go_for_good", leaving)
+    machine.closed(used_up)
+    var chunk_end = machine.plus_number(chunk, _chunk)
+    machine.stored(heap, _chunk_end, chunk_end)
+    var size = machine.constant_of(_chunk)
+    kit.count(heap, _mapped, 'add', size)
+    var gone_back = machine.loaded(heap, _gone_back)
+    var was_given_back = machine.compared_to('greater_or_equal', gone_back, _chunk)
+    var is_new = machine.opened_when(was_given_back)
+    kit.count(heap, _gone_back, 'subtract', size)
+    kit.count(heap, _fetched_again, 'add', size)
+    machine.closed(is_new)
+    var first = machine.plus_number(chunk, _start_of_the_room)
+    machine.answered(first)
+    machine.finish()
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_letting_go() {
+    machine.begin("_own_heap.let_go_for_good", 3)
+    var chunk = 0
+    var offset = 1
+    var room = 2
+    kit.count(chunk, _gone_bytes, 'add', room)
+    var next = machine.loaded(chunk, _next_looked_at)
+    var is_new = machine.is_zero(next)
+    var is_listed = machine.opened_when(is_new)
+    var heap = machine.data_at(heap_label)
+    var first = machine.loaded(heap, _looked_at_chunks)
+    var listed_mark = machine.constant_of(1)
+    var marked = machine.either(first, listed_mark)
+    machine.stored(chunk, _next_looked_at, marked)
+    machine.stored(heap, _looked_at_chunks, chunk)
+    machine.closed(is_listed)
+    var noted = machine.three_listed(chunk, offset, room)
+    var added = machine.constant_of(1)
+    noted.append(added)
+    machine.called_for_nothing("_own_heap.note_on_pages", noted)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_noting() {
+    machine.begin("_own_heap.note_on_pages", 4)
+    var table = 0
+    var offset = 1
+    var room = 2
+    var sign = 3
+    var place = place_of_the_page(table, offset)
+    var left = machine.kept(room)
+    var part = left_on_the_page(offset)
+    var top = machine.loop_top()
+    keep_within(part, left)
+    var noted = kit.loaded_quarter_word(place, 0)
+    var change = machine.product_of(part, sign)
+    var more = machine.sum_of(noted, change)
+    kit.stored_quarter_word(place, 0, more)
+    machine.step_by(place, 2)
+    var still_left = machine.difference_of(left, part)
+    machine.copied(left, still_left)
+    kit.set(part, _page)
+    var goes_on = machine.compared_to('greater', left, 0)
+    var done = machine.loop_while(goes_on)
+    machine.loop_back(top, done)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func place_of_the_page(table: Integer, offset: Integer): Integer {
+    var page = kit.shifted_right(offset, _bits_of_a_page)
+    var scaled = kit.times(page, 2)
+    var place = machine.sum_of(table, scaled)
+    return machine.kept(place)
+}
+
+func left_on_the_page(offset: Integer): Integer {
+    var last_bits = machine.constant_of(_page - 1)
+    var inside = machine.both(offset, last_bits)
+    var page = machine.constant_of(_page)
+    var left = machine.difference_of(page, inside)
+    return machine.kept(left)
+}
+
+func keep_within(part: Integer, left: Integer) {
+    var is_more = machine.compared('greater', part, left)
+    var fits = machine.opened_when(is_more)
+    machine.copied(part, left)
+    machine.closed(fits)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_looking() {
+    machine.begin("_own_heap.lies_on_a_free_page", 3)
+    var chunk = 0
+    var offset = 1
+    var room = 2
+    var place = place_of_the_page(chunk, offset)
+    var left = machine.kept(room)
+    var part = left_on_the_page(offset)
+    var top = machine.loop_top()
+    var gone = kit.loaded_quarter_word(place, 0)
+    var free = kit.loaded_quarter_word(place, _free_bytes_of_pages)
+    var unused = machine.sum_of(gone, free)
+    var is_free = machine.compared_to('equal', unused, _page)
+    var in_use = machine.opened_when(is_free)
+    var yes = machine.constant_of(1)
+    machine.answered(yes)
+    machine.closed(in_use)
+    machine.step_by(place, 2)
+    var still_left = machine.difference_of(left, part)
+    machine.copied(left, still_left)
+    kit.set(part, _page)
+    var goes_on = machine.compared_to('greater', left, 0)
+    var done = machine.loop_while(goes_on)
+    machine.loop_back(top, done)
+    var no = machine.constant_of(0)
+    machine.answered(no)
+    machine.finish()
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_sweep() {
+    machine.begin("_own_heap.sweep", 0)
+    var heap = machine.data_at(heap_label)
+    machine.stored_number(heap, _let_go_lately, 0)
+    count_the_free_blocks(1)
+    take_out_the_blocks_on_free_pages(heap)
+    count_the_free_blocks(-1)
+    var nothing = machine.none_listed()
+    machine.called_for_nothing("_own_heap.empty_the_chunks", nothing)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func count_the_free_blocks(sign: Long) {
+    var signed = kit.listed_number(sign)
+    machine.called_for_nothing("_own_heap.count_the_free", signed)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_counting_of_the_free() {
+    machine.begin("_own_heap.count_the_free", 1)
+    var sign = 0
+    var heap = machine.data_at(heap_label)
+    var class_number = machine.variable(_smallest_class)
+    var each_class = machine.loop_top()
+    var has_classes = machine.compared_to('less', class_number, _class_count)
+    var counted = machine.loop_while(has_classes)
+    var room = room_of(class_number)
+    var list = list_of(heap, class_number)
+    var first = machine.loaded(list, 0)
+    var block = machine.kept(first)
+    var each_block = machine.loop_top()
+    var has_blocks = machine.compared_to('not_equal', block, 0)
+    var class_done = machine.loop_while(has_blocks)
+    note_a_free_block(block, room, sign)
+    var following = machine.loaded(block, 0)
+    machine.copied(block, following)
+    machine.loop_back(each_block, class_done)
+    machine.step_by(class_number, 1)
+    machine.loop_back(each_class, counted)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func note_a_free_block(block: Integer, room: Integer, sign: Integer) {
+    var offset = machine.loaded_half_word(block, _offset_in_chunk)
+    var chunk = machine.difference_of(block, offset)
+    var table = machine.plus_number(chunk, _free_bytes_of_pages)
+    var noted = machine.three_listed(table, offset, room)
+    noted.append(sign)
+    machine.called_for_nothing("_own_heap.note_on_pages", noted)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func take_out_the_blocks_on_free_pages(heap: Integer) {
+    var class_number = machine.variable(_smallest_class)
+    var each_class = machine.loop_top()
+    var has_classes = machine.compared_to('less', class_number, _class_count)
+    var judged = machine.loop_while(has_classes)
+    var room = room_of(class_number)
+    var list = list_of(heap, class_number)
+    var link = machine.kept(list)
+    var first = machine.loaded(list, 0)
+    var block = machine.kept(first)
+    var each_block = machine.loop_top()
+    var has_blocks = machine.compared_to('not_equal', block, 0)
+    var class_done = machine.loop_while(has_blocks)
+    var following = machine.loaded(block, 0)
+    var offset = machine.loaded_half_word(block, _offset_in_chunk)
+    var chunk = machine.difference_of(block, offset)
+    var looked_at = machine.three_listed(chunk, offset, room)
+    var goes = machine.called("_own_heap.lies_on_a_free_page", looked_at)
+    var stays = machine.is_zero(goes)
+    var left_out = machine.opened_when(stays)
+    machine.stored(link, 0, block)
+    machine.copied(link, block)
+    machine.closed(left_out)
+    var let_go = machine.opened_unless(stays)
+    var leaving = machine.three_listed(chunk, offset, room)
+    machine.called_for_nothing("_own_heap.let_go_for_good", leaving)
+    var no_longer = machine.constant_of(-1)
+    note_a_free_block(block, room, no_longer)
+    machine.closed(let_go)
+    machine.copied(block, following)
+    machine.loop_back(each_block, class_done)
+    machine.stored_number(link, 0, 0)
+    machine.step_by(class_number, 1)
+    machine.loop_back(each_class, judged)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func write_the_emptying() {
+    machine.begin("_own_heap.empty_the_chunks", 0)
+    var heap = machine.data_at(heap_label)
+    var first = machine.loaded(heap, _looked_at_chunks)
+    machine.stored_number(heap, _looked_at_chunks, 0)
+    var chunk = machine.kept(first)
+    var each_chunk = machine.loop_top()
+    var has_chunks = machine.compared_to('not_equal', chunk, 0)
+    var emptied = machine.loop_while(has_chunks)
+    var marked = machine.loaded(chunk, _next_looked_at)
+    var without_the_mark = machine.constant_of(-2)
+    var following = machine.both(marked, without_the_mark)
+    machine.stored_number(chunk, _next_looked_at, 0)
+    var gone = machine.loaded(chunk, _gone_bytes)
+    var is_all_gone = machine.compared_to('equal', gone, _room_of_a_chunk)
+    var in_use = machine.opened_when(is_all_gone)
+    give_a_chunk_back(heap, chunk)
+    machine.closed(in_use)
+    var was_all_gone = machine.opened_unless(is_all_gone)
+    empty_its_pages(heap, chunk)
+    machine.closed(was_all_gone)
+    machine.copied(chunk, following)
+    machine.loop_back(each_chunk, emptied)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func give_a_chunk_back(heap: Integer, chunk: Integer) {
+    var size = machine.constant_of(_chunk)
+    var mapping = machine.two_listed(chunk, size)
+    machine.system_primitive("memory_unmapped", mapping)
+    kit.count(heap, _mapped, 'subtract', size)
+    kit.count(heap, _gone_back, 'add', size)
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func empty_its_pages(heap: Integer, chunk: Integer) {
+    var page = machine.variable(_first_page_of_the_room)
+    var start_of_a_run = machine.variable(0)
+    var each_page = machine.loop_top()
+    var has_pages = machine.compared_to('less_or_equal', page, _pages_of_a_chunk)
+    var looked_at_all = machine.loop_while(has_pages)
+    var is_gone = machine.variable(0)
+    var is_inside = machine.compared_to('less', page, _pages_of_a_chunk)
+    var past_the_last = machine.opened_when(is_inside)
+    var scaled = kit.times(page, 2)
+    var place = machine.sum_of(chunk, scaled)
+    var gone = kit.loaded_quarter_word(place, 0)
+    var is_all_gone = machine.compared_to('equal', gone, _page)
+    machine.copied(is_gone, is_all_gone)
+    var stays = machine.opened_when(is_all_gone)
+    var mark = machine.constant_of(_page_gone_back)
+    kit.stored_quarter_word(place, 0, mark)
+    var starts_here = machine.is_zero(start_of_a_run)
+    var runs_on = machine.opened_when(starts_here)
+    machine.copied(start_of_a_run, page)
+    machine.closed(runs_on)
+    machine.closed(stays)
+    machine.closed(past_the_last)
+    var ends_here = machine.is_zero(is_gone)
+    var goes_on = machine.opened_when(ends_here)
+    var no_run = kit.opened_unless_zero(start_of_a_run)
+    empty_a_run(heap, chunk, start_of_a_run, page)
+    kit.set(start_of_a_run, 0)
+    machine.closed(no_run)
+    machine.closed(goes_on)
+    machine.step_by(page, 1)
+    machine.loop_back(each_page, looked_at_all)
+}
+
+func empty_a_run(heap: Integer, chunk: Integer, start: Integer, end: Integer) {
+    var offset = kit.times(start, _page)
+    var at = machine.sum_of(chunk, offset)
+    var pages = machine.difference_of(end, start)
+    var size = kit.times(pages, _page)
+    kit.count(heap, _gone_back, 'add', size)
+    var emptying = machine.two_listed(at, size)
+    machine.system_primitive("pages_emptied", emptying)
+}

@@ -539,15 +539,14 @@ func merge_mapped(existing: MappedFolder, joining: MappedFolder) {
 
 # ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
 func root_holding(path: String): MappedFolder? {
-    var forward = path.replace("\\", "/")
     var holding: MappedFolder? = null
     var longest = 0
     var index = 0
     while index < roots.count {
         var root = roots[index]
-        var folder = root.path.replace("\\", "/")
+        var folder = root.path
         var length = folder.length
-        if forward.starts_with("{folder}/") and length > longest {
+        if path.starts_with("{folder}/") and length > longest {
             holding = root
             longest = length
         }
@@ -1087,8 +1086,7 @@ func is_in_the_programs_repository(path: String): Boolean {
     fallback not path.is_empty and not roots.is_empty
     var library = LibraryFile()
     fallback not library.holds(path)
-    var forward = path.replace("\\", "/")
-    fallback not forward.contains(".spite/git/") and not linked_sources.holds(path)
+    fallback not path.contains(".spite/git/") and not linked_sources.holds(path)
     var holding = programs_repository()
     fallback not holding.is_empty
     return inside(path, holding)
@@ -1105,9 +1103,8 @@ func programs_repository(): String {
 }
 
 func repository_holding(path: String): String {
-    var forward = path.replace("\\", "/")
     var lead = ""
-    if forward.starts_with("/") {
+    if path.starts_with("/") {
         lead = "/"
     }
     var resolved_path = resolved(path)
@@ -1229,8 +1226,7 @@ func is_taken(path: String, entry: String, right_entry: String): Boolean {
 
 func names_beside(path: String, entry: String, right_entry: String): List<String> {
     fallback not names.is_the_same_entry(entry, right_entry)
-    var forward = path.replace("\\", "/")
-    var segments = forward.split("/")
+    var segments = path.split("/")
     crash segments.remove_last() != null
     var parent = segments.join("/")
     var parent_path: Path? = parent
@@ -1245,11 +1241,11 @@ func names_beside(path: String, entry: String, right_entry: String): List<String
 }
 
 func is_spite_file(file_name: String): Boolean {
-    return file_name.ends_with(".spite")
+    return file_name.ends_with(".spite") and not file_name.contains("\\")
 }
 
 func is_hidden(name: String): Boolean {
-    return name.starts_with(".")
+    return name.starts_with(".") or name.contains("\\")
 }
 
 # ../../../documentation/compiler.md#inspect-merged-classes

@@ -1,0 +1,42 @@
+uses console = Console()
+
+# ../../../../standard_library/documentation/files.md#path
+func AListedNameKeepsItsBackslash() {
+    var folder = Directory("odd")
+    if folder.exists() {
+        crash folder.remove_all()
+    }
+    crash folder.create()
+    crash File("odd/a\\b.txt").write_string("odd")
+    crash File("odd/b.txt").write_string("plain")
+    crash Directory("odd/old\\notes").create()
+    crash File("odd/old\\notes/inner.txt").write_string("inner")
+    show_all(folder)
+    var is_removed = folder.remove_all()
+    console.print("removed", is_removed)
+}
+
+func show_all(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    entries.each(show)
+}
+
+func show(entry: Directory.Entry) {
+    switch entry {
+        File: show_a_file(entry)
+        Directory: show_a_folder(entry)
+    }
+}
+
+func show_a_file(file: File) {
+    var text = file.read_as_string()
+    var other = file.path.with_extension("md")
+    var moved = file.move_to(other)
+    console.print("the file", file.file_name, "holds", text, "moved", moved, "to", file.path.name)
+}
+
+func show_a_folder(folder: Directory) {
+    console.print("the folder", folder.folder_name)
+    show_all(folder)
+}

@@ -26,9 +26,8 @@ func RemoveAllUnlinksALinkToAFolder() {
     var note = file(note_path)
     crash note.write_string("note")
     var here = program.working_directory()
-    crash here != null
-    var forward_here = here.replace("\\", "/")
-    link("{root}/tree/linked", "{forward_here}/{root}/target")
+    crash here
+    link("{root}/tree/linked", "{here}/{root}/target")
     var linked_path = root.joined("tree/linked")
     var linked = folder(linked_path)
     var reads_as_a_folder = linked.exists()
@@ -51,7 +50,7 @@ func file(path: Path): File {
 }
 
 func link(path: String, target: String) {
-    if build.target_operating_system == "windows" {
+    if build.target_operating_system == 'windows' {
         var windows_path = path.replace("/", "\\")
         var windows_target = target.replace("/", "\\")
         var junction = Process("cmd", ["/c", "mklink /J {windows_path} {windows_target} >nul"])

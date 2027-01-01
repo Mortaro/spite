@@ -596,7 +596,8 @@ func choose_a_mode(root: Integer) {
     var is_returned = returned[root] == true
     fallback is_plain or not is_returned
     var members = members_of(root)
-    var shared = passed[root] != true and compared[root] != true and fits_in_registers(root)
+    var has_a_drop = facts.drop_keys.contains(root)
+    var shared = passed[root] != true and compared[root] != true and not has_a_drop and fits_in_registers(root)
     var one_at_a_time = flow.holds_one_at_a_time(function, members)
     if shared and one_at_a_time and (is_plain or facts.count_field_of(root) >= 0) {
         facts.modes[root] = 1
@@ -967,8 +968,14 @@ func fits_in_registers(root: Integer): Boolean {
     return true
 }
 
-func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunction): Boolean {
-    fallback freeing.parameter_count == 1
+func read_the_free(root: Integer, written_free: LowIntermediaryRepresentation.LowFunction): Boolean {
+    fallback written_free.parameter_count == 1
+    var freeing = written_free
+    var written_drop = WrittenDrop(written_free)
+    if written_drop.key != null and keeping.keeps_nothing_of(written_drop.key, 0) {
+        freeing = written_drop.without_it()
+        facts.drop_keys[root] = written_drop.key
+    }
     var children = List<Integer>()
     var plainly = List<Boolean>()
     var released = released_children(freeing, children, plainly)
@@ -985,7 +992,7 @@ func read_the_free(root: Integer, freeing: LowIntermediaryRepresentation.LowFunc
     fallback released
     facts.free_children[root] = children
     facts.plain_children[root] = plainly
-    facts.plain[root] = children.is_empty
+    facts.plain[root] = children.is_empty and not facts.drop_keys.contains(root)
     fallback escaped[root] != true
     var child_index = 0
     while child_index < children.count {

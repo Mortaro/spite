@@ -8,7 +8,7 @@ var root: Path = ".spite/planted"
 func APlantedShellNeverRuns() {
     var own_path = program.executable_path()
     crash own_path
-    if own_path.ends_with("starter.exe") {
+    if own_path.name == "starter.exe" {
         start_everything()
         return
     }
@@ -16,21 +16,19 @@ func APlantedShellNeverRuns() {
     if brought.exists() {
         crash brought.remove_all()
     }
-    var own_file: Path? = own_path
-    crash own_file
     make("{root}/child")
     var starter_file = root.joined("starter.exe")
-    plant(own_file, starter_file)
+    plant(own_path, starter_file)
     var batch_file = root.joined("child/batch.cmd")
     var starting = Process("env", ["PATH=.:/usr/bin:/bin", "./starter.exe"])
-    if build.target_operating_system == "windows" {
-        plant_the_shells(own_file, "cmd.exe")
+    if build.target_operating_system == 'windows' {
+        plant_the_shells(own_path, "cmd.exe")
         write(batch_file, "@echo the batch file\r\n")
         var start_file = root.joined("start.cmd")
         write(start_file, "@set NoDefaultCurrentDirectoryInExePath=\r\n@starter.exe\r\n")
         starting = Process("start.cmd", [])
     } else {
-        plant_the_shells(own_file, "sh")
+        plant_the_shells(own_path, "sh")
         write(batch_file, "echo the batch file\n")
         File(batch_file).is_executable = true
     }

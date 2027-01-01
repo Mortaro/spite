@@ -1,0 +1,405 @@
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+
+var members = Symbols.PathMembers()
+var context: HighIntermediaryRepresentation.Building.Context
+var walk: AbstractSyntaxTree.Walk
+
+func HeldNames(starting_context: HighIntermediaryRepresentation.Building.Context) {
+    context = starting_context
+    var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    if context.current_function.declaration {
+        file.declarations.append(context.current_function.declaration)
+    }
+    walk = AbstractSyntaxTree.Walk(file)
+}
+
+func path_shown_by(written: Compiler.Expression): Compiler.Expression? {
+    var held = value_held_by(written)
+    if held == null {
+        return only_hole_of(written)
+    }
+    var hole = only_hole_of(held)
+    if hole {
+        return steady(hole)
+    }
+    return steady(held)
+}
+
+func path_named_by(written: Compiler.Expression): Compiler.Expression? {
+    var held = value_held_by(written)
+    if held == null {
+        return target_named(written)
+    }
+    var target = target_named(held)
+    return steady(target)
+}
+
+func target_named(written: Compiler.Expression): Compiler.Expression? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback written.name == members.name_read
+    return written.target
+}
+
+func path_asked(written: Compiler.Expression?, name: String): Compiler.Expression? {
+    fallback written
+    var call: Compiler.Expression = written
+    var held = value_held_by(written)
+    if held {
+        call = held
+    }
+    fallback call.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and call.arguments.is_empty
+    fallback call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and call.callee.name == name
+    return steady(call.callee.target)
+}
+
+func only_hole_of(written: Compiler.Expression): Compiler.Expression? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and written.pieces.count == 1
+    return written.pieces[0].hole
+}
+
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+func value_held_by(written: Compiler.Expression): Compiler.Expression? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback not is_assigned(written.name)
+    var found = declarations_of(written.name)
+    fallback found.count == 1
+    return found[0].value
+}
+
+func declarations_of(name: String): List<AbstractSyntaxTree.Shapes.Statements.VariableStatement> {
+    var found = List<AbstractSyntaxTree.Shapes.Statements.VariableStatement>()
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            found.append(statement)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func is_assigned(name: String): Boolean {
+    var index = 0
+    while index < walk.statements.count {
+        var statement = walk.statements[index].statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement and walk.is_the_name(statement.target, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func steady(written: Compiler.Expression?): Compiler.Expression? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    fallback is_steady(written.name)
+    return written
+}
+
+func is_steady(name: String): Boolean {
+    fallback not is_assigned(name)
+    var found = declarations_of(name)
+    if is_a_parameter(name) {
+        return found.is_empty
+    }
+    return found.count == 1
+}
+
+func is_a_parameter(name: String): Boolean {
+    fallback context.current_function.declaration
+    var parameter = context.current_function.declaration.parameters.find_by_name(name)
+    fallback parameter
+    return true
+}
+
+# ../../../../standard_library/documentation/files.md
+func reads_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): List<Compiler.Expression> {
+    var reads = List<Compiler.Expression>()
+    var holder = holder_of(call)
+    var mentions = 0
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if not holder.is_empty and walk.is_the_name(expression, holder) {
+            mentions = mentions + 1
+        }
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == name {
+            var is_read_at_once = expression.target === call
+            var is_read_from_the_holder = not holder.is_empty and walk.is_the_name(expression.target, holder)
+            if is_read_at_once or is_read_from_the_holder {
+                reads.append(expression)
+            }
+        }
+        index = index + 1
+    }
+    fallback holder.is_empty or mentions == reads.count
+    return reads
+}
+
+func holder_of(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var holding = statement_holding(call)
+    fallback holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_steady(holding.statement.name)
+    return holding.statement.name
+}
+
+func statement_holding(call: Compiler.Expression): AbstractSyntaxTree.Walk.Found.Statement? {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if found.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and found.statement.value === call {
+            return found
+        }
+        index = index + 1
+    }
+    return null
+}
+
+# ../../../../documentation/failure.md
+func null_test_of(written: Compiler.Expression): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            var asked = value_tested(expression)
+            if asked and asked === written {
+                return expression
+            }
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func value_tested(test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression? {
+    fallback test.compares_with_null and test.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return test.left.target
+}
+
+# ../../../../documentation/failure.md
+func null_tests_of_its_holder(
+    written: Compiler.Expression,
+): List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression> {
+    var tests = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
+    var holding = statement_holding(written)
+    fallback holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    var holder = holding.statement.name
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+            var asked = value_tested(expression)
+            if walk.is_the_name(asked, holder) {
+                tests.append(expression)
+            }
+        }
+        index = index + 1
+    }
+    return tests
+}
+
+# ../../../../documentation/control_flow.md
+func may_be_written(written: Compiler.Expression): Boolean {
+    var holder = ""
+    var holding = statement_holding(written)
+    if holding and holding.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        holder = holding.statement.name
+    }
+    fallback not is_asked_for_its_class(written, holder)
+    return holder.is_empty or is_steady(holder) or null_tests_of_its_holder(written).is_empty
+}
+
+func is_asked_for_its_class(written: Compiler.Expression, holder: String): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and expression.name == "class" {
+            var is_about_it = expression.target === written or walk.is_the_name(expression.target, holder)
+            if is_about_it and not is_a_null_test(expression) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_null_test(class_read: Compiler.Expression): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.left === class_read {
+            return expression.compares_with_null
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/control_flow.md
+func condition_holding(
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and expression.operator == 'and' and (expression.left === test or expression.right === test) {
+            return expression
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func statement_asking(
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Walk.Found.Statement? {
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if is_asked_in(found, test) {
+            return found
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func is_asked_in(
+    found: AbstractSyntaxTree.Walk.Found.Statement,
+    test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    if found.statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        return found.statement.condition === test
+    }
+    if found.statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        return found.statement.condition === test
+    }
+    return false
+}
+
+func line_of(written: Compiler.Expression): Integer {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === written {
+            return found.line
+        }
+        index = index + 1
+    }
+    return context.line
+}
+
+# ../../../../documentation/control_flow.md
+func denial_of(written: Compiler.Expression): Compiler.Expression? {
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and expression.operator == 'not' and expression.operand === written {
+            return expression
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func length_cut_off(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Integer {
+    fallback call.arguments.count == 2 and call.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback integer_of(call.arguments[0]) == 0
+    var end = call.arguments[1]
+    fallback end.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and end.operator == 'minus'
+    fallback end.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and end.left.name == "length"
+    fallback printed(end.left.target) == printed(call.callee.target)
+    return integer_of(end.right)
+}
+
+func integer_of(written: Compiler.Expression?): Integer {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'integer_literal' {
+        var number: Integer? = written.text
+        if number != null {
+            return number
+        }
+    }
+    return -1
+}
+
+func printed(written: Compiler.Expression?): String {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    return printer.text()
+}
+
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+func ending_asked_before(cut: Compiler.Expression, path: Compiler.Expression): String {
+    fallback path.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and is_steady(path.name)
+    var place = place_of(cut)
+    var index = 0
+    while index < place {
+        var found = walk.statements[index]
+        crash found
+        var ending = ending_known_after(found, path.name, place)
+        if not ending.is_empty {
+            return ending
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func ending_known_after(found: AbstractSyntaxTree.Walk.Found.Statement, path: String, place: Integer): String {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {
+        fallback holds_the_place(found.holder, place)
+        return ending_asked_in(statement.condition, path)
+    }
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.CrashStatement {
+        fallback holds_the_place(found.holder, place)
+        return ending_asked_in(statement.condition, path)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
+    fallback holds_the_place(statement.then_branch, place)
+    return ending_asked_in(statement.condition, path)
+}
+
+func holds_the_place(block: AbstractSyntaxTree.Shapes.Statements.Block?, place: Integer): Boolean {
+    fallback block
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if found.holder === block and found.place <= place and place < found.statements_after {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func place_of(written: Compiler.Expression): Integer {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if found.expression === written {
+            return found.statement_place
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func ending_asked_in(condition: Compiler.Expression?, path: String): String {
+    fallback condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    if condition.operator == 'and' {
+        var first = ending_asked_in(condition.left, path)
+        if first.is_empty {
+            return ending_asked_in(condition.right, path)
+        }
+        return first
+    }
+    fallback condition.operator == 'equal_equal'
+    fallback condition.left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback condition.left.name == members.extension_read and walk.is_the_name(condition.left.target, path)
+    fallback condition.right.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral and condition.right.pieces.count == 1
+    var only = condition.right.pieces[0]
+    fallback only.hole == null
+    return only.text
+}

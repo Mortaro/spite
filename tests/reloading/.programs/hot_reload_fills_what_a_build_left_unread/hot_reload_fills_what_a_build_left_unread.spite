@@ -1,10 +1,12 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
+uses ports = FreePort()
 
 # ../../../../compiler/documentation/hot_reload.md#a-reload-makes-a-default-it-reads-again
 # ../../../../compiler/documentation/hot_reload.md#an-unread-attribute-waits-for-the-next-start
 func HotReloadFillsWhatABuildLeftUnread() {
+    load "../../../.shared/free_port"
     var outside = build.program.joined("left_unread")
     var child = outside.joined("workshop")
     make_a_folder(outside)
@@ -34,10 +36,10 @@ func HotReloadFillsWhatABuildLeftUnread() {
     var bench_counting_again_path = child.joined("bench_counting_again.txt")
     copy_a_text("bench_counting_again.txt", bench_counting_again_path)
     var here = program.working_directory()
-    crash here != null
+    crash here
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var arguments = ["--hot-reload", "--repl-port=47397", "--standard-library-path={here}/../../../../standard_library"]
+    var arguments = ["--hot-reload", "--repl-port={ports.take()}", "--standard-library-path={here}/../../../../standard_library"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true

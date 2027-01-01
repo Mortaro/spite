@@ -1,0 +1,43 @@
+# ../../../documentation/optimizations.md#a-copy-of-a-class-nothing-changes-is-the-original
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var replaced = List<String>()
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.Proving.ClassesNothingChanges]
+}
+
+func should_run(program: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return not program.copies_of_the_unchanged.is_empty
+}
+
+func optimized(program: HighIntermediaryRepresentation.HighProgram) {
+    high = program
+    replaced = List<String>()
+    program.built_functions.each(share_in)
+}
+
+func share_in(built: HighIntermediaryRepresentation.HighFunction) {
+    var sharing = HighOptimizationPasses.Rewriting(this)
+    sharing.rewrite_block(built.body)
+}
+
+# ../../../documentation/optimizations.md#a-copy-of-a-class-nothing-changes-is-the-original
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var original = value
+    while original.class == HighIntermediaryRepresentation.Values.Call and original.receiver and answers_its_receiver(original) {
+        original = original.receiver
+    }
+    return original
+}
+
+func answers_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var key = call.function.key
+    fallback high.copies_of_the_unchanged.contains(key) and call.arguments.is_empty
+    if not replaced.contains(key) {
+        replaced.append(key)
+        high.replaced_functions.append(call.function)
+    }
+    return true
+}

@@ -37,7 +37,34 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         var is_kept = not replaced.contains(fill_key)
         if is_a_class_object and is_kept and not seen_at_exit.contains(known) {
             high.static_class_objects.append(known)
+            hash_the_tables_by_content(high, fill)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func hash_the_tables_by_content(
+    high: HighIntermediaryRepresentation.HighProgram,
+    fill: HighIntermediaryRepresentation.HighFunction,
+) {
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var values = walk.values_in(fill.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.MakeObject and value.constructor == null {
+            hash_by_content(high, value.value_type.name)
+        }
+        index = index + 1
+    }
+}
+
+func hash_by_content(high: HighIntermediaryRepresentation.HighProgram, kind: String) {
+    fallback not high.hashed_by_content.contains(kind)
+    var model = high.model.class_named(kind)
+    fallback model
+    var key_type = model.bound_types["$key_type"]
+    fallback key_type and key_type.kind == 'object' and key_type.name == "String"
+    high.hashed_by_content.append(kind)
 }

@@ -1,4 +1,5 @@
 # ../../../../documentation/optimizations.md#what-the-evaluation-while-compiling-stops-at
+# ../../../../documentation/optimizations.md#why-each-budget-is-there
 
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
@@ -27,9 +28,12 @@ var call_changed = false
 var call_left_objects = false
 var trip_locals = List<State>()
 var trip_reached = List<Boolean>()
+var trip_waits = List<Boolean>()
+var trip_leaves = List<Boolean>()
+var trip_tests = List<Boolean>()
+var trip_next = 0
 var trip_back = State(0)
 var trip_back_reached = false
-var trip_decided = false
 var walking = 0
 var strong_changes = 0
 var decided_tests = 0
@@ -48,6 +52,8 @@ var saved_registers = Registers(0)
 var saved_order = List<Integer>()
 var saved_uses = List<List<Integer>>()
 var trip_registers = Registers(0)
+var inner_tests = List<Boolean>()
+var decides_an_inner_test = false
 var candidates = List<Candidate>()
 var failed_calls = Dictionary<String, Boolean>()
 var known_program: LowOptimizationPasses.KnownProgram
@@ -1556,40 +1562,58 @@ func trip_count(
         if outcome < 0 {
             return -1
         }
+        note_what_a_trip_decides()
         current = trip_back
         trips = trips + 1
     }
     return -1
 }
 
+# ../../../../documentation/optimizations.md#a-loop-around-another-loop
+func note_what_a_trip_decides() {
+    var position = 0
+    while position < inner_tests.count and not decides_an_inner_test {
+        decides_an_inner_test = inner_tests[position] == true and trip_tests[position] == true
+        position = position + 1
+    }
+}
+
 func one_trip(header: Integer, current: State, listed: List<Integer>, places: List<Integer>): Integer {
     trip_locals = List<State>()
     trip_reached = List<Boolean>()
+    trip_waits = List<Boolean>()
+    trip_leaves = List<Boolean>()
+    trip_tests = List<Boolean>()
     var index = 0
     while index < listed.count {
         var empty = State(0)
         trip_locals.append(empty)
         trip_reached.append(false)
+        trip_waits.append(false)
+        trip_leaves.append(false)
+        trip_tests.append(false)
         index = index + 1
     }
     trip_locals[0] = current
     trip_reached[0] = true
+    trip_waits[0] = true
     trip_back = State(0)
     trip_back_reached = false
-    trip_decided = false
     var position = 0
     while position < listed.count {
-        if trip_reached[position] == true {
+        trip_next = position + 1
+        if trip_waits[position] == true {
+            trip_waits[position] = false
             var block_index = listed[position]
             var went = walked_in_trip(block_index, position, header, places)
             if not went {
                 return -1
             }
         }
-        position = position + 1
+        position = trip_next
     }
     fallback trip_back_reached
-    if not trip_decided {
+    if not trip_leaves.contains(true) {
         return -1
     }
     return 1
@@ -1601,21 +1625,20 @@ func walked_in_trip(block_index: Integer, position: Integer, header: Integer, pl
     state = local.copied()
     swap_in()
     walk(block_index)
-    if decides_an_exit(block_index, places) {
-        trip_decided = true
-    }
+    trip_leaves[position] = decides_an_exit(block_index, places)
+    trip_tests[position] = decides_its_test(block_index)
     var leaving = successors.copy()
     var index = 0
     while index < leaving.count {
         var successor = leaving[index]
-        var went = arrived_in_trip(successor, position, header, places)
+        var went = arrived_in_trip(successor, header, places)
         fallback went
         index = index + 1
     }
     return not gave_up
 }
 
-func arrived_in_trip(successor: Integer, position: Integer, header: Integer, places: List<Integer>): Boolean {
+func arrived_in_trip(successor: Integer, header: Integer, places: List<Integer>): Boolean {
     if successor == header {
         join_the_way_back()
         return true
@@ -1625,16 +1648,19 @@ func arrived_in_trip(successor: Integer, position: Integer, header: Integer, pla
     }
     var place = places[successor]
     crash place != null
-    fallback place > position
     if trip_reached[place] == true {
         var there = trip_locals[place]
         crash there
-        there.absorb(state)
-        return true
+        if not there.join(state) {
+            return true
+        }
+    } else {
+        var first = state.copied()
+        trip_locals[place] = first
+        trip_reached[place] = true
     }
-    var first = state.copied()
-    trip_locals[place] = first
-    trip_reached[place] = true
+    trip_waits[place] = true
+    trip_next = trip_next.minimum(place)
     return true
 }
 
@@ -1645,6 +1671,22 @@ func join_the_way_back() {
         trip_back = state.copied()
         trip_back_reached = true
     }
+}
+
+# ../../../../documentation/optimizations.md#a-loop-around-another-loop
+func decides_its_test(block_index: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    return state.holds_a_number(block.instructions.last.condition)
+}
+
+# ../../../../documentation/optimizations.md#a-loop-around-another-loop
+func decides_it_in_every_trip(block_index: Integer): Boolean {
+    fallback is_reached(block_index)
+    begin_at(block_index)
+    walk(block_index)
+    return decides_its_test(block_index)
 }
 
 func decides_an_exit(block_index: Integer, places: List<Integer>): Boolean {

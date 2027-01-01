@@ -20,9 +20,9 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.ForeignAddress: read_foreign_address(instruction)
         LowIntermediaryRepresentation.Instructions.DataAddress: read_data_address(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: read_function_address(instruction)
-        LowIntermediaryRepresentation.Instructions.Allocate: read_single(instruction.target, instruction.size)
+        LowIntermediaryRepresentation.Instructions.Allocate: read_allocate(instruction)
         LowIntermediaryRepresentation.Instructions.Retain: use(instruction.object)
-        LowIntermediaryRepresentation.Instructions.Free: use(instruction.pointer)
+        LowIntermediaryRepresentation.Instructions.Free: read_free(instruction)
         LowIntermediaryRepresentation.Instructions.Resize: read_pair(instruction.target, instruction.pointer, instruction.size)
         LowIntermediaryRepresentation.Instructions.CopyBytes: read_copy_bytes(instruction)
         LowIntermediaryRepresentation.Instructions.OpenLibrary: read_single(instruction.target, instruction.name)
@@ -61,6 +61,17 @@ func read_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
     defines.clear()
     joining.sources.each(use)
     define(joining.target)
+}
+
+# ../../documentation/optimizations.md#a-loop-finds-its-threads-free-blocks-once
+func read_allocate(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
+    use(allocate.lists)
+    read_single(allocate.target, allocate.size)
+}
+
+func read_free(freed: LowIntermediaryRepresentation.Instructions.Free) {
+    use(freed.pointer)
+    use(freed.lists)
 }
 
 func read_select(selecting: LowIntermediaryRepresentation.Instructions.Select) {

@@ -1,15 +1,17 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var client = Tcp.Client()
 var listener = Tcp.Server()
 
-var _port = 47391
-var _own_port = 47393
+var _port = ports.of_this_run()
+var _own_port = ports.take()
 var _pauses = 4
 
 # ../../../../documentation/repl.md#remote---repl-port
 func HotReloadRunItStartsLeavesItTheReplPort() {
+    load "../../../.shared/free_port"
     var apart = program.environment("RUNS_APART")
     if apart != null {
         use_its_own_sockets()
@@ -38,7 +40,7 @@ func use_its_own_sockets() {
 
 func run_apart() {
     var path = program.executable_path()
-    crash path != null
+    crash path
     var no_arguments = List<String>()
     var process = Process(path, no_arguments)
     process.environment_variables["RUNS_APART"] = "yes"

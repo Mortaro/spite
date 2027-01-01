@@ -1,0 +1,86 @@
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+
+var members = Symbols.PathMembers()
+var covered = List<Compiler.Expression>()
+var names: HeldNames
+var paths: List<String>
+var removed: List<Compiler.WrittenStatement>
+
+func UnreadParts(
+    context: HighIntermediaryRepresentation.Building.Context,
+    starting_paths: List<String>,
+    written_over: List<Compiler.Expression>,
+    starting_removed: List<Compiler.WrittenStatement>,
+) {
+    names = HeldNames(context)
+    paths = starting_paths
+    removed = starting_removed
+    written_over.each(cover)
+}
+
+func cover(written: Compiler.Expression) {
+    var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(file)
+    walk.read_expression(written)
+    var index = 0
+    while index < walk.expressions.count {
+        var expression = walk.expressions[index].expression
+        if expression {
+            covered.append(expression)
+        }
+        index = index + 1
+    }
+}
+
+func statements(): List<AbstractSyntaxTree.Walk.Found.Statement> {
+    return names.walk.statements.filter(holds_an_unread_part)
+}
+
+func holds_an_unread_part(found: AbstractSyntaxTree.Walk.Found.Statement): Boolean {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback is_a_part_of_a_path(statement.value) and names.is_steady(statement.name)
+    var index = 0
+    while index < names.walk.expressions.count {
+        var read = names.walk.expressions[index]
+        fallback not names.walk.is_the_name(read.expression, statement.name) or not is_still_written(read)
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_part_of_a_path(value: Compiler.Expression?): Boolean {
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        fallback value.arguments.is_empty and value.callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+        fallback value.callee.name == members.parent or value.callee.name == members.stem
+        return is_a_cut_path(value.callee.target)
+    }
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    fallback value.name == members.name_read or value.name == members.extension_read
+    return is_a_cut_path(value.target)
+}
+
+func is_a_cut_path(written: Compiler.Expression?): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return paths.contains(written.name)
+}
+
+func is_still_written(read: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    var place = names.walk.statements[read.statement_place]
+    if place == null {
+        return true
+    }
+    var index = 0
+    while index < removed.count {
+        var gone = removed[index]
+        fallback place.statement !== gone
+        index = index + 1
+    }
+    index = 0
+    while index < covered.count {
+        var inside = covered[index]
+        fallback read.expression !== inside
+        index = index + 1
+    }
+    return true
+}

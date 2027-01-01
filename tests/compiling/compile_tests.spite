@@ -2,7 +2,7 @@ uses build = Build()
 
 func test_a_body_record_names_what_it_missed() {
     var program = Started("compiling", "a_body_record_names_what_it_missed")
-    crash program.answers(["body_reads: ended with 0", "body reads counted, 0 missed", "body_reads,drop_a_read: ended with 0", "a record missed what it read: Reads.Reads", "body reads counted, 1 missed", "body_read: ended with 1", "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables, split_gains, made_entries, numbered_data, walks, counted_work, compile_work, pass_order"])
+    crash program.answers(["body_reads: ended with 0", "body reads counted, 0 missed", "body_reads,drop_a_read: ended with 0", "a record missed what it read: Reads.Reads", "body reads counted, 1 missed", "body_read: ended with 1", "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables, split_gains, made_entries, numbered_data, walks, counted_work, compile_work, pass_order, program_growth, own_heap, searches, waits_readings"])
 }
 
 func test_a_broken_cache_entry_is_read_again() {
@@ -10,8 +10,25 @@ func test_a_broken_cache_entry_is_read_again() {
     crash program.answers(["checked cleanly true packs made true", "warm same true no pack added true", "broken true same true written again true", "one entry of a pack spoiled same true written again true", "and read back true no pack added true"])
 }
 
+func test_a_class_lists_its_functions_once() {
+    var program = Started("compiling", "a_class_lists_its_functions_once")
+    crash program.answers(["ended with 0", "asked by every function: true made for each class once: true"])
+}
+
 func test_shared_code_is_lowered_alike() {
     var both = BothSystems("compiling", "shared_code_is_lowered_alike")
+    var differing = both.what_differs()
+    crash differing == ["DynamicLibrary.drop"]
+}
+
+func test_files_and_folders_are_lowered_alike() {
+    var both = BothSystems("compiling", "files_and_folders_are_lowered_alike")
+    var differing = both.what_differs()
+    crash differing == ["DynamicLibrary.drop"]
+}
+
+func test_processes_and_sockets_are_lowered_alike() {
+    var both = BothSystems("compiling", "processes_and_sockets_are_lowered_alike")
     var differing = both.what_differs()
     crash differing == ["DynamicLibrary.drop"]
 }
@@ -46,9 +63,10 @@ func test_a_build_writes_only_what_is_new() {
     crash program.answers(["a first build: at most 20 files and 6000000 bytes", "the same again: at most 0 files and 0 bytes", "one word changed: at most 13 files and 900000 bytes", "another program with the same cache: at most 13 files and 900000 bytes", "a first release build: at most 13 files and 900000 bytes", "the release again: at most 0 files and 0 bytes", "a refused build answers 1 and leaves a program: false", "the next one answers 0 and leaves a program: true", "the sentence is short", "the sentence is longer now", "a save: under 150000 bytes"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_a_cache_another_user_sealed_is_made_again() {
     var program = Started("compiling", "a_cache_another_user_sealed_is_made_again")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["checked cleanly true entries made true", "the same user reads them back unchanged true true", "another user makes them again true true", "the key holds 32 bytes: true", "an empty key is made again: true true", "a pack put under another name is made again: true true", "a folder the user names outside the program is shared without the key: true true true", "the key is readable by its user only: true"])
         return
     }
@@ -181,7 +199,7 @@ func test_a_function_proven_listed_describes_no_other_class() {
 }
 
 func test_a_keeper_ends_when_its_folder_is_taken_away() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("compiling", "a_keeper_ends_when_its_folder_is_taken_away")
     crash program.answers(["the folder is gone: true", "the keeper ended by itself: true", "it answered 0"])
 }
@@ -267,7 +285,7 @@ func test_a_pin_writes_only_its_folder() {
 }
 
 func test_a_pinned_copy_is_read_once() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("compiling", "a_pinned_copy_is_read_once")
     crash program.answers(["the first compile of once: exit 0", "the first compile of twice: exit 0", "the second compile of once: exit 0", "the second compile of twice: exit 0", "the copy is read to compare it with its record: true", "a second load of the commit reads it no second time: true"])
 }
@@ -288,7 +306,7 @@ func test_a_planted_build_never_starts() {
 }
 
 func test_a_planted_system_library_is_never_loaded() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("compiling", "a_planted_system_library_is_never_loaded")
     crash program.answers(["libraries the standard library opens and this test leaves out: []", "release, nothing planted: 16 random bytes, not opened: [], brought: false", "release, planted: 16 random bytes, not opened: [], brought: true", "development, nothing planted: 16 random bytes, not opened: [], brought: false", "development, planted: 16 random bytes, not opened: [], brought: true", "hot_reload: 16 random bytes, not opened: [], brought: true"])
 }
@@ -416,7 +434,7 @@ func test_a_started_program_gets_each_setting_as_given() {
 }
 
 func test_a_system_library_call_is_an_import() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("compiling", "a_system_library_call_is_an_import")
     crash program.answers(["the release build is made: true", "16 random bytes: true", "the executable imports bcrypt.dll: true", "it imports kernel32.dll once: true"])
 }
@@ -457,6 +475,12 @@ func test_a_wrong_lock_proof_stops_a_watched_program() {
     crash program.answers(["watching true: built 0", "reshaped: 9680374", "ended well: true", "watching Reshaped.Shape: built 0", "spite: two threads counted one Reshaped.Shape, and a count of it takes no lock: the proof that no other thread counts the class is wrong", "ended well: false"])
 }
 
+func test_a_folder_named_with_a_backslash_is_passed_over() {
+    fallback build.target_operating_system == 'linux'
+    var program = Started("compiling", "a_folder_named_with_a_backslash_is_passed_over")
+    crash program.answers([".spite/build/made 0"])
+}
+
 func test_an_absolute_load_becomes_relative() {
     var program = Started("compiling", "an_absolute_load_becomes_relative")
     crash program.answers(["loading.spite:4: fixed: 'load \"<here>/kit\"' named an absolute path, and a load is relative to the folder of the file it is written in; wrote 'load \"../kit\"' (in Loading)", "loading.spite:4: error: the folder '<here>/loading/../kit' does not exist", "1 error", "exit code 1", "loading.spite:4: fixed: 'preload \"<here>/kit\"' named an absolute path, and a preload is relative to the folder of the file it is written in; wrote 'preload \"../kit\"' (in Loading)", "loading.spite:4: error: the file or folder '<here>/loading/../kit' does not exist", "1 error", "exit code 1", "loading.spite:4: error: 'load \"<another drive>/kit\"' names an absolute path, and a load is relative to the folder of the file it is written in: '<another drive>/kit' is on another drive than '<here>/loading', so move it beside the program and load it by a relative path", "1 error", "exit code 1", "loading.spite:4: error: 'preload \"<another drive>/kit\"' names an absolute path, and a preload is relative to the folder of the file it is written in: '<another drive>/kit' is on another drive than '<here>/loading', so move it beside the program and preload it by a relative path", "1 error", "exit code 1"])
@@ -478,14 +502,19 @@ func test_an_entry_path_past_the_windows_limit_builds() {
 }
 
 func test_an_executable_path_has_no_long_mark() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var program = Started("compiling", "an_executable_path_has_no_long_mark")
     crash program.answers(["C:\\folder\\hello.exe", "\\\\server\\share\\hello.exe", "\\\\server\\share\\hello.exe", "C:\\folder\\hello.exe", "C:\\odd\\\\?\\hello.exe", "exit 0"])
 }
 
 func test_one_walk_finds_what_a_split_saves_at_every_depth() {
     var program = Started("compiling", "one_walk_finds_what_a_split_saves_at_every_depth")
-    crash program.answers(["ended with 0", "more depths than walks: true", "differ: 0"])
+    crash program.answers(["ended with 0", "one walk for each value: true", "more depths than walks: true", "differ: 0"])
+}
+
+func test_a_program_grows_in_a_line_with_its_functions() {
+    var program = Started("compiling", "a_program_grows_in_a_line_with_its_functions")
+    crash program.answers(["every step adds instructions: true", "a late step adds no more than an early one and a quarter: true", "a step stays below its limit: true"])
 }
 
 func test_a_digest_names_no_data_by_its_number() {
@@ -493,9 +522,25 @@ func test_a_digest_names_no_data_by_its_number() {
     crash program.answers(["ended with 0", "more than one function has a digest: true", "name data by its number: 0"])
 }
 
+func test_the_waits_question_reads_each_body_a_few_times() {
+    var program = Started("compiling", "the_waits_question_reads_each_body_a_few_times")
+    crash program.answers(["short_chain: ended with 0", "long_chain: ended with 0", "at most four readings for each body: true", "each further call adds at most four readings: true"])
+}
+
 func test_an_executable_that_grows_too_large_is_refused() {
     var program = Started("compiling", "an_executable_that_grows_too_large_is_refused")
     crash program.answers(["ended with 1", "error: an executable holds at most 100000 bytes of code and data, and this program needs more: load fewer libraries, or build with '--release', which keeps only what the program uses", "1 error"])
+}
+
+# ../README.md#what-a-system-shows-through
+func test_a_windows_program_can_bring_the_compilers_own_heap() {
+    var program = Started("compiling", "a_windows_program_can_bring_the_compilers_own_heap")
+    var said = ["with '' it brings a heap: false", "with 'own_heap' it brings a heap: true"]
+    if build.target_operating_system == 'windows' {
+        said.insert(1, "it ran and said 3188889")
+        said.append("it ran and said 3188889")
+    }
+    crash program.answers(said)
 }
 
 func test_build_setting_file_malformed() {
@@ -643,9 +688,10 @@ func test_optimization_report_is_written_only_when_asked() {
     crash program.answers(["asked for nothing", "exit code 0", "report written false", "asked for --optimization-report=report.md with --validate-unreached", "exit code 0", "report written true"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_outside_text_never_stops() {
     var program = Started("compiling", "outside_text_never_stops")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["a rune of two letters is null: true", "a rune of nothing is null: true", "a rune of one letter is that letter: true", "replacing nothing changes nothing: true", "a Json escape of half a pair is null: true true", "a high half followed by no low half is null: true", "the last pair is still read: true", "a damaged first letter is null: true", "a rune of damaged bytes is null: true", "of damaged bytes only the whole letter is a rune: true", "damaged text in capitals, small letters and trimmed: 2 2 2", "its lines, its pieces and what replaces it: 1 2 2", "the reader builds: true", "a variable of damaged bytes is null: true", "the one beside it is read: true", "the reader ends well: true"])
         return
     }
@@ -900,7 +946,15 @@ func test_the_forms_become_plain_in_one_order() {
     program.copies_in = ".copies/the_order"
     program.flags = ["--inspect=desugared-classes"]
     program.arguments = ["--shown=once"]
-    crash program.answers(["once for a file: Tags EnumConversions Members", "once for a copy of a function: ListForms TextTemplates VariadicCalls BytesReading BytesWriting JsonReading JsonWriting FallbackParts Fallbacks ArgumentCasts JsonOrNull"])
+    crash program.answers(["once for a file: Tags EnumConversions Members", "once for a copy of a function: AttributeDefaults ListForms TextTemplates VariadicCalls BytesReading BytesWriting JsonReading JsonWriting FallbackParts Fallbacks Casts JsonOrNull"])
+}
+
+func test_a_default_becomes_a_line_of_the_constructor() {
+    var program = Started("compiling", "plain_forms")
+    program.copies_in = ".copies/attribute_defaults"
+    program.flags = ["--inspect=desugared-classes"]
+    program.arguments = ["--shown=AttributeDefaults: PlainForms.Shop"]
+    crash program.answers(["AttributeDefaults: PlainForms.Shop, line 1", "uses console = Console()", "is written as", "attributes[\"console\"].value = Console()", "AttributeDefaults: PlainForms.Shop, line 3", "var item = Item()", "is written as", "attributes[\"item\"].value = Item()", "AttributeDefaults: PlainForms.Shop, line 4", "var prices = [3, 4]", "is written as", "attributes[\"prices\"].value = [3, 4]", "AttributeDefaults: PlainForms.Shop, line 5", "var stock: Integer? = null", "is written as", "attributes[\"stock\"].value = null"])
 }
 
 func test_a_text_template_becomes_a_sum() {
@@ -923,8 +977,16 @@ func test_an_argument_cast_becomes_a_call() {
     var program = Started("compiling", "plain_forms")
     program.copies_in = ".copies/argument_casts"
     program.flags = ["--inspect=desugared-classes"]
-    program.arguments = ["--shown=ArgumentCasts:"]
-    crash program.answers(["ArgumentCasts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+    program.arguments = ["--shown=Casts: PlainForms.Shop"]
+    crash program.answers(["Casts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+}
+
+func test_a_cast_becomes_a_call_at_every_place() {
+    var program = Started("compiling", "plain_casts")
+    program.copies_in = ".copies/every_cast"
+    program.flags = ["--inspect=desugared-classes"]
+    program.arguments = ["--shown=Casts: PlainCasts.Ticket"]
+    crash program.answers(["Casts: PlainCasts.Ticket.open, line 14", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 15", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 16", "seat", "is written as", "PlainCasts.Ticket.Row(seat)", "Casts: PlainCasts.Ticket.open, line 17", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 18", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 20", "name", "is written as", "PlainCasts.Owner(name)", "Casts: PlainCasts.Ticket.get_numbered, line 28", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket._attribute_defaults, line 9", "seat", "is written as", "Spite.String(seat)"])
 }
 
 func test_a_fallback_of_two_parts_becomes_two() {
@@ -1024,9 +1086,19 @@ func test_a_killed_compile_makes_nobody_wait() {
     crash program.answers(["killed while it had the turn: true", "the next compile ends and makes what is missing: true", "a pack cut short counts as missing: true", "and is replaced: true"])
 }
 
+func test_a_class_found_later_is_read_in_a_turn() {
+    var program = Started("compiling", "a_class_found_later_is_read_in_a_turn")
+    crash program.answers(["the compile waits for its turn before it reads a class found later: true", "somebody who waits is let in between two such classes: true", "entries kept twice: 0"])
+}
+
 func test_the_errors_of_a_file_come_in_the_order_of_the_rules() {
     var program = Compiled("compiling", "the_errors_of_a_file_come_in_the_order_of_the_rules")
     crash program.is_refused_in_order(["box.spite:52: error: a Buffer is made with 'Buffer()': how much room it keeps is the compiler's. Room for C to write into is a room declared in its library's functions", "box.spite:51: error: 'Box()' makes a 'Box' and drops it: a constructed object must be kept and used, so a class whose construction is the whole point should be a function instead; turn 'Box' into a function of the class that needs it, or keep the object in a variable that is read", "box.spite:50: error: the variable 'twice' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own", "box.spite:13: error: the preset constructor 'BadName' answers 'Integer', but a preset constructor answers exactly its class, 'Box', never null: name a special value of the class it is in", "box.spite:45: error: 'TheErrorsOfAFileComeInTheOrderOfTheRules.Box' declares 'twice' twice: a later file may reopen a class and replace a declaration, but one file declares each name once", "box.spite:1: error: enum 'Shade' numbers some of its values and not 'dark': number every value of an enum with '=', or none", "box.spite:6: error: 'type Nobody' lists no members, so it says nothing of what its values are: list the functions and attributes they are used through, or name their class, or a union of their classes", "box.spite:33: error: '...many' takes every argument from here on, so it is the last parameter: move it to the end", "box.spite:53: error: a Dictionary names two types, its keys' and then its values', as in 'Dictionary<String, Integer>', and this one names 1", "box.spite:38: error: 'null' is compared with 'null': write 'value == null' to ask whether a value is there", "box.spite:10: error: the attribute 'name' is declared 'String', not 'String?', so it never holds null: write 'var name: String' with no default when the constructor gives it its value, 'var name: String = \"\"' for a default, or 'var name: String? = null' for none yet, narrowed before use", "box.spite:11: error: 'gone' is declared 'Nothing', the union no value is ever of, so it could never hold anything: remove it, or give it the type of what it holds", "box.spite:27: error: 'while step < 3' never ends: nothing inside it changes 'step', and it calls nothing and has no 'return', 'fallback' or 'crash', so the program would spin here for good: change 'step' inside the loop, or leave it with a 'return'", "box.spite:17: error: 'equals' is called by the compiler for '==' and '!=', so it is declared exactly 'func equals(other: Box): Boolean'"])
+}
+
+func test_what_a_making_reaches_is_looked_up() {
+    var program = Started("compiling", "what_a_making_reaches_is_looked_up")
+    crash program.answers(["ended with 0", "every step reached: true steps grow with the calls: true"])
 }
 
 func test_what_the_compiler_made_is_written_and_told() {

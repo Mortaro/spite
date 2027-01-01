@@ -1,0 +1,86 @@
+uses console = Console()
+uses program = Program()
+
+# ../../../../standard_library/documentation/program.md
+func EveryPathIsWrittenWithASlash() {
+    an_environment_variable()
+    the_program()
+    a_listed_folder()
+    a_watched_folder()
+}
+
+func the_program() {
+    var file = program.executable_path()
+    var here = program.working_directory()
+    crash file and here
+    show("the program's file", file)
+    show("the folder it runs in", here)
+    var build_folder = here.joined(".spite/build")
+    var file_folder = file.parent()
+    console.print("the file is in the folder's build:", file_folder == build_folder)
+}
+
+func show(named: String, path: Path) {
+    var written = path.written
+    var text: String = path
+    var is_tidy = written == text and not text.contains("\\")
+    console.print(named, "is rooted:", path.is_rooted, "and tidy:", is_tidy)
+}
+
+func an_environment_variable() {
+    var executable = program.executable_path()
+    crash executable
+    if program.environment("SAVES") == null {
+        var child = Process(executable, [])
+        child.environment_variables["SAVES"] = "saves\\ada"
+        crash child.run() == 0
+        var printed = child.read_output_as_string()
+        crash printed != null
+        var lines = printed.split("\n")
+        console.print(lines.first)
+        return
+    }
+    var typed = program.environment("SAVES")
+    crash typed != null
+    var place: Path? = typed
+    crash place
+    console.print("typed", typed, "and as a path", place)
+    program.exit(0)
+}
+
+func a_listed_folder() {
+    var folder = Directory("listed/inside")
+    var above = Directory("listed")
+    remove(above)
+    crash above.create()
+    crash folder.create()
+    crash File("listed/inside/note.txt").write_string("a note")
+    var entries = folder.entries()
+    crash entries != null
+    entries.each(show_an_entry)
+    remove(above)
+}
+
+func show_an_entry(entry: Directory.Entry) {
+    console.print("listed", entry.path)
+}
+
+func remove(folder: Directory) {
+    fallback folder.exists()
+    crash folder.remove_all()
+}
+
+func a_watched_folder() {
+    var folder = Directory("watched")
+    remove(folder)
+    crash folder.create()
+    crash Directory("watched/inside").create()
+    var watcher = FileSystemWatcher()
+    crash watcher.watch_for_changes(folder)
+    crash File("watched/inside/note.txt").write_string("a note")
+    watcher.wait_for_changes()
+    var changes = watcher.changes()
+    var is_noticed = changes.contains("watched/inside/note.txt")
+    console.print("noticed", is_noticed)
+    remove(folder)
+}

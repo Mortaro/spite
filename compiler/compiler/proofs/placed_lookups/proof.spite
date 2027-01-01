@@ -5,6 +5,9 @@ enum Verdict {
     'root'
 }
 
+uses checks = CommandLine.AskedChecks()
+uses error_lines = Diagnostics.ErrorLines()
+
 var program = Model.ProgramModel()
 var library = Mapping.LibraryFile()
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
@@ -25,7 +28,8 @@ var reaches = Dictionary<String, List<String>>()
 var starts_of = Dictionary<String, List<String>>()
 var named_functions = Dictionary<String, List<String>>()
 var function_values = Dictionary<String, List<String>>()
-var reached_while_made = Dictionary<String, List<String>>()
+var reached_while_made = Dictionary<String, Dictionary<String, Boolean>>()
+var steps = 0
 var reading_key = ""
 var told = List<String>()
 var path = ""
@@ -74,6 +78,23 @@ func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whol
         judge_a_lookup(lookup, holder, reader, is_read_while_made, is_the_whole_build)
         index = index + 1
     }
+    tell_the_steps()
+}
+
+# ../../../../documentation/markup.md#placement-is-proven-while-compiling
+func tell_the_steps() {
+    fallback checks.counts_the_searches
+    var reached = 0
+    var index = 0
+    var made = reached_while_made.keys()
+    while index < made.count {
+        var key = made[index]
+        var found = reached_while_made[key]
+        crash found
+        reached = reached + found.count
+        index = index + 1
+    }
+    error_lines.tell("placed lookups: {steps} steps for {reached} reached")
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -707,6 +728,7 @@ func is_reached_while_placing(holder: String, wanted: String, reading_function: 
     while index < made.count {
         var made_class = made[index]
         var reached = reached_while_making(made_class)
+        steps = steps + 1
         if reached.contains(reading_function) {
             return true
         }
@@ -743,38 +765,58 @@ func note_the_holders_below(found: List<String>, sites: List<Placement>, wanted:
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
-func reached_while_making(made: String): List<String> {
+func reached_while_making(made: String): Dictionary<String, Boolean> {
     var remembered = reached_while_made[made]
     if remembered != null {
         return remembered
     }
     var reached = List<String>()
-    var expanded = List<String>()
+    var seen = Dictionary<String, Boolean>()
+    var expanded = Dictionary<String, Boolean>()
     var starts = starts_of[made]
     if starts != null {
-        add_the_new(reached, starts)
+        add_the_unseen(reached, seen, starts)
     }
     var index = 0
     while index < reached.count {
         var key = reached[index]
         var targets = reaches[key]
         if targets != null {
-            reach_the_targets(reached, expanded, targets)
+            reach_the_targets(reached, seen, expanded, targets)
         }
         index = index + 1
     }
-    reached_while_made[made] = reached
-    return reached
+    reached_while_made[made] = seen
+    return seen
 }
 
-func reach_the_targets(reached: List<String>, expanded: List<String>, targets: List<String>) {
+func reach_the_targets(
+    reached: List<String>,
+    seen: Dictionary<String, Boolean>,
+    expanded: Dictionary<String, Boolean>,
+    targets: List<String>,
+) {
     var index = 0
     while index < targets.count {
         var target = targets[index]
+        steps = steps + 1
         if not expanded.contains(target) {
-            expanded.append(target)
+            expanded[target] = true
             var found = functions_a_target_names(target)
-            add_the_new(reached, found)
+            add_the_unseen(reached, seen, found)
+        }
+        index = index + 1
+    }
+}
+
+func add_the_unseen(reached: List<String>, seen: Dictionary<String, Boolean>, called: List<String>) {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        steps = steps + 1
+        if not seen.contains(key) {
+            seen[key] = true
+            reached.append(key)
         }
         index = index + 1
     }
@@ -821,18 +863,20 @@ func note_an_own_call(call: HighIntermediaryRepresentation.Values.Call) {
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
-func functions_run_while_made(): List<String> {
-    var reached = construction_starts.copy()
+func functions_run_while_made(): Dictionary<String, Boolean> {
+    var reached = List<String>()
+    var seen = Dictionary<String, Boolean>()
+    add_the_unseen(reached, seen, construction_starts)
     var index = 0
     while index < reached.count {
         var key = reached[index]
         var called = own_calls[key]
         if called != null {
-            add_the_new(reached, called)
+            add_the_unseen(reached, seen, called)
         }
         index = index + 1
     }
-    return reached
+    return seen
 }
 
 func add_the_new(reached: List<String>, called: List<String>) {
@@ -1045,7 +1089,7 @@ func is_the_node_class(key: String): Boolean {
 func is_the_place_class(key: String): Boolean {
     var model = program.class_named(key)
     fallback model
-    var file_path = model.file.path.replace("\\", "/")
+    var file_path = model.file.path
     return library.holds(file_path) and file_path.ends_with(tree_names.place_file)
 }
 

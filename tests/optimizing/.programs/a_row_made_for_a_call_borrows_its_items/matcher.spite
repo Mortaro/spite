@@ -1,0 +1,42 @@
+type Pair {
+    left: Card
+    right: Card
+}
+
+var notes = List<Pair>()
+
+func worth(pair: Pair, depth: Integer): Integer {
+    if depth <= 0 {
+        return pair.left.title.length * 10 + pair.right.title.length
+    }
+    return worth(pair, depth - 1) + worth(pair, depth - 2)
+}
+
+func better(pair: Pair, depth: Integer): Card {
+    if depth <= 0 {
+        return pair.right
+    }
+    if worth(pair, depth) % 2 == 0 {
+        return better(pair, depth - 2)
+    }
+    return better(pair, depth - 1)
+}
+
+func note(pair: Pair, depth: Integer) {
+    if depth <= 0 {
+        notes.append(pair)
+        return
+    }
+    note(pair, depth - 1)
+    note(pair, depth - 2)
+}
+
+func clear_first(pair: Pair, cards: List<Card>, depth: Integer): String {
+    cards.clear()
+    if depth <= 0 {
+        return "{pair.left.title} beside {pair.right.title}"
+    }
+    var nearer = clear_first(pair, cards, depth - 1)
+    var further = clear_first(pair, cards, depth - 2)
+    return "{nearer}, {further}"
+}

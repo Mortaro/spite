@@ -210,6 +210,7 @@ func emit_as(function: LowIntermediaryRepresentation.LowFunction, allocated_ahea
     var key = function.key
     state.current_key = key
     state.counts_alone_here = function.counts_alone
+    state.small_blocks.runs_on_the_first_thread = function.counts_alone and state.small_blocks.has_a_first_state
     state.is_reached_by_stops_alone_here = function.is_reached_by_stops_alone
     state.asks_for_work_here = state.program.pool_state >= 0 and state.asking_functions.contains(key)
     encoder.align_to(state.call_shape.function_alignment)
@@ -306,6 +307,7 @@ func write_the_body_once(function: LowIntermediaryRepresentation.LowFunction, al
         frames.save_the_kept_registers()
         if function.key == state.program.entry {
             state.kernels.call_the_detection()
+            state.small_blocks.start_the_first_thread()
         }
         state.allocation.state.current_block = 0
         frames.take_the_parameters(function)

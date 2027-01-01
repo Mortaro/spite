@@ -1,11 +1,26 @@
 # ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
 
+var holder: Model.AttributeModel? = null
+var guards = List<HighIntermediaryRepresentation.Statements.If>()
 var reserving: Model.FunctionModel
 var count: Model.AttributeModel
-var amount: Long
+var added: Compiler.Value
 
-func AddedRoom(starting_reserving: Model.FunctionModel, starting_count: Model.AttributeModel, starting_amount: Long) {
+func AddedRoom(
+    starting_reserving: Model.FunctionModel,
+    starting_count: Model.AttributeModel,
+    starting_added: Compiler.Value,
+) {
     reserving = starting_reserving
     count = starting_count
-    amount = starting_amount
+    added = starting_added
+}
+
+func get_amount(): Long {
+    fallback added.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return added.number
+}
+
+func get_is_a_written_number(): Boolean {
+    return guards.is_empty and holder == null and amount > 0
 }

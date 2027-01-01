@@ -108,6 +108,20 @@ func may_be_replaced(context: HighIntermediaryRepresentation.Building.Context, w
     return true
 }
 
+# ../../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func may_all_be_replaced(
+    context: HighIntermediaryRepresentation.Building.Context,
+    written: List<Compiler.Expression>,
+): Boolean {
+    var index = 0
+    while index < written.count {
+        var expression = written[index]
+        fallback may_be_replaced(context, expression)
+        index = index + 1
+    }
+    return true
+}
+
 # ../../../../../standard_library/documentation/files.md
 func declares_what_is_there(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -239,10 +253,32 @@ func check_a_replacement(
     return every_rule.fix_in_the_writing(context, "take the replacing away")
 }
 
+# ../../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func check_a_cut(
+    context: HighIntermediaryRepresentation.Building.Context,
+    cut: Proofs.PathTexts.HandCut,
+): Validators.Answer {
+    fallback cut.is_proven()
+    var index = 0
+    while index < cut.replaced.count {
+        fallback may_be_replaced(context, cut.replaced[index])
+        index = index + 1
+    }
+    return every_rule.fix_in_the_writing(context, "ask the path")
+}
+
+func is_cut_already(cut: Proofs.PathTexts.HandCut): Boolean {
+    return cut.replaced.any(is_replaced)
+}
+
+func is_replaced(written: Compiler.Expression): Boolean {
+    fallback replacements.replacement_of(written)
+    return true
+}
+
 # ../../../../../standard_library/documentation/files.md
 func check_a_part(
     context: HighIntermediaryRepresentation.Building.Context,
-    flow: Proofs.PathTexts.Flow,
     site: HighIntermediaryRepresentation.Building.PathTextSite,
 ): Validators.Answer {
     fallback site.written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
@@ -262,12 +298,6 @@ func check_a_part(
             context.line,
             "the last part after a '.' is the ending of a path: write 'path.extension' on the 'Path'",
         )
-    }
-    if split.may_be_the_name(flow, site.value) {
-        fallback split.last_read_at_once and may_be_replaced(context, split.last_read_at_once)
-        var fixable = Validators.Answer()
-        fixable.fix = "read the name of the path"
-        return fixable
     }
     return every_rule.mistake_in_the_writing(
         context,

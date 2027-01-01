@@ -43,6 +43,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         look_for_tables()
         shared = shared_tables()
     }
+    fold_the_reads_through_objects()
     fallback not tables.is_empty
     fold_the_reads_of(shared)
     rebuilding = HighOptimizationPasses.RebuiltDefaults(high)
@@ -89,6 +90,12 @@ func fold_the_reads_of(shared: Dictionary<String, HighIntermediaryRepresentation
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+func fold_the_reads_through_objects() {
+    var entries = ObjectEntries(program, uses, handed)
+    entries.fold()
 }
 
 func note_the_tables_of(model: Model.ClassModel) {
@@ -162,8 +169,13 @@ func is_filled_with_constants(name: String, statement: Compiler.Statement): Bool
     var call = statement.value
     fallback call.class == HighIntermediaryRepresentation.Values.Call
     fallback filling_names.contains(call.function.name) and is_the_name(call.receiver, name)
-    fallback call.arguments.all(is_a_constant)
-    call.arguments.each(items.append)
+    var index = 0
+    while index < call.arguments.count {
+        var constant = constant_of(call.arguments[index])
+        fallback constant
+        items.append(constant)
+        index = index + 1
+    }
     return true
 }
 
@@ -172,9 +184,27 @@ func is_the_name(value: Compiler.Value?, name: String): Boolean {
     return value.name == name
 }
 
-func is_a_constant(value: Compiler.Value): Boolean {
-    var is_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
-    return is_text or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+func constant_of(value: Compiler.Value): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return value
+    }
+    return negative_decimal(value)
+}
+
+func negative_decimal(value: Compiler.Value): Compiler.Value? {
+    fallback value.class == HighIntermediaryRepresentation.Values.MachineOperation and value.operator == 'subtract'
+    var zero = value.left
+    var decimal = value.right
+    fallback zero.class == HighIntermediaryRepresentation.Values.DecimalNumber and zero.written == "-0.0"
+    fallback decimal.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    fallback not decimal.written.starts_with("-")
+    return HighIntermediaryRepresentation.Values.DecimalNumber(decimal.value_type, "-{decimal.written}", false)
 }
 
 func note_a_shareable_table(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
@@ -210,7 +240,10 @@ func is_a_quiet_dictionary(class_key: String): Boolean {
 
 func starts_without_entries(attribute: Model.AttributeModel): Boolean {
     var name = attribute.name
-    if name == library_members.dictionary_keys or name == library_members.dictionary_held_values {
+    if name == library_members.dictionary_keys {
+        return is_a_quiet_list(attribute.attribute_type.name) and not holds_decimals(attribute.attribute_type.name)
+    }
+    if name == library_members.dictionary_held_values {
         return is_a_quiet_list(attribute.attribute_type.name)
     }
     if name == library_members.dictionary_slots or attribute.attribute_type.kind == 'scalar' {
@@ -247,9 +280,17 @@ func holds_plain_items(model: Model.ClassModel): Boolean {
     if element.kind == 'object' {
         return element.name == "String"
     }
+    return scalars.of(element.name) != null
+}
+
+func holds_decimals(class_key: String): Boolean {
+    var model = program.model.class_named(class_key)
+    fallback model
+    var element = model.bound_types["$element_type"]
+    fallback element and element.kind == 'scalar'
     var scalar = scalars.of(element.name)
     fallback scalar
-    return not scalar.is_decimal
+    return scalar.is_decimal
 }
 
 func starts_empty(attribute: Model.AttributeModel): Boolean {

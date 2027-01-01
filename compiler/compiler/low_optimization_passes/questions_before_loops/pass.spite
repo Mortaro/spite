@@ -1,0 +1,159 @@
+# ../../../documentation/optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it
+
+var operands = LowOptimizationPasses.Operands()
+var written_inside = List<Integer>()
+var most_blocks = 400
+var most_operations = 40
+var most_added = 120
+var added = 0
+var function: LowIntermediaryRepresentation.LowFunction
+var loops: LowOptimizationPasses.CompileTimeEvaluation.Unrolling
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+    loops = LowOptimizationPasses.CompileTimeEvaluation.Unrolling(starting_function)
+}
+
+func ask_before_the_loops() {
+    fallback function.blocks.count <= most_blocks and function.may_loop
+    var has_split = true
+    while has_split {
+        has_split = split_a_loop()
+    }
+}
+
+func split_a_loop(): Boolean {
+    var everywhere = List<Boolean>()
+    while everywhere.count < function.blocks.count {
+        everywhere.append(true)
+    }
+    loops.find_the_loops(everywhere)
+    var loop = 0
+    while loop < loops.headers.count {
+        var question = question_worth_asking_before(loop)
+        if question != null {
+            split(loop, question)
+            return true
+        }
+        loop = loop + 1
+    }
+    return false
+}
+
+func question_worth_asking_before(loop: Integer): Integer? {
+    fallback loops.header_of(loop) != 0 and loops.is_innermost(loop)
+    var listed = loops.ordered_body(loop)
+    var size = loops.size_of(listed)
+    fallback size <= most_operations and added + size <= most_added
+    written_inside = List<Integer>()
+    var index = 0
+    while index < listed.count {
+        var block_index = listed[index]
+        var block = function.blocks[block_index]
+        crash block
+        fallback block.instructions.all(costs_little)
+        block.instructions.each(note_what_it_writes)
+        index = index + 1
+    }
+    var body = loops.body_of(loop)
+    index = 0
+    while index < listed.count {
+        var block_index = listed[index]
+        var block = function.blocks[block_index]
+        crash block
+        var question = question_asked_by(block, body)
+        if question != null {
+            return question
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func costs_little(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Call
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.CallAt
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.ImportCall
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.SystemPrimitive
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Allocate
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Resize
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Free
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.CopyBytes
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
+        return true
+    }
+    return loops.is_clonable_instruction(instruction)
+}
+
+func note_what_it_writes(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.defines.each(written_inside.append)
+}
+
+func question_asked_by(block: LowIntermediaryRepresentation.LowBlock, body: List<Boolean>): Integer? {
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback block.instructions.last.when_true != block.instructions.last.when_false
+    fallback body[block.instructions.last.when_true] == true and body[block.instructions.last.when_false] == true
+    fallback not written_inside.contains(block.instructions.last.condition)
+    return block.instructions.last.condition
+}
+
+func split(loop: Integer, question: Integer) {
+    var listed = loops.ordered_body(loop)
+    var header = loops.header_of(loop)
+    var outside = loops.outside_predecessors(loop)
+    var places = loops.places_of(listed)
+    var start = function.blocks.count
+    var body = loops.body_of(loop)
+    var copying = LowOptimizationPasses.CompileTimeEvaluation.BlockMapping(-1, body, places, start, listed.count, 1)
+    added = added + loops.size_of(listed)
+    var index = 0
+    while index < listed.count {
+        var block_index = listed[index]
+        var source = function.blocks[block_index]
+        crash source
+        var made = loops.cloned_block(block_index, copying)
+        made.is_rare = source.is_rare
+        function.blocks.append(made)
+        answer(made, question, false)
+        index = index + 1
+    }
+    index = 0
+    while index < listed.count {
+        var block_index = listed[index]
+        var source = function.blocks[block_index]
+        crash source
+        answer(source, question, true)
+        index = index + 1
+    }
+    var other_header = copying.mapped(header)
+    var asking = asked_before(header, other_header, question)
+    var asking_index = function.blocks.count
+    function.blocks.append(asking)
+    index = 0
+    while index < outside.count {
+        loops.enter_the_copies(outside[index], header, asking_index)
+        index = index + 1
+    }
+}
+
+func answer(block: LowIntermediaryRepresentation.LowBlock, question: Integer, holds: Boolean) {
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback block.instructions.last.condition == question
+    var onward = block.instructions.last.when_false
+    if holds {
+        onward = block.instructions.last.when_true
+    }
+    block.instructions[block.instructions.count - 1] = LowIntermediaryRepresentation.Instructions.Jump(onward)
+}
+
+func asked_before(header: Integer, other_header: Integer, question: Integer): LowIntermediaryRepresentation.LowBlock {
+    var looped = function.blocks[header]
+    crash looped
+    var made = LowIntermediaryRepresentation.LowBlock()
+    made.place = looped.place
+    made.is_rare = looped.is_rare
+    var asking = LowIntermediaryRepresentation.Instructions.Branch(question, header, other_header)
+    made.instructions.append(asking)
+    return made
+}

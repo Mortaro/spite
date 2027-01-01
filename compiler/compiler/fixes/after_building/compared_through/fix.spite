@@ -4,14 +4,30 @@ uses replacements = Printers.Spite.Replacements()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.HighIntermediaryRepresentation.ComparedThrough.Validator()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['compared_through']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.answer
+    return being_fixed.answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.binary and being_fixed.through
+    fixed(being_fixed.context, being_fixed.binary, being_fixed.through)
+}
+
 # ../../../../documentation/fixes.md#a-comparison-through-a-value-that-may-be-null
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
-    answer: Validators.Answer,
     compared: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     through: HighIntermediaryRepresentation.Building.Compared.Through,
 ) {
-    fallback answer.is_fixable
     var statement = context.block_statements[context.block_index]
     crash statement
     var presence = HighIntermediaryRepresentation.Building.Compared.Presence(context)

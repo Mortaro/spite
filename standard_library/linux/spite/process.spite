@@ -22,6 +22,10 @@ var _exit_code_bits = 255
 var _codes_after_a_signal = 128
 var _milliseconds_per_second: Long = 1000
 var _nanoseconds_per_millisecond: Long = 1000000
+var _usage_size = 144
+var _largest_held_at = 32
+var _kilobytes_in_a_megabyte: Long = 1024
+var _pages_in_a_megabyte: Long = 256
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
@@ -241,15 +245,58 @@ func _begin_beside(): Boolean {
 func _has_ended_beside(): Boolean {
     var status = Buffer(4)
     status._take_zeroed(4)
-    var nothing: Long = 0
-    var ended = _system.wait_for(_beside, status, _no_hang, nothing)
+    var usage = Buffer(_usage_size)
+    usage._take_zeroed(_usage_size)
+    var ended = _system._wait_with_usage(_beside, status, _no_hang, usage)
     _read_all_that_waits()
     fallback ended == _beside
     var read = status.read_integer_little_endian_at(0)
     crash read != null
     _ended_with = _exit_code_of(read)
+    var kilobytes = usage.read_long_little_endian_at(_largest_held_at)
+    crash kilobytes != null
+    _peak_megabytes = kilobytes / _kilobytes_in_a_megabyte
     _system.close(_beside_reading)
     return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _megabytes_held(): Long {
+    var held: Long = 0
+    var waiting = [_beside]
+    while not waiting.is_empty {
+        var number = waiting.remove_first()
+        crash number != null
+        held = held + _resident_megabytes(number)
+        var children = _first_line("/proc/{number}/task/{number}/children")
+        var numbers = children.split(" ")
+        var index = 0
+        while index < numbers.count {
+            var child: Integer? = numbers[index]
+            if child != null {
+                waiting.append(child)
+            }
+            index = index + 1
+        }
+    }
+    return held
+}
+
+func _resident_megabytes(number: Integer): Long {
+    var sizes = _first_line("/proc/{number}/statm").split(" ")
+    var pages_text = sizes[1]
+    fallback pages_text != null
+    var pages: Long? = pages_text
+    fallback pages != null
+    return pages / _pages_in_a_megabyte
+}
+
+func _first_line(written: String): String {
+    var path: Path? = written
+    fallback path != null
+    var text = File(path).read_as_string()
+    fallback text != null
+    return text.trimmed
 }
 
 func _read_all_that_waits() {

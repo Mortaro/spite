@@ -4,6 +4,7 @@ var frees_no_suspect = false
 var releasing_site: LowIntermediaryRepresentation.DropSite? = null
 var keeps_the_drop_places = false
 var releasing_call: LowIntermediaryRepresentation.Instructions.Call? = null
+var run_once = LowOptimizationPasses.RunOnce()
 var uses_threads: Boolean
 var collects_cycles: Boolean
 
@@ -24,7 +25,9 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
     next_register = function.register_count
     var block_index = 0
     while block_index < function.blocks.count {
-        split_at_a_release(block_index)
+        if not run_once.rests(function.key, block_index) {
+            split_at_a_release(block_index)
+        }
         block_index = block_index + 1
     }
     function.register_count = next_register

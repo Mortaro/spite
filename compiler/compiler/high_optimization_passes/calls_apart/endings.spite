@@ -1,0 +1,58 @@
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+
+var found = ""
+var seen = Dictionary<String, Boolean>()
+var language_names = Model.LanguageNames()
+
+var _waiting = List<Model.Type>()
+var _high: HighIntermediaryRepresentation.HighProgram
+
+func Endings(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    _high = starting_high
+}
+
+func may_run(types: List<Model.Type>): Boolean {
+    _waiting = types.copy()
+    while not _waiting.is_empty {
+        var of_type = _waiting.remove_last()
+        crash of_type
+        if runs_with(of_type) {
+            return true
+        }
+    }
+    return false
+}
+
+func may_run_of(class_keys: List<String>): Boolean {
+    var types = List<Model.Type>()
+    var index = 0
+    while index < class_keys.count {
+        var key = class_keys[index]
+        var of_type = Model.Type('object', key)
+        types.append(of_type)
+        index = index + 1
+    }
+    return may_run(types)
+}
+
+func runs_with(of_type: Model.Type): Boolean {
+    _high.model.classes_inside(of_type).each(_waiting.append)
+    fallback of_type.kind == 'object' and not seen.contains(of_type.name)
+    seen[of_type.name] = true
+    var model = _high.model.class_named(of_type.name)
+    fallback model and not model.is_singleton
+    if model.function_named(language_names.drop_name) {
+        found = model.shown
+        return true
+    }
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        _waiting.append(attribute.attribute_type)
+        index = index + 1
+    }
+    var element = model.bound_types["$element_type"]
+    fallback element
+    _waiting.append(element)
+    return false
+}

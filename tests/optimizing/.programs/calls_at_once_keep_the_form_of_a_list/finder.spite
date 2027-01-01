@@ -1,0 +1,48 @@
+var found = 0
+var taken = 0
+var known: List<Integer>
+
+var _seen = List<Integer>()
+var _waiting = List<Integer>()
+var _mix = 1009
+var _rounds = 200000
+
+func Finder(starting_known: List<Integer>) {
+    known = starting_known
+}
+
+func drain() {
+    var round = 0
+    while round < _rounds {
+        _waiting.append(round)
+        if round % 2 == 1 {
+            var next = _waiting.remove_first()
+            crash next != null
+            taken = (taken * 3 + next) % _mix
+        }
+        round = round + 1
+    }
+}
+
+func collect() {
+    var round = 0
+    while round < _rounds {
+        var number = round * 7 % _mix
+        if _seen.contains(number) {
+            found = found + 1
+        } else {
+            _seen.append(number)
+        }
+        round = round + 1
+    }
+}
+
+func look_up() {
+    var round = 0
+    while round < _rounds {
+        if known.contains(round % _mix) {
+            found = found + 1
+        }
+        round = round + 1
+    }
+}

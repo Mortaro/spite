@@ -1,10 +1,12 @@
 uses console = Console()
+uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _port = 47336
+var _port = ports.take_for("first")
 
 func TcpRemoteAddress() {
+    load "../../../.shared/free_port"
     var loopback: IpAddress = "127.0.0.1"
     crash server.listen_locally(_port)
     talk(loopback)
@@ -22,7 +24,8 @@ func talk(address: IpAddress) {
     var asked = client.remote_address
     var asked_port = client.remote_port
     console.print("the server sees {seen}, from a port of its own: {from_its_own_port}")
-    console.print("the client sees {asked} port {asked_port}")
+    var is_the_listening_port = asked_port == _port
+    console.print("the client sees {asked} at the listening port: {is_the_listening_port}")
     client.close()
     var after = peer.read_line()
     if after == null {

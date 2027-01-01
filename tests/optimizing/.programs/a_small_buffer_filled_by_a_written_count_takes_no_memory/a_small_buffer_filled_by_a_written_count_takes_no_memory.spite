@@ -1,0 +1,47 @@
+uses console = Console()
+uses program = Program()
+
+var _rounds = 500
+var _small = 16
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func ASmallBufferFilledByAWrittenCountTakesNoMemory() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        total = total + summed(round % 256)
+        round = round + 1
+    }
+    console.print("summed:", total)
+    var made = held_by_a_small_one(7)
+    console.print("made for a small one:", made)
+}
+
+func held_by_a_small_one(seed: Byte): Long {
+    var before = program.live_allocations()
+    var made = Buffer()
+    var index = 0
+    while index < _small {
+        made.append(seed)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    crash made[_small - 1] == seed
+    return after - before
+}
+
+func summed(seed: Byte): Integer {
+    var made = Buffer()
+    var index = 0
+    while index < _small {
+        made.append(seed)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < made.filled_bytes {
+        total = total + made[index]
+        index = index + 1
+    }
+    return total
+}

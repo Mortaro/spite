@@ -1,10 +1,11 @@
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
 var no_resolver = NameResolution.Resolver(no_table)
 var context = Context(no_program, no_resolver)
 var values = Values(context)
-var fixing = Fixes.AfterBuilding.EveryFix()
 
 func NullTests(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -89,7 +90,16 @@ func note_a_not(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression) {
     var null_tests = AbstractSyntaxTree.Parser.NullTest()
     var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
     var written_anew = null_tests.of(unary.operand, 'equal_equal', nothing)
-    fixing.fixed_a_presence_test(context, unary, written_anew, answer)
+    fix_the_form(unary, written_anew, answer)
+}
+
+# ../../../../documentation/control_flow.md#presence-is-asked-with-null
+func fix_the_form(asked: Compiler.Expression, written_anew: Compiler.Expression, answer: Validators.Answer) {
+    var being_fixed = Fixes.PlaceBeingFixed('presence_test', context)
+    being_fixed.written = asked
+    being_fixed.written_anew = written_anew
+    being_fixed.answer = answer
+    fixing.run_at_a_value(being_fixed)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
@@ -108,7 +118,7 @@ func note_the_form(
     var is_a_condition = context.asked_condition === binary
     var form = PresenceForm(context)
     var written_anew = form.of(left.target, tested.value_type, is_present, is_a_condition)
-    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
+    fix_the_form(binary, written_anew, answer)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
@@ -125,7 +135,7 @@ func note_a_flag_asked_twice(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
         operator = 'not_equal'
     }
     var written_anew = null_tests.of(asked, operator, nothing)
-    fixing.fixed_a_presence_test(context, binary, written_anew, answer)
+    fix_the_form(binary, written_anew, answer)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null

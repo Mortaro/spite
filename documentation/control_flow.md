@@ -297,6 +297,7 @@ A loop left by a `return` or by the end of the program is fine.
 
 A game, a server or a program that watches a folder runs until something ends it. Its loop asks for exactly that, so whoever reads the
 `while` knows when it is over. A game asks its [window](../standard_library/documentation/window.md): `while window.is_open`. Any other program
+asks whether it is [asked to close](programs.md#asked-to-close): `while not program.is_asked_to_close`. A program that ends by itself
 keeps an attribute for it, and the line that ends the program sets it to `false`:
 
 ```gdscript title=ticker/ticker.spite entry
@@ -337,6 +338,36 @@ after the loop, like the goodbye here, always runs.
 `while node { ... }` on a value that may be null knows inside that it is there, which is how you walk a chain
 ([failure.md](failure.md#narrowing-a-path)). After `while found == null { ... }`, `found` is there.
 Asking for a class works as well: `while tree.class == Branch and tree.inner { tree = tree.inner }`.
+
+
+### What a loop doesn't change stands before it
+
+A line that does the same in every pass stands before the `while`. Then it is clear at a glance that it doesn't depend on the pass:
+
+```gdscript title=before_the_loop/before_the_loop.spite entry
+uses console = Console()
+
+func BeforeTheLoop() {
+    show(["one", "two"], 2)
+}
+
+func show(words: List<String>, factor: Integer) {
+    fallback factor > 0
+    var is_large = factor > 1
+    var index = 0
+    while index < words.count {
+        console.print(words[index], is_large)
+        index = index + 1
+    }
+}
+```
+```output
+one true
+two true
+```
+
+A line stays in the loop when moving it could change the program. `factor * 2` is such a line: it stops the program when the number doesn't fit, so before the
+loop it would also stop a program whose loop never runs. So does a `fallback` with code after the loop: it would skip that code when there is nothing to walk.
 
 ## `switch` over a union
 
@@ -614,7 +645,13 @@ size 2
 size 3
 ```
 
-What one of the tested classes lacks is refused, and the message names that class.
+A value that may be null is there after such a line, since null is none of the tested classes.
+
+What one of the tested classes lacks is refused, and the message names every tested class that lacks it:
+
+```text
+an Example.Triangle and an Example.Line have no attribute or function 'size'
+```
 
 A generic class is named with its types and without parentheses, `found.class == Storage<Health>`:
 

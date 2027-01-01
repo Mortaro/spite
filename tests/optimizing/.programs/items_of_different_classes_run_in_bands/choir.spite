@@ -1,0 +1,139 @@
+type Voice {
+    sing: Function<Nothing>
+    note: Function<Nothing>
+    follow: Function<Nothing>
+    heard: Integer
+    noted: Integer
+    volume: Integer
+}
+
+uses console = Console()
+
+var _many = 40
+var _mix = 1009
+var _rounds = 20000
+
+func answer() {
+    var voices = made_voices(_many)
+    sing_all(voices)
+    show("sung", voices)
+    sing_each(voices)
+    show("sung again", voices)
+    note_all(voices)
+    show("noted", voices)
+    tune_all(voices)
+    show("tuned", voices)
+    follow_all(voices)
+    show("followed", voices)
+    var twice = made_voices(3)
+    var first = twice[0]
+    crash first
+    twice.append(first)
+    sing_all(twice)
+    show("one of them twice", twice)
+    var page = Page()
+    var sharing = List<Voice>()
+    while sharing.count < _many {
+        var bass = Bass(sharing.count, page)
+        sharing.append(bass)
+        var tenor = Tenor(sharing.count, page)
+        sharing.append(tenor)
+    }
+    note_all(sharing)
+    show("noted on one page", sharing)
+    var nobody = List<Voice>()
+    sing_all(nobody)
+    note_all(nobody)
+    show("nobody", nobody)
+    var alone = made_voices(1)
+    sing_all(alone)
+    note_all(alone)
+    show("one alone", alone)
+    var asked = made_voices(_many)
+    asked.each_sing()
+    show("asked by the list", asked)
+}
+
+func made_voices(count: Integer): List<Voice> {
+    var voices = List<Voice>()
+    while voices.count < count {
+        var kind = voices.count % 3
+        var page = Page()
+        if kind == 0 {
+            var bass = Bass(voices.count, page)
+            voices.append(bass)
+        } else if kind == 1 {
+            var tenor = Tenor(voices.count, page)
+            voices.append(tenor)
+        } else {
+            var alto = Alto(voices.count, voices)
+            voices.append(alto)
+        }
+    }
+    return voices
+}
+
+func sing_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        voice.sing()
+        index = index + 1
+    }
+}
+
+func sing_each(voices: List<Voice>) {
+    voices.each(sing_one)
+}
+
+func sing_one(voice: Voice) {
+    voice.sing()
+}
+
+func note_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        voice.note()
+        index = index + 1
+    }
+}
+
+func tune_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        var volume = voice.volume
+        var round = 0
+        while round < _rounds {
+            volume = (volume * 3 + round) % _mix
+            round = round + 1
+        }
+        voice.volume = volume
+        index = index + 1
+    }
+}
+
+func follow_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        voice.follow()
+        index = index + 1
+    }
+}
+
+func show(title: String, voices: List<Voice>) {
+    var heard = 0
+    var noted = 0
+    var volume = 0
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        heard = (heard * 7 + voice.heard) % _mix
+        noted = (noted * 7 + voice.noted) % _mix
+        volume = (volume * 7 + voice.volume) % _mix
+        index = index + 1
+    }
+    console.print("{title}: {voices.count} voices, heard {heard}, noted {noted}, volume {volume}")
+}

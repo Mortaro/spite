@@ -598,7 +598,8 @@ false true
 in a `var` first.
 
 Nothing else is possible, since the answer of a comparison is a `Boolean`, and a `Boolean` has an `equals` but no `less_than`. `ready < true` is an error
-like the call `ready.less_than(true)`, and so is `<`, `<=`, `>` or `>=` on any class that doesn't write that function.
+like the call `ready.less_than(true)`, and so is `<`, `<=`, `>` or `>=` on any class that doesn't write that function, and
+[on an enum](values_and_types.md#an-enum-has-no-order).
 
 ### Every class has equals
 

@@ -1,0 +1,42 @@
+# ../../../../compiler/documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
+
+uses console = Console()
+uses build = Build()
+
+var _item_count = 4000
+
+func BandPassesTellAListenerInOrder() {
+    var heard = Heard()
+    var items = List<Item>()
+    var index = 0
+    while index < _item_count {
+        var item = Item(index)
+        items.append(item)
+        index = index + 1
+    }
+    var kept = List<Long>()
+    kept.subscribe(heard.hear)
+    var filling = Filling(heard)
+    filling.fill(items, kept)
+    console.print("listened:", kept.count, kept[0], kept[1], kept[100])
+    var made = filling.sums_of(items)
+    console.print("made here:", made, "heard:", heard.count)
+    print_report()
+}
+
+func print_report() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var in_order = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("/filling.spite:") and line.contains("runs in order") {
+            in_order = in_order + 1
+        }
+        index = index + 1
+    }
+    console.print("loops in filling run in order:", in_order)
+}

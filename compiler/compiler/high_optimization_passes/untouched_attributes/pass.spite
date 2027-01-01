@@ -16,6 +16,7 @@ var closed: HighIntermediaryRepresentation.Closed.Makings? = null
 var library = Mapping.LibraryFile()
 var drops_known = false
 var program_drops = false
+var drop_reach = DropReach(program)
 var pure_owners = ["List", "Dictionary", "String", "Buffer"]
 var kept_keys = Dictionary<String, Boolean>()
 var shrunk_class: Model.ClassModel? = null
@@ -35,7 +36,7 @@ func Pass() {
 }
 
 func must_run_after(): List<Class> {
-    return [HighOptimizationPasses.SmallestLists.Pass]
+    return [HighOptimizationPasses.CallsApart.Pass]
 }
 
 # ../../../documentation/optimizations.md#untouched-attributes-have-no-slot
@@ -51,6 +52,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     program = high
     tables_in_the_data = TablesInTheData(high)
+    drop_reach = DropReach(high)
     uses.read_the_program(high)
     var proven_numbers = program.numbers_nothing_writes.keys()
     proven_numbers.each(crash_on_a_late_write)
@@ -224,8 +226,14 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
     var is_one_object = model.is_singleton or model.key == context.program.entry
     var may_change = uses.spoiled.contains(key) and not is_a_text(attribute.attribute_type)
     fallback not may_change and not uses.looped.contains(key) and not is_one_object
+    fallback not span.any(fills_what_was_made)
     rebuild(model, attribute, span)
     return true
+}
+
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func fills_what_was_made(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Evaluate
 }
 
 func is_a_text(of_type: Model.Type): Boolean {
@@ -445,14 +453,15 @@ func holds_a_quiet_singleton(span: List<Compiler.Statement>): Boolean {
     return is_a_quiet_singleton(value)
 }
 
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
 func is_a_quiet_singleton(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
     var language_names = Model.LanguageNames()
     fallback made.arguments.is_empty and made.value_type.kind == 'object'
-    fallback not the_program_drops()
     var model = context.program.class_named(made.value_type.name)
     fallback model
     fallback model.is_singleton
     fallback model.function_named(language_names.drop_name) == null
+    fallback not the_program_drops() or not drop_reach.reads(model.key)
     if program.quiet_singletons.contains(model.key) {
         return true
     }
@@ -541,7 +550,7 @@ func is_a_pure_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
 }
 
 func is_a_pure_argument(value: Compiler.Value): Boolean {
-    return is_pure_value(value)
+    return is_pure_when_unread(value)
 }
 
 func is_a_pure_owner(owner: String): Boolean {

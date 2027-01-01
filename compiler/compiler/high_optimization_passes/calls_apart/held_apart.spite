@@ -1,0 +1,103 @@
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+
+var refusal = ""
+var names = List<String>()
+var types = List<Model.Type>()
+
+var _roots = List<Model.AttributeModel>()
+var _body = HighIntermediaryRepresentation.Statements.Block(0)
+var _high: HighIntermediaryRepresentation.HighProgram
+var _owner: Model.ClassModel
+var _run: RunOfWork
+
+func HeldApart(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_owner: Model.ClassModel,
+    starting_run: RunOfWork,
+) {
+    _high = starting_high
+    _owner = starting_owner
+    _run = starting_run
+}
+
+func asked_as(name: String): Compiler.Value? {
+    var walks = _run.walks_of_the_run()
+    var index = 0
+    while index < _run.needing_a_check.count {
+        var work = _run.needing_a_check[index]
+        ask_about(work, walks)
+        index = index + 1
+    }
+    if not walks.is_walkable and refusal.is_empty {
+        refusal = "what they write cannot be walked to see each object is held once"
+    }
+    fallback refusal.is_empty
+    var own_type = _owner.type_of_an_instance()
+    var root_index = 0
+    while root_index < _roots.count {
+        var root = _roots[root_index]
+        walks.walk_an_attribute(_body, root, own_type)
+        root_index = root_index + 1
+    }
+    var made = walks.function_on(_owner, name, walks.boolean)
+    var given = List<Compiler.Value>()
+    var name_index = 0
+    while name_index < names.count {
+        var local_name = names[name_index]
+        var local_type = types[name_index]
+        crash local_type
+        var taken = Model.ParameterModel(local_name, local_type, false)
+        made.parameters.append(taken)
+        ask_about_a_local(local_name, local_type, walks)
+        var handed = walks.read(local_name, local_type)
+        given.append(handed)
+        name_index = name_index + 1
+    }
+    var yes = walks.boolean_value(true)
+    var all_apart = HighIntermediaryRepresentation.Statements.Return(yes, 0)
+    _body.statements.append(all_apart)
+    var function = HighIntermediaryRepresentation.HighFunction(made, _body)
+    _high.built_functions.append(function)
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    return HighIntermediaryRepresentation.Values.Call(made, own, given, "", "")
+}
+
+func ask_about(work: Work, walks: BandedLoops.Owned.Walks) {
+    if not work.root_name.is_empty {
+        crash work.call.receiver
+        var local_type = work.call.receiver.value_type
+        names.append(work.root_name)
+        types.append(local_type)
+        walks.checks_the_walk(local_type.name)
+        return
+    }
+    var roots = _run.roots_of(work, walks)
+    var index = 0
+    while index < roots.count {
+        var root = roots[index]
+        var known = _roots.find_by_key(root.key)
+        if known {
+            refusal = "both use `{root.name}`, which reaches what one of them writes"
+        }
+        _roots.append(root)
+        if root.attribute_type.kind != 'object' or _high.model.holds_no_count(root) {
+            refusal = "`{root.name}` may hold an object something else holds too"
+            return
+        }
+        walks.checks_the_walk(root.attribute_type.name)
+        index = index + 1
+    }
+}
+
+func ask_about_a_local(name: String, local_type: Model.Type, walks: BandedLoops.Owned.Walks) {
+    var model = _high.model.class_named(local_type.name)
+    crash model
+    var asking = walks.intrinsic(model, "_is_held_once$made", walks.boolean)
+    var no_values = List<Compiler.Value>()
+    var held = walks.read(name, local_type)
+    var once = HighIntermediaryRepresentation.Values.Call(asking, held, no_values, "", "")
+    walks.false_unless(_body, once)
+    fallback walks.class_reaches(local_type.name)
+    var walked = walks.read(name, local_type)
+    walks.walk_a_value(_body, local_type, walked)
+}

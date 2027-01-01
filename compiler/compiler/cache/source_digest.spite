@@ -8,21 +8,19 @@ var read = Dictionary<String, String>()
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func note(path: String, namespace: String, text_digest: String) {
     fallback not is_of_the_system(path)
-    var forward = path.replace("\\", "/")
     var key_names = Model.KeyNames()
-    read[forward] = "{namespace}\t{key_names.last_piece_of(forward, "/")}\t{text_digest}\n"
+    read[path] = "{namespace}\t{key_names.last_piece_of(path, "/")}\t{text_digest}\n"
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
 func is_of_the_system(path: String): Boolean {
-    var forward = path.replace("\\", "/")
     var building = standard_library.system
-    if forward.contains("/systems/{building}/") {
+    if path.contains("/systems/{building}/") {
         return true
     }
     fallback standard_library.holds(path)
     var system = standard_library.system_folder
-    return forward.starts_with("{system}/")
+    return path.starts_with("{system}/")
 }
 
 # ../../documentation/cache.md#a-compiler-names-its-tree-by-its-source
@@ -33,7 +31,7 @@ func take_the_shared_folder(map: Mapping.FolderMap) {
     var index = 0
     while index < classes.count {
         var class_file = classes[index]
-        var forward = class_file.path.replace("\\", "/")
+        var forward = class_file.path
         var line = common_line(forward, class_file.namespace)
         if not line.is_empty {
             read[forward] = line

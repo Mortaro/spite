@@ -1,0 +1,99 @@
+# ../../../documentation/optimizations.md#only-the-lists-used-as-a-set-hold-the-index
+
+var parted_keys = List<String>()
+var building: HighOptimizationPasses.FunctionBuilding
+var high: HighIntermediaryRepresentation.HighProgram
+var indexing: SetFunctions
+
+func PartedClasses(starting_high: HighIntermediaryRepresentation.HighProgram, starting_indexing: SetFunctions) {
+    high = starting_high
+    indexing = starting_indexing
+    building = HighOptimizationPasses.FunctionBuilding(starting_high)
+}
+
+func part() {
+    var parted = high.parted_lists
+    parted.classes.each(make_the_twin_of)
+    fallback not parted_keys.is_empty
+    parted.values.each(part_a_value)
+    parted.calls.each(part_a_call)
+    parted.declarations.each(part_a_declaration)
+    parted.parameters.each(part_a_parameter)
+    parted.answers.each(part_an_answer)
+    parted.holding_attributes.each(part_an_attribute)
+    parted.tables.each(part_a_table)
+    building.build_the_needed()
+}
+
+func make_the_twin_of(list_class: String) {
+    crash high.context
+    var language_names = Model.LanguageNames()
+    var model = high.model.class_named(list_class)
+    crash model
+    var searching = model.function_named(language_names.contains_name)
+    fallback searching and indexing.can_index(searching)
+    var twin_key = high.parted_lists.class_of(list_class)
+    var instances = high.context.resolver.monomorphiser
+    var twin = instances.make_a_twin(model, twin_key)
+    building.need_defaults(twin.key)
+    indexing.able_owners.append(twin.key)
+    parted_keys.append(list_class)
+}
+
+func parted_type(of_type: Model.Type): Model.Type {
+    if not parted_keys.contains(of_type.name) {
+        return of_type
+    }
+    var made = of_type.copy()
+    made.name = high.parted_lists.class_of(of_type.name)
+    return made
+}
+
+func part_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        value.value_type = parted_type(value.value_type)
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        value.value_type = parted_type(value.value_type)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        value.value_type = parted_type(value.value_type)
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        value.value_type = parted_type(value.value_type)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        value.value_type = parted_type(value.value_type)
+    } else if value.class == HighIntermediaryRepresentation.Values.NullConstant {
+        value.value_type = parted_type(value.value_type)
+    }
+}
+
+func part_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback parted_keys.contains(call.function.owner)
+    var twin_key = high.parted_lists.class_of(call.function.owner)
+    var twin = high.model.class_named(twin_key)
+    crash twin
+    var function = twin.function_named(call.function.name)
+    crash function
+    call.function = function
+    building.need(function)
+}
+
+func part_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    declared.declared_type = parted_type(declared.declared_type)
+}
+
+func part_a_parameter(parameter: Model.ParameterModel) {
+    parameter.parameter_type = parted_type(parameter.parameter_type)
+}
+
+func part_an_answer(function: Model.FunctionModel) {
+    fallback function.answer
+    function.answer = parted_type(function.answer)
+}
+
+func part_an_attribute(attribute: Model.AttributeModel) {
+    attribute.attribute_type = parted_type(attribute.attribute_type)
+}
+
+func part_a_table(table: HighIntermediaryRepresentation.ConstantTable) {
+    fallback parted_keys.contains(table.class_key)
+    table.class_key = high.parted_lists.class_of(table.class_key)
+}

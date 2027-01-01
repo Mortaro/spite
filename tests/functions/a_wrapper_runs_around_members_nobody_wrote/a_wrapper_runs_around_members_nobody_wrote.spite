@@ -1,0 +1,17 @@
+uses logbook = Logbook()
+
+func test_a_wrapper_runs_around_members_nobody_wrote() {
+    var seat = Seat()
+    var copied = seat.copy()
+    var deeply_copied = seat.deep_copy()
+    crash logbook.heard == ["copy", "deep_copy"]
+    logbook.heard.clear()
+    seat.row = 3
+    crash logbook.heard == ["set_row"]
+    logbook.heard.clear()
+    crash seat.row == 3 and logbook.heard == ["get_row"]
+    crash seat != copied and copied == deeply_copied
+    crash logbook.heard.contains("equals")
+    var names = Seat.functions.map_name()
+    crash names == ["get_row", "set_row", "equals", "copy", "deep_copy"]
+}

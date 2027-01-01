@@ -4,13 +4,30 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ProvenCheck.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_recorded_site(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['decided_condition']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.check_site
+    var answer = rule.check_a_decided_condition(being_fixed.context, being_fixed.check_site)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.check_site
+    fixed(being_fixed.context, being_fixed.check_site)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     site: HighIntermediaryRepresentation.Building.CheckSite,
 ) {
-    var answer = rule.check_a_decided_condition(context, site)
-    fallback answer.is_fixable
     var statement = rule.statement_at_the_site(site)
     crash statement
     if statement.class == AbstractSyntaxTree.Shapes.Statements.FallbackStatement {

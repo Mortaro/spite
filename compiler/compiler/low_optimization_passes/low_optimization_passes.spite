@@ -8,6 +8,7 @@ type LowOptimizationPass {
 
 uses awaited = Diagnostics.Awaited()
 uses environment = Environment()
+uses growth = Diagnostics.ProgramGrowth()
 
 # ../../documentation/architecture.md#the-low-passes-in-order
 # ../../documentation/hot_reload.md#a-development-build-runs-no-optimisation-pass
@@ -18,11 +19,13 @@ func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepr
     var found = PassesInOrder<LowOptimizationPass>()
     found.find(LowOptimizationPasses)
     low.lowered_functions.each(count_the_registers)
+    growth.look_at_the_low(low, "the lowering")
     while not found.passes.is_empty {
         var pass = found.passes.remove_first()
         crash pass
         if pass.should_run(low) {
             pass.optimized(low)
+            growth.look_at_the_low(low, pass.class.name_with_outer_classes)
         }
         awaited.look()
     }

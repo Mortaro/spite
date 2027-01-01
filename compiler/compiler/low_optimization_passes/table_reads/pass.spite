@@ -1,0 +1,216 @@
+# ../../../documentation/optimizations.md#a-constant-table-is-read-while-compiling
+
+var operands = LowOptimizationPasses.Operands()
+var definitions = List<Integer>()
+var constants = Dictionary<Integer, Long>()
+var labels = Dictionary<Integer, Integer>()
+var places = Dictionary<Integer, Integer>()
+var has_grown = false
+var function: LowIntermediaryRepresentation.LowFunction
+var tables: KnownTables
+
+var _farthest: Long = 1073741823
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction, starting_tables: KnownTables) {
+    function = starting_function
+    tables = starting_tables
+}
+
+func read_the_tables() {
+    fallback function.blocks.any(names_a_table)
+    while definitions.count < function.register_count {
+        definitions.append(0)
+    }
+    function.blocks.each(count_in_a_block)
+    function.blocks.each(note_the_sources)
+    has_grown = true
+    while has_grown {
+        has_grown = false
+        function.blocks.each(follow_in_a_block)
+    }
+    function.blocks.each(read_in_a_block)
+}
+
+func names_a_table(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_the_address_of_a_table)
+}
+
+func is_the_address_of_a_table(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress
+    return tables.holds(instruction.label)
+}
+
+func count_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(count_the_definitions)
+}
+
+func note_the_sources(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(note_a_source)
+}
+
+func follow_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(follow)
+}
+
+func count_the_definitions(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        var count = definitions[register]
+        crash count != null
+        definitions[register] = count + 1
+        index = index + 1
+    }
+}
+
+func is_written_once(register: Integer): Boolean {
+    return register >= function.parameter_count and definitions[register] == 1
+}
+
+func note_a_source(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        if is_written_once(instruction.target) {
+            constants[instruction.target] = instruction.number
+        }
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress and (is_written_once(instruction.target) and tables.holds(instruction.label)) {
+        labels[instruction.target] = instruction.label
+        places[instruction.target] = 0
+    }
+}
+
+func follow(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        lead(instruction.target, instruction.source, 0)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
+        fallback instruction.operator == 'add' and instruction.width == 'bits_64'
+        lead(instruction.target, instruction.left, constants[instruction.right])
+        lead(instruction.target, instruction.right, constants[instruction.left])
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        var pointed = pointer_read_by(instruction)
+        fallback pointed != null and not labels.contains(instruction.target)
+        var target = tables.program.pointer_targets[pointed]
+        var label = tables.program.pointer_target_labels[pointed]
+        crash target != null and label != null
+        fallback tables.holds(label) and is_written_once(instruction.target)
+        labels[instruction.target] = label
+        places[instruction.target] = target
+        has_grown = true
+    }
+}
+
+func lead(target: Integer, source: Integer, distance: Long?) {
+    fallback distance != null and not labels.contains(target) and is_written_once(target)
+    var label = labels[source]
+    var place = places[source]
+    fallback label != null and place != null
+    fallback distance >= 0 and distance <= _farthest and _farthest >= place
+    var further: Integer = distance
+    labels[target] = label
+    places[target] = place + further
+    has_grown = true
+}
+
+func place_read_by(loaded: LowIntermediaryRepresentation.Instructions.Load): Integer? {
+    var place = places[loaded.address]
+    fallback place != null and _farthest >= place
+    fallback loaded.offset >= 0 and _farthest >= loaded.offset
+    return place + loaded.offset
+}
+
+func pointer_read_by(loaded: LowIntermediaryRepresentation.Instructions.Load): Integer? {
+    var label = labels[loaded.address]
+    var place = place_read_by(loaded)
+    fallback label != null and place != null and loaded.width == 'bits_64' and not loaded.is_swapped
+    return tables.pointer_at(label, place)
+}
+
+func read_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    fallback block.instructions.any(reads_through_a_label)
+    var made = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if not is_read_while_compiling(instruction, made) {
+            made.append(instruction)
+        }
+        index = index + 1
+    }
+    block.instructions = made
+}
+
+func reads_through_a_label(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return labels.contains(instruction.address)
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+    return labels.contains(instruction.left)
+}
+
+func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compiler.Instruction>): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return is_a_known_presence(instruction, made)
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
+    var label = labels[instruction.address]
+    var place = place_read_by(instruction)
+    fallback label != null and place != null
+    var pointed = pointer_read_by(instruction)
+    if pointed != null {
+        var target = tables.program.pointer_targets[pointed]
+        var target_label = tables.program.pointer_target_labels[pointed]
+        crash target != null and target_label != null
+        point_at(instruction.target, target_label, target, made)
+        return true
+    }
+    var number = tables.number_at(label, place, instruction)
+    fallback number != null
+    var known = LowIntermediaryRepresentation.Instructions.Constant(instruction.target, number)
+    made.append(known)
+    return true
+}
+
+func is_a_known_presence(
+    compared: LowIntermediaryRepresentation.Instructions.Compare,
+    made: List<Compiler.Instruction>,
+): Boolean {
+    fallback compared.comparison == 'equal' or compared.comparison == 'not_equal'
+    fallback labels.contains(compared.left) and constants[compared.right] == 0
+    var answer: Long = 0
+    if compared.comparison == 'not_equal' {
+        answer = 1
+    }
+    var known = LowIntermediaryRepresentation.Instructions.Constant(compared.target, answer)
+    made.append(known)
+    return true
+}
+
+func point_at(target: Integer, label: Integer, place: Integer, made: List<Compiler.Instruction>) {
+    if place == 0 {
+        var whole = LowIntermediaryRepresentation.Instructions.DataAddress(target, label)
+        made.append(whole)
+        return
+    }
+    var start = new_register()
+    var start_address = LowIntermediaryRepresentation.Instructions.DataAddress(start, label)
+    made.append(start_address)
+    var distance = new_register()
+    var distance_number = LowIntermediaryRepresentation.Instructions.Constant(distance, place)
+    made.append(distance_number)
+    var inside = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        target,
+        'add',
+        start,
+        distance,
+        'bits_64',
+        false,
+        false,
+    )
+    made.append(inside)
+}
+
+func new_register(): Integer {
+    var register = function.register_count
+    function.register_count = register + 1
+    return register
+}

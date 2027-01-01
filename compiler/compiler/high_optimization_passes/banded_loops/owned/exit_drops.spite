@@ -1,0 +1,58 @@
+# ../../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
+
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var observers = HighIntermediaryRepresentation.LibraryObservers()
+
+var _high: HighIntermediaryRepresentation.HighProgram
+var _built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func ExitDrops(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    _high = starting_high
+    _built_by_key = starting_built
+}
+
+func may_run(of_type: Model.Type, seen: List<String>): Boolean {
+    if of_type.kind == 'function' or of_type.kind == 'shape' {
+        return true
+    }
+    if of_type.kind == 'object' and not seen.contains(of_type.name) {
+        seen.append(of_type.name)
+        var model = _high.model.class_named(of_type.name)
+        if model == null or model.function_named(language_names.drop_name) {
+            return true
+        }
+        fallback not tells_nobody(model)
+        var index = 0
+        while index < model.declared_attributes.count {
+            var attribute = model.declared_attributes[index]
+            if may_run(attribute.attribute_type, seen) {
+                return true
+            }
+            index = index + 1
+        }
+    }
+    var member_index = 0
+    var members = _high.model.classes_inside(of_type)
+    while member_index < members.count {
+        var member = members[member_index]
+        if may_run(member, seen) {
+            return true
+        }
+        member_index = member_index + 1
+    }
+    return false
+}
+
+# ../../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func tells_nobody(model: Model.ClassModel): Boolean {
+    fallback observers.is_one(model)
+    if _high.unsubscribed_observers.contains(model.key) {
+        return true
+    }
+    fallback not _built_by_key.is_empty
+    return not _built_by_key.contains("{model.key}.{library_members.subscribe}")
+}

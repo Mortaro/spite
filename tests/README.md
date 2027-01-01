@@ -33,7 +33,7 @@ too, so the library is read once for everything ([how the run tells them](../com
 ### On a small computer
 
 It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
-and the free memory allow, one after the other if it has to. One part needs up to about 1.5 GB.
+and the free memory allow, one after the other if it has to, and the tests [run the same way](../documentation/testing.md#each-test-runs-on-its-own).
 
 ## Where things stand
 
@@ -186,8 +186,42 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 
 Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
 numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`, and a piece the same way: `piece system=windows`. A test of something only one system has, such as one of its libraries, begins with
-`fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
+`fallback build.target_operating_system == 'windows'` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own. `style/a_test_for_one_system_says_why` lists each such test with what only its system has.
+
+### What a system shows through
+
+A test that expects one thing on Linux and another on Windows stands here with the reason, and has a link to this section above it. Only what the system itself
+answers may differ: the file of its C library, what its C types hold, its shell, a mark its files have. Anything else is a fault of the library. The test
+`a_test_that_expects_otherwise_on_one_system_says_why` names a test that asks for the system in an `if` and has no such link.
+
+| Test | What differs, and why |
+| --- | --- |
+| `test_byte_holders` | `echo` ends its line with `\r\n` on Windows, so the output holds one byte more. |
+| `test_a_cache_another_user_sealed_is_made_again` | Only Linux marks a file readable by its user alone, so only there is that asked. |
+| `test_outside_text_never_stops` | Only a Linux variable can hold bytes that are no UTF-8: Windows keeps its environment in UTF-16. |
+| `test_a_foreign_call_filled_in_every_branch_gets_its_argument` | The C library is `ucrtbase.dll` on Windows and `libc.so.6` on Linux. |
+| `test_a_number_in_a_union_goes_into_c` | The same. |
+| `test_a_declaration_in_an_attribute_is_called` | It asks a function of each system's own library. |
+| `test_a_fault_on_a_thread_c_made_names_no_c_call` | The report names the library's file, `fixture.dll` or `fixture.so`. |
+| `test_a_fault_in_c_inside_a_callback_names_every_caller` | The same. |
+| `test_routine_fault_in_a_callback` | The library breaks the heap. On Windows it makes the system's function for memory fault, in C; on Linux it takes a page away, and the program's own heap faults. |
+| `test_native_fault_in_a_routine_from_a_resumable_function` | The same. |
+| `test_foreign_exception_through_a_callback` | Windows reports a C++ exception with its code. On Linux the C++ runtime ends the program with an abort and a sentence of its own. |
+| `test_foreign_wide_c_classes` | Windows adds the functions only it has for wide text. |
+| `test_foreign_wide_rooms` | The same. |
+| `test_wide_text_on_every_system` | C's `wchar_t` is UTF-16 on Windows, so an emoji takes two of them there and one on Linux. |
+| `test_one_source_calls_a_c_long` | C's `long` holds 4 bytes on Windows and 8 on Linux, so only Windows refuses the large number. |
+| `test_process_arguments_arrive_whole` | Windows starts a command through `cmd`, which runs batch files and keeps a line end; Linux starts it through `sh`, which carries no variable whose name it can't read. |
+| `test_process_edges` | `cmd` ends its lines with `\r\n`, answers 1 for an unknown command where `sh` answers 127, keeps the quotes that `echo` is given, and a program's output is read in the console's code page. |
+| `test_process_settings` | `cmd`'s `echo` prints the command line, and `sh` is made to print each argument. |
+| `test_executable_file_name_ends_in_its_ending` | A program's file ends in `.exe` on Windows only. |
+| `test_file_is_executable` | Windows has no mark that lets a file run. |
+| `test_optimization_report` | The report names the function of the system that a loop calls. |
+| `test_walks_run_in_order_reported` | The same. |
+| `test_a_windows_program_can_bring_the_compilers_own_heap` | Only a Windows program is asked to bring that heap, so only there is it started. |
+| `test_a_program_in_a_long_folder_starts` | Windows starts no program whose working directory is longer than 260 characters. |
+| `test_a_test_run_takes_only_code_of_its_own_system` | One of its two tests is about Windows, so Linux passes it over. |
 
 ### A line written as an object goes
 
@@ -270,7 +304,19 @@ starts them. The test `the_repository_holds_no_script_for_one_system` looks thro
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
-test about that runs only on Linux. Take no port from 47400 to 47799: the compiler listens there itself.
+test about that runs only on Linux.
+
+### A test names no port
+
+No file of the tests holds a port number, since two runs of the tests on one computer, such as the release and the development run of one commit,
+would meet at it. A program that listens asks for a free port: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its
+first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
+starts with `--repl-port` gets its port from the test: `Started` takes a free one for each program, so the test writes
+`program.flags = ["--repl-port={program.port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
+port in an environment variable. What a program prints about a port says whether it is the one asked for, not its number.
+
+The test `no_test_names_a_fixed_port` looks through every file and fails at a line that names a number of a port in a file that listens. A test about the
+number itself is on its list, with the reason.
 
 ### What the compiler says
 

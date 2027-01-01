@@ -12,8 +12,10 @@ var sixth = Loader()
 var loaders = List<Loader>()
 var book = Book()
 var frames = 0
+var seen_together = List<Boolean>()
 
-var _frames_to_run = 200
+var _frames_at_most = 6000
+var _calls = 9
 
 func CallsThatShareNothingOverlap() {
     var made = 0
@@ -22,7 +24,7 @@ func CallsThatShareNothingOverlap() {
         loaders.append(loader)
         made = made + 1
     }
-    while frames < _frames_to_run {
+    while frames < _frames_at_most and calls_finished < _calls {
         frames = frames + 1
         if frames == 1 {
             first.fetch()
@@ -41,30 +43,61 @@ func CallsThatShareNothingOverlap() {
         if frames == 1 {
             look_up_all()
         }
+        look_for_those_that_run_together()
         rest()
     }
-    var both_loaded = first.overlaps(second)
-    var both_read = third.overlaps(fourth)
-    var both_wrote = fifth.overlaps(sixth)
-    console.print("two objects of one class:", both_loaded)
-    console.print("both only read the book:", both_read)
-    console.print("each writes a book of its own:", both_wrote)
+    console.print("two objects of one class:", seen_together[0])
+    console.print("both only read the book:", seen_together[1])
+    console.print("each writes a book of its own:", seen_together[2])
     console.print("every one of a list:", overlapped_in_the_list)
     console.print("loaded:", first.loaded, second.loaded, third.loaded, fourth.loaded)
 }
 
 func get_overlapped_in_the_list(): Integer {
     var overlapped = 0
-    var index = 1
+    if seen_together[3] {
+        overlapped = 2
+    }
+    return overlapped
+}
+
+func get_calls_finished(): Integer {
+    var done = first.calls_done + second.calls_done + third.calls_done + fourth.calls_done
+    done = done + fifth.calls_done + sixth.calls_done
+    var index = 0
     while index < loaders.count {
-        var before = loaders[index - 1]
-        crash before
-        if loaders[index].overlaps(before) {
-            overlapped = overlapped + 1
+        done = done + loaders[index].calls_done
+        index = index + 1
+    }
+    return done
+}
+
+func look_for_those_that_run_together() {
+    while seen_together.count < 4 {
+        seen_together.append(false)
+    }
+    release_when_together(0, [first, second])
+    release_when_together(1, [third, fourth])
+    release_when_together(2, [fifth, sixth])
+    release_when_together(3, loaders)
+}
+
+func release_when_together(place: Integer, group: List<Loader>) {
+    var running = 0
+    var index = 0
+    while index < group.count {
+        if group[index].is_running {
+            running = running + 1
         }
         index = index + 1
     }
-    return overlapped
+    fallback running == group.count
+    seen_together[place] = true
+    index = 0
+    while index < group.count {
+        group[index].is_seen = true
+        index = index + 1
+    }
 }
 
 func look_up_all() {

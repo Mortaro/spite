@@ -917,6 +917,7 @@ func free_the_parts_at_zero(
     var test = LowIntermediaryRepresentation.Instructions.Branch(gone, freeing_index, continuing_index)
     placed.append(test)
     finish_the_segment()
+    run_its_drop(root, object, freeing, call)
     var children = facts.free_children[root]
     if children {
         var index = 0
@@ -943,6 +944,25 @@ func counts_a_part_plainly(root: Integer, index: Integer): Boolean {
     var plainly = facts.plain_children[root]
     fallback plainly and index < plainly.count
     return plainly[index] == true
+}
+
+# ../../../documentation/proofs.md#an-object-with-a-drop-lives-in-the-frame
+func run_its_drop(
+    root: Integer,
+    object: Integer,
+    freeing: LowIntermediaryRepresentation.LowBlock,
+    call: LowIntermediaryRepresentation.Instructions.Call,
+) {
+    var drop_key = facts.drop_keys[root]
+    fallback drop_key != null
+    var one = new_register()
+    var made_one = LowIntermediaryRepresentation.Instructions.Constant(one, 1)
+    freeing.instructions.append(made_one)
+    var counted = LowIntermediaryRepresentation.Instructions.Store(object, _count_offset, one, 'bits_64', "", false)
+    freeing.instructions.append(counted)
+    var dropping = LowIntermediaryRepresentation.Instructions.Call(-1, drop_key, [object], -1, false)
+    dropping.stand_where(call)
+    freeing.instructions.append(dropping)
 }
 
 func held_part(

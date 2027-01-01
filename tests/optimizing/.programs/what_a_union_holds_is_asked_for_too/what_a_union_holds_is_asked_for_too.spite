@@ -1,0 +1,69 @@
+uses console = Console()
+
+var _pots = 400
+var _branches = 2000
+var _tunes = 5
+
+# ../../../../compiler/documentation/proofs.md#what-a-union-or-a-type-holds-is-walked-by-its-class
+func WhatAUnionHoldsIsAskedForToo() {
+    var shared = Tree()
+    var pots = pots_of(shared)
+    pots.each_water()
+    console.print("one tree in every pot:", shared.height)
+    var apart = pots_of(null)
+    apart.each_water()
+    var grown = summed(apart)
+    console.print("a tree in each pot:", grown)
+    var player = Player()
+    var boxes = List<MusicBox>()
+    while boxes.count < _tunes {
+        var box = MusicBox(player)
+        boxes.append(box)
+    }
+    boxes.each_play()
+    console.print("one player in every box:", player.played)
+    var branches = List<Branch>()
+    while branches.count < _branches {
+        var branch = Branch(branches.count)
+        branches.append(branch)
+    }
+    branches.each_grow()
+    var size = 0
+    var index = 0
+    while index < branches.count {
+        var branch = branches[index]
+        size = size + branch.size
+        index = index + 1
+    }
+    console.print("leaves that may be missing:", size)
+}
+
+func pots_of(shared: Tree?): List<Pot> {
+    var pots = List<Pot>()
+    while pots.count < _pots {
+        if shared {
+            var pot = Pot(shared)
+            pots.append(pot)
+        } else if pots.count % 2 == 0 {
+            var tree = Tree()
+            var pot = Pot(tree)
+            pots.append(pot)
+        } else {
+            var bush = Bush()
+            var pot = Pot(bush)
+            pots.append(pot)
+        }
+    }
+    return pots
+}
+
+func summed(pots: List<Pot>): Integer {
+    var total = 0
+    var index = 0
+    while index < pots.count {
+        var pot = pots[index]
+        total = total + pot.size * (index % 3 + 1)
+        index = index + 1
+    }
+    return total
+}

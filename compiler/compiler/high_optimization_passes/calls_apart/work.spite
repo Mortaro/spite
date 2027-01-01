@@ -1,0 +1,258 @@
+# ../../../documentation/optimizations.md#calls-in-a-row-that-write-apart-run-at-once
+
+uses scalars = Model.Scalars()
+
+var shown = ""
+var refusal = ""
+var declared: HighIntermediaryRepresentation.Statements.Declare? = null
+var operand_places = List<String>()
+var operand_names = List<String>()
+var root_name = ""
+var root_attribute: Model.AttributeModel? = null
+var is_on_this = false
+var apart: BandedLoops.Owned.Writes? = null
+var alone: BandedLoops.Owned.Writes? = null
+var size_asked: Compiler.Value? = null
+var kept_texts = List<String>()
+var keeps_many_texts = false
+var texts_are_counted = false
+var walk = Proofs.FixpointLoops.ValueWalk()
+var line: Integer
+var call: HighIntermediaryRepresentation.Values.Call
+
+var _shared = 4
+var _owned = 8
+var _high: HighIntermediaryRepresentation.HighProgram
+
+func Work(starting_high: HighIntermediaryRepresentation.HighProgram, statement: Compiler.Statement) {
+    _high = starting_high
+    line = 0
+    var nothing = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+    var none = List<Compiler.Value>()
+    call = HighIntermediaryRepresentation.Values.Call(nothing, null, none, "", "")
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        line = statement.line
+        if statement.waited == null {
+            read_a_call(statement.value)
+        }
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        line = statement.line
+        if statement.hides.is_empty and is_a_scalar(statement.declared_type) {
+            declared = statement
+            read_a_call(statement.value)
+        }
+    }
+}
+
+func read_a_call(value: Compiler.Value?) {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.receiver and value.receiver.value_type.kind == 'object'
+    fallback value.function.answer == null or is_a_scalar(value.function.answer)
+    call = value
+    var key_names = Model.KeyNames()
+    shown = "{key_names.last_piece_of(value.function.owner, ".")}.{value.function.name}"
+}
+
+func get_is_a_call(): Boolean {
+    return not shown.is_empty
+}
+
+func get_name(): String {
+    fallback declared
+    return declared.name
+}
+
+func is_a_scalar(of_type: Model.Type?): Boolean {
+    fallback of_type and not of_type.is_nullable
+    fallback of_type.kind == 'scalar'
+    var scalar = scalars.of(of_type.name)
+    fallback scalar
+    return true
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func read_the_operands() {
+    read_the_receiver(call.receiver)
+    fallback refusal.is_empty
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if not argument.value_type.members.is_empty or not is_a_plain_kind(argument.value_type) {
+            give_up("it is handed a value that could be of several classes, or a function")
+            return
+        }
+        if not is_read_at_once(argument) {
+            give_up("it is handed the answer of another call")
+            return
+        }
+        index = index + 1
+    }
+}
+
+func is_a_plain_kind(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' or of_type.kind == 'scalar' or of_type.kind == 'enumeration'
+}
+
+func read_the_receiver(receiver: Compiler.Value?) {
+    crash receiver
+    if receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        is_on_this = true
+        return
+    }
+    if receiver.class == HighIntermediaryRepresentation.Values.LocalRead {
+        root_name = receiver.name
+        operand_names.append(receiver.name)
+        return
+    }
+    if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var object = receiver.object
+        if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+            root_attribute = receiver.attribute
+            operand_places.append(receiver.attribute.key)
+            return
+        }
+    }
+    give_up("it is called on neither its own object, one of its attributes, nor a local")
+}
+
+func is_read_at_once(value: Compiler.Value): Boolean {
+    var waiting = [value]
+    while not waiting.is_empty {
+        var read = waiting.remove_last()
+        crash read
+        fallback not is_a_call_or_making(read)
+        if read.class == HighIntermediaryRepresentation.Values.LocalRead {
+            operand_names.append(read.name)
+        } else if read.class == HighIntermediaryRepresentation.Values.AttributeRead {
+            operand_places.append(read.attribute.key)
+        }
+        walk.inner_values_of(read).each(waiting.append)
+    }
+    return true
+}
+
+func is_a_call_or_making(value: Compiler.Value): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.WholeNumber: return false
+        HighIntermediaryRepresentation.Values.DecimalNumber: return false
+        HighIntermediaryRepresentation.Values.TextConstant: return false
+        HighIntermediaryRepresentation.Values.NullConstant: return false
+        HighIntermediaryRepresentation.Values.LocalRead: return false
+        HighIntermediaryRepresentation.Values.ThisRead: return false
+        HighIntermediaryRepresentation.Values.AttributeRead: return false
+        HighIntermediaryRepresentation.Values.MachineOperation: return false
+        HighIntermediaryRepresentation.Values.Negation: return false
+        HighIntermediaryRepresentation.Values.PresenceTest: return false
+        HighIntermediaryRepresentation.Values.Conversion: return not is_a_plain_conversion(value.kind)
+        HighIntermediaryRepresentation.Values.Call: return true
+        HighIntermediaryRepresentation.Values.MakeObject: return true
+        HighIntermediaryRepresentation.Values.ForeignCall: return true
+        HighIntermediaryRepresentation.Values.Class.Membership: return true
+        HighIntermediaryRepresentation.Values.Function.Value: return true
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
+        HighIntermediaryRepresentation.Values.NumberRoom: return true
+        HighIntermediaryRepresentation.Values.ShapeCall: return true
+        HighIntermediaryRepresentation.Values.Class.Object: return true
+        HighIntermediaryRepresentation.Values.Class.OfValue: return true
+        HighIntermediaryRepresentation.Values.Function.Fact: return true
+    }
+}
+
+func is_a_plain_conversion(kind: HighIntermediaryRepresentation.Values.Conversion.Kind): Boolean {
+    if kind == 'present' or kind == 'nullable' or kind == 'proven' or kind == 'widen' {
+        return true
+    }
+    return kind == 'narrow' or kind == 'to_decimal' or kind == 'to_whole' or kind == 'narrow_decimal'
+}
+
+func give_up(reason: String) {
+    fallback refusal.is_empty
+    refusal = reason
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func study(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
+    fallback refusal.is_empty
+    var owner = _high.model.class_named(call.function.owner)
+    if owner == null or owner.is_singleton {
+        give_up("it is called on a singleton")
+        return
+    }
+    var everywhere = studied_with(built_by_key, _owned)
+    fallback everywhere
+    apart = everywhere
+}
+
+func study_alone(built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
+    fallback refusal.is_empty and alone == null
+    var only_its_own = studied_with(built_by_key, _shared)
+    fallback only_its_own
+    alone = only_its_own
+}
+
+func studied_with(
+    built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    handed: Integer,
+): BandedLoops.Owned.Writes? {
+    var proof = BandedLoops.Owned.Writes(_high, built_by_key)
+    var origins = List<Integer>()
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        var origin = origin_handed(argument, handed)
+        origins.append(origin)
+        index = index + 1
+    }
+    if not proof.proves_a_call(call.function, _owned, origins) {
+        give_up(proof.why_refused)
+        return null
+    }
+    if proof.deferred.first {
+        var changing = _high.model.class_named(proof.deferred.first.owner)
+        crash changing
+        give_up("it changes the singleton `{changing.shown}`")
+        return null
+    }
+    var reached = List<String>()
+    proof.add_the_reached(reached)
+    var asked = reached.find(is_of_a_singleton)
+    if asked != null {
+        give_up("it calls `{asked}`, of a singleton")
+        return null
+    }
+    if proof.read_singletons.first != null {
+        give_up("it reads the singleton `{proof.read_singletons.first}`")
+        return null
+    }
+    call.arguments.each(proof.hold_a_value)
+    crash call.receiver
+    proof.hold_a_value(call.receiver)
+    var endings = Endings(_high)
+    if endings.may_run(proof.held_types) or endings.may_run_of(proof.fresh_classes) {
+        give_up("it may let go of `{endings.found}`, whose end runs code")
+        return null
+    }
+    return proof
+}
+
+func origin_handed(argument: Compiler.Value, handed: Integer): Integer {
+    var of_type = argument.value_type
+    fallback of_type.kind == 'object'
+    if of_type.name == "String" {
+        return _shared
+    }
+    var model = _high.model.class_named(of_type.name)
+    if model == null or model.is_singleton {
+        return _shared
+    }
+    return handed
+}
+
+func is_of_a_singleton(function_key: String): Boolean {
+    var parts = function_key.split(".")
+    crash parts.remove_last() != null
+    var owner_key = parts.join(".")
+    var model = _high.model.class_named(owner_key)
+    fallback model
+    return model.is_singleton
+}

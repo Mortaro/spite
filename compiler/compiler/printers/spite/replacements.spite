@@ -14,6 +14,8 @@ var met_inside = List<List<Integer>>()
 var met = List<Integer>()
 var met_earlier = List<Integer>()
 var met_while_looking = Dictionary<String, List<Integer>>()
+var met_while_removing = Dictionary<String, List<Integer>>()
+var met_outside = List<Integer>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func add(old: Compiler.Expression, new: Compiler.Expression) {
@@ -91,9 +93,35 @@ func replacement_of(expression: Compiler.Expression): Compiler.Expression? {
 func reach_a_file(path: String) {
     met = List<Integer>()
     met_earlier = List<Integer>()
+    var removed = met_while_removing[path]
+    if removed != null {
+        met_earlier = removed.copy()
+    }
     var looked_at = met_while_looking[path]
     fallback looked_at != null
-    met_earlier = looked_at.copy()
+    looked_at.each(meet_earlier)
+}
+
+func meet_earlier(place: Integer) {
+    fallback not met_earlier.contains(place)
+    met_earlier.append(place)
+}
+
+# ../../../documentation/fixes.md#two-fixes-of-one-switch
+func start_a_removal() {
+    met_outside = met
+    met = List<Integer>()
+}
+
+# ../../../documentation/fixes.md#two-fixes-of-one-switch
+func end_a_removal(path: String) {
+    var removed = met_while_removing[path]
+    if removed == null {
+        removed = List<Integer>()
+    }
+    met.each(removed.append)
+    met_while_removing[path] = removed
+    met = met_outside
 }
 
 # ../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
@@ -104,14 +132,7 @@ func look_at_a_file(path: String) {
 
 # ../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says
 func start_a_file() {
-    var index = 0
-    while index < met.count {
-        var place = met[index]
-        if not met_earlier.contains(place) {
-            met_earlier.append(place)
-        }
-        index = index + 1
-    }
+    met.each(meet_earlier)
     met = List<Integer>()
 }
 
@@ -126,6 +147,7 @@ func end_the_files() {
     met = List<Integer>()
     met_earlier = List<Integer>()
     met_while_looking = Dictionary<String, List<Integer>>()
+    met_while_removing = Dictionary<String, List<Integer>>()
 }
 
 # ../../../../documentation/self_healing.md#a-fix-changes-only-the-words-it-says

@@ -1,13 +1,15 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var client = Tcp.Client()
 
-var _port = 47399
+var _port = ports.of_this_run()
 var _most_waits = 2400
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func HotReloadAKeptVariableGoesTheQuickWay() {
+    load "../../../.shared/free_port"
     crash client.connect_locally(_port)
     ask("var kept = 5")
     ask("kept = kept + 1")
@@ -51,8 +53,8 @@ func is_full_for_a_kept_variable(line: String): Boolean {
 
 func log_text(): String {
     var executable = program.executable_path()
-    crash executable != null
-    var stem = executable.replace(".exe", "")
+    crash executable
+    var stem = executable.with_extension("")
     var file_path: Path? = "{stem}.compile_server.log"
     crash file_path
     var file = File(file_path)

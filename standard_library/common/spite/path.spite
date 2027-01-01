@@ -59,7 +59,7 @@ func with_extension(ending: String): Path {
     } else if not ending.is_empty {
         together = "{together}.{ending}"
     }
-    made._text = made._normalised(together)
+    made._text = made._settled(together)
     made._written = made._opened(made._text)
     return made
 }
@@ -114,7 +114,7 @@ func joined(other: Path): Path {
     }
     var together = "{_text}{separator}{other._text}"
     var made = Path()
-    made._text = made._normalised(together)
+    made._text = made._settled(together)
     made._written = made._opened(made._text)
     return made
 }
@@ -162,11 +162,38 @@ func _is_a_path(text: String): Boolean {
 }
 
 func _normalised(written: String): String {
-    var opening = _volume_opening(written)
-    if opening != null {
-        return _normalised_on_a_volume(written, opening)
-    }
     var forward = written.replace("\\", "/")
+    return _settled(forward)
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory
+func _entry(listed_name: String): Path {
+    var made = Path()
+    var deeper = _one_deeper(_text, listed_name)
+    made._text = made._settled(deeper)
+    made._written = _one_deeper(_written, listed_name)
+    return made
+}
+
+func _one_deeper(folder: String, listed_name: String): String {
+    if folder.ends_with("/") {
+        return "{folder}{listed_name}"
+    }
+    return "{folder}/{listed_name}"
+}
+
+func _last_part(): String? {
+    fallback _written.contains("\\")
+    var name = get_name()
+    fallback _written.ends_with(name)
+    return name
+}
+
+func _settled(forward: String): String {
+    var opening = _volume_opening(forward)
+    if opening != null {
+        return _normalised_on_a_volume(forward, opening)
+    }
     var share = _share_opening(forward)
     if share == null {
         return _tidied(forward)
@@ -184,6 +211,9 @@ func _normalised(written: String): String {
 func _share_opening(forward: String): String?
 
 func _tidied(forward: String): String {
+    if _is_tidy(forward) {
+        return forward
+    }
     var is_rooted = forward.starts_with("/")
     var parts = forward.split("/")
     var kept = List<String>()
@@ -201,6 +231,24 @@ func _tidied(forward: String): String {
         return "."
     }
     return joined_parts
+}
+
+func _is_tidy(forward: String): Boolean {
+    var begins = 0
+    var index = 0
+    while index < forward.length {
+        if forward.byte_at(index) == 47 {
+            fallback index == 0 or _stays(forward, begins, index)
+            begins = index + 1
+        }
+        index = index + 1
+    }
+    return _stays(forward, begins, forward.length)
+}
+
+func _stays(forward: String, begins: Integer, ends: Integer): Boolean {
+    fallback ends > begins
+    return ends - begins > 2 or forward.byte_at(begins) != 46
 }
 
 func _keep(kept: List<String>, part: String, is_rooted: Boolean) {
@@ -243,8 +291,7 @@ func _normalised_on_a_volume(written: String, opening: String): String {
     var written_length = written.length
     var rest = written.slice(opening_length, written_length)
     crash rest != null
-    var forward = rest.replace("\\", "/")
-    var inside = _tidied("/{forward}")
+    var inside = _tidied("/{rest}")
     var inside_length = inside.length
     var without_the_root = inside.slice(1, inside_length)
     crash without_the_root != null

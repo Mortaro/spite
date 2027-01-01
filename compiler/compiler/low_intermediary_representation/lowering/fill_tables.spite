@@ -129,6 +129,9 @@ func add_a_leaf(leaf: Compiler.Value) {
     } else if leaf.class == HighIntermediaryRepresentation.Values.Class.Object {
         var key = written_reader(leaf)
         add_a_function_place(key)
+    } else if leaf.class == HighIntermediaryRepresentation.Values.Function.Value {
+        var key = written_maker(leaf)
+        add_a_function_place(key)
     }
     written_leaves = written_leaves + 1
 }
@@ -298,6 +301,13 @@ func write_the_step(step: FillStep, alike: HighIntermediaryRepresentation.HighFu
             var nothing_passed = machine.none_listed()
             var object = machine.called_at(reader, nothing_passed)
             handed.append(object)
+        } else if leaf.class == HighIntermediaryRepresentation.Values.Function.Value {
+            var maker = pointer_in(machine, 3, row, offset)
+            var nothing_passed = machine.none_listed()
+            var bound = machine.called_at(maker, nothing_passed)
+            handed.append(bound)
+            let_go.append(bound)
+            let_go_types.append(leaf.value_type)
         } else if step.is_two_words_long(leaf.value_type) {
             var number = machine.loaded(row, offset)
             handed.append(number)
@@ -369,6 +379,20 @@ func written_reader(object: HighIntermediaryRepresentation.Values.Class.Object):
     var values = Values(machine.writing.state)
     var read = values.lower_class_object(object)
     machine.answered(read.value)
+    finish(machine)
+    return key
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-a-table-in-the-data
+func written_maker(bound: HighIntermediaryRepresentation.Values.Function.Value): String {
+    var key = "_bind_{bound.function.key}"
+    if state.has_made(key, _made_kind) {
+        return key
+    }
+    var machine = begun(key, 0)
+    var calls = Calls(machine.writing.state)
+    var made = calls.lower_function_value(bound)
+    machine.answered(made.value)
     finish(machine)
     return key
 }
