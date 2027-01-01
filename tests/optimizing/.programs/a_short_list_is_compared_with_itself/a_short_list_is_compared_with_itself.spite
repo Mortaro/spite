@@ -1,0 +1,75 @@
+uses console = Console()
+uses program = Program()
+
+var _most_compared = 64
+var _modulus = 1000003
+
+# ../../../../compiler/documentation/optimizations.md#a-short-list-whose-objects-something-else-holds-too-is-compared-with-itself
+func AShortListIsComparedWithItself() {
+    var first = Voice(1)
+    var second = Voice(2)
+    var third = Voice(3)
+    var voices = [first, second, third]
+    sing_all(voices)
+    show("each in the list once", voices)
+    voices.append(first)
+    voices.append(third)
+    sing_all(voices)
+    show("two of them twice", voices)
+    var same = [second, second]
+    sing_all(same)
+    show("only one, twice", same)
+    var alone = [third]
+    sing_all(alone)
+    show("one alone", alone)
+    var nobody = List<Voice>()
+    sing_all(nobody)
+    show("nobody", nobody)
+    var longest = made_voices(_most_compared)
+    var kept = longest.copy()
+    sing_all(longest)
+    show("as many as are compared", longest)
+    longest.append(first)
+    sing_all(longest)
+    show("one more than that", longest)
+    show("the other list", kept)
+    var high = high_ir()
+    var question = "lone"
+    var compares = high.contains("${question}(")
+    console.print("the list is compared with itself: {compares}")
+}
+
+func made_voices(count: Integer): List<Voice> {
+    var voices = List<Voice>()
+    while voices.count < count {
+        var voice = Voice(voices.count)
+        voices.append(voice)
+    }
+    return voices
+}
+
+func sing_all(voices: List<Voice>) {
+    voices.each_sing()
+}
+
+func show(what: String, voices: List<Voice>) {
+    var heard = 0
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        heard = (heard * 31 + voice.heard) % _modulus
+        index = index + 1
+    }
+    console.print("{what}: {heard}")
+}
+
+func high_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    return written
+}

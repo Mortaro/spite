@@ -72,8 +72,27 @@ func read_a_statement(statement: Compiler.Statement, called: CalledWith, rounds:
 }
 
 func read_a_line(value: Compiler.Value?, called: CalledWith, rounds: Integer, depth: Integer) {
-    fallback value and value.class == HighIntermediaryRepresentation.Values.Call
-    read_a_call(value, called, rounds, depth + 1)
+    fallback value
+    var waiting = [value]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next
+        if next.class == HighIntermediaryRepresentation.Values.Call {
+            read_a_call(next, called, rounds, depth + 1)
+        } else if next.class == HighIntermediaryRepresentation.Values.MachineOperation {
+            add_both_sides(next, waiting)
+        }
+    }
+}
+
+func add_both_sides(operation: HighIntermediaryRepresentation.Values.MachineOperation, waiting: List<Compiler.Value>) {
+    fallback operation.operator != 'and' and operation.operator != 'or'
+    if operation.left {
+        waiting.append(operation.left)
+    }
+    if operation.right {
+        waiting.append(operation.right)
+    }
 }
 
 func read_a_loop(

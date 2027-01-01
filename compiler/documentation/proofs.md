@@ -4880,6 +4880,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   In both cases, what a call is handed is worked out when the call starts. So it reads no name that an earlier call gives a value to, and no place that an earlier
   call may write. A call that uses a singleton, leaves work for after the join (a taken `fallback` and its place are written down that way), makes a foreign call or may
   let go of an object whose end runs code (`CallsApart.Endings`) is never apart.
+  A call may still end the program. Then the crash that comes first is the one that is told, as with any two threads (D1747).
 - **Buys**: [calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once).
 - **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
 - **Lives in**: the high pass `calls_apart`, right after `overlapped_work` (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`

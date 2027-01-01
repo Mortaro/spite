@@ -9409,7 +9409,8 @@ than once and the list has at most 64 items, the band compares it with every oth
 in the list once runs in its band; one that stands there twice is left for the program's own thread, as before.
 
 It is asked where [each item is asked as it is run](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for): the pass writes its item and nothing
-behind it. A longer list doesn't compare, since each item would be read once for every other.
+behind it. A longer list doesn't compare, since each item would be read once for every other. Checked by
+`tests/optimizing/a_short_list_is_compared_with_itself`.
 
 ## A walk given a named function runs in bands
 

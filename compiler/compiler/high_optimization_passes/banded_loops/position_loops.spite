@@ -232,35 +232,10 @@ func band_a_statement(
     statement: Compiler.Statement,
 ): Integer {
     if statement.class == HighIntermediaryRepresentation.Statements.Return {
-        return band_a_returned_walk(block, index, statement)
+        var returned_walks = ReturnedWalks(this)
+        return returned_walks.band(block, index, statement)
     }
     return band_a_walk(block, index, statement)
-}
-
-# ../../../documentation/optimizations.md#a-heavy-filter-runs-in-bands
-func band_a_returned_walk(
-    block: HighIntermediaryRepresentation.Statements.Block,
-    index: Integer,
-    returned: HighIntermediaryRepresentation.Statements.Return,
-): Integer {
-    var walk = returned.value
-    fallback walk.class == HighIntermediaryRepresentation.Values.Call
-    fallback passed_walks.walked_class_of(walk.function.owner)
-    var list_type = walk.value_type
-    fallback list_type.kind == 'object' and not list_type.is_nullable
-    var name = "walk$returned{passed_walks.walked_count}"
-    var declared = HighIntermediaryRepresentation.Statements.Declare(name, list_type, walk, returned.line, "")
-    var answer = read(name, list_type)
-    var returning = HighIntermediaryRepresentation.Statements.Return(answer, returned.line)
-    block.statements[index] = declared
-    block.statements.insert(index + 1, returning)
-    var placed = band_a_walk(block, index, declared)
-    if block.statements[index] === declared {
-        block.statements[index] = returned
-        block.statements.remove_at(index + 1)
-        return 0
-    }
-    return placed + 1
 }
 
 # ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
@@ -280,9 +255,8 @@ func band_a_walk(
     if merged {
         least_weight = maps.weight_of_a_kept_item(merged)
     }
-    var made_first = passed_walks.kept_made
-    if made_first {
-        block.statements[index] = made_first
+    if passed_walks.kept_made {
+        block.statements[index] = passed_walks.kept_made
     }
     var banded = banded_as_passed(loop)
     least_weight = 0
@@ -303,7 +277,7 @@ func band_a_walk(
         block.statements.insert(index + 1, walk)
         return 1
     }
-    if made_first {
+    if passed_walks.kept_made {
         block.statements.insert(index + 1, walk)
         return 1
     }
@@ -868,7 +842,10 @@ func made_asking(names: BandNames, band: Model.FunctionModel, condition: Compile
     declare(body, _asked_at, start)
     var run_start = read(names.start, integer)
     declare(body, _run, run_start)
-    var is_wanted = wants_the_item(names, condition)
+    var among = LoneItems(this)
+    var asked_at = read(_asked_at, integer)
+    var asked_of = read(_asks, integer)
+    var is_wanted = among.wants_the_item(names, condition, asked_at, asked_of)
     var asking = HighIntermediaryRepresentation.Statements.Block(0)
     var kept = HighIntermediaryRepresentation.Statements.Block(0)
     step_past_the_asked(kept)
@@ -902,36 +879,6 @@ func made_asking(names: BandNames, band: Model.FunctionModel, condition: Compile
     body.statements.append(answered)
     add(made, body)
     return made
-}
-
-func wants_the_item(names: BandNames, condition: Compiler.Value?): Compiler.Value {
-    crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
-    crash condition.right.class == HighIntermediaryRepresentation.Values.Call
-    var listed = rebuilt(condition.right.receiver)
-    var walked = passed_walks.walked_class_of(condition.right.function.owner)
-    crash walked
-    var asked = List<Compiler.Value>()
-    var position = read(_asked_at, integer)
-    asked.append(position)
-    var nothing_written = List<String>()
-    var asking = Owned.Walks(program, nothing_written, nothing_written).intrinsic(
-        walked,
-        "_item_held_once$made",
-        boolean,
-    )
-    var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
-    crash condition.right.receiver
-    var among = LoneItems(this)
-    var comparing = among.made_for(names, walked, condition.right.receiver)
-    var compared_at = List<Compiler.Value>()
-    var compared_position = read(_asked_at, integer)
-    compared_at.append(compared_position)
-    var differs = call_passing_free(comparing, compared_at)
-    var is_apart = operation('or', held, differs, boolean)
-    var asked_of = read(_asks, integer)
-    var apart = number(1)
-    var wants_apart = operation('equal', asked_of, apart, boolean)
-    return operation('equal', is_apart, wants_apart, boolean)
 }
 
 func asked_since_the_run(): Compiler.Value {

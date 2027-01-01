@@ -1,0 +1,32 @@
+# ../../../documentation/optimizations.md#a-heavy-filter-runs-in-bands
+
+var loops: PositionLoops
+
+func ReturnedWalks(starting_loops: PositionLoops) {
+    loops = starting_loops
+}
+
+func band(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    returned: HighIntermediaryRepresentation.Statements.Return,
+): Integer {
+    var walk = returned.value
+    fallback walk.class == HighIntermediaryRepresentation.Values.Call
+    fallback loops.passed_walks.walked_class_of(walk.function.owner)
+    var list_type = walk.value_type
+    fallback list_type.kind == 'object' and not list_type.is_nullable
+    var name = "walk$returned{loops.passed_walks.walked_count}"
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, list_type, walk, returned.line, "")
+    var answer = loops.read(name, list_type)
+    var returning = HighIntermediaryRepresentation.Statements.Return(answer, returned.line)
+    block.statements[index] = declared
+    block.statements.insert(index + 1, returning)
+    var placed = loops.band_a_walk(block, index, declared)
+    if block.statements[index] === declared {
+        block.statements[index] = returned
+        block.statements.remove_at(index + 1)
+        return 0
+    }
+    return placed + 1
+}
