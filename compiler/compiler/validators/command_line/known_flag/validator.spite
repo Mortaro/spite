@@ -4,6 +4,10 @@ uses build = Build()
 var smallest_port = 1
 var largest_port = 65535
 
+var _forms = ["high-ir", "low-ir", "machine-code", "classes", "desugared-classes"]
+var _made_by_a_build = ["low-ir", "machine-code"]
+var _inspectable = "high-ir, low-ir, machine-code, classes and desugared-classes"
+
 func check(
     program_values: Dictionary<String, String>,
     written_flags: List<String>,
@@ -68,9 +72,9 @@ func check_the_build_settings(): Validators.Answer {
     if target_answer.is_a_mistake {
         return target_answer
     }
-    var desugar_answer = check_the_desugaring()
-    if desugar_answer.is_a_mistake {
-        return desugar_answer
+    var inspected_answer = check_the_inspected()
+    if inspected_answer.is_a_mistake {
+        return inspected_answer
     }
     return check_the_port()
 }
@@ -131,12 +135,28 @@ func check_the_target(): Validators.Answer {
     return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
 }
 
-# ../../../../../documentation/compiler.md#see-the-classes-desugared
-func check_the_desugaring(): Validators.Answer {
-    fallback environment.desugar and not environment.is_set(environment.final_classes)
-    return mistake(
-        "'--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar",
-    )
+# ../../../../../documentation/compiler.md#see-what-the-compiler-made
+func check_the_inspected(): Validators.Answer {
+    if environment.given_flags.contains("--inspect=") {
+        return mistake("'--inspect=' names nothing to write: it takes {_inspectable}, several separated by commas")
+    }
+    var inspected = environment.inspected()
+    var index = 0
+    while index < inspected.count {
+        var form = inspected[index]
+        if not _forms.contains(form) {
+            return mistake(
+                "'--inspect={environment.inspect}' asks for '{form}', which the compiler doesn't write: it takes {_inspectable}, several separated by commas",
+            )
+        }
+        if _made_by_a_build.contains(form) and not environment.is_lowered {
+            return mistake(
+                "'--inspect={form}' shows what a build makes, and '--validate-unreached' builds nothing: leave out one of them",
+            )
+        }
+        index = index + 1
+    }
+    return Validators.Answer()
 }
 
 func check_a_written_flag(written: String, seen: List<String>): Validators.Answer {

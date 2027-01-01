@@ -241,7 +241,7 @@ with a link to the next.
 
 **Tooling**
 
-21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
+21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--inspect`,
     the development and the release build, and which one to measure.
 22. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
     socket with `spite --eval`, and live reload.

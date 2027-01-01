@@ -30,11 +30,6 @@ func test_bare_flag_not_boolean() {
     crash program.is_refused(["error: the setting Build.volume was given '--volume', which is not an Integer, a whole number: write --volume=4 on the command line, or VOLUME=4 in the environment or a .env file"])
 }
 
-func test_build_desugar_without_final_classes() {
-    var program = Compiled("settings", "build_desugar_without_final_classes")
-    crash program.is_refused(["error: '--desugar' says how '--final-classes' writes the classes, and no '--final-classes' is given: give the folder too, spite --final-classes=.spite/final --desugar"])
-}
-
 func test_build_option_literal() {
     var program = Compiled("settings", "build_option_literal")
     crash program.is_refused(["build_option_literal/../spite/build.spite:1: error: 'Build.optimization_report' is one of the compiler's options, which the compiler reads while compiling, before anything runs, so it is declared with only a literal: true or false, a whole number, or a text without holes, like 'var optimization_report = ...' in ../spite/build.spite"])
@@ -625,6 +620,27 @@ func test_a_flag_that_is_gone_is_unknown() {
     crash program.is_refused(["error: '--optimized' is not a compiler option, and this program's Build declares no 'optimized' (it declares ..."])
     program.flags = ["--development"]
     crash program.is_refused(["error: '--development' cannot be given: a build without --release is a development build, and Build.development is set from it"])
+    program.flags = ["--high-ir"]
+    crash program.is_refused(["error: '--high-ir' is not a compiler option, and this program's Build declares no 'high_ir' (it declares ..."])
+    program.flags = ["--low-ir"]
+    crash program.is_refused(["error: '--low-ir' is not a compiler option, and this program's Build declares no 'low_ir' (it declares ..."])
+    program.flags = ["--machine-code"]
+    crash program.is_refused(["error: '--machine-code' is not a compiler option, and this program's Build declares no 'machine_code' (it declares ..."])
+    program.flags = ["--final-classes=.spite/final"]
+    crash program.is_refused(["error: '--final-classes' is not a compiler option, and this program's Build declares no 'final_classes' (it declares ..."])
+    program.flags = ["--desugar"]
+    crash program.is_refused(["error: '--desugar' is not a compiler option, and this program's Build declares no 'desugar' (it declares ..."])
+}
+
+func test_inspect_names_what_the_compiler_writes() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/sixth"
+    program.flags = ["--inspect=low-ir,medium-ir"]
+    crash program.is_refused(["error: '--inspect=low-ir,medium-ir' asks for 'medium-ir', which the compiler doesn't write: it takes high-ir, low-ir, machine-code, classes and desugared-classes, several separated by commas"])
+    program.flags = ["--inspect="]
+    crash program.is_refused(["error: '--inspect=' names nothing to write: it takes high-ir, low-ir, machine-code, classes and desugared-classes, several separated by commas"])
+    program.flags = ["--validate-unreached", "--inspect=low-ir"]
+    crash program.is_refused(["error: '--inspect=low-ir' shows what a build makes, and '--validate-unreached' builds nothing: leave out one of them"])
 }
 
 func test_a_program_declares_no_development() {

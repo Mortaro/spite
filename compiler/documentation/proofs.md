@@ -3516,7 +3516,7 @@ every build.
   (`is_new_in`). Each was a pass over every store of the function for every store, so a function whose calls
   expand into many stores paid their square: the compiler's own source spent about 35 s there, which a `--validate-unreached`
   pays once anything asks whether an attribute holds no count while building (a deep copy through a table does,
-  mortaro/spite#653's `--desugar`), and every build pays at layout. Each question now looks its stores up by
+  mortaro/spite#653's desugared classes), and every build pays at layout. Each question now looks its stores up by
   their ends: a function's stores by holder and value, the earlier stores by holder, attribute and value, a
   summary's and a reading's folded stores by holder, attribute and value. Every store found is checked with the
   same comparison as before, and each list keeps the order its stores were written in, so the links, closing slots

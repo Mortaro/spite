@@ -1,0 +1,89 @@
+uses console = Console()
+uses program = Program()
+
+var folder: Path = ".spite/inspected"
+var build_folder: Path = ".spite/inspected/.spite/build"
+
+# ../../../../documentation/compiler.md#see-what-the-compiler-made
+func WhatTheCompilerMadeIsWrittenAndTold() {
+    write_the_program()
+    leave_an_old_class()
+    compile("release", ["--release", "--inspect=high-ir,low-ir,machine-code,classes,desugared-classes"])
+    show("high form", "inspected.high_ir.txt", "Inspected")
+    show("low form", "inspected.low_ir.txt", "Inspected")
+    show("machine code", "inspected.machine_code.txt", "Inspected")
+    show("classes", "classes/inspected/inspected.spite", "first + 1")
+    show("desugared classes", "desugared_classes/inspected/inspected.spite", "first.sum(1)")
+    show("old class", "classes/inspected/gone.spite", "gone")
+    compile("check", ["--validate-unreached", "--inspect=classes"])
+    compile("run alone", ["--hot-reload=false", "--inspect=low-ir"])
+    compile("run beside a server", ["--inspect=low-ir,classes"])
+}
+
+func compile(step: String, flags: List<String>) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, flags)
+    compiling.working_directory = folder
+    compiling.keeps_errors_apart = true
+    var code = compiling.run()
+    crash code != null
+    var printed = compiling.read_output_as_string()
+    crash printed != null
+    var told = printed.trimmed.replace("\r", "").replace(".exe", "").split("\n").join(" ")
+    console.print("{step} {code}: {told}")
+}
+
+func show(what: String, place: String, holds: String) {
+    var file_path: Path? = "{build_folder}/{place}"
+    crash file_path
+    var file = File(file_path)
+    if not file.exists() {
+        console.print("{what}: none")
+        return
+    }
+    var text = file.read_as_string()
+    crash text != null
+    console.print("{what}:", text.contains(holds))
+}
+
+func leave_an_old_class() {
+    var old_folder: Path = ".spite/inspected/.spite/build/classes/inspected"
+    var old = Directory(old_folder)
+    if not old.exists() {
+        make(".spite/inspected/.spite")
+        make(".spite/inspected/.spite/build")
+        make(".spite/inspected/.spite/build/classes")
+        make(old_folder)
+    }
+    var gone_path = old_folder.joined("gone.spite")
+    var gone = File(gone_path)
+    crash gone.write_string("var name = \"gone\"\n")
+}
+
+func make(path: Path) {
+    var made = Directory(path)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_the_program() {
+    make(folder)
+    var lines = List<String>()
+    lines.append("uses console = Console()")
+    lines.append("")
+    lines.append("func Inspected() \{")
+    lines.append("    var told = greeting(4)")
+    lines.append("    console.print(told)")
+    lines.append("}")
+    lines.append("")
+    lines.append("func greeting(first: Integer): String \{")
+    lines.append("    var next = first + 1")
+    lines.append("    return \"ran \{next}\"")
+    lines.append("}")
+    lines.append("")
+    var entry_path = folder.joined("inspected.spite")
+    var entry = File(entry_path)
+    var joined = lines.join("\n")
+    crash entry.write_string(joined)
+}

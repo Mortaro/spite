@@ -31,6 +31,8 @@ var symbols = Symbols.SymbolTable(no_folders)
 var program_model = Model.ProgramModel()
 var built_digests = Dictionary<String, String>()
 
+var _plain_classes = "classes"
+var _desugared_classes = "desugared-classes"
 var _high_sum_modulus = 65521
 var _low_sum_multiplier = 131
 var _low_sum_modulus = 65519
@@ -47,11 +49,11 @@ func take_the_sources(starting_symbols: Symbols.SymbolTable, starting_model: Mod
 # ../../documentation/architecture.md#what-a-stage-built-is-let-go-once-nothing-reads-it
 func reads_the_sources_after(): Boolean {
     var writing = program_writing()
-    if command_line.writes_high_ir or writing.reads_the_sources {
+    if writing.reads_the_sources {
         return true
     }
     var settings = command_line.environment
-    return not settings.optimization_report.is_empty or not settings.final_classes.is_empty
+    return not settings.optimization_report.is_empty or not settings.inspect.is_empty
 }
 
 func let_go_of_the_sources() {
@@ -68,6 +70,9 @@ func run(
     generator: Generator?,
 ) {
     write_what_the_settings_ask(high, low)
+    if low == null {
+        tell_what_was_inspected()
+    }
     fallback low and generator
     var writing = program_writing()
     writing.write(this, high, low, generator)
@@ -78,7 +83,7 @@ func write_what_the_settings_ask(
     high: HighIntermediaryRepresentation.HighProgram,
     low: LowIntermediaryRepresentation.LoweredProgram?,
 ) {
-    if command_line.writes_high_ir {
+    if environment.inspects("high-ir") {
         write_high_ir(high)
         write_the_generated()
     }
@@ -86,9 +91,10 @@ func write_what_the_settings_ask(
     if not report_path.is_empty {
         write_the_optimization_report(high, low, report_path)
     }
-    write_the_final_classes()
+    write_the_classes(_plain_classes)
+    write_the_classes(_desugared_classes)
     fallback low
-    fallback command_line.writes_low_ir
+    fallback environment.inspects("low-ir")
     write_low_ir(low)
 }
 
@@ -121,12 +127,49 @@ func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, 
     kept_build.keep(symbols)
 }
 
-func write_the_final_classes() {
-    var wanted = command_line.environment.final_classes
-    fallback not wanted.is_empty
-    var writer = FinalClasses(wanted, symbols, program_model)
-    writer.desugars = command_line.environment.desugar
+# ../../../documentation/compiler.md#inspect-merged-classes
+func write_the_classes(form: String) {
+    fallback environment.inspects(form)
+    var folder = inspected_path(form)
+    remove_what_was_inspected(folder)
+    var writer = FinalClasses(folder, symbols, program_model)
+    writer.desugars = form == _desugared_classes
     writer.run()
+}
+
+func remove_what_was_inspected(path: String) {
+    var folder_path: Path? = path
+    crash folder_path
+    var folder = Directory(folder_path)
+    fallback folder.exists()
+    var removed = folder.remove_all()
+    var writable = Validators.CommandLine.WritableFile.Validator()
+    var writing = CommandLine.Attempt(path, removed)
+    var writable_answer = writable.check(writing)
+    writable_answer.tell()
+}
+
+# ../../../documentation/compiler.md#see-what-the-compiler-made
+func inspected_path(form: String): String {
+    var written = form.replace("-", "_")
+    if form == _plain_classes or form == _desugared_classes {
+        var build = command_line.build_folder()
+        return "{build}/{written}/{command_line.program_name}"
+    }
+    return build_path_of("{written}.txt")
+}
+
+# ../../../documentation/compiler.md#see-what-the-compiler-made
+func tell_what_was_inspected() {
+    fallback environment.tells_its_paths
+    var forms = environment.inspected()
+    var index = 0
+    while index < forms.count {
+        var form = forms[index]
+        var path = inspected_path(form)
+        tell_a_path(path)
+        index = index + 1
+    }
 }
 
 func run_the_program() {
@@ -383,7 +426,7 @@ func write_beside(executable: String, text: String, extension: String) {
 
 # ../../documentation/architecture.md#the-reports-are-written-piece-by-piece
 func write_high_ir(high: HighIntermediaryRepresentation.HighProgram) {
-    var path = build_path_of("high_ir.txt")
+    var path = inspected_path("high-ir")
     var pieces = WrittenInPieces(path)
     var index = 0
     while index < high.built_functions.count {
@@ -427,7 +470,7 @@ func write_the_generated() {
 
 # ../../documentation/architecture.md#the-reports-are-written-piece-by-piece
 func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
-    var path = build_path_of("low_ir.txt")
+    var path = inspected_path("low-ir")
     var pieces = WrittenInPieces(path)
     var index = 0
     while index < low.lowered_functions.count {
@@ -445,7 +488,7 @@ func write_low_ir(low: LowIntermediaryRepresentation.LoweredProgram) {
 func write_the_machine_code(generator: Generator) {
     var marks = generator.code_marks
     fallback marks
-    var path = build_path_of("machine_code.txt")
+    var path = inspected_path("machine-code")
     var pieces = WrittenInPieces(path)
     var index = 0
     while index < marks.lowered.count {

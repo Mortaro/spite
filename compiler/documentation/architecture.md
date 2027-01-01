@@ -62,7 +62,7 @@ lowering's state) is let go when each returns. After the lowering, a build that 
 lets go of the high program too, keeping only its crash sites (`HighProgram.with_only_its_crash_sites`), and the
 outputs let go of the symbols and the model (`Outputs.let_go_of_the_sources`). The high side is read again only by
 a reload (`--hot-reload` or a session's reload, which keep the whole program for the next one, D569), and by
-`--high-ir`, `--optimization-report` and `--final-classes`, which keep it as before. Measured on the compiler's own
+`--inspect` and `--optimization-report`, which keep it as before. Measured on the compiler's own
 build (mortaro/spite#684): the live heap when the low passes start goes from about 3.6 GB to 2.9 GB.
 What is let go is freed there by its counts, so nothing of it may stand in a ring: the context forgets the two readers
 it keeps and the guards noted for the proofs, which hold it (`Context.let_go_of_its_readers`), also before a program is
@@ -1206,7 +1206,7 @@ again. Hot reload and the REPL still make every fill again.
   again as well.
 - **What may read more**: a question a fill asks about something that can still change goes into its record. A record
   that forgets one keeps an old answer in the program.
-- **How to see it**: `--high-ir` ends with one line per fill and how many times it was made
+- **How to see it**: `--inspect=high-ir` ends with one line per fill and how many times it was made
   (`filled Spite.Class:Medal: 2`).
 
 In a profile of Slop's physics check (133 s) from before this, the first round of fills took 31 s and the second 34 s.
@@ -1316,7 +1316,7 @@ what the whole left side proves, asks again whether it is known while compiling 
 ### An operation is written out only when asked
 
 A `MachineOperation` keeps how it was written for the texts that name it: the constant overflow error, the overflow
-check's message in the executable, the optimization report and `--high-ir`. Its `WrittenOperation` holds the
+check's message in the executable, the optimization report and `--inspect=high-ir`. Its `WrittenOperation` holds the
 expression it was built from (`expression`, `shows_its_sides` when its sides are the operation's left and right,
 `before` for the `0 - ` of a negation), and `Printers.Spite.WrittenOperationPrinter` writes the text (`text`,
 `left_text`, `right_text`) only when one of those asks. An operation the compiler made itself (`total + measure(item)`,
@@ -1925,7 +1925,7 @@ component's own class, the members markup desugaring adds, named and typed after
 is the same for every component calls the library instead of being written out (a watched object's
 `jsx_watch_writes` only subscribes to its `Observer<String>`). A generated attribute holding a singleton (`_taking`,
 `_live_reload`) is marked by the same rule as a written one (`Symbols.SingletonAttributes`, run again after
-desugaring) and placed among the variables holding singletons, so `--final-classes` prints it where and as the
+desugaring) and placed among the variables holding singletons, so `--inspect=classes` prints it where and as the
 formatter writes it.
 
 Beside every executable the compiler writes `<name>.functions`: one line per function of the code, its start and
@@ -2511,10 +2511,10 @@ a file and never changes its input.
 - `printers/spite` prints a tree as Spite: a statement or an expression to quote code in a message, and a whole
   file (`Printer`, with `LineBreaking` for lines over 120 columns) as the one way a file is printed: the
   same tree always prints the same text, with the comments the tree holds (a function's, the class's heading).
-  `Fixes.Fixes` writes what it prints ([Fixes](#fixes)); `--final-classes` writes its merged classes as
+  `Fixes.Fixes` writes what it prints ([Fixes](#fixes)); `--inspect=classes` writes its merged classes as
   `printers/final_class` prints them.
 - `printers/diagnostics`, `printers/high_intermediary_representation`, `printers/low_intermediary_representation`,
-  `printers/optimization_report`, `printers/machine_code`. `--high-ir`, `--low-ir` and `--machine-code` write the two
+  `printers/optimization_report`, `printers/machine_code`. `--inspect` with `high-ir`, `low-ir` and `machine-code` writes the two
   representations and the machine code next to the executable, as `<program>.high_ir.txt`, `<program>.low_ir.txt` and
   `<program>.machine_code.txt`.
 
@@ -2522,7 +2522,7 @@ A text that is an identity (a type's key, an instance's name) is not printing: i
 
 ### The reports are written piece by piece
 
-`--high-ir`, `--low-ir` and `--machine-code` never hold what they write as one text: `outputs/written_in_pieces.spite` empties the
+`high-ir`, `low-ir` and `machine-code` never hold what they write as one text: `outputs/written_in_pieces.spite` empties the
 file, gathers the functions' texts until about 16 MiB wait, appends them joined by line breaks, and appends the rest
 at the end. A large program's low representation passes 2 GiB, which no text or Buffer holds, so it is written as it
 is printed. The file is the same text the join of every function would be.
@@ -2696,7 +2696,7 @@ drop into others hands the site on (`released_in_place` to `_free_by_class` and 
 drop away records it on the function's `proven_drops` (`object_placement` for the frame and registers, the lowering for
 an unreached holder and a value handed uncounted to its keeper). A function `unreached_functions` leaves out or
 `identical_functions` folds into another keeps its own sites on the program's `left_out_functions`, so a constructor
-inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--low-ir` prints each as `| site: ...` and each proven
+inlined everywhere, or a class whose free function another class's replaced, still lists its drops at their lines. `--inspect=low-ir` prints each as `| site: ...` and each proven
 one as `proven, no drop written: ...`; `--optimization-report` lists those of the program's own files under "Drop
 places". The sites are read only by those printers: no pass decides anything from them, so the program built is the
 same with or without them. So a build that writes neither leaves them out (`LoweringSettings.keeps_the_drop_places`):

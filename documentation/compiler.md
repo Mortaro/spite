@@ -21,7 +21,7 @@ spite --repl                        the same with a prompt. Starts the program f
 spite --executable-path=out/game.exe    put the executable there
 spite --target-operating-system=linux    build for Linux
 spite --optimization-report=report.md   write down what could not be made faster, and why
-spite --final-classes=.spite/final  write every class out as Spite, with all its files merged
+spite --inspect=classes            write every class out as Spite, with all its files merged
 spite --debug-memory                count what is allocated and freed
 spite --player-count=4               set a field of the program's own Build
 ```
@@ -115,10 +115,8 @@ These flags write something in addition, and can be combined with each other and
 
 | Flag | What it writes |
 |---|---|
-| `--final-classes=<folder>` | [every class as compiled](#inspect-merged-classes), as Spite. `--desugar` writes them with every operator as a call |
+| `--inspect=<what>` | [what the compiler made of your program](#see-what-the-compiler-made) |
 | `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
-| `--high-ir`, `--low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
-| `--machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)). It needs a build |
 
 ## Where the outputs go
 
@@ -131,7 +129,7 @@ can delete at any time.
 | `.spite/build/<name>_test.exe` | the executable of `spite --test`, so the program itself may go on running |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
-| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
+| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt`, `classes/`, `desugared_classes/` | written with [`--inspect`](#see-what-the-compiler-made) |
 | `.spite/git/` | the repositories a `load` pins to a commit ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)) |
 | `.spite/cache/` | [the content cache](#the-content-cache) |
 
@@ -183,17 +181,14 @@ build, so the compiler refuses it at once.
 
 ## Build options
 
-Every option is a field of the class `Build`:
+Every option but `--inspect`, `--eval` and `--help` is a field of the class `Build`:
 
 | Option | Default | What it does |
 |---|---|---|
 | `test` | `""` | [runs the tests of the program](testing.md#run-the-tests-of-a-program), or those that `--test=name` names, and ends. Only the flag sets it |
 | `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too, and builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
-| `final_classes` | `""` | writes the merged classes to this folder |
-| `desugar` | `false` | writes them with every operator as the call it makes |
 | `optimization_report` | `""` | writes what could not be made faster to this file |
-| `high_ir`, `low_ir` | `false` | write the compiler's inner forms of the program |
 | `hot_reload` | `true` without `--release` | swaps saved changes into the running program and listens for lines |
 | `repl` | `false` | opens a REPL in the terminal beside the running program |
 | `repl_port` | `0` | the port to listen on, from 1 to 65535. `0` takes a free one |
@@ -227,7 +222,7 @@ A default there is a number, a text or `true` or `false`, written out. In the bu
 
 ### A place the program's files name
 
-`executable_path`, `final_classes` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
+`executable_path` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
 place inside the program's folder. So compiling a program you got from somebody else never writes over a file of yours. What counts is
 where the place ends up: `..` and links are followed first.
 
@@ -375,10 +370,30 @@ time and doesn't pass by luck.
 Beside the executable it writes `<name>.classes`, a number and a name for each class. The same number stands in front of every
 object in memory, for tools that read the memory of a running program.
 
-## Inspect merged classes
+## See what the compiler made
+
+`--inspect` names what to write, several separated by commas. Each goes into `.spite/build`, and `spite` prints where:
+
+```text
+$ spite --release --inspect=classes,low-ir
+.spite/build/classes/game
+.spite/build/game.low_ir.txt
+.spite/build/game.exe
+```
+
+| `--inspect=` | What it writes |
+|---|---|
+| `classes` | [every class as compiled](#inspect-merged-classes), as Spite |
+| `desugared-classes` | the same with [every operator as the call it makes](#see-the-classes-desugared) |
+| `high-ir`, `low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
+| `machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)) |
+
+`low-ir` and `machine-code` need a build, so they can't be combined with `--validate-unreached`.
+
+### Inspect merged classes
 
 ```bash
-spite --final-classes=.spite/final --validate-unreached
+spite --inspect=classes --validate-unreached
 ```
 
 This writes every class the program ends up with, as Spite you can read, format and compile. It shows what is otherwise
@@ -396,13 +411,13 @@ spread over several files. After a `load` or a [reopening](packages.md) you see 
 - **A line that names a singleton**, such as `uses console = Console()`, has no `get_console` or `set_console` there and
   is not compared in `equals`, since it is [no attribute](reflection.md#a-singleton-a-class-uses-is-not-an-attribute).
 
-The folder is a program: compile it, and it does what yours does. It is never read as part of the program around it, so it
-may lie inside. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are
+The folder, `.spite/build/classes/<name>`, is a program: compile it, and it does what yours does. Each compile that asks for it
+empties it first. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are
 written. What the compiler writes for itself, such as the REPL's prompt, is not there.
 
 ### See the classes desugared
 
-Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
+`--inspect=desugared-classes` shows [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
 ```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {

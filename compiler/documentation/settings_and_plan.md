@@ -14,7 +14,7 @@ The compiler reads its own settings the way any Spite program does
 each one as a `var` with its default, and that line is the whole declaration of a flag.
 
 ```gdscript title=spite/environment.spite
-var high_ir = false
+var inspect = ""
 var cache_path = ""
 ```
 ```gdscript title=a_flag_is_a_setting/a_flag_is_a_setting.spite entry vars=cache-path:kept
@@ -23,11 +23,11 @@ uses environment = Environment()
 
 func AFlagIsASetting() {
     load "../spite"
-    console.print("cache in", environment.cache_path, "high representation", environment.high_ir)
+    console.print("cache in", environment.cache_path, "inspects nothing:", environment.inspect.is_empty)
 }
 ```
 ```output
-cache in kept high representation false
+cache in kept inspects nothing: true
 ```
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
@@ -68,7 +68,7 @@ of the same name. The few settings that need more said about them are named once
 - `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
   `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
-- the places a program's files may name, `executable_path`, `final_classes`, `optimization_report` and `cache_path`, which
+- the places a program's files may name, `executable_path`, `optimization_report` and `cache_path`, which
   must end up inside the program's folder when the program decides them
   ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
 

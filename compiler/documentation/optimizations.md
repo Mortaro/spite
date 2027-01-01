@@ -750,7 +750,7 @@ What a moron can observe: nothing but the time; the message of a read outside it
 `"{first} meets {second} at the gate."` is one join, not a chain of pairs. The compiler works out every piece
 first, left to right as written, adds up their lengths (a written piece's length is known while compiling, a
 hole's is read from its text, a number's is counted), makes the text once with exactly that room, and copies each
-piece's bytes into it with one block copy (`copy r<n> bytes from r<a> to r<b>` in `--low-ir`, a `rep movsb` in the
+piece's bytes into it with one block copy (`copy r<n> bytes from r<a> to r<b>` in `--inspect=low-ir`, a `rep movsb` in the
 machine code). A written piece is copied straight from the executable's data, with no text made for it; a hole's
 text is let go once the join is written. A hole's text the join only borrows (an attribute's, a singleton's) is
 counted until the join is written when a later piece calls a function, since that call may let it go
@@ -2227,7 +2227,7 @@ in programs with such a loop. The first try asked at every free where the block 
 **What a moron can observe:** only the time.
 
 **Lives in:** `low_optimization_passes/grouped_blocks` finds the loops (`objects_that_stay.spite`) and writes the question (`pass.spite`).
-`--low-ir` shows it as `group the next free blocks for r7 bytes, after r8 objects made`.
+`--inspect=low-ir` shows it as `group the next free blocks for r7 bytes, after r8 objects made`.
 
 ## A thread keeps the large blocks it lets go of
 
@@ -3238,7 +3238,7 @@ When it does not apply: an attribute that is a list or a dictionary (`attributes
 fill works out from a late answer (`is_stateful` of a program class), a class object read from a list, an
 attribute something else writes or a parameter of a function that is not a copy for one class, a class object a `drop()` can reach (which may run at exit after the object is let go,
 and must halt as it did, so the object is made where it was: `tests/lists/class_object_read_in_a_drop_at_exit`), and builds that keep everything
-(every development build). What a moron can observe: nothing but the time; `--high-ir` shows the
+(every development build). What a moron can observe: nothing but the time; `--inspect=high-ir` shows the
 constants where the calls were (`tests/optimizing/class_object_reads_fold`).
 
 ## A class object nothing reads is never filled
@@ -6846,7 +6846,7 @@ tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing, tests/bytes/a
 ## An attribute a loop updates lives in a register until the loop ends
 
 Every load and store of an attribute through an object whose class is known exactly where it is read (not a union,
-a shape or a type parameter) carries the attribute it reads, its region (`Tally.total`; `--low-ir` prints it as
+a shape or a type parameter) carries the attribute it reads, its region (`Tally.total`; `--inspect=low-ir` prints it as
 `in Tally.total`). Two regions never share memory: an object has one class, and two attributes of one class have
 their own slots, so a store to `Tally.calls` cannot change what a load of `Tally.total` or `Counter.rounds` reads,
 whichever objects the registers hold. A load or store the compiler wrote itself (a count, a list's buffer, a
@@ -7713,7 +7713,7 @@ address as before. A loop inside a rare arm still starts on its 32-byte boundary
 usual path doesn't make its target a loop's head, so no padding lands there.
 
 **When it does not apply:** a block some other way also reaches stays in place, and so does everything in a function that always ends the program.
-Development builds run no pass over the lowered program, so their code keeps its order. `--low-ir` shows `rarely runs` beside each such block.
+Development builds run no pass over the lowered program, so their code keeps its order. `--inspect=low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
 
 ## A jump to a place already written takes two bytes when it is near
@@ -8160,7 +8160,7 @@ the lock that guards the list of loops.
     var second = slow_read()
 
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
-join; `--low-ir` shows them.
+join; `--inspect=low-ir` shows them.
 
 ## Pool work runs on a thread the program keeps
 
@@ -8233,9 +8233,9 @@ bands start, never an answer.
 What runs at once, how work is split, the pool, the scheduler and their queues are decided once for every system
 (D4431): the high passes choose what runs in parallel, and the shared lowering writes the pool and the scheduler.
 What a system does differently is only the primitives they are made of, and each is an instruction of the low
-representation (D4432), so `--low-ir` shows where a program goes parallel and what its threads wait on:
+representation (D4432), so `--inspect=low-ir` shows where a program goes parallel and what its threads wait on:
 
-| instruction | `--low-ir` | Windows | Linux |
+| instruction | `--inspect=low-ir` | Windows | Linux |
 |---|---|---|---|
 | `StartThread` | `r5 = a thread running _pool_worker(r3)` | `CreateThread` | `clone` on a stack of its own |
 | `JoinThread` | `join the thread r5` | `WaitForSingleObject` | a futex wait on the thread's identity |
@@ -8304,7 +8304,7 @@ run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake 
 `a thread running _pool_worker`, and an `unlock`; `_pool_worker` waits with `wait on the condition`.
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
-`thread_primitives_are_named_in_the_low_ir` reads its own `--low-ir`).
+`thread_primitives_are_named_in_the_low_ir` reads its own `--inspect=low-ir`).
 
 ## A thread's slot is read where the system keeps it
 
@@ -10769,7 +10769,7 @@ development build keep every function they build, since a later line may call an
 **What a program can observe:** nothing it prints. A crash inside code written into its caller still names the function
 it was written in, with its file and line
 ([failure.md](../../documentation/failure.md#what-a-crash-reports)). The
-function is not in the `.functions` map either, nor in `--low-ir`; `--optimization-report` still lists its drops. The
+function is not in the `.functions` map either, nor in `--inspect=low-ir`; `--optimization-report` still lists its drops. The
 executable is smaller: what nothing reaches is half the code of a program that prints one line, a third of the test
 runner's and an eighth of the compiler's.
 
@@ -10900,7 +10900,7 @@ written (`Pass.refine`, `tests/classes/typed_copies_that_call_each_other_are_one
 
 A function's text is written again only when a function it calls left its group in the round before, so a chain of
 functions that call each other, where one leaves in each round, writes each text a few times and not once a round. The
-last line of `--low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
+last line of `--inspect=low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
 
 ### Functions that differ in where equal data sits
 

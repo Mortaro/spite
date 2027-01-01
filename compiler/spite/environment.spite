@@ -5,12 +5,8 @@ uses _compiling_build = Build()
 var validate_unreached = false
 var test = ""
 var executable_path = ""
-var final_classes = ""
-var desugar = false
 var optimization_report = ""
-var high_ir = false
-var low_ir = false
-var machine_code = false
+var inspect = ""
 var release = false
 var repl = false
 var repl_port = 0
@@ -93,7 +89,23 @@ func get_runs_what_it_builds(): Boolean {
 
 # ../documentation/settings_and_plan.md#a-build-that-is-not-run
 func get_tells_the_executable(): Boolean {
-    return not runs_what_it_builds and not _only_builds and not is_launched
+    return tells_its_paths and not runs_what_it_builds
+}
+
+# ../documentation/settings_and_plan.md#a-build-that-is-not-run
+func get_tells_its_paths(): Boolean {
+    return not _only_builds and not is_launched
+}
+
+# ../../documentation/compiler.md#see-what-the-compiler-made
+func inspected(): List<String> {
+    fallback not inspect.is_empty
+    return inspect.split(",")
+}
+
+# ../../documentation/compiler.md#see-what-the-compiler-made
+func inspects(form: String): Boolean {
+    return inspected().contains(form)
 }
 
 func get_is_launched(): Boolean {

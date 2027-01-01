@@ -93,7 +93,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
    a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
    program can be copied to another machine (Windows or Linux, same compiler version) and used there.
-   A place the program's files name (`executable_path`, `final_classes`, `optimization_report` in `spite/build.spite`,
+   A place the program's files name (`executable_path`, `optimization_report` in `spite/build.spite`,
    `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
    environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
    is read but never rewritten (its fixes are errors).
@@ -146,12 +146,12 @@ Leave the loop only when you need to:
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
 - Measure speed only on a release (and no `--debug-memory`): `spite --release`, then start the file whose path it prints. A plain
   `spite` is the development build.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --validate-unreached`
+- To see what a program runs, sugar included, write its final classes: `spite --inspect=classes --validate-unreached` (in `.spite/build/classes/<program>`, and the path is printed)
   prints every class as written, summed (reopenings merged with a link to the file that supplied each member, markup
   kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
-  it is), the library's classes under `library/` for reading; add `--desugar` for the view with no markup and no
+  it is), the library's classes under `library/` for reading; `--inspect=desugared-classes` for the view with no markup and no
   sugar: tags as their calls, live blocks as their `_live_*` members, every operator as the call it makes (`a + b`
-  as `a.sum(b)`, `a[x]` as `a.get_at(x)`); both views print the accessors, `equals`, `copy` and `deep_copy` the compiler wrote into each class (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  as `a.sum(b)`, `a[x]` as `a.get_at(x)`); both views print the accessors, `equals`, `copy` and `deep_copy` the compiler wrote into each class. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -395,7 +395,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Seat.functions["_spark"]`, is refused outside `Seat`; `.visibility` of a function or attribute declaration is `'public'` or `'private'`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
-  after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
+  after reading it, so a wrapper on any of them runs, reflection lists them and `--inspect=classes` prints them.
   A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
   a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
   `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,

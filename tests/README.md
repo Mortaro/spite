@@ -88,7 +88,7 @@ Two tests may start the same program. Tests run at the same time, so the second 
 
 ## A test that reads the optimised code
 
-A program can read what the compiler wrote for it. With `--low-ir` and `--machine-code` two text files stand beside the executable, and the class
+A program can read what the compiler wrote for it. With `--inspect=low-ir,machine-code` two text files stand beside the executable, and the class
 `WrittenCode` finds one function in them:
 
 ```gdscript piece

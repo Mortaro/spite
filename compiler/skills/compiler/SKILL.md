@@ -574,7 +574,7 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
    sentence needs the name of a class, it isn't a case yet.
 2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
-3. **Write two tests.** In one the case is there, and the test reads in the low IR (`program.flags = ["--low-ir"]`) that the technique was
+3. **Write two tests.** In one the case is there, and the test reads in the low IR (`program.flags = ["--inspect=low-ir"]`) that the technique was
    used. In the other the program looks similar and the case is missing by one detail, and the test reads that it was left alone.
 4. **Write a third test if two techniques can meet** at the same list, object or loop: a program with both cases, which shows that both are
    still used, or which one wins and why.
@@ -629,7 +629,7 @@ How to write a test at all stands in the [Spite skill](../../../skills/spite/SKI
 |---|---|
 | what a program answers | the value, in a development and a release build |
 | an error or a fix | the whole message with file and line, and the rewritten source. Compile the rewritten source again: it has to be clean |
-| an optimisation | that it happened: a line of `--low-ir` or `--optimization-report`. The right answer alone doesn't show it. Then a program where it must **not** happen |
+| an optimisation | that it happened: a line of `--inspect=low-ir` or `--optimization-report`. The right answer alone doesn't show it. Then a program where it must **not** happen |
 | memory | `--debug-memory`: as many frees as allocations |
 | a crash report | the report, in both builds |
 | hot reload | a running program, a save, and what it prints after it |

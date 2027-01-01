@@ -516,7 +516,7 @@ between, the server knows that it doesn't hold the program that runs (`runs_the_
 advice to start the program again.
 
 `<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why. A run that asks for something only a compile writes, such as
-`--low-ir`, always builds.
+`--inspect=low-ir`, always builds.
 
 ### The kept build is sealed
 
