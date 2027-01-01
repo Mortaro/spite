@@ -268,8 +268,13 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
 }
 
 func get_is_locked_here(): Boolean {
-    fallback state.waits and not state.resumable_mode
+    fallback state.waits
     return state.waits.is_locked(state.lowering_key)
+}
+
+# ../../../documentation/optimizations.md#a-call-keeps-its-singletons-lock-between-its-steps
+func get_may_go_on_with_others(): Boolean {
+    return state.resumable_mode or not is_locked_here
 }
 
 # ../../../documentation/optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock

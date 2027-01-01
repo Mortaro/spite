@@ -7,7 +7,6 @@ var _run_by_a_function = List<String>()
 var _asked_by_a_function = List<Values.MakeObject>()
 var _asked = Dictionary<String, List<Values.MakeObject>>()
 var _makes_a_singleton = Dictionary<String, Boolean>()
-var _is_run_by_one = Dictionary<String, Boolean>()
 var _waited_for = Dictionary<String, List<Values.MakeObject>>()
 var _most_functions_walked = 256
 
@@ -32,7 +31,6 @@ func note_a_making(made: Values.MakeObject, model: Model.ProgramModel) {
     var key = made.key_it_runs
     fallback not key.is_empty
     _run_by_a_function.append(key)
-    _is_run_by_one[key] = true
     var of_class = model.class_named(made.value_type.name)
     fallback of_class and of_class.is_singleton
     _makes_a_singleton[key] = true
@@ -41,10 +39,6 @@ func note_a_making(made: Values.MakeObject, model: Model.ProgramModel) {
 
 func reaches(key: String, waiting: List<String>): Boolean {
     return _reach.reaches(key, waiting)
-}
-
-func runs(key: String): Boolean {
-    return _is_run_by_one.contains(key)
 }
 
 func waited_for_by(key: String): List<Values.MakeObject> {

@@ -55,6 +55,7 @@ var reached_owners = List<String>()
 var waiting_reach = WaitingReach(callees)
 var pausing_reach = WaitingReach(callees)
 var makings = SingletonMakings()
+var kept_locks = KeptLocks()
 var kept_answers_because = ""
 var values_taken_while_reading = 0
 var uses_itself = List<String>()
@@ -124,9 +125,10 @@ func Waits(high: HighProgram) {
         kept_index = kept_index + 1
     }
     locked = still_locked
-    share_the_locks_of_circles()
     started.each(make_resumable)
     makings.find_what_each_waits_for(this)
+    kept_locks.find_the_kept(this)
+    share_the_locks_of_circles()
     find_the_shared_classes()
     lock_the_atomics_a_loop_holds(high)
     find_what_reads_first()
@@ -499,6 +501,7 @@ func locked_while_holding(class_key: String): List<String>? {
             }
         }
     }
+    kept_locks.note_what_is_asked_for(this, class_key, found)
     return found
 }
 
@@ -1086,8 +1089,7 @@ func pauses_or_makes_what_pauses(key: String): Boolean {
 }
 
 func make_resumable(key: String) {
-    var holds_a_lock = is_locked(key) and not makings.runs(key)
-    fallback not resumable.contains(key) and pauses_or_makes_what_pauses(key) and not holds_a_lock
+    fallback not resumable.contains(key) and pauses_or_makes_what_pauses(key)
     resumable.append(key)
     var called = makings.called_or_made[key]
     fallback called != null
