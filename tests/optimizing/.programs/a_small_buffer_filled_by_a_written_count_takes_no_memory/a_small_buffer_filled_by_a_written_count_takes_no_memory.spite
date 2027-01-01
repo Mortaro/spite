@@ -1,4 +1,5 @@
 uses console = Console()
+uses program = Program()
 
 var _rounds = 500
 var _small = 16
@@ -12,6 +13,21 @@ func ASmallBufferFilledByAWrittenCountTakesNoMemory() {
         round = round + 1
     }
     console.print("summed:", total)
+    var made = held_by_a_small_one(7)
+    console.print("made for a small one:", made)
+}
+
+func held_by_a_small_one(seed: Byte): Long {
+    var before = program.live_allocations()
+    var made = Buffer()
+    var index = 0
+    while index < _small {
+        made.append(seed)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    crash made[_small - 1] == seed
+    return after - before
 }
 
 func summed(seed: Byte): Integer {

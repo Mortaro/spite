@@ -1,3 +1,5 @@
+uses program = Program()
+
 var _part = 2048
 var _letters = 40
 
@@ -67,4 +69,46 @@ func first_rune_at(text: String, at: Integer): Boolean {
     var part = text.slice(at, at + 2)
     fallback part != null
     return part[0] == "ñ"
+}
+
+func held_by_a_part_of_bytes(bytes: Buffer): Long {
+    var before = program.live_allocations()
+    var part = bytes.read_buffer_at(5, _part)
+    var after = program.live_allocations()
+    fallback part != null
+    if part[1] != 6 or part.filled_bytes != _part {
+        return -1
+    }
+    return after - before
+}
+
+func held_by_the_rest_of_bytes(bytes: Buffer): Long {
+    var before = program.live_allocations()
+    var part = bytes.slice(5)
+    var after = program.live_allocations()
+    fallback part != null
+    if part[1] != 6 {
+        return -1
+    }
+    return after - before
+}
+
+func held_by_a_part_of_a_text(text: String): Long {
+    var before = program.live_allocations()
+    var part = text.slice(0, text.length - 1)
+    var after = program.live_allocations()
+    fallback part != null
+    if part.length != text.length - 1 {
+        return -1
+    }
+    return after - before
+}
+
+func held_by_a_part_that_is_kept(bytes: Buffer, kept: List<Buffer>): Long {
+    var before = program.live_allocations()
+    var part = bytes.slice(5)
+    var after = program.live_allocations()
+    fallback part
+    kept.append(part)
+    return after - before
 }

@@ -4319,8 +4319,8 @@ bytes. `part/reading.spite` writes the copies of the functions that read. What i
 - each use of it asks whether it is there, reads its count, reads a number out of its bytes, or calls a function that does only that;
 - [nothing writes bytes while the part is read](proofs.md#nothing-writes-the-bytes-while-a-part-is-read).
 
-**When it does not apply,** the part is copied: when it is answered, kept in an attribute or a list, printed, changed, handed to a function
-value, or when a text is built or a buffer filled between its declaration and its last use.
+**When it does not apply,** the part is copied: when it is answered, kept in an attribute or a list, printed (a `crash` that names it
+prints it too), changed, handed to a function value, or when a text is built or a buffer filled between its declaration and its last use.
 
 **What a program can observe:** the time, and fewer allocations.
 Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
