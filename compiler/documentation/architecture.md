@@ -1969,7 +1969,7 @@ the frame with a neighbour of the same text without counting it in `repeated=`.
 The rest is Spite code. What does not vary with the program is library code: the fault and crash reports
 `Spite.Fault`, the program's settings check `Spite.Settings`, the fallback ring `Spite.Asserts` and the deep copy
 table `Spite.CopyTable` (`standard_library/common/spite/`), read like any library class the first time a program needs one, so a program that never needs one reads none of it. These four and `Spite.Tree` are `Symbols.MachineryNames`: a program that names one, reopens one from a `spite/` folder of
-its own, or names any `Spite.Internal` name is refused, with or without `Spite.` in front where the name finds the library's class (a program's own class of that name wins). `Spite.Tree.Placed`, the type of a tree of anything, is refused the same way, since a tree names what it holds, a crash inside one names no values, and the `Spite`
+its own, or names any `Spite.Internal` name is refused, with or without `Spite.` in front where the name finds the library's class (a program's own class of that name wins), a crash inside one names no values, and the `Spite`
 class's reflected `nested_classes` leave them out. The reloader
 `Spite.HotReload` and the REPL's console `Spite.ReadEvaluatePrintLoop` are library code too (hot_reload.md), and so
 are the classes markup needs: `Spite.Tree` (the type `Placed` of a program's tree), `Spite.Taking` and `Spite.Taken<T>`
