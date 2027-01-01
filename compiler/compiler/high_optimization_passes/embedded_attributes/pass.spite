@@ -21,6 +21,7 @@ var assigned_here = List<String>()
 var depth = 0
 var studies_the_defaults = false
 var reading_functions = Dictionary<String, Boolean>()
+var keeping_functions = Dictionary<String, Boolean>()
 var is_starting = false
 
 # ../../../documentation/optimizations.md#an-object-only-its-holder-holds-lives-inside-it
@@ -462,7 +463,7 @@ func study_a_named_part(
     statements: List<Compiler.Statement>,
     at: Integer,
 ) {
-    study_value(read.object, "", statements)
+    study_value(read.object, read.attribute.owner, statements)
     var held = candidates[key]
     crash held != null
     var name = declare.name
@@ -786,10 +787,25 @@ func is_a_copy_of_the_part(
     }
     fallback function.name == "_deep_copy_of_this" and given.class == HighIntermediaryRepresentation.Values.Call
     var copying = given.function
-    fallback copying.is_synthetic and copying.name == "_deep_copy_of_this" and copying.owner == held
+    fallback copying.owner == held and makes_a_deep_copy(copying)
     fallback given.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
     var copied = given.receiver
     return copied.attribute.key == key and keeps_nothing_of_this(copying)
+}
+
+func makes_a_deep_copy(function: Model.FunctionModel): Boolean {
+    if function.is_synthetic {
+        return function.name == "_deep_copy_of_this"
+    }
+    var key = function.key
+    var body = bodies[key]
+    fallback body and body.body.statements.count == 1
+    var only = body.body.statements[0]
+    fallback only.class == HighIntermediaryRepresentation.Statements.Return
+    var answered = only.value
+    fallback answered.class == HighIntermediaryRepresentation.Values.Call
+    fallback answered.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    return answered.function.is_synthetic and answered.function.name == "_deep_copy_of_this"
 }
 
 # ../../../documentation/optimizations.md#a-copied-holder-copies-the-parts-inside-it
@@ -1043,11 +1059,41 @@ func keep_apart_a_part_replaced_meanwhile(part: Compiler.Value?, evaluated: Comp
 }
 
 func keeps_nothing_of_this(function: Model.FunctionModel): Boolean {
+    fallback candidates_hold(function.owner)
     var key = function.key
-    var body = bodies[key]
-    fallback body and candidates_hold(function.owner)
-    var looking = PartsOfThis(function.owner)
-    return looking.uses_only_parts(body.body)
+    var known = keeping_functions[key]
+    if known == null {
+        known = not any_keeps_this(function)
+        keeping_functions[key] = known
+    }
+    return known == true
+}
+
+func any_keeps_this(function: Model.FunctionModel): Boolean {
+    var reached = [function.key]
+    var index = 0
+    while index < reached.count {
+        var key = reached[index]
+        var body = bodies[key]
+        var looking = PartsOfThis(function.owner)
+        if body == null or not looking.uses_only_parts(body.body) {
+            return true
+        }
+        add_new_ones(looking.called_on_this, reached)
+        index = index + 1
+    }
+    return false
+}
+
+func add_new_ones(called: List<String>, reached: List<String>) {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        if not reached.contains(key) {
+            reached.append(key)
+        }
+        index = index + 1
+    }
 }
 
 func candidates_hold(class_key: String): Boolean {

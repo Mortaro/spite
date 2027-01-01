@@ -877,11 +877,29 @@ func hands_an_item(
         handed.note_a_handing(held_name, handed_to)
         return true
     }
+    if argument.class == HighIntermediaryRepresentation.Values.ThisRead and function_at_hand.owner == element.name {
+        allowed_this_reads = allowed_this_reads + 1
+        note_this_handed_on(element.name, handed_to)
+        return true
+    }
     var list_key = proven_read_list(argument)
     fallback not list_key.is_empty and stays_while_it_is_used(argument, handing, list_key)
     handed.note_a_handing(list_key, handed_to)
     walk_a_proven_read(argument)
     return true
+}
+
+# ../../../documentation/proofs.md#a-function-only-reads-what-it-is-handed
+func note_this_handed_on(element_key: String, handed_to: String) {
+    var keys = elements.keys()
+    var index = 0
+    while index < keys.count {
+        var list_key = keys[index]
+        if elements[list_key] == element_key {
+            handed.note_a_handing(list_key, handed_to)
+        }
+        index = index + 1
+    }
 }
 
 # ../../../documentation/optimizations.md#a-name-that-outlives-the-place-of-its-list

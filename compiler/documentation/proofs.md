@@ -4568,7 +4568,7 @@ refuses nothing (D1781).
 - **Rule**: a function only reads a parameter when its body uses it for nothing but attributes (read or written) and calls of the
   class's own functions, never gives it another value, and hands it on only to functions that only read it too. So nothing of the object
   is held once the function has returned. Functions that hand the object to each other in a circle are judged together: one that keeps
-  it spoils all. A function that waits, one that is started to run beside its caller, one nobody reaches and one without a body don't count as readers.
+  it spoils all. An item's own function may hand on `this` the same way. A function that waits, one that is started to run beside its caller, one nobody reaches and one without a body don't count as readers.
 - **Buys**: [an item that lies inside its list may be handed to a function](optimizations.md#an-item-handed-to-a-function-that-only-reads-it).
 - **Falls back**: the list holds pointers; nothing is refused.
 - **Lives in**: `high_optimization_passes/inline_items`, `handed_items.spite`. It is the high representation's answer, asked before the memory is laid out.
@@ -4581,10 +4581,11 @@ refuses nothing (D1781).
 - **Rule**: an object can't be part of a cycle when its class, and every class reached from there through attributes and the types a
   generic class is given, holds only numbers, `Boolean`s, enums, texts and objects of such classes, and none of them comes back to a class on
   the way. A union, a shape, a function, a back reference, a class with a `drop()` and a singleton all end the proof.
-- **Buys**: [an item that lies inside its list may hold texts and objects](optimizations.md#a-lists-objects-may-hold-texts-and-other-objects).
+- **Buys**: [an item that lies inside its list may hold texts and objects](optimizations.md#a-lists-objects-may-hold-texts-and-other-objects),
+  and so may [a part inside its holder](optimizations.md#a-part-inside-its-holder-may-hold-texts-and-other-objects).
 - **Falls back**: the list holds pointers; nothing is refused.
-- **Lives in**: `high_optimization_passes/inline_items`, `counted_parts.spite`.
-- **Checked by**: tests/optimizing/items_holding_texts_or_objects_sit_in_their_list.
+- **Lives in**: `high_intermediary_representation/counted_parts.spite`.
+- **Checked by**: tests/optimizing/items_holding_texts_or_objects_sit_in_their_list, tests/style/a_held_object_with_texts_lives_inside_its_holder.
 
 ### An inner list is read while its object is held
 

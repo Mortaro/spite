@@ -8,6 +8,9 @@ var coins = List<Coin>()
 var marks = List<Mark>()
 var steps = List<Step>()
 var leaves = List<Leaf>()
+var lamps = List<Lamp>()
+var bells = List<Bell>()
+var hung: Bell? = null
 var kept: Mark? = null
 var total: Long = 0
 
@@ -19,6 +22,8 @@ func ItemsHandedToAReaderSitInTheirList() {
     keep_a_mark()
     grow_while_one_is_handed()
     hand_around_in_a_circle()
+    light_the_lamps()
+    ring_the_bells()
 }
 
 func tell(what: String, grown: Long) {
@@ -157,4 +162,48 @@ func fall(leaf: Leaf, times: Integer): Integer {
 
 func turn(leaf: Leaf, times: Integer): Integer {
     return fall(leaf, times - 1)
+}
+
+func light_the_lamps() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var lamp = Lamp(index)
+        lamps.append(lamp)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handing itself to a reader", after - before)
+    var light = 0
+    index = 0
+    while index < lamps.count {
+        light = light + lamps[index].shown_by(this)
+        index = index + 1
+    }
+    console.print("lamps", light)
+}
+
+func light_of(lamp: Lamp): Integer {
+    return lamp.light * 2
+}
+
+func ring_the_bells() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var bell = Bell(index)
+        bells.append(bell)
+        index = index + 1
+    }
+    var after = program.live_allocations()
+    tell("handing itself to one that keeps it", after - before)
+    crash bells[8]
+    bells[8].hang_up(this)
+    bells = List<Bell>()
+    crash hung
+    console.print("hung", hung.tone, bells.count)
+}
+
+func hang(bell: Bell) {
+    hung = bell
 }
