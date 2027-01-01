@@ -3397,8 +3397,10 @@ func entries(): Integer {
 
 `Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
 `low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
-dictionary or declaration (`Facts.writes`), or answer one of its parts that is not itself such an object, and none is
-turned into a union, a shape or a function value. A dictionary whose keys
+dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
+not itself such an object, and none is turned into a union, a shape or a function value. What a function handed to such
+a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
+one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there. A dictionary whose keys
 [are hashed by their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses) stays code.
 
 **When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
