@@ -56,8 +56,6 @@ var uncountables = [
     "knowledge"
 ]
 
-uses console = Console()
-
 var _buffer = Buffer(16)
 var _length = 0
 var _two_byte_lead_start = 192
@@ -68,6 +66,7 @@ var _continuation_room = 64
 var _seconds_per_day: Long = 86400
 var _seconds_per_hour = 3600
 var _largest_integer = 2147483647
+var _most_bytes_a_text_holds: Long = 2147483647
 var _lowercase_e_code = 101
 var _lowercase_f_code = 102
 var _lowercase_i_code = 105
@@ -790,11 +789,9 @@ func _room_for(count: Integer) {
     _buffer.filled_bytes = count
 }
 
-func _length_that_fits(length: Long): Integer {
-    var fitting: Integer? = length
-    if fitting == null {
-        console.error("spite: a text would be {length} bytes long, and a text holds at most {_largest_integer} bytes")
-    }
+func _length_that_fits(bytes_of_a_text_too_long: Long): Integer {
+    crash bytes_of_a_text_too_long <= _most_bytes_a_text_holds
+    var fitting: Integer? = bytes_of_a_text_too_long
     crash fitting != null
     return fitting
 }
