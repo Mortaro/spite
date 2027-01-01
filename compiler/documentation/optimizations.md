@@ -1934,7 +1934,7 @@ func raised(seed: Integer): Integer {
 ```
 
 Where a loop's passes run in bands and only they make cats and dogs, `oldest` and `pets` count without a lock, as a
-local of the class `Cat` did before. What a moron can observe: the time. `tests/optimizing/plain_counts_of_a_union` reads the low
+local of the class `Cat` did before. What a moron can observe: the time. `tests/optimizing/plain_counts_of_a_union` and `plain_counts_of_a_function_value` read the low
 representation, and a build that
 [watches every count](architecture.md#a-test-build-watches-every-count) checks it while the program runs.
 

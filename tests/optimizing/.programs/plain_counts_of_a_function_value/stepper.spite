@@ -1,0 +1,27 @@
+var _rounds = 40
+
+func tallied(seed: Integer): Integer {
+    var total = 0
+    var steps = List<Function<Integer, Integer>>()
+    var round = 0
+    while round < _rounds {
+        var doubler = Doubler(round % 3)
+        if (seed + round) % 2 == 0 {
+            steps.append(doubler.grown)
+        } else {
+            steps.append(doubler.shrunk)
+        }
+        round = round + 1
+    }
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        if index > 0 {
+            crash steps[index - 1]
+            step = steps[index - 1]
+        }
+        total = total + step(seed + index)
+        index = index + 1
+    }
+    return total
+}
