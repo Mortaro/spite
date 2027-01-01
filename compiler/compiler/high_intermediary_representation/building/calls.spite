@@ -780,12 +780,14 @@ func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
     var local_type = context.scope.type_of(internal_name)
     crash local_type
     if is_a_class_object(local_type) and call.arguments.is_empty {
+        var narrowing = NarrowedClasses(context, values)
         var walked_class = made_from_the_walked_class(call, name)
         if walked_class {
-            return walked_class
+            return narrowing.made_in_a_copy(walked_class, name)
         }
         var described = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
-        return made_from_a_held_class(described, name)
+        var held_made = made_from_a_held_class(described, name)
+        return narrowing.made_at_run_time(held_made, name)
     }
     var not_callable = Validators.HighIntermediaryRepresentation.NotCallable.Validator()
     var not_callable_answer = not_callable.check(context, local_type, name)
@@ -1088,6 +1090,11 @@ func member_call(
     var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)
+    }
+    var narrowing = NarrowedClasses(context, values)
+    var satisfied_while_running = narrowing.satisfied_at_run_time(receiver, owner.key, callee, call)
+    if satisfied_while_running {
+        return satisfied_while_running
     }
     var satisfied = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var satisfied_answer = satisfied.check_a_class_known_while_compiling(context, owner.key, callee, call)

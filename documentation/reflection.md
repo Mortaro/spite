@@ -1315,6 +1315,52 @@ form (`'first_shown().class.satisfies_type(...)' asks of a class known only at r
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
 narrows 'held' to that type inside an 'if'`), and so is an argument that is not a type's name.
 
+### A class handed over is narrowed first
+
+A function that takes a `Class` can make an object of it with `given()`. What that object has is known only once the
+class is narrowed to a type, so the function asks first, with a `fallback`, a `crash` or an `if`:
+
+```gdscript title=handed_over/handed_over.spite entry
+type Sounding {
+    sound: String
+}
+
+uses console = Console()
+
+func HandedOver() {
+    told(Cat)
+    told(Fish)
+}
+
+func told(given: Class) {
+    fallback given.satisfies_type(Sounding)
+    var made = given()
+    console.print("got", made.sound)
+}
+```
+```gdscript title=handed_over/cat.spite
+var sound = "meow"
+```
+```gdscript title=handed_over/fish.spite
+var fins = 2
+```
+```output
+got meow
+```
+
+After the check `given()` makes a `Sounding`. `fallback given == Cat` narrows it to that one class. What every class has
+needs no check: `given.name`, `given.functions`, and making the object. Without the check, reading `made.sound`,
+calling a function of `made` or handing it where a type is wanted is an error that names the line to write:
+`'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type:
+write 'fallback given.satisfies_type(Sounding)' before 'given()', or 'fallback given == Cat' for that class alone`.
+
+The check works the same when the class is known only while running, as for the items of a `List<Class>` the program
+fills. There the class carries its fingerprint, a number worked out while compiling, and the check compares it with
+those of the classes that fit, so nothing is searched by name, and a type nobody asks about costs nothing. A function
+nobody calls is checked that way under `--validate-unreached`, so a misspelled `made.sond` behind the check is told.
+What the constructor needs can't be said by a type, so a class whose constructor takes arguments is still judged for
+each class handed over.
+
 ### Whether a union satisfies a type
 
 `Pet.satisfies_type(Named)` asks the same of a union: it is `true` when every class the union may hold satisfies
