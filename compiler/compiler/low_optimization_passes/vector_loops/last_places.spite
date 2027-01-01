@@ -1,0 +1,77 @@
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+
+var state = VectorLoopState()
+
+var _one_below_a_count = 10
+
+func LastPlaces(starting_state: VectorLoopState) {
+    state = starting_state
+}
+
+func note_a_last_place(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    fallback instruction.operator == 'subtract' and state.definitions[instruction.target] == 1
+    state.counts_above[instruction.target] = instruction.left
+    state.taken_off[instruction.target] = instruction.right
+}
+
+func makes_a_last_place(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
+    var lanes = Lanes(state)
+    var guard_translating = GuardTranslating(state)
+    var count_kind = lanes.operand_kind(arithmetic.left)
+    fallback arithmetic.operator == 'subtract' and guard_translating.is_outside(count_kind)
+    fallback lanes.operand_kind(arithmetic.right) == 5 and lanes.operand_value(arithmetic.right) == 1
+    var count = held_outside(arithmetic.left)
+    fallback state.sums.is_an_integer(state.function_index, count)
+    state.kinds[arithmetic.target] = _one_below_a_count
+    state.aliases[arithmetic.target] = count
+    stay_below(count)
+    return true
+}
+
+func stay_below(limit: Integer) {
+    fallback not state.looping.limits.contains(limit)
+    state.looping.limits.append(limit)
+}
+
+func is_a_last_place(kind: Integer): Boolean {
+    var guard_translating = GuardTranslating(state)
+    return kind == _one_below_a_count or guard_translating.is_outside(kind)
+}
+
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func limit_above(last_place: Integer): Integer {
+    var lanes = Lanes(state)
+    var held = held_outside(last_place)
+    if lanes.operand_kind(last_place) == _one_below_a_count {
+        return held
+    }
+    var loop_finding = LoopFinding(state)
+    var count = state.counts_above[held]
+    var taken = state.taken_off[held]
+    if count == null or taken == null {
+        return held
+    }
+    var is_one_less = loop_finding.is_constant(taken) and loop_finding.constant_value(taken) == 1
+    var stays = state.body_defined[count] == 0 and is_set_once(count)
+    if is_one_less and stays and state.sums.is_an_integer(state.function_index, count) {
+        return count
+    }
+    return held
+}
+
+func is_set_once(register: Integer): Boolean {
+    if register < state.function.parameter_count {
+        return state.definitions[register] == 0
+    }
+    return state.definitions[register] == 1
+}
+
+func held_outside(register: Integer): Integer {
+    var alias = state.aliases[register]
+    crash alias != null
+    if alias >= 0 {
+        return alias
+    }
+    return register
+}

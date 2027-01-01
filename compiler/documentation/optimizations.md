@@ -10381,6 +10381,9 @@ func turn(input: Buffer, output: Buffer, key: Byte) {
 A `Byte`, `Tiny`, `Short` or `Boolean` is held in a lane of four bytes, as an `Integer` is. When the loop writes it, the eight lanes are cut to their low
 bytes and packed next to each other, so one store writes eight items.
 
+A `Buffer` asks `index > filled_bytes - 1` where a list asks `index >= count`. Both are the same limit, so the loop above runs its passes up to
+`filled_bytes` in lanes, and a buffer that is too short stops the program at the same byte as before (`last_places.spite`).
+
 **When it does not apply:** arithmetic that may not fit. `values[index] + 1` on a `Short` has a test in every pass, and the loop runs as written. `bits_and`,
 `bits_or` and `bits_exclusive_or` always fit.
 

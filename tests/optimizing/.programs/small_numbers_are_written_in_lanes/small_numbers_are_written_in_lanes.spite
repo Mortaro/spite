@@ -50,10 +50,16 @@ func wrong_with(count: Integer, start: Integer): Integer {
     }
     var turned_bytes = bytes.copy()
     loops.turn_the_bytes(bytes, turned_bytes)
+    var turned_back = bytes.copy()
+    loops.turn_the_bytes(turned_bytes, turned_back)
     var turned_shorts = shorts.copy()
     loops.turn_the_shorts(shorts, turned_shorts)
+    var turned_twice = shorts.copy()
+    loops.turn_the_shorts(turned_shorts, turned_twice)
     var low_bits = tinies.copy()
     loops.keep_the_low_bits(tinies, low_bits)
+    var same_bits = tinies.copy()
+    loops.keep_the_low_bits(low_bits, same_bits)
     var marks = List<Boolean>()
     place = 0
     while place < count {
@@ -65,6 +71,8 @@ func wrong_with(count: Integer, start: Integer): Integer {
     loops.fill_the_shorts(filled, -7)
     var within = bytes.copy()
     loops.turn_within(within)
+    var within_twice = within.copy()
+    loops.turn_within(within_twice)
     var added = shorts.copy()
     loops.add_to_the_shorts(added)
     var wrong = 0
@@ -81,6 +89,11 @@ func wrong_with(count: Integer, start: Integer): Integer {
         var bytes_agree = turned_bytes[place] == turned_byte and within[place] == turned_byte
         var shorts_agree = turned_shorts[place] == turned_short and filled[place] == -7 and added[place] == short + 1
         var is_marked = short == turned_short
+        var bytes_are_back = turned_back[place] == byte and within_twice[place] == byte
+        var shorts_are_back = turned_twice[place] == short.bits_or(1)
+        if not (bytes_are_back and shorts_are_back and same_bits[place] == low_bits[place]) {
+            wrong = wrong + 1
+        }
         if not (bytes_agree and shorts_agree and marks[place] == is_marked and low_bits[place] == tiny.bits_and(loops.mask)) {
             wrong = wrong + 1
         }
