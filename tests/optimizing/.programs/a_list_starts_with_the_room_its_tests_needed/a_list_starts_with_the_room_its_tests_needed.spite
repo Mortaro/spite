@@ -2,6 +2,8 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
+var _far_more_words_than_the_tests_gave = 300
+
 func AListStartsWithTheRoomItsTestsNeeded() {
     var shelf = build.program.joined("programs/shelf")
     var notes = shelf.joined(".spite/build/tested_rooms")
@@ -14,14 +16,26 @@ func AListStartsWithTheRoomItsTestsNeeded() {
     var again = built(shelf, ["--release"])
     var again_bytes = bytes_of(again)
     console.print("the same bytes again:", first_bytes == again_bytes)
-    var answer = ran(again)
-    console.print(answer)
+    show_what_it_answers(again, "with the notes")
     var holder = Directory(notes)
     crash holder.remove_all()
     var plain = built(shelf, ["--release", "--inspect=high-ir"])
     show_the_rooms(plain, "without notes")
-    var plain_answer = ran(plain)
-    console.print(plain_answer)
+    show_what_it_answers(plain, "without notes")
+}
+
+func show_what_it_answers(executable: Path, when: String) {
+    var few = ran(executable, "one a three b seven")
+    console.print(when, "for few words:", few)
+    var many = List<String>()
+    var index = 0
+    while index < _far_more_words_than_the_tests_gave {
+        many.append("word{index}")
+        index = index + 1
+    }
+    var written = many.join(" ")
+    var answer = ran(executable, written)
+    console.print(when, "for many words:", answer)
 }
 
 func printed_by(folder: Path, flags: List<String>): String {
@@ -42,7 +56,10 @@ func built(folder: Path, flags: List<String>): Path {
     crash lines.last != null
     var path: Path? = lines.last.trimmed
     crash path
-    return path
+    if path.is_rooted {
+        return path
+    }
+    return folder.joined(path)
 }
 
 func show_the_notes(folder: Path) {
@@ -74,11 +91,14 @@ func show_the_rooms(executable: Path, when: String) {
     while index < lines.count {
         var line = lines[index]
         if line.starts_with("function ") {
-            function = line
+            var named = line.replace("function ", "").split("(")
+            crash named.count > 0
+            function = named[0]
         }
-        if line.contains("_reserve(") and function.starts_with("function Shelf.") {
-            var parts = function.split(":")
-            console.print(when, parts[0], "->", line.trimmed)
+        if line.contains("._reserve(") and function.starts_with("Shelf.") {
+            var parts = line.trimmed.split(" | ")
+            crash parts.count > 0
+            console.print(when, "in", function, parts[0])
         }
         index = index + 1
     }
@@ -90,10 +110,10 @@ func bytes_of(executable: Path): Buffer {
     return bytes
 }
 
-func ran(executable: Path): String {
+func ran(executable: Path, words: String): String {
     var no_arguments = List<String>()
     var running = Process(executable, no_arguments)
-    running.environment_variables["WORDS"] = "one a three b seven"
+    running.environment_variables["WORDS"] = words
     running.with_errors = true
     crash running.run() == 0
     var printed = running.read_output_as_string()

@@ -7,10 +7,12 @@ var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var sites = RoomSites(program)
 var rooms = Testing.TestedRooms()
 var noting: Model.FunctionModel? = null
+var beginning: Model.FunctionModel? = null
 var holder: Model.ClassModel? = null
 var text = Model.Type('object', "String")
 var integer = Model.Type('scalar', "Integer")
-var notes_made = 0
+var site_names = List<String>()
+var slots = Dictionary<String, Integer>()
 
 func must_run_after(): List<Class> {
     return List<Class>()
@@ -27,14 +29,69 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     holder = high.context.resolver.monomorphiser.class_model_named(rooms.class_name)
     fallback holder
     noting = holder.function_named(rooms.note_name)
-    fallback noting
+    beginning = holder.function_named(rooms.begin_name)
+    fallback noting and beginning
     sites = RoomSites(high)
-    notes_made = 0
+    site_names = List<String>()
+    slots = Dictionary<String, Integer>()
     high.built_functions.each(note_a_function)
-    fallback notes_made > 0
+    fallback not site_names.is_empty
+    begin_in_the_entry()
     var building = HighOptimizationPasses.FunctionBuilding(high)
     building.need(noting)
+    building.need(beginning)
     building.build_the_needed()
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func begin_in_the_entry() {
+    crash beginning
+    crash program.entry
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        if built.function.key == program.entry.key {
+            var written = site_names.join("\n")
+            var names = HighIntermediaryRepresentation.Values.TextConstant(written, text, false)
+            var arguments = List<Compiler.Value>()
+            arguments.append(names)
+            var rooms_held = held_rooms()
+            var begun = HighIntermediaryRepresentation.Values.Call(
+                beginning,
+                rooms_held,
+                arguments,
+                "",
+                "",
+            )
+            var first = HighIntermediaryRepresentation.Statements.Evaluate(begun, built.body.line)
+            var place = place_after_the_defaults(built)
+            built.body.statements.insert(place, first)
+        }
+        index = index + 1
+    }
+}
+
+func place_after_the_defaults(built: HighIntermediaryRepresentation.HighFunction): Integer {
+    fallback built.body.statements.first and built.defaults and built.body.statements.first === built.defaults
+    return 1
+}
+
+func held_rooms(): Compiler.Value {
+    crash holder
+    var no_arguments = List<Compiler.Value>()
+    var holder_type = holder.type_of_an_instance()
+    return HighIntermediaryRepresentation.Values.MakeObject(holder_type, null, no_arguments, "", false)
+}
+
+func slot_of(site: String): Integer {
+    var known = slots[site]
+    if known != null {
+        return known
+    }
+    var slot = site_names.count
+    slots[site] = slot
+    site_names.append(site)
+    return slot
 }
 
 func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
@@ -97,21 +154,19 @@ func add_the_notes(
 }
 
 func note_of(declare: HighIntermediaryRepresentation.Statements.Declare, line: Integer): Compiler.Statement {
-    crash noting and holder
+    crash noting
     var counting = sites.counted_by(declare)
     crash counting
-    var no_arguments = List<Compiler.Value>()
-    var holder_type = holder.type_of_an_instance()
-    var held = HighIntermediaryRepresentation.Values.MakeObject(holder_type, null, no_arguments, "", false)
-    var site_name = sites.site_of(declare)
-    var site = HighIntermediaryRepresentation.Values.TextConstant(site_name, text, false)
+    var site = sites.site_of(declare)
+    var slot = slot_of(site)
+    var placed = HighIntermediaryRepresentation.Values.WholeNumber(integer, slot, false)
     var list = HighIntermediaryRepresentation.Values.LocalRead(declare.declared_type, declare.name)
     var count = HighIntermediaryRepresentation.Values.AttributeRead(list, counting)
     count.value_type = integer
     var arguments = List<Compiler.Value>()
-    arguments.append(site)
+    arguments.append(placed)
     arguments.append(count)
-    var called = HighIntermediaryRepresentation.Values.Call(noting, held, arguments, "", "")
-    notes_made = notes_made + 1
+    var rooms_held = held_rooms()
+    var called = HighIntermediaryRepresentation.Values.Call(noting, rooms_held, arguments, "", "")
     return HighIntermediaryRepresentation.Statements.Evaluate(called, line)
 }
