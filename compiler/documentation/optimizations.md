@@ -11968,6 +11968,10 @@ the one before, such as a row of a contact solver, gains nothing: it is as slow 
 **Not built:** four numbers at once, `Double`s, a total of the products (`dot_product` adds in a fixed order), and pairs
 whose result is not written to neighbours.
 
+### Two neighbouring numbers stay side by side between blocks
+
+Draft: the pass `low_optimization_passes/paired_values` is being written (mortaro/spite#1119).
+
 ## A decimal sum is split into lanes only where every partial sum is exact
 
 Adding decimals in another order can change the answer, since each addition rounds. A decimal total is kept in lanes

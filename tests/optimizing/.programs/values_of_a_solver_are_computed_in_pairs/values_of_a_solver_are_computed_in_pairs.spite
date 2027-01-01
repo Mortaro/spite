@@ -1,0 +1,175 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var given_bits: List<UnsignedInteger> = [
+    0
+    2147483648
+    2139095040
+    4286578688
+    2143289344
+    1
+    2147483649
+    8388607
+    2139095039
+    1065353216
+    3212836864
+    872415232
+]
+var numbers = List<Float>()
+var wrong = 0
+var compared = 0
+
+# ../../../../compiler/documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func ValuesOfASolverAreComputedInPairs() {
+    load "../../../.shared/written_code"
+    given_bits.each(add_a_number)
+    var steps: List<Function<Spot, Spot, Float, Nothing>> = [push_apart, measure_apart, pull_together]
+    var first = 0
+    while first < numbers.count {
+        compare_from(first, steps)
+        first = first + 1
+    }
+    console.print("compared", compared, "wrong", wrong)
+    var pushing = code.low("ValuesOfASolverAreComputedInPairs.push_apart")
+    var measuring = code.low("ValuesOfASolverAreComputedInPairs.measure_apart")
+    var pushes_in_pairs = code.how_many(pushing, "two at once") > 0
+    var measures_in_pairs = code.how_many(measuring, "two at once") > 0
+    console.print("a push is computed two at once:", pushes_in_pairs)
+    console.print("a distance alone is computed two at once:", measures_in_pairs)
+}
+
+func add_a_number(bits: UnsignedInteger) {
+    numbers.append(bits.bits_as_float)
+}
+
+func compare_from(first: Integer, steps: List<Function<Spot, Spot, Float, Nothing>>) {
+    var second = 0
+    while second < numbers.count {
+        var third = 0
+        while third < numbers.count {
+            compare(first, second, third, steps)
+            third = third + 1
+        }
+        second = second + 1
+    }
+}
+
+func compare(first: Integer, second: Integer, third: Integer, steps: List<Function<Spot, Spot, Float, Nothing>>) {
+    var place = numbers[first]
+    var other = numbers[second]
+    var share = numbers[third]
+    crash place != null
+    crash other != null
+    crash share != null
+    var step = steps[0]
+    crash step
+    var one = Spot(place, other, share)
+    var two = Spot(other, share, place)
+    step(one, two, share)
+    check_pushed(one, two, place, other, share)
+    var measure = steps[1]
+    crash measure
+    var three = Spot(share, place, other)
+    var four = Spot(place, share, other)
+    measure(three, four, share)
+    check_measured(three, four, share, place, other)
+    var pull = steps[2]
+    crash pull
+    var five = Spot(other, place, share)
+    var six = Spot(share, other, place)
+    pull(five, six, share)
+    check_pulled(five, six, other, place, share)
+}
+
+func push_apart(first: Spot, second: Spot, share: Float) {
+    var across = second.across - first.across
+    var along = second.along - first.along
+    var reach = across * across + along * along
+    fallback reach < share
+    var push_across = across * share
+    var push_along = along * share
+    first.across = first.across - push_across
+    first.along = first.along - push_along
+    second.across = second.across + push_across
+    second.along = second.along + push_along
+}
+
+func measure_apart(first: Spot, second: Spot, share: Float) {
+    var across = second.across - first.across
+    var along = second.along - first.along
+    fallback across < along
+    first.up = share
+}
+
+func pull_together(first: Spot, second: Spot, share: Float) {
+    var across = second.across - first.across
+    var along = second.along - first.along
+    var reach = across * across + along * along
+    fallback reach > share
+    var gap = reach - share
+    var pull_across = across * gap
+    var pull_along = along * gap
+    second.up = pull_across + pull_along
+    first.across = first.across + pull_across / share
+    first.along = first.along + pull_along / share
+}
+
+func check_pushed(one: Spot, two: Spot, place: Float, other: Float, share: Float) {
+    var across = other - place
+    var along = share - other
+    var reach = across * across + along * along
+    var first_across = place
+    var first_along = other
+    var second_across = other
+    var second_along = share
+    if reach < share {
+        var push_across = across * share
+        var push_along = along * share
+        first_across = place - push_across
+        first_along = other - push_along
+        second_across = other + push_across
+        second_along = share + push_along
+    }
+    check(one.across, first_across)
+    check(one.along, first_along)
+    check(two.across, second_across)
+    check(two.along, second_along)
+}
+
+func check_measured(three: Spot, four: Spot, share: Float, place: Float, other: Float) {
+    var across = place - share
+    var along = share - place
+    var up = other
+    if across < along {
+        up = share
+    }
+    check(three.up, up)
+    check(four.up, other)
+}
+
+func check_pulled(five: Spot, six: Spot, other: Float, place: Float, share: Float) {
+    var across = share - other
+    var along = other - place
+    var reach = across * across + along * along
+    var first_across = other
+    var first_along = place
+    var second_up = place
+    if reach > share {
+        var gap = reach - share
+        var pull_across = across * gap
+        var pull_along = along * gap
+        second_up = pull_across + pull_along
+        first_across = other + pull_across / share
+        first_along = place + pull_along / share
+    }
+    check(five.across, first_across)
+    check(five.along, first_along)
+    check(six.up, second_up)
+}
+
+func check(found: Float, wanted: Float) {
+    compared = compared + 1
+    var both_are_no_number = found != found and wanted != wanted
+    fallback found.bits != wanted.bits and not both_are_no_number
+    wrong = wrong + 1
+}
