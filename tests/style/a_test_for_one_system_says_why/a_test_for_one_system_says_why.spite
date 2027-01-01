@@ -1,0 +1,120 @@
+uses build = Build()
+uses console = Console()
+
+var _only_linux_has = {
+    "test_a_file_without_a_told_length_is_read_until_it_ends": "the files of /proc"
+    "test_a_keeper_ends_when_its_folder_is_taken_away": "the folder of a running program can be deleted"
+    "test_a_library_opened_through_a_link_is_the_same_library": "a library opened by its soname or through a link"
+    "test_a_linux_build_opens_a_wayland_window": "Wayland"
+    "test_a_linux_build_reports_an_abort": "the signal of an abort"
+    "test_a_linux_program_carries_no_loader_it_never_opens": "a program without the system's loader"
+    "test_a_linux_server_listens_on_both_ip_versions": "a socket that hears both versions"
+    "test_a_linux_struct_holds_text_and_structs": "a struct of its C library"
+    "test_a_pinned_copy_is_read_once": "a count of the bytes another program read, in /proc"
+    "test_a_windows_build_is_not_reloaded": "a system whose programs aren't Windows programs"
+    "test_a_write_past_the_size_limit_keeps_the_file": "a limit for the size of a file"
+    "test_a_write_the_system_cuts_off_is_taken_back": "a limit for the size of a file"
+    "test_an_overflow_in_a_library_without_the_c_library_is_reported": "a library that needs no other"
+    "test_datagrams": "no question to the person when a program listens on every address"
+    "test_hot_reload_control_c_ends_everything_on_linux": "the signal of Ctrl+C"
+    "test_linux_namespace": "the classes of Linux"
+    "test_many_objects_take_few_mappings_on_linux": "a limit for the number of mappings"
+    "test_no_thread_for_a_call_beside_its_caller_stops_with_a_report": "a limit for the number of threads"
+    "test_two_slashes_are_one_on_linux": "paths without network folders"
+    "test_udp_ping": "no question to the person when a program listens on every address"
+    "test_what_a_program_rebuilds_every_round_stays_on_linux": "memory given back with madvise"
+}
+var _only_windows_has = {
+    "test_a_compile_leaves_the_computer_its_memory": "the memory limit of a job object"
+    "test_a_console_program_is_read_in_its_code_page": "code pages"
+    "test_a_foreign_call_finds_its_threads_place_without_the_system": "TlsGetValue, which clears the last error"
+    "test_a_linux_build_is_not_reloaded": "a system whose programs aren't Linux programs"
+    "test_a_network_folder_keeps_its_share": "network folders in a path"
+    "test_a_planted_system_library_is_never_loaded": "a library looked for beside the program"
+    "test_a_program_and_a_batch_with_a_space_in_their_names_start": "the quoting of cmd"
+    "test_a_struct_holds_wide_text_and_structs": "the structs of ntdll"
+    "test_a_system_library_call_is_an_import": "an import table"
+    "test_a_window_hears_its_messages": "the messages of its windows"
+    "test_an_argument_never_becomes_a_command": "the command line of a batch file"
+    "test_an_executable_path_has_no_long_mark": "the mark before a long path"
+    "test_foreign_fault_under_a_function_ending_in_a_stop": "a library function that ends the program"
+    "test_foreign_struct_by_value_in_user32": "user32.dll"
+    "test_hot_reload_a_busy_loop_after_a_save_asks_the_disk_rarely": "a count of the questions a program asked the disk"
+    "test_name_on_disk_on_windows_is_as_the_disk_spells": "names in which upper and lower case are the same"
+    "test_native_fault_in_a_routine_from_a_resumable_function": "a library function that gives the program its memory"
+    "test_routine_fault_in_a_callback": "a library function that gives the program its memory"
+    "test_tls_a_left_key_goes_at_the_next_start": "key containers"
+    "test_windows_namespace": "the classes of Windows"
+}
+var _about_one_system = "fallback build.target_operating_system == "
+var _a_test_begins = "func test_"
+var _before_its_name = "func "
+var _wrong = List<String>()
+
+# ../../README.md#a-test-about-one-system
+func test_a_test_for_one_system_says_why() {
+    look_in(build.program)
+    _wrong.each(tell)
+    crash _wrong.is_empty
+}
+
+func tell(line: String) {
+    console.print(line)
+}
+
+func look_in(path: Path) {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            judge(entry)
+        }
+        if entry.class == Directory and not entry.folder_name.starts_with(".") {
+            look_in(entry.path)
+        }
+        index = index + 1
+    }
+}
+
+func judge(file: File) {
+    fallback file.file_name.ends_with(".spite")
+    var text = file.read_as_string()
+    fallback text != null
+    var lines = text.split("\n")
+    var index = 0
+    while index + 1 < lines.count {
+        var line = lines[index]
+        var first_step = lines[index + 1].trimmed
+        if line.starts_with(_a_test_begins) {
+            judge_a_test(line, first_step)
+        }
+        index = index + 1
+    }
+}
+
+func judge_a_test(line: String, first_step: String) {
+    var name = name_in(line)
+    compare(name, first_step, "linux", _only_linux_has)
+    compare(name, first_step, "windows", _only_windows_has)
+}
+
+func compare(name: String, first_step: String, system: String, reasons: Dictionary<String, String>) {
+    var runs_there_alone = first_step == "{_about_one_system}\"{system}\""
+    var reason = reasons[name]
+    if runs_there_alone and reason == null {
+        _wrong.append("{name} runs on {system} only: make it general, or say here what {system} alone has")
+    } else if not runs_there_alone and reason != null {
+        _wrong.append("{name} isn't about {system} only any more, so its reason goes: {reason}")
+    }
+}
+
+func name_in(line: String): String {
+    var ending = line.index_of("(")
+    crash ending != null
+    var name = line.slice(_before_its_name.length, ending)
+    crash name != null
+    return name
+}

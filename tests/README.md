@@ -158,7 +158,7 @@ A bug that shows only in some runs can't be asked this way. Its test leaves out 
 Everything general runs on both systems, as one test with one answer. Only the count in `allocations: 12 frees: 12` may differ: on Linux any two equal
 numbers will do, since the library makes other objects there. A program of a page that needs one system says so in its first line: `entry system=windows`, and a piece the same way: `piece system=windows`. A test of something only one system has, such as one of its libraries, begins with
 `fallback build.target_operating_system == "windows"` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
-their own.
+their own. `style/a_test_for_one_system_says_why` lists each such test with what only its system has.
 
 ### A line written as an object goes
 
@@ -178,7 +178,8 @@ func drop() {
 
 It stands in `tests/.shared/witness/`, and what each system does in its own way in `tests/.shared/linux/witness/` and
 `tests/.shared/windows/witness/`. The path is the same from `.programs/` and from the copy that a test compiles. What more than one program
-needs goes into `.shared/` too, never into a copy beside each.
+needs goes into `.shared/` too, never into a copy beside each. A program that a test writes
+and starts itself loads it from its own place, with more `../`.
 
 ### A file written at another time
 
