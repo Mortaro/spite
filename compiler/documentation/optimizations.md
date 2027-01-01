@@ -278,10 +278,17 @@ func sum_down(left: Long, total: Long): Long {
 ```
 
 The pass `high_optimization_passes/last_calls` writes the body as a loop before every other high pass, so they see an
-ordinary loop: `while not left <= 0`, with the arguments worked out into names of their own (`handed$on1`) and then given to
-the parameters, and `return total` after it. A function that doesn't start with such a way out gets a loop that only its
-own `return`s leave.
+ordinary loop: `while left > 0`, with `total = total + left` and then `left = left - 1` in it, and `return total` after it. A function
+that doesn't start with such a way out gets a loop that only its own `return`s leave.
 
+- **How the arguments are handed on**: in their order, each straight to its parameter, unless an argument after it reads
+  that parameter: then it is worked out into a name of its own (`handed$on1`) and given to the parameter after the
+  others. An argument that can neither stop the program nor do anything (a name, a constant, or a step by one that the
+  loop's condition proves to fit, `index + 1` under `index < count`) is handed on after all the others, so it needs no
+  name of its own. That way `return sum_from(index + 1, count, total + index)` becomes `total = total + index` and then
+  `index = index + 1`, the loop a person writes, and the passes for loops find it: a walk over a list's positions
+  [runs in bands](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands) and a sum
+  [is kept in lanes](#a-sum-over-a-loop-is-kept-in-lanes) as when it was written as a `while`.
 - **Where the call stands**: in a `return`, or as the last thing of a function that answers nothing; at the end of any
   branch, as long as nothing the function still does comes after it. What stands behind an `if` whose other branch
   leaves moves into the branch that goes on.
@@ -292,7 +299,8 @@ own `return`s leave.
   must reach the new one.
 - **What a crash shows**: the rounds share one frame, so a report names the function once and has no `repeated=` for
   them. How many rounds there were isn't kept, since counting them would cost each round.
-- **Checked by**: tests/optimizing/a_last_call_to_itself_is_a_loop.
+- **Checked by**: tests/optimizing/a_last_call_to_itself_is_a_loop, and for the passes that find the loop
+  `test_a_last_call_is_a_loop_the_loop_passes_find` in tests/optimizing.
 
 ## A making that runs to its end on what it makes is quiet
 
