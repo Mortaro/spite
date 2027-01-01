@@ -8,6 +8,7 @@ var library = Mapping.LibraryFile()
 var state = FunctionLoweringState()
 
 var _word = 8
+var _resumed_body = 32
 
 func FunctionLowering(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -247,9 +248,21 @@ func suspend_at(point: Integer) {
     var number = constant(point)
     var stored = LowIntermediaryRepresentation.Instructions.Store(frame, 0, number, 'bits_64', "", false)
     emit(stored)
+    note_the_body_it_waits_in(frame)
     var zero = constant(0)
     var returned = LowIntermediaryRepresentation.Instructions.Return(zero, -1, true)
     emit(returned)
+}
+
+# ../../../documentation/hot_reload.md#started-work-finishes-in-the-code-it-began-in
+func note_the_body_it_waits_in(frame: Integer) {
+    fallback state.program.settings.swaps_code
+    var body = new_register()
+    var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(body, state.function.key)
+    found.is_its_own_body = true
+    emit(found)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(frame, _resumed_body, body, 'bits_64', "", false)
+    emit(stored)
 }
 
 func blocks(key: String): Boolean {

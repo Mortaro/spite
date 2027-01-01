@@ -135,6 +135,20 @@ changed, and it doesn't grow while the program runs.
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
 that no function starts there.
 
+### Started work finishes in the code it began in
+
+A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
+when its wait is over. If the next step went through the slot, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). So each time a step
+stops to wait, it writes the address of its own body into its frame (`note_the_body_it_waits_in`, an address that `is_its_own_body` and never goes through
+the slot), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there.
+
+- **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
+- **Work started after the save** begins in the new code, since its first step goes through the slot.
+- **The reload never waits for started work**, however long it runs: it stops its thread at the next check point, as any other.
+
+Only a build that swaps code does this; another build steps by the function's name.
+
 ### An old body never reads an attribute that is gone
 
 A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made

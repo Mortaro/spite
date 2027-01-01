@@ -599,7 +599,9 @@ func finish_the_frame(frame: Integer, step_key: String, step_address: Integer, a
     var stepping = List<Integer>()
     stepping.append(frame)
     var done = lowering.new_register()
-    if step_key.is_empty {
+    if lowering.state.program.settings.swaps_code {
+        step_where_it_waits(frame, stepping, done)
+    } else if step_key.is_empty {
         var stepped_at = LowIntermediaryRepresentation.Instructions.CallAt(done, step_address, stepping, false, -1, 0)
         lowering.emit(stepped_at)
     } else {
@@ -625,6 +627,15 @@ func finish_the_frame(frame: Integer, step_key: String, step_address: Integer, a
     }
     var freed = LowIntermediaryRepresentation.Instructions.Free(frame)
     lowering.emit(freed)
+}
+
+# ../../../documentation/hot_reload.md#started-work-finishes-in-the-code-it-began-in
+func step_where_it_waits(frame: Integer, stepping: List<Integer>, done: Integer) {
+    var body = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(body, frame, 32, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var stepped = LowIntermediaryRepresentation.Instructions.CallAt(done, body, stepping, false, -1, 0)
+    lowering.emit(stepped)
 }
 
 func waiting_sleep(call: HighIntermediaryRepresentation.Values.Call): Lowered {

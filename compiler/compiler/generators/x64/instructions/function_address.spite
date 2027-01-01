@@ -10,6 +10,11 @@ func FunctionAddress(starting_state: Generators.X64.EmitterState) {
 
 func emit(address: LowIntermediaryRepresentation.Instructions.FunctionAddress) {
     var at = encoder.load_address_of(encoder.rax)
+    if address.is_its_own_body {
+        encoder.patch_dword(at, state.current_body - (at + 4))
+        frames.write_from(address.target, encoder.rax)
+        return
+    }
     var fixup = Generators.X64.Fixup(at, address.function, 0)
     state.call_fixups.append(fixup)
     frames.write_from(address.target, encoder.rax)
