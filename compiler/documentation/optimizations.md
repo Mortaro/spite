@@ -348,7 +348,8 @@ intrinsic that code meets by what the lowering makes of it, written once in
 (`low_intermediary_representation/numbers.spite`): a buffer's typed reads and writes over the bytes it holds,
 `_resize_room` as a real resize, `_copy_bytes` ([a run of bytes copied at once](#bytes-are-copied-in-one-block)) byte by byte up to 512 of them, a list's `_item_size`, `_read_value`, `_write_value` and `_forget_value`, `_key_bits`,
 the bit operations and wrapping arithmetic of whole numbers (unsigned ones compared unsigned), and a narrowing by the
-bounds the lowering checks. No class is named: `List.append` and `Dictionary.set_at` run their own code.
+bounds the lowering checks. A function of a whole number it knows runs as well, such as the one that writes an `Integer` as text. No class is
+named: `List.append` and `Dictionary.set_at` run their own code.
 
 **A default that reads settings:** what a singleton holds while the program runs is not known, but reading it changes
 nothing, so a making may decide by it:
@@ -3054,7 +3055,9 @@ and makes the default where the attribute is read, when that cannot be told apar
 - any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
-  that way, and none of those reads is inside a loop.
+  that way, and none of those reads is inside a loop. Its default must also be one making without items, such as `List<String>()`. A
+  table with items in it that can't stand in the data (`[7, null, 3]`) keeps its slot, because filling it again at each read costs far more than a load
+  (mortaro/spite#71).
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
@@ -3067,9 +3070,7 @@ own](#a-singleton-is-made-on-first-use-by-a-function-of-its-own).
 It never applies to an attribute written anywhere outside its default, read through a union, read from an
 object the read computes (`maker().items`), or whose default is not pure. A singleton's and the entry class's
 object attributes keep their slots, because there is one object, so a slot costs once and a rebuild costs at
-every read. A table rebuilt where read is built at each read: a function that reads it, called from a loop,
-builds it on every call. A list of constants isn't built at all: [it is made
-once](#a-list-of-constants-nothing-changes-is-made-once).
+every read. A list of constants isn't built at all: [it is made once](#a-list-of-constants-nothing-changes-is-made-once).
 
 ```gdscript piece
 var name = "slime"
@@ -3107,8 +3108,8 @@ Each object of this class used to hold seven texts' addresses in a list of its o
 
 **When it applies**, in a release build, in every class, singletons and the entry class too:
 
-- the attribute's type is a library `List` or `Dictionary` whose items, keys and values are `String`s, whole numbers of
-  any width, `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, and its default is written out of constants, no key twice. Each
+- the attribute's type is a library `List` or `Dictionary` whose items and values are `String`s, numbers of any width, decimals too,
+  `Boolean`s or an enum's (written out or as `Kind.values`), never nullable, whose keys are no decimals, and its default is written out of constants, no key twice. Each
   text must be one that [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
 - nothing writes the attribute outside its default, and it's read only through the object itself (`this`). Every read
   is the receiver of a call that neither changes the list nor answers it (`contains`, `join`, `each`, `count`, ...),
@@ -3127,7 +3128,7 @@ the library's `Dictionary`; `tests/dictionaries/a_dictionary_of_constants_is_mad
 
 **When it does not apply** the object gets its own list as before: when a function keeps, answers or changes the list,
 on an `===` between lists, a read through another object, a `type`, a union or a conversion, a `copy()` of the object,
-a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of decimals or objects. A development,
+a write by a cast constructor filling the object (from a `Json` or a `Buffer`), and for a list of objects. A development,
 `--repl` or `--hot-reload` build gives each object its own list, because the next save may start changing it, and then
 two objects made before the save must not share it (`tests/reloading/hot_reload_starts_changing_a_constant_list`).
 
@@ -3219,6 +3220,47 @@ appended to, and an attribute that holds another object, a decimal or `null`.
 - **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
   tint that is only read, and every one of a list something is appended to.
 
+## A constant table is read while compiling
+
+The entry reads above see a key that is written out at the read. Often it's written one call further out:
+
+```gdscript piece
+singleton
+
+var _squares: List<Integer> = []
+
+func Squares() {
+    var index = 0
+    while index < 8 {
+        _squares.append(index * index)
+        index = index + 1
+    }
+}
+
+func square_of(at: Integer): Integer {
+    var square = _squares[at]
+    crash square != null
+    return square
+}
+```
+
+`squares.square_of(3)` knows its place only after `square_of` is [written into its caller](#small-functions-are-inlined). Then the
+machine code would load the count of the table, compare 3 with it, load where the items lie, and load the item. All of that stands in the
+[executable's data](#a-list-of-constants-nothing-changes-is-made-once) and never changes, so the compiler reads it itself: the call is the
+number 9.
+
+With a place that only the run knows, the test of the bound stays, against a number instead of a load. Where the place is proven to
+be in the table (`round % 4` of four items), the test goes too, and what is left is one load from a known address.
+
+**When it applies:** to each load whose address is a table of constants plus a distance known while compiling. A number becomes
+the number, and a pointer the address it leads to, so a test whether it's `null` is answered as well. The counts inside a table are left alone, since holding the table writes them.
+
+**What a program can observe:** nothing but time.
+
+**Where:** `low_optimization_passes/table_reads`, before each round of the placement, so the passes after it see the numbers.
+
+- **Checked by**: tests/optimizing/a_constant_table_is_read_while_compiling
+
 ## A table the program fills by itself is worked out
 
 ```gdscript piece
@@ -3245,11 +3287,12 @@ Nothing in this loop depends on the run, so its numbers are the same in every ru
 compiling, the way [a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), and takes the list it
 comes to as if it were written out in the source. From there on it's [a list of
 constants](#a-list-of-constants-nothing-changes-is-made-once): it stands in the executable's data, no object has a slot for it, and
-the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`.
+the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`. So does a list of texts, also when the loop puts each
+of them together (`_names.append("{letter}{row}")`).
 
 **When it applies**, in a release build:
 
-- the list holds whole numbers, `Boolean`s or an enum's values, more than 8 and at most 4,096 of them;
+- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them, or at most 256 texts;
 - it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
   written, since a loop is shorter than its numbers;
 - its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
@@ -5679,7 +5722,7 @@ and that could not halt, are replaced.
 
 ## Short loops on known counts are unrolled
 
-A loop that is not nested around another loop, and whose number of passes the evaluation can count from what it
+A loop whose number of passes the evaluation can count from what it
 knows at the loop's start, is written out as that many copies of its body when it runs at most 16 passes and the
 copies hold at most 1024 instructions. Each copy then knows the counter's value, so the reads and the tests on it
 fold: a walk over a list of three known items becomes three straight pieces of code, each with its item known.
@@ -5711,6 +5754,39 @@ loop is never reached any more; otherwise the loop is left as written. After a l
 it are counted again, up to 8 unrollings in a function.
 
 What a moron can observe: the time, and a larger executable where a loop was written out.
+
+### A loop around another loop
+
+A loop may hold one that can't be written out, because only the run knows how often it goes round. The outer one is still written out
+when that decides a test inside the inner one (mortaro/spite#81):
+
+```gdscript piece
+func weigh(numbers: List<Integer>): Integer {
+    var total = 0
+    var step = 0
+    while step < 3 {
+        var index = 0
+        while index < numbers.count {
+            if step == 1 {
+                total = total + numbers[index] * 2
+            } else {
+                total = total + numbers[index]
+            }
+            index = index + 1
+        }
+        step = step + 1
+    }
+    return total
+}
+```
+
+The result is three loops over `numbers`, one after another, and none of them asks for `step`. Before, each item asked.
+
+To count the passes, the compiler follows the inner loop inside one pass of the outer one until what it knows stops changing. The outer
+loop stays as written when no test inside the inner one is decided by its pass: three copies of the same loop would only be longer.
+The limits are the same: 16 passes, 1024 instructions for all copies.
+
+- **Checked by**: tests/optimizing/a_loop_around_another_is_written_out
 
 ## A call given a known closure gets its own copy of the callee
 
@@ -5748,6 +5824,44 @@ closure is then only made, read and let go in its caller, so it is
 written as `(0..count - 1).each(visit)` or `items.map(shown)` with a function of the program allocates no more
 than the loop it replaces (mortaro/spite#813). It does not apply to a copy called from more than one place, or to
 a closure the copy hands on, stores, compares or counts. What a moron can observe: one allocation less per such walk.
+
+## A question the loop cannot change is asked before it
+
+```gdscript piece
+var total = 0
+var is_squared = false
+
+func add(value: Integer) {
+    if is_squared {
+        total = total + value * value
+    } else {
+        total = total + value
+    }
+}
+```
+
+`values.each(meter.add)` is one loop after [inlining](#a-function-called-in-a-loop-is-inlined-into-it), and the load of `is_squared`
+[stands before it](#a-loop-makes-the-first-test-of-a-call-itself), because nothing in the loop writes it. Only the jump was left, asked for
+each value. Now it's asked once: if it holds, one loop squares every value, if not, another one only adds. Both are simpler than the one
+they came from, so later passes can do more with them (mortaro/spite#72).
+
+**When it applies:** to a branch in a loop that holds no other loop, when
+
+- the register it asks is written nowhere in the loop, and both answers stay in the loop;
+- the loop has at most 40 operations, and a function gets at most 120 of them in addition. A larger loop isn't doubled;
+- nothing in the loop calls, allocates or frees. Beside that, one jump costs nothing.
+
+**When it does not apply:** a question whose answer the loop may change, itself or through another thread, is loaded in each round, so its
+register is written in the loop. Where both answers are short sums, [the cleaning](architecture.md#the-low-passes-in-order) has already
+made one loop that picks the value without a jump, and that stays: it's smaller than two loops.
+
+**What a program can observe:** nothing but time. A loop that never runs asks the question once more than before, and reads
+nothing for it that wasn't already read.
+
+**Where:** `low_optimization_passes/questions_before_loops`, on every function after the late inlining. The cleaning before it has moved the
+loads, and the functions it changed are cleaned once more, which clears both loops.
+
+- **Checked by**: tests/optimizing/a_question_is_asked_before_its_loop
 
 ## A class is split where a constant attribute decides its branches
 
@@ -9084,6 +9198,50 @@ or has any statement left, the entry class, and every development build, since t
 
 **What a program can observe:** fewer allocations under `--debug-memory`. Nothing else: making it did nothing a program
 sees, and it is never let go.
+
+## An object made from constants alone is made once
+
+```gdscript piece
+var size = 0
+var name: String
+
+func Picture(starting_name: String, scale: Integer) {
+    name = starting_name
+    var index = 0
+    while index < name.length {
+        size = size + name.byte_at(index) * scale % 11
+        index = index + 1
+    }
+}
+```
+
+`Picture("close button", 3)` in a function that draws each frame comes to the same object every time. If nothing changes a `Picture`
+after its constructor, one is enough. So the compiler runs the constructor itself and writes the finished object into the executable's
+data, with a count that never reaches zero. Making it is then the address of that object: no allocation, no loop over the name, nothing
+let go (mortaro/spite#468). Each different list of arguments gets an object of its own, `Picture("window", 2)` is another one.
+
+**When it applies**, in a release build, to `Class(...)` with a constructor whose arguments are whole numbers, `Boolean`s, enum values
+and texts written out in the source, when
+
+- the constructor [runs to its end on what it makes](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing): it reads
+  and changes nothing outside the object, and uses no singleton;
+- every attribute with a slot ends up with a whole number, a `Boolean`, an enum's value, `null` in place of an object, or a text that
+  stands in the source and [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
+- no function writes an attribute of this class except a constructor, to its own object. That includes writes through a `type`, a cast
+  and a C function;
+- nothing in the program [asks which object it is](proofs.md#which-classes-are-asked-for-their-identity), since many of them are now one;
+- the class has no `drop()` and no `back` references, is no singleton, and no list or object carries it inside itself.
+
+**When it does not apply** the object is made each time as it's written. The class may hold a list, a dictionary or a decimal, for
+example, or a text the constructor put together.
+
+**What a program can observe:** fewer allocations and the time. No object of such a class can differ from another one made alike.
+
+**Where:** `high_optimization_passes/static_objects/constant_makings.spite` runs the constructors and notes the result at each making,
+`lowering/constant_objects.spite` writes the object once. Each attribute [read from it](#a-constant-table-is-read-while-compiling) where
+the compiler still sees which object it is becomes a constant.
+
+- **Checked by**: tests/optimizing/an_object_made_from_constants_alone_is_made_once
 
 ## Thread safety for singletons, the cheapest safe form
 

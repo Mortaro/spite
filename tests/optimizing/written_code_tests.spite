@@ -231,3 +231,27 @@ func test_trees_are_freed_on_several_threads() {
     program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
     crash program.answers(["grown 112500, planted 112500", "the shared tree still weighs 1", "counts taken down with a lock: 2", "allocations: A frees: A"])
 }
+
+func test_a_constant_table_is_read_while_compiling() {
+    var program = Started("optimizing", "a_constant_table_is_read_while_compiling")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["72", "33", "36", "60", "21.75 true false", "at_a_known_place: 0 tests, 2 loads", "at_a_place_of_four: 2 tests, 3 loads", "at_any_place: 3 tests, 2 loads", "of_a_changed_list: 1 tests, 6 loads"])
+}
+
+func test_a_loop_around_another_is_written_out() {
+    var program = Started("optimizing", "a_loop_around_another_is_written_out")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["139 0", "701 0", "206 0", "1130 0", "asking_each_step: questions in a round 1, remainders 1", "asking_nothing: questions in a round 2, remainders 1", "asking_its_own: questions in a round 3, remainders 1"])
+}
+
+func test_a_question_is_asked_before_its_loop() {
+    var program = Started("optimizing", "a_question_is_asked_before_its_loop")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["190 2470", "294 302", "-89 453", "178 120", "862 675", "0 0", "0 0", "1 1", "0 0", "1 1", "measuring asks in each round: 1", "measuring what turns asks in each round: 2", "two questions asks in each round: 2", "leaving asks in each round: 3", "much in it asks in each round: 2"])
+}
+
+func test_a_filled_table_is_kept_not_rebuilt() {
+    var program = Started("optimizing", "a_filled_table_is_kept_not_rebuilt")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["1080", "reading it allocates 0, builds again 0", "reading it allocates 0, builds again 0"])
+}

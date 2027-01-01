@@ -223,12 +223,30 @@ func value_of(value: Compiler.Value?): Value {
         HighIntermediaryRepresentation.Values.ForeignCall: return failed()
         HighIntermediaryRepresentation.Values.Class.Membership: return failed()
         HighIntermediaryRepresentation.Values.Function.ValueCall: return failed()
-        HighIntermediaryRepresentation.Values.NumberRoom: return failed()
+        HighIntermediaryRepresentation.Values.NumberRoom: return room_of(value)
         HighIntermediaryRepresentation.Values.ShapeCall: return shape_called(value)
         HighIntermediaryRepresentation.Values.Class.Object: return failed()
         HighIntermediaryRepresentation.Values.Class.OfValue: return failed()
         HighIntermediaryRepresentation.Values.Function.Fact: return answered_fact(value)
     }
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func room_of(room: HighIntermediaryRepresentation.Values.NumberRoom): Value {
+    var library_members = Symbols.LibraryMembers()
+    var number = value_of(room.number)
+    var held = value_of(room.made)
+    if held.object == null {
+        return unknown()
+    }
+    var storage = Bytes()
+    if number.kind == 'number' {
+        var cell = Cell(number, room.width, room.width)
+        storage.write(0, cell)
+    }
+    held.object.storage = storage
+    held.object.held_values[library_members.buffer_filled_bytes] = number_of(room.width)
+    return held
 }
 
 func answered_fact(fact: HighIntermediaryRepresentation.Values.Function.Fact): Value {
@@ -674,12 +692,23 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
     if not call.function.has_a_body {
         return intrinsic_answer(call, receiver, arguments)
     }
-    var is_another_class = receiver.object and call.function.owner != receiver.object.class_key
-    if is_another_class or receiver.kind != 'object' and receiver.kind != 'unknown' {
+    if not is_called_on(call, receiver) {
         return failed()
     }
     run(key, receiver, arguments)
     return run_answer
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func is_called_on(call: HighIntermediaryRepresentation.Values.Call, receiver: Value): Boolean {
+    if receiver.object {
+        return call.function.owner == receiver.object.class_key
+    }
+    if receiver.kind == 'number' and call.receiver {
+        var given = call.receiver.value_type
+        return given.kind == 'scalar' and not given.is_nullable and given.name == call.function.owner
+    }
+    return receiver.kind == 'unknown' or receiver.kind == 'object'
 }
 
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing

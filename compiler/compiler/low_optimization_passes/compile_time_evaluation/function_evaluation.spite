@@ -83,13 +83,14 @@ func unroll_the_loops(limit: Integer) {
         while loop >= 0 and chosen < 0 {
             var header = unrolling.header_of(loop)
             var worth_trying = header != 0 and not refused.contains(header) and flow.is_reached(header)
-            if worth_trying and unrolling.is_innermost(loop) {
+            if worth_trying and unrolling.holds_only(loop, refused) {
                 var found = counted_trips(unrolling, loop)
                 if found >= 0 {
                     chosen = loop
                     trips = found
                 } else {
                     refused.append(header)
+                    waiting = waiting_after(unrolling, loop, tries_left, waiting)
                 }
             }
             loop = waiting.next_place()
@@ -126,6 +127,20 @@ func loops_in_order(unrolling: Unrolling, tries_left: Integer): LowOptimizationP
     return waiting
 }
 
+# ../../../documentation/optimizations.md#a-loop-around-another-loop
+func waiting_after(
+    unrolling: Unrolling,
+    refused_loop: Integer,
+    tries_left: Integer,
+    waiting: LowOptimizationPasses.HottestFirst,
+): LowOptimizationPasses.HottestFirst {
+    var depth = unrolling.depth_of(refused_loop)
+    if depth > 1 {
+        return loops_in_order(unrolling, tries_left)
+    }
+    return waiting
+}
+
 func counted_trips(unrolling: Unrolling, loop: Integer): Integer {
     var listed = unrolling.ordered_body(loop)
     var size = unrolling.size_of(listed)
@@ -135,10 +150,32 @@ func counted_trips(unrolling: Unrolling, loop: Integer): Integer {
     var header = unrolling.header_of(loop)
     var places = unrolling.places_of(listed)
     var outside = unrolling.outside_predecessors(loop)
+    var holds_a_loop = not unrolling.is_innermost(loop)
+    note_the_inner_tests(unrolling, loop, listed, holds_a_loop)
     var found = flow.trip_count(header, outside, listed, places, most_trips)
     flow.gave_up = false
+    if holds_a_loop and not flow.decides_an_inner_test {
+        return -1
+    }
     if found < 0 or (found + 1) * size > most_unrolled_instructions {
         return -1
     }
     return found
+}
+
+# ../../../documentation/optimizations.md#a-loop-around-another-loop
+func note_the_inner_tests(unrolling: Unrolling, loop: Integer, listed: List<Integer>, holds_a_loop: Boolean) {
+    flow.inner_tests = List<Boolean>()
+    flow.decides_an_inner_test = false
+    fallback holds_a_loop
+    var index = 0
+    while index < listed.count {
+        var block_index = listed[index]
+        var is_open = unrolling.stands_in_an_inner_loop(loop, block_index)
+        if is_open and flow.decides_it_in_every_trip(block_index) {
+            is_open = false
+        }
+        flow.inner_tests.append(is_open)
+        index = index + 1
+    }
 }

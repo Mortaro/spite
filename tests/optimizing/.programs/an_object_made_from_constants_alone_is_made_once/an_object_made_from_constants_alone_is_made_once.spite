@@ -1,0 +1,64 @@
+uses console = Console()
+uses program = Program()
+
+var kept = List<Picture>()
+var moved = List<Cursor>()
+
+var _frames = 1000
+
+# ../../../../compiler/documentation/optimizations.md#an-object-made-from-constants-alone-is-made-once
+func AnObjectMadeFromConstantsAloneIsMadeOnce() {
+    count_the_pictures()
+    count_the_cursors()
+    count_the_named()
+    show_the_others()
+}
+
+func count_the_pictures() {
+    var before = program.live_allocations()
+    var drawn = 0
+    var frame = 0
+    while frame < _frames {
+        var picture = Picture("close button", 3)
+        kept.append(picture)
+        drawn = drawn + picture.size
+        frame = frame + 1
+    }
+    var made = program.live_allocations() - before
+    console.print("pictures made for a thousand frames, less than ten: {made < 10}")
+    var last = Picture("window", 2)
+    kept.append(last)
+    crash kept.first
+    crash kept.last
+    console.print(drawn, kept.count, kept.first.described, kept.last.described)
+}
+
+func count_the_cursors() {
+    var before = program.live_allocations()
+    while moved.count < _frames {
+        var cursor = Cursor(4)
+        moved.append(cursor)
+    }
+    var made = program.live_allocations() - before
+    console.print("cursors made, one for each: {made >= _frames}")
+    crash moved.first
+    crash moved.last
+    moved.first.move()
+    console.print(moved.first.place, moved.last.place)
+}
+
+func count_the_named() {
+    var first = Ticket(7)
+    var second = Ticket(7)
+    console.print("two tickets are one: {first === second}, {first.number + second.number}")
+}
+
+func show_the_others() {
+    var first = Stamp("paid")
+    var second = Stamp("paid")
+    console.print(first.described, second.described)
+    var drawer = Drawer(2)
+    drawer.items.append("spoon")
+    var other = Drawer(2)
+    console.print(drawer.items.count, other.items.count, drawer.width)
+}
