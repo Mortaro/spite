@@ -7283,9 +7283,22 @@ lives, the register is free. When one is, the value that was in the way the last
 the others, the latest first, since a value starts where the ones just placed live. When a value gives its register
 up, or keeps only a part of its stretches, the bits of that register are made again from the values it still holds. A
 set bit alone never refuses a register, so the answer is the same as asking every value. In the same way the values a
-register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
-along the function, from where each loop starts and ends. Checked by
+register holds are only read through when one of them has ended. Checked by
 `tests/compiling/a_large_function_compiles_in_the_time_its_size_asks`.
+
+## How deep a block lies is how many loops hold it
+
+A use weighs 32 times as much in each loop around it, so the allocator counts for every block the loops that hold it: the blocks from which a loop's first
+block is reached again, where every path into the loop passes that first block.
+
+It used to count each jump to a block written earlier. But what rarely runs is written after the function and jumps back into it, so every block between counted
+as one loop deeper. A long function that prints a few lines had straight code "30 loops deep", and there its real loops weighed no more than the code beside
+them. So a running total lost its register to a value used once (mortaro/spite#144).
+
+- **When it applies:** to every function with a loop or with code that is written apart.
+- **What a program can observe:** only time.
+
+Lives in `generators/x64/loop_depths.spite`. Checked by `test_a_total_keeps_its_register_in_the_loop_that_adds_to_it`.
 
 ## A result takes the register of the operand it ends
 

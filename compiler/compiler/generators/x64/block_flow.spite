@@ -144,7 +144,8 @@ func find_the_flow() {
     number_the_positions()
     find_the_vector_loops()
     find_the_edges()
-    find_the_depths()
+    var loop_depths = LoopDepths(state)
+    loop_depths.find_the_depths()
 }
 
 func number_the_positions() {
@@ -289,47 +290,4 @@ func add_the_targets(instruction: Compiler.Instruction, leaving: List<Integer>) 
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Branch
     leaving.append(instruction.when_true)
     leaving.append(instruction.when_false)
-}
-
-# ../../../documentation/optimizations.md#a-stretch-is-looked-up-not-walked-to
-func find_the_depths() {
-    var block_count = state.function.blocks.count
-    answers.fill_with_numbers(state.work.depths, block_count, 0)
-    var rises = List<Integer>()
-    answers.fill_with_numbers(rises, block_count + 1, 0)
-    var block_index = 0
-    while block_index < block_count {
-        var leaving = state.work.successors[block_index]
-        crash leaving != null
-        var from_position = state.work.layout_positions[block_index]
-        crash from_position != null
-        var leaving_index = 0
-        while leaving_index < leaving.count {
-            var successor = leaving[leaving_index]
-            var to_position = state.work.layout_positions[successor]
-            crash to_position != null
-            if to_position <= from_position {
-                change_the_rise(rises, to_position, 1)
-                change_the_rise(rises, from_position + 1, -1)
-            }
-            leaving_index = leaving_index + 1
-        }
-        block_index = block_index + 1
-    }
-    var depth = 0
-    var position = 0
-    while position < state.work.layout.count {
-        var block = state.work.layout[position]
-        var rise = rises[position]
-        crash rise != null
-        depth = depth + rise
-        state.work.depths[block] = depth
-        position = position + 1
-    }
-}
-
-func change_the_rise(rises: List<Integer>, position: Integer, by: Integer) {
-    var rise = rises[position]
-    crash rise != null
-    rises[position] = rise + by
 }
