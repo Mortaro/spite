@@ -1483,7 +1483,7 @@ The study of what a frame loop may start asks for each function it reaches wheth
 `Facts` answers from what it has read, and reads a body again only inside a cycle of calls
 ([whether a function waits](proofs.md#whether-a-function-waits)), so one study reads each body a few times, however many questions it is asked.
 The `waits_readings` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts the readings of every study
-`Frame.Starts` makes and ends with `waits readings: 1338 for 405 bodies`. The test `the_waits_question_reads_each_body_a_few_times`
+`Frame.Starts` makes and ends with `waits readings: 1338 for 405 bodies in 1 studies`. The test `the_waits_question_reads_each_body_a_few_times`
 builds a chain of 10 calls and one of 40 that end in a sleep, each called from a frame loop: both read each body at most four times, and
 each further call adds at most four readings (it adds three). Had every question walked the call graph from scratch, the readings would
 grow with the square of the calls (mortaro/spite#963).
