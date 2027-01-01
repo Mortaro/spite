@@ -4204,11 +4204,54 @@ the same loop: `items.each(made.append)` sets aside `items.count`. `map` and the
 fill a list in a `while` of their own are read like any other.
 
 **When it does not apply,** the room grows as before, and the optimisation report says why under "Loops whose room grows
-as they fill". A text that grows by pieces (`text = "{text}a"`) is not read yet, and neither is a run of bytes
-(`append_buffer`). Each append still compares the count with the room.
+as they fill". Each append still compares the count with the room, except where it is
+[written in place](#a-new-list-of-numbers-is-written-in-place).
 
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
+
+## A loop that adds pieces sets their room aside
+
+A pass may add a whole run of bytes, or a piece to a text. How long it is stands in the piece, so the loop above it says as much as one
+that adds single items: `passes * length`.
+
+```gdscript piece
+func repeated(piece: Buffer, times: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < times {
+        bytes.append_buffer(piece, 0, piece.filled_bytes)
+        index = index + 1
+    }
+    return bytes
+}
+
+func ruled(word: String, times: Integer): String {
+    var line = ""
+    var index = 0
+    while index < times {
+        line = "{line}{word}-"
+        index = index + 1
+    }
+    return line
+}
+```
+
+`filled_rooms/added_amount.spite` reads the amount out of the function that is called: what it reserves beyond its own count is one of
+its parameters, or the count of one, and the call says what that is. Written texts and numbers add up, and one piece may have a length
+that is only known at run time. A text is first made [ready to grow](#text-appended-to-itself-grows-in-place), as its first pass would
+make it, and only when there is a pass.
+
+**When it applies:** to the loops of [the section above](#a-loop-that-fills-sets-its-room-aside-once), when the piece's length is a count
+nothing in the loop changes. Then the loop must surely reach its end, and the append must not be able to halt, whatever the loop counts
+to: a count of 50,000 is in memory and so is a piece of 50,000 bytes, but not their product. `append_buffer(piece, 0, piece.filled_bytes)`
+can't halt; with another start or count it may, and its room grows as before.
+
+**When it does not apply:** a piece that differs from pass to pass (`"{text}{index}"`), two pieces whose lengths are both only known at run
+time, and a piece that is the buffer itself. The report names the reason.
+
+**What a program can observe:** the time, the room, and fewer allocations.
+Checked by: tests/loops/a_loop_that_adds_pieces_sets_their_room_aside.
 
 ## A new list of numbers is written in place
 
@@ -4233,7 +4276,8 @@ count once, after the loop. Without a call and a comparison per pass, such a loo
 
 **When it applies:** where the room is set aside for one list, with one `append` in the loop's own body, and
 
-- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index;
+- the items are numbers or `Boolean`s, and `append` does nothing but write and count: nobody listens to such a list, and it keeps no index.
+  `append` of a single byte to a new `Buffer` is the same;
 - the list is a local made empty, and the counter is set to 0, in the block the loop stands in. Nothing between the two and the loop
   names either, and the loop names the list only in the `append`. So nothing can read the list while its count is behind. A pass that
   halts leaves a list nobody can reach, and freeing a list of numbers does not look at the count.

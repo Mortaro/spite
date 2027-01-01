@@ -1,0 +1,31 @@
+uses console = Console()
+
+var _rounds = 500
+var _small = 16
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func ASmallBufferFilledByAWrittenCountTakesNoMemory() {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        total = total + summed(round % 256)
+        round = round + 1
+    }
+    console.print("summed:", total)
+}
+
+func summed(seed: Byte): Integer {
+    var made = Buffer()
+    var index = 0
+    while index < _small {
+        made.append(seed)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < made.filled_bytes {
+        total = total + made[index]
+        index = index + 1
+    }
+    return total
+}

@@ -17,6 +17,7 @@ var rooms_made = 0
 var fills = List<Compiler.Statement>()
 var targets = List<Compiler.Value>()
 var rooms = List<AddedRoom>()
+var readied = List<Compiler.Statement>()
 var is_memory_counted = false
 var most_bytes: Long = 2147483647
 
@@ -145,7 +146,9 @@ func rooms_before_a_loop(
         }
         return
     }
-    var body = LoopBody(quiet, loop.body, fills)
+    var skipped = fills.copy()
+    readied.each(skipped.append)
+    var body = LoopBody(quiet, loop.body, skipped)
     keep_the_fills_from_outside(body)
     fallback not fills.is_empty
     var condition = loop.condition
@@ -171,6 +174,7 @@ func rooms_before_a_loop(
         )
         return
     }
+    var is_bound_counted = is_memory_counted
     var start = HighIntermediaryRepresentation.Values.LocalRead(integer, counter)
     var index = 0
     while index < targets.count {
@@ -178,8 +182,10 @@ func rooms_before_a_loop(
         var room = rooms[index]
         if is_first_of_its_target(index) and is_steady(target, body) {
             crash condition.right and target and room
-            var amount = amount_added_to(index)
-            set_aside(setting_aside, target, room, amount, condition.right, start, loop.line)
+            var amount = amount_added_to(target)
+            if is_an_amount_to_set_aside(amount, body, is_bound_counted, loop.line) {
+                set_aside(setting_aside, target, room, amount, condition.right, start, loop.line)
+            }
         }
         index = index + 1
     }
@@ -216,23 +222,72 @@ func room_for_all(loop: HighIntermediaryRepresentation.Statements.While, in_plac
     return HighIntermediaryRepresentation.Statements.Evaluate(reserved, loop.line)
 }
 
+func amount_added_to(target: Compiler.Value): AddedAmount {
+    var shown = asked.shown_place(target)
+    var amount = AddedAmount(asked)
+    var index = 0
+    while index < targets.count {
+        var other = targets[index]
+        var room = rooms[index]
+        var fill = fills[index]
+        if asked.shown_place(other) == shown {
+            crash room and fill.class == HighIntermediaryRepresentation.Statements.Evaluate
+            crash fill.value.class == HighIntermediaryRepresentation.Values.Call
+            amount.add_a_call(fill.value, room)
+        }
+        index = index + 1
+    }
+    return amount
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func is_an_amount_to_set_aside(amount: AddedAmount, body: LoopBody, is_bound_counted: Boolean, line: Integer): Boolean {
+    if not amount.is_known {
+        note_why_not(line, "each pass adds more than one piece whose length is only known while it runs")
+        return false
+    }
+    var surely_fills = body.runs_through and not amount.may_halt
+    if amount.counted == null {
+        if not surely_fills and not is_bound_counted {
+            note_why_not(line, "what adds to it may halt")
+        }
+        return surely_fills or is_bound_counted
+    }
+    is_memory_counted = false
+    if not is_a_steady_bound(amount.counted, body) or not is_memory_counted {
+        note_why_not(line, "how much a pass adds is no count that stays the same while it runs")
+        return false
+    }
+    if not surely_fills {
+        note_why_not(line, "it may halt before its end, and each pass adds a whole piece")
+    }
+    return surely_fills
+}
+
 func gather_the_fills(body: HighIntermediaryRepresentation.Statements.Block) {
+    readied = List<Compiler.Statement>()
     fills = List<Compiler.Statement>()
     targets = List<Compiler.Value>()
     rooms = List<AddedRoom>()
     var index = 0
     while index < body.statements.count {
         var statement = body.statements[index]
-        note_a_fill(statement)
+        var before = body.statements[index - 1]
+        note_a_fill(statement, before)
         index = index + 1
     }
 }
 
-func note_a_fill(statement: Compiler.Statement) {
+func note_a_fill(statement: Compiler.Statement, before: Compiler.Statement?) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
     fallback statement.value.class == HighIntermediaryRepresentation.Values.Call and statement.value.receiver
     var room = asked.room_added_by(statement.value.function)
     fallback room and is_a_place(statement.value.receiver)
+    if room.holder {
+        fallback statement.value.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+        fallback before and asked.is_ready_to_grow(before, statement.value.receiver.name)
+        readied.append(before)
+    }
     fills.append(statement)
     targets.append(statement.value.receiver)
     rooms.append(room)
@@ -338,49 +393,28 @@ func is_a_steady_bound(bound: Compiler.Value?, body: LoopBody): Boolean {
 func is_a_steady_count(place: Compiler.Value?, counted: Model.AttributeModel, body: LoopBody): Boolean {
     fallback place and is_a_place(place) and is_steady(place, body) and not is_a_target(place)
     fallback not counted.attribute_type.is_nullable
-    if lists.holds_items(counted.owner) and counts_what_is_held(counted) {
+    if lists.holds_items(counted.owner) and asked.counts_what_is_held(counted) {
         is_memory_counted = true
         return not may_shrink(place, counted.owner, body)
     }
-    is_memory_counted = counts_what_is_held(counted)
+    is_memory_counted = asked.counts_what_is_held(counted)
     if is_memory_counted and counted.owner == "String" {
         return true
     }
     return not may_be_assigned(counted, body)
 }
 
-func counts_what_is_held(counted: Model.AttributeModel): Boolean {
-    var library_members = Symbols.LibraryMembers()
-    if counted.owner == "Buffer" {
-        return counted.name == library_members.buffer_filled_bytes
-    }
-    fallback lists.holds_items(counted.owner) or counted.owner == "String"
-    return counted.name == library_members.length
-}
-
 func is_a_target(place: Compiler.Value): Boolean {
-    var shown = shown_place(place)
+    var shown = asked.shown_place(place)
     var index = 0
     while index < targets.count {
         var target = targets[index]
-        if shown_place(target) == shown {
+        if asked.shown_place(target) == shown {
             return true
         }
         index = index + 1
     }
     return false
-}
-
-func shown_place(place: Compiler.Value?): String {
-    if place.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return "this"
-    }
-    if place.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return place.name
-    }
-    fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var holder = shown_place(place.object)
-    return "{holder}.{place.attribute.name}"
 }
 
 func is_steady(place: Compiler.Value?, body: LoopBody): Boolean {
@@ -463,31 +497,14 @@ func tell_the_lists_apart(watched: List<String>, read: HighIntermediaryRepresent
 
 func is_first_of_its_target(at: Integer): Boolean {
     var target = targets[at]
-    var shown = shown_place(target)
+    var shown = asked.shown_place(target)
     var index = 0
     while index < at {
         var earlier = targets[index]
-        fallback shown_place(earlier) != shown
+        fallback asked.shown_place(earlier) != shown
         index = index + 1
     }
     return true
-}
-
-func amount_added_to(at: Integer): Long {
-    var target = targets[at]
-    var shown = shown_place(target)
-    var amount: Long = 0
-    var index = 0
-    while index < targets.count {
-        var other = targets[index]
-        var room = rooms[index]
-        crash room
-        if shown_place(other) == shown {
-            amount = amount + room.amount
-        }
-        index = index + 1
-    }
-    return amount
 }
 
 # ../../../documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
@@ -499,16 +516,18 @@ func rooms_before_a_walk(
     var handed = evaluated.value.arguments[0]
     fallback handed.class == HighIntermediaryRepresentation.Values.Function.Value
     var room = asked.room_added_by(handed.function)
-    fallback room and is_a_place(handed.receiver) and is_a_place(evaluated.value.receiver)
+    fallback room.is_a_written_number and is_a_place(handed.receiver) and is_a_place(evaluated.value.receiver)
     var counted = asked.count_walked_by(evaluated.value.function)
-    fallback counted and counts_what_is_held(counted)
-    var walked = shown_place(evaluated.value.receiver)
-    fallback walked != shown_place(handed.receiver)
+    fallback counted and asked.counts_what_is_held(counted)
+    var walked = asked.shown_place(evaluated.value.receiver)
+    fallback walked != asked.shown_place(handed.receiver)
     var walked_list = again(evaluated.value.receiver)
     var bound = HighIntermediaryRepresentation.Values.AttributeRead(walked_list, counted)
     var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     crash handed.receiver
-    set_aside(setting_aside, handed.receiver, room, room.amount, bound, start, evaluated.line)
+    var amount = AddedAmount(asked)
+    amount.written = room.amount
+    set_aside(setting_aside, handed.receiver, room, amount, bound, start, evaluated.line)
 }
 
 func again(value: Compiler.Value?): Compiler.Value {
@@ -540,7 +559,7 @@ func set_aside(
     setting_aside: List<Compiler.Statement>,
     target: Compiler.Value,
     room: AddedRoom,
-    amount: Long,
+    amount: AddedAmount,
     bound: Compiler.Value,
     start: Compiler.Value,
     line: Integer,
@@ -556,8 +575,8 @@ func set_aside(
         first,
         null,
     )
-    if amount != 1 {
-        var each_pass = HighIntermediaryRepresentation.Values.WholeNumber(wide, amount, false)
+    if amount.written != 1 or amount.counted {
+        var each_pass = added_each_pass(amount)
         passes = HighIntermediaryRepresentation.Values.MachineOperation(wide, 'multiply', passes, each_pass, null)
     }
     var held_in = again(target)
@@ -572,16 +591,60 @@ func set_aside(
     var most = HighIntermediaryRepresentation.Values.WholeNumber(wide, most_bytes, false)
     var fits = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', bytes, most, null)
     var reserving = HighIntermediaryRepresentation.Statements.Block(0)
+    if room.holder {
+        fits = and_it_runs(fits, start, bound)
+        var readying = ready_again(target, line)
+        reserving.statements.append(readying)
+    }
     var wanted_again = HighIntermediaryRepresentation.Values.LocalRead(wide, hidden_room)
     var narrowed = HighIntermediaryRepresentation.Values.Conversion(integer, 'narrow', wanted_again, "")
     var arguments = List<Compiler.Value>()
     arguments.append(narrowed)
     var filled = again(target)
+    if room.holder {
+        filled = HighIntermediaryRepresentation.Values.AttributeRead(filled, room.holder)
+    }
     var reserved = HighIntermediaryRepresentation.Values.Call(room.reserving, filled, arguments, "", "")
     var calling = HighIntermediaryRepresentation.Statements.Evaluate(reserved, line)
     reserving.statements.append(calling)
     var testing = HighIntermediaryRepresentation.Statements.If(fits, reserving, null, line, "")
     setting_aside.append(testing)
+}
+
+func added_each_pass(amount: AddedAmount): Compiler.Value {
+    var written = HighIntermediaryRepresentation.Values.WholeNumber(wide, amount.written, false)
+    if amount.counted == null {
+        return written
+    }
+    var counted = again(amount.counted)
+    var wide_count = widened(counted)
+    return HighIntermediaryRepresentation.Values.MachineOperation(wide, 'add', wide_count, written, null)
+}
+
+func and_it_runs(
+    fits: HighIntermediaryRepresentation.Values.MachineOperation,
+    start: Compiler.Value,
+    bound: Compiler.Value,
+): HighIntermediaryRepresentation.Values.MachineOperation {
+    var first = again(start)
+    var last = again(bound)
+    var runs = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less', first, last, null)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', runs, fits, null)
+}
+
+func ready_again(target: Compiler.Value, line: Integer): Compiler.Statement {
+    crash target.class == HighIntermediaryRepresentation.Values.LocalRead
+    var index = 0
+    while index < readied.count {
+        var readying = readied[index]
+        if asked.is_ready_to_grow(readying, target.name) {
+            crash readying.class == HighIntermediaryRepresentation.Statements.Assign
+            var ready = again(readying.value)
+            return HighIntermediaryRepresentation.Statements.Assign(target.name, ready, line)
+        }
+        index = index + 1
+    }
+    crash
 }
 
 func bytes_of(name: String, target: Compiler.Value, room: AddedRoom): Compiler.Value {
