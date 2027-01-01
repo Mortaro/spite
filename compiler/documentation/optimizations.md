@@ -10803,7 +10803,9 @@ everything that the passes before it printed.
 **When it does not:** everything above that isn't so, two sums in one inner loop, a `Long` sum that needs its overflow check, and a function that may
 call itself, since the table takes up to 4 KB of its frame.
 
-**What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by `tests/optimizing/a_sum_per_key_walks_the_list_once`.
+**What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
+`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
+`a_sum_per_key_beside_a_started_call_walks_each_time`.
 
 ## Build settings are constants
 
