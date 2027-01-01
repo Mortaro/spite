@@ -3,6 +3,15 @@
 uses _system = Linux.Kernel()
 
 var _longest_path = 4096
+var _asks_to_close = [2, 15, 1]
+var _asks_as_bits: Long = 16387
+var _hearing: ForeignCallback? = null
+var _restarted_and_heard_once: Long = 2415919104
+var _block_signals = 0
+var _set_the_signals = 2
+var _nanoseconds_per_millisecond: Long = 1000000
+var _milliseconds_per_second: Long = 1000
+var _monotonic_clock = 1
 
 func _end_process(code: Integer) {
     _system.exit(code)
@@ -13,7 +22,69 @@ func sleep(duration: Duration) {
     if milliseconds < 0 {
         milliseconds = 0
     }
-    _system.rest(milliseconds)
+    if _hearing == null {
+        _system.rest(milliseconds)
+        return
+    }
+    _rest_until_asked(milliseconds)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _hear_asks_to_close() {
+    var hearing = ForeignCallback(_asked_to_close, 'no_context')
+    _hearing = hearing
+    var index = 0
+    while index < _asks_to_close.count {
+        var action = Buffer(32)
+        action.append_long_little_endian(hearing.address)
+        action.append_long_little_endian(_restarted_and_heard_once)
+        action.append_long_little_endian(0)
+        action.append_long_little_endian(0)
+        var signal = _asks_to_close[index]
+        crash signal != null
+        var heard = _system.set_signal_action(signal, action)
+        crash heard == 0
+        index = index + 1
+    }
+}
+
+func _asked_to_close(_signal: Integer) {
+    _is_asked = true
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
+func _rest_until_asked(milliseconds: Long) {
+    var asks = Buffer(8)
+    asks.append_long_little_endian(_asks_as_bits)
+    var before = Buffer(8)
+    before._take_zeroed(8)
+    var blocked = _system.mask_signals(_block_signals, asks, before)
+    crash blocked == 0
+    var end = _milliseconds_now() + milliseconds
+    var left = milliseconds
+    while not _is_asked and left > 0 {
+        var time = Buffer(16)
+        time.append_long_little_endian(left / _milliseconds_per_second)
+        time.append_long_little_endian(left % _milliseconds_per_second * _nanoseconds_per_millisecond)
+        var waited = _system.wait_for_a_signal(time, before)
+        crash waited <= 0
+        left = end - _milliseconds_now()
+    }
+    var unused = Buffer(8)
+    unused._take_zeroed(8)
+    var given_back = _system.mask_signals(_set_the_signals, before, unused)
+    crash given_back == 0
+}
+
+func _milliseconds_now(): Long {
+    var time = Buffer(16)
+    time._take_zeroed(16)
+    var asked = _system.clock_time(_monotonic_clock, time)
+    crash asked == 0
+    var seconds = time.read_long_little_endian_at(0)
+    var nanoseconds = time.read_long_little_endian_at(8)
+    crash seconds != null and nanoseconds != null
+    return seconds * _milliseconds_per_second + nanoseconds / _nanoseconds_per_millisecond
 }
 
 func working_directory(): String? {

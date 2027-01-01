@@ -297,6 +297,7 @@ A loop left by a `return` or by the end of the program is fine.
 
 A game, a server or a program that watches a folder runs until something ends it. Its loop asks for exactly that, so whoever reads the
 `while` knows when it is over. A game asks its [window](../standard_library/documentation/window.md): `while window.is_open`. Any other program
+asks whether it is [asked to close](programs.md#asked-to-close): `while not program.is_asked_to_close`. A program that ends by itself
 keeps an attribute for it, and the line that ends the program sets it to `false`:
 
 ```gdscript title=ticker/ticker.spite entry

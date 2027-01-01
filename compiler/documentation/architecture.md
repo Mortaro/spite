@@ -1701,7 +1701,9 @@ expression needs the same room on both systems, not the 8 MiB a shell usually gi
 1 GiB. The C library reads the limit when it is opened and gives every thread it makes that much stack, so a function called back on
 such a thread gets as deep as on one of Spite's own (mortaro/spite#1656). Programs that this one starts inherit the limit.
 A static build carries, on the library loaded as `"kernel"` (handle 1), `write`, `isatty`, `strlen`, `exit` and
-`_exit`, `c_thread_makers` (below), and every C library function the standard library's `linux` folder names that is one system call
+`_exit`, `sigaction` (which takes the kernel's `struct sigaction` of handler, flags, restorer and mask, adds `SA_RESTORER` and a
+restorer of its own that calls `rt_sigreturn`, so a program can hear a signal without a C library), `c_thread_makers` (below),
+and every C library function the standard library's `linux` folder names that is one system call
 (`system_call_numbers`: `read`, `open`, `statx`, `getdents64`, `socket`, `poll`, `fork`, `execve`, `inotify_add_watch`,
 `getrandom` ...): `rcx` moved to `r10`, the call's number in `eax`, `syscall`, so it answers what the kernel answers,
 a negative error number where the C library answers -1, and the library tests for below zero, which both mean.
