@@ -5734,6 +5734,16 @@ first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and noth
 (`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
 looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
+**A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
+run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function
+calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
+in the inner walk is one the outer walk never counts, and it leaves no deadline behind. So a walk that sees a call end also notes that something
+is due at once. The outer walk then goes round again and finds who waited for that call, where it used to stop a correct program as if
+nothing could go on (mortaro/spite#1584). A later walk may forget that note, but it steps every call that isn't busy, so whoever waited has gone on by then.
+
+- **Checked by**: tests/functions/a_call_that_ended_during_a_wait_in_place_is_seen, tests/functions/calls_that_stand_still_are_told (two calls
+  that wait in place, the upper one on the stack for the lower one: a standstill that is real, and told).
+
 - **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
@@ -9713,15 +9723,19 @@ The steps the fused call replaced are not compiled when nothing else calls them
 
 The fused loop reads the first list in place when nothing its steps run or are given can change
 that list ([a fused chain leaves its first list](proofs.md#a-fused-chain-leaves-its-first-list)). Where one may
-append to it, remove from it or write its items, the receiver of the fused call is the library's `copy` of the first
+append to it, remove from it or write its items, the receiver of the fused call is the library's `_copy_to_walk` of the first
 list, which nothing else holds, so the order stays the language's
 (`tests/lists/a_chain_over_a_list_its_member_appends_to`, `..._removes_from`, `..._writes_an_item_of`). The call is
 marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
 
-A chain stays step by step when a step may write what a later step is given, which a copy can't help, and the
-optimisation report lists it under "Chains run step by step". So does a chain that would need a copy when the program
-replaced `List.copy`. The copy is made before the arguments, which change nothing, since the compiler refuses a call or a
-getter that does something there; the proof reads by class, so it may still ask for a copy no argument needs.
+What a step writes never decides whether a chain is one loop (mortaro/spite#1714): a proof that can't be made costs a copy, and the
+order is the same. One question still decides it, for a function a program adds to `List`:
+[whether what it starts with has an effect](proofs.md#what-a-step-starts-with-has-no-effect).
+The optimisation report lists a chain over a copy under "Chains that walk a copy". `_copy_to_walk` is a function
+of its own, so a program that replaces `List.copy` changes neither the order nor the items a chain visits
+(`tests/lists/.programs/a_chain_walks_every_item_beside_an_own_copy`). The copy is made before the arguments, which change
+nothing, since the compiler refuses a call or a getter that does something there; the proof reads by class, so it may still
+ask for a copy no argument needs.
 
 Every build fuses, a build that swaps code included (mortaro/spite#1177): the order is the language's rule, not a
 speed-up (`tests/style/fused_order`, `tests/reloading/fused_order_hot_reload`, `tests/failure/fused_order_crash`). The loop holds no member's
@@ -9734,9 +9748,6 @@ loop never goes past the count the list had when it started
 
 **Where a chain ends:**
 
-- The arguments of a later step, and what its function starts with, are worked out before the loop. A chain stays apart
-  when a step before it may write what they read
-  ([proofs.md](proofs.md#what-a-later-step-is-given-is-worked-out-first)).
 - A walk that answers nothing, `each(f)`, `each_` or one of the program's own, runs on the list the steps before it made,
   so what it writes changes no answer of theirs, and it may run in bands
   (`tests/other_languages/a_walk_without_an_answer_waits_for_the_chain`).

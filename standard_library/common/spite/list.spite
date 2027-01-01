@@ -693,6 +693,18 @@ func _has_equal_items(other: List<$element_type>): Boolean {
     return true
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
+func _copy_to_walk(): List<$element_type> {
+    var copied = List<$element_type>()
+    var index = 0
+    while index < _length {
+        var held = _read_value(index)
+        copied.append(held)
+        index = index + 1
+    }
+    return copied
+}
+
 func _move_values_up(from: Integer, wanted: Integer) {
     var index = wanted - 1
     while index >= 0 {
