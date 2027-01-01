@@ -1,0 +1,66 @@
+uses environment = Environment()
+
+var _wanted = [24, 25, 1014, 1]
+var _spread = 12345
+
+# ../../../../README.md#the-counted-programs
+func Numbers() {
+    load "../spite"
+    var measured: List<Function<Integer, Integer>> = [digits_added, remainders, grid, halves]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(environment.rounds)
+        crash answer == _wanted[index]
+        index = index + 1
+    }
+}
+
+func digits_added(rounds: Integer): Integer {
+    var total = 0
+    var number = rounds * _spread
+    while number > 0 {
+        total = total + number % 10
+        number = number / 10
+    }
+    return total
+}
+
+func remainders(rounds: Integer): Integer {
+    var total = 0
+    var index = 1
+    while index <= rounds {
+        if index % 4 == 0 {
+            total = total + index / 4
+        } else {
+            total = total - 1
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func grid(rounds: Integer): Integer {
+    var total = 0
+    var row = 0
+    while row < rounds {
+        var column = 0
+        while column < rounds {
+            total = total + row * column % 3
+            column = column + 1
+        }
+        row = row + 1
+    }
+    return total
+}
+
+func halves(rounds: Integer): Integer {
+    var total: Double = 0.0
+    var index = 0
+    while index < rounds {
+        total = total * 0.5 + index
+        index = index + 1
+    }
+    fallback total > 75.99 and total < 76.01
+    return 1
+}

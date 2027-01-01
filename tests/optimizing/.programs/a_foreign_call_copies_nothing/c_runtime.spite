@@ -1,0 +1,34 @@
+type Pair {
+    left: Integer
+    right: Integer
+}
+
+uses build = Build()
+
+var _library = DynamicLibrary()
+
+func CRuntime() {
+    var file_name = "libc.so.6"
+    if build.target_operating_system == "windows" {
+        file_name = "msvcrt.dll"
+    }
+    crash _library.load_file(file_name)
+    _library.declarations["clear"] = DynamicLibrary.FunctionDeclaration(
+        "memset",
+        [
+            DynamicLibrary.Argument("pair", Pair)
+            DynamicLibrary.Argument("value", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("size", Long)
+        ],
+        Long,
+    )
+}
+
+func clear(pair: Pair, size: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["clear"])
+    call.arguments["pair"] = pair
+    call.arguments["value"] = 0
+    call.arguments["size"] = size
+    var place = call.call()
+    crash place != 0
+}

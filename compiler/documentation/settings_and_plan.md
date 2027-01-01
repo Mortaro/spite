@@ -302,9 +302,10 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
 | `numbered_data` | in a build that swaps code: [names each digest that holds the number of a piece of data](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed), which would change with every new text |
 | `walks` | [counts how often a study asked its question](architecture.md#counting-the-walks) |
+| `counted_work` | [puts counters into the executable](#the-work-a-program-does-is-counted), and it tells what each function did |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
-only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
+only what the check compares, and `small_executables` only refuses. `counted_work` is the one that changes the executable, because counting is what it's for. A word that isn't a check is an error that names
 the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
 compile fails.
@@ -313,6 +314,35 @@ Older test hooks have process variables of their own and could move here: `SPITE
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
 `SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_ONLY_BUILDS` (`../spite/environment.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
+
+### The work a program does is counted
+
+A clock can't show that a program got 2 % slower, because the same run takes a different time each time. With the word `counted_work`
+the executable counts what it does and writes one line for each function that ran to its error stream:
+
+    spite: counted 12 blocks, 90 instructions, 3 calls, 0 allocations, 0 counts, 0 locks in _list_total
+
+| Number | What adds one to it |
+|---|---|
+| blocks | a block of low code that was entered |
+| instructions | an instruction of low code, except a fixed number: that is a part of the instruction that reads it. A loop over several numbers at once adds its body for every round |
+| calls | a call of a function, a stored function or a function of the system |
+| allocations | memory asked for, or a piece made larger |
+| counts | a reference count that went up or down |
+| locks | an instruction that reads and writes memory with the other threads shut out |
+
+`low_intermediary_representation/work_counting.spite` puts the counters in after the last pass over the low code, so it counts the
+code that would have been written without them, and no pass sees them. What a block adds is known before the program runs, so a block adds it once, at its start.
+Each block adds to the row of the function it ended up in: a function that was copied into its caller is counted there.
+
+The search for the function that frees an object of an unknown class takes as many steps as the program has classes to ask about, and each system's library has its own.
+So each search counts as one block and one instruction.
+
+Counting begins right before the program's entry is called and ends right after it returned. What the system hands a program (its environment, its folder, its streams) is
+read before that, so the same program gives the same numbers on every run and on every machine with the same system and processor. Three things would change them, and a
+program that is counted does without them: several threads, a dictionary whose keys are ordered by an address, and input.
+
+The registers the last stage picks and the machine code it writes aren't counted. `tests/counting/` holds [the programs whose numbers are kept](../../tests/README.md#the-counted-programs).
 
 ## Where to look
 

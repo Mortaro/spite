@@ -1,0 +1,53 @@
+uses environment = Environment()
+
+var _wanted = [509, 9880]
+
+# ../../../../README.md#the-counted-programs
+func Dictionaries() {
+    load "../spite"
+    var measured: List<Function<Integer, Integer>> = [counted_words, numbers_by_number]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(environment.rounds)
+        crash answer == _wanted[index]
+        index = index + 1
+    }
+}
+
+func counted_words(rounds: Integer): Integer {
+    var words = Dictionary<String, Integer>()
+    var index = 0
+    while index < rounds {
+        var word = "word {index % 9}"
+        var seen = words[word]
+        if seen != null {
+            words[word] = seen + 1
+        } else {
+            words[word] = 1
+        }
+        index = index + 1
+    }
+    var first = words["word 0"]
+    crash first != null
+    return first * 100 + words.count
+}
+
+func numbers_by_number(rounds: Integer): Integer {
+    var squares = Dictionary<Integer, Integer>()
+    var index = 0
+    while index < rounds {
+        squares[index] = index * index
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < rounds {
+        var square = squares[index * 2]
+        if square != null {
+            total = total + square
+        }
+        index = index + 1
+    }
+    return total
+}

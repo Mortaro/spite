@@ -1,0 +1,53 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _reader_count = 8
+
+func ALockNobodyElseWantsIsAStore() {
+    load "../../../.shared/written_code"
+    read_all()
+    read_all()
+    say_how_the_lock_is_claimed()
+    say_how_the_bands_share_their_list()
+    say_what_the_pool_keeps()
+    say_how_the_program_rests()
+}
+
+func read_all() {
+    var readers = List<Reader>()
+    while readers.count < _reader_count {
+        var reader = Reader("name {readers.count}")
+        readers.append(reader)
+    }
+    readers.each_read()
+    var total = readers.sum_total()
+    console.print("read", total)
+}
+
+# ../../../../compiler/documentation/optimizations.md#while-no-task-runs-a-singletons-lock-is-claimed-with-a-plain-store
+func say_how_the_lock_is_claimed() {
+    var asking = code.low("ALockNobodyElseWantsIsAStore.Lengths.length_of")
+    code.tell("claims that shut the other threads out", asking, " atomically")
+    code.tell("claims that only store the thread's number", asking, " + 40 = r3")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-band-that-finishes-early-takes-the-next-chunk
+func say_how_the_bands_share_their_list() {
+    var bands = code.low("List_of_ALockNobodyElseWantsIsAStore_Reader._each_range_read$bands$band1$band_split")
+    code.tell("places that take a chunk, the first and the next", bands, " = at r4 + 0 add 1 atomically")
+}
+
+# ../../../../compiler/documentation/optimizations.md#pool-work-runs-on-a-thread-the-program-keeps
+func say_what_the_pool_keeps() {
+    var submitting = code.low("_pool_submit")
+    code.tell("threads started where work is handed over", submitting, " = a thread running _pool_worker(")
+    code.tell("waiting threads woken there instead", submitting, "wake one thread waiting on the condition")
+    var working = code.low("_pool_worker")
+    code.tell("threads that wait for the next work", working, "wait on the condition r")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
+func say_how_the_program_rests() {
+    var resting = code.low("_scheduler_rest")
+    code.tell("rests of the system", resting, " = rest r0 milliseconds")
+}

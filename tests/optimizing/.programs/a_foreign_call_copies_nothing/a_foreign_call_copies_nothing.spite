@@ -1,0 +1,39 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var c_runtime = CRuntime()
+
+func AForeignCallCopiesNothing() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [cleared_halves, left_of_a_number]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    var clearing = code.low("AForeignCallCopiesNothing.CRuntime.clear_typed_AForeignCallCopiesNothing_Halves")
+    code.tell("rooms in the frame for the struct that c gets", clearing, " = room for 8 bytes")
+    code.tell("names looked up where they are written", clearing, " = address of 'memset'")
+    code.tell("blocks on the heap, for the struct or for the name", clearing, " = allocate ")
+    code.tell("foreign calls", clearing, " = call ")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-type-crosses-into-c-as-its-struct-in-the-frame
+func cleared_halves(wanted: Integer): Integer {
+    var halves = Halves()
+    halves.left = wanted
+    halves.right = wanted + 1
+    c_runtime.clear(halves, 4)
+    return halves.left * 1000 + halves.right
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-foreign-name-is-never-copied
+func left_of_a_number(wanted: Integer): Integer {
+    var halves = Halves()
+    halves.left = wanted
+    c_runtime.clear(halves, 0)
+    return halves.left
+}

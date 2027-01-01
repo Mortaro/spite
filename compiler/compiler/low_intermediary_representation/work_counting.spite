@@ -1,0 +1,313 @@
+# ../../documentation/settings_and_plan.md#the-work-a-program-does-is-counted
+
+var program = LoweredProgram()
+
+var _beginning = "_counted_work_begins"
+var _telling = "_counted_work_is_told"
+var _entry = "_start"
+var _searches_for_a_class = ["_free_by_class", "_free_onto_by_class", "_cycle_walk_by_class"]
+var _bytes_of_a_row = 48
+var _bytes_of_a_name = 16
+var _counters = -1
+var _row = 0
+var _function = LowFunction("", 0)
+var _no_state = Lowering.FunctionLoweringState()
+var _no_writing = Lowering.FunctionLowering(_no_state)
+var _machine = Lowering.MachineWriting(_no_writing)
+
+func WorkCounting(starting_program: LoweredProgram) {
+    program = starting_program
+    var state = Lowering.FunctionLoweringState()
+    state.start_from(_no_state.layout, starting_program, _no_state.singleton_slots)
+    var writing = Lowering.FunctionLowering(state)
+    _machine = Lowering.MachineWriting(writing)
+}
+
+func count_the_work() {
+    fallback program.settings.counts_the_work
+    _counters = _rows_of_zeros()
+    program.lowered_functions.each(_count_a_function)
+    _write_the_beginning()
+    _write_the_telling()
+}
+
+func _rows_of_zeros(): Integer {
+    var rows = Buffer()
+    while rows.filled_bytes < program.lowered_functions.count * _bytes_of_a_row {
+        rows.append_long_little_endian(0)
+    }
+    program.data.append(rows)
+    return program.data.count - 1
+}
+
+func _count_a_function(function: LowFunction) {
+    _function = function
+    if function.key == _entry {
+        _count_what_the_entry_does()
+    } else if _searches_for_a_class.contains(function.key) {
+        function.blocks.each(_count_a_block_of_a_search)
+    } else {
+        function.blocks.each(_count_a_whole_block)
+    }
+    _row = _row + 1
+}
+
+func _count_a_whole_block(block: LowBlock) {
+    _count_a_part(block, 0, block.instructions.count)
+}
+
+func _count_a_block_of_a_search(block: LowBlock) {
+    var work = WorkOfABlock()
+    var is_the_first = block == _function.blocks.first
+    block.instructions.each(work.take_a_call)
+    if is_the_first {
+        work.take_a_step()
+    }
+    fallback is_the_first or work.has_calls
+    _put_in_front(block, 0, work)
+}
+
+func _count_what_the_entry_does() {
+    var edges = LowOptimizationPasses.BlockEdges()
+    edges.read_the_function(_function)
+    var waiting = List<Integer>()
+    var is_counted = List<Boolean>()
+    var index = 0
+    while index < _function.blocks.count {
+        var is_the_first = _place_of(_function.blocks[index], _beginning) >= 0
+        is_counted.append(is_the_first)
+        if is_the_first {
+            waiting.append(index)
+        }
+        index = index + 1
+    }
+    while not waiting.is_empty {
+        var block_index = waiting.remove_last()
+        crash block_index != null
+        var block = _function.blocks[block_index]
+        crash block
+        var first = _place_of(block, _beginning) + 1
+        var told = _place_of(block, _telling)
+        if told >= 0 {
+            _count_a_part(block, first, told)
+        } else {
+            _count_a_part(block, first, block.instructions.count)
+            var leaving = edges.successors[block_index]
+            crash leaving != null
+            index = 0
+            while index < leaving.count {
+                var next = leaving[index]
+                if is_counted[next] == false {
+                    is_counted[next] = true
+                    waiting.append(next)
+                }
+                index = index + 1
+            }
+        }
+    }
+}
+
+func _place_of(block: LowBlock, key: String): Integer {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == Instructions.Call and instruction.function == key {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func _count_a_part(block: LowBlock, first: Integer, after_the_last: Integer) {
+    fallback first < after_the_last
+    var work = WorkOfABlock()
+    work.take_a_block()
+    var index = first
+    while index < after_the_last {
+        var instruction = block.instructions[index]
+        crash instruction
+        work.take(instruction)
+        index = index + 1
+    }
+    _put_in_front(block, first, work)
+}
+
+func _put_in_front(block: LowBlock, first: Integer, work: WorkOfABlock) {
+    var made = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count {
+        if index == first {
+            _add_the_work(made, work)
+        }
+        _take_over(made, block.instructions[index])
+        index = index + 1
+    }
+    block.instructions = made
+}
+
+func _add_the_work(made: List<Compiler.Instruction>, work: WorkOfABlock) {
+    var row = _new_register()
+    var addressed = Instructions.DataAddress(row, _counters)
+    made.append(addressed)
+    var amounts = work.amounts()
+    var index = 0
+    while index < amounts.count {
+        if amounts[index] > 0 {
+            _add_an_amount(made, row, index * 8, amounts[index])
+        }
+        index = index + 1
+    }
+}
+
+func _add_an_amount(made: List<Compiler.Instruction>, row: Integer, place: Integer, amount: Integer) {
+    var offset = _row * _bytes_of_a_row + place
+    if program.uses_threads {
+        var unread = _new_register()
+        var added = Instructions.AtomicAdd(unread, row, offset, amount)
+        made.append(added)
+        return
+    }
+    var more = _new_register()
+    var made_more = Instructions.Constant(more, amount)
+    made.append(made_more)
+    _add_a_register(made, row, offset, more)
+}
+
+func _add_a_register(made: List<Compiler.Instruction>, row: Integer, offset: Integer, more: Integer) {
+    var held = _new_register()
+    var loaded = Instructions.Load(held, row, offset, 'bits_64', true, "", false)
+    made.append(loaded)
+    var total = _calculated(made, 'add', held, more)
+    var stored = Instructions.Store(row, offset, total, 'bits_64', "", false)
+    made.append(stored)
+}
+
+func _take_over(made: List<Compiler.Instruction>, instruction: Compiler.Instruction) {
+    if instruction.class != Instructions.VectorLoop {
+        made.append(instruction)
+        return
+    }
+    var before = _new_register()
+    var kept = Instructions.Copy(before, instruction.counter)
+    made.append(kept)
+    made.append(instruction)
+    var items = _calculated(made, 'subtract', instruction.counter, before)
+    var lanes = _constant(made, instruction.lanes)
+    var rounds = _calculated(made, 'divide', items, lanes)
+    var steps = _constant(made, instruction.body.count)
+    var work = _calculated(made, 'multiply', rounds, steps)
+    var row = _new_register()
+    var addressed = Instructions.DataAddress(row, _counters)
+    made.append(addressed)
+    _add_a_register(made, row, _row * _bytes_of_a_row + 8, work)
+}
+
+func _constant(made: List<Compiler.Instruction>, number: Long): Integer {
+    var target = _new_register()
+    var constant = Instructions.Constant(target, number)
+    made.append(constant)
+    return target
+}
+
+func _calculated(
+    made: List<Compiler.Instruction>,
+    operator: Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+): Integer {
+    var target = _new_register()
+    var arithmetic = Instructions.Arithmetic(target, operator, left, right, 'bits_64', true, false)
+    made.append(arithmetic)
+    return target
+}
+
+func _new_register(): Integer {
+    _function.register_count = _function.register_count + 1
+    return _function.register_count - 1
+}
+
+func _write_the_beginning() {
+    _machine.begin(_beginning, 0)
+    var counters = _machine.data_at(_counters)
+    var place = _machine.variable(0)
+    var top = _machine.loop_top()
+    var more = _machine.compared_to('less', place, _row * _bytes_of_a_row)
+    var done = _machine.loop_while(more)
+    var counter = _machine.sum_of(counters, place)
+    _machine.stored_number(counter, 0, 0)
+    _machine.step_by(place, 8)
+    _machine.loop_back(top, done)
+    _machine.answered_nothing()
+    _machine.finish()
+}
+
+func _write_the_telling() {
+    var names = Buffer()
+    var places = Buffer()
+    var index = 0
+    while index < program.lowered_functions.count {
+        var name = "{program.lowered_functions[index].key}\n"
+        var bytes: Buffer = name
+        places.append_long_little_endian(names.filled_bytes)
+        places.append_long_little_endian(bytes.filled_bytes)
+        names.append_buffer(bytes, 0, bytes.filled_bytes)
+        index = index + 1
+    }
+    program.data.append(names)
+    var names_label = program.data.count - 1
+    program.data.append(places)
+    var places_label = program.data.count - 1
+    _machine.begin(_telling, 0)
+    var which = _machine.constant_of(_machine.primitives.errors_stream)
+    var asked = _machine.one_listed(which)
+    var errors = _machine.answered_by_the_system("standard_stream", asked)
+    var counters = _machine.data_at(_counters)
+    var written_names = _machine.data_at(names_label)
+    var written_places = _machine.data_at(places_label)
+    var row = _machine.variable(0)
+    var top = _machine.loop_top()
+    var more = _machine.compared_to('less', row, _row)
+    var done = _machine.loop_while(more)
+    var width = _machine.constant_of(_bytes_of_a_row)
+    var offset = _machine.product_of(row, width)
+    var counter = _machine.sum_of(counters, offset)
+    var blocks = _machine.loaded(counter, 0)
+    var never_ran = _machine.is_zero(blocks)
+    var ran = _machine.opened_unless(never_ran)
+    _tell_the_numbers(counter)
+    var name_width = _machine.constant_of(_bytes_of_a_name)
+    var name_offset = _machine.product_of(row, name_width)
+    var name_place = _machine.sum_of(written_places, name_offset)
+    var start = _machine.loaded(name_place, 0)
+    var length = _machine.loaded(name_place, 8)
+    var text = _machine.sum_of(written_names, start)
+    var writing = _machine.three_listed(errors, text, length)
+    _machine.system_primitive("written", writing)
+    _machine.closed(ran)
+    _machine.step_by(row, 1)
+    _machine.loop_back(top, done)
+    _machine.answered_nothing()
+    _machine.finish()
+}
+
+func _tell_the_numbers(counter: Integer) {
+    var work = WorkOfABlock()
+    var opening = _machine.writing.text_label("spite: counted ")
+    var telling = Instructions.Stop(opening, true)
+    telling.labels.append(opening)
+    var index = 0
+    while index < work.kinds.count {
+        var number = _machine.loaded(counter, index * 8)
+        telling.numbers.append(number)
+        telling.signed_numbers.append(0)
+        var ending = ", "
+        if index == work.kinds.count - 1 {
+            ending = " in "
+        }
+        var after = _machine.writing.text_label(" {work.kinds[index]}{ending}")
+        telling.labels.append(after)
+        index = index + 1
+    }
+    _machine.writing.emit(telling)
+}

@@ -85,14 +85,10 @@ func run_app() {
     console.print("the app printed", trimmed)
 }
 
-func remove(folder: Path) {
-    if build.target_operating_system == "windows" {
-        var folder_text: String = folder
-        var windows_folder = folder_text.replace("/", "\\")
-        run_command("if exist {windows_folder} rmdir /s /q {windows_folder}")
-        return
-    }
-    run_command("rm -rf {folder}")
+func remove(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
 }
 
 func run_command(command: String) {

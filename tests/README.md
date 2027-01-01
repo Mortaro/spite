@@ -125,6 +125,30 @@ A small function disappears into the one that calls it. Three functions of one s
 `programs_keep_to_their_size` compares how much code three small programs take with numbers written in it: what each took, and two in a hundred
 more. When it fails, find out what writes the additional code. Raise a number only when the code is worth its room, and lower it when less is enough.
 
+## The counted programs
+
+A change can make some other program slower while every answer stays right. The five programs in `counting/.programs/` show that without a clock: each is built
+with [counters in it](../compiler/documentation/settings_and_plan.md#the-work-a-program-does-is-counted), and tells how many blocks, instructions, calls,
+allocations, counts and locks each of its functions did. Two runs must tell the same, and the numbers are compared with `counting/.numbers/`:
+
+| The program did | The test |
+| --- | --- |
+| as much as is written | passes |
+| less | fails until the gain is taken over, so it can't be lost again |
+| more | fails, and names the program, the number and the functions that grew |
+
+A gain, or a new program, is taken over with one command:
+
+```bash
+TAKE_OVER=true ../compiler/compiler/.spite/build/compiler --test=CountedTests --standard-library-path=../standard_library
+```
+
+It never writes a worse number. Find out what does more, and repair it. Only when the change is worth it, write the new number into the first line of the
+file by hand and give the reason in the pull request. Then the same command brings the lines of the functions up to date.
+
+A counted program starts no threads, asks the system for nothing, and compares its own answers. It gets its one number from a setting, so the compiler can't
+work the answer out beforehand. Each of its functions stands in a list and is called through it, so that it stays a function with a line of its own.
+
 ## What a test leaves behind
 
 Each program is compiled in a copy under `.copies/`, never where it stands. As soon as a test has its answer it deletes what was built there, which is several MB for each program. The copy's

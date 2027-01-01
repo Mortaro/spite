@@ -1,9 +1,8 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
 
 var root: Path = ".spite/load_git_two_commits_the_last_one_wins"
-var copy_folder = ""
+var copy_folder: Path? = null
 var copy_label = ""
 
 func LoadGitTwoCommitsTheLastOneWins() {
@@ -91,13 +90,8 @@ func print_the_error(line: String) {
 }
 
 func reset() {
-    var clean = Process("rm", ["-rf", root])
-    if build.target_operating_system == "windows" {
-        var root_text: String = root
-        var windows_root = root_text.replace("/", "\\")
-        clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
-    }
-    crash clean.run() != null
+    var last_time = Directory(root)
+    crash not last_time.exists() or last_time.remove_all()
     make_directory(root)
 }
 
@@ -214,10 +208,7 @@ func note_copy(folder: Directory) {
 }
 
 func forget_the_copy() {
-    var clean = Process("rm", ["-rf", copy_folder])
-    if build.target_operating_system == "windows" {
-        var windows_folder = copy_folder.replace("/", "\\")
-        clean = Process("cmd", ["/c", "rmdir /s /q {windows_folder}"])
-    }
-    crash clean.run() != null
+    crash copy_folder
+    var copied = Directory(copy_folder)
+    crash copied.remove_all()
 }

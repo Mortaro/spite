@@ -45,6 +45,7 @@ func run(): Boolean {
     if environment.rounds > 0 {
         _rounds = environment.rounds
     }
+    wait_for_an_idle_machine()
     look_at_the_memory(old, "old")
     look_at_the_memory(new, "new")
     var round = 0
@@ -68,6 +69,16 @@ func run(): Boolean {
     }
     disk.remove_folder(_work)
     return build_is_good and run_is_good
+}
+
+# ../../documentation/workbench.md#it-waits-for-an-idle-machine
+func wait_for_an_idle_machine() {
+    fallback environment.idle_wait > 0
+    var machine = IdleMachine()
+    fallback not machine.waited(machine.busy_percent, environment.idle_wait)
+    telling.fail(
+        "the machine wasn't idle within {environment.idle_wait} seconds, so a time would prove nothing. End what runs there, or wait longer with --idle-wait=<seconds>",
+    )
 }
 
 # ../../documentation/workbench.md#compare-the-speed-of-two-compilers

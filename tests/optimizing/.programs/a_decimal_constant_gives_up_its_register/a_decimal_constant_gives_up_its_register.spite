@@ -1,0 +1,55 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _loaded_from_the_data = "f3 0f 10 0d "
+var _moved_out = "66 0f 7e "
+
+func ADecimalConstantGivesUpItsRegister() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(3)
+    var measured: List<Function<Integer, Float>> = [many_totals, one_total]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    var adding = code.loop("ADecimalConstantGivesUpItsRegister.many_totals")
+    var is_read_where_it_is_used = code.holds_bytes(adding, " add r", _loaded_from_the_data)
+    console.print("a constant is read from the data where it is used:", is_read_where_it_is_used)
+    var is_moved_out = code.holds_bytes(adding, " add r", _moved_out)
+    console.print("a total leaves its register:", is_moved_out)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-decimal-constant-gives-up-its-register-to-a-value
+func many_totals(rounds: Integer): Float {
+    var first: Float = rounds
+    var second: Float = rounds + 1
+    var third: Float = rounds + 2
+    var fourth: Float = rounds + 3
+    var fifth: Float = rounds + 4
+    var sixth: Float = rounds + 5
+    var seventh: Float = rounds + 6
+    var eighth: Float = rounds + 7
+    var index = 0
+    while index < rounds {
+        first = first + 0.5
+        second = second + 0.25
+        third = third + 0.75
+        fourth = fourth + 1.5
+        fifth = fifth + 1.25
+        sixth = sixth + 1.75
+        seventh = seventh + 2.5
+        eighth = eighth + 2.25
+        var mixed = (first * second + third * fourth) * (fifth * sixth + seventh * eighth)
+        first = mixed * 0.125
+        index = index + 1
+    }
+    return first + second + third + fourth + fifth + sixth + seventh + eighth
+}
+
+func one_total(rounds: Integer): Float {
+    var total: Float = rounds
+    return total * 0.5
+}

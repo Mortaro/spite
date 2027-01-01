@@ -1,0 +1,26 @@
+uses console = Console()
+uses code = WrittenCode()
+uses book = Book()
+
+func WhatASingletonLeavesAtTheEnd() {
+    load "../../../.shared/written_code"
+    console.print(book.pages)
+    say_what_goes_at_the_end()
+    say_how_a_class_is_found()
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-singleton-still-held-at-exit-outlives-its-turn
+func say_what_goes_at_the_end() {
+    var turn = code.low("_destroy_WhatASingletonLeavesAtTheEnd.Book")
+    code.tell("singletons given back at their turn", turn, "free r0")
+    code.tell("singletons kept to the end", turn, "_keep_to_the_end(r0)")
+    var ending = code.low("_give_back_the_kept")
+    code.tell("places that give them back after everything else", ending, "free r")
+}
+
+# ../../../../compiler/documentation/optimizations.md#the-allocators-tag-carries-the-class-number
+func say_how_a_class_is_found() {
+    var freeing = code.low("_free_by_class")
+    code.tell("class numbers read in front of the object", freeing, " = bits_16 at r0 + -2, signed false")
+    code.tell("class numbers read from the object", freeing, " = bits_16 at r0 + 0")
+}

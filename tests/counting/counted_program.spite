@@ -1,0 +1,226 @@
+uses console = Console()
+uses program = Program()
+
+var name: String
+
+var _kinds = ["blocks", "instructions", "calls", "allocations", "counts", "locks"]
+var _mark = "spite: counted "
+var _take_over_variable = "TAKE_OVER"
+var _rounds = 40
+var _minutes_at_most = 15
+var _is_right = true
+
+# ../README.md#the-counted-programs
+func CountedProgram(starting_name: String) {
+    name = starting_name
+}
+
+func keeps_its_numbers(): Boolean {
+    var executable = built()
+    var first = count(executable, _rounds)
+    var second = count(executable, _rounds)
+    if not is_the_same(first, second) {
+        console.print("{name}: two runs of the same program counted different work, so its numbers mean nothing")
+        return false
+    }
+    var written = written_numbers()
+    compare(first, written)
+    return _is_right
+}
+
+func built(): String {
+    var compiled = Compiled("counting", name)
+    compiled.flags = ["--release"]
+    compiled.checks = "counted_work"
+    compiled.checks_every_function = false
+    compiled.keeps_what_is_built = true
+    crash compiled.is_built()
+    return compiled.executable()
+}
+
+func count(executable: String, rounds: Integer): List<Work> {
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    running.with_errors = true
+    running.time_limit = Duration(_minutes_at_most, 'minutes')
+    running.environment_variables["ROUNDS"] = rounds
+    var exit_code = running.run()
+    var said = running.read_output_as_string()
+    crash said != null
+    if exit_code != 0 {
+        console.print(said)
+    }
+    crash exit_code == 0
+    return works_in(said, _mark)
+}
+
+func works_in(text: String, mark: String): List<Work> {
+    var works = List<Work>()
+    var lines = text.replace("\r", "").split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(mark) {
+            var counted = line.slice(mark.length, line.length)
+            crash counted != null
+            var work: Work? = counted
+            crash work
+            works.append(work)
+        }
+        index = index + 1
+    }
+    return works
+}
+
+func is_the_same(first: List<Work>, second: List<Work>): Boolean {
+    fallback first.count == second.count
+    var index = 0
+    while index < first.count {
+        var one = first[index].shown(_kinds)
+        var other = second[index]
+        crash other
+        fallback one == other.shown(_kinds)
+        index = index + 1
+    }
+    return true
+}
+
+func numbers_path(): Path {
+    var path: Path? = "counting/.numbers/{name}.txt"
+    crash path
+    return path
+}
+
+func written_numbers(): List<Work> {
+    var path = numbers_path()
+    var written = File(path)
+    fallback written.exists()
+    var text = written.read_as_string()
+    crash text != null
+    var works = List<Work>()
+    var lines = text.replace("\r", "").split("\n")
+    var index = 0
+    while index < lines.count {
+        var work: Work? = lines[index]
+        if work {
+            works.append(work)
+        }
+        index = index + 1
+    }
+    return works
+}
+
+func total_of(works: List<Work>): Work {
+    var total = Work()
+    total.function = "all of it"
+    works.each(total.add)
+    return total
+}
+
+func compare(counted: List<Work>, written: List<Work>) {
+    var limit = written.first
+    if limit == null {
+        take_a_first_count_over(counted)
+        return
+    }
+    var total = total_of(counted)
+    var is_better = false
+    var index = 0
+    while index < _kinds.count {
+        var now = total.amount_at(index)
+        var before = limit.amount_at(index)
+        if now > before {
+            tell_a_loss(index, now, before)
+            tell_what_grew(index, counted, written)
+        } else if now < before {
+            is_better = true
+            tell_a_gain(index, now, before)
+        }
+        index = index + 1
+    }
+    take_a_gain_over(is_better, counted)
+}
+
+func tell_a_loss(kind: Integer, now: Integer, before: Integer) {
+    _is_right = false
+    console.print(
+        "{name}: {now} {_kinds[kind]}, and {before} are written down. Find what does more. Only if it is worth it, write the new number into tests/{numbers_path()} by hand and say why in the commit",
+    )
+}
+
+func tell_what_grew(kind: Integer, counted: List<Work>, written: List<Work>) {
+    var index = 0
+    while index < counted.count {
+        var work = counted[index]
+        var now = work.amount_at(kind)
+        var before = amount_of(work.function, kind, written)
+        if now > before {
+            console.print("    {work.function}: {now} {_kinds[kind]}, and {before} before")
+        }
+        index = index + 1
+    }
+}
+
+func amount_of(function: String, kind: Integer, works: List<Work>): Integer {
+    var index = 0
+    while index < works.count {
+        var work = works[index]
+        if work.function == function {
+            return work.amount_at(kind)
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+func tell_a_gain(kind: Integer, now: Integer, before: Integer) {
+    console.print("{name}: {now} {_kinds[kind]} instead of {before}")
+}
+
+func take_a_gain_over(is_better: Boolean, counted: List<Work>) {
+    fallback _is_right
+    if takes_over() {
+        write_the_numbers(counted)
+        return
+    }
+    fallback is_better
+    _is_right = false
+    console.print(
+        "    a gain is kept: run the tests once more with {_take_over_variable}=true, as tests/README.md says, and commit tests/{numbers_path()}",
+    )
+}
+
+func take_a_first_count_over(counted: List<Work>) {
+    if takes_over() {
+        write_the_numbers(counted)
+        return
+    }
+    _is_right = false
+    console.print(
+        "{name}: no numbers are written down. Run the test once more with {_take_over_variable}=true and commit tests/{numbers_path()}",
+    )
+}
+
+func takes_over(): Boolean {
+    return program.environment(_take_over_variable) == "true"
+}
+
+func write_the_numbers(counted: List<Work>) {
+    var lines = List<String>()
+    var total = total_of(counted)
+    var whole = total.shown(_kinds)
+    lines.append(whole)
+    lines.append("")
+    var index = 0
+    while index < counted.count {
+        var shown = counted[index].shown(_kinds)
+        lines.append(shown)
+        index = index + 1
+    }
+    lines.append("")
+    var text = lines.join("\n")
+    var path = numbers_path()
+    var file = File(path)
+    crash file.write_string(text)
+    console.print("{name}: its numbers are taken over")
+}

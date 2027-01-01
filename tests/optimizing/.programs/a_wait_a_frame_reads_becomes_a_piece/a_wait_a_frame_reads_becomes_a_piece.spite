@@ -1,0 +1,29 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var keeper = Keeper()
+var collector = Collector()
+var frames = 0
+
+var _frames_to_run = 200
+
+# ../../../../compiler/documentation/optimizations.md#a-wait-the-frame-reads-the-answer-of-becomes-a-piece
+func AWaitAFrameReadsBecomesAPiece() {
+    load "../../../.shared/written_code"
+    var one_millisecond = Duration(1, 'milliseconds')
+    while frames < _frames_to_run {
+        frames = frames + 1
+        if frames == 3 {
+            collector.fill()
+        } else if frames == 4 {
+            var answer = keeper.answer_later(frames)
+            keeper.kept = answer
+        }
+        program.sleep(one_millisecond)
+    }
+    console.print("the frame got the answer:", keeper.kept)
+    console.print("rounds of a loop that waits in each:", collector.rounds, "things found:", collector.found.count)
+    var is_a_piece = code.has_function("AWaitAFrameReadsBecomesAPiece.AWaitAFrameReadsBecomesAPiece$waits1$step")
+    console.print("the rest of the block is a function of its own:", is_a_piece)
+}

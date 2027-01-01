@@ -1,0 +1,73 @@
+uses build = Build()
+
+var read_only: Section
+var written: Section
+
+var _heading_at_of_windows = 60
+var _sections_at_of_linux = 40
+var _bytes: Buffer
+
+func ExecutableImage(bytes: Buffer) {
+    _bytes = bytes
+    if build.target_operating_system == "windows" {
+        read_only = section_of_windows(".rdata")
+        written = section_of_windows(".data")
+    } else {
+        read_only = section_of_linux(".rodata")
+        written = section_of_linux(".data")
+    }
+}
+
+func section_of_windows(name: String): Section {
+    var heading = integer_at(_heading_at_of_windows)
+    var count = short_at(heading + 6)
+    var first = heading + 24 + short_at(heading + 20)
+    var index = 0
+    while index < count {
+        var row = first + index * 40
+        if is_named(row, name) {
+            var start = integer_at(row + 20)
+            var length = integer_at(row + 16)
+            return Section(_bytes, start, length)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func section_of_linux(name: String): Section {
+    var first = integer_at(_sections_at_of_linux)
+    var count = short_at(60)
+    var named_at = first + short_at(62) * 64 + 24
+    var names = integer_at(named_at)
+    var index = 0
+    while index < count {
+        var row = first + index * 64
+        var named = names + integer_at(row)
+        if is_named(named, name) {
+            var start = integer_at(row + 24)
+            var length = integer_at(row + 32)
+            return Section(_bytes, start, length)
+        }
+        index = index + 1
+    }
+    crash
+}
+
+func is_named(at: Integer, name: String): Boolean {
+    var whole = Section(_bytes, 0, _bytes.filled_bytes)
+    var wanted: Buffer = name
+    return whole.is_at(wanted, at) and _bytes[at + wanted.filled_bytes] == 0
+}
+
+func integer_at(at: Integer): Integer {
+    var number = _bytes.read_integer_little_endian_at(at)
+    crash number != null
+    return number
+}
+
+func short_at(at: Integer): Integer {
+    var number = _bytes.read_short_little_endian_at(at)
+    crash number != null
+    return number
+}
