@@ -4,6 +4,7 @@ var checks = LowIntermediaryRepresentation.Checks()
 var definitions = List<Integer>()
 var known = List<Boolean>()
 var values = List<Long>()
+var stands_in_the_data = List<Boolean>()
 var changed = false
 var no_program = LowIntermediaryRepresentation.LoweredProgram()
 var nothing_known = LowOptimizationPasses.KnownProgram(no_program)
@@ -25,6 +26,7 @@ func transformed(): LowIntermediaryRepresentation.LowFunction {
         definitions.append(0)
         known.append(false)
         values.append(0)
+        stands_in_the_data.append(false)
         index = index + 1
     }
     count_the_definitions()
@@ -69,6 +71,11 @@ func note_the_constants() {
 }
 
 func note_a_constant(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
+        var is_written_once = definitions[instruction.target] == 1 and instruction.target >= function.parameter_count
+        stands_in_the_data[instruction.target] = is_written_once
+        return
+    }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     var target = instruction.target
     fallback definitions[target] == 1 and target >= function.parameter_count
@@ -216,6 +223,9 @@ func decimal_answer(target: Integer): Compiler.Instruction? {
 }
 
 func folded_compare(compare: LowIntermediaryRepresentation.Instructions.Compare): Compiler.Instruction? {
+    if stands_in_the_data[compare.left] == true and is_known(compare.right) and value_of(compare.right) == 0 {
+        return answered_presence(compare)
+    }
     fallback is_known(compare.left) and is_known(compare.right)
     var left = value_of(compare.left)
     var right = value_of(compare.right)
@@ -225,6 +235,17 @@ func folded_compare(compare: LowIntermediaryRepresentation.Instructions.Compare)
         number = 1
     }
     return LowIntermediaryRepresentation.Instructions.Constant(compare.target, number)
+}
+
+# ../../../documentation/optimizations.md#a-constant-table-is-read-while-compiling
+func answered_presence(compare: LowIntermediaryRepresentation.Instructions.Compare): Compiler.Instruction? {
+    if compare.comparison == 'equal' {
+        return LowIntermediaryRepresentation.Instructions.Constant(compare.target, 0)
+    }
+    if compare.comparison == 'not_equal' {
+        return LowIntermediaryRepresentation.Instructions.Constant(compare.target, 1)
+    }
+    return null
 }
 
 func compared(

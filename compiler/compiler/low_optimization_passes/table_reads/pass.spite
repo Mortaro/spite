@@ -5,7 +5,6 @@ var definitions = List<Integer>()
 var constants = Dictionary<Integer, Long>()
 var labels = Dictionary<Integer, Integer>()
 var places = Dictionary<Integer, Integer>()
-var addresses = Dictionary<Integer, Boolean>()
 var has_grown = false
 var function: LowIntermediaryRepresentation.LowFunction
 var tables: KnownTables
@@ -71,24 +70,15 @@ func note_a_source(instruction: Compiler.Instruction) {
         if is_written_once(instruction.target) {
             constants[instruction.target] = instruction.number
         }
-    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
-        note_an_address(instruction.target)
-        note_a_table(instruction.target, instruction.label)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress and (is_written_once(instruction.target) and tables.holds(instruction.label)) {
+        labels[instruction.target] = instruction.label
+        places[instruction.target] = 0
     }
-}
-
-func note_a_table(register: Integer, label: Integer) {
-    fallback is_written_once(register) and tables.holds(label)
-    labels[register] = label
-    places[register] = 0
 }
 
 func follow(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
         lead(instruction.target, instruction.source, 0)
-        if addresses.contains(instruction.source) {
-            note_an_address(instruction.target)
-        }
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         fallback instruction.operator == 'add' and instruction.width == 'bits_64'
         lead(instruction.target, instruction.left, constants[instruction.right])
@@ -96,7 +86,6 @@ func follow(instruction: Compiler.Instruction) {
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
         var pointed = pointer_read_by(instruction)
         fallback pointed != null and not labels.contains(instruction.target)
-        note_an_address(instruction.target)
         var target = tables.program.pointer_targets[pointed]
         var label = tables.program.pointer_target_labels[pointed]
         crash target != null and label != null
@@ -105,12 +94,6 @@ func follow(instruction: Compiler.Instruction) {
         places[instruction.target] = target
         has_grown = true
     }
-}
-
-func note_an_address(register: Integer) {
-    fallback not addresses.contains(register) and is_written_once(register)
-    addresses[register] = true
-    has_grown = true
 }
 
 func lead(target: Integer, source: Integer, distance: Long?) {
@@ -122,7 +105,6 @@ func lead(target: Integer, source: Integer, distance: Long?) {
     var further: Integer = distance
     labels[target] = label
     places[target] = place + further
-    note_an_address(target)
     has_grown = true
 }
 
@@ -181,7 +163,7 @@ func is_a_known_presence(
     made: List<Compiler.Instruction>,
 ): Boolean {
     fallback compared.comparison == 'equal' or compared.comparison == 'not_equal'
-    fallback addresses.contains(compared.left) and constants[compared.right] == 0
+    fallback labels.contains(compared.left) and constants[compared.right] == 0
     var answer: Long = 0
     if compared.comparison == 'not_equal' {
         answer = 1
