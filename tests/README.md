@@ -86,6 +86,39 @@ What it reads from the console stands in its `input.txt`. It runs in its own fol
 
 Two tests may start the same program. Tests run at the same time, so the second one takes a copy of its own with `program.copies_in = ".copies/second"`.
 
+## A test that reads the optimised code
+
+A program can read what the compiler wrote for it. With `--low-ir` and `--machine-code` two text files stand beside the executable, and the class
+`WrittenCode` finds one function in them:
+
+```gdscript piece
+uses code = WrittenCode()
+
+func Meadow() {
+    load "../../../.shared/written_code"
+    var grazing = code.loop("Meadow.graze")
+    code.tell("counts taken in the loop", grazing, "retain ")
+}
+```
+
+| Call | What it gives |
+| --- | --- |
+| `low(name)` | the lines of one function in the low representation |
+| `machine(name)` | the same function as bytes, each instruction beside the line it came from |
+| `loop(name)` | the longest loop of the machine code |
+| `how_many(lines, mark)` | how many of the lines hold a text |
+| `tell(words, lines, mark)` | prints the words and that number |
+| `bytes_of_functions(start)` | how many bytes of code the functions take whose names begin so |
+| `unknown(number)` | the number, in a way the compiler can't work out beforehand |
+
+Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
+because it read the wrong function. Build it with `--development`, where no optimisation runs: each answer that is about one must turn around.
+
+A small function disappears into the one that calls it. Three functions of one shape in a list, called through the list, each stay a function.
+
+`programs_keep_to_their_size` compares how much code three small programs take with numbers written in it: what each took, and two in a hundred
+more. When it fails, find out what writes the additional code. Raise a number only when the code is worth its room, and lower it when less is enough.
+
 ## What a test leaves behind
 
 Each program is compiled in a copy under `.copies/`, never where it stands. As soon as a test has its answer it deletes what was built there, which is several MB for each program. The copy's

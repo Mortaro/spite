@@ -1,0 +1,105 @@
+uses console = Console()
+uses code = WrittenCode()
+uses rules = Rules()
+
+var points = List<Point>()
+var lengths = List<Float>()
+var widths = List<Float>()
+var offset = 0.5
+var first: Link? = null
+
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func WhatALoopReadsLiesReady() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [gathered, added, filled, widened, chained, limited]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "WhatALoopReadsLiesReady"
+    var gathering = code.low("{name}.gathered")
+    code.tell("points made one by one", gathering, "class_key={name}.Point ")
+    var adding = code.low_loop("{name}.added")
+    code.tell("loads in a loop that adds one attribute", adding, " = bits_")
+    var widening = code.low_loop("{name}.widened")
+    code.tell("loads in a loop that reads one list and writes another", widening, " = bits_")
+    var freeing = code.machine("_free_{name}.Link")
+    var leaves_first = code.holds_bytes(freeing, " = _free_{name}.Link(", "5d e9")
+    console.print("the next link of a chain is freed by a jump:", leaves_first)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func gathered(wanted: Integer): Integer {
+    rules.raise(wanted)
+    var index = 0
+    while index < wanted {
+        var point = Point(index, index * 2)
+        points.append(point)
+        index = index + 1
+    }
+    return points.count
+}
+
+func added(wanted: Integer): Integer {
+    var total = wanted
+    var index = 0
+    while index < points.count {
+        total = total.bits_exclusive_or(points[index].down)
+        index = index + 1
+    }
+    return total + first_across
+}
+
+func get_first_across(): Integer {
+    crash points[0]
+    return points[0].across
+}
+
+func filled(wanted: Integer): Integer {
+    while lengths.count < wanted {
+        lengths.append(lengths.count)
+        widths.append(1.0)
+    }
+    return widths.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#an-attribute-a-loop-only-reads-is-read-before-it
+func widened(_wanted: Integer): Integer {
+    var index = 0
+    while index < lengths.count and index < widths.count {
+        widths[index] = lengths[index] * 1.5 + offset
+        index = index + 1
+    }
+    return widths.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#freeing-a-chain-takes-no-stack-per-link
+func chained(wanted: Integer): Integer {
+    var index = 0
+    var total = 0
+    while index < wanted {
+        var link = Link(index)
+        link.next = first
+        first = link
+        index = index + 1
+    }
+    var held = first
+    while held {
+        total = total + held.weight
+        held = held.next
+    }
+    return total
+}
+
+func limited(wanted: Integer): Integer {
+    return rules.limit * wanted
+}

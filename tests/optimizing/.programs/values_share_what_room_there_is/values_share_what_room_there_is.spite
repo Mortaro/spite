@@ -1,0 +1,115 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var numbers = List<Integer>()
+
+var _of_the_frame = "ff ff ff"
+var _hardly_ever = 77777
+var _bytes_of_a_small_frame = 160
+
+# ../../../../compiler/documentation/optimizations.md#values-whose-lives-do-not-overlap-share-a-frame-slot
+func ValuesShareWhatRoomThereIs() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [one_after_another, sometimes, many_decimals]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ValuesShareWhatRoomThereIs"
+    var working = code.machine("{name}.one_after_another")
+    var bytes = code.bytes_of_the_frame(working)
+    console.print("values one after another take a small frame:", bytes <= _bytes_of_a_small_frame)
+    var going = code.loop("{name}.sometimes")
+    var is_counted_there = code.holds_bytes(going, " less r", _of_the_frame)
+    console.print("a call that rarely runs keeps the counter in the frame:", is_counted_there)
+    var adding = code.loop("{name}.many_decimals")
+    var are_kept_there = code.holds_bytes(adding, ", decimal,", _of_the_frame)
+    console.print("a decimal of the loop stays in the frame:", are_kept_there)
+}
+
+# ../../../../compiler/documentation/optimizations.md#values-whose-lives-do-not-overlap-share-a-frame-slot
+func one_after_another(wanted: Integer): Integer {
+    var total = 0
+    var v1 = steady(wanted + 1)
+    total = total.bits_exclusive_or(v1 * 3)
+    var v2 = steady(wanted + 2)
+    total = total.bits_exclusive_or(v2 * 3)
+    var v3 = steady(wanted + 3)
+    total = total.bits_exclusive_or(v3 * 3)
+    var v4 = steady(wanted + 4)
+    total = total.bits_exclusive_or(v4 * 3)
+    var v5 = steady(wanted + 5)
+    total = total.bits_exclusive_or(v5 * 3)
+    var v6 = steady(wanted + 6)
+    total = total.bits_exclusive_or(v6 * 3)
+    var v7 = steady(wanted + 7)
+    total = total.bits_exclusive_or(v7 * 3)
+    var v8 = steady(wanted + 8)
+    total = total.bits_exclusive_or(v8 * 3)
+    var v9 = steady(wanted + 9)
+    total = total.bits_exclusive_or(v9 * 3)
+    var v10 = steady(wanted + 10)
+    total = total.bits_exclusive_or(v10 * 3)
+    var v11 = steady(wanted + 11)
+    total = total.bits_exclusive_or(v11 * 3)
+    var v12 = steady(wanted + 12)
+    total = total.bits_exclusive_or(v12 * 3)
+    return total
+}
+
+func steady(number: Integer): Integer {
+    var total = number
+    var round = 0
+    while round < numbers.count {
+        total = total * 7 % 1000 + round
+        round = round + 1
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-value-leaves-a-scratch-register-only-around-a-call
+# ../../../../compiler/documentation/optimizations.md#a-value-read-from-a-singleton-that-never-changes-is-read-again-rather-than-spilled
+func sometimes(wanted: Integer): Integer {
+    var first = wanted + 1
+    var second = wanted + 2
+    var third = wanted + 3
+    var fourth = wanted + 4
+    var total = 0
+    var index = 0
+    while index < 1000 {
+        total = total.bits_exclusive_or(index * first)
+        total = total.bits_exclusive_or(index * second)
+        total = total.bits_exclusive_or(index * third)
+        total = total.bits_exclusive_or(index + fourth)
+        if total == _hardly_ever {
+            numbers.append(total)
+        }
+        index = index + 1
+    }
+    return total + numbers.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-decimal-leaves-its-register-only-where-it-must
+func many_decimals(wanted: Integer): Integer {
+    var first = 1.5 * wanted
+    var second = 2.5 * wanted
+    var third = 3.5 * wanted
+    var total = 0.0
+    var index = 0
+    while index < 1000 {
+        total = total * 0.5 + first
+        total = total * 0.25 + second
+        total = total * 0.125 + third
+        index = index + 1
+    }
+    console.print(total)
+    return index
+}

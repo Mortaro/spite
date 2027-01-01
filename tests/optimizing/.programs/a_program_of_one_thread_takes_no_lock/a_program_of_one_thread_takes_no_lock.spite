@@ -1,0 +1,68 @@
+uses console = Console()
+uses code = WrittenCode()
+uses rules = Rules()
+uses tally = Tally()
+
+var stones = List<Stone>()
+var kept: Stone? = null
+
+# ../../../../compiler/documentation/optimizations.md#counts-are-atomic-only-in-a-program-with-threads
+func AProgramOfOneThreadTakesNoLock() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [added, kept_one, allowed]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "AProgramOfOneThreadTakesNoLock"
+    var whole = code.every_low_line
+    code.tell("locks in the whole program", whole, "    lock r")
+    var is_locked = code.holds_bytes(code.every_machine_line, "retain ", "f0")
+    console.print("a count is taken with a lock:", is_locked)
+    var adding = code.low("{name}.added")
+    code.tell("makings of a singleton where it is used", adding, "_singleton")
+    var allowing = code.low("{name}.allowed")
+    code.tell("calls to ask a singleton the entry class made", allowing, "(")
+}
+
+func added(wanted: Integer): Integer {
+    var index = 0
+    while index < wanted {
+        tally.add(index * 3)
+        index = index + 1
+    }
+    return tally.total
+}
+
+func kept_one(wanted: Integer): Integer {
+    var index = 0
+    while index < wanted {
+        var stone = Stone(index)
+        stones.append(stone)
+        kept = stone
+        index = index + 1
+    }
+    crash kept
+    return stones.count + kept.weight
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-singleton-the-entry-class-makes-is-never-tested-again
+func allowed(wanted: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < wanted * 3 {
+        if rules.allows(index) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}

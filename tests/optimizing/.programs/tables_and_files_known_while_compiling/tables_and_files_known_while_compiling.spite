@@ -1,0 +1,64 @@
+enum Part {
+    'wing'
+    'tail'
+}
+
+uses console = Console()
+uses code = WrittenCode()
+uses words = Volume("words")
+
+var checksum = Checksum()
+
+var _prices: Dictionary<String, Integer> = {"apple": 3, "pear": 5, "plum": 7}
+
+# ../../../../compiler/documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func TablesAndFilesKnownWhileCompiling() {
+    load "../../../.shared/written_code"
+    preload "words"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [summed, priced, named, told]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "TablesAndFilesKnownWhileCompiling"
+    var fills = code.has_function("{name}.Checksum.halved")
+    console.print("the program fills its table while it runs:", fills)
+    var pricing = code.low("{name}.priced")
+    code.tell("lookups of a key that is written out", pricing, ".get_at(")
+    var telling = code.low("{name}.told")
+    code.tell("reads of a file that lies in the executable", telling, ".read_as_buffer(")
+    var naming = code.low("{name}.named")
+    code.tell("class objects filled where they are read", naming, "._fill_")
+}
+
+func summed(wanted: Integer): Integer {
+    return checksum.of_every(wanted)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-read-of-a-constant-table-by-a-constant-key-is-its-entry
+func priced(wanted: Integer): Integer {
+    var price = _prices["pear"]
+    crash price != null
+    return price * wanted
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-class-object-is-static-data
+func named(wanted: Integer): Integer {
+    console.print(Part.owner, Part.name)
+    return wanted
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-text-read-from-a-preloaded-file-is-a-constant
+func told(wanted: Integer): Integer {
+    var word = words.file("word.txt").read_as_string()
+    crash word
+    return word.length + wanted
+}

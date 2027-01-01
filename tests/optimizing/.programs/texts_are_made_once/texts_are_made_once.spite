@@ -1,0 +1,169 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _metals = List<String>()
+
+# ../../../../compiler/documentation/optimizations.md#text-joined-in-one-piece
+func TextsAreMadeOnce() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(5)
+    var words = List<String>()
+    var index = 0
+    while index < wanted {
+        words.append("stone {index}")
+        index = index + 1
+    }
+    var measured: List<Function<List<String>, String>> = [
+        met
+        grown
+        first_letters
+        labelled
+        tallied
+        searched
+        turned
+        noted
+    ]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(words)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "TextsAreMadeOnce"
+    var meeting = code.low("{name}.met")
+    code.tell("texts a join of four pieces makes", meeting, " = allocate ")
+    var growing = code.low("{name}.grown")
+    code.tell("new texts where a text grows", growing, " = allocate ")
+    code.tell("tests whether the growing text is held elsewhere", growing, "String._ready_to_grow$made(")
+    var slicing = code.low("{name}.first_letters")
+    code.tell("blocks as large as a text of one letter needs", slicing, " = 64 ")
+    var labelling = code.low_loop("{name}.labelled")
+    code.tell("calls that lend a room for their text", labelling, "label$lent(")
+    var has_label = code.has_function("{name}.label")
+    console.print("the function that makes its own text is written:", has_label)
+    var tallying = code.loop("{name}.tallied")
+    code.tell("texts made to compare with a fixed one", tallying, " = allocate ")
+    var searching = code.low("{name}.searched")
+    code.tell("lists made to be searched", searching, "String.split(")
+    code.tell("texts compared piece by piece", searching, "String._holds_piece")
+    var turning = code.low("{name}.turned")
+    code.tell("calls for a number's own value", turning, " = Integer.")
+    var noting = code.low_of_every("{name}.note")
+    code.tell("calls to compare written texts", noting, " = String.")
+}
+
+# ../../../../compiler/documentation/optimizations.md#text-joined-in-one-piece
+func met(words: List<String>): String {
+    var first = words[0]
+    var second = words[1]
+    crash first and second
+    return "{first} meets {second} at the gate."
+}
+
+# ../../../../compiler/documentation/optimizations.md#text-appended-to-itself-grows-in-place
+func grown(words: List<String>): String {
+    var text = ""
+    var index = 0
+    while index < words.count {
+        text = "{text}word {index} "
+        index = index + 1
+    }
+    return text
+}
+
+# ../../../../compiler/documentation/optimizations.md#short-text-lives-inside-its-string
+# ../../../../compiler/documentation/optimizations.md#a-text-takes-the-room-its-bytes-need
+func first_letters(words: List<String>): String {
+    var made = List<String>()
+    var index = 0
+    while index < words.count {
+        var last = words[index].slice(6, 7)
+        if last {
+            made.append("{last}.")
+        }
+        index = index + 1
+    }
+    return made.join("")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-short-text-a-function-answers-is-written-into-its-callers-frame
+func labelled(words: List<String>): String {
+    var width = 0
+    var index = 0
+    while index < words.count {
+        var text = label(index)
+        width = width + text.length
+        index = index + 1
+    }
+    return "width {width}"
+}
+
+func label(number: Integer): String {
+    return "id{number}"
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
+func tallied(words: List<String>): String {
+    var found = 0
+    var index = 0
+    while index < words.count {
+        if words[index] == "stone 3" {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return "found {found}"
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-text-split-only-to-search-it-is-scanned-in-place
+# ../../../../compiler/documentation/optimizations.md#an-interpolation-only-compared-is-compared-in-place
+func searched(words: List<String>): String {
+    var key = words.join(" ")
+    var pieces = key.split(" ")
+    var found = 0
+    var index = 0
+    while index < words.count {
+        if pieces.contains(index) {
+            found = found + 1
+        }
+        if pieces.contains("st{index}") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return "found {found}"
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-numbers-own-value-is-its-register
+# ../../../../compiler/documentation/optimizations.md#a-numbers-own-bits-are-read-in-place
+func turned(words: List<String>): String {
+    var sum = 0
+    var index = 0
+    while index < words.count {
+        sum = sum + index.maximum(3) + index.absolute
+        index = index + 1
+    }
+    return "sum {sum}"
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address
+func noted(words: List<String>): String {
+    var index = 0
+    while index < words.count {
+        note("gold")
+        note("iron")
+        note("iron")
+        index = index + 1
+    }
+    return "{_metals.count} metals"
+}
+
+func note(metal: String) {
+    fallback _metals.last != metal
+    _metals.append(metal)
+}

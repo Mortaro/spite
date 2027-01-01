@@ -1,0 +1,119 @@
+union Combatant {
+    Player
+    Monster
+}
+
+uses console = Console()
+uses code = WrittenCode()
+
+var sums = List<Sum>()
+var entries = List<Entry>()
+var workers = List<Worker>()
+var fighters = List<Combatant>()
+
+# ../../../../compiler/documentation/optimizations.md#dense-aligned-slots
+func ObjectsTakeLittleRoom() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(6)
+    var makers: List<Function<Integer, Integer>> = [sum, enter, work, fight, attacked, hurt_all, told]
+    var index = 0
+    while index < makers.count {
+        var function = makers[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ObjectsTakeLittleRoom"
+    tell_size("{name}.sum", "{name}.Sum")
+    tell_size("{name}.enter", "{name}.Entry")
+    tell_size("{name}.work", "{name}.Worker")
+    var attacking = code.low("{name}.attacked")
+    code.tell("questions of a class before a shared attribute is read", attacking, " equal r")
+    var hurting = code.low("{name}.hurt_all")
+    code.tell("times a class is read before a call through a union", hurting, " = bits_16 at r")
+}
+
+func tell_size(function: String, class_name: String) {
+    var lines = code.low(function)
+    var bytes = code.bytes_of_an_object(lines, class_name)
+    console.print("{class_name} takes {bytes} bytes")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
+func sum(wanted: Integer): Integer {
+    var one = Sum(wanted)
+    sums.append(one)
+    return sums.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-class-word-takes-two-bytes
+func enter(wanted: Integer): Integer {
+    var entry = Entry("first", wanted)
+    entries.append(entry)
+    return entries.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#dense-aligned-slots
+# ../../../../compiler/documentation/optimizations.md#an-enum-of-few-numbers-takes-one-byte
+func work(wanted: Integer): Integer {
+    var worker = Worker(wanted)
+    workers.append(worker)
+    return workers.count
+}
+
+func fight(wanted: Integer): Integer {
+    var player = Player(wanted)
+    var monster = Monster(wanted + 1)
+    fighters.append(player)
+    fighters.append(monster)
+    return fighters.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#attributes-read-together-through-a-union-share-one-block
+func attacked(_wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < fighters.count {
+        var fighter = fighters[index]
+        total = total + fighter.attack - fighter.defense
+        index = index + 1
+    }
+    return total
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-call-through-a-union-tests-only-the-class
+func hurt_all(wanted: Integer): Integer {
+    var index = 0
+    while index < fighters.count {
+        var fighter = fighters[index]
+        fighter.hurt(wanted)
+        index = index + 1
+    }
+    return fighters.count
+}
+
+func told(_wanted: Integer): Integer {
+    var one = sums[0]
+    var entry = entries[0]
+    var worker = workers[0]
+    crash one and entry and worker
+    console.print(one.low, one.high, one.count, one.is_exact, entry.name, entry.line, entry.is_written)
+    entry.is_written = true
+    worker.phase = 'running'
+    worker.visible = false
+    console.print(worker.phase, worker.visible, worker.health, worker.order)
+    var index = 0
+    while index < fighters.count {
+        var fighter = fighters[index]
+        switch fighter {
+            Player: console.print(fighter.name)
+            Monster: console.print(fighter.weight, fighter.is_awake)
+        }
+        index = index + 1
+    }
+    return 0
+}

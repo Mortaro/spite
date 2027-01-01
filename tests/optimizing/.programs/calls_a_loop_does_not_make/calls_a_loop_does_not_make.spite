@@ -1,0 +1,123 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var movers = List<Mover>()
+
+var _walked = 0
+
+# ../../../../compiler/documentation/optimizations.md#small-functions-are-inlined
+func CallsALoopDoesNotMake() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var numbers = List<Integer>()
+    var index = 0
+    while index < wanted {
+        numbers.append(index)
+        var mover = Mover(index % 4)
+        movers.append(mover)
+        index = index + 1
+    }
+    var measured: List<Function<List<Integer>, Integer>> = [small, middling, walked, pushed, set]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "CallsALoopDoesNotMake"
+    var smalls = code.low("{name}.small")
+    var small_calls = code.how_many(smalls, " = {name}.tripled(")
+    console.print("calls of a small function:", small_calls)
+    var middle = code.low("{name}.middling")
+    var middle_calls = code.how_many(middle, " = {name}.mixed(")
+    console.print("calls of a function of middling size from a loop:", middle_calls)
+    var walks = code.low_of_every("List_of_Integer.each")
+    var through_values = code.how_many(walks, " = call r")
+    console.print("calls through a function value in a walk given a function:", through_values)
+    var pushing = code.low("{name}.pushed")
+    var calls = code.how_many(pushing, " = {name}.push(")
+    var reads = code.how_many(pushing, "{name}.Mover.speed")
+    console.print("a loop with {calls} call reads what the call would test first:", reads > 0)
+    var setting = code.low("{name}.set")
+    var writes = code.how_many(setting, "{name}.Mover.speed")
+    var setter_calls = code.how_many(setting, "set_speed")
+    console.print("a setter that only stores: {writes} write, {setter_calls} calls")
+}
+
+# ../../../../compiler/documentation/optimizations.md#small-functions-are-inlined
+func small(numbers: List<Integer>): Integer {
+    var first = tripled(numbers.count)
+    return tripled(first)
+}
+
+func tripled(number: Integer): Integer {
+    return number * 3 % 1000
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-function-called-in-a-loop-is-inlined-into-it
+func middling(numbers: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < numbers.count {
+        var one = mixed(index)
+        total = total.bits_exclusive_or(one)
+        index = index + 1
+    }
+    return total
+}
+
+func mixed(number: Integer): Integer {
+    var first = number * 3 % 1000
+    var second = first * 7 % 1000
+    var third = second * 9 % 1000
+    var fourth = third * 11 % 1000
+    var fifth = fourth * 13 % 1000
+    return first + second + third + fourth + fifth
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-function-value-whose-function-is-known-is-called-directly
+# ../../../../compiler/documentation/optimizations.md#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee
+func walked(numbers: List<Integer>): Integer {
+    _walked = 0
+    numbers.each(add)
+    return _walked
+}
+
+func add(number: Integer) {
+    _walked = _walked.bits_exclusive_or(number * 3)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-makes-the-first-test-of-a-call-itself
+# ../../../../compiler/documentation/optimizations.md#a-call-that-returns-at-once-on-a-test-is-tested-in-place
+func pushed(_numbers: List<Integer>): Integer {
+    var index = 0
+    while index < movers.count {
+        push(movers[index], index + 1)
+        index = index + 1
+    }
+    return movers.sum_place()
+}
+
+func push(mover: Mover, by: Integer) {
+    fallback mover.speed > 2
+    var round = 0
+    while round < by {
+        mover.place = (mover.place * 7 + round) % 1000
+        round = round + 1
+    }
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-setter-that-only-stores-is-the-plain-write
+func set(_numbers: List<Integer>): Integer {
+    var index = 0
+    while index < movers.count {
+        movers[index].speed = index
+        index = index + 1
+    }
+    return movers.sum_speed()
+}

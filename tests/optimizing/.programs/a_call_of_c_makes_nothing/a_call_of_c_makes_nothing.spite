@@ -1,0 +1,44 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var names = ["one", "three", "seventeen"]
+var c_runtime = CRuntime()
+
+# ../../../../compiler/documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made
+func ACallOfCMakesNothing() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var measured: List<Function<Integer, Integer>> = [length_of_a_name, length_of_a_part]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(wanted)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ACallOfCMakesNothing"
+    var calling = code.low("{name}.CRuntime.length_of")
+    code.tell("rooms in the frame for a text that c reads", calling, " = room for ")
+    code.tell("blocks on the heap, for one too long for the frame", calling, " = allocate ")
+    code.tell("calls that make what the declaration names", calling, " = DynamicLibrary.")
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-declaration-only-a-call-reads-is-never-made
+func length_of_a_name(wanted: Integer): Integer {
+    var name = names[wanted % 3]
+    crash name
+    return c_runtime.length_of(name)
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-text-copied-for-a-foreign-call-lives-in-the-frame
+func length_of_a_part(wanted: Integer): Integer {
+    var name = names[wanted % 3]
+    crash name
+    var part = name.slice(0, 2)
+    crash part != null
+    return c_runtime.length_of(part)
+}
