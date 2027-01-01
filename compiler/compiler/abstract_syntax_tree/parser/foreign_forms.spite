@@ -1,0 +1,136 @@
+var declaration_rule = Validators.AbstractSyntaxTree.WrittenDeclaration.Validator()
+var parser: Parser
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func ForeignForms(starting_parser: Parser) {
+    parser = starting_parser
+}
+
+# ../../../documentation/fixes.md#a-case-or-a-key-without-its-colon
+func reads_without_its_colon(is_of_a_case: Boolean): Boolean {
+    var marks = parser.bit_marks
+    fallback marks and not parser.lost and parser.position > 0
+    var before = parser.tokens[parser.position - 1]
+    crash before
+    var found = parser.current
+    var ends = found.kind == 'close_brace' or found.kind == 'comma' or found.kind == 'end_of_file'
+    fallback found.line == before.line and not ends
+    var left_out = AbstractSyntaxTree.Shapes.LeftOutColon(before.lexeme, before.line, is_of_a_case)
+    parser.written_elsewhere.colons_left_out.append(left_out)
+    marks.note_a_find()
+    return true
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func read_past_a_sign(): Boolean {
+    var marks = parser.bit_marks
+    fallback marks and not parser.lost
+    var answer = declaration_rule.check(parser.tokens, parser.position)
+    fallback answer.is_fixable
+    var sign = parser.advance()
+    parser.read_signs.append(sign)
+    parser.written_elsewhere.declared.append(sign)
+    marks.note_a_find()
+    return true
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func read_a_value_without_its_quotes() {
+    var marks = parser.bit_marks
+    fallback marks and not parser.lost
+    var written = parser.current
+    fallback written.kind == 'name' or written.kind == 'text_literal'
+    var answer = declaration_rule.check(parser.tokens, parser.position)
+    fallback answer.is_fixable
+    var symbol = AbstractSyntaxTree.Tokens.Token(
+        'symbol_literal',
+        written.lexeme,
+        written.lexeme,
+        written.line,
+        written.column,
+    )
+    parser.written_elsewhere.declared.append(written)
+    parser.tokens[parser.position] = symbol
+    marks.note_a_find()
+}
+
+# ../../../documentation/fixes.md#a-declaration-written-as-elsewhere
+func is_answering_without_a_colon(): Boolean {
+    var marks = parser.bit_marks
+    fallback marks and not parser.lost and parser.position > 0
+    var answer = declaration_rule.check(parser.tokens, parser.position - 1)
+    fallback answer.is_fixable
+    var type_written = parser.current
+    parser.written_elsewhere.declared.append(type_written)
+    marks.note_a_find()
+    return true
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func is_a_borrowed_form(): Boolean {
+    var marks = parser.bit_marks
+    fallback marks and not parser.lost and marks.marks_around == null
+    var token = parser.current
+    fallback token.may_start_a_borrowed_form
+    var answer = rule_of_the_forms().check(parser.tokens, parser.position)
+    return answer.is_fixable
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func rule_of_the_forms(): Validators.AbstractSyntaxTree.BorrowedForm.Validator {
+    var known = parser.form_rule
+    if known {
+        return known
+    }
+    var made = Validators.AbstractSyntaxTree.BorrowedForm.Validator()
+    made.borrowed.note_the_declared_words(parser.tokens)
+    parser.form_rule = made
+    return made
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func read_past_a_borrowed_form() {
+    fallback is_a_borrowed_form()
+    var written = parser.current
+    var next = parser.tokens[parser.position + 1]
+    var member = parser.tokens[parser.position + 2]
+    var opening = parser.tokens[parser.position + 3]
+    crash next
+    crash member
+    crash opening
+    written.is_read_by_a_fix = true
+    skip_a_word()
+    if written.lexeme == "new" {
+        note_a_form(written.lexeme, next.lexeme, next.line, false)
+        return
+    }
+    skip_a_word()
+    var is_called = opening.kind == 'open_parenthesis' and opening.line == member.line
+    note_a_form(written.lexeme, member.lexeme, member.line, is_called)
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func skip_an_opening(keyword: AbstractSyntaxTree.Tokens.Token) {
+    keyword.is_read_by_a_fix = true
+    skip_a_word()
+}
+
+# ../../../documentation/fixes.md#a-form-of-another-language
+func skip_a_closing(keyword: AbstractSyntaxTree.Tokens.Token) {
+    var path_written = parser.tokens[parser.position - 1]
+    crash path_written
+    skip_a_word()
+    note_a_form(keyword.lexeme, path_written.lexeme, keyword.line, false)
+}
+
+func skip_a_word() {
+    var word = parser.advance()
+    parser.written_elsewhere.skipped_words.append(word)
+}
+
+func note_a_form(written: String, meant: String, line: Integer, is_called: Boolean) {
+    var form = AbstractSyntaxTree.Shapes.BorrowedForm(written, meant, line, is_called)
+    parser.written_elsewhere.borrowed_forms.append(form)
+    crash parser.bit_marks
+    parser.bit_marks.note_a_find()
+}
