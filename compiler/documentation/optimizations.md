@@ -4883,19 +4883,24 @@ No loop says how many words are long, so [the loop](#a-loop-that-fills-sets-its-
 test that hands it a hundred words, sixty of them long, leaves the note `Shelf.long_words 2` with 60, and the release build
 writes `kept._reserve(60)` right after the list is made.
 
-**In a test build** `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
+**In a development test build** (`spite --test`) `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
 end of the block it is declared in, that notes its count under the function and the line it is made on. The notes go
 to a singleton the compiler writes for the test run (`testing/tested_rooms.spite`). The pass gives each line a slot
 while it compiles, and the test run makes all of them before anything else, so noting allocates nothing and a test that
 counts its own allocations counts the same. Each test runs as a process of its own, and one that passes writes what it
-noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the executable. A run of every test empties that
-folder first, so a test that is gone leaves no note.
+noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the executable, unless that file already says the same.
+A run of every test empties that folder first, so a test that is gone leaves no note. A list made in a `test_` function
+is never noted: it doesn't exist in a release build.
+
+`spite --test --release` notes nothing and leaves the folder as it is, since its calls into the singleton would make the
+functions it tests other code than the release build has. It reads the notes like a release build, so it tests the code
+that ships.
 
 **In a release build** `high_optimization_passes/rooms_from_tests` runs after the loops have set their rooms aside. It
 reads every file of `.spite/build/tested_rooms` of the program's folder, takes the largest count noted for each line,
 and calls `_reserve` with it right after the list is made.
 
-**When it applies:** to a local of the program's own files, not of the library, that is made as an empty list
+**When it applies:** to a local of the program's own files, not of the library and not of a `test_` function, that is made as an empty list
 (`List<String>()`) in its declaration, declared once and never assigned again, and not kept in the frame; when
 its tests held more than four items in it, the room every list gets at its first item. The room is at most 65,536
 items. A local whose room a loop sets aside already gets nothing more: what the code proves comes first.

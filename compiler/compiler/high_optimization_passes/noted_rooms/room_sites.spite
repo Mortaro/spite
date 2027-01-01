@@ -6,8 +6,10 @@ var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var room_forms: HighIntermediaryRepresentation.Building.RoomForms? = null
 var function_key = ""
-var declared = List<String>()
-var named_again = List<String>()
+var declared = Dictionary<String, Boolean>()
+var named_again = Dictionary<String, Boolean>()
+
+var _a_test_begins = "test_"
 
 func RoomSites(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
@@ -19,10 +21,11 @@ func RoomSites(high: HighIntermediaryRepresentation.HighProgram) {
 # ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func read_the_function(built: HighIntermediaryRepresentation.HighFunction): Boolean {
     function_key = built.function.key
-    declared = List<String>()
-    named_again = List<String>()
+    declared = Dictionary<String, Boolean>()
+    named_again = Dictionary<String, Boolean>()
     fallback built.function.declaration
     fallback not library.holds(built.function.declaration.path)
+    fallback not built.function.name.starts_with(_a_test_begins)
     note_the_names(built.body)
     return true
 }
@@ -35,7 +38,7 @@ func note_the_names(block: HighIntermediaryRepresentation.Statements.Block?) {
         if statement.class == HighIntermediaryRepresentation.Statements.Declare {
             name_once_more(statement.name)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
-            named_again.append(statement.name)
+            named_again[statement.name] = true
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
             note_the_names(statement.then_branch)
             note_the_names(statement.else_branch)
@@ -50,9 +53,9 @@ func note_the_names(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func name_once_more(name: String) {
     if declared.contains(name) {
-        named_again.append(name)
+        named_again[name] = true
     }
-    declared.append(name)
+    declared[name] = true
 }
 
 # ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed

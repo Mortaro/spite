@@ -8,7 +8,7 @@ var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var sites = HighOptimizationPasses.NotedRooms.RoomSites(program)
 var rooms = Testing.TestedRooms()
 var integer = Model.Type('scalar', "Integer")
-var reserved_names = List<String>()
+var reserved_names = Dictionary<String, Boolean>()
 
 var _fewest_items = 5
 var _most_items = 65536
@@ -18,8 +18,7 @@ func must_run_after(): List<Class> {
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    var builds_to_ship = environment.optimizes_the_program and not environment.runs_the_tests
-    return builds_to_ship and high.is_optimized and high.collections_are_the_librarys
+    return environment.optimizes_the_program and high.is_optimized and high.collections_are_the_librarys
 }
 
 # ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
@@ -34,7 +33,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
 
 func give_a_function_its_rooms(built: HighIntermediaryRepresentation.HighFunction) {
     fallback sites.read_the_function(built)
-    reserved_names = List<String>()
+    reserved_names = Dictionary<String, Boolean>()
     note_the_reserved(built.body)
     give_a_block_its_rooms(built.body)
 }
@@ -63,7 +62,7 @@ func note_a_reserved(value: Compiler.Value?) {
     fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "_reserve"
     var receiver = value.receiver
     fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
-    reserved_names.append(receiver.name)
+    reserved_names[receiver.name] = true
 }
 
 func give_a_block_its_rooms(block: HighIntermediaryRepresentation.Statements.Block?) {

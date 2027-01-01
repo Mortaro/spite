@@ -1,10 +1,17 @@
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 
+uses environment = Environment()
+
 var class_name = "Spite.TestedRooms"
 var begin_name = "begin"
 var note_name = "note"
 var folder_name: Path = "tested_rooms"
 var most = Dictionary<String, Integer>()
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func get_is_noted(): Boolean {
+    return environment.runs_the_tests and environment.is_a_development_build
+}
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func get_source(): String {
@@ -32,11 +39,9 @@ func get_source(): String {
         "func keep(starts_over: Boolean) \{"
         "    var named = program.environment(\"SPITE_TEST\")"
         "    var own = program.executable_path()"
-        "    fallback own != null"
-        "    var own_path: Path? = own"
-        "    crash own_path"
+        "    fallback own"
         "    var folder_name: Path = \"{folder_name}\""
-        "    var folder = own_path.parent().joined(folder_name)"
+        "    var folder = own.parent().joined(folder_name)"
         "    var holder = Directory(folder)"
         "    if named == null or named == \"\" \{"
         "        if starts_over \{"
@@ -60,7 +65,9 @@ func get_source(): String {
         "    crash file_name"
         "    var kept_path = folder.joined(file_name)"
         "    var text = lines.join(\"\\n\")"
-        "    fallback File(kept_path).write_string(text)"
+        "    var kept = File(kept_path)"
+        "    fallback kept.read_as_string() != text"
+        "    fallback kept.write_string(text)"
         "}"
         ""
     ]
@@ -69,6 +76,7 @@ func get_source(): String {
 
 # ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
 func keeping(starts_over: Boolean): String {
+    fallback is_noted
     return "    {class_name}().keep({starts_over})"
 }
 
