@@ -1,0 +1,190 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _sale_count = 1000
+var _region_count = 64
+var _sales = List<Sale>()
+
+# ../../../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func ASumPerKeyPassesAPickAndASecondTest() {
+    load "../../../.shared/written_code"
+    var index = 0
+    while index < _sale_count {
+        var shop = Shop(index % 5)
+        var made = Sale(index * 11 % 70 - 3, index % 4, index % 100 - 20, shop)
+        _sales.append(made)
+        index = index + 1
+    }
+    var best = of_the_best_region
+    console.print("the best region:", best)
+    var largest = largest_profit(_sales)
+    console.print("the largest profit:", largest)
+    var key_first = of_the_fourth_quarter(_sales)
+    var quarter_first = in_the_fourth_quarter(_sales)
+    var by_hand = by_hand_in_the_fourth_quarter(_sales)
+    console.print("in the fourth quarter:", key_first, quarter_first, by_hand)
+    var own_quarter = in_its_own_quarter(_sales)
+    var through_the_shop = of_the_shops_fourth_quarter(_sales)
+    var three = of_the_fourth_quarter_at_a_gain(_sales)
+    console.print("for other tests:", own_quarter, through_the_shop, three)
+    ["get_of_the_best_region", "largest_profit", "of_the_fourth_quarter", "in_the_fourth_quarter", "in_its_own_quarter", "of_the_shops_fourth_quarter", "of_the_fourth_quarter_at_a_gain"].each(
+        _tell_about,
+    )
+}
+
+func get_of_the_best_region(): Integer {
+    var best = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < _sales.count {
+            var sale = _sales[index]
+            if sale.region == region {
+                profit = profit + sale.profit
+            }
+            index = index + 1
+        }
+        if profit > best {
+            best = profit
+        }
+        region = region + 1
+    }
+    return best
+}
+
+func largest_profit(sales: List<Sale>): Integer {
+    var best = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].region == region {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        best = best.maximum(profit)
+        region = region + 1
+    }
+    return best
+}
+
+func of_the_fourth_quarter(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].region == region and sales[index].quarter == 3 {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (region + 1)
+        region = region + 1
+    }
+    return mixed
+}
+
+func in_the_fourth_quarter(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].quarter == 3 and sales[index].region == region {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (region + 1)
+        region = region + 1
+    }
+    return mixed
+}
+
+func by_hand_in_the_fourth_quarter(sales: List<Sale>): Long {
+    var sums = List<Long>()
+    while sums.count < _region_count {
+        sums.append(0)
+    }
+    var index = 0
+    while index < sales.count {
+        var region = sales[index].region
+        if region >= 0 and region < sums.count and sales[index].quarter == 3 {
+            sums[region] = sums[region] + sales[index].profit
+        }
+        index = index + 1
+    }
+    var mixed: Long = 0
+    var at = 0
+    while at < sums.count {
+        mixed = mixed + sums[at] * (at + 1)
+        at = at + 1
+    }
+    return mixed
+}
+
+func in_its_own_quarter(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].region == region and sales[index].quarter == region % 3 {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (region + 1)
+        region = region + 1
+    }
+    return mixed
+}
+
+func of_the_shops_fourth_quarter(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].region == region and sales[index].shop.quarter == 3 {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (region + 1)
+        region = region + 1
+    }
+    return mixed
+}
+
+func of_the_fourth_quarter_at_a_gain(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var region = 0
+    while region < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].region == region and sales[index].quarter == 3 and sales[index].profit > 0 {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (region + 1)
+        region = region + 1
+    }
+    return mixed
+}
+
+func _tell_about(name: String) {
+    var lines = code.low("ASumPerKeyPassesAPickAndASecondTest.{name}")
+    var rooms = code.how_many(lines, "room for 512 bytes in the frame")
+    console.print("{name} has a table: {rooms > 0}")
+}
