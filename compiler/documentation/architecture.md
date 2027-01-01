@@ -18,8 +18,8 @@ Every stage folder is a class, and its own file named for the folder (`proofs/pr
 `run` does the stage. `compiler/compiler.spite` only makes each stage and calls its `run`, in this order:
 
     command_line                           the settings, the program they name, the last build removed
-    pass_lists                             once the program's `Build` is read: the lists that choose the proofs and
-                                           the low passes below (no stage tests the mode)
+    pass_lists                             once the program's `Build` is read: the list that chooses the proofs
+                                           below (no stage tests the mode)
     mapping                                the program's folders; then validators/mapping
     symbols                                the entry class and every class it names, a class at a time as names ask
                                            for it, each read through abstract_syntax_tree's `run` (lexed, parsed,
@@ -92,15 +92,15 @@ registered:
 | high_optimization_passes | `HighOptimizationPass` | `should_run(HighIntermediaryRepresentation.HighProgram): Boolean`, then `optimized(HighIntermediaryRepresentation.HighProgram)` |
 | low_optimization_passes | `LowOptimizationPass` | `should_run(LowIntermediaryRepresentation.LoweredProgram): Boolean`, then `optimized(LowIntermediaryRepresentation.LoweredProgram)` |
 
-The high passes are found by their folder, and each says itself [which it follows](#how-a-pass-gets-its-place) and
-[whether it runs](#a-pass-says-whether-it-runs). Two lists choose the proofs and the low passes (`pass_lists/`, [settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)):
-`pass_lists/proof_list.spite` and `low_pass_list.spite` each register, in their own setup, in
-order, with the stage's `register(pass)`, the passes the build runs, each made there and never changed; the stage's
+The passes are found by their folder, and each says itself [which it follows](#how-a-pass-gets-its-place) and
+[whether it runs](#a-pass-says-whether-it-runs). A list chooses the proofs (`pass_lists/proof_list.spite`, [settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)):
+it registers, in its own setup, in
+order, with the stage's `register(proof)`, the proofs the build runs, each made there and never changed; the stage's
 `run` runs them in that order. That setup is the stage's list: there is no `every_pass.spite` or `every_proof.spite`
 (D1924). A pass that one build runs and another does not asks `Environment` in `should_run` (D5655); a pass that a build runs
 differently is a second class beside it, or reads what it does differently from `Environment` when it is made
 ([settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)). `register` crashes once `run` has started. A high pass's entry is its folder's `pass.spite`
-(class `Pass`), and a folder may hold a second one; a low pass's entry class is named for the folder and is what the list registers,
+(class `Pass`), and a folder may hold a second one; a low pass's entry class is named for the folder and is what the stage finds,
 and a low pass whose work is per function keeps that work in its `pass.spite` (`Pass(function)`), its entry class running it over every selected function (`LoweredProgram.is_selected`: every
 function, except between the late inlining and `EveryFunction`, where only the functions the late inlining changed).
 A pass that needs more than the representation reads it from the representation: the high passes and proofs read
@@ -132,12 +132,12 @@ Checked by tests/failure/compiler_passes_are_asked_before_they_run.
 ### A proof in the order of the passes
 
 A proof whose marks several passes or a later stage read is a step of its own: a class in
-`high_optimization_passes/proving/` with the functions of a pass, whose `optimized` makes the proof and lets it prove. Among the low
-passes `LowOptimizationPasses.Proving` is handed the proof in the list.
+`high_optimization_passes/proving/` or `low_optimization_passes/proving/` with the functions of a pass, whose `optimized` makes the
+proof and lets it prove.
 
 ### How a pass gets its place
 
-`HighOptimizationPasses` walks its own folder with `nested_classes`: each folder's classes that have one of a pass's functions are passes, so a
+`HighOptimizationPasses` and `LowOptimizationPasses` each walk their own folder with `nested_classes`: each folder's classes that have one of a pass's functions are passes, so a
 pass nobody lists still runs. A new pass says its place itself:
 
 ```
@@ -146,7 +146,7 @@ func must_run_after(): List<Class> {
 }
 ```
 
-Name the pass whose work yours reads, and the fewest that hold its place. Where nothing it reads settles the place, name the pass
+A low pass is named without `Pass`: `LowOptimizationPasses.LiveValues`. Name the pass whose work yours reads, and the fewest that hold its place. Where nothing it reads settles the place, name the pass
 that should stand in front of it. Passes that wait for nobody any more run in the order of their names. A pass without this function
 is a compile error that names the class: `it has no function 'must_run_after'`. So is a class
 in a pass's folder that only helps it and is called `optimized` or `should_run` like a pass: give its function another name. A name that is no pass of
@@ -165,6 +165,11 @@ it, and whatever runs again after the pass follows in its turn, before the order
 by `must_run_after` among themselves, then by name. A pass whose `must_run_after` isn't met yet is skipped, and a first run may happen
 here too. It is the same object each time, so what it keeps starts again in `optimized`, and what it noted of the functions is let go at its end. Classes that would run
 again after each other without end stop the compiler and are named.
+
+The [low passes](#the-low-passes-in-order) use this for the placement and the cleaning. Those passes form a chain: each runs after the one before
+it and again after it, so the whole chain runs again when `inlining/late_inlining` or `held_by_placed` has changed functions. A new pass of the cleaning therefore names the same class
+in both functions. A place where the chain must not go on is a class of its own that runs the pass once more: `object_placement/placed_again`, which no cleaning follows, and
+`jump_threading/settled_jumps`.
 
 ### The proofs, in order
 
@@ -625,7 +630,8 @@ they are.
 
 ### The low passes, in order
 
-`low_optimization_passes/low_optimization_passes.spite` lists them, with the low proofs before the passes that
+`low_optimization_passes/low_optimization_passes.spite` finds them and answers for all: a build that doesn't optimise the program
+runs none. They [place themselves](#how-a-pass-gets-its-place), with the low proofs before the passes that
 read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
 specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement (known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
 object placement) and the cleaning (thirty-five function
@@ -642,7 +648,7 @@ once more after them. Last come two passes over the whole program, the one
 that leaves out the functions nothing reaches any more and the folding of identical functions, and then the marks on the
 [blocks that rarely run](optimizations.md#what-rarely-runs-is-written-after-the-function). A build that swaps code (`--hot-reload`, `--repl`,
 `--repl-port`), and a held development build (`--hot-reload=false`, mortaro/spite#946), runs none of
-them (`LowPassList`, D3746, extending D3624): the lowered code goes straight
+them (`LowOptimizationPasses.run`, D3746, extending D3624): the lowered code goes straight
 to the generator, so it starts fast and a reload can tell a function unchanged from its lowered code
 ([hot_reload.md](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed)).
 
@@ -655,11 +661,11 @@ reading all the instructions again to find the highest. The generator still read
 
 ### An object in the pass list keeps nothing between runs
 
-The object registered for a low pass or a low proof stays in the list until the last pass is through. So it declares no
+The object of a low pass is made once, runs each time its turn comes, and stays until its last turn. So it declares no
 attribute: what one run needs to remember belongs to an object made for that run (`Pass`, `Study`, `Placement`), which
 goes when the run ends. An attribute that still held a table of the functions would be a second owner of every one of
 them, and each later pass, which [asks that its functions are held once](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands),
-would do its whole work on one thread. `Proving` holds only the proof it runs. Checked by
+would do its whole work on one thread. Checked by
 tests/failure/compiler_passes_keep_nothing_between_runs.
 
 ### A lowered function leads to nothing it shares
@@ -688,7 +694,7 @@ finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages
 |---|---|
 | stage (`name_resolution/`, `outputs/`, ...) | `<stage>.spite` (the folder's own file, the class `Stage`) |
 | high pass | `high_optimization_passes/<pass>/pass.spite` (class `Pass`) and its helpers |
-| low pass | `low_optimization_passes/<pass>/<pass>.spite` (the entry the stage registers, named for the folder) and `pass.spite` (class `Pass`, the per-function work), with its helpers; some folders hold several entries (D1923) |
+| low pass | `low_optimization_passes/<pass>/<pass>.spite` (the entry the stage finds, named for the folder) and `pass.spite` (class `Pass`, the per-function work), with its helpers; some folders hold several entries (D1923) |
 | proof | `proofs/<proof>/proof.spite` (class `Proof`) and its helpers |
 | [short form](desugaring.md) | `desugaring/written/` or `desugaring/typed/`, one class for one form, in a folder of its own when it needs helpers. Helpers of several forms stand in `desugaring/` |
 | validator rule | `validators/<layer>/<rule>/validator.spite` (class `Validator` with a `check*` or a `refuse*`) and nothing else; `every_rule.spite` in the layer, or the [folder's own class](#a-rule-on-the-tree) |
@@ -699,8 +705,8 @@ finds the mistakes in it (D1975, which replaces D1886). The test `compiler_pages
 | helper | next to what uses it: beside the one pass or proof that reads it; in the stage folder when several passes read it (`high_optimization_passes/references.spite`, `low_optimization_passes/machine.spite`); on the representation when proofs share it (`high_intermediary_representation/writes.spite`); in the tree's folder when rules and fixes share it (`abstract_syntax_tree/unused_names`). A pass may run another pass's `Pass` (`known_headers`, `partial_evaluation`), which is no helper (D1925) |
 | other | `diagnostics`, `model`, `folder_layout`, `generators/<target>`, `development` (what a development start leaves to the first call), what the stages share: no stage of their own, so no layout beyond the emitter's; `cache`, the store that sits at stage boundaries, which no stage knows it reads from ([cache.md](cache.md)) |
 
-A high pass is [found by its folder](#how-a-pass-gets-its-place). The low passes and the proofs are registered in the constructor of the list for their stage (`pass_lists/`), in order;
-that constructor takes the place of an `every_pass.spite` or `every_proof.spite`, and is the list a pass folder is
+A pass is [found by its folder](#how-a-pass-gets-its-place). The proofs are registered in the constructor of their list (`pass_lists/proof_list.spite`), in order;
+that constructor takes the place of an `every_proof.spite`, and is the list a proof folder is
 added to (D1924).
 
 ## The lowering of a function

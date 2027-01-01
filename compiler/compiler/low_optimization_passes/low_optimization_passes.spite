@@ -1,29 +1,25 @@
 # ../../documentation/architecture.md#passes
 
 type LowOptimizationPass {
+    must_run_after: Function<List<Class>>
     should_run: Function<LowIntermediaryRepresentation.LoweredProgram, Boolean>
     optimized: Function<LowIntermediaryRepresentation.LoweredProgram, Nothing>
 }
 
 uses awaited = Diagnostics.Awaited()
-
-var passes = List<LowOptimizationPass>()
-var running = false
-
-func register(pass: LowOptimizationPass) {
-    crash not running
-    passes.append(pass)
-}
+uses environment = Environment()
 
 # ../../documentation/architecture.md#the-low-passes-in-order
+# ../../documentation/hot_reload.md#a-development-build-runs-no-optimisation-pass
 func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepresentation.LoweredProgram {
-    running = true
-    if passes.is_empty {
+    if not environment.optimizes_the_program {
         return low
     }
+    var found = PassesInOrder<LowOptimizationPass>()
+    found.find(LowOptimizationPasses)
     low.lowered_functions.each(count_the_registers)
-    while not passes.is_empty {
-        var pass = passes.remove_first()
+    while not found.passes.is_empty {
+        var pass = found.passes.remove_first()
         crash pass
         if pass.should_run(low) {
             pass.optimized(low)

@@ -148,10 +148,10 @@ optimised one. Only the test that [compares both systems](systems.md#one-program
 **A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
 build need different behaviour, one of three things happens:
 
-- **A high pass asks `Environment` in `should_run`**, before it asks what the program holds ([how a pass gets its
+- **A pass asks `Environment` in `should_run`**, before it asks what the program holds ([how a pass gets its
   place](architecture.md#how-a-pass-gets-its-place)).
-- **A low pass or proof is left out of a list.** `proof_list.spite` and `low_pass_list.spite` are the
-  lists, in the order they run. A development build runs no low pass at all, so its low list is empty. A build with a REPL leaves out the proof that every
+  A development build runs no low pass at all: `LowOptimizationPasses.run` answers that once for its folder.
+- **A proof is left out of a list**, `proof_list.spite`, in the order they run. A build with a REPL leaves out the proof that every
   attribute is read, since a typed line may read it.
 - **A stage is handed a setting**, named for what it does and not for the build that wants it: `shrinks_every_class`,
   `follows_parameters`.
@@ -325,7 +325,8 @@ Older test hooks have process variables of their own and could move here: `SPITE
 | the settings | `../spite/environment.spite`, `command_line/settings.spite`, `command_line/setting_kinds.spite`, `command_line/command_line.spite` |
 | what a wrong flag is told | `validators/command_line/` |
 | what a build does | `../spite/environment.spite` |
-| the two lists | `pass_lists/` |
+| the list of proofs | `pass_lists/proof_list.spite` |
+| the passes | `high_optimization_passes/`, `low_optimization_passes/`, placed by `passes_in_order.spite` |
 
 ---
 

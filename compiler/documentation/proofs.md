@@ -1681,7 +1681,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: the read keeps its test.
 - **Lives in**: the low proof `proofs/bounds_proven_by_signed_tests` (`decide_the_lowered_bound`), beside [a counted
   loop's](#a-counted-loop-reads-its-items-unchecked). The loop's count and the read's count become one register only
-  after the last copies are merged, so the bounds are settled once more there (`LowPassList.register_the_settled_bounds`).
+  after the last copies are merged, so the bounds are settled once more there (`ProvenBounds` runs again after `PackedPairs`).
   A loop that writes the buffer is proven the same way, since [a byte written is no attribute's
   memory](optimizations.md#the-bytes-of-a-buffer-are-no-attributes-memory).
 - **Checked by**: tests/optimizing/a_buffer_read_in_a_counted_loop_tests_nothing,
@@ -1709,7 +1709,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   `cells.count - 1`.
 - **Falls back**: the test is made again.
 - **Lives in**: the low proof `proofs/dominating_tests`, run in each cleaning and when the bounds are settled
-  (`LowPassList.register_the_settled_bounds`), after the signed-test proof, which
+  (`ProvenBounds` runs again after `PackedPairs`), after the signed-test proof, which
   adds its answers to the same record on each function; the pass `low_optimization_passes/proven_bounds` writes
   them (the comparison becomes its constant answer) and the folding and jump threading after it take the branch.
 - **Checked by**: tests/testing/dominated_tests,
