@@ -684,7 +684,10 @@ to the generator, so it starts fast and a reload can tell a function unchanged f
 `LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
 every function on every thread before the first low pass, since lowering writes some functions with registers numbered
 by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
-reading all the instructions again to find the highest. The generator still reads the function itself.
+reading all the instructions again to find the highest (mortaro/spite#963). The count may be higher than the highest
+register left, so two kinds still read the instructions: the generator, and a pass that numbers new registers from the
+highest one used, so that the frame stays as small (`lent_text_rooms`, and only in a function it gives a room). Checked by
+tests/failure/low_passes_read_the_register_count.
 
 ### An object in the pass list keeps nothing between runs
 
@@ -1633,6 +1636,18 @@ and how often they were asked for. The second counts the steps of the search for
 at is one step, and what it reached is looked up, not walked to. So the steps grow with the calls, not with their square.
 
 **Checked by:** tests/compiling/a_class_lists_its_functions_once, tests/compiling/what_a_making_reaches_is_looked_up.
+
+### Counting the readings of the waits question
+
+The study of what a frame loop may start asks for each function it reaches whether it waits (`Frame.Mentions.waits_by_key`).
+`Facts` answers from what it has read, and reads a body again only inside a cycle of calls
+([whether a function waits](proofs.md#whether-a-function-waits)), so one study reads each body a few times, however many questions it is asked.
+The `waits_readings` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts the readings of every study
+`Frame.Starts` makes and ends with `waits readings: 1338 for 405 bodies in 1 studies`. The test `the_waits_question_reads_each_body_a_few_times`
+builds a chain of 10 calls and one of 40 that end in a sleep, each called from a frame loop: both read each body at most four times, and
+each further call adds at most four readings (it adds three). Had every question walked the call graph from scratch, the readings would
+grow with the square of the calls (mortaro/spite#963): 371,403 and 1,695,513 readings for the two chains. On the compiler's own source
+one study reads 641,525 times for 49,316 bodies, thirteen readings each, nearly all of them the rounds inside its cycles of calls.
 
 ### A file beside the executable
 
