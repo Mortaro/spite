@@ -89,7 +89,7 @@ func function_named_by(path: List<String>): AbstractSyntaxTree.Shapes.Declaratio
     var owner = state.symbols.find(owner_name, state.context.file.namespace)
     fallback owner
     fallback declared_type_of(path) == null
-    if state.symbols.file_for(owner.path) == null {
+    if monomorphiser.is_unread(owner) {
         monomorphiser.read_later_class(owner)
     }
     var file = state.symbols.file_for(owner.path)
@@ -314,7 +314,7 @@ func type_of_a_path(path: List<String>, arguments: List<AbstractSyntaxTree.Shape
     if found == null {
         return unresolved()
     }
-    if state.symbols.file_for(found.path) == null {
+    if monomorphiser.is_unread(found) {
         monomorphiser.read_later_class(found)
     }
     return class_type_of(found, arguments, named_here)
@@ -497,7 +497,7 @@ func kept_by_the_arguments(
     }
     var found = state.symbols.find(suggestion, state.context.file.namespace)
     fallback found
-    if state.symbols.file_for(found.path) == null {
+    if monomorphiser.is_unread(found) {
         monomorphiser.read_later_class(found)
     }
     var file = state.symbols.file_for(found.path)
@@ -780,7 +780,7 @@ func written_type_of(path: List<String>): Model.Type? {
         var owner_name = owner_path.join(".")
         var owner_file = state.symbols.find(owner_name, state.context.file.namespace)
         fallback owner_file
-        if state.symbols.file_for(owner_file.path) == null {
+        if monomorphiser.is_unread(owner_file) {
             monomorphiser.read_later_class(owner_file)
         }
         var owner_model = state.program.class_named(owner_file.namespace)
@@ -838,7 +838,7 @@ func declared_in_the_root_class(name: String): Model.Type? {
 func outer_class_model(key: String): Model.ClassModel? {
     var outer_file = state.symbols.map.class_named(key)
     fallback outer_file
-    if state.symbols.file_for(outer_file.path) == null {
+    if monomorphiser.is_unread(outer_file) {
         monomorphiser.read_later_class(outer_file)
     }
     return state.program.class_named(key)
@@ -853,7 +853,7 @@ func declared_as_a_file(path: List<String>): Model.Type? {
 }
 
 func declared_by_its_file(found: Mapping.ClassFile, name: String): Model.Type? {
-    if state.symbols.file_for(found.path) == null {
+    if monomorphiser.is_unread(found) {
         monomorphiser.read_later_class(found)
     }
     var file = state.symbols.file_for(found.path)
@@ -1008,7 +1008,7 @@ func classes_of_the_folder_declaring(folder: Mapping.MappedFolder, name: String)
     var index = 0
     while index < folder.files.count {
         var class_file = folder.files[index]
-        if state.symbols.file_for(class_file.path) == null {
+        if monomorphiser.is_unread(class_file) {
             monomorphiser.read_later_class(class_file)
         }
         index = index + 1

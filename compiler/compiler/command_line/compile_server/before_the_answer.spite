@@ -10,7 +10,6 @@ var is_held = false
 var typed_path = ""
 var typed_text = ""
 var walks = List<AbstractSyntaxTree.Walk>()
-var walked_count = 0
 var read_digests = Dictionary<String, String>()
 var classes = List<HeldClass>()
 var built_functions = List<HighIntermediaryRepresentation.HighFunction>()
@@ -27,6 +26,10 @@ var copied_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var plain_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var handed_on_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var handed_on_needs = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var back_references = Model.BackReferences()
+var kept_parents = Model.ParentPairs()
+var held_back_count = 0
+var counted_count = 0
 var checkpoint: HighIntermediaryRepresentation.Building.Checkpoint? = null
 
 func let_go() {
@@ -46,8 +49,16 @@ func hold(starting_high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     var symbols = context.resolver.state.symbols
     walks = symbols.walks.copy()
-    walked_count = symbols.walked_classes.count
     read_digests = symbols.read_digests.digests.copy()
+    hold_the_links()
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func hold_the_links() {
+    back_references = high.model.back_references
+    kept_parents = high.model.kept_parents
+    held_back_count = back_references.back_keys.count
+    counted_count = back_references.counted_keys.count
 }
 
 # ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
@@ -109,6 +120,7 @@ func hold_the_program() {
 func put_back() {
     fallback is_held
     put_back_what_was_read()
+    put_back_the_links()
     var held = checkpoint
     let_go()
     if held {
@@ -150,11 +162,43 @@ func put_back_a_class(held: HeldClass) {
     high.layout.lay_out_to_move(held.model)
 }
 
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func put_back_the_links() {
+    back_references.back_keys.truncate(held_back_count)
+    back_references.counted_keys.truncate(counted_count)
+    high.model.back_references = back_references
+    high.model.kept_parents = kept_parents
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
 func put_back_what_was_read() {
     var symbols = context.resolver.state.symbols
-    symbols.walks = walks
-    symbols.walked_classes.truncate(walked_count)
-    symbols.read_digests.digests = read_digests
+    put_back_the_walks(symbols)
+    put_back_the_digests(symbols.read_digests)
     fallback not typed_path.is_empty
     symbols.typed_texts[typed_path] = typed_text
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func put_back_the_walks(symbols: Symbols.SymbolTable) {
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        crash walk
+        symbols.walks[index] = walk
+        index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func put_back_the_digests(digests_now: Symbols.ReadDigests) {
+    var paths = read_digests.keys()
+    var index = 0
+    while index < paths.count {
+        var path = paths[index]
+        var digest = read_digests[path]
+        crash digest != null
+        digests_now.digests[path] = digest
+        index = index + 1
+    }
 }

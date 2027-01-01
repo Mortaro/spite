@@ -1,0 +1,125 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func ReplLinesAfterARefusedLineAreQuick() {
+    type_lines_into("refused", "refused.txt")
+    type_lines_into("typed", "typed.txt")
+    type_lines_into("mistaken", "mistaken.txt")
+    type_lines_into("saved", "saved.txt")
+}
+
+func type_lines_into(name: String, typed_name: String) {
+    console.print(name)
+    var outside: Path? = "{build.program}/{name}"
+    crash outside
+    var child = outside.joined("lines")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var lines_path = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_path)
+    var dragon_path = child.joined("dragon.spite")
+    copy_a_text("dragon.txt", dragon_path)
+    var hotter_path = child.joined("hotter_dragon.txt")
+    copy_a_text("hotter_dragon.txt", hotter_path)
+    var log_path = child.joined(".spite/build/lines.compile_server.log")
+    remove_a_file(log_path)
+    var typed_path = outside.joined("typed.txt")
+    copy_a_text(typed_name, typed_path)
+    var here = program.working_directory()
+    crash here != null
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../../../../standard_library"
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process("{compiler} --repl --hot-reload --standard-library-path={library} <{typed}", no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var build_path = child.joined(".spite/build")
+    stop_the_compile_server(build_path)
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+    var builds = whole_builds(log_path)
+    var refused = builds.count_where(has_refused)
+    var taken = builds.count - refused
+    console.print("whole builds that refused: {refused}, that took a line: {taken}")
+}
+
+func whole_builds(path: Path): List<String> {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    return lines.filter(is_a_whole_build)
+}
+
+func has_refused(line: String): Boolean {
+    return line.trimmed.ends_with("status 1")
+}
+
+func is_a_whole_build(line: String): Boolean {
+    return line.starts_with("answered full in ") and line.contains("compiled by the server's own compiler")
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("lines.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    write_a_text("{folder}/lines.compile_server_stop_{id}", id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not trimmed.starts_with("spite: ")
+    console.print(trimmed)
+}
+
+func copy_a_text(name: String, to: Path) {
+    var from_path: Path? = "{build.program}/{name}"
+    crash from_path
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: String, text: String) {
+    var file_path: Path? = path
+    crash file_path
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

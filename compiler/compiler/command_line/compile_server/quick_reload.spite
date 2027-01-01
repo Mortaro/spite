@@ -113,6 +113,30 @@ func keep_a_file(written: String) {
     keep_a_digest(written)
 }
 
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func brings_a_changed_file(): Boolean {
+    var index = _classes_kept
+    while index < high.model.order.count {
+        var model = high.model.order[index]
+        var paths = model.file.written_paths()
+        if paths.any(changed_since_it_was_read) {
+            mismatch = "{model.shown} changed since the server read it"
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func changed_since_it_was_read(written: String): Boolean {
+    var path = written.replace("\\", "/")
+    fallback built_texts.is_program_code(path)
+    var read = outputs.symbols.read_digests.digests[path]
+    var file_path: Path? = path
+    fallback read != null and file_path
+    return read != disk_facts.digest_of_file(file_path)
+}
+
 # ../../../documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func keep_the_session() {
     crash high.context
@@ -297,6 +321,9 @@ func answered(address: String): List<String> {
     }
     if rebuilt.is_empty {
         return full("the changed functions could not be built again: {mismatch}")
+    }
+    if brings_a_changed_file() {
+        return full(mismatch)
     }
     if not tree_pairs.removed_keys.is_empty {
         var still_called = removed_functions.still_called(tree_pairs.removed_keys, rebuilt)
@@ -533,13 +560,19 @@ func refusal_of_the_typed_line(): List<String> {
     var only = List<Diagnostics.Problem>()
     only.append(found.first)
     var text = checks.listed_and_forgotten(only)
-    before_the_answer.put_back()
-    drop_the_typed_functions()
+    put_back_the_refused()
     var told = List<String>()
     told.append("stopped 1")
     var lines = text.split("\n")
     lines.each(told.append)
     return told
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func put_back_the_refused() {
+    before_the_answer.put_back()
+    removed_functions.forget_what_was_refused()
+    drop_the_typed_functions()
 }
 
 func stops_the_answer(told: List<String>): Boolean {
@@ -551,8 +584,7 @@ func answers_in_full(told: List<String>): Boolean {
 }
 
 func full(reason: String): List<String> {
-    before_the_answer.put_back()
-    drop_the_typed_functions()
+    put_back_the_refused()
     var only = List<String>()
     only.append("full")
     only.append(reason)
