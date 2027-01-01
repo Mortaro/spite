@@ -5839,6 +5839,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   - the passes do little beside the writes (less than makes a loop worth a band at all), since one thread repeats the writes after the join,
     or a write stands in a loop inside the pass.
 - **Buys**: bands for loops that work something out for each item and keep it under the item's key.
+- **Costs**: a dictionary for each chunk, and each key is hashed twice: in its chunk, and once more after the join.
 - **Missing**: a dictionary held by an attribute; a write made by a function the pass calls.
 - **Lives in**: `high_optimization_passes/banded_loops/keyed_writes.spite`, `parted_lists.spite`, `chunked_appends.spite`,
   `owned/writes.spite` (`study_a_keyed_write`).
