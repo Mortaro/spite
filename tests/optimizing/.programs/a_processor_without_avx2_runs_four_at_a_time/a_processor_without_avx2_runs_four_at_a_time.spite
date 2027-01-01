@@ -7,7 +7,7 @@ var said = ""
 var _detected_bytes = [246, 195, 32, 116, 4, 176, 2]
 var _greater_without_avx2 = " 66 0f 66 "
 var _added_without_avx2 = " 66 0f d4 "
-var _other = "asked_as_a_copy"
+var _copy = "_copy"
 var _digest_span = 1000003
 var _some_bound = 200
 var _low = -300
@@ -24,7 +24,9 @@ func AProcessorWithoutAvx2RunsFourAtATime() {
         run_all(count, start)
         index = index + 1
     }
-    if program.command_line().contains(_other) {
+    var path = program.executable_path()
+    crash path != null
+    if path.contains(_copy) {
         console.print(said)
         return
     }
@@ -33,8 +35,8 @@ func AProcessorWithoutAvx2RunsFourAtATime() {
     console.print("the largest number is looked for without AVX2 too:", finds_the_largest)
     console.print("the total of short numbers is added without AVX2 too:", adds_the_shorts)
     var others = said_without_avx2()
-    console.print("the loops say the same without AVX2:", others == said)
-    if others != said {
+    console.print("the loops say the same without AVX2:", others == said.trimmed)
+    if others != said.trimmed {
         console.print(said, others)
     }
     var lines = said.split("\n")
@@ -134,12 +136,14 @@ func said_without_avx2(): String {
     written[place] = 1
     var own_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time")
     var copy_name = program.executable_file_name("a_processor_without_avx2_runs_four_at_a_time_copy")
-    var copy_path: Path? = path.replace(own_name, copy_name)
+    var folder = path.slice(0, path.length - own_name.length)
+    crash folder != null
+    var copy_path: Path? = "{folder}{copy_name}"
     crash copy_path and copy_path != own_path
     var copied = File(copy_path)
     crash copied.write_buffer(written)
     copied.is_executable = true
-    var process = Process(copy_path, [_other])
+    var process = Process(copy_path, [])
     crash process.run() == 0
     var answer = process.read_output_as_string()
     crash answer != null and copied.remove()
