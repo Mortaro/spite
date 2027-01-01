@@ -2190,6 +2190,75 @@ session and a build that swaps its code keep each block in its class, since they
 
 - **Checked by**: tests/optimizing/free_blocks_are_cut_for_smaller_objects
 
+## The first thread's free blocks stand at a fixed address
+
+mortaro/spite#196. In a program with threads an allocation finds the lists of its thread through the thread slot: it reads the
+slot's number, tests it, reads the lists' address and tests that. A program without threads has one set of lists in its
+data, and takes their address as a constant.
+
+The thread the program began on now has its lists in the program's data too. `_start` puts their address in the thread slot before
+anything is allocated (`emit_the_starting_routine` in `generators/x64/small_blocks.spite`), so code that asks the slot finds the same
+lists. And a function [only that thread runs](#a-function-only-one-thread-runs-counts-plainly) doesn't ask:
+
+```gdscript piece
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+| | before | now |
+| --- | --- | --- |
+| find the lists | 2 loads, 2 tests | the address, as a constant |
+| let go of an object | the same, then a load and a comparison with the thread's number | the address, then one comparison with 0 |
+| let go of an object [only this thread makes](proofs.md#objects-of-a-class-made-on-one-thread) | the same | the address |
+
+The first thread's number is 0. A block whose tag holds another number came from a thread of the pool. Its free calls the shared
+routine, which hands it back to its thread.
+
+**When it does not apply:** code that a band or started work reaches, and a function that starts work itself. A program that hands a
+function to C, since C may call it on any thread. `--debug-memory` builds, REPL sessions and builds that swap their code.
+
+**What a program can observe:** the time. The program asks the system for its thread slot when it starts, and no longer at its
+first allocation.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
+## A loop on the first thread lets objects go without asking
+
+mortaro/spite#196. An object goes with a call of `_free_<Class>`, which is written once for all code. Any thread may run it, so it looked for
+the lists of its thread, compared the thread the block came from and asked at every count whether to lock, also when only
+[a function one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly) called it.
+
+```gdscript piece
+while round < 200 {
+    ledger.enter(round)
+    round = round + 1
+}
+```
+
+Each round makes an `Entry` and lets the one before it go. A call in a loop of such a function now goes to a copy, `_free_Entry$alone`
+(`low_optimization_passes/frees_on_the_first_thread`). Only the first thread's code calls the copy, so it is a function one thread runs
+as well: it counts plainly and finds [the lists at their fixed address](#the-first-threads-free-blocks-stand-at-a-fixed-address). When it lets go of
+what the object held, it calls the copies for those classes too.
+
+**When it does not apply:** a call outside of a loop, which would cost a copy and save little. `_free_by_class`, for an object whose class isn't
+known. A class whose objects only the first thread's code lets go of anyway, whose one function is enough. A program without
+threads, a development build, `--debug-memory` and a build that watches the counts.
+
+**What a program can observe:** the time, and a few hundred bytes for each class with a copy.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
 ## Scattered free memory is grouped while a loop fills it with objects that stay
 
 A free list hands out the block freed last. After a program let go of many objects in any order, the list jumps all over

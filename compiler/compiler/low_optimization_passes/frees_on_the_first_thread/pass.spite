@@ -1,0 +1,93 @@
+# ../../../documentation/optimizations.md#a-loop-on-the-first-thread-lets-objects-go-without-asking
+
+var program: LowIntermediaryRepresentation.LoweredProgram
+
+var _by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var _copied = Dictionary<String, String>()
+var _waiting = List<LowIntermediaryRepresentation.LowFunction>()
+var _a_free = "_free_"
+var _a_free_of_any_class = "_free_by_class"
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func transformed() {
+    program.lowered_functions.each(note_a_function)
+    var written = program.lowered_functions.copy()
+    written.each(read_its_loops)
+    while not _waiting.is_empty {
+        var copy = _waiting.remove_last()
+        crash copy
+        call_the_copies_everywhere(copy)
+    }
+}
+
+func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    _by_key[function.key] = function
+}
+
+func read_its_loops(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback function.counts_alone and not function.is_resumable and program.is_selected(function.key)
+    fallback function.blocks.any(lets_an_object_go)
+    var nests = LowOptimizationPasses.GroupedBlocks.LoopNests()
+    nests.read_the_function(function)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if nests.innermost_of(block_index) >= 0 {
+            var block = function.blocks[block_index]
+            call_the_copies(block)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func call_the_copies_everywhere(function: LowIntermediaryRepresentation.LowFunction) {
+    function.blocks.each(call_the_copies)
+}
+
+func lets_an_object_go(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_a_free_of_a_class)
+}
+
+func is_a_free_of_a_class(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.function.starts_with(_a_free) and instruction.function != _a_free_of_any_class
+}
+
+func call_the_copies(block: LowIntermediaryRepresentation.LowBlock) {
+    var place = 0
+    while place < block.instructions.count {
+        var instruction = block.instructions[place]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and is_a_free_of_a_class(instruction) {
+            var key = copy_of(instruction.function)
+            if key != instruction.function {
+                var call = instruction.copy()
+                call.function = key
+                block.instructions[place] = call
+            }
+        }
+        place = place + 1
+    }
+}
+
+func copy_of(key: String): String {
+    var known = _copied[key]
+    if known != null {
+        return known
+    }
+    _copied[key] = key
+    var function = _by_key[key]
+    if function == null or function.counts_alone or function.is_resumable or function.ends_a_thread {
+        return key
+    }
+    var copy_key = "{key}$alone"
+    _copied[key] = copy_key
+    _copied[copy_key] = copy_key
+    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
+    var copy = evaluation.cloned_function(function, copy_key)
+    copy.counts_alone = true
+    program.lowered_functions.append(copy)
+    _waiting.append(copy)
+    return copy_key
+}

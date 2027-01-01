@@ -778,6 +778,18 @@ func test_a_thread_that_stays_asleep_gives_its_small_blocks_back() {
     crash program.answers(["sum of what was let go: {sum}", "the sleeping threads gave them back: true", "sum of what stays: {sum}", "sum of what is made after it: {sum}"])
 }
 
+func test_the_first_thread_finds_its_free_blocks_without_asking() {
+    var program = Started("optimizing", "the_first_thread_finds_its_free_blocks_without_asking")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["sums: 319996802016 19701", "what makes them, reads of the slot: 0", "what makes them, comparisons: 0", "what lets them go, reads of the slot: 0", "what lets them go, comparisons: 0"])
+}
+
+func test_objects_of_other_threads_go_back_to_them() {
+    var program = Started("optimizing", "objects_of_other_threads_go_back_to_them")
+    program.flags = ["--release", "--low-ir", "--machine-code"]
+    crash program.answers(["sum of the marks: 480287949970", "a list of marks asks whose it is before it goes: true"])
+}
+
 func test_free_blocks_are_cut_for_smaller_objects() {
     var program = Started("optimizing", "free_blocks_are_cut_for_smaller_objects")
     program.flags = ["--release"]
