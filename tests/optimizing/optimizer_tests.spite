@@ -1953,14 +1953,20 @@ func test_what_a_union_holds_is_asked_for_too() {
 func test_calls_that_write_apart_run_at_once() {
     var program = Started("optimizing", "calls_that_write_apart_run_at_once")
     program.flags = ["--low-ir"]
-    crash program.answers(["one object, two attributes: 34 677", "two made here: 524 810", "two attributes: 87 373", "two classes: 497 274", "two lists: 50 50 125 480", "a number and nothing: 79 330 79", "one sheet read by two: 385 385", "three in a row: 494 274 235", "TO FILL"])
+    crash program.answers(["one object, two attributes: 860 355", "two made here: 758 541", "two attributes: 324 107", "two classes: 283 306", "two lists: 50 50 125 480", "a number and nothing: 915 883 915", "one sheet read by two: 290 290", "three in a row: 396 306 449", "in a loop that reads both: 341", "CallsThatWriteApartRunAtOnce starts on the pool: 1", "Workshop.two_made_here starts on the pool: 1", "Workshop.two_attributes starts on the pool: 1", "Workshop.two_classes starts on the pool: 1", "Workshop.two_lists starts on the pool: 1", "Workshop.numbers_and_nothing starts on the pool: 1", "Workshop.one_sheet starts on the pool: 1", "Workshop.three_in_a_row starts on the pool: 2", "Workshop.in_a_loop starts on the pool: 1"])
 }
 
 # ../../compiler/documentation/proofs.md#calls-in-a-row-that-write-apart
 func test_calls_that_may_meet_run_in_order() {
     var program = Started("optimizing", "calls_that_may_meet_run_in_order")
     program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["one ledger in two: 380", "one object under two names: 497", "handed what the first writes: 373 480", "handed the answer: 945 883", "one attribute of its own: 92", "first speaks: 34", "second speaks: 34", "both count in a singleton: 345", "not made here: 1000", "the first keeps the second: 607 621", "something stands between", "794 71", "TO FILL"])
+    crash program.answers(["one ledger in two: 252", "one object under two names: 283", "handed what the first writes: 107 982", "handed the answer: 682 796", "one attribute of its own: 593", "first speaks: 860", "second speaks: 860", "both count in a singleton: 801", "not made here: 827", "the first keeps the second: 427 961", "something stands between", "31 823", "`Worker.work` and `Worker.work_from` run one after the other: `Worker.work_from` is handed `total` of a `CallsThatMayMeetRunInOrder.Ledger`, which `Worker.work` may write", "`Worker.worked` and `Worker.work_from` run one after the other: `Worker.work_from` is handed `made`, which `Worker.worked` answers", "`Meetings.add_threes` and `Meetings.add_fives` run one after the other: `Meetings.add_threes` may write `_shared_rounds` of a `CallsThatMayMeetRunInOrder.Meetings`, which `Meetings.add_fives` uses", "`Speaker.speak` and `Speaker.speak` run one after the other: it makes a foreign call (in `Kernel.write`, reached from `Speaker.speak`)", "`Counter.count_up` and `Counter.count_up` run one after the other: it changes the singleton `CallsThatMayMeetRunInOrder.Tally`", "`Worker.work` and `Worker.work` run one after the other: `first`, which `Worker.work` is called on, is not made once in this function", "`Worker.work`, `Worker.work` run at once: each writes only what it alone holds, which is asked first, and when something else holds it too they run one after the other", "`Node.add_up`, `Node.add_up` run at once: each writes only what it alone holds, which is asked first, and when something else holds it too they run one after the other", "`Worker.work`, `Worker.work` run at once: each writes only what it alone holds, which is asked first, and when something else holds it too they run one after the other"])
+}
+
+# ../../compiler/documentation/proofs.md#calls-in-a-row-that-write-apart
+func test_objects_shared_deep_down_are_written_in_order() {
+    var program = Started("optimizing", "objects_shared_deep_down_are_written_in_order")
+    crash program.answers(["held by two attributes: 491", "held by two locals: 927", "in two lists: 741", "in two dictionaries: 555", "in two unions: 369", "handed to both: 570", "read by the second: 57 57", "held beside the roots: 910", "apart: 415 198", "one list in two attributes: 621 0 621", "two lists in two attributes: 427 0 257", "one list from another: 427 961 2"])
 }
 
 # ../../compiler/documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first

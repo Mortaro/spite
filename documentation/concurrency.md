@@ -31,7 +31,7 @@ Where the compiler can't prove that work is independent, the work runs in order.
 |---|---|
 | calls in a row | if none of them changes what another one uses, and each takes long enough |
 | `particles.each_step()` | if each step only changes its own item, and the list is long enough |
-| `particles.each(settle)`, `particles.map(measured)` | the same |
+| `particles.each(settle)`, `particles.map(measured)`, `particles.filter(is_rare)` | the same |
 | a `while` over the positions of a list | the same |
 | a call that waits, in the loop of a game | the frames go on meanwhile |
 

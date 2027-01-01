@@ -4872,7 +4872,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
      its own object and what it is handed; or
   2. **by owner**, when both write the same place of objects that only one of them reaches. Here a call may write only what it reaches from its root:
      the object it is called on, when that is an attribute of `this` or an object made once in this function, and, for a call on `this` itself, each
-     attribute of `this` that it uses and that leads to something written. No two calls share a root, no call on `this` writes an attribute of `this` that the other uses, and
+     attribute of `this` that it uses and that leads to something written. Two calls on `this` may share `this`, and no such attribute. No two calls share a root otherwise, no call on `this` writes an attribute of `this` that the other uses, and
      nothing one writes is read by the other through an object that isn't its own. Whether the roots and every step from them to what is written are held once is
      asked when the program runs (`CallsApart.HeldApart`, with the same `Walks` as the bands). If so, each written object has one holder, and a chain of
      holders leads to one root.
@@ -4885,7 +4885,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
 - **Lives in**: the high pass `calls_apart`, right after `overlapped_work` (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
   writes the question).
-- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once, tests/optimizing/calls_that_may_meet_run_in_order.
+- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once, tests/optimizing/calls_that_may_meet_run_in_order,
+  tests/optimizing/objects_shared_deep_down_are_written_in_order.
 
 ### Classes in a list that share nothing written
 
