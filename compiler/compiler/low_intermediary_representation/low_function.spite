@@ -71,3 +71,28 @@ func get_allocates_anything(): Boolean {
     }
     return false
 }
+
+# ../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func get_may_loop(): Boolean {
+    var block_index = 0
+    while block_index < blocks.count {
+        var block = blocks[block_index]
+        if goes_back(block, block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func goes_back(block: LowBlock, block_index: Integer): Boolean {
+    var last = block.instructions.last
+    fallback last
+    if last.class == Instructions.Jump {
+        return last.block <= block_index
+    }
+    if last.class == Instructions.Branch {
+        return last.when_true <= block_index or last.when_false <= block_index
+    }
+    return false
+}

@@ -180,6 +180,8 @@ times. So it first looks for what it can't do without, with one walk that makes 
   made for every block of the program.
 - `SteadyOrOther` leaves a function that loads no steady object or holds on to none, before it counts what every instruction writes.
 - `LimitedLoops` cleans the functions it changed by itself. Asking `DeadCode` and `LiveValues` to run again after it cleaned the whole program for a few loops.
+- `OwnFreeBlocks` and `QuestionsBeforeLoops` leave a function without a loop (`LowFunction.may_loop`): every loop has an edge to its own block or an earlier one.
+- `TableReads` writes only those blocks again that read through the address of a table.
 - A copy of a function (`compile_time_evaluation/whole_copies.spite`) reads that function only. The passes that make copies need no study of the program for it.
 
 To find such a place, compare two compilers on the same program with a sampling profiler. What grows is seldom the pass itself: it's the allocating and freeing of its
