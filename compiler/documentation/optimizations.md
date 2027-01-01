@@ -8808,9 +8808,12 @@ several lines wherever it begins. The padding in front of the line is jumped ove
 which begins on a page in both executables, so Windows and Linux follow one rule.
 
 **When it does not apply:** a development build (`Allocation.OwnSlots` asks for no alignment), every other loop, which
-keeps its head on 32 bytes, and code outside functions, such as the slow halves and what a reload writes.
+keeps its head on 32 bytes, a loop in a function [only a stop reaches](proofs.md#a-function-only-a-stop-reaches-is-written-small),
+such as the crash report's and the parts of a function that only lead to a stop, which run at most once, and code outside
+functions, such as the slow halves and what a reload writes. Leaving out what only a crash runs takes the cost from about
+1.1 % of a small program's code to 0.3 %.
 **What a program can observe:** the time, and a larger executable: at most 63 bytes for each such loop.
-`tests/optimizing/a_small_hot_loop_begins_on_a_cache_line` reads its own machine code.
+`tests/optimizing/a_small_hot_loop_begins_on_a_cache_line` and `a_loop_only_a_crash_runs_keeps_its_place` read their own machine code.
 
 ## A block that only stops the program is written after the function
 
