@@ -378,6 +378,13 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
         return lowering.single(nothing_made)
     }
     var class_key = made.value_type.name
+    if made.is_shared_while_empty {
+        var sharing = SharedEmptyLists(state)
+        var shared = sharing.address_of(class_key)
+        if shared >= 0 {
+            return lowering.single(shared)
+        }
+    }
     var made_model = state.layout.program.class_named(class_key)
     crash made_model
     if state.program.static_classes.contains(class_key) {

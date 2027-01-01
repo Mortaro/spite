@@ -1,0 +1,131 @@
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+
+uses environment = Environment()
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var uses = HighIntermediaryRepresentation.AttributeUses()
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var candidates = Dictionary<String, Model.AttributeModel>()
+var defaults = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+var reading = Readings()
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.FilledRooms.Pass]
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback environment.optimizes_the_program and not environment.translates_alone
+    return high.is_optimized and high.collections_are_the_librarys
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    program = high
+    candidates = Dictionary<String, Model.AttributeModel>()
+    defaults = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+    uses = HighIntermediaryRepresentation.AttributeUses()
+    uses.read_the_program(high)
+    high.model.order.each(note_the_candidates_of)
+    fallback not candidates.is_empty
+    reading = Readings()
+    reading.start(high, candidates)
+    var functions = every_function()
+    functions.each(reading.look_at)
+    fallback reading.keeps_any()
+    reading.is_guarding = true
+    functions.each(reading.guard_in)
+    defaults.each(share_a_default)
+}
+
+func every_function(): List<HighIntermediaryRepresentation.HighFunction> {
+    var found = program.built_functions.copy()
+    program.trimmed_defaults.each(found.append)
+    return found
+}
+
+func note_the_candidates_of(model: Model.ClassModel) {
+    fallback is_an_owner_of_the_program(model)
+    var found = uses.defaults[model.key]
+    fallback found
+    var spans = uses.spans_of(model, found.body)
+    fallback spans.count == model.declared_attributes.count
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var span = spans[index]
+        crash span != null
+        if span.count == 1 and may_share(attribute) {
+            note_a_default(attribute, span)
+        }
+        index = index + 1
+    }
+}
+
+func is_an_owner_of_the_program(model: Model.ClassModel): Boolean {
+    fallback not model.is_singleton and not model.key.starts_with("Spite.")
+    fallback not library.holds(model.file.path.replace("\\", "/"))
+    fallback program.entry == null or program.entry.owner != model.key
+    return not uses.keeps_its_declared_layout(model)
+}
+
+func note_a_default(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
+    var written = span.first
+    fallback written.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    fallback written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    fallback is_an_empty_making(written.value, attribute.attribute_type)
+    candidates[attribute.key] = attribute
+    defaults.append(written)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_an_empty_making(value: Compiler.Value?, wanted: Model.Type): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback value.value_type.name == wanted.name and value.constructor == null and value.arguments.is_empty
+    fallback not value.skips_the_defaults and not value.is_never_made and value.trimmed_defaults_key.is_empty
+    return value.foreign_place.is_empty and value.constant_key.is_empty
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_share(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and not held.is_nullable
+    fallback not uses.through_shapes.contains(attribute.key)
+    crash program.layout
+    var layout = program.layout
+    fallback layout.has_a_slot(attribute) and not layout.is_embedded(attribute)
+    fallback not layout.is_lent(attribute) and not layout.is_back(attribute)
+    var model = program.model.class_named(held.name)
+    fallback model and is_a_quiet_list(model)
+    return not layout.is_back_held(model.key)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_a_quiet_list(model: Model.ClassModel): Boolean {
+    crash program.context
+    fallback model.file.path.replace("\\", "/").ends_with("/common/spite/list.spite")
+    var forms = HighIntermediaryRepresentation.Building.HeldOnceForms(program.context)
+    fallback forms.is_a_list(model)
+    return model.declared_attributes.all(starts_empty)
+}
+
+func starts_empty(attribute: Model.AttributeModel): Boolean {
+    var name = attribute.name
+    var is_counted = name == library_members.length or name == library_members.list_capacity
+    if is_counted or name == library_members.buffer {
+        return true
+    }
+    fallback attribute.attribute_type.kind == 'object'
+    return program.unsubscribed_observers.contains(attribute.attribute_type.name)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func share_a_default(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    fallback reading.keeps(written.attribute.key)
+    var made = written.value
+    crash made.class == HighIntermediaryRepresentation.Values.MakeObject
+    made.is_shared_while_empty = true
+}

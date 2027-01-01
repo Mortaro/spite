@@ -1,0 +1,30 @@
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+
+var state: FunctionLoweringState
+
+func SharedEmptyLists(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_share(class_key: String): Boolean {
+    fallback not state.program.settings.swaps_code and state.layout.holds_texts_whole
+    var tables = ConstantTables(state)
+    return tables.is_written_whole(class_key)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func address_of(class_key: String): Integer {
+    if not may_share(class_key) {
+        return -1
+    }
+    var no_items = List<Compiler.Value>()
+    var table = HighIntermediaryRepresentation.ConstantTable(no_items, class_key, false)
+    var tables = ConstantTables(state)
+    var label = tables.label_of(table)
+    var lowering = FunctionLowering(state)
+    var held = lowering.new_register()
+    var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(held, label)
+    lowering.emit(addressed)
+    return held
+}
