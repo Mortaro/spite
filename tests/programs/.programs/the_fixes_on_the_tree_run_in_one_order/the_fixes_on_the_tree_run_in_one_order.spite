@@ -1,30 +1,28 @@
 uses console = Console()
 
-var fixes: Path = "../../../../compiler/compiler/fixes"
-var root: Path = "../../../../compiler/compiler/fixes"
+var compiler: Path = "../../../../compiler/compiler"
+var root: Path = "../../../../compiler/compiler"
+var class_word = "Fix"
 var follows = Dictionary<String, String>()
-var order = List<String>()
+var starts = List<String>()
+var shown_followers = 0
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func TheFixesOnTheTreeRunInOneOrder() {
-    read_a_folder("while_reading")
-    read_a_folder("before_asking")
-    read_a_folder("abstract_syntax_tree")
-    var last = ""
-    var index = 0
-    while index < follows.count {
-        var next = follows[last]
-        crash next != null
-        order.append(next)
-        last = next
-        index = index + 1
-    }
-    var shown = order.join(" ")
-    console.print(shown)
+    read_a_folder("fixes/while_reading")
+    read_a_folder("fixes/before_asking")
+    read_a_folder("fixes/abstract_syntax_tree")
+    show_the_order()
+    read_a_folder("fixes/after_reading")
+    read_a_folder("fixes/after_late_reading")
+    show_the_order()
+    class_word = "Validator"
+    read_a_folder("validators/tree_rules")
+    show_the_order()
 }
 
 func read_a_folder(name: Path) {
-    root = fixes.joined(name)
+    root = compiler.joined(name)
     var path: Path = root
     var folder = Directory(path)
     var entries = folder.entries()
@@ -34,14 +32,21 @@ func read_a_folder(name: Path) {
 
 func read_an_entry(entry: Directory.Entry) {
     switch entry {
-        Directory: read_a_fix(entry)
-        File: console.print("a file stands where a fix's folder should")
+        Directory: read_one(entry)
+        File: read_the_folders_own_class(entry)
     }
 }
 
-func read_a_fix(folder: Directory) {
+func read_the_folders_own_class(file: File) {
+    var written: String = root
+    var own = file.file_name.replace(".spite", "")
+    fallback not written.ends_with("/{own}")
+    console.print("'{file.file_name}' stands where a folder should")
+}
+
+func read_one(folder: Directory) {
     var name = folder.folder_name
-    var path: Path? = "{root}/{name}/fix.spite"
+    var path: Path? = "{root}/{name}/{class_word.snake_case}.spite"
     crash path
     var file = File(path)
     var text = file.read_as_string()
@@ -51,20 +56,53 @@ func read_a_fix(folder: Directory) {
     crash declared != null
     var answer = lines[declared + 1]
     crash answer != null
-    var earlier = ""
+    var class_name = class_name_of(name)
     var written = answer.trimmed
-    if written.starts_with("return [") {
-        var end = written.index_of(".Fix")
-        crash end != null
-        var named = written.slice(8, end)
-        crash named != null
-        var steps = named.split(".")
-        var last_step = steps[steps.count - 1]
-        crash last_step
-        earlier = last_step
+    if not written.starts_with("return [") {
+        add_a_start(class_name)
+        return
     }
-    crash follows[earlier] == null
-    follows[earlier] = class_name_of(name)
+    var end = written.index_of(".{class_word}")
+    crash end != null
+    var named = written.slice(8, end)
+    crash named != null
+    var steps = named.split(".")
+    var earlier = steps[steps.count - 1]
+    crash earlier and follows[earlier] == null
+    follows[earlier] = class_name
+}
+
+func add_a_start(class_name: String) {
+    var index = 0
+    while index < starts.count and is_before(starts[index], class_name) {
+        index = index + 1
+    }
+    starts.insert(index, class_name)
+}
+
+func is_before(earlier: String, later: String): Boolean {
+    return earlier < later
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func show_the_order() {
+    starts.each(show_a_chain)
+    crash shown_followers == follows.count
+    starts = List<String>()
+    shown_followers = 0
+    follows = Dictionary<String, String>()
+}
+
+func show_a_chain(start: String) {
+    var order = [start]
+    var next = follows[start]
+    while next != null {
+        order.append(next)
+        shown_followers = shown_followers + 1
+        next = follows[next]
+    }
+    var shown = order.join(" ")
+    console.print(shown)
 }
 
 func class_name_of(folder: String): String {
