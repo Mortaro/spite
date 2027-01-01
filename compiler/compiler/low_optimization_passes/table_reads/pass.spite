@@ -21,12 +21,12 @@ func read_the_tables() {
     while definitions.count < function.register_count {
         definitions.append(0)
     }
-    each_instruction(count_the_definitions)
-    each_instruction(note_a_source)
+    function.blocks.each(count_in_a_block)
+    function.blocks.each(note_the_sources)
     has_grown = true
     while has_grown {
         has_grown = false
-        each_instruction(follow)
+        function.blocks.each(follow_in_a_block)
     }
     function.blocks.each(read_in_a_block)
 }
@@ -40,13 +40,16 @@ func is_the_address_of_a_table(instruction: Compiler.Instruction): Boolean {
     return tables.holds(instruction.label)
 }
 
-func each_instruction(visit: Function<Compiler.Instruction, Nothing>) {
-    var index = 0
-    while index < function.blocks.count {
-        var block = function.blocks[index]
-        block.instructions.each(visit)
-        index = index + 1
-    }
+func count_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(count_the_definitions)
+}
+
+func note_the_sources(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(note_a_source)
+}
+
+func follow_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(follow)
 }
 
 func count_the_definitions(instruction: Compiler.Instruction) {
