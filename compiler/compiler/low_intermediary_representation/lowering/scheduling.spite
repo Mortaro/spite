@@ -1,6 +1,7 @@
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
+var making_waits = MakingWaits(machine)
 var circle_text = "spite: the program stopped: a call that a frame loop started waits for a call that waits for it, so neither can finish (waits_for_a_call_that_waits_for_it=true)\n"
 var stuck_text = "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)\n"
 var timer_text = "spite: the program stopped: the system's timer could not be waited for\n"
@@ -13,11 +14,12 @@ var _in_a_second = 1000000
 func Scheduling(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
     machine = MachineWriting(starting_lowering)
+    making_waits = MakingWaits(machine)
 }
 
 func write_the_scheduler() {
     fallback not machine.is_written("_scheduler_begin")
-    lowering.state.program.scheduler_state = machine.named_state(128, "scheduler")
+    lowering.state.program.scheduler_state = machine.named_state(144, "scheduler")
     write_begin()
     write_end()
     write_loop_here()
@@ -41,6 +43,7 @@ func write_the_scheduler() {
     write_note_deadline()
     write_ticks()
     write_rest()
+    making_waits.write_the_waits()
 }
 
 func state(): Integer {
@@ -126,6 +129,7 @@ func write_loop_here() {
     machine.stored(made, 40, thread)
     var others = machine.loaded(scheduler, 24)
     machine.stored(made, 48, others)
+    making_waits.no_making_yet(made)
     machine.stored(scheduler, 24, made)
     machine.system_primitive("unlock", locking)
     machine.answered(made)
@@ -134,17 +138,16 @@ func write_loop_here() {
 
 # ../../../documentation/architecture.md#a-test-build-watches-every-count
 func loop_made(): Integer {
-    if not lowering.state.program.settings.watches_the_counts {
-        return machine.allocated(56)
+    var made = machine.allocated(80)
+    if lowering.state.program.settings.watches_the_counts {
+        machine.stored_number(made, 56, 0)
     }
-    var made = machine.allocated(64)
-    machine.stored_number(made, 56, 0)
     return made
 }
 
 func write_running() {
     machine.begin("_scheduler_running", 2)
-    var made = machine.allocated(64)
+    var made = machine.allocated(80)
     machine.stored(made, 0, 0)
     machine.stored_number(made, 8, 0)
     machine.stored_number(made, 16, 0)
@@ -153,6 +156,7 @@ func write_running() {
     machine.stored_number(made, 40, 1)
     machine.stored_number(made, 48, 0)
     machine.stored_number(made, 56, 0)
+    making_waits.inherits_the_making(made)
     machine.answered(made)
     machine.finish()
 }
@@ -232,6 +236,7 @@ func write_step() {
     var nobody = machine.constant_of(0)
     var clearing = machine.two_listed(0, nobody)
     machine.called_for_nothing("_scheduler_wait_on", clearing)
+    making_waits.waits_for_no_making(0)
     var frame = machine.loaded(0, 0)
     var address = machine.loaded(frame, 32)
     var stepping = machine.one_listed(frame)
@@ -246,30 +251,11 @@ func write_step() {
     var first_waited = machine.loaded(0, 32)
     var waits_for_one = machine.compared_to('not_equal', first_waited, 0)
     var waits_for_none = machine.opened_when(waits_for_one)
-    var count = machine.variable(1)
-    var head = machine.loaded(here, 0)
-    var walking = machine.kept(head)
-    var counting = machine.loop_top()
-    var present = machine.compared_to('not_equal', walking, 0)
-    var counted = machine.loop_while(present)
-    machine.step_by(count, 1)
-    var next = machine.loaded(walking, 48)
-    machine.copied(walking, next)
-    machine.loop_back(counting, counted)
-    var waited = machine.kept(first_waited)
-    var following = machine.loop_top()
-    var waits = machine.compared_to('not_equal', waited, 0)
-    var steps_left = machine.compared_to('greater', count, 0)
-    var goes_on = machine.both(waits, steps_left)
-    var followed = machine.loop_while(goes_on)
-    var is_a_circle = machine.compared('equal', waited, 0)
+    var following = machine.one_listed(0)
+    var is_a_circle = machine.called("_scheduler_comes_back", following)
     var no_circle = machine.opened_when(is_a_circle)
     machine.halted(circle_text)
     machine.closed(no_circle)
-    var further = machine.loaded(waited, 32)
-    machine.copied(waited, further)
-    machine.step_by(count, -1)
-    machine.loop_back(following, followed)
     machine.closed(waits_for_none)
     machine.answered(finished)
     machine.finish()

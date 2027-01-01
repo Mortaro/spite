@@ -5738,7 +5738,7 @@ first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and noth
 looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
-run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function
+run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, and the constructor of a singleton that such a function or the program's own code makes. What such a function
 calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
 in the inner walk is one the outer walk never counts, and it leaves no deadline behind. So a walk that sees a call end also notes that something
 is due at once. The outer walk then goes round again and finds who waited for that call, where it used to stop a correct program as if
@@ -5751,6 +5751,31 @@ nothing could go on (mortaro/spite#1584). A later walk may forget that note, but
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
   (a started call beside work on the pool).
+
+## A call that asks for a singleton being made waits for it
+
+mortaro/spite#1957. `func Book()` of a singleton sleeps, and a second started call asks for `Book()` meanwhile. Both calls run on one thread, so
+comparing the threads can't tell the second call from a `Book` that reaches itself: that correct program was stopped.
+
+**The makings have steps.** `Waits.make_resumable` also follows what a making runs (its constructor, or its defaults), so every function that
+reaches a making that sleeps can be left and gone on with. `waits()` and `pauses()` don't follow makings, as before. `_make_Book` then comes three times:
+plain, and as `$step` and `$frame`. Inside a step, `singleton_of` still loads the slot and compares it with 0 first, so reading a singleton costs the same.
+Only when it isn't made yet, `_scheduler_may_make` answers whether this call makes it or is left until the other one has. When a making ends, something is
+due at once, or a call waiting for it would sleep until an unrelated deadline. A singleton whose making never waits keeps the code it had.
+
+**Who waits for whom** (`MakingWaits`). Each running call and each thread's loop keeps the innermost singleton it is making (64) and the one it waits for (72).
+A slot keeps who makes it (72) and the making around it (80). A call started inside a making takes that over. The program is stopped, with the circle named, when
+
+- the singleton is being made around the call that asks for it: its constructor reached itself, also after a wait or through a call it started;
+- or following whom each waits for, a singleton's maker or a started call, comes back to the one that asks: two singletons whose constructors ask for each other.
+
+Classes that bind each other in a circle take the half-made object there, and nowhere else.
+
+**A plain call** (the program's own code, a function that holds a lock) can't be left. It steps the others in place until the singleton is made. When the call that makes
+it lies below on the same stack, it could never go on, so the program is stopped and told so.
+
+- **Checked by**: tests/singletons/a_call_waits_for_the_singleton_another_call_makes, tests/singletons/a_constructor_waits_for_the_singleton_another_call_makes,
+  tests/singletons/a_singleton_that_asks_for_itself_after_a_wait_is_told, tests/singletons/singletons_that_two_calls_make_ask_for_each_other.
 
 ## A function value waits through the functions that reach it
 

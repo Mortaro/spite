@@ -715,6 +715,21 @@ func frame_function(
     key: String,
     model: Model.FunctionModel,
 ): LowIntermediaryRepresentation.LowFunction {
+    var frame = begin_a_frame(step, key)
+    keep_what_it_uses(model)
+    return end_a_frame(frame, key)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func frame_of_a_step(
+    step: LowIntermediaryRepresentation.LowFunction,
+    key: String,
+): LowIntermediaryRepresentation.LowFunction {
+    var frame = begin_a_frame(step, key)
+    return end_a_frame(frame, key)
+}
+
+func begin_a_frame(step: LowIntermediaryRepresentation.LowFunction, key: String): Integer {
     lowering.start("{key}$frame")
     var count = step.parameter_count
     lowering.reserve_registers(count)
@@ -732,7 +747,10 @@ func frame_function(
         lowering.emit(stored)
         parameter = parameter + 1
     }
-    keep_what_it_uses(model)
+    return frame
+}
+
+func end_a_frame(frame: Integer, key: String): LowIntermediaryRepresentation.LowFunction {
     var address = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(address, "{key}$step")
     lowering.emit(found)

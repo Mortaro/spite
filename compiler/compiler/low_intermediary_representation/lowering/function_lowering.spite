@@ -87,11 +87,7 @@ func lowered(
     note_the_fresh_attributes(high.function)
     high.function.parameters.each(take_parameter)
     state.function.parameter_count = state.function.register_count
-    var body = state.current
-    if state.resumable_mode {
-        body = new_block()
-        switch_to(body)
-    }
+    var body = begin_a_body()
     hold_the_parameters(high.function)
     hold_its_object(high.function, this_register)
     var owner_key = high.function.owner
@@ -123,6 +119,13 @@ func lowered(
         dispatch_the_resumes(dispatch, body)
     }
     return state.function
+}
+
+func begin_a_body(): Integer {
+    fallback state.resumable_mode
+    var body = new_block()
+    switch_to(body)
+    return body
 }
 
 func note_the_borrowed_parameters(high: HighIntermediaryRepresentation.HighFunction) {
@@ -265,7 +268,7 @@ func waits_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boo
 }
 
 func get_is_locked_here(): Boolean {
-    fallback state.waits
+    fallback state.waits and not state.resumable_mode
     return state.waits.is_locked(state.lowering_key)
 }
 
