@@ -2,6 +2,7 @@
 
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var checks = LowIntermediaryRepresentation.Checks()
+var whole_copies = WholeCopies()
 var known_program = LowOptimizationPasses.KnownProgram(program)
 var known_numbers = KnownNumbers()
 var never_pure = Dictionary<String, Boolean>()
@@ -260,7 +261,7 @@ func specialize(index: Integer) {
     var chain = chain_of(caller.key)
     fallback not chain.contains(origin)
     var key = "{callee.key}$known{clone_keys.count}"
-    var clone = cloned_function(callee, key)
+    var clone = whole_copies.copy_named(callee, key)
     var evaluation = FunctionEvaluation(known_program, never_pure)
     evaluation.flow.start_from(candidate.state, called.arguments)
     var evaluated = evaluation.evaluated(clone)
@@ -320,34 +321,6 @@ func redirect(
     direct.arguments = direct.arguments.copy()
     direct.function = key
     block.instructions[place] = direct
-}
-
-func cloned_function(
-    callee: LowIntermediaryRepresentation.LowFunction,
-    key: String,
-): LowIntermediaryRepresentation.LowFunction {
-    var made = LowIntermediaryRepresentation.LowFunction(key, callee.parameter_count)
-    made.register_count = callee.register_count
-    made.place = callee.place
-    made.is_reached_by_stops_alone = callee.is_reached_by_stops_alone
-    made.placed_by_the_compiler = callee.placed_by_the_compiler
-    made.ends_a_thread = callee.ends_a_thread
-    made.parameter_decimal_sizes = callee.parameter_decimal_sizes.copy()
-    made.answer_decimal_size = callee.answer_decimal_size
-    made.integer_parameters = callee.integer_parameters.copy()
-    made.answers_an_integer = callee.answers_an_integer
-    var unrolling = Unrolling(callee)
-    var nowhere = List<Boolean>()
-    var no_places = List<Integer>()
-    var ending = callee.blocks.count
-    var mapping = BlockMapping(-1, nowhere, no_places, ending, 0, 0)
-    var block_index = 0
-    while block_index < callee.blocks.count {
-        var copied = unrolling.cloned_block(block_index, mapping)
-        made.blocks.append(copied)
-        block_index = block_index + 1
-    }
-    return made
 }
 
 # ../../../documentation/optimizations.md#a-class-is-split-where-a-constant-attribute-decides-its-branches
@@ -446,7 +419,7 @@ func split_a_call(
     var fitting = callee.parameter_count == called.arguments.count and instruction_count(callee) <= most_clone_size
     fallback plain and fitting and fits(callee)
     var key = "{callee.key}$split{split_keys.count}"
-    var clone = cloned_function(callee, key)
+    var clone = whole_copies.copy_named(callee, key)
     var replaced = known_loads_replaced(clone, called)
     fallback replaced > 0
     crash called.known_arguments
@@ -602,7 +575,7 @@ func made_for_the_numbers(callee: LowIntermediaryRepresentation.LowFunction, giv
     fallback number_copies_made < most_number_copies and is_whole
     fallback instruction_count(callee) <= most_copied_size and fits(callee)
     var key = "{callee.key}$given{number_copies_made}"
-    var clone = cloned_function(callee, key)
+    var clone = whole_copies.copy_named(callee, key)
     var positions = given.keys()
     call_the_copy_again(clone, callee.key, positions, given)
     crash clone.blocks.first

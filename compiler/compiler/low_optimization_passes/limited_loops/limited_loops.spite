@@ -10,10 +10,19 @@ func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
-        if low.is_selected(function.key) {
-            var pass = Pass(function)
-            low.lowered_functions[index] = pass.transformed()
+        if low.is_selected(function.key) and not function.limited_loops.is_empty {
+            low.lowered_functions[index] = limited_and_cleaned(function)
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func limited_and_cleaned(function: LowIntermediaryRepresentation.LowFunction): LowIntermediaryRepresentation.LowFunction {
+    var pass = Pass(function)
+    var limited = pass.transformed()
+    var unneeded = LowOptimizationPasses.DeadCode.Pass(limited)
+    var needed = unneeded.transformed()
+    var living = LowOptimizationPasses.LiveValues.Pass(needed)
+    return living.transformed()
 }

@@ -6,6 +6,7 @@ var copies = Dictionary<String, String>()
 var unwritten_copies = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var waiting = List<LowIntermediaryRepresentation.LowFunction>()
 var operands = LowOptimizationPasses.Operands()
+var whole_copies = LowOptimizationPasses.CompileTimeEvaluation.WholeCopies()
 var chosen = List<Boolean>()
 var sites = 0
 var spent: Long = 0
@@ -211,8 +212,7 @@ func make_a_copy_of(key: String) {
     var function = kept_parameters.known.function_named(key)
     var answered = makers[key]
     crash function and answered
-    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
-    var copy = evaluation.cloned_function(function, "{key}$filling")
+    var copy = whole_copies.copy_named(function, "{key}$filling")
     var filler = Filler(copy, answered.answers)
     filler.take_the_object()
     copies[key] = copy.key

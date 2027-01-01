@@ -140,7 +140,7 @@ proof and lets it prove.
 `HighOptimizationPasses` and `LowOptimizationPasses` each walk their own folder with `nested_classes`: each folder's classes that have one of a pass's functions are passes, so a
 pass nobody lists still runs. A new pass says its place itself:
 
-```gdscript
+```gdscript piece
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.LayoutsByUse.Pass]
 }
@@ -170,6 +170,20 @@ The [low passes](#the-low-passes-in-order) use this for the placement and the cl
 it and again after it, so the whole chain runs again when `inlining/late_inlining` or `held_by_placed` has changed functions. A new pass of the cleaning therefore names the same class
 in both functions. A place where the chain must not go on is a class of its own that runs the pass once more: `object_placement/placed_again`, which no cleaning follows, and
 `jump_threading/settled_jumps`.
+
+### A pass looks cheaply before it studies
+
+A pass runs over every function of a program, and most functions have nothing for it. What it does before it knows that is paid many thousand
+times. So it first looks for what it can't do without, with one walk that makes no object:
+
+- `KeyedSums` begins with a block that only compares and branches and that some other block jumps to. Its study of a loop holds dozens of lists, and it was
+  made for every block of the program.
+- `SteadyOrOther` leaves a function that loads no steady object or holds on to none, before it counts what every instruction writes.
+- `LimitedLoops` cleans the functions it changed by itself. Asking `DeadCode` and `LiveValues` to run again after it cleaned the whole program for a few loops.
+- A copy of a function (`compile_time_evaluation/whole_copies.spite`) reads that function only. The passes that make copies need no study of the program for it.
+
+To find such a place, compare two compilers on the same program with a sampling profiler. What grows is seldom the pass itself: it's the allocating and freeing of its
+lists, which shows under the names of the lists.
 
 ### The proofs, in order
 

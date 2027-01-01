@@ -5,6 +5,7 @@ var keeping = Proofs.ObjectsInTheFrame.ParameterAnswers()
 var makers = Dictionary<String, List<Boolean>>()
 var copies = Dictionary<String, String>()
 var operands = LowOptimizationPasses.Operands()
+var whole_copies = LowOptimizationPasses.CompileTimeEvaluation.WholeCopies()
 var program: LowIntermediaryRepresentation.LoweredProgram
 
 var _most_copied_instructions = 100
@@ -174,8 +175,7 @@ func copy_of(key: String): String {
     crash function
     crash is_the_text != null
     var copy_key = "{key}$lent"
-    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
-    var copy = evaluation.cloned_function(function, copy_key)
+    var copy = whole_copies.copy_named(function, copy_key)
     var borrower = Borrower(program, copy, is_the_text)
     borrower.take_a_room()
     program.lowered_functions.append(copy)
