@@ -4115,6 +4115,33 @@ before the uses are studied every register points straight at it (`PlacedObjects
 `shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
 times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
 
+### The parts of an object kept in registers are let go as its free function lets them go
+
+When an object lives in registers, its free function is not called: the pass that places it lets go of each part the
+free function would have let go of. It lets go of a part with the same count, plain or locked, that the free function
+uses for it, and the free function decided that by the part's class
+([plain counts where no other thread counts a class](#plain-counts-where-no-other-thread-counts-a-class)). Before,
+every such part was let go with a locked subtraction in a program with threads.
+
+```gdscript piece
+func labelled(seed: Integer): Integer {
+    var note = Note(seed)
+    notes.append(note)
+    var label = Label(note)
+    return label.note.seed + 1
+}
+```
+
+When bands run somewhere else in the program and no other thread counts a `Note`, `label` lives in registers and lets
+go of its note with a plain subtraction. A part whose class another thread counts, such as a `String` the bands make,
+keeps its lock.
+
+**Why it is right.** The free function is written for the class, and its counts hold wherever an object of the class
+is let go. A part the free function lets go through a call of its own, or takes apart in a way the pass does not read,
+keeps its lock (`InlinedFree.counts_plainly`, `PlacedObjects.plain_children`).
+
+**What a program can observe:** the time. Checked by `tests/optimizing/parts_of_a_placed_object_count_as_their_class`.
+
 ## A buffer that never leaves its function lives in the frame
 
 A `Buffer` that a function makes and that never leaves it (a local list's storage, a variadic list's, a list made
