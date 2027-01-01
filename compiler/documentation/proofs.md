@@ -3104,7 +3104,10 @@ every build.
   addresses](optimizations.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses)
   (`Call.hashes_constant_texts` on the class's `_text_hash` call, `Call.compares_constant_keys` on its `_same_text`
   call).
-- **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole.
+- **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole, and
+  a dictionary class that a class object's fill makes in a release, whose dictionaries may be [written into the
+  data](optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable) with their slots worked out while
+  compiling (`high_optimization_passes/static_class_objects`, `HighProgram.hashed_by_content`).
 - **Lives in**: `proofs/constant_text_holders` (`mark_the_dictionaries`), lowered in `lowering/calls.spite`.
 - **Checked by**: tests/optimizing/texts_compared_by_address (a dictionary of literal keys answers, orders and prints as
   before, and its class's `_tag_of` hashes no bytes; a dictionary of the same shape given a joined key keeps hashing
