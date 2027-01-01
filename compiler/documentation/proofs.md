@@ -4840,9 +4840,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   may [stand between two calls](optimizations.md#independent-calls-run-at-once-wherever-they-stand) the pass asks itself
   (tests/optimizing/overlapped_work_wherever_it_stands).
 - **Buys**: [independent calls in a row run at once](optimizations.md#independent-calls-in-a-row-run-at-once).
-- **Missing**: every other kind of statement (calls answering nothing, attribute and list writes kept apart, output
-  kept in order) and work found by the data it touches rather than by call
-  (mortaro/spite#242).
+- **Missing**: statements that aren't calls (a loop beside another in one body), and output kept in order. Calls that answer nothing and
+  calls that write are proved apart [below](#calls-in-a-row-that-write-apart).
 - **Falls back**: the calls run in order, as written.
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
@@ -4850,9 +4849,47 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   tests/optimizing/overlapped_work_counted_to_a_name, tests/failure/overlapped_work_crashes,
   tests/programs/overlapped_work_halts.
 
+### What a union or a type holds is walked by its class
+
+- **Status**: built (mortaro/spite#131).
+- **Rule**: an attribute, a list item or a loop's item whose type is a union or a `type` may hold an object of each class in it
+  (`ProgramModel.classes_inside`). So the question whether everything that leads to a write is held once follows each of them: it tests the class and walks that class.
+  One that may also hold a number has no count to ask, and the loop runs in order.
+- **Why**: two pots that share one tree through `var _plant: Plant` wrote it from two bands, and the answer changed from run to run.
+- **Falls back**: the work runs in order.
+- **Lives in**: `banded_loops/owned/walks.spite`.
+- **Checked by**: tests/optimizing/what_a_union_holds_is_asked_for_too.
+
+### Calls in a row that write apart
+
+- **Status**: built (mortaro/spite#109, mortaro/spite#218).
+- **Rule**: each call is studied alone with the rules for
+  [passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach) (`Writes.proves_a_call`): which places it may write and
+  which it uses, a place being an attribute of a class or the items of one kind of list. Two calls are apart
+  1. **by place**, when no place that one writes is used by the other. This needs nothing about which objects they are. Here the call may write
+     its own object and what it is handed; or
+  2. **by owner**, when both write the same place of objects that only one of them reaches. Here a call may write only what it reaches from its root:
+     the object it is called on, when that is an attribute of `this` or an object made once in this function, and, for a call on `this` itself, each
+     attribute of `this` that it uses and that leads to something written. No two calls share a root, no call on `this` writes an attribute of `this` that the other uses, and
+     nothing one writes is read by the other through an object that isn't its own. Whether the roots and every step from them to what is written are held once is
+     asked when the program runs (`CallsApart.HeldApart`, with the same `Walks` as the bands). If so, each written object has one holder, and a chain of
+     holders leads to one root.
+
+  In both cases, what a call is handed is worked out when the call starts. So it reads no name that an earlier call gives a value to, and no place that an earlier
+  call may write. A call that uses a singleton, leaves work for after the join (a taken `fallback` and its place are written down that way), makes a foreign call or may
+  let go of an object whose end runs code (`CallsApart.Endings`) is never apart.
+- **Buys**: [calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once).
+- **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
+- **Lives in**: the high pass `calls_apart`, right after `overlapped_work` (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
+  writes the question).
+- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once, tests/optimizing/calls_that_may_meet_run_in_order.
+
 ### Classes in a list that share nothing written
 
-- **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/classes/row_of_classes (output only).
+- **Status**: built (mortaro/spite#131): the pass is studied once for each class an item can have.
+- **Buys**: [a loop over objects of different classes runs in bands](optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands).
+- **Falls back**: a plain loop.
+- **Checked by**: tests/optimizing/items_of_different_classes_run_in_bands.
 
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
@@ -5126,7 +5163,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### An object made for its owner is told apart
 
-- **Status**: missing. **Falls back**: nothing runs at once, so nothing depends on it. **Checked by**: none.
+- **Status**: built (mortaro/spite#109): a loop's item and everything that leads from it to what its pass writes
+  ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)), and the object each of several calls in a row is called on
+  ([calls in a row that write apart](#calls-in-a-row-that-write-apart)). Which object belongs to whom is asked when the program runs, by its count.
+- **Falls back**: the work runs in order.
+- **Checked by**: tests/optimizing/items_of_different_classes_run_in_bands, tests/optimizing/calls_that_write_apart_run_at_once.
 
 ### No other thread counts a class
 
@@ -5303,7 +5344,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### What one of the calls run at once counts
 
-- **Status**: missing. **Falls back**: atomic counts once threads exist. **Checked by**: none.
+- **Status**: built for [calls that write apart](#calls-in-a-row-that-write-apart): each is asked as a band is ([no other thread counts a class](#no-other-thread-counts-a-class)),
+  so a class of which the work only makes its own objects is counted plainly, and one that the calling thread alone uses is too.
+- **Falls back**: an atomic count.
+- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once.
 
 ### Objects of a class made on one thread
 

@@ -9331,6 +9331,9 @@ share is still held twice itself, and runs the loop in order. Checked by tests/o
 
 ### A check asks what its own loop writes
 
+A list may hold `null` between its objects (`List<Leaf?>`). The walk passes over those, and a list whose items may be numbers isn't walked: its
+loop runs in order.
+
 The walk of a class is a function on that class, `$held_alone<n>`, and loops share it only when their passes write
 the same classes and attributes: `<n>` is the place of that set in `HighProgram.writes_walks_ask_about`. So the walk of
 `pairs.each(touch)`, whose passes write the bodies two pairs share, is never the one made for `pairs.each(weigh)`,
@@ -9353,6 +9356,57 @@ frames; when several would crash, the one reported may be another than the first
 `List_of_Integer._reserve`, reached from `Worker.tallied`) ``). A loop that counts over a list's positions in another
 shape is listed as well: one over a list of a `type`, a union or a nullable item, and one whose passes do not begin by
 reading their item into a name (`total = total + voices[index].sing()`). Only loops that weigh enough for bands are listed.
+
+## A loop over objects of different classes runs in bands
+
+```gdscript piece
+type Voice {
+    sing: Function<Nothing>
+}
+
+func sing_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        voice.sing()
+        index = index + 1
+    }
+}
+```
+
+The items of a list may be of several classes, when its element is a `type` or a union. Each of them still writes only what it alone
+reaches, so the loop runs in bands like [any other over a list's positions](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
+The compiler knows the whole program, so it knows every class an item can have (`banded_loops/item_classes.spite`). It asks its questions of
+all of them:
+
+- **The proof** studies the pass once for each class: what `Bass.sing` writes, and what `Tenor.sing` writes. An object of any of these
+  classes that a pass reaches some other way could be another pass's item.
+- **The check** before the bands asks that each item is held once. It then walks from the item to what the passes write, and takes the way
+  of the item's own class.
+- **The weight** is known when every class does enough for a band, whichever it is. Otherwise
+  [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
+
+**When it does not apply:** an item that may be null or a number, or one class among them that is a singleton. The report says so
+(`its items are not all objects that are there, nor all numbers that are there`).
+
+**What a program can observe:** the time.
+
+### A short list whose objects something else holds too is compared with itself
+
+```gdscript piece
+var bass = Bass()
+voices.append(bass)
+var tenor = Tenor()
+voices.append(tenor)
+```
+
+Here the function still holds `bass` and `tenor` in names, so each object is held twice, and a band that only asks whether its item is held once
+leaves all of them for later. But the count is only asked because one object could stand in the list twice. So when an item is held more
+than once and the list has at most 64 items, the band compares it with every other item (`banded_loops/lone_items.spite`). An object that stands
+in the list once runs in its band; one that stands there twice is left for the program's own thread, as before.
+
+It is asked where [each item is asked as it is run](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for): the pass writes its item and nothing
+behind it. A longer list doesn't compare, since each item would be read once for every other.
 
 ## A walk given a named function runs in bands
 
@@ -9606,6 +9660,38 @@ cannot show runs in order.
 
 **What a program can observe:** the time, threads the pool starts, and which of two crashing pieces of work
 reports. Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+
+## Calls in a row that write apart run at once
+
+```gdscript piece
+var first = Worker(3)
+var second = Worker(5)
+first.work()
+second.work()
+```
+
+`work` writes the object it's called on, and what that object holds. So two such calls can run at once when neither can see what the other
+writes (mortaro/spite#109, mortaro/spite#218). All but the last are started on the pool, the last runs on the calling thread, and all are joined
+right after it, before anything else happens. The pass is `high_optimization_passes/calls_apart`, and
+[its proof](proofs.md#calls-in-a-row-that-write-apart) finds two reasons for calls to be apart:
+
+- **By what they name.** `terrain.grow()` writes `Terrain.height` and `music.play()` writes `Music.beat`. Nothing one writes has the same class
+  and the same attribute as anything the other reads or writes, so nothing is asked while the program runs. The same goes for two functions of one
+  object that use different attributes of it: `grow()` and `play()` of one `Game`, in the entry class too. What both only read is never in the way.
+- **By who holds it.** Two `Worker`s write the same attribute, but of two objects. There the program asks first: each of the two objects, and
+  each object on the way to what they write, must be held once. Then neither can reach what the other writes. Otherwise the calls run as written. The question is
+  the one [the bands ask of their items](proofs.md#passes-that-write-only-what-they-alone-reach).
+
+A call takes part when it is a statement of its own or gives a number to a new name, is called on the function's own object, an attribute of it
+or an object that the function made, is handed only what's already there, and weighs at least a million, as
+[independent calls](#independent-calls-in-a-row-run-at-once) do. Between two of them only numbers may be worked out.
+
+**When it does not apply:** the work prints, reads a file or calls a library; it uses a singleton; it takes a `fallback` whose place a crash report would show;
+it may let go of an object whose end runs code (a `drop()`); it is handed what an earlier call writes or answers. The report names each pair of heavy calls that
+stay in order, with the reason, under "Calls run one after the other", and each run that was split under "Calls run at once".
+
+**What a program can observe:** the time, and which of two crashing calls reports
+([the first crash stops every thread](#the-first-crash-stops-every-thread)). Not in `--hot-reload`, `--repl` or `--development` builds.
 
 ## The first crash stops every thread
 

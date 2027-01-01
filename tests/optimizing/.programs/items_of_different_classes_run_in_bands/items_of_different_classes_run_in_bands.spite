@@ -1,0 +1,41 @@
+uses console = Console()
+uses program = Program()
+
+var choir = Choir()
+var garden = Garden()
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands
+func ItemsOfDifferentClassesRunInBands() {
+    choir.answer()
+    garden.answer()
+    var names = [
+        "Choir.sing_all"
+        "Choir.sing_each"
+        "Choir.note_all"
+        "Choir.tune_all"
+        "Garden.grow_all"
+        "Garden.turn_all"
+        "Choir.follow_all"
+        "Garden.count_all"
+        "Garden.water_all"
+    ]
+    var high = high_ir()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var is_banded = high.contains("function ItemsOfDifferentClassesRunInBands.{name}$band")
+        console.print("{name} in bands: {is_banded}")
+        index = index + 1
+    }
+}
+
+func high_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    return written
+}

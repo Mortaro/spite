@@ -1,0 +1,118 @@
+union Plant {
+    Tree
+    Bush
+}
+union Bed {
+    Tree
+    Integer
+}
+type Watered {
+    water: Function<Nothing>
+}
+
+uses console = Console()
+uses well = Well()
+
+var _many = 30
+var _mix = 1009
+
+func answer() {
+    var plants = List<Plant>()
+    var trees = List<Tree>()
+    while plants.count < _many {
+        var tree = Tree(plants.count)
+        trees.append(tree)
+        plants.append(tree)
+        var bush = Bush(plants.count)
+        plants.append(bush)
+    }
+    grow_all(plants)
+    show("each tree in two lists", plants)
+    trees.clear()
+    grow_all(plants)
+    show("each tree in one", plants)
+    turn_all(plants)
+    show("turned", plants)
+    var beds = List<Bed>()
+    while beds.count < _many {
+        var tree = Tree(beds.count)
+        beds.append(tree)
+        beds.append(beds.count)
+    }
+    count_all(beds)
+    var counted = 0
+    var index = 0
+    while index < beds.count {
+        var bed = beds[index]
+        if bed.class == Tree {
+            counted = (counted * 7 + bed.height) % _mix
+        }
+        index = index + 1
+    }
+    console.print("trees between numbers:", counted)
+    var watered = List<Watered>()
+    while watered.count < _many {
+        var tree = Tree(watered.count)
+        watered.append(tree)
+        watered.append(well)
+    }
+    water_all(watered)
+    console.print("the well:", well.level)
+}
+
+func grow_all(plants: List<Plant>) {
+    var index = 0
+    while index < plants.count {
+        var plant = plants[index]
+        switch plant {
+            Tree: plant.grow()
+            Bush: plant.spread()
+        }
+        index = index + 1
+    }
+}
+
+func turn_all(plants: List<Plant>) {
+    plants.each(turn)
+}
+
+func turn(plant: Plant) {
+    fallback plant.class == Tree
+    plant.grow()
+}
+
+func count_all(beds: List<Bed>) {
+    var index = 0
+    while index < beds.count {
+        var bed = beds[index]
+        if bed.class == Tree {
+            bed.grow()
+        }
+        index = index + 1
+    }
+}
+
+func water_all(watered: List<Watered>) {
+    var index = 0
+    while index < watered.count {
+        var one = watered[index]
+        one.water()
+        index = index + 1
+    }
+}
+
+func show(title: String, plants: List<Plant>) {
+    var total = 0
+    var index = 0
+    while index < plants.count {
+        var plant = plants[index]
+        var size = 0
+        switch plant {
+            Tree: size = plant.height
+            Bush: size = plant.width
+        }
+        total = (total * 7 + size) % _mix
+        index = index + 1
+    }
+    console.print("{title}: {total}")
+}

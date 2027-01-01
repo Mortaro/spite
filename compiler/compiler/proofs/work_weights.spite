@@ -40,8 +40,10 @@ func weight_of_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
 
 # ../../documentation/optimizations.md#a-call-through-a-type-weighs-what-its-heaviest-class-does
 func weight_of_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Integer {
-    is_rough = true
+    var was_rough = is_rough
+    is_rough = false
     var heaviest_filler = 0
+    var lightest_filler = heaviest
     var fillers = model.fillers_of(call.shape.key)
     var index = 0
     while index < fillers.count {
@@ -53,8 +55,13 @@ func weight_of_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCal
         if weight > heaviest_filler {
             heaviest_filler = weight
         }
+        if weight < lightest_filler {
+            lightest_filler = weight
+        }
         index = index + 1
     }
+    var is_every_class_heavy = not fillers.is_empty and lightest_filler >= work_per_band_start
+    is_rough = was_rough or is_rough or not is_every_class_heavy
     var arguments_weight = weight_of_values(call.arguments)
     var receiver_weight = weight_of_value(call.receiver)
     return capped(heaviest_filler + arguments_weight + receiver_weight)

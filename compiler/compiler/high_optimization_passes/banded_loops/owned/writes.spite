@@ -10,7 +10,7 @@ var held_keys = List<String>()
 var walked_edges = List<String>()
 var answers = Dictionary<String, Integer>()
 var studying = List<String>()
-var element_class = ""
+var element_classes = List<String>()
 var gave_up = false
 var refusal = ""
 var deferred = List<Model.FunctionModel>()
@@ -136,34 +136,19 @@ func get_item_origin(): Integer {
 
 # ../../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
 func proves_a_loop(
-    item_key: String,
+    item_keys: List<String>,
     body: HighIntermediaryRepresentation.Statements.Block,
     item_name: String,
     index_name: String,
     slot: Compiler.Value,
 ): Boolean {
-    element_class = item_key
+    element_classes = item_keys
     makes_all_it_calls_fresh = true
     var declared = HighOptimizationPasses.BandedLoops.DeclaredNames()
     declared.read_block(body)
     stored_changed = true
     while stored_changed and not gave_up {
-        stored_changed = false
-        answers = Dictionary<String, Integer>()
-        walked_classes = List<String>()
-        fresh_classes = List<String>()
-        held_types = List<Model.Type>()
-        held_keys = List<String>()
-        guarded_places = List<Compiler.Value>()
-        guarded_keys = List<String>()
-        walked_edges = List<String>()
-        followed_types = List<Model.Type>()
-        made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
-        shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
-        owned_searches = List<HighIntermediaryRepresentation.Values.Call>()
-        shared_searches = List<HighIntermediaryRepresentation.Values.Call>()
-        handed_lists = List<Compiler.Value>()
-        ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+        begin_a_round()
         var this_origin = shared
         if not own_class.is_empty {
             this_origin = own
@@ -187,6 +172,40 @@ func proves_a_loop(
     give_up_on_a_write_a_call_reads()
     if not gave_up and not own_written.is_empty {
         check_the_own_copy(body)
+    }
+    return not gave_up
+}
+
+# ../../../../documentation/proofs.md#every-loop-in-a-proof-settles-with-no-round-limit
+func begin_a_round() {
+    stored_changed = false
+    answers = Dictionary<String, Integer>()
+    walked_classes = List<String>()
+    fresh_classes = List<String>()
+    held_types = List<Model.Type>()
+    held_keys = List<String>()
+    guarded_places = List<Compiler.Value>()
+    guarded_keys = List<String>()
+    walked_edges = List<String>()
+    followed_types = List<Model.Type>()
+    made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
+    shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
+    owned_searches = List<HighIntermediaryRepresentation.Values.Call>()
+    shared_searches = List<HighIntermediaryRepresentation.Values.Call>()
+    handed_lists = List<Compiler.Value>()
+    ending_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+}
+
+# ../../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func proves_a_call(function: Model.FunctionModel, this_origin: Integer, argument_origins: List<Integer>): Boolean {
+    makes_all_it_calls_fresh = true
+    stored_changed = true
+    while stored_changed and not gave_up {
+        begin_a_round()
+        var no_bindings = Bindings()
+        var answered = study(function, this_origin, argument_origins, no_bindings)
+        fallback is_known(answered)
+        settle_the_owned_searches()
     }
     return not gave_up
 }
@@ -256,7 +275,7 @@ func note_what_no_count_holds(of_type: Model.Type) {
     if of_type.kind == 'object' {
         add_once(held_by_no_count, of_type.name)
     }
-    of_type.members.each(note_what_no_count_holds)
+    high.model.classes_inside(of_type).each(note_what_no_count_holds)
 }
 
 # ../../../../documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
@@ -329,7 +348,7 @@ func may_run_a_drop(of_type: Model.Type): Boolean {
             return true
         }
     }
-    return of_type.members.any(may_run_a_drop)
+    return high.model.classes_inside(of_type).any(may_run_a_drop)
 }
 
 func hold_an_attribute(attribute: Model.AttributeModel) {
@@ -391,7 +410,7 @@ func is_plain(of_type: Model.Type?): Boolean {
 
 func may_hold_an_element(of_type: Model.Type): Boolean {
     if of_type.kind == 'object' {
-        return of_type.name == element_class
+        return element_classes.contains(of_type.name)
     }
     if of_type.kind == 'union' or of_type.kind == 'shape' or of_type.kind == 'function' {
         return true
@@ -420,6 +439,11 @@ func note_the_type(origin: Integer, of_type: Model.Type) {
     }
     fallback origin != 0
     hold(of_type)
+}
+
+func hold_a_value(value: Compiler.Value) {
+    fallback not is_plain(value.value_type)
+    hold(value.value_type)
 }
 
 func hold(of_type: Model.Type) {
@@ -579,7 +603,7 @@ func store(key: String, origin: Integer) {
 }
 
 func write_through(origin: Integer, target: Compiler.Value?, class_key: String) {
-    if class_key == element_class and (has(origin, owned) or has(origin, item)) {
+    if element_classes.contains(class_key) and (has(origin, owned) or has(origin, item)) {
         element_written = true
     }
     if has(origin, owned) or has(origin, item) {
@@ -650,7 +674,7 @@ func read_statement(current: Study, statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.Declare: read_a_declaration(current, statement)
         HighIntermediaryRepresentation.Statements.Assign: read_a_local_write(current, statement)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: read_an_attribute_write(current, statement)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: give_up("it writes through a shape")
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_a_write_through_a_shape(current, statement)
         HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(current, statement)
         HighIntermediaryRepresentation.Statements.If: read_a_branch(current, statement)
         HighIntermediaryRepresentation.Statements.While: read_a_loop(current, statement)
@@ -705,6 +729,35 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     }
     fallback has(object_origin, fresh) or has(object_origin, owned)
     store(attribute.key, value_origin)
+}
+
+# ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func read_a_write_through_a_shape(
+    current: Study,
+    written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape,
+) {
+    var fillers = high.model.fillers_of(written.shape.key)
+    var setters = high.model.setters_filling(written.shape.key, written.member)
+    if fillers.is_empty or setters.any(built_by_key.contains) {
+        give_up("it writes `{written.member}` through a shape, which is no plain attribute of each class")
+        return
+    }
+    var object = written.object
+    var value = written.value
+    crash object
+    crash value
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        var attribute = filled_attribute(filler, written.member)
+        if attribute == null {
+            give_up("it writes `{written.member}` through a shape, which `{filler.name}` has not")
+            return
+        }
+        var filling = HighIntermediaryRepresentation.Statements.Assign.Attribute(object, attribute, value, written.line)
+        read_an_attribute_write(current, filling)
+        index = index + 1
+    }
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -808,7 +861,7 @@ func may_be_the_slot_list(of_type: Model.Type): Boolean {
     if of_type.kind == 'shape' {
         return true
     }
-    return of_type.kind == 'union' and of_type.members.any(may_be_the_slot_list)
+    return of_type.kind == 'union' and high.model.classes_inside(of_type).any(may_be_the_slot_list)
 }
 
 func holds_a_list_of_its_own(current: Study, attribute: Model.AttributeModel): Boolean {
@@ -1071,8 +1124,8 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
 # ../../../../documentation/proofs.md#a-singleton-a-pass-reaches-is-shared
 func may_be_a_singleton(of_type: Model.Type?): Boolean {
     fallback of_type
-    if of_type.kind == 'union' {
-        return of_type.members.any(may_be_a_singleton)
+    if of_type.kind == 'union' or of_type.kind == 'shape' {
+        return high.model.classes_inside(of_type).any(may_be_a_singleton)
     }
     fallback of_type.kind == 'object'
     var model = high.model.class_named(of_type.name)
@@ -1104,7 +1157,8 @@ func origin_of_a_conversion(current: Study, conversion: HighIntermediaryRepresen
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
 func note_a_shaped(converted: Model.Type) {
-    fallback shaped_in_a_pass.takes_a_new_one(converted)
+    var members = high.model.classes_inside(converted)
+    fallback shaped_in_a_pass.takes_a_new_one(converted, members)
     stored_changed = true
 }
 
@@ -1148,10 +1202,24 @@ func origin_of_a_filling(
     receiver_origin: Integer,
     argument_origins: List<Integer>,
 ): Integer {
-    var member = filled_member(filler, call.member.name)
-    if member {
-        var no_bindings = Bindings()
-        return study(member, receiver_origin, argument_origins, no_bindings)
+    var accessors = Model.AccessorNames()
+    var names = accessors.names_filling(call.member.name, call.shape.key)
+    var answered = 0
+    var is_filled = false
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var member = filled_member(filler, name)
+        if member {
+            var no_bindings = Bindings()
+            var answer = study(member, receiver_origin, argument_origins, no_bindings)
+            answered = joined(answered, answer)
+            is_filled = true
+        }
+        index = index + 1
+    }
+    if is_filled {
+        return answered
     }
     var attribute = filled_attribute(filler, call.member.name)
     if attribute and call.arguments.is_empty {
@@ -1747,8 +1815,9 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
         }
     }
     var member_index = 0
-    while member_index < of_type.members.count {
-        var member = of_type.members[member_index]
+    var members = high.model.classes_inside(of_type)
+    while member_index < members.count {
+        var member = members[member_index]
         if drops_at_exit(member, seen) {
             return true
         }

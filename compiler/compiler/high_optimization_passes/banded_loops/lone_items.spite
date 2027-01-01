@@ -1,0 +1,67 @@
+# ../../../documentation/optimizations.md#a-short-list-whose-objects-something-else-holds-too-is-compared-with-itself
+
+var loops: PositionLoops
+
+var _at = "band$at"
+var _other = "band$other"
+var _most_compared = 64
+
+func LoneItems(starting_loops: PositionLoops) {
+    loops = starting_loops
+}
+
+func made_for(names: BandNames, list_class: Model.ClassModel, place: Compiler.Value): Model.FunctionModel {
+    var made = loops.function_named(names.lone, loops.boolean)
+    loops.parameter(made, _at, loops.integer)
+    loops.free_parameters(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var most = loops.number(_most_compared)
+    var counted = loops.count_at(list_class, place)
+    var is_long = loops.operation('greater', counted, most, loops.boolean)
+    answer_no_when(body, is_long)
+    var first = loops.number(0)
+    loops.declare(body, _other, first)
+    var passing = HighIntermediaryRepresentation.Statements.Block(0)
+    var is_another = loops.operation('not_equal', position_of(_other), position_of(_at), loops.boolean)
+    var comparing = HighIntermediaryRepresentation.Statements.Block(0)
+    var same = loops.intrinsic_returning("_same_object$made", loops.boolean)
+    same.arguments.append(item_at(list_class, place, _other))
+    same.arguments.append(item_at(list_class, place, _at))
+    answer_no_when(comparing, same)
+    var compared = HighIntermediaryRepresentation.Statements.If(is_another, comparing, null, 0, "")
+    passing.statements.append(compared)
+    var one = loops.number(1)
+    var next = loops.operation('add', position_of(_other), one, loops.integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign(_other, next, 0)
+    passing.statements.append(stepped)
+    var listed = loops.count_at(list_class, place)
+    var more = loops.operation('less', position_of(_other), listed, loops.boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(more, passing, 0)
+    body.statements.append(walking)
+    var yes = HighIntermediaryRepresentation.Values.WholeNumber(loops.boolean, 1, false)
+    var is_lone = HighIntermediaryRepresentation.Statements.Return(yes, 0)
+    body.statements.append(is_lone)
+    loops.add(made, body)
+    return made
+}
+
+func position_of(name: String): Compiler.Value {
+    return loops.read(name, loops.integer)
+}
+
+func item_at(list_class: Model.ClassModel, place: Compiler.Value, name: String): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var read_at = [position_of(name)]
+    return HighIntermediaryRepresentation.Values.Call(reading, loops.rebuilt(place), read_at, "", "")
+}
+
+func answer_no_when(block: HighIntermediaryRepresentation.Statements.Block, condition: Compiler.Value) {
+    var leaving = HighIntermediaryRepresentation.Statements.Block(0)
+    var no = HighIntermediaryRepresentation.Values.WholeNumber(loops.boolean, 0, false)
+    var answered = HighIntermediaryRepresentation.Statements.Return(no, 0)
+    leaving.statements.append(answered)
+    var asking = HighIntermediaryRepresentation.Statements.If(condition, leaving, null, 0, "")
+    block.statements.append(asking)
+}

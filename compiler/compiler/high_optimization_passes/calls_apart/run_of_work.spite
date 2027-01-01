@@ -1,0 +1,207 @@
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+
+var works = List<Work>()
+var needing_a_check = List<Work>()
+var clash = ""
+
+var _high: HighIntermediaryRepresentation.HighProgram
+var _built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var _owner: Model.ClassModel
+var _body: HighIntermediaryRepresentation.Statements.Block
+
+func RunOfWork(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+    starting_owner: Model.ClassModel,
+    starting_body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    _high = starting_high
+    _built_by_key = starting_built
+    _owner = starting_owner
+    _body = starting_body
+}
+
+func takes(next: Work): Boolean {
+    if not next.refusal.is_empty {
+        clash = next.refusal
+        return false
+    }
+    var index = 0
+    while index < works.count {
+        var earlier = works[index]
+        fallback not reads_its_answer(next, earlier) and not writes_an_operand(earlier, next)
+        if not is_apart_by_place(earlier, next) {
+            fallback is_apart_by_owner(earlier, next)
+            note_a_check(earlier)
+            note_a_check(next)
+        }
+        index = index + 1
+    }
+    works.append(next)
+    return true
+}
+
+func note_a_check(work: Work) {
+    var index = 0
+    while index < needing_a_check.count {
+        fallback needing_a_check[index] !== work
+        index = index + 1
+    }
+    needing_a_check.append(work)
+}
+
+func reads_its_answer(next: Work, earlier: Work): Boolean {
+    fallback not earlier.name.is_empty and next.operand_names.contains(earlier.name)
+    clash = "`{next.shown}` is handed `{earlier.name}`, which `{earlier.shown}` answers"
+    return true
+}
+
+func writes_an_operand(earlier: Work, next: Work): Boolean {
+    crash earlier.apart
+    var written = next.operand_places.filter(earlier.apart.written_places.contains)
+    fallback written.first != null
+    clash = "`{next.shown}` is handed {earlier.apart.shown_place(written.first)}, which `{earlier.shown}` may write"
+    return true
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func is_apart_by_place(first: Work, second: Work): Boolean {
+    crash first.apart
+    crash second.apart
+    fallback not writes_what_the_other_uses(first, first.apart.written_places, second, second.apart.used_places)
+    return not writes_what_the_other_uses(second, second.apart.written_places, first, first.apart.used_places)
+}
+
+func writes_what_the_other_uses(
+    writing: Work,
+    written_places: List<String>,
+    using: Work,
+    used_places: List<String>,
+): Boolean {
+    var common = written_places.filter(used_places.contains)
+    fallback common.first != null
+    crash writing.apart
+    clash = "`{writing.shown}` may write {writing.apart.shown_place(common.first)}, which `{using.shown}` uses"
+    return true
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func is_apart_by_owner(first: Work, second: Work): Boolean {
+    var why = clash
+    first.study_alone(_built_by_key)
+    second.study_alone(_built_by_key)
+    fallback first.alone and second.alone
+    fallback has_a_root(first) and has_a_root(second)
+    if first.root_name == second.root_name and first.root_attribute == null and second.root_attribute == null {
+        clash = why
+        return false
+    }
+    fallback not shares_its_own_object(first, second) and not shares_its_own_object(second, first)
+    var first_written = first.alone.written_places
+    var second_written = second.alone.written_places
+    fallback not writes_what_the_other_uses(first, first_written, second, second.alone.places_read_elsewhere)
+    fallback not writes_what_the_other_uses(second, second_written, first, first.alone.places_read_elsewhere)
+    clash = ""
+    return true
+}
+
+func has_a_root(work: Work): Boolean {
+    if work.is_on_this or work.root_attribute and work.root_attribute.attribute_type.kind == 'object' {
+        return true
+    }
+    if is_made_here(work.root_name) {
+        return true
+    }
+    clash = "`{work.root_name}`, which `{work.shown}` is called on, is not made once in this function"
+    return false
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func is_made_here(name: String): Boolean {
+    fallback not name.is_empty
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(_body)
+    var is_made = false
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            fallback statement.name != name
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            fallback not is_made and is_a_making(statement.value)
+            is_made = true
+        }
+        index = index + 1
+    }
+    return is_made
+}
+
+func is_a_making(value: Compiler.Value?): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var made = _high.model.class_named(value.value_type.name)
+    fallback made
+    return not made.is_singleton
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func shares_its_own_object(first: Work, second: Work): Boolean {
+    fallback first.is_on_this
+    crash first.alone
+    crash second.alone
+    if second.root_attribute and first.alone.used_places.contains(second.root_attribute.key) {
+        clash = "`{first.shown}` uses `{second.root_attribute.name}`, which `{second.shown}` is called on"
+        return true
+    }
+    var written = first.alone.written_places.filter(is_of_the_owner)
+    return writes_what_the_other_uses(first, written, second, second.alone.used_places)
+}
+
+func is_of_the_owner(place: String): Boolean {
+    var parts = place.split(".")
+    crash parts.remove_last() != null
+    return parts.join(".") == _owner.key
+}
+
+# ../../../documentation/proofs.md#calls-in-a-row-that-write-apart
+func walks_of_the_run(): BandedLoops.Owned.Walks {
+    var classes = List<String>()
+    var edges = List<String>()
+    var index = 0
+    while index < needing_a_check.count {
+        var work = needing_a_check[index]
+        crash work.alone
+        add_the_new(work.alone.walked_classes, classes)
+        add_the_new(work.alone.walked_edges, edges)
+        index = index + 1
+    }
+    return BandedLoops.Owned.Walks(_high, classes, edges)
+}
+
+func add_the_new(names: List<String>, known: List<String>) {
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if not known.contains(name) {
+            known.append(name)
+        }
+        index = index + 1
+    }
+}
+
+func roots_of(work: Work, walks: BandedLoops.Owned.Walks): List<Model.AttributeModel> {
+    var roots = List<Model.AttributeModel>()
+    if work.root_attribute {
+        roots.append(work.root_attribute)
+        return roots
+    }
+    fallback work.is_on_this and work.alone
+    var index = 0
+    while index < _owner.declared_attributes.count {
+        var attribute = _owner.declared_attributes[index]
+        if work.alone.used_places.contains(attribute.key) and walks.is_walked(attribute) {
+            roots.append(attribute)
+        }
+        index = index + 1
+    }
+    return roots
+}

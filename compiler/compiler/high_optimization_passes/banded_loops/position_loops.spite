@@ -312,9 +312,14 @@ func banded_loop(
     var first = body.statements.first
     fallback first and body.statements.last
     fallback shape.steps(body.statements.last, index_name)
-    var element_class = program.model.class_named(element.name)
-    if element.is_nullable or not walks_its_own_element(element, element_class) {
-        note_passed_over(loop, list_class, "its items are not all of one class, nor all numbers that are there")
+    var items = ItemClasses(program)
+    items.read_the_classes_of(element)
+    if not items.are_known {
+        note_passed_over(
+            loop,
+            list_class,
+            "its items are not all objects that are there, nor all numbers that are there",
+        )
         return null
     }
     var item_name = shape.item_read_by(first, list_place, index_name)
@@ -342,15 +347,15 @@ func banded_loop(
     var walked_name = places.base_name(list_place)
     no_candidates.append(walked_name)
     parted.candidates_in(program, middle, enclosing_body, no_candidates)
-    var holds_only_the_item = element.kind == 'object'
+    var holds_only_the_item = items.are_objects
     var proof = proof_of(parted, holds_only_the_item)
-    var is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
+    var is_proven = proof.proves_a_loop(items.names, middle, item_name, index_name, list_place)
     var refused_alone = ""
     if holds_only_the_item and not is_proven {
         holds_only_the_item = false
         refused_alone = " ({proof.why_refused})"
         proof = proof_of(parted, false)
-        is_proven = proof.proves_a_loop(element.name, middle, item_name, index_name, list_place)
+        is_proven = proof.proves_a_loop(items.names, middle, item_name, index_name, list_place)
     }
     guarded = proof.guarded_singletons
     own_written = proof.own_written
@@ -385,7 +390,7 @@ func banded_loop(
     var element_written = proof.element_written
     if not holds_only_the_item {
         var writes_an_object = not proof.walked_classes.is_empty or not proof.walked_edges.is_empty
-        element_written = writes_an_object and element.kind == 'object' and walks.class_reaches(element.name)
+        element_written = writes_an_object and items.are_objects and walks.reaches_one_of(items.names)
         if element_written and proof.reads_what_another_writes(walks.collected) {
             var place = proof.place_another_writes
             note_in_order(loop, list_class, "a pass may read {place}, which another pass writes{refused_alone}")
@@ -396,7 +401,7 @@ func banded_loop(
     var keeps_its_slots = not element_written or not proof.fills_a_slot
     var writes_only_the_item = holds_only_the_item
     if not holds_only_the_item and keeps_its_slots {
-        writes_only_the_item = not walks.reaches_past(element, proof.followed_types)
+        writes_only_the_item = not walks.reaches_past(items.types, proof.followed_types)
     }
     var asks_at_most_the_item = stands_alone and keeps_its_slots and writes_only_the_item and not asks_the_count
     exact_weights.is_rough = false
@@ -451,13 +456,13 @@ func banded_loop(
         most_in_order = 2
     }
     if element_written and not writes_only_the_item {
-        walks.checks_the_walk(element.name)
+        items.names.each(walks.checks_the_walk)
     }
     if not walks.is_walkable {
         note_in_order(loop, list_class, "what its passes write cannot be walked to see each object is held once")
         return null
     }
-    if element_written and element_class == null {
+    if element_written and not items.are_objects {
         note_in_order(loop, list_class, "what its passes write cannot be walked to see each object is held once")
         return null
     }
@@ -490,8 +495,8 @@ func banded_loop(
     program.band_held_types[split_key] = proof.held_types
     proof.keep_the_set_calls()
     var held: Model.FunctionModel? = null
-    if element_written and element_class and not asks_each_item {
-        held = made_held_alone(band_names, list_place, list_class, element_class, walks, writes_only_the_item)
+    if element_written and not asks_each_item {
+        held = made_held_alone(band_names, list_place, list_class, element, walks, writes_only_the_item)
     }
     var driving = driver(split, band, held, list_place, list_class, index_name, least, walks)
     var is_plain = held == null and not asks_each_item and not asks_the_count and not is_in_rounds
@@ -618,11 +623,16 @@ func may_change_how_long(list_key: String, written_places: List<String>, parted:
 }
 
 func count_of_the_walked(): Compiler.Value {
-    var library_members = Symbols.LibraryMembers()
     crash walked_list
-    var counting = walked_list.function_named(library_members.list_count)
+    crash walked_place
+    return count_at(walked_list, walked_place)
+}
+
+func count_at(list_class: Model.ClassModel, place: Compiler.Value): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var counting = list_class.function_named(library_members.list_count)
     crash counting
-    var listed = rebuilt(walked_place)
+    var listed = rebuilt(place)
     var no_values = List<Compiler.Value>()
     return HighIntermediaryRepresentation.Values.Call(counting, listed, no_values, "", "")
 }
@@ -702,14 +712,6 @@ func get_is_named_in_the_report(): Boolean {
         return true
     }
     return not library.holds(owner.file.path)
-}
-
-func walks_its_own_element(element: Model.Type, element_class: Model.ClassModel?): Boolean {
-    if element.kind == 'scalar' {
-        return true
-    }
-    fallback element.kind == 'object' and element_class
-    return not element_class.is_singleton
 }
 
 func note_the_free_names(body: HighIntermediaryRepresentation.Statements.Block, index_name: String) {
@@ -817,7 +819,7 @@ func made_asking(names: BandNames, band: Model.FunctionModel, condition: Compile
     declare(body, _asked_at, start)
     var run_start = read(names.start, integer)
     declare(body, _run, run_start)
-    var is_wanted = wants_the_item(condition)
+    var is_wanted = wants_the_item(names, condition)
     var asking = HighIntermediaryRepresentation.Statements.Block(0)
     var kept = HighIntermediaryRepresentation.Statements.Block(0)
     step_past_the_asked(kept)
@@ -853,7 +855,7 @@ func made_asking(names: BandNames, band: Model.FunctionModel, condition: Compile
     return made
 }
 
-func wants_the_item(condition: Compiler.Value?): Compiler.Value {
+func wants_the_item(names: BandNames, condition: Compiler.Value?): Compiler.Value {
     crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     crash condition.right.class == HighIntermediaryRepresentation.Values.Call
     var listed = rebuilt(condition.right.receiver)
@@ -869,10 +871,16 @@ func wants_the_item(condition: Compiler.Value?): Compiler.Value {
         boolean,
     )
     var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
+    var among = LoneItems(this)
+    var comparing = among.made_for(names, walked, condition.right.receiver)
+    var compared_at = List<Compiler.Value>()
+    compared_at.append(read(_asked_at, integer))
+    var differs = call_passing_free(comparing, compared_at)
+    var is_apart = operation('or', held, differs, boolean)
     var asked_of = read(_asks, integer)
-    var lone = number(1)
-    var wants_lone = operation('equal', asked_of, lone, boolean)
-    return operation('equal', held, wants_lone, boolean)
+    var apart = number(1)
+    var wants_apart = operation('equal', asked_of, apart, boolean)
+    return operation('equal', is_apart, wants_apart, boolean)
 }
 
 func asked_since_the_run(): Compiler.Value {
@@ -1283,7 +1291,7 @@ func made_held_alone(
     names: BandNames,
     place: Compiler.Value,
     list_class: Model.ClassModel,
-    element_class: Model.ClassModel,
+    element: Model.Type,
     walks: Owned.Walks,
     asks_only_the_items: Boolean,
 ): Model.FunctionModel {
@@ -1303,7 +1311,7 @@ func made_held_alone(
     var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
     walks.false_unless(passing, held)
     if not asks_only_the_items {
-        walk_the_item(passing, place, list_class, element_class, walks)
+        walk_the_item(passing, place, list_class, element, walks)
     }
     var counted = read("band$index", integer)
     var one = number(1)
@@ -1326,7 +1334,7 @@ func walk_the_item(
     passing: HighIntermediaryRepresentation.Statements.Block,
     place: Compiler.Value,
     list_class: Model.ClassModel,
-    element_class: Model.ClassModel,
+    element: Model.Type,
     walks: Owned.Walks,
 ) {
     var library_members = Symbols.LibraryMembers()
@@ -1338,9 +1346,7 @@ func walk_the_item(
     var read_list = rebuilt(place)
     var item_value = HighIntermediaryRepresentation.Values.Call(reading, read_list, read_at, "", "")
     declare(passing, "band$item", item_value)
-    var element_type = element_class.type_of_an_instance()
-    var item = read("band$item", element_type)
-    walks.walk_a_value(passing, element_type, item)
+    walks.walk_an_item(passing, element, "band$item")
 }
 
 func driver(
