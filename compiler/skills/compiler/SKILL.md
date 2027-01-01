@@ -439,6 +439,7 @@ checkout or a git worktree needs only the entries of the files that differ, if i
 
 - By default each program keeps its own `.spite/cache`, so a new worktree starts empty. Give every worktree of one
   machine the same `--cache-path=<folder>`. Builds may use it at the same moment.
+- Compiles that start together on an empty folder each fill it with the same entries (mortaro/spite#1955). Let one build finish first, then start the others.
 - Each compiler has a tree of its own inside, so a compiler you are trying out can't spoil another one's entries.
 - Three things need a folder of their own: each round of a build that compares a compiler with the one it built, a test
   about the cache itself, and a measurement with an empty cache.
