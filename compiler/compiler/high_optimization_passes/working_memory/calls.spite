@@ -11,11 +11,22 @@ var shape_callers = Dictionary<String, List<String>>()
 var touched_from_outside = Dictionary<String, Boolean>()
 var waiting_classes = Dictionary<String, Boolean>()
 var writers = Dictionary<String, List<String>>()
+var outside_sites = Dictionary<String, List<String>>()
+var shape_sites = Dictionary<String, List<String>>()
+var parameter_writes = Dictionary<String, Integer>()
+var link_owners = Dictionary<String, String>()
+var makings = Dictionary<String, List<String>>()
+var escaping = Dictionary<String, Boolean>()
+var entering = Dictionary<String, Boolean>()
+var is_a_constructor = false
 var by_owner = Dictionary<String, List<String>>()
 var only_called = OnlyCalled()
 var current = ""
 var owner = ""
 var calls_a_value = false
+var parameter_names = List<String>()
+var called_parameters = List<String>()
+var assigned_names = List<String>()
 
 # ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
 func gather(high: HighIntermediaryRepresentation.HighProgram) {
@@ -42,9 +53,67 @@ func gather_a_function(function: HighIntermediaryRepresentation.HighFunction) {
     current = function.function.key
     owner = function.function.owner
     calls_a_value = false
+    parameter_names = List<String>()
+    is_a_constructor = function.function.is_a_constructor
+    function.function.parameters.each(note_a_parameter)
+    called_parameters = List<String>()
+    assigned_names = List<String>()
     in_a_block(function.body)
+    called_parameters.each(note_a_called_parameter)
     fallback calls_a_value
     value_callers.append(current)
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    parameter_names.append(parameter.name)
+    note_an_entering(parameter.parameter_type)
+}
+
+func note_an_entering(entered: Model.Type) {
+    entering["{owner}>{entered.name}"] = true
+}
+
+func note_an_escape(value: Compiler.Value?) {
+    fallback value
+    var name = value.value_type.name
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        name = owner
+    }
+    escaping["{owner}>{name}"] = true
+}
+
+func note_a_site(sites: Dictionary<String, List<String>>, key: String, link: String) {
+    var known = sites[key]
+    if known == null {
+        known = List<String>()
+        sites[key] = known
+    }
+    known.append(link)
+}
+
+func link_of(receiver: Compiler.Value?): String {
+    var peeled = peeled_of(receiver)
+    fallback peeled.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback peeled.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return peeled.attribute.key
+}
+
+func peeled_of(value: Compiler.Value?): Compiler.Value? {
+    var peeled = value
+    while peeled.class == HighIntermediaryRepresentation.Values.Conversion {
+        peeled = peeled.converted
+    }
+    return peeled
+}
+
+func note_a_called_parameter(name: String) {
+    fallback assigned_names.contains(name)
+    calls_a_value = true
+}
+
+func is_a_parameter(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return parameter_names.contains(value.name)
 }
 
 func note_an_owned_function(class_key: String, key: String) {
@@ -93,17 +162,32 @@ func in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 
 func in_a_statement(statement: Compiler.Statement) {
     switch statement {
-        HighIntermediaryRepresentation.Statements.Declare: in_a_value(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Declare: in_a_declare(statement)
+        HighIntermediaryRepresentation.Statements.Assign: in_an_assign(statement)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: in_an_attribute_write(statement)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: in_a_shape_write(statement)
         HighIntermediaryRepresentation.Statements.Evaluate: in_an_evaluate(statement)
         HighIntermediaryRepresentation.Statements.If: in_an_if(statement)
         HighIntermediaryRepresentation.Statements.While: in_a_while(statement)
-        HighIntermediaryRepresentation.Statements.Return: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Return: in_a_return(statement)
         HighIntermediaryRepresentation.Statements.Stop: in_a_stop(statement)
         HighIntermediaryRepresentation.Statements.Block: in_a_block(statement)
     }
+}
+
+func in_a_return(returned: HighIntermediaryRepresentation.Statements.Return) {
+    in_a_value(returned.value)
+    note_an_escape(returned.value)
+}
+
+func in_a_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
+    assigned_names.append(declare.name)
+    in_a_value(declare.value)
+}
+
+func in_an_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
+    assigned_names.append(assign.name)
+    in_a_value(assign.value)
 }
 
 func in_an_evaluate(evaluate: HighIntermediaryRepresentation.Statements.Evaluate) {
@@ -118,6 +202,37 @@ func in_an_attribute_write(written: HighIntermediaryRepresentation.Statements.As
     in_a_value(written.value)
     note_a_touch(written.object, written.attribute)
     note_a_writer(written.attribute.key)
+    note_a_link_write(written)
+}
+
+func note_a_link_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var key = written.attribute.key
+    var value = peeled_of(written.value)
+    fallback value.class != HighIntermediaryRepresentation.Values.NullConstant
+    var on_this = written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var inside = on_this and written.attribute.owner == owner
+    if not inside {
+        note_an_escape(written.value)
+    }
+    var index = parameter_index_of(value)
+    var known = parameter_writes[key]
+    if not inside or not is_a_constructor or index < 0 or known != null and known != index {
+        parameter_writes[key] = -1
+        return
+    }
+    parameter_writes[key] = index
+    link_owners[key] = owner
+}
+
+func parameter_index_of(value: Compiler.Value?): Integer {
+    if value.class != HighIntermediaryRepresentation.Values.LocalRead {
+        return -1
+    }
+    var found = parameter_names.index_of(value.name)
+    if found == null {
+        return -1
+    }
+    return found
 }
 
 func note_a_touch(object: Compiler.Value?, attribute: Model.AttributeModel) {
@@ -129,7 +244,9 @@ func note_a_touch(object: Compiler.Value?, attribute: Model.AttributeModel) {
 func in_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
     in_a_value(written.object)
     in_a_value(written.value)
+    note_an_escape(written.value)
     note_a_shape_caller(written.member)
+    note_a_site(shape_sites, written.member, "")
 }
 
 func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
@@ -167,7 +284,7 @@ func in_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.ForeignCall: in_a_foreign_call(value)
         HighIntermediaryRepresentation.Values.Class.Membership: in_a_value(value.tested)
         HighIntermediaryRepresentation.Values.PresenceTest: in_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.Conversion: in_a_value(value.converted)
+        HighIntermediaryRepresentation.Values.Conversion: in_a_conversion(value)
         HighIntermediaryRepresentation.Values.Function.Value: in_a_loose_function(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: in_a_value_call(value)
         HighIntermediaryRepresentation.Values.NumberRoom: in_both(value.made, value.number)
@@ -185,9 +302,19 @@ func in_a_value(value: Compiler.Value?) {
     }
 }
 
+func in_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    in_a_value(conversion.converted)
+    fallback conversion.converted
+    fallback conversion.converted.value_type.name != conversion.value_type.name
+    note_an_escape(conversion.converted)
+    note_an_entering(conversion.value_type)
+}
+
 func in_an_attribute_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     in_a_value(read.object)
     note_a_touch(read.object, read.attribute)
+    fallback read.object.class != HighIntermediaryRepresentation.Values.ThisRead
+    note_an_entering(read.value_type)
 }
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
@@ -232,6 +359,9 @@ func in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         called_on_this[callee] = true
     } else {
         used_from_outside[callee] = true
+        var link = link_of(call.receiver)
+        note_a_site(outside_sites, callee, link)
+        note_an_entering(call.value_type)
     }
     in_handed_values(callee, call.arguments)
 }
@@ -244,9 +374,16 @@ func in_handed_values(callee: String, arguments: List<Compiler.Value>) {
             in_a_handed_function(argument, callee, index)
         } else {
             in_a_value(argument)
+            note_a_handed_value(argument)
+            note_an_escape(argument)
         }
         index = index + 1
     }
+}
+
+func note_a_handed_value(argument: Compiler.Value) {
+    fallback argument.value_type.kind == 'function' and not is_a_parameter(argument)
+    calls_a_value = true
 }
 
 func in_a_handed_function(
@@ -263,15 +400,19 @@ func in_a_handed_function(
         return
     }
     used_from_outside[key] = true
+    note_a_site(outside_sites, key, "")
     in_a_value(handed.receiver)
+    note_an_escape(handed.receiver)
 }
 
 func in_a_loose_function(loose: HighIntermediaryRepresentation.Values.Function.Value) {
     var key = loose.function.key
     taken_as_values[key] = true
     used_from_outside[key] = true
+    note_a_site(outside_sites, key, "")
     note_a_caller(key)
     in_a_value(loose.receiver)
+    note_an_escape(loose.receiver)
 }
 
 func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
@@ -282,22 +423,54 @@ func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
         used_from_outside[callee] = true
     }
     in_handed_values(callee, made.arguments)
+    var index = 0
+    while index < made.arguments.count {
+        var argument = made.arguments[index]
+        note_a_making(made.value_type.name, index, argument)
+        index = index + 1
+    }
+}
+
+func note_a_making(made: String, index: Integer, argument: Compiler.Value) {
+    var shown = "{argument.value_type.kind}:{argument.value_type.name}"
+    if argument.class == HighIntermediaryRepresentation.Values.ThisRead {
+        shown = "this:{owner}"
+    }
+    var known = makings[made]
+    if known == null {
+        known = List<String>()
+        makings[made] = known
+    }
+    known.append("{index}|{shown}")
 }
 
 func in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
     calls_a_value = true
     in_a_value(call.library)
     call.arguments.each(in_a_value)
+    call.arguments.each(note_an_escape)
+    note_an_entering(call.value_type)
 }
 
 func in_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
-    calls_a_value = true
-    in_a_value(call.called)
+    var called = call.called
+    if is_a_parameter(called) and called.class == HighIntermediaryRepresentation.Values.LocalRead {
+        called_parameters.append(called.name)
+    } else {
+        calls_a_value = true
+        in_a_value(called)
+    }
     call.arguments.each(in_a_value)
+    call.arguments.each(note_an_escape)
+    note_an_entering(call.value_type)
 }
 
 func in_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     note_a_shape_caller(call.member.name)
+    var link = link_of(call.receiver)
+    note_a_site(shape_sites, call.member.name, link)
+    note_an_entering(call.value_type)
     in_a_value(call.receiver)
     call.arguments.each(in_a_value)
+    call.arguments.each(note_an_escape)
 }

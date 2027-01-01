@@ -1,0 +1,108 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var calls = Calls()
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var links_of = Dictionary<String, List<String>>()
+var classes_of = Dictionary<String, List<String>>()
+var link = ""
+var link_class = ""
+var link_index = -1
+var makers = List<String>()
+var refused = List<String>()
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func find(starting_calls: Calls, starting_high: HighIntermediaryRepresentation.HighProgram) {
+    calls = starting_calls
+    high = starting_high
+    var keys = starting_calls.parameter_writes.keys()
+    keys.each(look_at_a_link)
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func links_of_class(class_key: String): List<String> {
+    var found = links_of[class_key]
+    fallback found != null
+    return found
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func classes_of_class(class_key: String): List<String> {
+    var found = classes_of[class_key]
+    fallback found != null
+    return found
+}
+
+func look_at_a_link(key: String) {
+    var index = calls.parameter_writes[key]
+    fallback index != null and index >= 0
+    fallback not calls.touched_from_outside.contains(key)
+    var owner = calls.link_owners[key]
+    fallback owner
+    fallback not calls.waiting_classes.contains(owner) and not high.another_thread_counts(owner)
+    fallback not calls.escaping.contains("{owner}>{owner}")
+    var made = calls.makings[owner]
+    fallback made
+    link = key
+    link_class = owner
+    link_index = index
+    makers = List<String>()
+    refused = List<String>()
+    made.each(look_at_a_making)
+    makers.each(take_a_maker)
+}
+
+func look_at_a_making(shown: String) {
+    var parts = shown.split("|")
+    fallback parts.count == 2
+    var place = parts[0]
+    crash place
+    fallback place == "{link_index}"
+    var given = parts[1]
+    crash given
+    if given.starts_with("this:") {
+        var maker = given.split("this:")[1]
+        crash maker
+        makers.append(maker)
+        return
+    }
+    if given.starts_with("object:") {
+        var named = given.split("object:")[1]
+        crash named
+        refused.append(named)
+        return
+    }
+    if given.starts_with("shape:") {
+        var shape = given.split("shape:")[1]
+        crash shape
+        var fillers = high.model.fillers_of(shape)
+        fillers.each(refuse_a_filler)
+        return
+    }
+    refused.append("*")
+}
+
+func refuse_a_filler(filler: Model.Type) {
+    refused.append(filler.name)
+}
+
+func take_a_maker(maker: String) {
+    fallback not refused.contains(maker) and not refused.contains("*")
+    fallback not calls.escaping.contains("{maker}>{link_class}")
+    fallback not calls.entering.contains("{maker}>{link_class}")
+    var known = links_of[maker]
+    if known == null {
+        known = List<String>()
+        links_of[maker] = known
+    }
+    if not known.contains(link) {
+        known.append(link)
+    }
+    var classes = classes_of[maker]
+    if classes == null {
+        classes = List<String>()
+        classes_of[maker] = classes
+    }
+    fallback not classes.contains(link_class)
+    classes.append(link_class)
+}

@@ -233,6 +233,7 @@ func in_a_call(call: HighIntermediaryRepresentation.Values.Call, is_whole: Boole
         in_a_call_on_this(callee, is_whole)
         return
     }
+    in_what_calls_back(callee)
     fallback study.lets_go(callee)
     let_go_after_a_call()
 }
@@ -261,12 +262,32 @@ func in_handed_values(arguments: List<Compiler.Value>) {
         in_a_value(argument)
         if argument.class == HighIntermediaryRepresentation.Values.Function.Value {
             in_a_handed_function(argument)
+        } else if argument.value_type.kind == 'function' and study.lets_go_through_values {
+            let_go_after_a_call()
         }
         index = index + 1
     }
 }
 
+func in_what_calls_back(function_key: String) {
+    fallback study.calls_back(function_key)
+    study.callbacks.each(in_a_callback)
+}
+
+func in_a_callback(callback: String) {
+    var known = study.summary_of(callback, attribute)
+    if known.reads_first and not written {
+        reads_first = true
+    }
+    fallback known.empties
+    let_go_after_a_call()
+}
+
 func in_a_handed_function(handed: HighIntermediaryRepresentation.Values.Function.Value) {
+    in_what_calls_back(handed.function.key)
+    if study.lets_go(handed.function.key) {
+        let_go_after_a_call()
+    }
     fallback handed.function.owner == owner
     var known = study.summary_of(handed.function.key, attribute)
     if known.reads_first and not written {
@@ -279,6 +300,7 @@ func in_a_handed_function(handed: HighIntermediaryRepresentation.Values.Function
 func in_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     in_handed_values(made.arguments)
     fallback made.constructor
+    in_what_calls_back(made.constructor.key)
     fallback study.lets_go(made.constructor.key)
     let_go_after_a_call()
 }

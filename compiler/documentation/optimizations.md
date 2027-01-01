@@ -87,7 +87,9 @@ let go once the call is over instead of when the next call replaces them or the 
 The compiler looks at every function of the class that a call from outside can start: one called on another object,
 a constructor, one taken as a function value that may be kept or called later, and one a `type` may call. A function
 only called on `this`, or handed as a function value to a call that only calls it while it runs (`items.each(note)`),
-runs inside such a call. Each way through a function is followed in order, into the functions it calls on `this` and
+runs inside such a call. So does a function only called back through a helper the class made with itself
+(`var walking = Walk(this)`, whose `pass.visit()` calls back), when the helper keeps that link from its constructor on,
+every helper of its class is made that way, and neither the helper nor its maker hands it on. Each way through a function is followed in order, into the functions it calls on `this` and
 the ones it hands to such a call, and the attribute qualifies when no way reads it before a write. After a call that
 may start another such call on any object of the class (the compiler follows the calls, a `type` and every function
 value that may reach one), the attribute counts as not written again, since that call may have let go of it.
@@ -113,7 +115,8 @@ func read(given: Table): Integer {
 ```
 
 `read` writes `table` before anything reads it, and `add_a_row` only runs inside `each`, so a table of 100,000 rows
-is let go when `read` returns.
+is let go when `read` returns. A pass that walks with `Rewriting(this)` lets go of the program it rewrote when `optimized`
+returns, although the rewriting calls it back for every value.
 
 Which attributes go is found by the high pass `high_optimization_passes/working_memory`, last of the high passes,
 which records them on each function that lets them go; the lowering empties them before the function releases its

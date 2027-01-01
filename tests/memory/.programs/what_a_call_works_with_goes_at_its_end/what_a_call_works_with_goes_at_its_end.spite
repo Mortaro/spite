@@ -4,6 +4,9 @@ uses program = Program()
 var reader = Reader()
 var keeper = Keeper()
 var holder = LampHolder()
+var passer = Pass()
+var echo = EchoReader()
+var notifier = Notifier()
 
 var _rows = 100000
 var _a_kilobyte: Long = 1024
@@ -20,8 +23,12 @@ func WhatACallWorksWithGoesAtItsEnd() {
     console.print("a table the next call reads stays", kept > _a_kilobyte)
     hold_a_lamp()
     console.print("a lamp with a drop stays until it is replaced")
+    before = program.live_bytes()
     walk_a_pass()
-    console.print("a pass its walk calls back keeps what the walk reads")
+    kept = program.live_bytes() - before
+    console.print("a pass its walk calls back lets go of the table and the walk", kept < _a_kilobyte)
+    read_through_itself()
+    count_later()
 }
 
 func read_a_table() {
@@ -43,9 +50,20 @@ func hold_a_lamp() {
 }
 
 func walk_a_pass() {
-    var passes = [Pass()]
-    crash passes.first
     var table = Table(_rows)
-    passes.first.run(table)
-    console.print("walked {passes.first.seen}")
+    passer.run(table)
+    console.print("walked {passer.seen}")
+}
+
+func read_through_itself() {
+    var table = Table(_rows)
+    var counted = echo.read_twice(table, echo)
+    console.print("an object handed itself still reads {counted}")
+}
+
+func count_later() {
+    var table = Table(_rows)
+    var counting = notifier.remember(table)
+    table = Table(0)
+    console.print("a kept function still counts {counting()}")
 }
