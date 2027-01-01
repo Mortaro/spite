@@ -1,0 +1,41 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var tree = Tree()
+
+# ../../../../compiler/documentation/optimizations.md#a-local-list-of-known-size-lives-in-the-frame
+func AShortListForAFunctionThatCallsItselfLivesInTheFrame() {
+    load "../../../.shared/written_code"
+    var depth = code.unknown(4)
+    var summed = tree.summed(depth, depth % 5, depth % 3, 7)
+    console.print("summed:", summed)
+    var none = tree.summed(depth)
+    console.print("nothing given:", none)
+    var number: Long = depth
+    var kept = tree.kept(depth, number, 2, 3)
+    console.print("kept:", kept, tree.lists.count, tree.last_of_each)
+    var decimal: Double = depth
+    var grown = tree.grown(depth, decimal, 2.5)
+    console.print("grown:", grown)
+    say_where("lists that are only read", "List_of_Integer")
+    say_where("lists that are kept", "List_of_Long")
+    say_where("lists that grow", "List_of_Double")
+}
+
+func say_where(title: String, class_key: String) {
+    var is_on_the_heap = makes(class_key)
+    console.print("{title} on the heap:", is_on_the_heap)
+}
+
+func makes(class_key: String): Boolean {
+    var lines = code.low_of_every("")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(" = allocate ") and line.contains("class_key={class_key} ") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

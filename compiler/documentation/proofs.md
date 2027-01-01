@@ -3218,6 +3218,7 @@ every build.
 - **Checked by**: tests/unions/frame_lists, tests/unions/frame_lists_of_decimals, tests/unused/variadic_answers_in_frame,
   tests/memory/a_list_of_texts_lives_in_the_frame, tests/memory/a_list_of_objects_lives_in_the_frame,
   tests/memory/a_list_handed_to_a_reader_lives_in_the_frame,
+  tests/optimizing/a_short_list_for_a_function_that_calls_itself_lives_in_the_frame,
   tests/strings/text_building (output only), tests/lists/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made

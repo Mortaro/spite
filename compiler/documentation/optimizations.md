@@ -4861,7 +4861,8 @@ data](#a-list-of-constants-nothing-changes-is-made-once), with counts that never
 Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
 function that is given the list only reads it: `each`, `any`, `first`, a call of the program's own that isn't built in
 place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
-the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
+the function it is handed to stays a call: it calls itself (also when the list is made inside that very
+function: `tests/optimizing/a_short_list_for_a_function_that_calls_itself_lives_in_the_frame`), or it has a loop and isn't called in one, or its loop calls a
 function it was given, which is known too late for the list to become registers. Otherwise the call is
 [built in place](#small-functions-are-inlined), where the list becomes registers, which is better still.
 
