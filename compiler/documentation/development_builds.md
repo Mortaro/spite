@@ -57,6 +57,15 @@ What is left waiting is what nothing in the program calls. Reflection or a line 
 
 Leaving more to wait was tried. It made big programs start slower, because every first call is a question to the server.
 
+### A start gives out registers on every thread
+
+Most functions of a start are written whole, so the start [gives out their registers ahead of the writing](optimizations.md#registers-are-given-out-ahead-of-the-writing),
+as a release build does: a stretch of functions at a time, on every thread. Only the functions that wait are left out, since a stub needs no registers. Each function is still
+written once. A release build writes some twice, to [shorten their jumps](optimizations.md#a-jump-ahead-takes-two-bytes-when-it-lands-near), and a start doesn't take that time.
+
+The line "wrote the start" in `<program>.compile_server.log` says how many functions had their registers ahead. It is every function that doesn't wait
+(`tests/reloading/a_start_gives_out_registers_ahead_of_the_writing`).
+
 ### A function waits for its first call
 
 In a build that swaps code every function starts with a jump through a slot

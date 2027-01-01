@@ -2071,7 +2071,8 @@ byte on any number of threads.
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
   the program runs keeps them (`Slotted`), since a reload writes from them again.
 
-**When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
+**When it does not apply:** a function that waits for its first call, which has no code yet
+([a start gives them out to the others](development_builds.md#a-start-gives-out-registers-on-every-thread)); the copy
 of a function that counts alone, whose registers are given out as it is written.
 
 **What a moron can observe:** the time of a build and the memory it takes.

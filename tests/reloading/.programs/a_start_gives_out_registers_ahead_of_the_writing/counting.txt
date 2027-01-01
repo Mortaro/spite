@@ -1,0 +1,57 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _most_waits = 2400
+var _start_mark = "wrote the start: "
+var _functions_mark = " functions wait for their first call"
+var _registers_mark = "registers of "
+
+func Counting() {
+    console.print("started")
+    var line = line_of_the_start()
+    var waiting = number_after(line, "(")
+    var every = number_after(line, "{waiting} of ")
+    var ahead = number_after(line, _registers_mark)
+    console.print("some functions wait: {waiting > 0}")
+    console.print("every other function had its registers ahead: {ahead > 0 and ahead == every - waiting}")
+}
+
+func line_of_the_start(): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while waited < _most_waits {
+        var lines = log_text().split("\n")
+        var line = lines.find(tells_the_start)
+        if line {
+            return line
+        }
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+    return ""
+}
+
+func tells_the_start(line: String): Boolean {
+    return line.contains(_start_mark) and line.contains(_functions_mark)
+}
+
+func number_after(line: String, mark: String): Integer {
+    var parts = line.split(mark)
+    var after = parts[1]
+    fallback after
+    var words = after.split(" ")
+    var word = words[0]
+    fallback word
+    var number: Integer? = word
+    fallback number != null
+    return number
+}
+
+func log_text(): String {
+    var path = build.program.joined(".spite/build/counting.compile_server.log")
+    var file = File(path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
