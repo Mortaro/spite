@@ -1847,6 +1847,10 @@ A crash report walks its callers through the frame pointers: `context_captured`,
 ends the walk), so no unwind table is written. A resumable function points `rbp` at its frame on the heap, so the
 walk reads the table `unwind.resumable_frames` (each resumable function's start, end and outgoing room, written once
 every function is placed): there the caller's `rbp` and return address are on the stack above the outgoing room.
+The shared routines, such as those of the small blocks, the stop and the crash rescues, keep no frame pointer either: each takes a fixed room
+below its return address, the one its Windows unwind entry names. The walk reads them from a table of their own (`routine_table` of `system_routines.spite`: start, end
+and room, from `UnwindTables.add_a_routine`) before the resumable functions, and there the return address lies right above the room and `rbp` stays the
+caller's, so a fault inside the allocator names the function that asked for memory (mortaro/spite#2010).
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
