@@ -15,6 +15,7 @@ var block_of = Dictionary<Integer, Integer>()
 var place_of = Dictionary<Integer, Integer>()
 var lines = Dictionary<Integer, LowOptimizationPasses.PackedPairs.StraightLine>()
 var consumed = Dictionary<Integer, Integer>()
+var removed_uses = Dictionary<Integer, Integer>()
 var gains = Dictionary<Integer, Integer>()
 var kept_groups = Dictionary<Integer, Boolean>()
 var broadcasts = Dictionary<String, Integer>()
@@ -54,6 +55,7 @@ func transform() {
     weigh_the_groups()
     fallback not kept_groups.is_empty
     next_register = function.register_count
+    sinks.each(name_by_a_beside)
     write_the_pairs()
     sinks.each(write_a_sink)
     var touched_blocks = touched.keys()
@@ -645,8 +647,10 @@ func write_the_pairs() {
 }
 
 func write_a_pair(pair: ValuePair) {
-    pair.made = next_register
-    next_register = next_register + 1
+    if pair.made < 0 {
+        pair.made = next_register
+        next_register = next_register + 1
+    }
     var block = function.blocks[pair.block]
     crash block
     if pair.kind == 'read' {
@@ -723,12 +727,34 @@ func broadcast_of(pair: ValuePair, register: Integer): Integer {
 }
 
 func constant_pair_of(pair: ValuePair, first: Integer, second: Integer): Integer {
+    leave_out_a_read(first)
+    leave_out_a_read(second)
     var made = next_register
     next_register = next_register + 1
     var number = both_constants(first, second)
     var constant = LowIntermediaryRepresentation.Instructions.Constant(made, number)
     add_at(pair.block, pair.at, constant)
     return made
+}
+
+func leave_out_a_read(constant: Integer) {
+    take_a_removed_use(constant)
+    var left_out = removed_uses[constant]
+    crash left_out != null
+    fallback left_out == registers.uses_of(constant)
+    var block_index = block_of[constant]
+    var place = place_of[constant]
+    fallback block_index != null and place != null
+    remove_at(block_index, place)
+}
+
+func take_a_removed_use(register: Integer) {
+    var taken = removed_uses[register]
+    if taken == null {
+        removed_uses[register] = 1
+        return
+    }
+    removed_uses[register] = taken + 1
 }
 
 func both_constants(first: Integer, second: Integer): Long {
@@ -748,8 +774,25 @@ func read_out(pair: ValuePair, register: Integer, lane: Integer) {
     add_at(pair.block, pair.at, half)
 }
 
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func name_by_a_beside(sink: Sink) {
+    fallback sink.kind == 'beside' and is_kept(sink.pair)
+    var pair = pairs[sink.pair]
+    crash pair
+    fallback pair.made < 0
+    var block = function.blocks[sink.block]
+    crash block
+    var instruction = block.instructions[sink.place]
+    crash instruction
+    crash instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
+    fallback registers.definitions_of(instruction.target) == 1
+    pair.made = instruction.target
+    sink.names_the_pair = true
+    remove_at(sink.block, sink.place)
+}
+
 func write_a_sink(sink: Sink) {
-    fallback is_kept(sink.pair)
+    fallback is_kept(sink.pair) and not sink.names_the_pair
     var made = made_of(sink.pair)
     var block = function.blocks[sink.block]
     crash block

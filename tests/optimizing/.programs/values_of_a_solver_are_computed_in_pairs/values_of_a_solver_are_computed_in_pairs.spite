@@ -67,6 +67,9 @@ func compare(first: Integer, second: Integer, third: Integer, steps: List<Functi
     var two = Spot(other, share, place)
     step(one, two, share)
     check_pushed(one, two, place, other, share)
+    var alone = Spot(place, other, share)
+    step(alone, alone, share)
+    check_pushed_alone(alone, place, other, share)
     var measure = steps[1]
     crash measure
     var three = Spot(share, place, other)
@@ -134,6 +137,24 @@ func check_pushed(one: Spot, two: Spot, place: Float, other: Float, share: Float
     check(one.along, first_along)
     check(two.across, second_across)
     check(two.along, second_along)
+}
+
+func check_pushed_alone(alone: Spot, place: Float, other: Float, share: Float) {
+    var across = place - place
+    var along = other - other
+    var reach = across * across + along * along
+    var first_across = place
+    var first_along = other
+    if reach < share {
+        var push_across = across * share
+        var push_along = along * share
+        first_across = place - push_across
+        first_along = other - push_along
+        first_across = first_across + push_across
+        first_along = first_along + push_along
+    }
+    check(alone.across, first_across)
+    check(alone.along, first_along)
 }
 
 func check_measured(three: Spot, four: Spot, share: Float, place: Float, other: Float) {
