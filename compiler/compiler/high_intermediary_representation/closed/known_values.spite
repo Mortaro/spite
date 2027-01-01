@@ -19,6 +19,8 @@ var _assigned = Dictionary<String, Boolean>()
 var _statements = List<Compiler.Statement>()
 var _names_found = List<String>()
 var _has_looked = false
+var _looked_through = 0
+var _most_looked_through = 4
 
 func KnownValues(high: HighIntermediaryRepresentation.HighProgram) {
     makings.model = high.model
@@ -236,7 +238,31 @@ func only_looks(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.value
     var declared_type = statement.value.value_type
     var hands_nothing_on = declared_type.kind == 'scalar' or declared_type.kind == 'enumeration' or declared_type.name == "String"
-    return hands_nothing_on and is_followed(statement.value)
+    if not hands_nothing_on {
+        return only_looks_through(statement.name, statement.value)
+    }
+    return is_followed(statement.value)
+}
+
+# ../../../documentation/proofs.md#a-crash-over-a-preloaded-file-is-worked-out
+func only_looks_through(name: String, given: Compiler.Value): Boolean {
+    fallback not _assigned.contains(name) and _looked_through < _most_looked_through
+    var held = worked_out(given)
+    if held.object == null {
+        return makings.sure_stop != null
+    }
+    held.object.freeze()
+    var outer = _locals[name]
+    _locals[name] = held
+    _looked_through = _looked_through + 1
+    var only_looked_at = is_only_looked_at(name)
+    _looked_through = _looked_through - 1
+    if outer {
+        _locals[name] = outer
+    } else {
+        _locals.remove_at(name)
+    }
+    return only_looked_at
 }
 
 func is_followed(value: Compiler.Value?): Boolean {

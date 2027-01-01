@@ -2707,7 +2707,8 @@ every build.
 - **Known**: a number, `null`, a text constant; what a function answers when the run follows it to its end; and
   - **a local** declared once in its function and never assigned, whose value is known. A text never changes once it is made. An object
     of another class counts only while every other line that names the local is one the run can follow as well, and
-    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run.
+    hands on nothing but a number, an enum value or a text: the object is frozen, and a write on it ends the run. A line that makes another
+    object of it, as `Model(bytes)` does, counts when the local that gets this object is declared once and only looked at in the same way.
   - **an attribute** of an object the run didn't make, when it holds an object and the only write to it in the whole
     program is its own default, and that default is a text or a singleton made with known arguments.
   - **an attribute no write but its default reaches**, of a text or a buffer the run knows the bytes of: its default's value.
