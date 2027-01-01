@@ -63,6 +63,8 @@ The second line is only for work that changes what a release program does, such 
 
 If something stops you, open a draft pull request against `next` and write it there: that is where the main session reads you.
 
+**Look for the special case before you give an optimisation up (the owner, 2027-01-01, D5797).** "Not worth it" measured over the compiler or an ordinary program is only an average. Name the program the idea would help most, write it, measure it, and ask whether the compiler can recognise it. If it wins clearly and can be recognised, build it for that case alone. Give it up only when no such program is found, with both measurements written down.
+
 **Before you begin an issue, check that no newer decision has replaced it** (the owner, 2026-12-24). Many issues are older than the decisions that changed the language. Search `decisions/DECISIONS.md` for the issue's number, its feature and the names it uses, and read the newest rows about them; a later row wins over an earlier one and over the issue. If a decision makes the issue pointless, or asks for something else, change nothing: write the number of the decision and one sentence in the pull request, and go on with the next issue. If only a part is outdated, leave out that part and say so.
 
 ## How to work here
