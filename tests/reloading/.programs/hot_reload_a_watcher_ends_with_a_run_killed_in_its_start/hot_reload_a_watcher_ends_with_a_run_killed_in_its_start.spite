@@ -1,0 +1,56 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_minutes = 2
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadAWatcherEndsWithARunKilledInItsStart() {
+    var child: Path? = "{build.program}/quick"
+    crash child
+    var built = child.joined(".spite/build")
+    make_a_folder(child)
+    var made = child.joined(".spite")
+    make_a_folder(made)
+    make_a_folder(built)
+    var quick_file = child.joined("quick.spite")
+    write_a_text(quick_file, "func Quick() \{ }\n")
+    var run_lock = built.joined("run.lock")
+    write_a_text(run_lock, "")
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = [
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/quick.exe"
+        "--writes-the-start"
+        "--watches-the-program=KILLED"
+    ]
+    var watching = Process(compiler, words)
+    watching.working_directory = child
+    watching.environment_variables["SPITE_RUN_LOCK"] = run_lock
+    watching.time_limit = Duration(_most_minutes, 'minutes')
+    var code = watching.run()
+    console.print("the watcher ended by itself:", not watching.was_stopped)
+    console.print("it answered", code)
+    tell_whether_it_is_there(built, "quick.compile_server_stop_KILLED")
+    tell_whether_it_is_there(built, "quick.compile_server_watch_KILLED")
+}
+
+func tell_whether_it_is_there(built: Path, name: Path) {
+    var path = built.joined(name)
+    var file = File(path)
+    var is_there = file.exists()
+    console.print(name, "is there:", is_there)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

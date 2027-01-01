@@ -1,8 +1,12 @@
 # ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
 
+uses checks = CommandLine.AskedChecks()
+uses error_lines = Diagnostics.ErrorLines()
+
 var low = LoweredProgram()
 var writes_the_waiting = false
 
+var _numbered = "data "
 var _pointers_of = Dictionary<Integer, List<Integer>>()
 var _points_elsewhere = Dictionary<Integer, Boolean>()
 
@@ -40,6 +44,24 @@ func note_the_digests() {
         note_the_call_form(function)
         index = index + 1
     }
+    tell_the_numbered_data()
+}
+
+# ../../documentation/hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed
+func tell_the_numbered_data() {
+    fallback checks.tells_the_numbered_data
+    var numbered = low.lowered_functions.filter(names_data_by_its_number)
+    numbered.each(tell_a_numbered)
+    error_lines.tell("digests: {low.lowered_functions.count} functions, {numbered.count} name data by its number")
+}
+
+func names_data_by_its_number(function: LowFunction): Boolean {
+    var labels = labels_read_by(function)
+    return labels.any(is_numbered)
+}
+
+func tell_a_numbered(function: LowFunction) {
+    error_lines.tell("the digest of '{function.key}' names data by its number")
 }
 
 # ../../documentation/hot_reload.md#a-function-that-takes-other-things-is-a-new-one
@@ -147,7 +169,12 @@ func data_said(label: Integer): String {
     if low.constant_labels.contains(label) and not _points_elsewhere.contains(label) {
         return "constant"
     }
-    return "data {label}"
+    return "{_numbered}{label}"
+}
+
+func is_numbered(label: Integer): Boolean {
+    fallback label >= 0 and label < low.data.count
+    return data_said(label).starts_with(_numbered)
 }
 
 func is_ready_made(label: Integer): Boolean {
