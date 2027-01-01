@@ -232,5 +232,78 @@ def main():
     print(f"{total}\tlines changed")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1:2] != ["--settle"]:
     main()
+
+
+def settle(output_path, tests_root):
+    """After a run: where the compiler explained a kind again after a restart, or first at another place of a list.
+
+    For each failing test that printed "the compiler said:", every expected line is matched with a printed line at the same
+    place and of the same kind, which must be its full form or a short one. Only then the expected line takes the printed one.
+    A test where any line doesn't match stays as it is and is named.
+    """
+    said = {}
+    name = None
+    for line in Path(output_path).read_text().split("\n"):
+        if line.startswith("fail "):
+            name = line.split(".")[-1]
+            said[name] = []
+        elif line.startswith("pass "):
+            name = None
+        elif name and line.startswith("    ") and LINE.match(line[4:]):
+            said[name].append(line[4:])
+    for test, printed in said.items():
+        if not printed:
+            continue
+        for path in sorted(Path(tests_root).glob("*/*_tests.spite")):
+            source = path.read_text()
+            start = source.find("func " + test + "(")
+            if start < 0:
+                continue
+            end = source.index("\n}", start)
+            body = source[start:end]
+            literals = [found for found in LITERAL.finditer(body) if LINE.match(decoded(found.group(0)))]
+            used = set()
+            replaced = []
+            for found in literals:
+                wanted = decoded(found.group(0))
+                match = LINE.match(wanted)
+                text, inside = without_its_place(match["text"])
+                full = text
+                head = words_before(full)
+                names_at = head.rfind(" ('")
+                if names_at >= 0 and head.endswith("')"):
+                    head = head[:names_at]
+                choice = None
+                for index, got in enumerate(printed):
+                    if index in used:
+                        continue
+                    got_match = LINE.match(got)
+                    if got_match["place"] != match["place"] or got_match["mark"] != match["mark"]:
+                        continue
+                    got_text, _ = without_its_place(got_match["text"])
+                    is_a_form = got_text == full or got_text == head or got_text.startswith(head + " ('") or got_text.startswith(head + ": ")
+                    if is_a_form and (set(quoted(full)) <= set(quoted(got_text)) or set(quoted(got_text)) <= set(quoted(full))):
+                        choice = index
+                        break
+                if choice is None:
+                    replaced = None
+                    break
+                used.add(choice)
+                got_text, _ = without_its_place(LINE.match(printed[choice])["text"])
+                replaced.append((found, match["place"] + match["mark"] + ": " + got_text + inside))
+            if replaced is None:
+                print(f"not settled\t{test}")
+                break
+            changed = body
+            for found, new in reversed(replaced):
+                changed = changed[: found.start()] + encoded(new) + changed[found.end():]
+            if changed != body:
+                path.write_text(source[:start] + changed + source[end:])
+                print(f"settled\t{test}\t{sum(1 for found, new in replaced if decoded(found.group(0)) != new)} lines")
+            break
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--settle":
+    settle(sys.argv[2], sys.argv[3])
