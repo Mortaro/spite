@@ -218,8 +218,14 @@ func leaves_out(model: Model.ClassModel, attribute: Model.AttributeModel, span: 
     var is_one_object = model.is_singleton or model.key == context.program.entry
     var may_change = uses.spoiled.contains(key) and not is_a_text(attribute.attribute_type)
     fallback not may_change and not uses.looped.contains(key) and not is_one_object
+    fallback not span.any(fills_what_was_made)
     rebuild(model, attribute, span)
     return true
+}
+
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func fills_what_was_made(statement: Compiler.Statement): Boolean {
+    return statement.class == HighIntermediaryRepresentation.Statements.Evaluate
 }
 
 func is_a_text(of_type: Model.Type): Boolean {

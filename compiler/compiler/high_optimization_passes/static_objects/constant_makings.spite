@@ -1,0 +1,157 @@
+# ../../../documentation/optimizations.md#an-object-made-from-constants-alone-is-made-once
+
+var language_names = Model.LanguageNames()
+var library = Mapping.LibraryFile()
+var makings = HighIntermediaryRepresentation.Closed.Makings()
+var uses = HighIntermediaryRepresentation.AttributeUses()
+var lasting_texts = Dictionary<String, Boolean>()
+var fresh_texts = Dictionary<String, Boolean>()
+var worthy_classes = Dictionary<String, Boolean>()
+var known = Dictionary<String, HighIntermediaryRepresentation.ConstantObject?>()
+var found = List<HighIntermediaryRepresentation.Values.MakeObject>()
+var questions: Proofs.IdentityQuestions.Proof
+var program: HighIntermediaryRepresentation.HighProgram
+
+func ConstantMakings(
+    high: HighIntermediaryRepresentation.HighProgram,
+    starting_questions: Proofs.IdentityQuestions.Proof,
+) {
+    program = high
+    questions = starting_questions
+    makings.model = high.model
+    makings.empty_slots = high.empty_slots
+}
+
+func mark_them() {
+    var looking = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        var key = built.function.key
+        makings.bodies[key] = built
+        looking.rewrite_block(built.body)
+        index = index + 1
+    }
+    fallback not found.is_empty
+    uses.read_the_program(program)
+    found.each(mark)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        note_a_text(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        note_a_making(value)
+    }
+    return value
+}
+
+func note_a_text(constant: HighIntermediaryRepresentation.Values.TextConstant) {
+    if constant.lives_in_data {
+        lasting_texts[constant.text] = true
+    } else {
+        fresh_texts[constant.text] = true
+    }
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    fallback made.constructor and made.arguments.all(is_a_constant)
+    fallback not made.is_written_by_the_compiler and not made.is_never_made and not made.skips_the_defaults
+    fallback made.foreign_place.is_empty
+    found.append(made)
+}
+
+func is_a_constant(argument: Compiler.Value): Boolean {
+    var is_a_number = argument.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return is_a_number or argument.class == HighIntermediaryRepresentation.Values.TextConstant
+}
+
+func mark(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var class_key = made.value_type.name
+    var is_worthy = worthy_classes[class_key]
+    if is_worthy == null {
+        is_worthy = is_a_worthy_class(class_key)
+        worthy_classes[class_key] = is_worthy
+    }
+    fallback is_worthy
+    var question = makings.question_of(made)
+    if not known.contains(question) {
+        known[question] = made_while_compiling(made, question)
+    }
+    made.constant = known[question]
+}
+
+func is_a_worthy_class(class_key: String): Boolean {
+    var model = program.model.class_named(class_key)
+    fallback model and not model.is_singleton and model.bound_types.is_empty
+    var written = model.file.path.replace("\\", "/")
+    fallback not library.holds(written) and not model.key.starts_with("Spite.")
+    fallback program.entry == null or program.entry.owner != model.key
+    fallback model.function_named(language_names.drop_name) == null
+    crash program.layout
+    fallback not program.layout.is_back_held(class_key) and not questions.may_ask(class_key)
+    return model.declared_attributes.all(keeps_what_its_making_gave)
+}
+
+func keeps_what_its_making_gave(attribute: Model.AttributeModel): Boolean {
+    var key = attribute.key
+    fallback not uses.written_after_the_making.contains(key)
+    crash program.layout
+    return not program.layout.is_back(attribute)
+}
+
+func made_while_compiling(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    question: String,
+): HighIntermediaryRepresentation.ConstantObject? {
+    makings.start_afresh()
+    var held = makings.value_of(made)
+    fallback held.object and held.object.class_key == made.value_type.name
+    var model = program.model.class_named(made.value_type.name)
+    crash model and program.layout
+    var constant = HighIntermediaryRepresentation.ConstantObject("made {question}")
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if program.layout.has_a_slot(attribute) {
+            var value = value_kept_by(held.object, attribute)
+            fallback value
+            constant.values[attribute.name] = value
+        }
+        index = index + 1
+    }
+    fallback not makings.has_failed and makings.singletons_made.is_empty
+    return constant
+}
+
+func value_kept_by(
+    object: HighIntermediaryRepresentation.Closed.Object,
+    attribute: Model.AttributeModel,
+): Compiler.Value? {
+    var put_off = object.put_off[attribute.name]
+    if put_off {
+        makings.value_put_off(object, attribute.name, put_off)
+    }
+    var held = object.held_values[attribute.name]
+    fallback held
+    var held_type = attribute.attribute_type
+    if held_type.kind == 'object' {
+        return object_kept(held, held_type)
+    }
+    fallback held.kind == 'number' and not held_type.is_nullable
+    fallback held_type.kind == 'scalar' or held_type.kind == 'enumeration'
+    return HighIntermediaryRepresentation.Values.WholeNumber(held_type, held.number, true)
+}
+
+func object_kept(held: HighIntermediaryRepresentation.Closed.Value, held_type: Model.Type): Compiler.Value? {
+    if held.kind == 'null' {
+        return HighIntermediaryRepresentation.Values.NullConstant(held_type)
+    }
+    fallback held.object and held_type.name == "String"
+    var text = makings.held_texts.text_of(held.object)
+    fallback text != null and makings.texts[text] === held.object
+    fallback lasting_texts.contains(text) and not fresh_texts.contains(text)
+    var constant = HighIntermediaryRepresentation.Values.TextConstant(text, held_type, false)
+    constant.lives_in_data = true
+    return constant
+}

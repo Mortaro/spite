@@ -14,6 +14,8 @@ var no_exclusions = List<String>()
 var facts = Building.Facts(no_program, no_functions, no_exclusions)
 var built = List<HighFunction>()
 var written = Dictionary<String, Boolean>()
+var written_after_the_making = Dictionary<String, Boolean>()
+var constructed = ""
 var own_copies = List<Statements.Assign.Attribute>()
 var copied_keys = Dictionary<String, Boolean>()
 var read_keys = Dictionary<String, Boolean>()
@@ -296,6 +298,10 @@ func read_a_function(function: HighFunction) {
     if function.function.name == "_attribute_defaults" {
         defaults[function.function.owner] = function
     }
+    constructed = ""
+    if function.function.is_a_constructor {
+        constructed = function.function.owner
+    }
     held_locals = Dictionary<String, String>()
     declared_names = List<String>()
     loop_depth = 0
@@ -397,6 +403,9 @@ func read_an_attribute_write(statement: Statements.Assign.Attribute) {
 
 func note_a_write(statement: Statements.Assign.Attribute) {
     var key = statement.attribute.key
+    if statement.object.class != Values.ThisRead or statement.attribute.owner != constructed {
+        add(written_after_the_making, key)
+    }
     if is_its_own_copy(statement) {
         own_copies.append(statement)
         add(copied_keys, key)
@@ -451,6 +460,7 @@ func note_a_filler(filler: Model.Type, member: String, is_a_write: Boolean) {
     add(read_keys, key)
     fallback is_a_write
     add(written, key)
+    add(written_after_the_making, key)
 }
 
 func look_present(value: Compiler.Value) {

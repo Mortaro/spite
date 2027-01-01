@@ -375,6 +375,13 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
         var static_object = static_object_of(class_key)
         return lowering.single(static_object)
     }
+    if made.constant {
+        var constants = ConstantObjects(state)
+        if constants.may_stand_in_the_data(class_key, made.constant) {
+            var constant_object = constants.address_of(class_key, made.constant)
+            return lowering.single(constant_object)
+        }
+    }
     if made_model.is_singleton {
         var made_singleton = singletons.singleton_of(class_key, made)
         return lowering.single(made_singleton)

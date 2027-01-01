@@ -15,14 +15,14 @@ func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func ask_before_the_loops() {
-    fallback function.blocks.count <= most_blocks and goes_back() and ends_itself()
+    fallback function.blocks.count <= most_blocks and goes_back and ends_itself
     var has_split = true
     while has_split {
         has_split = split_a_loop()
     }
 }
 
-func goes_back(): Boolean {
+func get_goes_back(): Boolean {
     var index = 0
     while index < function.blocks.count {
         var leaving = loops.successors_of(index)
@@ -39,12 +39,10 @@ func goes_back(): Boolean {
     return false
 }
 
-func ends_itself(): Boolean {
-    var block = function.blocks.last
-    fallback block
-    var ending = block.instructions.last
-    fallback ending
-    return loops.ends_the_block(ending)
+func get_ends_itself(): Boolean {
+    fallback function.blocks.last
+    fallback function.blocks.last.instructions.last
+    return loops.ends_the_block(function.blocks.last.instructions.last)
 }
 
 func split_a_loop(): Boolean {
@@ -73,7 +71,8 @@ func question_worth_asking_before(loop: Integer): Integer? {
     written_inside = List<Integer>()
     var index = 0
     while index < listed.count {
-        var block = function.blocks[listed[index]]
+        var block_index = listed[index]
+        var block = function.blocks[block_index]
         crash block
         fallback block.instructions.all(costs_little)
         block.instructions.each(note_what_it_writes)
@@ -82,7 +81,8 @@ func question_worth_asking_before(loop: Integer): Integer? {
     var body = loops.body_of(loop)
     index = 0
     while index < listed.count {
-        var block = function.blocks[listed[index]]
+        var block_index = listed[index]
+        var block = function.blocks[block_index]
         crash block
         var question = question_asked_by(block, body)
         if question != null {
@@ -114,12 +114,11 @@ func note_what_it_writes(instruction: Compiler.Instruction) {
 }
 
 func question_asked_by(block: LowIntermediaryRepresentation.LowBlock, body: List<Boolean>): Integer? {
-    var asking = block.instructions.last
-    fallback asking and asking.class == LowIntermediaryRepresentation.Instructions.Branch
-    fallback asking.when_true != asking.when_false
-    fallback body[asking.when_true] == true and body[asking.when_false] == true
-    fallback not written_inside.contains(asking.condition)
-    return asking.condition
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback block.instructions.last.when_true != block.instructions.last.when_false
+    fallback body[block.instructions.last.when_true] == true and body[block.instructions.last.when_false] == true
+    fallback not written_inside.contains(block.instructions.last.condition)
+    return block.instructions.last.condition
 }
 
 func split(loop: Integer, question: Integer) {
@@ -144,7 +143,8 @@ func split(loop: Integer, question: Integer) {
     }
     index = 0
     while index < listed.count {
-        var source = function.blocks[listed[index]]
+        var block_index = listed[index]
+        var source = function.blocks[block_index]
         crash source
         answer(source, question, true)
         index = index + 1
@@ -160,12 +160,11 @@ func split(loop: Integer, question: Integer) {
 }
 
 func answer(block: LowIntermediaryRepresentation.LowBlock, question: Integer, holds: Boolean) {
-    var asking = block.instructions.last
-    fallback asking and asking.class == LowIntermediaryRepresentation.Instructions.Branch
-    fallback asking.condition == question
-    var onward = asking.when_false
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    fallback block.instructions.last.condition == question
+    var onward = block.instructions.last.when_false
     if holds {
-        onward = asking.when_true
+        onward = block.instructions.last.when_true
     }
     block.instructions[block.instructions.count - 1] = LowIntermediaryRepresentation.Instructions.Jump(onward)
 }

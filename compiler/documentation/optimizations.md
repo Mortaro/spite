@@ -2824,7 +2824,9 @@ and makes the default where the attribute is read, when that cannot be told apar
 - any other text: the read builds the text, unless it is read inside a loop;
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
-  that way, and none of those reads is inside a loop.
+  that way, and none of those reads is inside a loop. Its default must also be one making without items, such as `List<String>()`. A
+  table with items in it (`[[1, 2], [3, 4]]`) keeps its slot, because filling it again at each read costs far more than a load
+  (mortaro/spite#71).
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
@@ -2837,9 +2839,7 @@ own](#a-singleton-is-made-on-first-use-by-a-function-of-its-own).
 It never applies to an attribute written anywhere outside its default, read through a union, read from an
 object the read computes (`maker().items`), or whose default is not pure. A singleton's and the entry class's
 object attributes keep their slots, because there is one object, so a slot costs once and a rebuild costs at
-every read. A table rebuilt where read is built at each read: a function that reads it, called from a loop,
-builds it on every call. A list of constants isn't built at all: [it is made
-once](#a-list-of-constants-nothing-changes-is-made-once).
+every read. A list of constants isn't built at all: [it is made once](#a-list-of-constants-nothing-changes-is-made-once).
 
 ```gdscript piece
 var name = "slime"
@@ -3018,11 +3018,12 @@ Nothing in this loop depends on the run, so its numbers are the same in every ru
 compiling, the way [a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing), and takes the list it
 comes to as if it were written out in the source. From there on it's [a list of
 constants](#a-list-of-constants-nothing-changes-is-made-once): it stands in the executable's data, no object has a slot for it, and
-the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`.
+the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`. So does a list of texts, also when the loop puts each
+of them together (`_names.append("{letter}{row}")`).
 
 **When it applies**, in a release build:
 
-- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them;
+- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them, or at most 256 texts;
 - it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
   written, since a loop is shorter than its numbers;
 - its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
@@ -8534,6 +8535,50 @@ or has any statement left, the entry class, and every build made with `--develop
 
 **What a program can observe:** fewer allocations under `--debug-memory`. Nothing else: making it did nothing a program
 sees, and it is never let go.
+
+## An object made from constants alone is made once
+
+```gdscript piece
+var size = 0
+var name: String
+
+func Picture(starting_name: String, scale: Integer) {
+    name = starting_name
+    var index = 0
+    while index < name.length {
+        size = size + name.byte_at(index) * scale % 11
+        index = index + 1
+    }
+}
+```
+
+`Picture("close button", 3)` in a function that draws each frame comes to the same object every time. If nothing changes a `Picture`
+after its constructor, one is enough. So the compiler runs the constructor itself and writes the finished object into the executable's
+data, with a count that never reaches zero. Making it is then the address of that object: no allocation, no loop over the name, nothing
+let go (mortaro/spite#468). Each different list of arguments gets an object of its own, `Picture("window", 2)` is another one.
+
+**When it applies**, in a release build, to `Class(...)` with a constructor whose arguments are whole numbers, `Boolean`s, enum values
+and texts written out in the source, when
+
+- the constructor [runs to its end on what it makes](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing): it reads
+  and changes nothing outside the object, and uses no singleton;
+- every attribute with a slot ends up with a whole number, a `Boolean`, an enum's value, `null` in place of an object, or a text that
+  stands in the source and [lives in the data](#a-text-literal-is-made-once-in-the-programs-data);
+- no function writes an attribute of this class except a constructor, to its own object. That includes writes through a `type`, a cast
+  and a C function;
+- nothing in the program [asks which object it is](proofs.md#which-classes-are-asked-for-their-identity), since many of them are now one;
+- the class has no `drop()` and no `back` references, is no singleton, and no list or object carries it inside itself.
+
+**When it does not apply** the object is made each time as it's written. The class may hold a list, a dictionary or a decimal, for
+example, or a text the constructor put together.
+
+**What a program can observe:** fewer allocations and the time. No object of such a class can differ from another one made alike.
+
+**Where:** `high_optimization_passes/static_objects/constant_makings.spite` runs the constructors and notes the result at each making,
+`lowering/constant_objects.spite` writes the object once. Each attribute [read from it](#a-constant-table-is-read-while-compiling) where
+the compiler still sees which object it is becomes a constant.
+
+- **Checked by**: tests/optimizing/an_object_made_from_constants_alone_is_made_once
 
 ## Thread safety for singletons, the cheapest safe form
 
