@@ -44,6 +44,8 @@ var braces = Dictionary<String, List<Placement>>()
 var copies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var copied = List<String>()
 var stands_under = Dictionary<String, List<String>>()
+var kept_nodes = Dictionary<String, List<String>>()
+var nodes_that_leave = List<Compiler.Value?>()
 
 var _list_mark = "_children"
 var _copy_name = "_deep_copy_in"
@@ -332,6 +334,8 @@ func read_what_runs(built: HighIntermediaryRepresentation.HighFunction) {
     reading_class = function.owner
     reading_key = function.key
     kept_children.clear()
+    kept_nodes.clear()
+    nodes_that_leave.clear()
     if function.is_a_constructor or function.name == "_attribute_defaults" {
         construction_starts.append(reading_key)
         add_once(starts_of, reading_class, reading_key)
@@ -351,6 +355,7 @@ func read_what_runs(built: HighIntermediaryRepresentation.HighFunction) {
     }
     line = 0
     read_a_block(built.body)
+    nodes_that_leave.each(take_out_a_kept)
 }
 
 # ../../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -374,7 +379,7 @@ func read_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
 func read_a_statement(statement: Compiler.Statement) {
     switch statement {
         HighIntermediaryRepresentation.Statements.Declare: read_a_declared(statement)
-        HighIntermediaryRepresentation.Statements.Assign: read_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: read_an_assigned(statement)
         HighIntermediaryRepresentation.Statements.Assign.Attribute: read_both(statement.object, statement.value)
         HighIntermediaryRepresentation.Statements.Assign.ThroughShape: read_both(statement.object, statement.value)
         HighIntermediaryRepresentation.Statements.Evaluate: read_an_evaluation(statement)
@@ -389,6 +394,7 @@ func read_a_statement(statement: Compiler.Statement) {
 # ../../../../documentation/markup.md#the-children-a-tag-is-passed
 func read_a_declared(declared: HighIntermediaryRepresentation.Statements.Declare) {
     var kept = declared.value
+    keep_a_node(declared.name, kept)
     if kept.class == HighIntermediaryRepresentation.Values.AttributeRead and kept.attribute.name == "children" {
         var owner = class_key_of(kept.object)
         if not owner.is_empty {
@@ -539,7 +545,10 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         note_a_gathering(call)
         return
     }
-    fallback reads_a_node(call.receiver)
+    if not reads_a_node(call.receiver) {
+        note_a_change_through_a_kept(call)
+        return
+    }
     var holder = holder_of_a_node(call.receiver)
     var library_members = Symbols.LibraryMembers()
     fallback call.function.declaration
@@ -658,6 +667,7 @@ func read_a_member_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     if call.member.name == _copy_name {
         note_what_fills(call.shape.key)
     }
+    note_a_change_nobody_can_follow(call.member.name)
     fallback call.member.name == "children" or call.member.name == "get_children"
     any_loose = true
 }
@@ -669,6 +679,8 @@ func read_a_function_value(taken: HighIntermediaryRepresentation.Values.Function
     var shown_count: String = count
     var taken_key = taken.function.key
     add_once(function_values, shown_count, taken_key)
+    fallback is_the_node_class(taken.function.owner)
+    note_a_change_nobody_can_follow(taken.function.name)
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -1252,4 +1264,87 @@ func reads_its_own_place(read: Compiler.Value?): Boolean {
     fallback read.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback read.object.class == HighIntermediaryRepresentation.Values.ThisRead
     return read.attribute.name == tree_names.place or read.attribute.name == tree_names.variable
+}
+
+# ../../../documentation/proofs.md#a-tree-changed-through-a-kept-node-counts-too
+func read_an_assigned(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    var kept = kept_nodes[assigned.name]
+    if kept {
+        var classes = classes_of_a_node(assigned.value)
+        add_the_new(kept, classes)
+    }
+    read_a_value(assigned.value)
+}
+
+# ../../../documentation/proofs.md#a-tree-changed-through-a-kept-node-counts-too
+func keep_a_node(name: String, value: Compiler.Value?) {
+    fallback value and is_the_node_class(value.value_type.name)
+    var classes = classes_of_a_node(value)
+    var kept = kept_nodes[name]
+    if kept {
+        add_the_new(kept, classes)
+        return
+    }
+    kept_nodes[name] = classes
+}
+
+# ../../../documentation/proofs.md#a-tree-changed-through-a-kept-node-counts-too
+func classes_of_a_node(node: Compiler.Value?): List<String> {
+    var holding = object_of_a_place(node)
+    if holding {
+        return classes_it_can_be(holding)
+    }
+    if node == null {
+        return [""]
+    }
+    var model = program.class_named(node.value_type.name)
+    if model == null {
+        return [""]
+    }
+    var held = model.bound_types[tree_names.held_type]
+    if held == null {
+        return [""]
+    }
+    return classes_a_type_holds(held)
+}
+
+# ../../../documentation/proofs.md#a-tree-changed-through-a-kept-node-counts-too
+func note_a_change_through_a_kept(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback call.function.declaration and is_the_node_class(call.function.owner)
+    fallback not call.is_written_by_the_compiler and not in_a_tag_function and not library.holds(path)
+    var library_members = Symbols.LibraryMembers()
+    var name = call.function.declaration.name
+    if name == library_members.tree_node_remove_from_parent {
+        nodes_that_leave.append(call.receiver)
+        return
+    }
+    if name == library_members.tree_node_append_child or name == library_members.tree_node_insert_child {
+        var child = placed_object(call.arguments[0])
+        place_by_hand(child, "")
+        return
+    }
+    fallback name == library_members.tree_node_remove_children
+    note_a_removal("")
+}
+
+func take_out_a_kept(node: Compiler.Value?) {
+    var name = local_name_of(node)
+    var kept = kept_nodes[name]
+    var classes = classes_of_a_node(node)
+    if kept != null {
+        classes = kept
+    }
+    classes.each(note_a_removal)
+}
+
+# ../../../documentation/proofs.md#a-tree-changed-through-a-kept-node-counts-too
+func note_a_change_nobody_can_follow(name: String) {
+    fallback not in_a_tag_function and not library.holds(path)
+    var library_members = Symbols.LibraryMembers()
+    if name == library_members.tree_node_append_child or name == library_members.tree_node_insert_child {
+        any_placed_by_hand = true
+        return
+    }
+    fallback name == library_members.tree_node_remove_from_parent or name == library_members.tree_node_remove_children
+    any_may_leave = true
 }

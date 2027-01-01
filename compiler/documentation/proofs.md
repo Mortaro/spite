@@ -1358,6 +1358,21 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/proofs/a_piece_of_another_tree_keeps_where_tags_stand,
   tests/proofs/a_piece_of_an_unknown_class_takes_what_it_can_be.
 
+### A tree changed through a kept node counts too
+
+`gun.tree_node.remove_from_parent()` takes the proof from `Gun`. So does this, where the node is in a local first:
+
+```gdscript piece
+var node = gun.tree_node
+node.remove_from_parent()
+```
+
+The proof remembers whose node a local was given, every time it's given one. A node that comes as an argument, from an attribute or as an answer can
+belong to any class its `TreeNode<Piece>` can hold, and each of them loses the proof. Placing through such a node takes it from the class of what is
+placed. A function of the node that is kept as a value (`var leave = gun.tree_node.remove_from_parent`) can be called anywhere, so no lookup stays proven.
+
+Only changes count. A node that is kept to read through it takes no proof.
+
 ### A deep copy reaches only what the copied tree can hold
 
 - **Status**: built (mortaro/spite#1922).
