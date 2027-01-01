@@ -795,10 +795,6 @@ func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
     crash local_type
     if is_a_class_object(local_type) and call.arguments.is_empty {
         var narrowing = NarrowedClasses(context, values)
-        var walked_class = made_from_the_walked_class(call, name)
-        if walked_class {
-            return narrowing.made_in_a_copy(walked_class, name)
-        }
         var described = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
         var held_made = made_from_a_held_class(described, name)
         return narrowing.made_at_run_time(held_made, name)
@@ -821,10 +817,7 @@ func made_from_a_held_class(described: Compiler.Value, written: String): Compile
     var making = reflection.making.made_anew()
     var no_arguments = List<Compiler.Value>()
     var made = HighIntermediaryRepresentation.Values.Call(making, held, no_arguments, "", "")
-    var made_type = made.value_type.copy()
-    made_type.made_by_the_class = written
-    made.value_type = made_type
-    return made
+    return NarrowedClasses(context, values).marked(made, written)
 }
 
 func is_a_class_object(value_type: Model.Type): Boolean {
