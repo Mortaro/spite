@@ -206,12 +206,31 @@ A test asks what happened, not how long it took. A busy computer makes a right p
 | an optimisation was applied | the low representation or the optimization report |
 | a list isn't walked | a count of reads, steps or allocations |
 | a reload compiled only what changed | the server's log |
+| a compile does no more than it must | [what the compiler counted](#what-the-compiler-had-to-do) |
 | something ends | wait for its end. A limit only keeps a stuck test from hanging, so it is minutes away |
 
 The same goes for the compiler and the library: code that waits a fixed time for another process guesses. Wait for its lock, its end or its answer.
-How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). [Four tests](https://github.com/mortaro/spite/issues/1855) of how long the compiler takes still
-compare a time, until the compiler counts what they ask about. `style/only_time_is_timed` lists the tests that read a clock by
+How fast something is belongs to the [speed comparison](../compiler/documentation/workbench.md). `style/only_time_is_timed` lists the tests that read a clock by
 why they do, so a new one says why it does.
+
+### What the compiler had to do
+
+`CompileWork` compiles the program of a folder and reads what
+[the compiler counted](../compiler/documentation/settings_and_plan.md#what-a-compile-had-to-do) meanwhile:
+
+```gdscript piece
+uses console = Console()
+
+func Orchard() {
+    load "../../../.shared/compile_work"
+    var small = CompileWork("small_orchard")
+    small.run()
+    crash small.code == 0 and small.compiles == 1
+    console.print(small.how_many("functions built"))
+}
+```
+
+Compare a program with one twice as large: about twice the number is right, four times isn't.
 
 ### No script of one system
 

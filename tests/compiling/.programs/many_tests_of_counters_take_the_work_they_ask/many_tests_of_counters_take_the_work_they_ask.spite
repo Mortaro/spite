@@ -1,0 +1,90 @@
+uses console = Console()
+uses build = Build()
+
+var _names = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+var _lines = List<String>()
+
+# ../../../../compiler/documentation/proofs.md#a-test-a-dominating-test-already-made-is-answered
+func ManyTestsOfCountersTakeTheWorkTheyAsk() {
+    load "../../../.shared/compile_work"
+    var outside = build.program.joined("sizes")
+    make_a_folder(outside)
+    var without = work_of_a_build(outside, "without", "Without", false)
+    var with_them = work_of_a_build(outside, "with_them", "WithThem", true)
+    var walked = with_them.how_many("blocks walked") - without.how_many("blocks walked")
+    var tests = _names.count * _names.count
+    var is_small = walked <= tests
+    console.print("the ways walked have no more blocks than there are tests:", is_small)
+    if not is_small {
+        console.print(tests, walked)
+    }
+}
+
+func work_of_a_build(outside: Path, name: Path, entry: String, has_the_tests: Boolean): CompileWork {
+    var folder = outside.joined(name)
+    make_a_folder(folder)
+    var lines = ["uses program = Program()", "uses console = Console()", "", "func {entry}() \{"]
+    lines.append("    var start = 0")
+    lines.append("    if program.live_allocations() < 0 \{")
+    lines.append("        start = 1")
+    lines.append("    }")
+    lines.append("    console.print(start)")
+    if has_the_tests {
+        var tests = tests_of_counters()
+        var counters = folder.joined("counters.spite")
+        write_a_text(counters, tests)
+        lines.append("    var found = Counters().answer_of(start)")
+        lines.append("    console.print(found)")
+    }
+    lines.append("}")
+    var text = lines.join("\n")
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write_a_text(made_file, "{text}\n")
+    var building = CompileWork(folder)
+    building.run()
+    crash building.code == 0
+    return building
+}
+
+func tests_of_counters(): String {
+    _lines = ["func answer_of(start: Integer): Integer \{", "    var limit = start"]
+    _names.each(add_a_counter)
+    _lines.append("    while counted_one < 9 \{")
+    _names.each(add_the_tests_of)
+    _names.each(add_a_step)
+    _lines.append("    }")
+    _lines.append("    return -1")
+    _lines.append("}")
+    var text = _lines.join("\n")
+    return "{text}\n"
+}
+
+func add_a_counter(name: String) {
+    _lines.append("    var counted_{name} = start")
+    _lines.append("    var limit_{name} = limit + start")
+    _lines.append("    limit = limit_{name} + start")
+}
+
+func add_the_tests_of(counted: String) {
+    var index = 0
+    while index < _names.count {
+        var limit = _names[index]
+        _lines.append("        if counted_{counted} == limit_{limit} \{")
+        _lines.append("            return counted_one")
+        _lines.append("        }")
+        index = index + 1
+    }
+}
+
+func add_a_step(name: String) {
+    _lines.append("        counted_{name} = counted_{name} + 1")
+}
+
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
+}
+
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
+}

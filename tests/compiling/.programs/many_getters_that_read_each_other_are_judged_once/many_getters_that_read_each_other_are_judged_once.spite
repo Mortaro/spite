@@ -1,27 +1,22 @@
 uses console = Console()
-uses program = Program()
-uses clock = Clock()
 
-var _count = 1000
+var _count = 200
 var _getter = "func get_step_NAME(): Integer \{\n    return step_NEXT + start\n}\n"
 var _function = "func step_NAME(more: Integer): Integer \{\n    return step_NEXT(more) + start\n}\n"
 
 # ../../../../compiler/documentation/proofs.md#whether-a-function-waits
 func ManyGettersThatReadEachOtherAreJudgedOnce() {
-    var functions = milliseconds_to_check("functions", "Functions", _function, "step_0(2)")
-    var getters = milliseconds_to_check("getters", "Getters", _getter, "step_0")
-    var functions_again = milliseconds_to_check("functions", "Functions", _function, "step_0(2)")
-    var getters_again = milliseconds_to_check("getters", "Getters", _getter, "step_0")
-    functions = functions.minimum(functions_again)
-    getters = getters.minimum(getters_again)
-    var is_quick = getters * 2 < functions * 3
-    console.print("the getters take less than half as long again as the functions:", is_quick)
-    if not is_quick {
-        console.error("functions {functions} ms, getters {getters} ms")
+    load "../../../.shared/compile_work"
+    var functions = bodies_read_to_check("functions", "Functions", _function, "step_0(2)")
+    var getters = bodies_read_to_check("getters", "Getters", _getter, "step_0")
+    var is_once = getters * 2 < functions * 3
+    console.print("the getters take less than half as many readings again as the functions:", is_once)
+    if not is_once {
+        console.print("functions", functions, "getters", getters)
     }
 }
 
-func milliseconds_to_check(name: String, class_name: String, written: String, read: String): Long {
+func bodies_read_to_check(name: String, class_name: String, written: String, read: String): Long {
     var folder = ".spite/{name}"
     var made_path: Path? = folder
     crash made_path
@@ -47,20 +42,13 @@ func milliseconds_to_check(name: String, class_name: String, written: String, re
     var spite_path: Path? = "{folder}/{name}.spite"
     crash spite_path
     write_the_lines(spite_path, lines)
-    var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
-    var checking = Process(compiler, ["--validate-unreached"])
-    checking.working_directory = folder
-    checking.with_errors = true
-    var start = clock.elapsed()
-    var code = checking.run()
-    var spent = clock.elapsed() - start
-    var told = checking.read_output_as_string()
-    crash told != null
-    if code != 0 {
-        console.print(told)
+    var checking = CompileWork(made_path)
+    checking.flags = ["--validate-unreached"]
+    checking.run()
+    if checking.code != 0 {
+        console.print(checking.printed)
     }
-    return spent.total('milliseconds') + 1
+    return checking.how_many("bodies read")
 }
 
 func write_the_chain(path: Path, written: String) {

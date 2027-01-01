@@ -1,12 +1,17 @@
+uses work = CommandLine.WorkCounts()
+
 # ../../../documentation/proofs.md#the-range-of-a-register
 func prove(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var asked: Long = 0
     var index = 0
     while index < low.lowered_functions.count {
         var function = low.lowered_functions[index]
         if low.is_selected(function.key) {
             var study = Study(function)
             function.register_ranges = study.ranges_proven()
+            asked = asked + study.asked
         }
         index = index + 1
     }
+    work.ranges_asked = work.ranges_asked + asked
 }

@@ -253,6 +253,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
 | `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
+| `work_counts` | [tells at the end what the compile had to do](#what-a-compile-had-to-do) |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
@@ -264,6 +265,25 @@ Older test hooks have process variables of their own and could move here: `SPITE
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
 `SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
+
+### What a compile had to do
+
+A test never asks how long the compiler takes (D5674): it asks what the compiler did. With `SPITE_COMPILER_CHECKS=work_counts` each compile writes
+these lines when it ends, so a compile that starts again writes them twice:
+
+| Line | What was counted |
+|---|---|
+| `work: functions built 412` | functions whose body was built, also the ones with a mistake |
+| `work: bodies read 1630` | bodies read for [who waits and who calls the system](proofs.md#whether-a-function-waits) |
+| `work: sides read 9` | sides of a long condition asked [whether they are quiet](proofs.md#a-chain-is-asked-about-each-side-once) |
+| `work: ranges asked 20511` | registers asked [for their bounds](proofs.md#a-round-looks-only-where-something-was-learned) |
+| `work: blocks walked 14` | blocks walked back through [to an earlier test](proofs.md#a-test-a-dominating-test-already-made-is-answered) |
+| `work: stretches compared 73020` | steps taken to see [whether two values meet in a register](optimizations.md#a-stretch-is-looked-up-not-walked-to) |
+| `work: the compile ended` | one line for each compile |
+
+The numbers are the same each time for the same program, flags and compiler, when its cache starts empty. A test compares the numbers of a program with those
+of one twice as large. It never asks for an exact number, which changes with the library. `command_line/work_counts.spite` adds them up. Each function is
+counted where it is studied, in its own study, and only the sum goes to that singleton, so functions are still worked on at the same time.
 
 ## Where to look
 

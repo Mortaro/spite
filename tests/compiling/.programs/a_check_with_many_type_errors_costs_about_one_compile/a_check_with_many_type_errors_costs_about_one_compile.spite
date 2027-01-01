@@ -1,6 +1,5 @@
 uses console = Console()
-uses program = Program()
-uses clock = Clock()
+uses build = Build()
 
 var _words = [
     "ash"
@@ -28,45 +27,34 @@ var _words = [
     "beech"
     "cherry"
 ]
-var _slowest_times = 3.0
-var _allowed_milliseconds = 2000.0
 
 # ../../../../documentation/compiler.md#how-many-errors-are-listed
 func ACheckWithManyTypeErrorsCostsAboutOneCompile() {
-    var clean_started = clock.elapsed()
-    var clean_code = checked("clean_trees", "CleanTrees", "console.print(count)")
-    var clean_ended = clock.elapsed()
-    var broken_code = checked("broken_trees", "BrokenTrees", "count.glimmer_twice()")
-    var broken_ended = clock.elapsed()
-    var clean_taken = clean_ended - clean_started
-    var broken_taken = broken_ended - clean_ended
-    var clean_milliseconds = clean_taken.total('milliseconds')
-    var broken_milliseconds = broken_taken.total('milliseconds')
-    var allowed = _slowest_times * clean_milliseconds + _allowed_milliseconds
-    var costs_about_one = allowed >= broken_milliseconds
-    console.print("clean", clean_code, "broken", broken_code, "about one compile", costs_about_one)
+    load "../../../.shared/compile_work"
+    var clean = checked("clean_trees", "CleanTrees", "console.print(count)")
+    var broken = checked("broken_trees", "BrokenTrees", "count.glimmer_twice()")
+    console.print("clean", clean.code, "broken", broken.code)
+    console.print("compiles, clean", clean.compiles, "broken", broken.compiles)
+    var clean_built = clean.how_many("functions built")
+    var broken_built = broken.how_many("functions built")
+    var is_about_one = broken_built <= clean_built
+    console.print("the broken one builds no more functions:", is_about_one)
+    if not is_about_one {
+        console.print("clean", clean_built, "broken", broken_built)
+    }
 }
 
-func checked(name: String, entry: String, line: String): Integer {
-    var here = program.working_directory()
-    crash here != null
-    var folder: Path? = "{here}/.spite/{name}"
-    crash folder
+func checked(name: Path, entry: String, line: String): CompileWork {
+    var spite_folder = build.program.joined(".spite")
+    make_the_folder(spite_folder)
+    var folder = spite_folder.joined(name)
     make_the_folder(folder)
     var text = program_text(entry, line)
     write_a_file("{folder}/{name}.spite", text)
-    var compiler = program.environment("SPITE_COMPILER")
-    crash compiler != null
-    var arguments = ["--build", "--release", "--standard-library-path={here}/../../../../standard_library"]
-    var checking = Process(compiler, arguments)
-    checking.working_directory = folder
-    checking.with_errors = true
-    var checked_code = checking.run()
-    crash checked_code != null
-    var printed = checking.read_output_as_string()
-    crash printed != null
-    show_the_errors(printed)
-    return checked_code
+    var checking = CompileWork(folder)
+    checking.run()
+    show_the_errors(checking.printed)
+    return checking
 }
 
 func show_the_errors(printed: String) {

@@ -1,0 +1,80 @@
+uses console = Console()
+uses build = Build()
+
+var _half = 400
+var _whole = 800
+var _most_times_the_half = 3
+
+# ../../../../compiler/documentation/settings_and_plan.md#what-a-compile-had-to-do
+func ALargeFunctionTakesTheWorkItsSizeAsks() {
+    load "../../../.shared/compile_work"
+    var outside = build.program.joined("sizes")
+    make_a_folder(outside)
+    var small = work_of_a_build(outside, "small", "Small", 1)
+    var half = work_of_a_build(outside, "half", "Half", _half)
+    var whole = work_of_a_build(outside, "whole", "Whole", _whole)
+    compare("sides read", small, half, whole)
+    compare("ranges asked", small, half, whole)
+    compare("stretches compared", small, half, whole)
+}
+
+func compare(what: String, small: CompileWork, half: CompileWork, whole: CompileWork) {
+    var without_it = small.how_many(what)
+    var for_the_half = half.how_many(what) - without_it
+    var for_the_whole = whole.how_many(what) - without_it
+    var grows_with_the_size = for_the_half > 0 and for_the_whole < for_the_half * _most_times_the_half
+    console.print("{what}: twice the function takes about twice the work:", grows_with_the_size)
+    fallback not grows_with_the_size
+    console.print(without_it, for_the_half, for_the_whole)
+}
+
+func work_of_a_build(outside: Path, name: Path, entry: String, conditions: Integer): CompileWork {
+    var folder = outside.joined(name)
+    make_a_folder(folder)
+    var text = program_of(entry, conditions)
+    var made_file: Path? = "{folder}/{name}.spite"
+    crash made_file
+    write_a_text(made_file, text)
+    var building = CompileWork(folder)
+    building.run()
+    crash building.code == 0
+    return building
+}
+
+func program_of(entry: String, conditions: Integer): String {
+    var chain = List<String>()
+    var index = 0
+    while index < conditions {
+        chain.append("first or second")
+        index = index + 1
+    }
+    var joined = chain.join(" or ")
+    var lines = [
+        "uses console = Console()"
+        ""
+        "func {entry}() \{"
+        "    var count = 0"
+        "    var index = 0"
+        "    while index < 3 \{"
+        "        var first = index == 1"
+        "        var second = index == 2"
+        "        var hit = {joined}"
+        "        if hit \{"
+        "            count = count + 1"
+        "        }"
+        "        index = index + 1"
+        "    }"
+        "    console.print(count)"
+        "}"
+    ]
+    var text = lines.join("\n")
+    return "{text}\n"
+}
+
+func make_a_folder(path: Path) {
+    crash Directory(path).create()
+}
+
+func write_a_text(path: Path, text: String) {
+    crash File(path).write_string(text)
+}

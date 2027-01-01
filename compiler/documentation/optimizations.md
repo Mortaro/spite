@@ -7238,7 +7238,7 @@ up, or keeps only a part of its stretches, the bits of that register are made ag
 set bit alone never refuses a register, so the answer is the same as asking every value. In the same way the values a
 register holds are only read through when one of them has ended, and how many loops a block stands in is counted once
 along the function, from where each loop starts and ends. Checked by
-`tests/compiling/a_large_function_compiles_in_the_time_its_size_asks`.
+`tests/compiling/a_large_function_takes_the_work_its_size_asks`.
 
 ## A result takes the register of the operand it ends
 
