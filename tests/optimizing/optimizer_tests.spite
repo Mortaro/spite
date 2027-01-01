@@ -719,6 +719,18 @@ func test_a_place_that_can_only_hold_singletons_is_not_counted() {
     crash program.answers(["listed 13001, joined 22245, held 1569, given 4802", "through_a_list: 0 counts of singletons", "through_a_list_of_both: 0 counts of singletons", "through_a_local: 0 counts of singletons", "through_a_parameter: 0 counts of singletons"])
 }
 
+func test_a_singleton_no_drop_reads_is_not_counted() {
+    var program = Started("optimizing", "a_singleton_no_drop_reads_is_not_counted")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["scored 900, noted 40", "Rules is counted at 0 places"])
+}
+
+func test_a_singleton_a_drop_reads_keeps_its_count() {
+    var program = Started("optimizing", "a_singleton_a_drop_reads_keeps_its_count")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["scored 900, noted 40", "Rules is counted at 2 places"])
+}
+
 func test_a_placeholder_default_is_never_compared() {
     var program = Started("optimizing", "a_placeholder_default_is_never_compared")
     program.flags = ["--inspect=high-ir"]

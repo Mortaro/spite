@@ -3261,10 +3261,15 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
-attributes from pure values and nothing in the program has a `drop()`: the singleton is the same object at every
+attributes from pure values and no `drop()` of the program reads it: the singleton is the same object at every
 read, so only when it is made can move, and making it does nothing a program can see. A singleton's or the entry
-class's attribute keeps its slot, and so does every such attribute in a program with a `drop()`, since a `drop()` at
-exit may read it after the singleton is destroyed, which the slot's count keeps from happening. See [a singleton is made on first use, by a function of its
+class's attribute keeps its slot, and so does every such attribute of a singleton that a `drop()` reads, since a
+`drop()` at exit may read it after the singleton is destroyed, which the slot's count keeps from happening. What a
+`drop()` reads is followed through every call it makes (`untouched_attributes/drop_reach.spite`): a singleton it
+reads is one that any value it reaches has as its type. A `drop()` that calls through a function value or a shape,
+names a class as a value, or that calls C in a program that makes a `ForeignCallback`, could reach anything, so there
+every singleton keeps its count (`tests/optimizing/a_singleton_no_drop_reads_is_not_counted`,
+`tests/optimizing/a_singleton_a_drop_reads_keeps_its_count`). See [a singleton is made on first use, by a function of its
 own](#a-singleton-is-made-on-first-use-by-a-function-of-its-own).
 
 It never applies to an attribute written anywhere outside its default, read through a union, read from an
@@ -9585,6 +9590,22 @@ the compiler still sees which object it is becomes a constant.
 In a program with pool work, every singleton that work can reach (following calls from
 each function it starts) is made safe for threads in the first of these forms that holds for what its
 functions do. A singleton no such work reaches gets none of them, and a program without pool work gets none at all.
+
+Every form a singleton can take, for how the program uses it (mortaro/spite#441, D184):
+
+| How it is used | What the compiler makes of it | Where | Shown by |
+|---|---|---|---|
+| Nothing that runs at once writes it | no lock | [proofs.md](proofs.md#a-singleton-no-band-writes-takes-no-lock) | `tests/optimizing/a_singleton_no_band_changes_takes_no_lock` |
+| Only read after it is made | nothing: plain loads, inlined | form 1 below | `tests/singletons/singleton_forms` |
+| A counter or a flag: each function touches one number or `Boolean` once | one load, one store, or one compare-exchange | form 2 below | `tests/singletons/singleton_forms` |
+| Only changed by calls from bands (a taken `fallback` among them) | the calls are written down per band and replayed in order after the join | [a call that only changes a singleton waits for the join](#a-call-that-only-changes-a-singleton-waits-for-the-join) | `tests/optimizing/band_singleton_calls_replayed` |
+| Only appended to by other threads: the fallback ring of `Spite.Asserts` | one trail per thread, joined in order by a crash report | [a taken fallback is noted on a trail of the thread](#a-taken-fallback-is-noted-on-a-trail-of-the-thread) | `tests/optimizing/a_taken_fallback_is_noted_without_a_lock`, `tests/failure/fallback_lines_keep_their_order_across_threads` |
+| Mostly read: a long loop or function that writes nothing of it | its lock is shared by the readers, a writer waits for them | [a counted loop of reads](#a-counted-loop-of-reads-shares-its-singletons-lock), [a function that changes nothing](#a-function-that-changes-nothing-shares-its-singletons-lock) | `tests/optimizing/a_loop_that_only_reads_shares_its_lock`, `tests/optimizing/a_function_that_changes_nothing_shares_its_lock` |
+| A short read of numbers | the lock held only for the loads | [a function that only reads its singleton](#a-function-that-only-reads-its-singleton-holds-the-lock-only-to-read) | `tests/foreign/a_singleton_read_from_c_callbacks_does_not_serialise_them` |
+| Anything else | its own lock for each call | form 3 below | `tests/singletons/singleton_forms` |
+
+Not built: a singleton of the program's own that other threads only append to (only `Spite.Asserts` has its trail), a
+part of a singleton kept per thread, and a singleton split into one per group of attributes that its callers use apart.
 
 1. **Nothing, when it never changes after it is made.** No function of its own but its constructor (and the
    attribute defaults run while it is made) assigns its attributes, no other class assigns them, no shape write

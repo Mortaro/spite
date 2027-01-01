@@ -1,0 +1,63 @@
+# ../../../../compiler/documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+
+uses console = Console()
+uses program = Program()
+uses trail = Trail()
+
+var _rounds = 40
+
+func ASingletonADropReadsKeepsItsCount() {
+    var scored = visits(_rounds)
+    noted(_rounds)
+    console.print("scored {scored}, noted {trail.numbers().count}")
+    var counts = counts_of("ASingletonADropReadsKeepsItsCount.Rules")
+    console.print("Rules is counted at {counts} places")
+}
+
+func visits(rounds: Integer): Integer {
+    var made = List<Visit>()
+    var round = 0
+    while round < rounds {
+        var visit = Visit(round)
+        made.append(visit)
+        round = round + 1
+    }
+    var total = 0
+    var index = 0
+    while index < made.count {
+        var visit = made[index]
+        total = total + visit.scored
+        index = index + 1
+    }
+    return total
+}
+
+func noted(rounds: Integer) {
+    var round = 0
+    while round < rounds {
+        var note = Note(round)
+        crash note.number == round
+        round = round + 1
+    }
+}
+
+func counts_of(class_key: String): Integer {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains("retain") and line.contains("a made `{class_key}`") {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}
