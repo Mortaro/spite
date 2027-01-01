@@ -1,8 +1,9 @@
 uses console = Console()
 uses build = Build()
 
-var _half = 400
-var _whole = 800
+var _least = 2
+var _half = 100
+var _whole = 200
 var _most_times_the_half = 3
 
 # ../../../../compiler/documentation/settings_and_plan.md#what-a-compile-had-to-do
@@ -10,71 +11,130 @@ func ALargeFunctionTakesTheWorkItsSizeAsks() {
     load "../../../.shared/compile_work"
     var outside = build.program.joined("sizes")
     make_a_folder(outside)
-    var small = work_of_a_build(outside, "small", "Small", 1)
+    var least = work_of_a_build(outside, "least", "Least", _least)
     var half = work_of_a_build(outside, "half", "Half", _half)
     var whole = work_of_a_build(outside, "whole", "Whole", _whole)
-    compare("sides read", small, half, whole)
-    compare("ranges asked", small, half, whole)
-    compare("stretches compared", small, half, whole)
+    compare("sides read", least, half, whole)
+    compare("ranges asked", least, half, whole)
+    compare("stretches compared", least, half, whole)
 }
 
-func compare(what: String, small: CompileWork, half: CompileWork, whole: CompileWork) {
-    var without_it = small.how_many(what)
+func compare(what: String, least: CompileWork, half: CompileWork, whole: CompileWork) {
+    var without_it = least.how_many(what)
     var for_the_half = half.how_many(what) - without_it
     var for_the_whole = whole.how_many(what) - without_it
-    var grows_with_the_size = for_the_half > 0 and for_the_whole < for_the_half * _most_times_the_half
+    var grows_with_the_size = for_the_half > _half and for_the_whole < for_the_half * _most_times_the_half
     console.print("{what}: twice the function takes about twice the work:", grows_with_the_size)
     fallback not grows_with_the_size
     console.print(without_it, for_the_half, for_the_whole)
 }
 
-func work_of_a_build(outside: Path, name: Path, entry: String, conditions: Integer): CompileWork {
+func work_of_a_build(outside: Path, name: Path, entry: String, size: Integer): CompileWork {
     var folder = outside.joined(name)
     make_a_folder(folder)
-    var text = program_of(entry, conditions)
-    var made_file: Path? = "{folder}/{name}.spite"
-    crash made_file
-    write_a_text(made_file, text)
+    var marks = a_long_condition(size)
+    var steps = a_long_chain_of_copies(size)
+    var branches = a_value_with_a_gap_in_each_branch(size)
+    var started = the_program(entry)
+    var marks_path = folder.joined("marks.spite")
+    var steps_path = folder.joined("steps.spite")
+    var branches_path = folder.joined("branches.spite")
+    var program_path: Path? = "{folder}/{name}.spite"
+    crash program_path
+    write_a_text(marks_path, marks)
+    write_a_text(steps_path, steps)
+    write_a_text(branches_path, branches)
+    write_a_text(program_path, started)
     var building = CompileWork(folder)
     building.run()
     crash building.code == 0
     return building
 }
 
-func program_of(entry: String, conditions: Integer): String {
-    var chain = List<String>()
-    var index = 0
-    while index < conditions {
-        chain.append("first or second")
-        index = index + 1
-    }
-    var joined = chain.join(" or ")
+func the_program(entry: String): String {
     var lines = [
         "uses console = Console()"
+        "uses program = Program()"
         ""
         "func {entry}() \{"
-        "    var count = 0"
-        "    var index = 0"
-        "    while index < 3 \{"
-        "        var first = index == 1"
-        "        var second = index == 2"
-        "        var hit = {joined}"
-        "        if hit \{"
-        "            count = count + 1"
-        "        }"
-        "        index = index + 1"
+        "    var allocations = program.live_allocations()"
+        "    var given: Integer? = null"
+        "    if allocations < 0 \{"
+        "        given = 1"
         "    }"
-        "    console.print(count)"
+        "    var marks = Marks(given)"
+        "    var steps = Steps()"
+        "    var branches = Branches()"
+        "    var sum = branches.sum_of(allocations)"
+        "    console.print(marks.lacks_one, steps.last, sum)"
         "}"
+        ""
     ]
-    var text = lines.join("\n")
-    return "{text}\n"
+    return lines.join("\n")
+}
+
+func a_long_condition(size: Integer): String {
+    var declared = List<String>()
+    var written = List<String>()
+    var asked = List<String>()
+    var index = 0
+    while index < size {
+        declared.append("var mark_{index}: Integer?")
+        written.append("    mark_{index} = given")
+        asked.append("mark_{index} == null")
+        index = index + 1
+    }
+    var attributes = declared.join("\n")
+    var writes = written.join("\n")
+    var condition = asked.join(" or ")
+    var constructor = "func Marks(given: Integer?) \{\n{writes}\n}"
+    return "{attributes}\n\n{constructor}\n\nfunc get_lacks_one(): Boolean \{\n    return {condition}\n}\n"
+}
+
+func a_long_chain_of_copies(size: Integer): String {
+    var declared = List<String>()
+    var moved = List<String>()
+    var index = 0
+    while index < size {
+        declared.append("    var step_{index} = 0")
+        if index > 0 {
+            moved.append("        step_{index - 1} = step_{index}")
+        }
+        index = index + 1
+    }
+    var steps = declared.join("\n")
+    var moves = moved.join("\n")
+    var round = "{moves}\n        step_{size - 1} = 5\n        index = index + 1"
+    return "func get_last(): Integer \{\n{steps}\n    var index = 0\n    while index < 1000 \{\n{round}\n    }\n    return step_0\n}\n"
+}
+
+func a_value_with_a_gap_in_each_branch(size: Integer): String {
+    var lines = ["func sum_of(index: Long): Long \{", "    var sum = index", "    var kept = index * 5"]
+    var written = 0
+    while written < size {
+        lines.append("    if kept == index \{")
+        lines.append("        sum = sum + kept")
+        lines.append("    } else \{")
+        lines.append("        kept = sum * 3 + index")
+        lines.append("    }")
+        written = written + 1
+    }
+    lines.append("    return sum")
+    lines.append("}")
+    lines.append("")
+    return lines.join("\n")
 }
 
 func make_a_folder(path: Path) {
-    crash Directory(path).create()
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
 }
 
 func write_a_text(path: Path, text: String) {
-    crash File(path).write_string(text)
+    var file = File(path)
+    if file.exists() {
+        crash file.remove()
+    }
+    crash file.write_string(text)
 }

@@ -275,10 +275,10 @@ these lines when it ends, so a compile that starts again writes them twice:
 |---|---|
 | `work: functions built 412` | functions whose body was built, also the ones with a mistake |
 | `work: bodies read 1630` | bodies read for [who waits and who calls the system](proofs.md#whether-a-function-waits) |
-| `work: sides read 9` | sides of a long condition asked [whether they are quiet](proofs.md#a-chain-is-asked-about-each-side-once) |
+| `work: sides read 501` | sides of conditions asked [whether they run a call](proofs.md#a-chain-is-asked-about-each-side-once) |
 | `work: ranges asked 20511` | registers asked [for their bounds](proofs.md#a-round-looks-only-where-something-was-learned) |
 | `work: blocks walked 14` | blocks walked back through [to an earlier test](proofs.md#a-test-a-dominating-test-already-made-is-answered) |
-| `work: stretches compared 73020` | steps taken to see [whether two values meet in a register](optimizations.md#a-stretch-is-looked-up-not-walked-to) |
+| `work: stretches compared 73020` | values asked for their register, and steps taken to see [whether two of them meet there](optimizations.md#a-stretch-is-looked-up-not-walked-to) |
 | `work: the compile ended` | one line for each compile |
 
 The numbers are the same each time for the same program, flags and compiler, when its cache starts empty. A test compares the numbers of a program with those
