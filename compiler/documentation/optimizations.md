@@ -1003,19 +1003,18 @@ func spot_of(amount: Integer, depth: Integer): Spot {
 
 `spot_of` gets a copy, `spot_of$filling`, that takes the object as one more parameter and answers nothing. The caller makes `below` and
 `other` right before it calls. They are then objects like any other that it made itself, and
-[live in its frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) by the same rules. 1000 calls of
-`spot_of` with a depth of 6 made 41,000 objects, and make none now.
+[live in its frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) by the same rules. MEASURED
 
 **When it applies** (`low_optimization_passes/lent_object_rooms`), right before the last placement:
 
-- to a function in which each `return` answers an object of one class that it makes right there. Nothing has to be proven
-  about it, since the object is made either way, a moment earlier;
+- to a function in which each `return` answers an object of one class that it made itself, and no way through it makes two
+  of them. Nothing else has to be proven about it, since the object is made either way, a moment earlier;
 - at a call, when [the placement](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) finds that the object never leaves the
   caller. Any other call stays as it is;
 - to a function of at most 100 instructions, since its copy may stand beside it, and an object of at most 128 bytes. When every call
   hands an object over, the function itself is [not written](#a-function-nothing-reaches-any-more-is-not-written).
 
-**What it costs.** Room in the caller's frame for the object of each such call, 16 calls in a function at most.
+**What it costs.** Room in the caller's frame for the object of each such call, 1,024 bytes in a function at most.
 
 **When it does not apply:** to an answer that may be missing, an answer that the caller keeps, hands on or answers itself, one that is still
 held when the same call makes the next one, a function called through a value or a `type`, and a function that waits. An object that holds

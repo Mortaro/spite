@@ -2,16 +2,19 @@
 
 var renaming = LowOptimizationPasses.Renaming()
 var room = 0
+var instead = 0
 var function: LowIntermediaryRepresentation.LowFunction
+var answers: List<Integer>
 
-func Filler(starting_function: LowIntermediaryRepresentation.LowFunction) {
+func Filler(starting_function: LowIntermediaryRepresentation.LowFunction, starting_answers: List<Integer>) {
     function = starting_function
+    answers = starting_answers
 }
 
 func take_the_object() {
     var operands = LowOptimizationPasses.Operands()
     room = function.parameter_count
-    var instead = operands.most_register_of(function)
+    instead = operands.most_register_of(function)
     while renaming.renames.count < room {
         renaming.renames.append(-1)
         renaming.definition_renames.append(-1)
@@ -24,20 +27,21 @@ func take_the_object() {
 }
 
 func fill_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
-    block.instructions.each(renaming.rename)
-    block.instructions.each(renaming.rename_definitions)
-    var returning = block.instructions.last
-    fallback returning.class == LowIntermediaryRepresentation.Instructions.Return
-    var last = block.instructions.count - 1
-    var index = last
-    while index > 0 {
-        index = index - 1
-        var instruction = block.instructions[index]
-        fallback instruction
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and instruction.target == returning.source {
-            block.instructions[index] = LowIntermediaryRepresentation.Instructions.Copy(instruction.target, room)
-            block.instructions[last] = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
-            return
-        }
+    block.instructions = block.instructions.map(filled)
+}
+
+func filled(instruction: Compiler.Instruction): Compiler.Instruction {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Return {
+        return LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and answers.contains(instruction.target) {
+        var target = instruction.target
+        if target == room {
+            target = instead
+        }
+        return LowIntermediaryRepresentation.Instructions.Copy(target, room)
+    }
+    renaming.rename(instruction)
+    renaming.rename_definitions(instruction)
+    return instruction
 }

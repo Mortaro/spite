@@ -2,17 +2,19 @@
 
 var kept_parameters = Proofs.ObjectsInTheFrame.KeptParameters()
 var makers = Dictionary<String, AnsweredObject>()
-var copies = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var copies = Dictionary<String, String>()
 var unwritten_copies = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
 var waiting = List<LowIntermediaryRepresentation.LowFunction>()
 var operands = LowOptimizationPasses.Operands()
 var chosen = List<Boolean>()
 var sites = 0
+var spent: Long = 0
+var is_a_trial = false
 var first_room = 0
 var program: LowIntermediaryRepresentation.LoweredProgram
 
 var _most_copied_instructions = 100
-var _most_rooms = 16
+var _most_room = 1024
 var _largest_object = 128
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
@@ -41,6 +43,7 @@ func note_a_maker(function: LowIntermediaryRepresentation.LowFunction) {
     fallback function.answer_decimal_size == 0 and function.parameter_decimal_sizes.is_empty
     fallback has_few_instructions(function)
     var answered = AnsweredObject(function)
+    answered.read()
     fallback answered.made and answered.size <= _largest_object
     fallback is_an_object_of_its_own(answered.made.class_id)
     makers[function.key] = answered
@@ -68,12 +71,13 @@ func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
     fallback is_plain(caller) and caller.blocks.any(calls_a_maker)
     var held = caller.blocks.map(instructions_of)
     var held_registers = caller.register_count
+    caller.blocks.each(copy_what_it_calls)
     first_room = operands.most_register_of(caller)
     chosen = List<Boolean>()
-    while chosen.count < _most_rooms {
-        chosen.append(true)
-    }
+    spent = 0
+    is_a_trial = true
     write_the_calls(caller, held)
+    is_a_trial = false
     caller.register_count = first_room + 2 * sites
     kept_parameters.ask_about_its_calls(caller)
     var study = Proofs.ObjectsInTheFrame.Study(caller, program, kept_parameters.known)
@@ -94,6 +98,15 @@ func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
     caller.is_placed_a_last_time = true
     select(caller)
     caller.blocks.each(write_the_copies_it_calls)
+}
+
+func copy_what_it_calls(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(copy_a_maker)
+}
+
+func copy_a_maker(instruction: Compiler.Instruction) {
+    fallback is_a_call_of_a_maker(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    make_a_copy_of(instruction.function)
 }
 
 func write_the_copies_it_calls(block: LowIntermediaryRepresentation.LowBlock) {
@@ -156,15 +169,16 @@ func with_rooms(instructions: List<Compiler.Instruction>): List<Compiler.Instruc
 }
 
 func write_a_call(call: LowIntermediaryRepresentation.Instructions.Call, written: List<Compiler.Instruction>) {
-    if sites >= _most_rooms {
-        written.append(call)
-        return
-    }
     var room = first_room + 2 * sites
+    var answered = makers[call.function]
+    crash answered and answered.made
+    if is_a_trial {
+        spent = spent + answered.size
+        chosen.append(spent <= _most_room)
+    }
     var is_chosen = chosen[sites] == true
     sites = sites + 1
-    var answered = makers[call.function]
-    if not is_chosen or answered == null or answered.made == null {
+    if not is_chosen {
         written.append(call)
         return
     }
@@ -174,30 +188,28 @@ func write_a_call(call: LowIntermediaryRepresentation.Instructions.Call, written
     allocate.target = room
     allocate.size = room + 1
     written.append(allocate)
-    var copy = copy_of(call.function)
+    var copy_key = copies[call.function]
+    crash copy_key != null
     var filling = call.copy()
     filling.arguments = call.arguments.copy()
     filling.arguments.append(room)
     filling.target = -1
-    filling.function = copy.key
+    filling.function = copy_key
     written.append(filling)
     var answer = LowIntermediaryRepresentation.Instructions.Copy(call.target, room)
     written.append(answer)
 }
 
-func copy_of(key: String): LowIntermediaryRepresentation.LowFunction {
-    var known = copies[key]
-    if known {
-        return known
-    }
+func make_a_copy_of(key: String) {
+    fallback not copies.contains(key)
     var function = kept_parameters.known.function_named(key)
-    crash function
+    var answered = makers[key]
+    crash function and answered
     var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
     var copy = evaluation.cloned_function(function, "{key}$filling")
-    var filler = Filler(copy)
+    var filler = Filler(copy, answered.answers)
     filler.take_the_object()
-    copies[key] = copy
+    copies[key] = copy.key
     unwritten_copies[copy.key] = copy
     kept_parameters.note_a_function(copy)
-    return copy
 }

@@ -265,6 +265,15 @@ func is_a_borrowed_item(
 }
 
 # ../../../documentation/proofs.md#an-item-held-while-another-list-is-written
+func names_an_item_held_apart(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    var given = declare.value
+    fallback not state.resumable_mode and given.class == HighIntermediaryRepresentation.Values.Conversion
+    var read = given.converted
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return is_held_apart(declare, read)
+}
+
+# ../../../documentation/proofs.md#an-item-held-while-another-list-is-written
 func is_held_apart(
     declare: HighIntermediaryRepresentation.Statements.Declare,
     read: HighIntermediaryRepresentation.Values.Call,
@@ -529,6 +538,9 @@ func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Decl
     fallback state.borrows_parameters
     if lowering.is_a_singleton_type(declare.declared_type) and declare.value {
         return lowering.is_a_singleton_type(declare.value.value_type)
+    }
+    if names_an_item_held_apart(declare) {
+        return true
     }
     var watched = List<String>()
     fallback gather_the_sources(declare.value, watched) and not watched.is_empty

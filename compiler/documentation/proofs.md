@@ -3001,7 +3001,7 @@ every build.
 - **Buys**: a handle made, used and let go in each pass of a loop allocates nothing.
 - **Falls back**: an object in the heap. That is an object whose `drop()` keeps something of it, one that leaves its function, one
   whose class may be in a cycle or is freed link by link, and any in
-  [a function that may call itself](#a-function-that-may-call-itself-gets-no-further-rooms). It never lives in registers, since the `drop()`
+  [a function that may call itself](#a-function-that-may-call-itself-gets-no-further-rooms). So is an object that may be missing, with a `drop()` or without. It never lives in registers, since the `drop()`
   needs its address.
 - **Lives in**: the low proof `proofs/objects_in_the_frame` and the pass `low_optimization_passes/object_placement` (`run_its_drop`).
 - **Checked by**: tests/optimizing/an_object_with_a_drop_lives_in_the_frame.
