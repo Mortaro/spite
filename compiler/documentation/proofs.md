@@ -6204,12 +6204,16 @@ in order there without `Loud` as well, since the shape could be another pass's i
   A function of the library itself, which is written down whatever it reaches, takes only the plain forms: at most two arguments,
   no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
   order, and what it prints is there when a later pass crashes.
+- **Costs**: what the log holds stays until its call is made after the join: a million passes that each hand over a text
+  they made hold about 60 MB more than before the loop on Linux, the log's 40 bytes for each call and the text. After the
+  join it is let go and used again: three more such loops keep the program within 16 MB of where the first three left it.
 - **Falls back**: the loop in order, listed under "Loops run in order".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
   `give_up_on_a_write_a_call_reads`), `lowering/deferred_writing.spite` (`keep_what_the_log_holds`).
 - **Checked by**: tests/optimizing/a_held_back_call_takes_texts_objects_and_more_arguments,
   tests/optimizing/a_held_back_call_takes_decimals_and_missing_texts,
-  tests/optimizing/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/constructors/a_pass_that_prints_what_it_made_prints_it_before_a_crash.
+  tests/optimizing/a_text_grown_after_a_held_back_call_keeps_its_letters, tests/constructors/a_pass_that_prints_what_it_made_prints_it_before_a_crash,
+  tests/optimizing/a_held_back_call_lets_go_of_what_it_held_after_the_join.
 
 ### A call that meets the passes does not wait for the join
 
