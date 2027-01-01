@@ -188,9 +188,21 @@ func write_a_dictionary(
     values: List<String>,
 ) {
     write_the_head(label, place, kind)
+    write_the_keys(writing, label, place, kind, keys)
+    write_the_values(writing, label, place, kind, values)
+    write_the_slots(writing, label, place, kind, keys)
+}
+
+func has_a_part(kind: String, name: String): Boolean {
+    return state.layout.has_slot_named("{kind}.{name}")
+}
+
+func write_the_keys(writing: ConstantTables, label: Integer, place: Integer, kind: String, keys: List<Compiler.Value>) {
+    fallback has_a_part(kind, library_members.dictionary_keys)
     var keys_at = writing.part_of(label, place, kind, library_members.dictionary_keys)
     var keys_kind = writing.type_of_the_part(kind, library_members.dictionary_keys)
     var key_items = write_a_list(writing, label, keys_at, keys_kind, keys.count)
+    fallback key_items != null
     var key_index = 0
     while key_index < keys.count {
         var key = keys[key_index]
@@ -200,9 +212,14 @@ func write_a_dictionary(
         }
         key_index = key_index + 1
     }
+}
+
+func write_the_values(writing: ConstantTables, label: Integer, place: Integer, kind: String, values: List<String>) {
+    fallback has_a_part(kind, library_members.dictionary_held_values)
     var values_at = writing.part_of(label, place, kind, library_members.dictionary_held_values)
     var values_kind = writing.type_of_the_part(kind, library_members.dictionary_held_values)
     var value_items = write_a_list(writing, label, values_at, values_kind, values.count)
+    fallback value_items != null
     var value_index = 0
     while value_index < values.count {
         var value = values[value_index]
@@ -210,6 +227,16 @@ func write_a_dictionary(
         state.note_a_pointer_to(label, value_items + value_index * _word, object_label, 0)
         value_index = value_index + 1
     }
+}
+
+func write_the_slots(
+    writing: ConstantTables,
+    label: Integer,
+    place: Integer,
+    kind: String,
+    keys: List<Compiler.Value>,
+) {
+    fallback has_a_part(kind, library_members.dictionary_slots)
     var slots = StaticSlots(keys)
     var slots_at = writing.part_of(label, place, kind, library_members.dictionary_slots)
     var filled_at = writing.write_a_buffer(label, slots_at, slots.byte_count)
@@ -220,10 +247,11 @@ func write_a_dictionary(
     writing.write_a_count(label, place, kind, library_members.dictionary_shift, slots.shift)
 }
 
-func write_a_list(writing: ConstantTables, label: Integer, place: Integer, kind: String, count: Integer): Integer {
+func write_a_list(writing: ConstantTables, label: Integer, place: Integer, kind: String, count: Integer): Integer? {
     write_the_head(label, place, kind)
     writing.write_a_count(label, place, kind, library_members.length, count)
     writing.write_a_count(label, place, kind, library_members.list_capacity, count)
+    fallback has_a_part(kind, library_members.buffer)
     var buffer_at = writing.part_of(label, place, kind, library_members.buffer)
     return writing.write_a_buffer(label, buffer_at, count * _word)
 }
