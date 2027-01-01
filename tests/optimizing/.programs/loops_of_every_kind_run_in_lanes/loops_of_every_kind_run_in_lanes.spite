@@ -26,8 +26,8 @@ func LoopsOfEveryKindRunInLanes() {
     }
     console.print("every count is right:", right)
     var path = program.executable_path()
-    crash path != null
-    if not path.contains(_copy) {
+    crash path
+    if not path.name.contains(_copy) {
         tell_what_runs_in_lanes()
     }
 }
@@ -175,20 +175,17 @@ func vector_loops_in(lines: List<String>): List<String> {
 
 # ../../../../compiler/documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
 func said_without_avx2(): String {
-    var path = program.executable_path()
-    crash path != null
-    var own_path: Path? = path
+    var own_path = program.executable_path()
     crash own_path
     var written = File(own_path).read_as_buffer()
     crash written
     var place = place_of_the_answer(written)
     written[place] = 1
-    var own_name = program.executable_file_name("loops_of_every_kind_run_in_lanes")
     var copy_name = program.executable_file_name("loops_of_every_kind_run_in_lanes_copy")
-    var folder = path.slice(0, path.length - own_name.length)
-    crash folder != null
-    var copy_path: Path? = "{folder}{copy_name}"
-    crash copy_path and copy_path != own_path
+    var copy_file: Path? = copy_name
+    crash copy_file
+    var copy_path = own_path.parent().joined(copy_file)
+    crash copy_path != own_path
     var copied = File(copy_path)
     crash copied.write_buffer(written)
     copied.is_executable = true
