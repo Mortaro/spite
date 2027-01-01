@@ -9,7 +9,7 @@ uses git = Git()
 var _failures = List<String>()
 var _corrections = List<String>()
 var _corrected = List<String>()
-var _builds = ["--development", "--release"]
+var _builds = ["development", "release"]
 var _read_optimised_code = ["optimizing", "proofs"]
 var _pass_mark = "pass "
 var _fail_mark = "fail "
@@ -122,7 +122,7 @@ func test_a_topic(topic: String) {
     var is_alone = false
     var index = 0
     while index < _builds.count {
-        var how = _builds[index].replace("--", "")
+        var how = _builds[index]
         var step = "tests/{topic}, {how}"
         if _record.has_passed(step) {
             console.print("{step}: passed before")
@@ -131,7 +131,7 @@ func test_a_topic(topic: String) {
                 leave_only(topic)
                 is_alone = true
             }
-            test(step, _builds[index])
+            test(step, how)
         }
         index = index + 1
     }
@@ -157,7 +157,11 @@ func leave_only(topic: String) {
 func test(step: String, how: String) {
     var place = _copy.joined("compiler/compiler/.spite/build/compiler.exe")
     var library = _copy.joined("standard_library")
-    var running = Process(place, ["--test", how, "--standard-library-path={library}"])
+    var flags = ["--test", "--standard-library-path={library}"]
+    if how == "release" {
+        flags.append("--release")
+    }
+    var running = Process(place, flags)
     running.working_directory = _copy.joined("tests")
     running.with_errors = true
     var started = clock.elapsed()
