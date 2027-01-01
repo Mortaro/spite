@@ -371,10 +371,28 @@ func queue_the_callees(
     if hands_on_what_it_made(summary) {
         var shown = shown_name_of(summary.function_key)
         joined.add_made_effects(summary, shown)
-        summary.made_callees.each(shared.append)
+        queue_the_made(summary, shared)
     } else {
-        summary.made_callees.each(kept.append)
+        queue_the_made(summary, kept)
     }
+}
+
+# ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
+func queue_the_made(summary: Accesses, pending: List<String>) {
+    var index = 0
+    while index < summary.made_callees.count {
+        var key = summary.made_callees[index]
+        if not runs_library_defaults(key) {
+            pending.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func runs_library_defaults(key: String): Boolean {
+    var high = bodies[key]
+    fallback high
+    return high.runs_only_its_defaults and is_of_the_library(key)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
@@ -397,7 +415,7 @@ func hands_on_its_object(key: String): Boolean {
         return true
     }
     fallback not keeping_keys.contains(key)
-    fallback bodies.contains(key)
+    fallback bodies.contains(key) and not runs_library_defaults(key)
     handing_keys.append(key)
     var summary = summary_of(key)
     var hands = summary.hands_on_this

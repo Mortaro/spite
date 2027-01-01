@@ -5691,7 +5691,9 @@ not held cut: a site whose function waits only through other sites does not wait
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
 Making an object runs its constructor, and without one its defaults (`MakeObject.key_it_runs`). Both count as called there: `var door = Door()` runs
-`uses shop = Shop()` of `door.spite`, and with it a wait or a loop in the constructor of `Shop` (mortaro/spite#1956).
+`uses shop = Shop()` of `door.spite`, and with it a wait or a loop in the constructor of `Shop` (mortaro/spite#1956). The defaults of a library class
+aren't followed when the order of a started call is kept: they can't name a class of the program, and `Tls.Client()` only opens the system's own library
+there, for which no save has to hold the frame.
 
 ## A started call holds the object it is called on
 

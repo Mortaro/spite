@@ -201,11 +201,20 @@ func test_a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it() {
 
 func test_calls_that_stand_still_are_told() {
     var program = Started("functions", "calls_that_stand_still_are_told")
-    crash program.stops([
+    var wanted = [
         "the calls begin"
         "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
+        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:15\tCallsThatStandStillAreTold.Safe\tcompared"
         "spite.frame\tcalls_that_stand_still_are_told/safe.spite:23\tCallsThatStandStillAreTold.Safe\tcompared"
-    ])
+    ]
+    if build.development {
+        wanted = [
+            "the calls begin"
+            "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
+            "spite.frame\tcalls_that_stand_still_are_told/safe.spite:23\tCallsThatStandStillAreTold.Safe\tcompared"
+        ]
+    }
+    crash program.stops(wanted)
 }
 
 func test_locked_functions_that_wait_both_go_on() {
