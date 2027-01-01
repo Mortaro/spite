@@ -4,7 +4,7 @@ uses code = WrittenCode()
 var weights = List<Integer>()
 
 # ../../../../compiler/documentation/optimizations.md#a-read-from-a-known-object-cannot-fault-and-goes-when-nothing-reads-it
-func AStorageNobodyReadsIsLeftWhereItIs() {
+func AReadNobodyUsesOfAKnownObjectGoes() {
     load "../../../.shared/written_code"
     var three = code.unknown(3)
     weights.append(three)
@@ -18,9 +18,8 @@ func AStorageNobodyReadsIsLeftWhereItIs() {
         index = index + 1
     }
     console.print(total)
-    var walked = code.low("AStorageNobodyReadsIsLeftWhereItIs.AStorageNobodyReadsIsLeftWhereItIs")
-    var reads = walked.filter(reads_the_storage)
-    console.print("reads of the list's storage: {reads.count}")
+    var walked = code.low("AReadNobodyUsesOfAKnownObjectGoes.AReadNobodyUsesOfAKnownObjectGoes")
+    code.tell("reads of a known function's address that nothing uses", walked, "16, signed true, in Spite.FunctionValue.address")
 }
 
 func first(): Integer {
@@ -33,8 +32,4 @@ func second(): Integer {
 
 func third(): Integer {
     return weights.count + 3
-}
-
-func reads_the_storage(line: String): Boolean {
-    return line.contains("in List_of_Function_of__to_Integer._buffer") and line.contains(" = bits_64 at ")
 }

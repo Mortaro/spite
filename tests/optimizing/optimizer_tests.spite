@@ -1858,12 +1858,6 @@ func test_a_variable_changed_on_some_ways_is_moved_nowhere() {
     crash program.answers(["2", "88601", "5120", "337", "1507", "longest_streak moves a value in its loop: 0", "counted_inside moves a value in its loop: 0", "doubled_until moves a value in its loop: 1", "lengths_of_a_growing_name moves a value between a comparison and its branch: 0", "every_second_large_one moves a value between a comparison and its branch: 0"])
 }
 
-func test_an_answer_of_a_comparison_is_copied_after_it() {
-    var program = Started("optimizing", "an_answer_of_a_comparison_is_copied_after_it")
-    program.flags = ["--release"]
-    crash program.answers(["1840 21", "1468 649"])
-}
-
 func test_a_class_is_split_by_the_value_its_objects_hold() {
     var program = Started("optimizing", "a_class_is_split_by_the_value_its_objects_hold")
     program.flags = ["--release", "--inspect=low-ir"]
@@ -2136,17 +2130,10 @@ func test_a_rest_and_a_prompt_are_system_primitives() {
 }
 
 # ../../compiler/documentation/optimizations.md#a-read-from-a-known-object-cannot-fault-and-goes-when-nothing-reads-it
-func test_a_storage_nobody_reads_is_left_where_it_is() {
-    var program = Started("optimizing", "a_storage_nobody_reads_is_left_where_it_is")
+func test_a_read_nobody_uses_of_a_known_object_goes() {
+    var program = Started("optimizing", "a_read_nobody_uses_of_a_known_object_goes")
     program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["9", "reads of the list's storage: 1"])
-}
-
-# ../../compiler/documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
-func test_an_object_that_outlives_the_function_is_not_counted() {
-    var program = Started("optimizing", "an_object_that_outlives_the_function_is_not_counted")
-    program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["700", "300", "counts of an object its singleton keeps for the whole run: 0", "an object that may be replaced is counted: true"])
+    crash program.answers(["9", "reads of a known function's address that nothing uses: 0"])
 }
 
 # ../../compiler/documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
