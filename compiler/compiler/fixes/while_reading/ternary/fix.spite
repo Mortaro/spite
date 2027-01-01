@@ -1,0 +1,383 @@
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var rule = Validators.AbstractSyntaxTree.Ternary.Validator(walk, "")
+var names = Validators.TreeRules.CallArgument.Validator()
+var class_name = ""
+var function_name = ""
+var taken = List<String>()
+var added_words = List<String>()
+var found_problems = List<Diagnostics.Problem>()
+
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return [CompoundAssignment.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var walked_file = being_fixed.walk()
+    var added = fixed(walked_file, being_fixed.class_name)
+    fallback not added.is_empty
+    being_fixed.found.add_all(added)
+    being_fixed.forget_the_walk()
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
+    walk = starting_walk
+    class_name = starting_class_name
+    rule = Validators.AbstractSyntaxTree.Ternary.Validator(walk, class_name)
+    found_problems = List<Diagnostics.Problem>()
+    var answer = rule.check_the_file()
+    fallback answer.is_fixable
+    walk.blocks.each(fix_a_block)
+    return found_problems
+}
+
+func fix_a_block(found: AbstractSyntaxTree.Walk.Found.Block) {
+    fallback found.block and not found.block.is_an_else_if and not found.is_in_a_case
+    if found.function_name != function_name {
+        function_name = found.function_name
+        taken = List<String>()
+    }
+    fix_the_statements_of(found.block)
+}
+
+func fix_the_statements_of(block: AbstractSyntaxTree.Shapes.Statements.Block) {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var written = written_out(statement, block)
+        if written.is_empty {
+            index = index + 1
+        } else {
+            walk.file.rewrites.replaced.append(statement)
+            place(block, index, written)
+            tell(statement)
+        }
+    }
+}
+
+func place(block: AbstractSyntaxTree.Shapes.Statements.Block, at: Integer, written: List<Compiler.WrittenStatement>) {
+    block.statements.remove_at(at)
+    var index = written.count - 1
+    while index >= 0 {
+        var statement = written[index]
+        crash statement
+        block.statements.insert(at, statement)
+        walk.file.rewrites.replaced.append(statement)
+        index = index - 1
+    }
+}
+
+func written_out(
+    statement: Compiler.WrittenStatement,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): List<Compiler.WrittenStatement> {
+    var written = List<Compiler.WrittenStatement>()
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: write_a_return(statement, written)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: write_a_declaration(statement, written)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: write_an_assignment(statement, block, written)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: write_a_call(statement, block, written)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: move_a_choice(statement, statement.condition, written)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: move_a_choice(statement, statement.condition, written)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: move_a_choice(statement, statement.condition, written)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: move_a_choice(statement, statement.value, written)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return written
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return written
+        AbstractSyntaxTree.Shapes.Statements.Block: return written
+    }
+    return written
+}
+
+func as_a_choice(value: Compiler.Expression?): AbstractSyntaxTree.Choices.Choice? {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and value.is_a_choice
+    return AbstractSyntaxTree.Choices.Choice(value)
+}
+
+func write_a_return(
+    statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var choice = as_a_choice(statement.value)
+    if choice == null {
+        move_a_choice(statement, statement.value, written)
+        return
+    }
+    var answer = rule.check_a_return(choice)
+    fallback answer.is_fixable
+    var index = 0
+    while index < choice.conditions.count {
+        var condition = choice.conditions[index]
+        var value = choice.values[index]
+        crash condition and value
+        var chosen = returned(value, statement.line)
+        var asked = asked_first(condition, chosen, statement.line)
+        written.append(asked)
+        index = index + 1
+    }
+    var last = returned(choice.last, statement.line)
+    written.append(last)
+}
+
+func returned(value: Compiler.Expression, line: Integer): Compiler.WrittenStatement {
+    var statement = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(value)
+    statement.line = line
+    return statement
+}
+
+func asked_first(
+    condition: Compiler.Expression,
+    chosen: Compiler.WrittenStatement,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    var inside = block_of(chosen, line)
+    var asked = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, inside, null)
+    asked.line = line
+    fix_the_statements_of(inside)
+    return asked
+}
+
+func block_of(statement: Compiler.WrittenStatement, line: Integer): AbstractSyntaxTree.Shapes.Statements.Block {
+    var statements = List<Compiler.WrittenStatement>()
+    statements.append(statement)
+    var block = AbstractSyntaxTree.Shapes.Statements.Block(statements)
+    block.line = line
+    return block
+}
+
+func write_a_declaration(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var choice = as_a_choice(statement.value)
+    if choice == null {
+        move_a_choice(statement, statement.value, written)
+        return
+    }
+    var answer = rule.check_a_declaration(function_name, statement.declared_type, choice)
+    fallback answer.is_fixable
+    var target = name_of(statement.name, statement.line)
+    note_the_additions(statement.name, choice.conditions.count)
+    if rule.starts_with_the_last(function_name, statement.declared_type, choice) {
+        var started = declared_again(statement, choice.last)
+        written.append(started)
+        var chain = chain_to(choice, target, null, statement.line)
+        written.append(chain)
+        return
+    }
+    var condition = choice.conditions[0]
+    var chosen = choice.values[0]
+    crash condition and chosen
+    var first = declared_again(statement, chosen)
+    written.append(first)
+    var other = assigned(target, choice.last, statement.line)
+    var opposite = turned(condition)
+    var asked = asked_first(opposite, other, statement.line)
+    written.append(asked)
+}
+
+func declared_again(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    value: Compiler.Expression,
+): Compiler.WrittenStatement {
+    var made = AbstractSyntaxTree.Shapes.Statements.VariableStatement(statement.name, statement.declared_type, value)
+    made.line = statement.line
+    return made
+}
+
+func note_the_additions(added: String, times: Integer) {
+    var index = 0
+    while index < times {
+        added_words.append(added)
+        index = index + 1
+    }
+}
+
+func name_of(name: String, line: Integer): Compiler.Expression {
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(name)
+    named.line = line
+    return named
+}
+
+func assigned(target: Compiler.Expression?, value: Compiler.Expression, line: Integer): Compiler.WrittenStatement {
+    if target == null {
+        var called = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
+        called.line = line
+        return called
+    }
+    var statement = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, value)
+    statement.line = line
+    return statement
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func turned(condition: Compiler.Expression): Compiler.Expression {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression and condition.operator == 'not' and condition.operand {
+        return condition.operand
+    }
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.left and condition.right {
+        if condition.operator == 'equal_equal' {
+            return condition.written_again(condition.left, 'not_equal', condition.right)
+        }
+        if condition.operator == 'not_equal' {
+            return condition.written_again(condition.left, 'equal_equal', condition.right)
+        }
+    }
+    var opposite = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', condition)
+    opposite.line = condition.line
+    return opposite
+}
+
+# ../../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func chain_to(
+    choice: AbstractSyntaxTree.Choices.Choice,
+    target: Compiler.Expression?,
+    ending: AbstractSyntaxTree.Shapes.Statements.Block?,
+    line: Integer,
+): Compiler.WrittenStatement {
+    var otherwise = ending
+    var index = choice.conditions.count - 1
+    var condition = choice.conditions[index]
+    var value = choice.values[index]
+    crash condition and value
+    var chain = link_of(condition, target, value, otherwise, line)
+    index = index - 1
+    while index >= 0 {
+        condition = choice.conditions[index]
+        value = choice.values[index]
+        crash condition and value
+        otherwise = block_of(chain, line)
+        otherwise.is_an_else_if = true
+        chain = link_of(condition, target, value, otherwise, line)
+        index = index - 1
+    }
+    return chain
+}
+
+func link_of(
+    condition: Compiler.Expression,
+    target: Compiler.Expression?,
+    value: Compiler.Expression,
+    otherwise: AbstractSyntaxTree.Shapes.Statements.Block?,
+    line: Integer,
+): AbstractSyntaxTree.Shapes.Statements.IfStatement {
+    var chosen = assigned(target, value, line)
+    var inside = block_of(chosen, line)
+    var link = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, inside, otherwise)
+    link.line = line
+    return link
+}
+
+func write_an_assignment(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+    written: List<Compiler.WrittenStatement>,
+) {
+    crash statement.target and statement.value
+    var choice = as_a_choice(statement.value)
+    if choice {
+        var answer = rule.check_an_assignment(statement.target, choice, block)
+        if answer.is_fixable {
+            write_both_sides(choice, statement.target, statement.line, written)
+            return
+        }
+    }
+    if rule.holds_a_choice(statement.value) {
+        fallback not rule.holds_a_call(statement.target)
+        move_a_choice(statement, statement.value, written)
+        return
+    }
+    fallback not rule.holds_a_call(statement.value)
+    move_a_choice(statement, statement.target, written)
+}
+
+func write_a_call(
+    statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var choice = as_a_choice(statement.value)
+    if choice == null {
+        move_a_choice(statement, statement.value, written)
+        return
+    }
+    var answer = rule.check_a_call(choice, block)
+    fallback answer.is_fixable
+    write_both_sides(choice, null, statement.line, written)
+}
+
+func write_both_sides(
+    choice: AbstractSyntaxTree.Choices.Choice,
+    target: Compiler.Expression?,
+    line: Integer,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var last = assigned(target, choice.last, line)
+    var ending = block_of(last, line)
+    var chain = chain_to(choice, target, ending, line)
+    written.append(chain)
+    fallback target
+    var printer = Printers.Spite.ExpressionPrinter(target)
+    var target_text = printer.text()
+    note_the_additions(target_text, choice.conditions.count)
+}
+
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func move_a_choice(
+    statement: Compiler.WrittenStatement,
+    value: Compiler.Expression?,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var expressions = rule.expressions_in(value)
+    var index = 0
+    while index < expressions.count {
+        var expression = expressions[index]
+        if expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.is_a_choice {
+            var answer = rule.check_a_move(function_name, value, expression)
+            if answer.is_fixable {
+                move(statement, expression, written)
+                return
+            }
+        }
+        index = index + 1
+    }
+}
+
+func move(
+    statement: Compiler.WrittenStatement,
+    choice: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    written: List<Compiler.WrittenStatement>,
+) {
+    var name = names.untaken_name(walk, function_name, "chosen", taken)
+    taken.append(name)
+    note_the_additions(name, 2)
+    var local = AbstractSyntaxTree.Shapes.Statements.VariableStatement(name, null, choice)
+    local.line = statement.line
+    var named = name_of(name, statement.line)
+    written.append(local)
+    var naming = AbstractSyntaxTree.Choices.NamedChoice(choice, named)
+    var changed = naming.in_a_statement(statement)
+    written.append(changed)
+}
+
+func tell(statement: Compiler.WrittenStatement) {
+    var problem = Diagnostics.Problem(
+        walk.file.path,
+        statement.line,
+        "Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if'",
+    )
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_fix = true
+    added_words.each(problem.adds)
+    added_words = List<String>()
+    found_problems.append(problem)
+}

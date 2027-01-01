@@ -1,8 +1,20 @@
+var getters_are_asked_later = false
+var checks_a_swap = false
+
 # ../../../documentation/architecture.md#the-order
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     var context = high.context
     var symbols = context.resolver.state.symbols
-    symbols.check_after_building(context.text_holes, context.other_holes, context.lone_holes, context.decimal_places)
+    var judge = HighIntermediaryRepresentation.MovedCalls(high)
+    judge.getters_are_asked_later = getters_are_asked_later
+    judge.checks_a_swap = checks_a_swap
+    symbols.check_after_building(
+        context.text_holes,
+        context.other_holes,
+        context.lone_holes,
+        context.decimal_places,
+        judge,
+    )
     symbols.check_the_other_reopened_declarations(context.resolver)
 }

@@ -1,0 +1,247 @@
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+
+var sought: AbstractSyntaxTree.Shapes.Expressions.CallExpression
+var named: Compiler.Expression
+
+func NamedChoice(
+    starting_sought: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+    starting_named: Compiler.Expression,
+) {
+    sought = starting_sought
+    named = starting_named
+}
+
+func in_a_statement(statement: Compiler.WrittenStatement): Compiler.WrittenStatement {
+    var line = statement.line
+    switch statement {
+        AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return in_a_return(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.VariableStatement: return in_a_declaration(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return in_a_call_alone(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return in_a_switch(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.IfStatement: return in_an_if(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.FallbackStatement: return in_a_fallback(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.CrashStatement: return in_a_crash(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return in_an_assignment(statement, line)
+        AbstractSyntaxTree.Shapes.Statements.WhileStatement: return statement
+        AbstractSyntaxTree.Shapes.Statements.LoadStatement: return statement
+        AbstractSyntaxTree.Shapes.Statements.Block: return statement
+    }
+}
+
+func in_a_return(
+    statement: AbstractSyntaxTree.Shapes.Statements.ReturnStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.value
+    var value = in_an_expression(statement.value)
+    var made = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(value)
+    made.line = line
+    return made
+}
+
+func in_a_declaration(
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.value
+    var value = in_an_expression(statement.value)
+    var made = AbstractSyntaxTree.Shapes.Statements.VariableStatement(statement.name, statement.declared_type, value)
+    made.line = line
+    return made
+}
+
+func in_a_call_alone(
+    statement: AbstractSyntaxTree.Shapes.Statements.ExpressionStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.value
+    var value = in_an_expression(statement.value)
+    var made = AbstractSyntaxTree.Shapes.Statements.ExpressionStatement(value)
+    made.line = line
+    return made
+}
+
+func in_a_switch(
+    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.value
+    var value = in_an_expression(statement.value)
+    var made = AbstractSyntaxTree.Shapes.Statements.SwitchStatement(value, statement.cases)
+    made.line = line
+    return made
+}
+
+func in_an_if(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement, line: Integer): Compiler.WrittenStatement {
+    crash statement.condition and statement.then_branch
+    var condition = in_an_expression(statement.condition)
+    var made = AbstractSyntaxTree.Shapes.Statements.IfStatement(condition, statement.then_branch, statement.else_branch)
+    made.places_tags = statement.places_tags
+    made.line = line
+    return made
+}
+
+func in_a_fallback(
+    statement: AbstractSyntaxTree.Shapes.Statements.FallbackStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.condition
+    var column = statement.column
+    var condition = in_an_expression(statement.condition)
+    var made = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(condition)
+    made.line = line
+    made.column = column
+    return made
+}
+
+func in_a_crash(
+    statement: AbstractSyntaxTree.Shapes.Statements.CrashStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.condition
+    var column = statement.column
+    var condition = in_an_expression(statement.condition)
+    var made = AbstractSyntaxTree.Shapes.Statements.CrashStatement(condition)
+    made.line = line
+    made.column = column
+    return made
+}
+
+func in_an_assignment(
+    statement: AbstractSyntaxTree.Shapes.Statements.AssignmentStatement,
+    line: Integer,
+): Compiler.WrittenStatement {
+    crash statement.target and statement.value
+    var target = in_an_expression(statement.target)
+    var value = in_an_expression(statement.value)
+    var made = AbstractSyntaxTree.Shapes.Statements.AssignmentStatement(target, value)
+    made.line = line
+    return made
+}
+
+func in_an_expression(expression: Compiler.Expression): Compiler.Expression {
+    if expression === sought {
+        return named
+    }
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return in_a_call(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return in_a_member(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return in_an_index(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return in_a_binary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return in_a_unary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return in_a_pair(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: put_it_in_a_text(expression.pieces)
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: put_it_in_a_list(expression.entries)
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: put_it_in_a_list(expression.pairs)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return expression
+    }
+    return expression
+}
+
+func in_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Compiler.Expression {
+    crash call.callee
+    var callee = in_an_expression(call.callee)
+    put_it_in_a_list(call.arguments)
+    var made = AbstractSyntaxTree.Shapes.Expressions.CallExpression(callee, call.generic_arguments, call.arguments)
+    made.is_a_choice = call.is_a_choice
+    made.is_a_range_literal = call.is_a_range_literal
+    made.line = call.line
+    made.column = call.column
+    return made
+}
+
+func in_a_member(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression): Compiler.Expression {
+    crash member.target
+    var target = in_an_expression(member.target)
+    var made = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(target, member.name)
+    made.is_a_class_name = member.is_a_class_name
+    made.generic_arguments = member.generic_arguments
+    made.line = member.line
+    made.column = member.column
+    return made
+}
+
+func in_an_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Expression {
+    crash indexed.target and indexed.index
+    var target = in_an_expression(indexed.target)
+    var index = in_an_expression(indexed.index)
+    var made = AbstractSyntaxTree.Shapes.Expressions.IndexExpression(target, index)
+    made.line = indexed.line
+    made.column = indexed.column
+    return made
+}
+
+func in_a_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): Compiler.Expression {
+    crash unary.operand
+    var operand = in_an_expression(unary.operand)
+    var made = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression(unary.operator, operand)
+    made.line = unary.line
+    made.column = unary.column
+    return made
+}
+
+func in_a_pair(entry: AbstractSyntaxTree.Shapes.Expressions.EntryLiteral): Compiler.Expression {
+    crash entry.key and entry.value
+    var key = in_an_expression(entry.key)
+    var value = in_an_expression(entry.value)
+    var made = AbstractSyntaxTree.Shapes.Expressions.EntryLiteral(key, value)
+    made.line = entry.line
+    made.column = entry.column
+    return made
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func in_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    var links = [binary]
+    var lowest = binary
+    while lowest.left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+        lowest = lowest.left
+        links.append(lowest)
+    }
+    crash lowest.left
+    var made = in_an_expression(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        made = with_a_left(link, made)
+        index = index - 1
+    }
+    return made
+}
+
+func with_a_left(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Expression,
+): Compiler.Expression {
+    crash binary.right
+    var right = in_an_expression(binary.right)
+    var made = binary.written_again(left, binary.operator, right)
+    made.is_a_maybe_comparison = binary.is_a_maybe_comparison
+    made.is_in_brackets = binary.is_in_brackets
+    made.line = binary.line
+    made.column = binary.column
+    return made
+}
+
+func put_it_in_a_text(pieces: List<AbstractSyntaxTree.Shapes.Expressions.TextPiece>) {
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if piece.hole {
+            var hole = in_an_expression(piece.hole)
+            pieces[index] = AbstractSyntaxTree.Shapes.Expressions.TextPiece(piece.text, hole)
+        }
+        index = index + 1
+    }
+}
+
+func put_it_in_a_list(held: List<Compiler.Expression>) {
+    var index = 0
+    while index < held.count {
+        var entry = held[index]
+        held[index] = in_an_expression(entry)
+        index = index + 1
+    }
+}

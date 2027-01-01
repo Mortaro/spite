@@ -1,0 +1,215 @@
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+
+var wider = {"Integer": "Long, Float, Double", "Float": "Double"}
+var numbers = [
+    "Integer"
+    "Long"
+    "Tiny"
+    "Short"
+    "Byte"
+    "UnsignedShort"
+    "UnsignedInteger"
+    "UnsignedLong"
+    "Float"
+    "Double"
+]
+var steps = 0
+var most_steps = 16
+var walk: AbstractSyntaxTree.Walk
+var function_name: String
+
+func Kinds(starting_walk: AbstractSyntaxTree.Walk, starting_function_name: String) {
+    walk = starting_walk
+    function_name = starting_function_name
+}
+
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func holds_every_one(first: Compiler.Expression, others: List<Compiler.Expression>): Boolean {
+    var kind = kind_of(first)
+    var index = 0
+    while index < others.count {
+        var other = others[index]
+        var other_kind = kind_of(other)
+        fallback holds(kind, other_kind)
+        index = index + 1
+    }
+    return true
+}
+
+func holds(kind: String, other: String): Boolean {
+    fallback kind != "null" and other != "null"
+    if kind.is_empty {
+        return not other.is_empty and not numbers.contains(other)
+    }
+    if kind == other or not numbers.contains(kind) {
+        return true
+    }
+    fallback not other.is_empty
+    var held = wider[other]
+    fallback held != null
+    var held_kinds = held.split(", ")
+    return held_kinds.contains(kind)
+}
+
+func kind_of(expression: Compiler.Expression?): String {
+    steps = 0
+    return kind_inside(expression)
+}
+
+func kind_inside(expression: Compiler.Expression?): String {
+    fallback expression
+    steps = steps + 1
+    fallback steps < most_steps
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return kind_of_a_literal(expression)
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return "String"
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: return kind_of_a_unary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: return kind_of_a_binary(expression)
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return kind_of_a_name(expression.name)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return kind_of_a_call(expression)
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: return ""
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return ""
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return ""
+    }
+}
+
+func kind_of_a_literal(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression): String {
+    switch literal.kind {
+        'integer_literal': return "Integer"
+        'decimal_literal': return "Float"
+        'keyword_true': return "Boolean"
+        'keyword_false': return "Boolean"
+        'symbol_literal': return "symbol"
+        'end_of_file': return "null"
+        'name': return "null"
+        'class_name': return "null"
+        'generic_name': return "null"
+        'text_literal': return "null"
+        'open_brace': return "null"
+        'close_brace': return "null"
+        'open_parenthesis': return "null"
+        'close_parenthesis': return "null"
+        'open_bracket': return "null"
+        'close_bracket': return "null"
+        'comma': return "null"
+        'dot': return "null"
+        'dots': return "null"
+        'dot_dot': return "null"
+        'colon': return "null"
+        'question': return "null"
+        'equals': return "null"
+        'plus': return "null"
+        'minus': return "null"
+        'star': return "null"
+        'slash': return "null"
+        'percent': return "null"
+        'equal_equal': return "null"
+        'not_equal': return "null"
+        'equal_equal_equal': return "null"
+        'not_equal_equal': return "null"
+        'less': return "null"
+        'greater': return "null"
+        'less_or_equal': return "null"
+        'greater_or_equal': return "null"
+        'and': return "null"
+        'or': return "null"
+        'not': return "null"
+        'keyword_function': return "null"
+        'keyword_variable': return "null"
+        'keyword_enum': return "null"
+        'keyword_union': return "null"
+        'keyword_type': return "null"
+        'keyword_return': return "null"
+        'keyword_if': return "null"
+        'keyword_else': return "null"
+        'keyword_while': return "null"
+        'keyword_switch': return "null"
+        'keyword_fallback': return "null"
+        'keyword_crash': return "null"
+        'keyword_load': return "null"
+        'keyword_preload': return "null"
+        'keyword_this': return "null"
+        'keyword_null': return "null"
+        'keyword_generic': return "null"
+        'keyword_singleton': return "null"
+    }
+}
+
+func kind_of_a_unary(unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression): String {
+    if unary.operator == 'not' {
+        return "Boolean"
+    }
+    return kind_inside(unary.operand)
+}
+
+func kind_of_a_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    if binary.is_a_comparison or binary.operator == 'and' or binary.operator == 'or' {
+        return "Boolean"
+    }
+    var left = kind_inside(binary.left)
+    var right = kind_inside(binary.right)
+    fallback left == right
+    return left
+}
+
+func kind_of_a_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    if call.is_a_choice {
+        return kind_of_a_choice(call)
+    }
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var function = walk.function_named(callee.name)
+    fallback function and function.result
+    return kind_of_a_type(function.result)
+}
+
+func kind_of_a_choice(written: AbstractSyntaxTree.Shapes.Expressions.CallExpression): String {
+    var choice = Choice(written)
+    var kind = kind_inside(choice.last)
+    var index = 0
+    while index < choice.values.count {
+        var value = choice.values[index]
+        var other = kind_inside(value)
+        fallback kind == other
+        index = index + 1
+    }
+    return kind
+}
+
+func kind_of_a_type(written: AbstractSyntaxTree.Shapes.Types.NamedType): String {
+    if written.is_nullable {
+        return "null"
+    }
+    return written.path.join(".")
+}
+
+func kind_of_a_name(name: String): String {
+    var function = walk.function_named(function_name)
+    if function {
+        var parameter = function.parameters.find_by_name(name)
+        if parameter and parameter.declared_type {
+            return kind_of_a_type(parameter.declared_type)
+        }
+    }
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        var statement = found.statement
+        if found.function_name == function_name and statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement and statement.name == name {
+            return kind_declared(statement.declared_type, statement.value)
+        }
+        index = index + 1
+    }
+    var attribute = walk.attribute_declarations.find_by_name(name)
+    fallback attribute
+    return kind_declared(attribute.declared_type, attribute.value)
+}
+
+func kind_declared(written: AbstractSyntaxTree.Shapes.Types.NamedType?, value: Compiler.Expression?): String {
+    if written {
+        return kind_of_a_type(written)
+    }
+    return kind_inside(value)
+}

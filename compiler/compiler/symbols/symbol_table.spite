@@ -54,6 +54,7 @@ var pinned_copies = Mapping.PinnedCopies()
 var walks = List<AbstractSyntaxTree.Walk>()
 var readings = List<MentionReading>()
 var walked_classes = List<String>()
+var has_a_waiting_call = false
 var generated_texts = Dictionary<String, String>()
 var typed_texts = Dictionary<String, String>()
 var markup_paths = List<String>()
@@ -338,6 +339,7 @@ func check_after_building(
     other_holes: List<String>,
     lone_holes: List<String>,
     decimal_places: List<String>,
+    judge: HighIntermediaryRepresentation.MovedCalls,
 ) {
     check_the_numbers(decimal_places)
     var built_holes = AbstractSyntaxTree.BuiltHoles(lone_holes)
@@ -356,6 +358,7 @@ func check_after_building(
         tree_rules.run(being_checked)
         index = index + 1
     }
+    var has_moved = false
     index = 0
     while index < walks.count {
         var walk = walks[index]
@@ -363,12 +366,41 @@ func check_after_building(
         crash class_name != null
         var fixing = Fixes.AfterBuilding.EveryFix()
         var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
-        var questions = FileQuestions(this, checked.file.path)
-        var being_checked = Validators.FileBeingChecked(checked, class_name, questions, 'built')
+        var moved = fixing.fixed_the_inner_calls(checked, class_name, judge, this)
+        if moved !== checked {
+            has_moved = true
+        }
+        var questions = FileQuestions(this, moved.file.path)
+        var being_checked = Validators.FileBeingChecked(moved, class_name, questions, 'built')
         being_checked.replacing = replacing_functions
+        being_checked.judge = judge
         tree_rules.run(being_checked)
         index = index + 1
     }
+    has_a_waiting_call = judge.has_a_waiting_call
+    fallback has_moved
+    fixes.run()
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func move_the_waiting_calls(judge: HighIntermediaryRepresentation.MovedCalls) {
+    fallback has_a_waiting_call and fixes.later_problems.is_empty
+    has_a_waiting_call = false
+    var has_moved = false
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        var class_name = walked_classes[index]
+        crash class_name != null
+        var fixing = Fixes.AfterBuilding.EveryFix()
+        var moved = fixing.fixed_the_inner_calls(walk, class_name, judge, this)
+        if moved !== walk {
+            has_moved = true
+        }
+        index = index + 1
+    }
+    fallback has_moved
+    fixes.run()
 }
 
 func check_the_numbers(decimal_places: List<String>) {

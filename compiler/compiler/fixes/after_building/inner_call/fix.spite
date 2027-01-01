@@ -1,0 +1,237 @@
+uses writer = Fixes()
+
+var rule = Validators.TreeRules.CallArgument.Validator()
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walked = AbstractSyntaxTree.Walk(empty_file)
+var found = List<Diagnostics.Problem>()
+var class_name = ""
+var function_name = ""
+var line = 0
+
+# ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func fixed(
+    walk: AbstractSyntaxTree.Walk,
+    starting_class_name: String,
+    judge: HighIntermediaryRepresentation.MovedCalls,
+    holds_markup: Boolean,
+): List<Diagnostics.Problem> {
+    found = List<Diagnostics.Problem>()
+    walked = walk
+    class_name = starting_class_name
+    var holding = rule.statements_with_an_inner_call(walk)
+    var moving = AbstractSyntaxTree.InnerCalls(rule, walk, judge)
+    var index = 0
+    while index < holding.count {
+        var statement_found = holding[index]
+        var inner_calls = calls_written_in(statement_found, moving, holds_markup)
+        move_the_calls(statement_found, inner_calls)
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../../../documentation/markup.md#how-it-is-written
+func calls_written_in(
+    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+    moving: AbstractSyntaxTree.InnerCalls,
+    holds_markup: Boolean,
+): List<AbstractSyntaxTree.InnerCalls.InnerCall> {
+    var inner_calls = moving.read(statement_found)
+    if not holds_markup {
+        return inner_calls
+    }
+    var function = walked.function_named(statement_found.function_name)
+    fallback function and statement_found.statement
+    fallback writer.reads_as_written(walked.file, function) or writer.reads_the_statement_as_written(walked.file, function, statement_found.statement.line)
+    return inner_calls
+}
+
+func move_the_calls(
+    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+    inner_calls: List<AbstractSyntaxTree.InnerCalls.InnerCall>,
+) {
+    crash statement_found.statement
+    function_name = statement_found.function_name
+    line = statement_found.statement.line
+    var index = 0
+    while index < inner_calls.count {
+        var inner = inner_calls[index]
+        var answer = rule.check_a_move(inner)
+        if answer.is_fixable {
+            move(statement_found, inner)
+        }
+        index = index + 1
+    }
+}
+
+func move(statement_found: AbstractSyntaxTree.Walk.Found.Statement, inner: AbstractSyntaxTree.InnerCalls.InnerCall) {
+    crash statement_found.statement and statement_found.holder
+    var printer = Printers.Spite.ExpressionPrinter(inner.call)
+    var written = printer.text()
+    var local = AbstractSyntaxTree.Shapes.Statements.VariableStatement(inner.name, null, inner.call)
+    local.line = line
+    insert_above(statement_found.holder.statements, statement_found.statement, local)
+    var tree = writer.printed_tree(walked.file)
+    if tree !== walked.file {
+        insert_where_it_is_written(tree, statement_found, local)
+    }
+    var named = AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression(inner.name)
+    named.line = line
+    put_the_name(inner, named)
+    var text = said(inner, written)
+    var problem = Diagnostics.Problem(walked.file.path, line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_fix = true
+    problem.adds("{inner.name} {inner.name}")
+    found.append(problem)
+}
+
+func said(inner: AbstractSyntaxTree.InnerCalls.InnerCall, written: String): String {
+    var line_written = "'var {inner.name} = {written}'"
+    if inner.place.indexed {
+        var target_printer = Printers.Spite.ExpressionPrinter(inner.place.indexed.target)
+        var target = target_printer.text()
+        return "'{written}' was called inside the index of '{target}'; computed it first on a line of its own, {line_written}, and wrote '{inner.name}'"
+    }
+    crash inner.place.outer
+    if inner.place.outer.is_a_range_literal {
+        var range_printer = Printers.Spite.ExpressionPrinter(inner.place.outer)
+        var range = range_printer.text()
+        return "'{written}' was called inside a range; computed it first on a line of its own, {line_written}, and wrote '{range}'"
+    }
+    var outer_printer = Printers.Spite.ExpressionPrinter(inner.place.outer.callee)
+    var outer = outer_printer.text()
+    return "'{written}' was called inside an argument of '{outer}'; computed it first on a line of its own, {line_written}, and passed '{inner.name}'"
+}
+
+# ../../../../../documentation/markup.md#how-it-is-written
+func insert_where_it_is_written(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+    local: Compiler.WrittenStatement,
+) {
+    var walk = AbstractSyntaxTree.Walk(tree)
+    var index = 0
+    while index < walk.statements.count {
+        var candidate = walk.statements[index]
+        if candidate.statement === statement_found.statement and candidate.holder {
+            insert_above_once(candidate.holder.statements, statement_found, local)
+            return
+        }
+        index = index + 1
+    }
+}
+
+func insert_above_once(
+    statements: List<Compiler.WrittenStatement>,
+    statement_found: AbstractSyntaxTree.Walk.Found.Statement,
+    local: Compiler.WrittenStatement,
+) {
+    crash statement_found.holder and statement_found.statement
+    fallback statements !== statement_found.holder.statements
+    insert_above(statements, statement_found.statement, local)
+}
+
+func insert_above(
+    statements: List<Compiler.WrittenStatement>,
+    statement: Compiler.WrittenStatement,
+    local: Compiler.WrittenStatement,
+) {
+    var index = 0
+    while index < statements.count {
+        var held = statements[index]
+        if held === statement {
+            statements.insert(index, local)
+            return
+        }
+        index = index + 1
+    }
+}
+
+func put_the_name(inner: AbstractSyntaxTree.InnerCalls.InnerCall, named: Compiler.Expression) {
+    if inner.place.indexed {
+        crash inner.place.indexed.index
+        inner.place.indexed.index = with_the_name(inner.place.indexed.index, inner.call, named)
+        return
+    }
+    crash inner.place.outer
+    var argument = inner.place.outer.arguments[inner.place.argument_index]
+    crash argument
+    inner.place.outer.arguments[inner.place.argument_index] = with_the_name(argument, inner.call, named)
+}
+
+func with_the_name(
+    expression: Compiler.Expression,
+    call: Compiler.Expression,
+    named: Compiler.Expression,
+): Compiler.Expression {
+    if expression === call {
+        return named
+    }
+    switch expression {
+        AbstractSyntaxTree.Shapes.Expressions.MemberExpression: name_in_a_member(expression, call, named)
+        AbstractSyntaxTree.Shapes.Expressions.IndexExpression: name_in_an_index(expression, call, named)
+        AbstractSyntaxTree.Shapes.Expressions.UnaryExpression: name_in_a_unary(expression, call, named)
+        AbstractSyntaxTree.Shapes.Expressions.BinaryExpression: name_in_a_binary(expression, call, named)
+        AbstractSyntaxTree.Shapes.Expressions.CallExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.LiteralExpression: return expression
+        AbstractSyntaxTree.Shapes.Expressions.TextLiteral: return expression
+        AbstractSyntaxTree.Shapes.Expressions.ListLiteral: return expression
+        AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral: return expression
+        AbstractSyntaxTree.Shapes.Expressions.EntryLiteral: return expression
+    }
+    return expression
+}
+
+func name_in_a_member(
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+    call: Compiler.Expression,
+    named: Compiler.Expression,
+) {
+    fallback member.target
+    member.target = with_the_name(member.target, call, named)
+}
+
+func name_in_an_index(
+    indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression,
+    call: Compiler.Expression,
+    named: Compiler.Expression,
+) {
+    fallback indexed.target
+    indexed.target = with_the_name(indexed.target, call, named)
+}
+
+func name_in_a_unary(
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+    call: Compiler.Expression,
+    named: Compiler.Expression,
+) {
+    fallback unary.operand
+    unary.operand = with_the_name(unary.operand, call, named)
+    fallback unary.written
+    unary.written = with_the_name(unary.written, call, named)
+}
+
+# ../../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func name_in_a_binary(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    call: Compiler.Expression,
+    named: Compiler.Expression,
+) {
+    var link: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = binary
+    while link {
+        var current = link
+        if current.written {
+            current.written = with_the_name(current.written, call, named)
+        }
+        if current.right {
+            current.right = with_the_name(current.right, call, named)
+        }
+        link = rule.call_left_link_of(current)
+        if link == null and current.left {
+            current.left = with_the_name(current.left, call, named)
+        }
+    }
+}

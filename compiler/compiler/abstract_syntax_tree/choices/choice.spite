@@ -1,0 +1,25 @@
+# ../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+
+var conditions = List<Compiler.Expression>()
+var values = List<Compiler.Expression>()
+var last: Compiler.Expression
+
+func Choice(written: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    last = written
+    var link: AbstractSyntaxTree.Shapes.Expressions.CallExpression? = written
+    while link {
+        var condition = link.arguments[0]
+        var chosen = link.arguments[1]
+        var otherwise = link.arguments[2]
+        crash condition and chosen and otherwise
+        conditions.append(condition)
+        values.append(chosen)
+        last = otherwise
+        link = as_a_choice(otherwise)
+    }
+}
+
+func as_a_choice(expression: Compiler.Expression): AbstractSyntaxTree.Shapes.Expressions.CallExpression? {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.is_a_choice
+    return expression
+}

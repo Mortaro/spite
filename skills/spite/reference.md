@@ -272,10 +272,17 @@ func is_alive(): Boolean {
   parameter's type. The last parameter may be
   `...values: List<Type>`, and the caller writes the values one by one (passing a whole list there is an error;
   `...words: String`, not typed as a `List`, is `'...words' receives the arguments as a list: write '...words: List<Type>'`).
-- A call is never passed straight into another call: compute it first into a named `var` and pass the name,
-  `var token_text = source.slice(start, end)`. The error: `'text.slice(0, 1)' is called inside an argument of
-  'console.print': compute it first into a named 'var' and pass the name`. The holes of a text are not
-  arguments: `"{names.count} names"` is fine.
+- A call is never passed straight into another call, and never stands inside an index: it gets a line and a name of its own,
+  `var token_text = source.slice(start, end)`. The compiler writes both itself (`fixed:`), named after the function and the
+  parameter (`resize(widest())` becomes `var widest_width = widest()` and `resize(widest_width)`), `index` for an index
+  (`ages[following()] = 4` becomes `var following_index = following()` and `ages[following_index] = 4`) and `value` for a
+  variadic parameter, a trailing `_of` left out and a number added when the name is taken; calls inside calls come out
+  innermost first. It is the error naming the free name where a line of its own would change when, how often or on what
+  the call runs: in a `while` condition, an `else if`, a `case`, right of `and` or `or`, after another call on the line, or after
+  something read on the line that the call may change (`'following()' is called inside the index of 'ages', in an
+  'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var
+  following_index = following()', and write 'following_index'`). The holes of a text are not arguments:
+  `"{names.count} names"` is fine, and so are attributes and arithmetic anywhere (`ages[ages.count - 1]`).
 - A constructor is not an argument either, on any line: make the object on a line of its own and pass its name,
   `var token = Token("number", token_text)`, then `tokens.append(token)`. The error:
   `'Bundle.CounterButton(screen.id)' is constructed inside an argument of 'world.create_entity_from_bundle': a
@@ -1872,7 +1879,7 @@ seeds from `Cryptography.SecureRandom`; not for secrets, which come from `Crypto
 `integer_between(low, high)` (both ends, crashes when `low > high`), `chance(probability)`, `normal(mean,
 deviation)`, `weighted_index(weights)`, `distinct_indices(count, total)`, `order(count)`, `child()`, `direction_2d()`,
 `direction_3d()`, `point_in_circle(radius)`, `point_in_sphere(radius)` and `rotation()`; it answers positions and a list
-is read with its own `[]` (`crates[dice.integer_between(0, last)]`, no `pick` on `List`), or
+is read with its own `[]` (`var place = dice.integer_between(0, last)`, then `crates[place]`, no `pick` on `List`), or
 `random_list_item(items)` answers one item of any list, as the list's own item class (a `Crate?` for a
 `List<Crate>`, `null` when empty); `Random.Bag<T>` with `items`,
 `random`, `draw(): T?` and `left` draws each item once per refill, `value.to_half_precision()` / `bits.half_precision_to_float()`
@@ -1936,8 +1943,9 @@ to rediscover. The rows marked *silent* compile, and do something you did not me
 | Written elsewhere | The compiler says | Written in Spite |
 |---|---|---|
 | `days / 146097`, `x * 3.14159` inside a function | `the number 146097 does not say what it means: declare a private attribute that names it, like 'var _what_it_means = 146097', and write the name here` / `the number 3.14159 is Float.Pi() or Double.Pi()` | `var _days_in_400_years = 146097` beside the attributes, then `days / _days_in_400_years`; `Float.Pi()` (a whole number of three or more digits that is not a power of ten or two, or a decimal that is a preset constructor; a number compared inside a `crash` of a `test` or `test_...` function, `crash boxes.count == 1001`, stands as written, and so does a number that is a tag attribute's whole value, `width={146}` or `attack_speed={1.2}`, since the prop names it, while `width={146 * scale}` still needs a name; numbers in code the compiler writes itself, such as a `--hot-reload` build's live piece numbers, are never refused; a private attribute read only as one prop's whole value is inlined into the brace for you, `fixed:`; a decimal that is the preset constructor digit for digit in the class it is built as, `3.1415927` as a `Float`, is rewritten to `Float.Pi()` for you, `fixed:`) |
+| `a ? b : c` | fixed for you (`fixed: Spite chooses between two values with an 'if', and has no 'a ? b : c'; wrote the choice as an 'if'`), also inside an argument, an index or a text's hole; an error that says where to put the `if` in the condition of a `while`, an `else if`, a `case`, right of `and`/`or`, an attribute's default, or when the file doesn't show which type both values have | `var size = c` and `if a { size = b }`, or a `return` in an `if` and one after it |
 | `a && b`, `a \|\| b`, `!a` | fixed for you (`fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and'`) | `a and b`, `a or b`, `not a` |
-| `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) when two plain operands make the whole value of a `var`, an assignment or a `return`; elsewhere `Spite has no '<<': bits are functions on the whole numbers` (each names its function) | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted` |
+| `a << 3`, `a >> 3`, `a & mask`, `a \| mask`, `a ^ mask`, `~a` | fixed for you (`fixed:`) wherever a value stands: an argument, an index, a condition, a default, over two lines; `Spite has no '<<': bits are functions on the whole numbers` (each names its function) where the left side is computed in place or the sides are comparisons | `a.shifted_left(3)`, `a.shifted_right(3)`, `a.bits_and(mask)`, `a.bits_or(mask)`, `a.bits_exclusive_or(mask)`, `a.bits_inverted` |
 | `x.sqrt()`, `x.sin()`, `x.atan2(y)`, `x.pow(y)`, `x.abs()`, `a.min(b)`, `x.ceil()`, `x.isnan()`, ... | renamed for you on a number (`fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it`) | every name in full: `square_root`, `sine`, `cosine`, `tangent` (an angle's: `Radians(x).sine` for a `Float`), `arc_sine`, `arc_cosine`, `arc_tangent`, `power(y)`, `exponential`, `logarithm`, `logarithm_base_2`, `logarithm_base_10`, `absolute`, `minimum(b)`, `maximum(b)`, `ceiling`, `truncated`, `is_not_a_number`, `is_infinite`, `is_finite`; `floor`, `rounded` and `clamp(low, high)` keep their names |
 | `Math.atan2(y, x)`, `atan2f(y, x)` | `'Math' is not a local, an attribute or a function of ...` | `y.arc_tangent_over(x)`: the angle of the point `(x, y)` |
 | `Math.sqrt(x)`, `Math.PI` | `'Math' is not a local, an attribute or a function of ...` | `x.square_root`, `Float.Pi()` |

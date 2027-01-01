@@ -140,7 +140,14 @@ func test_bare_setter_call_in_the_constructor_refused() {
 
 func test_call_in_constructor_argument() {
     var program = Compiled("constructors", "call_in_constructor_argument")
-    crash program.is_refused(["call_in_constructor_argument.spite:5: error: 'shouted(source)' is called inside an argument of 'Token': compute it first into a named 'var' and pass the name (in CallInConstructorArgument.CallInConstructorArgument)"])
+    crash program.is_healed([
+        "call_in_constructor_argument.spite:5: fixed: 'shouted(source)' was called inside an argument of 'Token'; computed it first on a line of its own, 'var shouted_starting_text = shouted(source)', and passed 'shouted_starting_text'"
+    ])
+    crash program.is_changed("call_in_constructor_argument.spite", [
+        "-     var token = Token(\"word\", shouted(source))"
+        "+     var shouted_starting_text = shouted(source)"
+        "+     var token = Token(\"word\", shouted_starting_text)"
+    ])
 }
 
 func test_cast_answer_may_be_null() {

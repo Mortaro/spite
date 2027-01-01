@@ -1,0 +1,117 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+
+func Checked() {
+    var first = greeter.greet()
+    console.print(first)
+    wait_for_the_server()
+    console.print("the compile server listens")
+    write_greeter("    return shown(following())\n")
+    var refused = wait_for_a_check(1)
+    let_the_server_tell()
+    console.print("the checks after the swap refuse it: {refused.contains("inside an argument")}")
+    console.print("the save is left as it was typed: {greeter_text().contains("shown(following())")}")
+    var moved = greeter.greet()
+    console.print(moved)
+    write_greeter("    var following_step = following()\n    return shown(following_step)\n")
+    var passed = wait_for_a_check(2)
+    let_the_server_tell()
+    console.print("the checks after the swap pass again: {passed.contains("nothing refused")}")
+    var now = greeter.greet()
+    console.print(now)
+}
+
+func let_the_server_tell() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while exists("compile_server_says") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_a_check(count: Integer): String {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var checks = checks_in_the_log()
+    while checks.count < count and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        checks = checks_in_the_log()
+        waited = waited + 1
+    }
+    if checks.count < count {
+        return "no check after the swap"
+    }
+    var last = checks[count - 1]
+    crash last
+    return last
+}
+
+func checks_in_the_log(): List<String> {
+    var told = log_text()
+    var parts = told.split("checked after the swap")
+    var checks = List<String>()
+    var index = 1
+    while index < parts.count {
+        var part = parts[index]
+        checks.append(part)
+        index = index + 1
+    }
+    return checks
+}
+
+func beside(extension: String): String {
+    return "{build.program}/.spite/build/checked.{extension}"
+}
+
+func exists(extension: String): Boolean {
+    var file_path: Path? = beside(extension)
+    crash file_path
+    var file = File(file_path)
+    return file.exists()
+}
+
+func log_text(): String {
+    var file_path: Path? = beside("compile_server.log")
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func greeter_text(): String {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func write_greeter(greeting: String) {
+    var file_path: Path? = "{build.program}/greeter.spite"
+    crash file_path
+    var file = File(file_path)
+    var before = greeter_text()
+    var place = before.index_of("func greet()")
+    crash place != null
+    var kept = before.slice(0, place)
+    var written = file.write_string("{kept}func greet(): String \{\n{greeting}}\n")
+    fallback not written
+    console.print("greeter.spite could not be written")
+}

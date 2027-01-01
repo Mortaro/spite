@@ -78,7 +78,17 @@ func test_dictionary_remove_where() {
 
 func test_dictionary_set_at_by_name() {
     var program = Compiled("dictionaries", "dictionary_set_at_by_name")
-    crash program.is_refused(["dictionary_set_at_by_name.spite:5: fixed: 'set_at' is what '[] =' calls, so 'scores.set_at(\"bo\", 2)' is written 'scores[\"bo\"] = 2'; rewrote it (in DictionarySetAtByName.DictionarySetAtByName)", "dictionary_set_at_by_name.spite:6: error: 'size_of(scores)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in DictionarySetAtByName.DictionarySetAtByName)"])
+    crash program.is_healed([
+        "dictionary_set_at_by_name.spite:5: fixed: 'set_at' is what '[] =' calls, so 'scores.set_at(\"bo\", 2)' is written 'scores[\"bo\"] = 2'; rewrote it"
+        "dictionary_set_at_by_name.spite:6: fixed: 'size_of(scores)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var size_value = size_of(scores)', and passed 'size_value'"
+    ])
+    crash program.is_changed("dictionary_set_at_by_name.spite", [
+        "-     scores.set_at(\"bo\", 2)"
+        "-     console.print(size_of(scores))"
+        "+     scores[\"bo\"] = 2"
+        "+     var size_value = size_of(scores)"
+        "+     console.print(size_value)"
+    ])
 }
 
 func test_dictionary_shape_key() {
@@ -119,7 +129,17 @@ func test_function_direct_dictionary_get_at() {
 
 func test_function_direct_dictionary_set_at() {
     var program = Compiled("dictionaries", "fn_direct_dictionary_set_at")
-    crash program.is_refused(["fn_direct_dictionary_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'ages.set_at(\"ann\", 3)' is written 'ages[\"ann\"] = 3'; rewrote it (in FnDirectDictionarySetAt.FnDirectDictionarySetAt)", "fn_direct_dictionary_set_at.spite:6: error: 'size_of(ages)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in FnDirectDictionarySetAt.FnDirectDictionarySetAt)"])
+    crash program.is_healed([
+        "fn_direct_dictionary_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'ages.set_at(\"ann\", 3)' is written 'ages[\"ann\"] = 3'; rewrote it"
+        "fn_direct_dictionary_set_at.spite:6: fixed: 'size_of(ages)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var size_value = size_of(ages)', and passed 'size_value'"
+    ])
+    crash program.is_changed("fn_direct_dictionary_set_at.spite", [
+        "-     ages.set_at(\"ann\", 3)"
+        "-     console.print(size_of(ages))"
+        "+     ages[\"ann\"] = 3"
+        "+     var size_value = size_of(ages)"
+        "+     console.print(size_value)"
+    ])
 }
 
 func test_memory_replaced_dictionary_item() {
@@ -265,4 +285,29 @@ func test_a_check_on_a_written_key() {
 func test_a_key_that_was_never_written() {
     var program = Compiled("dictionaries", "a_key_that_was_never_written")
     crash program.is_refused(["a_key_that_was_never_written.spite:5: error: 'points[\"platinum\"]' is never there: the dictionary written out as 'points' holds no key 'platinum', only 'gold', 'silver'", "a_key_that_was_never_written.spite:6: error: 'points[\"bronze\"]' is never there: the dictionary written out as 'points' holds no key 'bronze', only 'gold', 'silver'"])
+}
+
+func test_a_call_in_a_key_moves_to_a_line_of_its_own() {
+    var program = Started("dictionaries", "a_call_in_a_key_moves_to_a_line_of_its_own")
+    program.fixes = [
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:7: fixed: 'following()' was called inside the index of 'ages'; computed it first on a line of its own, 'var following_index = following()', and wrote 'following_index'"
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:8: fixed: 'following()' was called inside the index of 'ages'; computed it first on a line of its own, 'var following_index_2 = following()', and wrote 'following_index_2'"
+        "a_call_in_a_key_moves_to_a_line_of_its_own.spite:9: fixed: 'name_of(1)' was called inside the index of 'ages'; computed it first on a line of its own, 'var name_index = name_of(1)', and wrote 'name_index'"
+    ]
+    crash program.answers([
+        "4"
+        "2 ages"
+    ])
+    var rewritten = Compiled("dictionaries", "a_call_in_a_key_moves_to_a_line_of_its_own")
+    crash rewritten.is_changed("a_call_in_a_key_moves_to_a_line_of_its_own.spite", [
+        "-     ages[following()] = 4"
+        "-     ages[following()] = 5"
+        "-     var age = ages[name_of(1)]"
+        "+     var following_index = following()"
+        "+     ages[following_index] = 4"
+        "+     var following_index_2 = following()"
+        "+     ages[following_index_2] = 5"
+        "+     var name_index = name_of(1)"
+        "+     var age = ages[name_index]"
+    ])
 }

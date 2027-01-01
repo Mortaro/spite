@@ -945,7 +945,8 @@ func pair_the_functions(kept: Model.ClassModel, now: Model.ClassModel) {
 func pair_a_declaration(old_function: Model.FunctionModel, new_function: Model.FunctionModel) {
     fallback old_function.declaration and new_function.declaration
     tree_pairs.links_read_alike = false
-    tree_pairs.replaced[tree_pairs.place_of(old_function.declaration)] = new_function.declaration
+    var place_index = tree_pairs.place_of(old_function.declaration)
+    tree_pairs.replaced[place_index] = new_function.declaration
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -1157,7 +1158,8 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
     fallback new_declaration_of(built) == null
     if starts_with_a_changed_default(built) {
         var own = built.function.declaration
-        tree_pairs.replaced[tree_pairs.place_of(own)] = own
+        var place_index = tree_pairs.place_of(own)
+        tree_pairs.replaced[place_index] = own
         return
     }
     var text = built_texts.raw_texts[built.function.key]
@@ -1170,7 +1172,8 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
         crash name != null
         if not name.starts_with("_") and text.contains(name) {
             var declaration = built.function.declaration
-            tree_pairs.replaced[tree_pairs.place_of(declaration)] = declaration
+            var place_index_2 = tree_pairs.place_of(declaration)
+            tree_pairs.replaced[place_index_2] = declaration
             return
         }
         index = index + 1
@@ -1187,13 +1190,15 @@ func new_declaration_of(
     built: HighIntermediaryRepresentation.HighFunction,
 ): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     fallback built.function.declaration
-    return tree_pairs.replaced[tree_pairs.place_of(built.function.declaration)]
+    var place_index = tree_pairs.place_of(built.function.declaration)
+    return tree_pairs.replaced[place_index]
 }
 
 func take_the_new_declaration(function: Model.FunctionModel) {
     var declaration = function.declaration
     crash declaration
-    var now = tree_pairs.replaced[tree_pairs.place_of(declaration)]
+    var place_index = tree_pairs.place_of(declaration)
+    var now = tree_pairs.replaced[place_index]
     crash now
     function.declaration = now
     high.model.back_references.read_again(function)

@@ -7,6 +7,7 @@ var expressions = List<Found.Expression>()
 var function_name = ""
 var line = 0
 var holder: AbstractSyntaxTree.Shapes.Statements.Block? = null
+var is_in_a_case = false
 var is_in_a_crash = false
 var statement_place = -1
 
@@ -41,6 +42,7 @@ func read_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
 func read_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
     fallback block
     var found = Found.Block(block, function_name)
+    found.is_in_a_case = is_in_a_case
     blocks.append(found)
     var outer = holder
     holder = block
@@ -51,6 +53,7 @@ func read_block(block: AbstractSyntaxTree.Shapes.Statements.Block?) {
 func read_statement(statement: Compiler.WrittenStatement) {
     var found = Found.Statement(statement, function_name)
     found.holder = holder
+    found.is_in_a_case = is_in_a_case
     found.place = statements.count
     statements.append(found)
     var outer_place = statement_place
@@ -157,10 +160,12 @@ func entered_link(
 ): Found.Statement {
     crash statement.else_branch
     var block_found = Found.Block(statement.else_branch, function_name)
+    block_found.is_in_a_case = is_in_a_case
     blocks.append(block_found)
     holder = statement.else_branch
     var found = Found.Statement(inner, function_name)
     found.holder = holder
+    found.is_in_a_case = is_in_a_case
     found.place = statements.count
     statements.append(found)
     statement_place = found.place
@@ -180,7 +185,10 @@ func read_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement
 
 func read_case(switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase) {
     read_expression(switch_case.value)
+    var is_inside_another = is_in_a_case
+    is_in_a_case = true
     read_block(switch_case.body)
+    is_in_a_case = is_inside_another
 }
 
 func read_expression(expression: Compiler.Expression?) {
