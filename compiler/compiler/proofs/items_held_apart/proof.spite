@@ -4,6 +4,7 @@ var gets: HighIntermediaryRepresentation.ListGets? = null
 var high: HighIntermediaryRepresentation.HighProgram? = null
 var written: WrittenLists? = null
 var current_key = ""
+var last_writes: Dictionary<String, Integer>? = null
 
 func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.assignments
@@ -24,6 +25,12 @@ func prove_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
     while index < block.statements.count {
         var statement = block.statements[index]
         prove_in_a_statement(statement)
+        index = index + 1
+    }
+    last_writes = null
+    index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare {
             statement.is_held_apart = is_held_apart(statement, block.statements, index + 1)
         }
@@ -99,7 +106,13 @@ func is_in_no_written_list(list: Compiler.Value, statements: List<Compiler.State
     }
     var group = lists.told_apart.group_in_sight(list, current_key)
     fallback not group.is_empty
-    fallback not lists.are_written_in(statements, after, current_key, group)
+    var writes = last_writes
+    if writes == null {
+        writes = lists.last_writes_in(statements, current_key)
+        last_writes = writes
+    }
+    var last_write = writes[group]
+    fallback last_write == null or last_write < after
     var own_key = [lists.key_of(group)]
     return high.assignments.leaves_alone(statements, after, own_key)
 }

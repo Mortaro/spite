@@ -23,7 +23,7 @@ func note_the_writes_of(built: HighIntermediaryRepresentation.HighFunction) {
     var key = built.function.key
     var writer = assignments.indices[key]
     fallback writer != null
-    var groups = groups_written_by(built.body.statements, 0, key)
+    var groups = groups_written_in(built.body, key)
     var index = 0
     while index < groups.count {
         var group_key = key_of(groups[index])
@@ -32,27 +32,29 @@ func note_the_writes_of(built: HighIntermediaryRepresentation.HighFunction) {
     }
 }
 
-func are_written_in(
-    statements: List<Compiler.Statement>,
-    after: Integer,
-    function_key: String,
-    group: String,
-): Boolean {
-    var groups = groups_written_by(statements, after, function_key)
-    return groups.contains(group)
-}
-
-func groups_written_by(statements: List<Compiler.Statement>, from: Integer, function_key: String): List<String> {
-    var groups = List<String>()
-    var block = HighIntermediaryRepresentation.Statements.Block(0)
-    var index = from
+func last_writes_in(statements: List<Compiler.Statement>, function_key: String): Dictionary<String, Integer> {
+    var last_writes = Dictionary<String, Integer>()
+    var index = 0
     while index < statements.count {
+        var alone = HighIntermediaryRepresentation.Statements.Block(0)
         var statement = statements[index]
-        block.statements.append(statement)
+        alone.statements.append(statement)
+        var groups = groups_written_in(alone, function_key)
+        var at = 0
+        while at < groups.count {
+            var group = groups[at]
+            last_writes[group] = index
+            at = at + 1
+        }
         index = index + 1
     }
+    return last_writes
+}
+
+func groups_written_in(block: HighIntermediaryRepresentation.Statements.Block, function_key: String): List<String> {
+    var groups = List<String>()
     var values = walk.values_in(block)
-    index = 0
+    var index = 0
     while index < values.count {
         var list = list_written_by(values[index])
         var place = told_apart.place_of(list, function_key)

@@ -12,7 +12,7 @@ func only_borrows(assign: HighIntermediaryRepresentation.Statements.Assign.Attri
     fallback not state.row_readers.is_empty and assign.object.class == HighIntermediaryRepresentation.Values.LocalRead
     var reader = state.row_readers[assign.object.name]
     fallback reader != null and reader > state.statement_index and state.borrows_parameters and not state.resumable_mode
-    fallback not state.program.settings.runs_swapped_code
+    fallback not state.program.settings.runs_swapped_code and not state.reassigned_names.contains(assign.object.name)
     fallback holds_one_pointer(assign.attribute) and is_read_in_its_place(assign.value)
     return stays_until(reader, assign.value)
 }
@@ -48,6 +48,7 @@ func stays_until(reader: Integer, given: Compiler.Value?): Boolean {
     var index = state.statement_index + 1
     while index <= reader {
         var statement = state.block_statements[index]
+        fallback statement
         between.append(statement)
         index = index + 1
     }

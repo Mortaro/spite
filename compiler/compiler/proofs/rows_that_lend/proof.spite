@@ -5,6 +5,9 @@ var model = Model.ProgramModel()
 var looked_for = ""
 var mentions = 0
 var handed = 0
+var is_counted = false
+var mentions_by_name = Dictionary<String, Integer>()
+var current_body = HighIntermediaryRepresentation.Statements.Block(0)
 
 func prove(high: HighIntermediaryRepresentation.HighProgram) {
     fallback high.waits and high.assignments
@@ -16,6 +19,8 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
 }
 
 func prove_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    current_body = built.body
+    is_counted = false
     prove_in_a_block(built.body)
 }
 
@@ -66,18 +71,43 @@ func is_a_row(declare: HighIntermediaryRepresentation.Statements.Declare): Boole
 }
 
 func steps_to_the_only_reader(statements: List<Compiler.Statement>, declared_at: Integer, name: String): Integer {
-    var steps = 0
+    var every_mention = mentions_in_the_function(name)
     var index = declared_at + 1
     while index < statements.count {
         var statement = statements[index]
         read(statement, name)
-        if mentions > 0 and not (steps == 0 and only_fills(statement, name)) {
-            fallback steps == 0 and mentions == 1 and handed == 1
-            steps = index - declared_at
+        if mentions > 0 {
+            every_mention = every_mention - mentions
+            if not only_fills(statement, name) {
+                fallback mentions == 1 and handed == 1 and every_mention == 0
+                return index - declared_at
+            }
         }
         index = index + 1
     }
-    return steps
+    return 0
+}
+
+func mentions_in_the_function(name: String): Integer {
+    if not is_counted {
+        is_counted = true
+        looked_for = ""
+        mentions_by_name = Dictionary<String, Integer>()
+        var rewriting = HighOptimizationPasses.Rewriting(this)
+        rewriting.rewrite_block(current_body)
+    }
+    var found = mentions_by_name[name]
+    fallback found != null
+    return found
+}
+
+func count_a_mention(name: String) {
+    var earlier = mentions_by_name[name]
+    if earlier == null {
+        mentions_by_name[name] = 1
+        return
+    }
+    mentions_by_name[name] = earlier + 1
 }
 
 func only_fills(statement: Compiler.Statement, name: String): Boolean {
@@ -99,6 +129,12 @@ func read(statement: Compiler.Statement, name: String) {
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
+    if looked_for.is_empty {
+        if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+            count_a_mention(value.name)
+        }
+        return value
+    }
     if is_named(value, looked_for) {
         mentions = mentions + 1
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
