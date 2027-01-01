@@ -1576,7 +1576,8 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         return
     }
     if binary.operator == 'or' {
-        read_what_an_or_of_classes_proves(binary)
+        var copies = ClassTestCopies(state)
+        copies.read_what_an_or_proves(binary)
         return
     }
     if binary.operator == 'less' {
@@ -1597,37 +1598,6 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     var outer_path = loop_tests.start_asking(binary)
     read_a_class_fact(binary)
     loop_tests.stop_asking(outer_path)
-}
-
-# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
-func read_what_an_or_of_classes_proves(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
-    var copies = ClassTestCopies(state)
-    fallback copies.holds_only_class_tests(binary)
-    var tests = List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>()
-    copies.collect_the_class_tests(binary, tests)
-    fallback tests.first
-    var tested = tested_of_a_test(tests.first)
-    fallback not holds_an_untested_call(tested)
-    crash tested
-    var printer = Printers.Spite.ExpressionPrinter(tested)
-    var path = printer.text()
-    var index = 0
-    while index < tests.count {
-        var test = tests[index]
-        fallback not is_a_null_fact(test)
-        var class_path = state.values.class_test_path_of(test)
-        fallback not class_path.is_empty
-        var other = tested_of_a_test(test)
-        var other_printer = Printers.Spite.ExpressionPrinter(other)
-        fallback other_printer.text() == path
-        index = index + 1
-    }
-    var value = state.values.value_of(tested, null)
-    fallback value.value_type.is_nullable
-    var fact_path = path_of(tested, path)
-    state.facts_paths.append(fact_path)
-    var present = value.value_type.present()
-    state.facts_types.append(present)
 }
 
 # ../../../../documentation/control_flow.md#presence-is-asked-with-null
