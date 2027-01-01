@@ -189,6 +189,34 @@ numbers will do, since the library makes other objects there. A program of a pag
 `fallback build.target_operating_system == 'windows'` (or `"linux"`) and is told as skipped on the other. Its C functions are declared in a class of
 their own. `style/a_test_for_one_system_says_why` lists each such test with what only its system has.
 
+### What a system shows through
+
+A test that expects one thing on Linux and another on Windows stands here with the reason, and has a link to this section above it. Only what the system itself
+answers may differ: the file of its C library, what its C types hold, its shell, a mark its files have. Anything else is a fault of the library. The test
+`a_test_that_expects_otherwise_on_one_system_says_why` names a test that asks for the system in an `if` and has no such link.
+
+| Test | What differs, and why |
+| --- | --- |
+| `test_byte_holders` | `echo` ends its line with `\r\n` on Windows, so the output holds one byte more. |
+| `test_a_cache_another_user_sealed_is_made_again` | Only Linux marks a file readable by its user alone, so only there is that asked. |
+| `test_outside_text_never_stops` | Only a Linux variable can hold bytes that are no UTF-8: Windows keeps its environment in UTF-16. |
+| `test_a_foreign_call_filled_in_every_branch_gets_its_argument` | The C library is `ucrtbase.dll` on Windows and `libc.so.6` on Linux. |
+| `test_a_number_in_a_union_goes_into_c` | The same. |
+| `test_a_declaration_in_an_attribute_is_called` | It asks a function of each system's own library. |
+| `test_a_fault_on_a_thread_c_made_names_no_c_call` | The report names the library's file, `fixture.dll` or `fixture.so`. |
+| `test_foreign_exception_through_a_callback` | Windows reports a C++ exception with its code. On Linux the C++ runtime ends the program with an abort and a sentence of its own. |
+| `test_foreign_wide_c_classes` | Windows adds the functions only it has for wide text. |
+| `test_foreign_wide_rooms` | The same. |
+| `test_wide_text_on_every_system` | C's `wchar_t` is UTF-16 on Windows, so an emoji takes two of them there and one on Linux. |
+| `test_one_source_calls_a_c_long` | C's `long` holds 4 bytes on Windows and 8 on Linux, so only Windows refuses the large number. |
+| `test_process_arguments_arrive_whole` | Windows starts a command through `cmd`, which runs batch files and keeps a line end; Linux starts it through `sh`, which carries no variable whose name it can't read. |
+| `test_process_edges` | `cmd` ends its lines with `\r\n`, answers 1 for an unknown command where `sh` answers 127, keeps the quotes that `echo` is given, and a program's output is read in the console's code page. |
+| `test_process_settings` | `cmd`'s `echo` prints the command line, and `sh` is made to print each argument. |
+| `test_executable_file_name_ends_in_its_ending` | A program's file ends in `.exe` on Windows only. |
+| `test_file_is_executable` | Windows has no mark that lets a file run. |
+| `test_optimization_report` | The report names the function of the system that a loop calls. |
+| `test_walks_run_in_order_reported` | The same. |
+
 ### A line written as an object goes
 
 A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:

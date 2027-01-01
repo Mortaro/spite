@@ -1,0 +1,205 @@
+uses random = Cryptography.SecureRandom()
+uses program = Program()
+uses clock = Clock()
+uses console = Console()
+uses time_zones = TimeZones()
+
+var _folder: Path = ".spite/every_system_answers_alike_at_the_edges"
+var _unused_port = 48611
+var _taken_port = 48612
+var _datagram_port = 48613
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_a_missing_file_answers_nothing() {
+    var place_starting_path = place("files/missing.txt")
+    var missing = File(place_starting_path)
+    var elsewhere = place("files/elsewhere.txt")
+    crash not missing.exists()
+    crash missing.read_as_string() == null
+    crash missing.read_as_buffer() == null
+    crash missing.read_buffer_at(0, 4) == null
+    crash missing.byte_count() == null
+    crash missing.last_written() == null
+    crash not missing.remove()
+    crash not missing.move_to(elsewhere)
+    crash not missing.is_executable
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_a_file_is_read_to_its_end() {
+    made("files")
+    var place_starting_path = place("files/empty.txt")
+    var empty = File(place_starting_path)
+    crash empty.write_string("")
+    crash empty.read_as_string() == ""
+    crash empty.byte_count() == 0
+    var nothing_at_all = empty.read_buffer_at(0, 4)
+    crash nothing_at_all != null and nothing_at_all.filled_bytes == 0
+    var place_starting_path_2 = place("files/three.txt")
+    var three = File(place_starting_path_2)
+    crash three.write_string("abc")
+    var the_rest = three.read_buffer_at(1, 10)
+    crash the_rest != null and the_rest.read_as_string() == "bc"
+    var at_the_end = three.read_buffer_at(3, 5)
+    crash at_the_end != null and at_the_end.filled_bytes == 0
+    var more: Buffer = "de"
+    crash three.append_buffer(more) == 3
+    crash three.read_as_string() == "abcde"
+    crash three.write_string("x")
+    crash three.read_as_string() == "x"
+    crash three.last_written()
+    crash not three.is_executable
+    crash three.remove()
+    crash not three.exists()
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_a_file_and_a_folder_are_never_taken_for_each_other() {
+    made("kinds/folder")
+    var file_path = place("kinds/file.txt")
+    var file = File(file_path)
+    crash file.write_string("a file")
+    var folder_path = place("kinds/folder")
+    var folder_as_a_file = File(folder_path)
+    crash not folder_as_a_file.exists()
+    crash folder_as_a_file.read_as_string() == null
+    crash not folder_as_a_file.remove()
+    var file_as_a_folder = Directory(file_path)
+    crash not file_as_a_folder.exists()
+    crash not file_as_a_folder.create()
+    crash not file_as_a_folder.remove()
+    crash file_as_a_folder.entries() == null
+    var kept = File(file_path)
+    crash kept.read_as_string() == "a file"
+    var folder = Directory(folder_path)
+    crash not folder.move_to(file_path)
+    crash not file.move_to(folder_path)
+    crash folder.exists() and file.exists()
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_a_folder_answers_alike_at_its_edges() {
+    var place_starting_path = place("folders/missing")
+    var missing = Directory(place_starting_path)
+    crash not missing.exists()
+    crash missing.entries() == null
+    crash not missing.remove()
+    var place_new_path = place("folders/elsewhere")
+    crash not missing.move_to(place_new_path)
+    var place_starting_path_2 = place("folders/missing/deeper")
+    var too_deep = Directory(place_starting_path_2)
+    crash not too_deep.create()
+    made("folders/full/inner")
+    var place_starting_path_3 = place("folders/full")
+    var full = Directory(place_starting_path_3)
+    crash full.create()
+    var place_starting_path_4 = place("folders/full/b.txt")
+    var inner_file = File(place_starting_path_4)
+    crash inner_file.write_string("b")
+    var place_starting_path_5 = place("folders/full/a.txt")
+    var other_file = File(place_starting_path_5)
+    crash other_file.write_string("a")
+    crash not full.remove()
+    var entries = full.entries()
+    crash entries != null
+    crash entries.map(name_of) == ["inner", "a.txt", "b.txt"]
+    made("folders/empty")
+    var place_starting_path_6 = place("folders/empty")
+    var empty = Directory(place_starting_path_6)
+    var none = empty.entries()
+    crash none != null and none.is_empty
+    crash empty.remove()
+    crash not empty.exists()
+    crash full.remove_all()
+    crash not full.exists()
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_the_program_answers_alike_about_itself() {
+    crash program.environment("SPITE_A_VARIABLE_NOBODY_SETS") == null
+    var here = program.working_directory()
+    crash here != null and not here.is_empty
+    var own = program.executable_path()
+    crash own != null
+    var own_path: Path? = own
+    crash own_path
+    var own_file = File(own_path)
+    crash own_file.exists()
+    crash not program.command_line().is_empty
+    var nothing = Duration(0, 'milliseconds')
+    program.sleep(nothing)
+    var less_than_nothing = Duration(-5, 'milliseconds')
+    program.sleep(less_than_nothing)
+    var before = clock.elapsed()
+    var after = clock.elapsed()
+    crash after >= before
+    crash not console.is_a_terminal('output')
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_names_nobody_knows_answer_nothing() {
+    crash time_zones.find("Nowhere/No_Such_Place") == null
+    crash "".resolve_ip_addresses().is_empty
+    var literal = "127.0.0.1".resolve_ip_addresses()
+    crash literal.count == 1
+    var loopback = literal[0]
+    crash loopback.is_ipv4
+    var none = random.random_buffer(0)
+    crash none != null and none.filled_bytes == 0
+    var some = random.random_buffer(16)
+    crash some != null and some.filled_bytes == 16
+}
+
+# ../../../compiler/documentation/systems.md#each-function-has-a-test
+func test_a_socket_answers_alike_at_its_edges() {
+    var nobody = Tcp.Client()
+    crash not nobody.connect_locally(_unused_port)
+    var server = Tcp.Server()
+    crash server.listen_locally(_taken_port)
+    var second = Tcp.Server()
+    crash not second.listen_locally(_taken_port)
+    var client = Tcp.Client()
+    crash client.connect_locally(_taken_port)
+    var peer = server.accept()
+    crash peer
+    crash client.write_line("last words")
+    client.close()
+    crash peer.read_line() == "last words"
+    crash peer.read_line() == null
+    crash peer.closed
+    server.close()
+    var datagrams = Udp.Server()
+    crash datagrams.open_locally(_datagram_port)
+    var other_datagrams = Udp.Server()
+    crash not other_datagrams.open_locally(_datagram_port)
+    datagrams.close()
+}
+
+func place(inside: Path): Path {
+    return _folder.joined(inside)
+}
+
+func made(inside: String) {
+    var parts = inside.split("/")
+    var walked = _folder
+    var folder = Directory(walked)
+    crash folder.create()
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var relative: Path? = part
+        crash relative
+        walked = walked.joined(relative)
+        folder = Directory(walked)
+        crash folder.create()
+        index = index + 1
+    }
+}
+
+func name_of(entry: Directory.Entry): String {
+    if entry.class == File {
+        return entry.file_name
+    }
+    crash entry.class == Directory
+    return entry.folder_name
+}
