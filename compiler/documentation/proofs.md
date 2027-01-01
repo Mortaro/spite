@@ -4862,6 +4862,26 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `banded_loops/owned/walks.spite`.
 - **Checked by**: tests/optimizing/what_a_union_holds_is_asked_for_too.
 
+### An object the function still uses is not asked about
+
+```gdscript piece
+var ledger = Ledger()
+var worker = Worker(ledger)
+worker.work()
+other.work()
+console.print(ledger.total)
+```
+
+- **Status**: built (mortaro/spite#109).
+- **Rule**: `ledger` is held by `worker` and, as it's read after the calls, by this function. So the question whether it is held once always gets the answer no. The
+  calls stay in order without being asked about, and the report says so. It follows what each `make` was handed (`calls_apart/held_here.spite`), also through
+  an object made with another one.
+- **Buys**: the calls are copied into the function and keep their numbers in registers, as before. Asking in vain made such a loop 8 to 20 % slower.
+- **Missing**: these calls could run at once, since the function does nothing with the object meanwhile. That needs a count that knows which names of the
+  function hold it. An object handed over by a call that isn't a `make` is asked about as it runs, and so is a list.
+- **Lives in**: `calls_apart/held_here.spite`.
+- **Checked by**: tests/optimizing/calls_that_may_meet_run_in_order.
+
 ### Two calls that keep one constant text stay in order
 
 - **Status**: built (mortaro/spite#109).

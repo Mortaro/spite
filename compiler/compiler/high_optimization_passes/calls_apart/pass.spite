@@ -207,6 +207,18 @@ func overlapped(
     crash first
     var asked: Compiler.Value? = null
     if not run.needing_a_check.is_empty {
+        var last = block.statements[end - 1]
+        crash last
+        var here = HeldHere(enclosing.body, last)
+        var walks = run.walks_of_the_run()
+        if here.finds_one(run.needing_a_check, walks) {
+            crash here.holder
+            note_all_in_order(
+                run,
+                "this function still uses `{here.name}` after them, which `{here.holder.shown}` may write",
+            )
+            return end
+        }
         checks_made = checks_made + 1
         var held = HeldApart(high, owner, run)
         asked = held.asked_as("{enclosing.function.name}$apart{checks_made}")

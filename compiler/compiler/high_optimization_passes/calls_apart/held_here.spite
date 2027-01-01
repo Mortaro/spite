@@ -1,0 +1,90 @@
+# ../../../documentation/proofs.md#an-object-the-function-still-uses-is-not-asked-about
+
+var name = ""
+var holder: Work? = null
+
+var _walk = Proofs.FixpointLoops.ValueWalk()
+var _uses = HighIntermediaryRepresentation.Ownership.Uses()
+var _statements: List<Compiler.Statement>
+var _after: List<Compiler.Statement>
+
+func HeldHere(body: HighIntermediaryRepresentation.Statements.Block, last: Compiler.Statement) {
+    _statements = _walk.statements_in(body)
+    _after = List<Compiler.Statement>()
+    var is_after = false
+    var index = 0
+    while index < _statements.count {
+        var statement = _statements[index]
+        if is_after {
+            _after.append(statement)
+        }
+        is_after = is_after or statement === last
+        index = index + 1
+    }
+}
+
+func finds_one(works: List<Work>, walks: BandedLoops.Owned.Walks): Boolean {
+    var index = 0
+    while index < works.count {
+        var work = works[index]
+        if holds_what_it_writes(work, walks) {
+            holder = work
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_what_it_writes(work: Work, walks: BandedLoops.Owned.Walks): Boolean {
+    fallback not work.root_name.is_empty
+    var followed = [work.root_name]
+    var index = 0
+    while index < followed.count {
+        var made = making_of(followed[index])
+        if made {
+            name = used_after(made.arguments, walks, followed)
+            if not name.is_empty {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func used_after(arguments: List<Compiler.Value>, walks: BandedLoops.Owned.Walks, followed: List<String>): String {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.LocalRead and is_walked(argument.value_type, walks) {
+            if _uses.in_statements_from(_after, 0, argument.name) > 0 {
+                return argument.name
+            }
+            if not followed.contains(argument.name) {
+                followed.append(argument.name)
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_walked(of_type: Model.Type, walks: BandedLoops.Owned.Walks): Boolean {
+    fallback of_type.kind == 'object'
+    return walks.walked_classes.contains(of_type.name) or walks.class_reaches(of_type.name)
+}
+
+func making_of(local_name: String?): HighIntermediaryRepresentation.Values.MakeObject? {
+    fallback local_name != null
+    var index = 0
+    while index < _statements.count {
+        var statement = _statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == local_name {
+            fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+            return statement.value
+        }
+        index = index + 1
+    }
+    return null
+}
