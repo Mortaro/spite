@@ -4,14 +4,18 @@ uses _system = Linux.Kernel()
 
 var _longest_path = 4096
 var _asks_to_close = [2, 15, 1]
-var _asks_as_bits: Long = 16387
 var _hearing: ForeignCallback? = null
 var _restarted_and_heard_once: Long = 2415919104
-var _block_signals = 0
-var _set_the_signals = 2
 var _nanoseconds_per_millisecond: Long = 1000000
 var _milliseconds_per_second: Long = 1000
 var _monotonic_clock = 1
+var _longest_wait = 86400000
+var _interrupted = -4
+var _readable = 1
+var _closed_on_execute_and_never_waiting = 526336
+var _wake_reading = -1
+var _wake_writing = -1
+var _wake_byte = Buffer(1)
 
 func _end_process(code: Integer) {
     _system.exit(code)
@@ -31,6 +35,16 @@ func sleep(duration: Duration) {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
 func _hear_asks_to_close() {
+    var ends = Buffer(8)
+    ends._take_zeroed(8)
+    var piped = _system.pipe(ends, _closed_on_execute_and_never_waiting)
+    crash piped == 0
+    var reading = ends.read_integer_little_endian_at(0)
+    var writing = ends.read_integer_little_endian_at(4)
+    crash reading != null and writing != null
+    _wake_reading = reading
+    _wake_writing = writing
+    _wake_byte.append(1)
     var hearing = ForeignCallback(_asked_to_close, 'no_context')
     _hearing = hearing
     var index = 0
@@ -48,32 +62,33 @@ func _hear_asks_to_close() {
     }
 }
 
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
 func _asked_to_close(_signal: Integer) {
     _is_asked = true
+    var written = _system.write_from(_wake_writing, _wake_byte, 1)
+    fallback written == 1
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#program
 func _rest_until_asked(milliseconds: Long) {
-    var asks = Buffer(8)
-    asks.append_long_little_endian(_asks_as_bits)
-    var before = Buffer(8)
-    before._take_zeroed(8)
-    var blocked = _system.mask_signals(_block_signals, asks, before)
-    crash blocked == 0
+    var waiting = Buffer(8)
+    waiting.append_integer_little_endian(_wake_reading)
+    waiting.append_integer_little_endian(_readable)
+    var one_file: Long = 1
     var end = _milliseconds_now() + milliseconds
     var left = milliseconds
     while not _is_asked and left > 0 {
-        var time = Buffer(16)
-        time.append_long_little_endian(left / _milliseconds_per_second)
-        time.append_long_little_endian(left % _milliseconds_per_second * _nanoseconds_per_millisecond)
-        var waited = _system.wait_for_a_signal(time, before)
-        crash waited <= 0
+        var part = _longest_wait
+        if left < _longest_wait {
+            var counted: Integer? = left
+            crash counted != null
+            part = counted
+        }
+        var waited = _system.poll(waiting, one_file, part)
+        crash waited >= 0 or waited == _interrupted
+        fallback waited <= 0
         left = end - _milliseconds_now()
     }
-    var unused = Buffer(8)
-    unused._take_zeroed(8)
-    var given_back = _system.mask_signals(_set_the_signals, before, unused)
-    crash given_back == 0
 }
 
 func _milliseconds_now(): Long {

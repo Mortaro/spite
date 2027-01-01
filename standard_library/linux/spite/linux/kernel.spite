@@ -12,7 +12,6 @@ var _not_read_yet: Long = -2
 var _no_size_limit: Long = -1
 var _limits_size = 4096
 var _limit_name = "Max file size"
-var _signal_set_bytes: Long = 8
 
 func Kernel() {
     _library._open_the_kernel()
@@ -553,27 +552,6 @@ func Kernel() {
         ],
         DynamicLibrary.CInt,
     )
-    _library.declarations["mask_signals"] = DynamicLibrary.FunctionDeclaration(
-        "rt_sigprocmask",
-        [
-            DynamicLibrary.Argument("how", DynamicLibrary.CInt),
-            DynamicLibrary.Argument("signals", Buffer),
-            DynamicLibrary.Argument("old_signals", Buffer),
-            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
-        ],
-        DynamicLibrary.CInt,
-    )
-    _library.declarations["wait_for_a_signal"] = DynamicLibrary.FunctionDeclaration(
-        "ppoll",
-        [
-            DynamicLibrary.Argument("files", DynamicLibrary.CPointer),
-            DynamicLibrary.Argument("count", DynamicLibrary.CLong),
-            DynamicLibrary.Argument("time", Buffer),
-            DynamicLibrary.Argument("signals", Buffer),
-            DynamicLibrary.Argument("size", DynamicLibrary.CLong),
-        ],
-        DynamicLibrary.CInt,
-    )
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#a-write-that-is-refused-changes-nothing
@@ -1096,26 +1074,6 @@ func set_signal_action(signal: Integer, action: Buffer): Integer {
     call.arguments["signal"] = signal
     call.arguments["action"] = action
     call.arguments["old_action"] = 0
-    return call.call()
-}
-
-func mask_signals(how: Integer, signals: Buffer, old_signals: Buffer): Integer {
-    var call = DynamicLibrary.Call(_library.declarations["mask_signals"])
-    call.arguments["how"] = how
-    call.arguments["signals"] = signals
-    call.arguments["old_signals"] = old_signals
-    call.arguments["size"] = _signal_set_bytes
-    return call.call()
-}
-
-func wait_for_a_signal(time: Buffer, signals: Buffer): Integer {
-    var call = DynamicLibrary.Call(_library.declarations["wait_for_a_signal"])
-    var no_files: Long = 0
-    call.arguments["files"] = no_files
-    call.arguments["count"] = no_files
-    call.arguments["time"] = time
-    call.arguments["signals"] = signals
-    call.arguments["size"] = _signal_set_bytes
     return call.call()
 }
 

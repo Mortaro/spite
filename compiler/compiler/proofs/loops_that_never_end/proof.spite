@@ -16,6 +16,7 @@ var walked: WayToTheEnd? = null
 var only_waits = false
 var turned = ""
 var writes: WritesAnywhere? = null
+var library_functions = List<String>()
 
 func prove(checked: HighIntermediaryRepresentation.HighProgram) {
     crash checked.context
@@ -23,7 +24,20 @@ func prove(checked: HighIntermediaryRepresentation.HighProgram) {
     high = checked
     assignments = null
     writes = null
+    library_functions = List<String>()
+    checked.built_functions.each(note_a_library_function)
     checked.built_functions.each(look_at)
+}
+
+# ../../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
+func note_a_library_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var owner = context.program.class_named(built.function.owner)
+    fallback owner and calls.library.holds(owner.file.path)
+    library_functions.append(built.function.key)
+}
+
+func is_the_librarys(function_key: String): Boolean {
+    return library_functions.contains(function_key)
 }
 
 func look_at(built: HighIntermediaryRepresentation.HighFunction) {
@@ -90,7 +104,7 @@ func never_ends(loop: HighIntermediaryRepresentation.Statements.While): Boolean 
     fallback loop.condition and steady.reads_only_what_can_be_followed(loop.condition)
     fallback not others_write_attributes or steady.watched.is_empty
     var study = study_of_the_program()
-    fallback study.callbacks.is_empty
+    fallback study.callbacks.all(is_the_librarys)
     var assigned_names = HighIntermediaryRepresentation.AssignedNames()
     var assigned = assigned_names.assigned_in(loop.body)
     if steady.locals.any(assigned.contains) {
