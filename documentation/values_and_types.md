@@ -885,6 +885,44 @@ dessert false
 `Course.values` is a list of all values. A program can also give an enum of a package it loads a new list of values
 ([packages.md](packages.md#reopening-an-enum-replaces-it)).
 
+### An enum has no order
+
+`==`, `!=` and `switch` ask which value it is. `<`, `<=`, `>` and `>=` are an error, as on a `Boolean`: nothing says that one value comes before
+another. If they do have an order, write a function that answers a number:
+
+```gdscript title=enum_order/enum_order.spite entry
+enum Rank {
+    'beginner'
+    'skilled'
+    'master'
+}
+
+uses console = Console()
+
+func EnumOrder() {
+    var ranks: List<Rank> = ['master', 'beginner', 'skilled']
+    var sorted = ranks.sort_by(experience)
+    sorted.each(show)
+}
+
+func show(rank: Rank) {
+    console.print(rank)
+}
+
+func experience(rank: Rank): Integer {
+    switch rank {
+        'beginner': return 0
+        'skilled': return 100
+        'master': return 1000
+    }
+}
+```
+```output
+beginner
+skilled
+master
+```
+
 ### Numbering an enum's values
 
 The values count from 0. If something outside the program has numbers for them already, such as a C library or a file, write them down:
