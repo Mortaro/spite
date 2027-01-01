@@ -546,6 +546,34 @@ other case the section above leaves alone.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
 
+## An object replaced before anyone reads it is never made
+
+```gdscript piece
+func shown(count: Integer): String {
+    var label = Label("{count} names")
+    label = Label("{count} of them")
+    return label.name
+}
+```
+
+The first `Label` is made, given its text and let go by the next line, and nothing ever reads it. So it isn't made. The text it was given
+is still worked out, as it may do something. An object that only holds numbers was already left out
+[in the machine code](#an-object-let-go-before-anything-reads-it-is-never-made); this does the same for one that holds texts, lists
+and other objects, with everything its class makes for itself
+(tests/memory/an_object_replaced_before_anyone_reads_it_is_never_made).
+
+**When it applies:** to a local declared with a making and given another value further down in the same block, when no line in between
+names it and the new value doesn't read it. Its defaults and its constructor must be quiet, by the
+[rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): they print nothing, count nothing,
+call nothing that could be seen and can't stop the program. What the constructor was handed is still worked out, in the same order.
+
+**When it does not apply:** the local is read, called or handed on first; it gets its new value only inside an `if` or a loop; the
+constructor changes what it was handed; the class is a singleton or one whose layout others rely on; and a class that holds, at any depth, something
+with a `drop()`, a `type`, a function or a handle, since that would be let go earlier. At most 64 statements in between are passed over.
+
+**What a program can observe:** fewer allocations. The pass is `high_optimization_passes/replaced_defaults`
+(`overwritten_locals`).
+
 ## A deep copy is written per class, with a table only where a graph needs one
 
 The builder writes each class's `copy()` and `deep_copy()` (`high_intermediary_representation/building/copying.spite`)
