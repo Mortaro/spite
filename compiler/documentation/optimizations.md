@@ -475,6 +475,35 @@ waits as the constructor it stands for, so it takes the lock of a singleton it w
 **What a program can observe:** fewer allocations. Each such making runs its own trimmed copy of the defaults (of the
 constructor, when it has one), shared by every making that leaves out the same attributes.
 
+## A default waits for the branch that may replace it
+
+```gdscript piece
+func read(tags: Tags?): Node {
+    var node = Node()
+    if tags {
+        node.tags = tags
+    }
+    return node
+}
+```
+
+`Node` declares `var tags = Tags()`, and the function replaces it when it was given something. The default is now made in the
+`else` the compiler adds, so it is made once or not at all. Reading an object from `Json` is written this way: one question for each
+attribute, "is its name there?". Reading a node with an object in it a thousand times made that object two thousand times
+(tests/memory/a_default_waits_for_the_branch_that_may_replace_it).
+
+**When it applies:** to a local declared with a making without a constructor of its own, and an attribute written in an `if` without `else`, in
+the same block, when nothing before it and nothing else in the `if` names the local. The default must make an object, and must
+be one that [a write right after the making](#a-default-replaced-right-after-its-making-is-never-made) could leave out: a default that
+prints, counts or does anything else that can be seen runs once, where it always did. A plain write further down counts too, also after
+an `if` that returns: the object is let go with an empty slot, as if the default had been let go before.
+
+**When it does not apply:** the default reads another attribute, its class has a `drop()`, the local's class has a `drop()` (it could
+ask for the attribute), the `if` has an `else`, or the local is named anywhere before. At most 64 statements in a row that don't name the
+local are passed over.
+
+**What a program can observe:** fewer allocations. The passes are in `high_optimization_passes/replaced_defaults` (`late_defaults`).
+
 ## A receiver nothing reads is made without its defaults
 
 A cast constructor or a preset constructor is called on an object of its class that the compiler makes for the call and nobody else

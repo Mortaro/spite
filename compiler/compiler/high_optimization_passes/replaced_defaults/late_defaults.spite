@@ -1,0 +1,186 @@
+# ../../../documentation/optimizations.md#a-default-waits-for-the-branch-that-may-replace-it
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var certain = List<String>()
+var branches = Dictionary<String, HighIntermediaryRepresentation.Statements.If>()
+var is_past_a_branch = false
+var finds_something = false
+var pass: Pass
+
+var _statements_passed_over = 64
+
+func LateDefaults(starting_pass: Pass) {
+    pass = starting_pass
+}
+
+func wait_in(built: HighIntermediaryRepresentation.HighFunction) {
+    wait_in_a_block(built.body)
+    var statements = walk.statements_in(built.body)
+    statements.each(wait_inside)
+}
+
+func wait_inside(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        wait_in_a_block(statement.then_branch)
+        wait_in_a_block(statement.else_branch)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        wait_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        wait_in_a_block(statement)
+    }
+}
+
+func wait_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and makes_a_plain_object(statement) {
+            look_after(statement.name, block.statements, index + 1)
+            wait_for(statement)
+        }
+        index = index + 1
+    }
+}
+
+func makes_a_plain_object(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback pass.program
+    var made = declared.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.constructor == null and not made.is_never_made
+    fallback not made.skips_the_defaults and made.foreign_place.is_empty
+    var language_names = Model.LanguageNames()
+    var model = pass.program.model.class_named(made.value_type.name)
+    fallback model
+    return model.function_named(language_names.drop_name) == null
+}
+
+# ../../../documentation/optimizations.md#a-default-waits-for-the-branch-that-may-replace-it
+func look_after(name: String, statements: List<Compiler.Statement>, from: Integer) {
+    certain = List<String>()
+    branches = Dictionary<String, HighIntermediaryRepresentation.Statements.If>()
+    is_past_a_branch = false
+    finds_something = false
+    var object = Proofs.ClassesNothingChanges.KeptName(name)
+    var index = from
+    var passed_over = 0
+    while index < statements.count and passed_over < _statements_passed_over {
+        var statement = statements[index]
+        if object.is_named_in(statement) {
+            fallback object.times_named == 1
+            fallback notes_a_write(object, statement)
+            passed_over = 0
+        } else {
+            passed_over = passed_over + 1
+        }
+        if statement.class == HighIntermediaryRepresentation.Statements.If {
+            is_past_a_branch = true
+        }
+        index = index + 1
+    }
+}
+
+func notes_a_write(object: Proofs.ClassesNothingChanges.KeptName, statement: Compiler.Statement): Boolean {
+    if object.writes_through_it(statement) {
+        note_a_certain_write(statement)
+        return true
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If and statement.else_branch == null
+    var written = statement.then_branch.statements.find(object.writes_through_it)
+    fallback written.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var name = written.attribute.name
+    if not certain.contains(name) and not branches.contains(name) and is_worth_waiting_for(written.attribute) {
+        branches[name] = statement
+        finds_something = true
+    }
+    return true
+}
+
+func note_a_certain_write(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var name = statement.attribute.name
+    fallback not certain.contains(name) and not branches.contains(name)
+    certain.append(name)
+    finds_something = finds_something or is_past_a_branch
+}
+
+# ../../../documentation/optimizations.md#a-default-waits-for-the-branch-that-may-replace-it
+func is_worth_waiting_for(attribute: Model.AttributeModel): Boolean {
+    var value = pass.value_of_a_quiet_default(attribute.owner, attribute.name)
+    fallback value
+    var parts = List<Compiler.Value>()
+    walk.add_deep(parts, value)
+    return parts.any(makes_an_object) and not parts.any(is_of_its_object)
+}
+
+func makes_an_object(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.MakeObject
+}
+
+func is_of_its_object(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func wait_for(declared: HighIntermediaryRepresentation.Statements.Declare) {
+    fallback finds_something
+    var made = declared.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    var names = certain.copy()
+    branches.keys().each(names.append)
+    pass.trim_for_a_making(made, names)
+    var index = 0
+    while index < pass.left_out_last.count {
+        var name = pass.left_out_last[index]
+        var branch = branches[name]
+        if branch {
+            give_the_default(declared, name, branch)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-default-waits-for-the-branch-that-may-replace-it
+func give_the_default(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+    name: String,
+    branch: HighIntermediaryRepresentation.Statements.If,
+) {
+    var object = Proofs.ClassesNothingChanges.KeptName(declared.name)
+    var written = branch.then_branch.statements.find(object.writes_through_it)
+    crash written and written.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    var value = pass.value_of_a_quiet_default(written.attribute.owner, name)
+    crash value
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var made_again = copying.value_of(value)
+    var own = HighIntermediaryRepresentation.Values.LocalRead(declared.declared_type, declared.name)
+    var given = HighIntermediaryRepresentation.Statements.Assign.Attribute(
+        own,
+        written.attribute,
+        made_again,
+        branch.line,
+    )
+    var otherwise = HighIntermediaryRepresentation.Statements.Block(branch.line)
+    otherwise.statements.append(given)
+    branch.else_branch = otherwise
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var again = copying.own_node(value)
+    if again.class == HighIntermediaryRepresentation.Values.MakeObject {
+        again.foreign_place = ""
+    }
+    return again
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
