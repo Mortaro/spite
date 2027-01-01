@@ -2,7 +2,6 @@ var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
 var making_waits = MakingWaits(machine)
-var circle_text = "spite: the program stopped: a call that a frame loop started waits for a call that waits for it, so neither can finish (waits_for_a_call_that_waits_for_it=true)\n"
 var stuck_text = "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)\n"
 var timer_text = "spite: the program stopped: the system's timer could not be waited for\n"
 var frequency_text = "spite: the program stopped: the system's performance counter has no frequency (QueryPerformanceFrequency failed)\n"
@@ -249,15 +248,6 @@ func write_step() {
     machine.stored_number(0, 8, 1)
     machine.answered(finished)
     machine.closed(unfinished)
-    var first_waited = machine.loaded(0, 32)
-    var waits_for_one = machine.compared_to('not_equal', first_waited, 0)
-    var waits_for_none = machine.opened_when(waits_for_one)
-    var following = machine.one_listed(0)
-    var is_a_circle = machine.called("_scheduler_comes_back", following)
-    var no_circle = machine.opened_when(is_a_circle)
-    machine.halted(circle_text)
-    machine.closed(no_circle)
-    machine.closed(waits_for_none)
     machine.answered(finished)
     machine.finish()
 }

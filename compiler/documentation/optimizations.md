@@ -5770,11 +5770,11 @@ for good, and the program was stopped with it (mortaro/spite#1428). Such a threa
 waits for no running call (`FlightWriting.work_to_wait_for`), since those belong to the program's thread. The table keeps that
 thread's number, which `_start` notes.
 
-**Calls that wait for each other** would stand still for ever, so the program stops with a message. After a step that left a
-call waiting for another started call, the scheduler follows whom that one waits for, and stops when it comes back to the
-first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and nothing sleeps, it stops too
-(`every_started_call_waits_for_another=true`). A call that only sleeps waits for nobody, so its steps look for nothing:
-looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
+**Calls that wait for each other** would stand still for ever. Started calls alone can't do that: each one waits only for
+calls it started itself. A circle needs a singleton that one call makes and another asks for, and it closes where the
+singleton is asked for. So it's looked for there, and the program stops with the names of the singletons. When nothing goes
+on and nothing sleeps, the scheduler stops the program too (`every_started_call_waits_for_another=true`). A step of a call
+looks for nothing: looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
 run inside another. Only a function that has no steps waits so: one that C calls back, whose stack holds C's own calls, and the constructor of a
@@ -5784,7 +5784,8 @@ is due at once. The outer walk then goes round again and finds who waited for th
 nothing could go on (mortaro/spite#1584). A later walk may forget that note, but it steps every call that isn't busy, so whoever waited has gone on by then.
 
 - **Checked by**: tests/functions/a_call_that_ended_during_a_wait_in_place_is_seen, tests/functions/calls_that_stand_still_are_told (two functions
-  that C called back wait in place, the upper one on the stack for the lower one: a standstill that is real, and told).
+  that C called back wait in place, the upper one on the stack for the lower one: a standstill that is real, and told),
+  tests/singletons/a_singleton_waits_for_a_call_that_waits_for_it (a constructor starts a call that waits for whoever waits for its singleton).
 
 - **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
