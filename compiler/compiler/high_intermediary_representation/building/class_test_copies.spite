@@ -28,7 +28,7 @@ func built_then_branch(
     var statements = Statements(state)
     var tests = class_tests_of_an_or(statement.condition)
     if tests.count > 1 {
-        return block_per_class(statement.then_branch, tests, 0, check)
+        return blocks_per_class(statement.then_branch, tests, check)
     }
     return statements.narrowed_branch_of(statement.then_branch, paths, types, check)
 }
@@ -84,6 +84,38 @@ func holds_only_class_tests(condition: Compiler.Expression?): Boolean {
         return left_holds and right_holds
     }
     return condition.operator == 'equal_equal' and operators.is_a_class_test(condition)
+}
+
+# ../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func blocks_per_class(
+    written: AbstractSyntaxTree.Shapes.Statements.Block?,
+    tests: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>,
+    check: String,
+): HighIntermediaryRepresentation.Statements.Block {
+    var outer = state.context.classes_of_a_guard
+    state.context.classes_of_a_guard = classes_tested_by(tests)
+    var made = block_per_class(written, tests, 0, check)
+    state.context.classes_of_a_guard = outer
+    return made
+}
+
+func classes_tested_by(
+    tests: List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression>,
+): Dictionary<String, Model.ClassModel> {
+    var statements = Statements(state)
+    var classes = Dictionary<String, Model.ClassModel>()
+    var index = 0
+    while index < tests.count {
+        var test = tests[index]
+        statements.read_facts(test)
+        var tested = state.facts_types.first
+        if tested and state.context.has_a_class(tested) {
+            var shown = state.context.shown(tested)
+            classes[shown] = state.context.class_of(tested)
+        }
+        index = index + 1
+    }
+    return classes
 }
 
 # ../../../../documentation/control_flow.md#valueclass--class
