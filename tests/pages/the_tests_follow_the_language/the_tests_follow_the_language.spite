@@ -1,0 +1,59 @@
+# ../../README.md#the-programs-of-the-tests-follow-too
+func test_a_program_of_the_tests_takes_its_new_spelling() {
+    var original = original_of("respelled_by_the_compiler", "respelled")
+    var program = healing("respelled_by_the_compiler", original)
+    crash program.is_built()
+    var entry = text_of(original, "respelled_by_the_compiler/respelled_by_the_compiler.spite")
+    var shelf = text_of(original, "respelled_by_the_compiler/shelf.spite")
+    crash entry.starts_with("uses console = Console()\n")
+    crash entry.contains("console.print(\"total:\", shelf.total)\n")
+    crash shelf.contains("func get_total(): Integer \{\n")
+    crash program.is_built()
+    crash text_of(original, "respelled_by_the_compiler/respelled_by_the_compiler.spite") == entry
+    crash text_of(original, "respelled_by_the_compiler/shelf.spite") == shelf
+}
+
+# ../../README.md#the-programs-of-the-tests-follow-too
+func test_a_program_of_the_tests_that_would_change_is_left_to_a_person() {
+    var original = original_of("changed_by_the_compiler", "changed")
+    var before = text_of(original, "changed_by_the_compiler/changed_by_the_compiler.spite")
+    var program = healing("changed_by_the_compiler", original)
+    crash not program.is_built()
+    crash text_of(original, "changed_by_the_compiler/changed_by_the_compiler.spite") == before
+}
+
+# ../../README.md#the-programs-of-the-tests-follow-too
+func test_a_program_that_tests_a_fix_keeps_its_form() {
+    var original = original_of("respelled_by_the_compiler", "fixed")
+    var before = text_of(original, "respelled_by_the_compiler/shelf.spite")
+    var program = healing("respelled_by_the_compiler", original)
+    program.copies_in = ".copies/follows_fixed"
+    crash program.is_healed(["respelled_by_the_compiler.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()'", "shelf.spite:3: fixed: 'total()' gives a value that is already there, so it is the getter 'get_total': renamed it and wrote 1 of its calls as reads"])
+    crash text_of(original, "respelled_by_the_compiler/shelf.spite") == before
+}
+
+func original_of(name: String, place: String): Path {
+    var fixture = Compiled("pages", name)
+    var copies: Path? = ".copies/follows_{place}_original"
+    crash copies
+    fixture.copies_in = copies
+    fixture.copy_the_program()
+    var copied = fixture.copy_folder()
+    return copied.parent()
+}
+
+func healing(name: String, original: Path): Compiled {
+    var program = Compiled("pages", name)
+    program.programs_in = original
+    program.copies_in = ".copies/follows_healed"
+    program.heals = true
+    return program
+}
+
+func text_of(folder: Path, name: Path): String {
+    var path = folder.joined(name)
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}

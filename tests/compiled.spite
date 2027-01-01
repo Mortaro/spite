@@ -10,6 +10,8 @@ var develops_for_every_system = false
 var checks = ""
 var keeps_what_is_built = false
 var copies_in: Path = ".copies"
+var heals: Boolean
+var programs_in: Path
 var topic: String
 var name: String
 
@@ -23,9 +25,11 @@ var _placing_flag = "--executable-path="
 var _own_builds = ["--hot-reload", "--repl", "--release"]
 
 # README.md#a-test-that-compiles-a-program
-func Compiled(starting_topic: String, starting_name: String) {
+func Compiled(starting_topic: Path, starting_name: String) {
     topic = starting_topic
     name = starting_name
+    programs_in = starting_topic.joined(".programs")
+    heals = program.environment("HEAL") == "true"
 }
 
 func is_refused(wanted: List<String>): Boolean {
@@ -113,9 +117,19 @@ func is_built(): Boolean {
     compile()
     _formatted = _printed.filter(is_a_format)
     var told = _answers.without_what_does_not_count(_printed)
-    if _exit_code == 0 and told.is_empty {
+    if _exit_code == 0 and told.is_empty and not heals {
         forget_what_is_built()
         return true
+    }
+    if _exit_code == 0 and heals and told.all(is_a_fix) {
+        var written = program_folder()
+        var copied = copy_folder()
+        var healed = HealedProgram(written, copied)
+        var is_written = healed.writes_back(told)
+        if told.is_empty or is_written {
+            forget_what_is_built()
+            return true
+        }
     }
     console.print("it must compile without a word, and the compiler said:")
     _printed.each(show)
@@ -283,9 +297,9 @@ func working_folder(): String {
 }
 
 func program_folder(): Path {
-    var folder: Path? = "{topic}/.programs/{name}"
-    crash folder
-    return folder
+    var inside: Path? = name
+    crash inside
+    return programs_in.joined(inside)
 }
 
 func copy_folder(): Path {

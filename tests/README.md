@@ -364,6 +364,20 @@ They write only the same program spelled differently: a renamed getter and its c
 `!= null`, spacing and blank lines. A repair that removes, adds, replaces or moves a statement, a condition, a loop or a branch is listed for a
 person instead, with the line and both forms, since a page often has that form on purpose. Read `git diff` afterwards.
 
+### The programs of the tests follow too
+
+The same variable makes every test that compiles a program write the healed form back into `.programs/`, by the same rule. Run it with the
+whole suite:
+
+```bash
+HEAL=true ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
+```
+
+Only a program that must compile without a word is written, with `is_built` or `Started` without `fixes`. A program that must be refused and
+one whose fixes are the answer, with `is_healed` or `fixes`, keep their form. Each file that is written says `healed: PATH`. A program is
+written whole or not at all: when one of its files would change more than its spelling, or the compiler made a file it doesn't have, it says
+`for a person:` with the file and line, the test fails, and nothing of it is written.
+
 ### Every block is a program or says what it is
 
 A Spite block without a title says after its language what it is. None of these words shows on GitHub, and a block that says nothing fails the
