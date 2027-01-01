@@ -2107,3 +2107,31 @@ func test_a_shorter_second_list_stops_in_the_same_pass() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.stops(["item 0: 4", "item 1: 14", "spite: the program stopped at a_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15 in AShorterSecondListStopsInTheSamePass.told, site 6c453025 (weights[index] is missing: index 2, count 2)", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:15\tAShorterSecondListStopsInTheSamePass\ttold", "spite.frame\ta_shorter_second_list_stops_in_the_same_pass/a_shorter_second_list_stops_in_the_same_pass.spite:7\tAShorterSecondListStopsInTheSamePass\tAShorterSecondListStopsInTheSamePass"])
 }
+
+# ../../compiler/documentation/optimizations.md#a-session-counts-its-memory-in-each-threads-state
+func test_a_session_counts_in_each_threads_state() {
+    var program = Started("optimizing", "a_session_counts_in_each_threads_state")
+    program.flags = ["--repl", "--hot-reload=false", "--inspect=low-ir"]
+    crash program.answers(["spite> a list that is kept is counted: true true", "reads of a thread's count of allocations: 2", "reads of its count of frees: 2", "reads of its count of bytes: 2", ""])
+}
+
+# ../../compiler/documentation/optimizations.md#a-rest-and-a-prompt-are-system-primitives
+func test_a_rest_and_a_prompt_are_system_primitives() {
+    var program = Started("optimizing", "a_rest_and_a_prompt_are_system_primitives")
+    program.flags = ["--repl", "--hot-reload=false", "--inspect=low-ir"]
+    crash program.answers(["spite> steps walked: 1", "rests of the scheduler: 1", "rests a prompt can end: 1", "prompts of the event: 1", ""])
+}
+
+# ../../compiler/documentation/optimizations.md#a-read-from-a-known-object-cannot-fault-and-goes-when-nothing-reads-it
+func test_a_storage_nobody_reads_is_left_where_it_is() {
+    var program = Started("optimizing", "a_storage_nobody_reads_is_left_where_it_is")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["9", "reads of the list's storage: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
+func test_an_object_that_outlives_the_function_is_not_counted() {
+    var program = Started("optimizing", "an_object_that_outlives_the_function_is_not_counted")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["700", "300", "counts of an object its singleton keeps for the whole run: 0", "an object that may be replaced is counted: true"])
+}

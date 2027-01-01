@@ -1,0 +1,23 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var kept = List<List<Integer>>()
+
+# ../../../../compiler/documentation/optimizations.md#a-session-counts-its-memory-in-each-threads-state
+func ASessionCountsInEachThreadsState() {
+    load "../../../.shared/written_code"
+    var before = program.live_allocations()
+    var bytes_before = program.live_bytes()
+    var numbers = List<Integer>()
+    numbers.append(4)
+    kept.append(numbers)
+    var allocations_grew = program.live_allocations() > before
+    var bytes_grew = program.live_bytes() > bytes_before
+    console.print("a list that is kept is counted:", allocations_grew, bytes_grew)
+    var allocations = code.low("Program.live_allocations")
+    code.tell("reads of a thread's count of allocations", allocations, "+ 1104,")
+    code.tell("reads of its count of frees", allocations, "+ 1112,")
+    var bytes = code.low("Program.live_bytes")
+    code.tell("reads of its count of bytes", bytes, "+ 1120,")
+}

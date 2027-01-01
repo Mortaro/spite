@@ -1,0 +1,46 @@
+uses console = Console()
+uses code = WrittenCode()
+uses desk = Desk()
+uses drawer = Drawer()
+
+# ../../../../compiler/documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
+func AnObjectThatOutlivesTheFunctionIsNotCounted() {
+    load "../../../.shared/written_code"
+    var rounds = code.unknown(100)
+    var measured: List<Function<Integer, Integer>> = [read_the_usual, read_the_newest]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(rounds)
+        console.print(answer)
+        index = index + 1
+    }
+    var steady = code.low("AnObjectThatOutlivesTheFunctionIsNotCounted.read_the_usual")
+    code.tell("counts of an object its singleton keeps for the whole run", steady, "retain ")
+    var replaced = code.low("AnObjectThatOutlivesTheFunctionIsNotCounted.read_the_newest")
+    var is_counted = code.how_many(replaced, "retain ") > 0
+    console.print("an object that may be replaced is counted: {is_counted}")
+}
+
+func read_the_usual(rounds: Integer): Integer {
+    var mark = desk.usual
+    var total = 0
+    var index = 0
+    while index < rounds {
+        total = total + mark.number
+        index = index + 1
+    }
+    return total
+}
+
+func read_the_newest(rounds: Integer): Integer {
+    var mark = drawer.newest
+    var total = 0
+    var index = 0
+    while index < rounds {
+        total = total + mark.number
+        drawer.replace()
+        index = index + 1
+    }
+    return total
+}
