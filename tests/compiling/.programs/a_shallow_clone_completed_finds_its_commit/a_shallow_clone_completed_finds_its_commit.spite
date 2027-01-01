@@ -6,6 +6,8 @@ var root: Path = ".spite/a_shallow_clone_completed_finds_its_commit"
 
 func AShallowCloneCompletedFindsItsCommit() {
     reset()
+    var user_path = root.joined("user")
+    make_directory(user_path)
     var repository_path = root.joined("repo")
     make_directory(repository_path)
     var repository_kit_path = root.joined("repo/kit")
@@ -130,6 +132,9 @@ func compile(folder: Path): String {
     crash compiler != null
     var process = Process(compiler, [])
     process.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    var user_folder = absolute(".spite/a_shallow_clone_completed_finds_its_commit/user")
+    process.environment_variables["LOCALAPPDATA"] = user_folder
+    process.environment_variables["XDG_CACHE_HOME"] = user_folder
     process.working_directory = folder
     process.keeps_errors_apart = true
     var code = process.run()
