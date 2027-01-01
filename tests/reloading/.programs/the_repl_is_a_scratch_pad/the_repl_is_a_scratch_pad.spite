@@ -6,14 +6,13 @@ uses build = Build()
 func TheReplIsAScratchPad() {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var empty: Path? = "{build.program}/empty"
-    var elsewhere: Path? = "{build.program}/elsewhere"
-    crash empty and elsewhere
+    var empty = build.program.joined("empty")
+    var elsewhere = build.program.joined("elsewhere")
     make_a_folder(empty)
     make_a_folder(elsewhere)
     var monster_file = elsewhere.joined("monster.spite")
     copy_a_text("monster.txt", monster_file)
-    var library = "{build.program}/../../../../standard_library"
+    var library = build.program.joined("../../../../standard_library")
     var no_arguments = List<String>()
     var typing = Process(
         "({compiler} --repl --hot-reload=false --standard-library-path={library} <../typed.txt >../answer.txt 2>&1)",
@@ -38,15 +37,14 @@ func print_a_line(line: String) {
     console.print(told)
 }
 
-func text_of(name: String): String {
-    var path: Path? = "{build.program}/{name}"
-    crash path
+func text_of(name: Path): String {
+    var path = build.program.joined(name)
     var text = File(path).read_as_string()
     crash text != null
     return text
 }
 
-func copy_a_text(name: String, to: Path) {
+func copy_a_text(name: Path, to: Path) {
     var text = text_of(name)
     crash File(to).write_string(text)
 }

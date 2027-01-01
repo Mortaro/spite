@@ -52,8 +52,7 @@ func save(number: Integer) {
         text = text.replace("measure(times: Integer): Integer", "measure(times: Integer): Float")
         text = text.replace("return 10\n", "return 10.5\n").replace("return 5\n", "return 5.5\n")
     }
-    var saved_path: Path? = "{build.program}/ticker.spite"
-    crash saved_path
+    var saved_path = build.program.joined("ticker.spite")
     crash File(saved_path).write_string(text)
 }
 
@@ -62,9 +61,8 @@ func whole_builds(): Integer {
     return log.split("compiled by the server's own compiler").count - 1
 }
 
-func text_of(name: String): String {
-    var file_path: Path? = "{build.program}/{name}"
-    crash file_path
+func text_of(name: Path): String {
+    var file_path = build.program.joined(name)
     var text = File(file_path).read_as_string()
     fallback text
     return text

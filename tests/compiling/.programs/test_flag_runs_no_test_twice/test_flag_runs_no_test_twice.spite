@@ -7,11 +7,11 @@ func TestFlagRunsNoTestTwice() {
     show("runs_some")
 }
 
-func show(folder: String) {
+func show(folder: Path) {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
     var running = Process(compiler, ["--test"])
-    running.working_directory = "{build.program}/programs/{folder}"
+    running.working_directory = build.program.joined("programs").joined(folder)
     running.with_errors = true
     var code = running.run()
     var printed = running.read_output_as_string()

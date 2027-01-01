@@ -15,8 +15,7 @@ func APlantedSystemLibraryIsNeverLoaded() {
 func ask_windows() {
     fallback build.target_operating_system == "windows"
     switch_the_error_boxes_off()
-    var names_text: Path? = "{build.program}/names.txt"
-    crash names_text
+    var names_text = build.program.joined("names.txt")
     var names = file_text(names_text)
     _planted_names = names.trimmed.split("\n").map_trimmeds()
     name_what_the_library_opens()
@@ -76,15 +75,14 @@ func note_what_is_missing(source: File, missing: List<String>) {
 }
 
 func try_a_build(kind: String, flags: List<String>) {
-    var folder: Path? = "{build.program}/planted_{kind}/shop"
-    crash folder
+    var planted_name: Path? = "planted_{kind}"
+    crash planted_name
+    var planted_folder = build.program.joined(planted_name)
+    var folder = planted_folder.joined("shop")
     var built = folder.joined(".spite/build")
-    var planted_folder: Path? = "{build.program}/planted_{kind}"
-    crash planted_folder
     make_a_folder(planted_folder)
     make_a_folder(folder)
-    var shop_text: Path? = "{build.program}/shop.txt"
-    crash shop_text
+    var shop_text = build.program.joined("shop.txt")
     var text = file_text(shop_text)
     var shop_file = folder.joined("shop.spite")
     write_a_file(shop_file, text)
@@ -125,8 +123,7 @@ func plant(folder: Path) {
         write_a_file(shop_exe_file, "not a library")
         index = index + 1
     }
-    var manifest_text: Path? = "{build.program}/manifest.txt"
-    crash manifest_text
+    var manifest_text = build.program.joined("manifest.txt")
     var manifest = file_text(manifest_text)
     var another_shop_exe_file = folder.joined("shop.exe.manifest")
     write_a_file(another_shop_exe_file, manifest)

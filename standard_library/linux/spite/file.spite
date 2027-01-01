@@ -30,20 +30,20 @@ var _is_past_the_quota = -122
 var _has_no_end = -22
 
 func _exists_on_the_disk(): Boolean {
-    var status = _status_of(path)
+    var status = _status_of(path.written)
     fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) != _folder_type
 }
 
 func _removed_on_the_disk(): Boolean {
-    var removed = _system.remove_file(path)
+    var removed = _system.remove_file(path.written)
     return removed == 0
 }
 
 func _handle_to_lock(): Long? {
     var flags = _read_write_create.bits_or(_close_on_exec)
-    var file = _system.open(path, flags, _new_file_mode)
+    var file = _system.open(path.written, flags, _new_file_mode)
     fallback file >= 0
     var handle: Long = file + 1
     return handle
@@ -59,7 +59,7 @@ func _locks_at_once(handle: Long): Boolean {
 }
 
 func _rename_to(new_path: String): Boolean {
-    var renamed = _system.rename(path, new_path)
+    var renamed = _system.rename(path.written, new_path)
     return renamed == 0
 }
 
@@ -71,9 +71,9 @@ func _open_handle(mode: String): Long {
         flags = _write_create_append
     }
     flags = flags.bits_or(_close_on_exec)
-    var file = _system.open(path, flags, _new_file_mode)
+    var file = _system.open(path.written, flags, _new_file_mode)
     while file == _interrupted {
-        file = _system.open(path, flags, _new_file_mode)
+        file = _system.open(path.written, flags, _new_file_mode)
     }
     fallback file >= 0
     return file + 1
@@ -114,7 +114,7 @@ func _is_ready_to_append(handle: Long, count: Long): Boolean {
 func _is_past_the_size_limit(new_count: Long): Boolean {
     var most = _system._size_limit()
     fallback most >= 0 and new_count > most
-    var status = _status_of(path)
+    var status = _status_of(path.written)
     fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) == _regular_type
@@ -211,7 +211,7 @@ func _write_text(text: String, handle: Long): Long {
 }
 
 func _modified_nanoseconds_since_1970(): Long? {
-    var status = _status_of(path)
+    var status = _status_of(path.written)
     fallback status != null
     var seconds = status.read_long_little_endian_at(_modified_seconds_offset)
     var nanoseconds = status.read_unsigned_integer_little_endian_at(_modified_nanoseconds_offset)
@@ -221,14 +221,14 @@ func _modified_nanoseconds_since_1970(): Long? {
 }
 
 func get_is_executable(): Boolean {
-    var status = _status_of(path)
+    var status = _status_of(path.written)
     fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_runnable_bits) != 0
 }
 
 func set_is_executable(value: Boolean) {
-    var status = _status_of(path)
+    var status = _status_of(path.written)
     fallback status != null
     var mode = _mode_in(status)
     var permissions = mode.bits_and(_permission_bits)
@@ -240,7 +240,7 @@ func set_is_executable(value: Boolean) {
         var runnable = readable.shifted_right(_read_to_run_shift)
         changed = not_runnable.bits_or(runnable)
     }
-    _system.change_mode(path, changed)
+    _system.change_mode(path.written, changed)
 }
 
 func _status_of(of_path: String): Buffer? {

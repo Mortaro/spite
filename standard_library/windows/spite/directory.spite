@@ -9,31 +9,31 @@ var _is_there_already = 3
 var _a_folder_and_not_what_it_links_to = 35651584
 
 func _exists_on_the_disk(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
     return attributes != -1 and attributes.bits_and(16) != 0
 }
 
 func _created_on_the_disk(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var created = _create_directory(wide_path, 0)
     return created != 0
 }
 
 func remove(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var removed = _remove_directory(wide_path)
     return removed != 0 or kernel._remove_a_read_only_one(wide_path)
 }
 
 func _ends_with_a_separator(): Boolean {
-    var is_a_drive = path.ends_with(":/") or path.ends_with(":\\")
-    var ends_with_one = path.ends_with("/") or path.ends_with("\\")
-    return path.length > 1 and ends_with_one and not is_a_drive
+    var is_a_drive = path.written.ends_with(":/") or path.written.ends_with(":\\")
+    var ends_with_one = path.written.ends_with("/") or path.written.ends_with("\\")
+    return path.written.length > 1 and ends_with_one and not is_a_drive
 }
 
 func _hold(): Long? {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var held = kernel.create_file(
         wide_path,
         _lists_a_folder,
@@ -52,7 +52,7 @@ func _hold(): Long? {
 }
 
 func _path_while_held(_held: Long): String {
-    return path
+    return path.written
 }
 
 func _let_go(held: Long) {
@@ -62,11 +62,7 @@ func _let_go(held: Long) {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/files.md#directory
 func name_on_disk(): String {
     var written_name = get_folder_name()
-    var folder: Path? = path
-    if folder == null {
-        return written_name
-    }
-    var above = folder.parent()
+    var above = path.parent()
     var parent = Directory(above)
     var names = parent._entry_names(true)
     if names == null {
@@ -86,13 +82,13 @@ func name_on_disk(): String {
 }
 
 func _is_a_link(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
     return attributes != -1 and attributes.bits_and(_reparse_point) != 0
 }
 
 func _rename_to(new_path: String): Boolean {
-    var from = path._long_path()
+    var from = path.written._long_path()
     var to = new_path._long_path()
     return kernel.move_file(from, to, 0)
 }
@@ -100,7 +96,7 @@ func _rename_to(new_path: String): Boolean {
 func _entry_names_on_the_disk(want_folders: Boolean): List<String>? {
     var names = List<String>()
     var found = Buffer(_find_data_bytes)
-    var pattern = "{path}/*"
+    var pattern = "{path.written}/*"
     var wide_pattern = pattern._long_path()._to_wide()
     var search = _find_first_file(wide_pattern, found)
     fallback search != -1

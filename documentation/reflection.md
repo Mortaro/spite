@@ -37,7 +37,7 @@ func describe(attribute: AttributeDeclaration) {
 }
 
 func show_file(file: File) {
-    var from_monster = file.path.ends_with("monster.spite")
+    var from_monster = file.path.name == "monster.spite"
     console.print("declared in monster.spite:", from_monster)
 }
 ```

@@ -2,17 +2,15 @@ uses console = Console()
 uses build = Build()
 
 func ATestCopyIsFreshEveryRun() {
-    var marker_path: Path? = "{build.program}/marker.txt"
-    crash marker_path
+    var marker_path = build.program.joined("marker.txt")
     var marker = File(marker_path)
     var text = marker.read_as_string()
     crash text != null
     console.print(text)
-    var rewritten_path: Path? = "{build.program}/rewritten.txt"
-    crash rewritten_path
+    var rewritten_path = build.program.joined("rewritten.txt")
     var rewritten = read_file(rewritten_path)
     write_file(marker_path, rewritten)
-    var stamped = same_time_as_checked_in("{build.program}/marker.txt")
+    var stamped = same_time_as_checked_in(marker_path)
     if stamped != 0 {
         console.print("marker.txt could not be rewritten")
     }

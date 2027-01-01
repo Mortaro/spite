@@ -2,7 +2,7 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
-var stem = "{build.program}/.spite/build/left_alone"
+var stem = build.program.joined(".spite/build/left_alone")
 
 var _rounds = 200
 var _pause = 50
@@ -22,8 +22,7 @@ func LeftAlone() {
 
 func port_of_the_server(): Integer {
     var pause = Duration(_pause, 'milliseconds')
-    var note: Path? = "{stem}.compile_server"
-    crash note
+    var note = stem.with_extension("compile_server")
     var tried = 0
     while tried < _rounds * _pause {
         var text = text_of(note)
@@ -42,8 +41,7 @@ func port_of_the_server(): Integer {
 func end_the_server(port: Integer) {
     var id = program.environment("SPITE_COMPILE_SERVER")
     crash id != null
-    var stop_path: Path? = "{stem}.compile_server_stop_{id}"
-    crash stop_path
+    var stop_path = stem.with_extension("compile_server_stop_{id}")
     var stop = File(stop_path)
     crash stop.write_string(id)
     var socket = Tcp.Client()

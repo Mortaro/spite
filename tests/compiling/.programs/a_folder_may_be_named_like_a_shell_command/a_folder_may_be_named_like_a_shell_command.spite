@@ -5,12 +5,11 @@ uses build = Build()
 var library = ""
 var compiler = ""
 
-var _odd_name = "$(echo gone) `echo gone` %PATH% $HOME 'one' & two"
+var _odd_name: Path = "$(echo gone) `echo gone` %PATH% $HOME 'one' & two"
 
 # ../../../../compiler/documentation/development_builds.md#how-a-start-runs
 func AFolderMayBeNamedLikeAShellCommand() {
-    var outside: Path? = "{build.program}/{_odd_name}"
-    crash outside
+    var outside = build.program.joined(_odd_name)
     var child = outside.joined("greeter")
     remove_the_folder(outside)
     make_a_folder(outside)
@@ -76,9 +75,8 @@ func print_a_line(line: String) {
     console.print(trimmed)
 }
 
-func copy_a_text(name: String, to: Path) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null

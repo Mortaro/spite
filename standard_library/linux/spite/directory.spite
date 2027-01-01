@@ -23,29 +23,29 @@ var _entry_name_offset = 19
 var _interrupted = -4
 
 func _exists_on_the_disk(): Boolean {
-    return _is_a_folder_at(path)
+    return _is_a_folder_at(path.written)
 }
 
 func _created_on_the_disk(): Boolean {
-    var created = _system.make_directory(path, _new_folder_mode)
+    var created = _system.make_directory(path.written, _new_folder_mode)
     return created == 0
 }
 
 func remove(): Boolean {
     if _is_a_link() {
-        var unlinked = _system.remove_file(path)
+        var unlinked = _system.remove_file(path.written)
         return unlinked == 0
     }
-    var removed = _system.remove_directory(path)
+    var removed = _system.remove_directory(path.written)
     return removed == 0
 }
 
 func _ends_with_a_separator(): Boolean {
-    return path.length > 1 and path.ends_with("/")
+    return path.written.length > 1 and path.written.ends_with("/")
 }
 
 func _hold(): Long? {
-    var folder = _system.open(path, _folder_and_no_link_flags, 0)
+    var folder = _system.open(path.written, _folder_and_no_link_flags, 0)
     fallback folder >= 0
     return folder
 }
@@ -55,7 +55,7 @@ func _path_while_held(held: Long): String {
     if _is_a_folder_at(held_path) {
         return held_path
     }
-    return path
+    return path.written
 }
 
 func _let_go(held: Long) {
@@ -70,19 +70,19 @@ func name_on_disk(): String {
 }
 
 func _is_a_link(): Boolean {
-    var status = _status_of(path, _no_following)
+    var status = _status_of(path.written, _no_following)
     fallback status != null
     var mode = _mode_in(status)
     return mode.bits_and(_type_mask) == _link_type
 }
 
 func _rename_to(new_path: String): Boolean {
-    var renamed = _system.rename(path, new_path)
+    var renamed = _system.rename(path.written, new_path)
     return renamed == 0
 }
 
 func _entry_names_on_the_disk(want_folders: Boolean): List<String>? {
-    var folder = _system.open(path, _folder_flags, 0)
+    var folder = _system.open(path.written, _folder_flags, 0)
     fallback folder >= 0
     var names = List<String>()
     var readable = true

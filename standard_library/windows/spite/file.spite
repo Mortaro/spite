@@ -20,13 +20,13 @@ var _is_past_the_largest_file = 223
 var _is_past_the_quota = 1295
 
 func _exists_on_the_disk(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var attributes = _file_attributes(wide_path)
     return attributes != -1 and attributes.bits_and(16) == 0
 }
 
 func _removed_on_the_disk(): Boolean {
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var removed = _delete_file(wide_path)
     return removed != 0 or kernel._remove_a_read_only_one(wide_path)
 }
@@ -37,7 +37,7 @@ func _handle_to_lock(): Long? {
     var open_always = 4
     var normal = 128
     var nothing: Long = 0
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var handle = _create_file(
         wide_path,
         read_and_write,
@@ -66,7 +66,7 @@ func _locks_at_once(handle: Long): Boolean {
 
 func _rename_to(new_path: String): Boolean {
     var copy_across_volumes = 2
-    var from = path._long_path()
+    var from = path.written._long_path()
     var to = new_path._long_path()
     return kernel.move_file(from, to, copy_across_volumes)
 }
@@ -82,7 +82,7 @@ func _open_handle(mode: String): Long {
         disposition = _open_always
     }
     var nothing: Long = 0
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var handle = _create_file(
         wide_path,
         access,
@@ -224,7 +224,7 @@ func _modified_nanoseconds_since_1970(): Long? {
         index = index + 1
     }
     var standard_information = 0
-    var wide_path = path._long_path()._to_wide()
+    var wide_path = path.written._long_path()._to_wide()
     var found = _file_attributes_of(wide_path, standard_information, data)
     fallback found != 0
     var written = data.read_long_little_endian_at(20)

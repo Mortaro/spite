@@ -6,12 +6,12 @@ var _folder: Path = "."
 
 # ../../../../compiler/documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func HotReloadAKeptStartAnswersLikeAColdOne() {
-    var outside: Path? = "{build.program}/kept_answers"
-    crash outside
+    var outside = build.program.joined("kept_answers")
     _folder = outside.joined("kept")
     make_a_folder(outside)
     make_a_folder(_folder)
-    ["kept", "lantern", "rope", "ledger"].each(copy_a_class)
+    var classes: List<Path> = ["kept", "lantern", "rope", "ledger"]
+    classes.each(copy_a_class)
     var built = _folder.joined(".spite/build")
     var key_path = built.joined("kept.build_key")
     remove_a_file(key_path)
@@ -56,13 +56,11 @@ func said_about_the_kept_build(): Boolean {
     return text.starts_with("started the kept build")
 }
 
-func copy_a_class(name: String) {
-    var from_path: Path? = "{build.program}/{name}.txt"
-    crash from_path
+func copy_a_class(name: Path) {
+    var from_path = build.program.joined(name).with_extension("txt")
     var text = File(from_path).read_as_string()
     crash text != null
-    var to_path: Path? = "{_folder}/{name}.spite"
-    crash to_path
+    var to_path = _folder.joined(name).with_extension("spite")
     var to_file = File(to_path)
     crash to_file.write_string(text)
 }

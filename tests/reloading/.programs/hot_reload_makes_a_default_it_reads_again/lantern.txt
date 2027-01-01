@@ -52,20 +52,18 @@ func the_manifest(): String {
     return running_manifest()
 }
 
-func beside(extension: String): String {
-    return "{build.program}/.spite/build/lantern.{extension}"
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/lantern").with_extension(extension)
 }
 
 func exists(extension: String): Boolean {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     return file.exists()
 }
 
 func text_beside(extension: String): String {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     fallback file.exists()
     var text = file.read_as_string()
@@ -74,8 +72,7 @@ func text_beside(extension: String): String {
 }
 
 func write_keeper() {
-    var file_path: Path? = "{build.program}/keeper.spite"
-    crash file_path
+    var file_path = build.program.joined("keeper.spite")
     var file = File(file_path)
     var text = "var spare = Helper(\"spare\")\nvar helper = Helper(spare.word)\n\nfunc Keeper() \{\n    helper = Helper(\"first\")\n}\n\nfunc get_word(): String \{\n    return \"\{helper.word} and \{spare.word}\"\n}\n"
     var written = file.write_string(text)

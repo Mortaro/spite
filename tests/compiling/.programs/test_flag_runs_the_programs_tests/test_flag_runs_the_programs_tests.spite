@@ -6,7 +6,7 @@ func TestFlagRunsTheProgramsTests() {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
     var running = Process(compiler, ["--test"])
-    running.working_directory = "{build.program}/programs/tests"
+    running.working_directory = build.program.joined("programs/tests")
     running.with_errors = true
     var code = running.run()
     var printed = running.read_output_as_string()
@@ -17,9 +17,8 @@ func TestFlagRunsTheProgramsTests() {
     show_a_build_of("tests_test")
 }
 
-func show_a_build_of(name: String) {
-    var path: Path? = "{build.program}/programs/tests/.spite/build/{name}.crashes"
-    crash path
+func show_a_build_of(name: Path) {
+    var path = build.program.joined("programs/tests/.spite/build").joined(name).with_extension("crashes")
     var crashes = File(path)
     var is_built = crashes.exists()
     console.print(name, "is built:", is_built)

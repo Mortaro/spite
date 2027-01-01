@@ -24,20 +24,17 @@ func wait_for_the_kept_build(): String {
 }
 
 func save(): String {
-    var built: Path? = "{build.program}/.spite/build"
-    crash built
+    var built = build.program.joined(".spite/build")
     _before = Marks()
     _before.take(built)
-    var path: Path? = "{build.program}/sentence.spite"
-    crash path
+    var path = build.program.joined("sentence.spite")
     var file = File(path)
     crash file.write_string("func get_words(): String \{\n    return \"the sentence is longer now\"\n}\n")
     return "saved"
 }
 
 func told_bytes(): String {
-    var built: Path? = "{build.program}/.spite/build"
-    crash built
+    var built = build.program.joined(".spite/build")
     var after = Marks()
     after.take(built)
     var written = after.changed_since(_before)
@@ -49,8 +46,7 @@ func told_bytes(): String {
     return "a save: {bytes} bytes, more than {_most_bytes}: {named}"
 }
 
-func file_named(name: String): File {
-    var path: Path? = "{build.program}/.spite/build/{name}"
-    crash path
+func file_named(name: Path): File {
+    var path = build.program.joined(".spite/build").joined(name)
     return File(path)
 }

@@ -19,8 +19,7 @@ func Taking() {
 }
 
 func write_the_changed_greeter() {
-    var from: Path? = "{build.program}/greeter.spite"
-    crash from
+    var from = build.program.joined("greeter.spite")
     var text = File(from).read_as_string()
     crash text != null
     var changed = text.replace("first", "second")
@@ -46,29 +45,26 @@ func wait_for_the_server() {
     }
 }
 
-func beside(extension: String): String {
-    return "{build.program}/.spite/build/taking.{extension}"
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/taking").with_extension(extension)
 }
 
 func exists(extension: String): Boolean {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     return file.exists()
 }
 
-func write_a_file(name: String, text: String) {
-    var file_path: Path? = "{build.program}/{name}"
-    crash file_path
+func write_a_file(name: Path, text: String) {
+    var file_path = build.program.joined(name)
     var file = File(file_path)
     var written = file.write_string(text)
     fallback not written
     console.print("{name} could not be written")
 }
 
-func file_text(name: String): String {
-    var file_path: Path? = "{build.program}/{name}"
-    crash file_path
+func file_text(name: Path): String {
+    var file_path = build.program.joined(name)
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text

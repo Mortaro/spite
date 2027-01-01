@@ -4,8 +4,7 @@ uses build = Build()
 
 # ../../../../documentation/compiler.md#how-many-errors-are-listed
 func HotReloadASaveWithManyErrorsTellsEveryOne() {
-    var outside: Path? = "{build.program}/many_errors"
-    crash outside
+    var outside = build.program.joined("many_errors")
     var child = outside.joined("crowded")
     make_a_folder(outside)
     make_a_folder(child)
@@ -17,7 +16,8 @@ func HotReloadASaveWithManyErrorsTellsEveryOne() {
     copy_a_text("shelf_with_errors.txt", shelf_with_errors_text)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var arguments = ["--hot-reload", "--standard-library-path={build.program}/../../../../standard_library"]
+    var library = build.program.joined("../../../../standard_library")
+    var arguments = ["--hot-reload", "--standard-library-path={library}"]
     var running = Process(compiler, arguments)
     running.working_directory = child
     running.with_errors = true
@@ -35,9 +35,8 @@ func is_an_error(line: String): Boolean {
     return line.contains("shelf.spite:") and line.contains(": error: ")
 }
 
-func copy_a_text(name: String, to: Path) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null

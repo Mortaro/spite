@@ -52,34 +52,30 @@ func run_it_all() {
     console.print("after the fixed save: {now}")
 }
 
-func beside(extension: String): String {
-    return "{build.program}/.spite/build/rescued.{extension}"
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/rescued").with_extension(extension)
 }
 
 func exists(extension: String): Boolean {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     return file.exists()
 }
 
 func log_text(): String {
-    var file_path: Path? = beside("compile_server.log")
-    crash file_path
+    var file_path = beside("compile_server.log")
     var file = File(file_path)
     var text = file.read_as_string()
     fallback text
     return text
 }
 
-func copy_a_text(name: String) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text
-    var to_path: Path? = "{build.program}/greeter.spite"
-    crash to_path
+    var to_path = build.program.joined("greeter.spite")
     var to_file = File(to_path)
     crash to_file.write_string(text)
 }

@@ -33,15 +33,13 @@ func Listening() {
 }
 
 func exists(extension: String): Boolean {
-    var file_path: Path? = "{build.program}/.spite/build/listening.{extension}"
-    crash file_path
+    var file_path = build.program.joined(".spite/build/listening").with_extension(extension)
     var file = File(file_path)
     return file.exists()
 }
 
 func write_tracker() {
-    var file_path: Path? = "{build.program}/tracker.spite"
-    crash file_path
+    var file_path = build.program.joined("tracker.spite")
     var file = File(file_path)
     var text = "var count = 0\n\nfunc track(numbers: List<Integer>) \{\n    numbers.subscribe(_listen)\n}\n\nfunc get_heard(): Integer \{\n    return count\n}\n\nfunc _listen(_change: ListChange<Integer>) \{\n    count = count + 1\n}\n"
     var written = file.write_string(text)

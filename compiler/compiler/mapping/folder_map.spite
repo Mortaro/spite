@@ -42,6 +42,7 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
     crash folder_path
     var directory = Directory(folder_path)
     var folder_name = directory.folder_name
+    var root_path = directory.path.written
     var renaming = misnamed_at(path)
     if renaming {
         folder_name = renaming.right
@@ -51,35 +52,35 @@ func add_a_commit_root(path: String, loaded_from: String, line: Integer) {
     var exists = Validators.Mapping.FolderExists.Validator()
     var exists_answer = exists.check(finding, loaded_from, line)
     exists_answer.tell()
-    var already = is_a_root(directory.path)
+    var already = is_a_root(root_path)
     fallback not already
-    take_out_of_its_own_tree(directory.path, loaded_from)
+    take_out_of_its_own_tree(root_path, loaded_from)
     var namespace = names.of_folder(folder_name)
     var overlapping = Validators.Mapping.OverlappingLoad.Validator(this)
-    var overlapping_answer = overlapping.check_load(directory.path, loaded_from, line)
+    var overlapping_answer = overlapping.check_load(root_path, loaded_from, line)
     overlapping_answer.tell()
-    var folder = MappedFolder(namespace, namespace, directory.path)
-    if is_a_root_class(directory.path) {
+    var folder = MappedFolder(namespace, namespace, root_path)
+    if is_a_root_class(root_path) {
         namespace = root_keys.key_of(namespace)
         folder.namespace = namespace
         folder.key_prefix = namespace
         folder.file_name = folder_name
     }
-    if is_a_loaded_library_folder(folder_name, directory.path, loaded_from) {
+    if is_a_loaded_library_folder(folder_name, root_path, loaded_from) {
         add_a_loaded_library_folder(folder, folder_name)
         return
     }
     var is_the_program = roots.is_empty and loaded_from.is_empty
     var namesake = folders_by_namespace[namespace]
     if namesake and makes_a_class(namesake) and makes_a_class(folder) {
-        namesake.paths.append(directory.path)
+        namesake.paths.append(root_path)
     } else {
         folders_by_namespace[namespace] = folder
     }
     roots.append(folder)
     note_a_change()
-    shown_paths.add_root(directory.path, folder_name)
-    linked_sources.note_a_root(directory.path)
+    shown_paths.add_root(root_path, folder_name)
+    linked_sources.note_a_root(root_path)
     map_entries(folder)
     if is_the_program and makes_a_class(folder) {
         note_a_misplaced_library_folder(folder)

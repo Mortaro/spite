@@ -1,4 +1,4 @@
-var path: String
+var path: Path
 
 var _largest_buffer_length: Long = 2147483647
 var _part_length: Long = 65536
@@ -7,7 +7,7 @@ var _from_here = 1
 var _nothing_written: Long = -1
 
 func File(starting_path: Path) {
-    path = starting_path.written
+    path = starting_path
 }
 
 func move_to(new_path: Path): Boolean {
@@ -22,21 +22,21 @@ func move_to(new_path: Path): Boolean {
     fallback not file_exists and not folder_exists
     var renamed = _rename_to(new_path.written)
     if renamed {
-        path = new_path.written
+        path = new_path
     }
     return renamed
 }
 
 func get_file_name(): String {
-    var end = path.length
-    while end > 1 and path.byte_at(end - 1) == 47 {
+    var end = path.written.length
+    while end > 1 and path.written.byte_at(end - 1) == 47 {
         end = end - 1
     }
     var start = end
-    while start > 0 and path.byte_at(start - 1) != 47 and path.byte_at(start - 1) != 92 {
+    while start > 0 and path.written.byte_at(start - 1) != 47 and path.written.byte_at(start - 1) != 92 {
         start = start - 1
     }
-    var sliced = path.slice(start, end)
+    var sliced = path.written.slice(start, end)
     crash sliced != null
     return sliced
 }
@@ -354,10 +354,8 @@ func _handle_to_lock(): Long?
 func _has_volumes(): Boolean
 
 func _place_on_a_volume(): Path? {
-    var place: Path? = path
-    fallback place
-    fallback place.is_on_a_volume
-    return place
+    fallback path.is_on_a_volume
+    return path
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/programs.md#preloaded-files

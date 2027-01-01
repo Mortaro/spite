@@ -84,7 +84,10 @@ func answered(folder: Path, flags: List<String>): Integer {
     crash here != null
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var arguments = ["--cache-path={here}/{cache_folder}", "--standard-library-path={here}/../../../../standard_library"]
+    var arguments = [
+        "--cache-path={here}/{cache_folder}"
+        "--standard-library-path={here}/../../../../standard_library"
+    ]
     flags.each(arguments.append)
     var building = Process(compiler, arguments)
     building.working_directory = folder
@@ -142,9 +145,8 @@ func write_a_program(folder: Path, name: String, class_name: String, word: Strin
     crash file.write_string(text)
 }
 
-func copy_a_text(name: String, to: Path) {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null

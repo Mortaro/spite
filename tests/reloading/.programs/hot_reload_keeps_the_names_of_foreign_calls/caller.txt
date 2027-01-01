@@ -22,15 +22,13 @@ func Caller() {
 
 func save_the_later_reader() {
     var text = text_of("later_reader.txt")
-    var to_path: Path? = "{build.program}/reader.spite"
-    crash to_path
+    var to_path = build.program.joined("reader.spite")
     var to_file = File(to_path)
     crash to_file.write_string(text)
 }
 
-func text_of(name: String): String {
-    var from_path: Path? = "{build.program}/{name}"
-    crash from_path
+func text_of(name: Path): String {
+    var from_path = build.program.joined(name)
     var from_file = File(from_path)
     var text = from_file.read_as_string()
     crash text != null
@@ -55,20 +53,18 @@ func wait_for_the_server() {
     }
 }
 
-func beside(extension: String): String {
-    return "{build.program}/.spite/build/caller.{extension}"
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/caller").with_extension(extension)
 }
 
 func exists(extension: String): Boolean {
-    var file_path: Path? = beside(extension)
-    crash file_path
+    var file_path = beside(extension)
     var file = File(file_path)
     return file.exists()
 }
 
-func write_a_file(name: String, text: String) {
-    var file_path: Path? = "{build.program}/{name}"
-    crash file_path
+func write_a_file(name: Path, text: String) {
+    var file_path = build.program.joined(name)
     var file = File(file_path)
     var written = file.write_string(text)
     fallback not written
