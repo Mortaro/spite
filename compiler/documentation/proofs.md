@@ -5949,7 +5949,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
   place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
-  as one band when one of those places holds the very list it appends to (D4912). The check that each object is
+  as one band when one of those places holds the very list it appends to (D4912). Such a list may also have a listener, so the loop
+  runs in order when the program calls `subscribe` of a list of its type: one who listens hears of each item before the next pass
+  (mortaro/spite#2025). A list the function made has none. The check that each object is
   held once, which runs before the tables are made, is not handed the tables.
 - **Buys**: bands for loops that gather texts or objects into a list.
 - **Missing**: lists held by attributes; appends made by a function the pass calls.
@@ -5957,12 +5959,13 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Lives in**: `high_optimization_passes/banded_loops/parted_lists.spite`, `chunked_appends.spite`,
   `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
+  tests/optimizing/band_passes_tell_a_listener_in_order,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
 
 ### A dictionary the passes only write gets its entries from the chunks
 
-- **Status**: built for a dictionary held by a local or a parameter (mortaro/spite#436, D-next).
+- **Status**: built for a dictionary held by a local or a parameter (mortaro/spite#436, D5749).
 - **Rule**: a pass may write entries of a dictionary (`sums[item.number] = item.sum`) when
   [the rule for a list it appends to](#a-list-the-function-made-is-appended-to-by-chunks) holds for it: a local of the function
   around the loop that is never assigned again there, and that the loop uses for nothing but writing. Each chunk writes into a
@@ -5973,7 +5976,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   like a list that is: the loop runs as one band when another place holds the very same dictionary.
 - **Falls back**: the loop runs in order, and `--optimization-report` says why, when
   - a pass reads the dictionary, also only its `count`;
-  - the program calls `subscribe` of a dictionary of that class: the one who listens would hear of two writes to one key once;
+  - the dictionary is given as a parameter or handed on, and the program calls `subscribe` of one of that class: the one who listens would hear of two writes to one key once;
   - writing over an entry may run a `drop`;
   - the passes do little beside the writes (less than makes a loop worth a band at all), since one thread repeats the writes after the join,
     or a write stands in a loop inside the pass.
