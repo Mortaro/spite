@@ -567,6 +567,10 @@ hears it over its port, and someone who connects there and says nothing for five
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
 
+Two runs of one program can begin together. `<program>.compile_server` tells the program one port, that of the server that wrote it last, so each server also leaves its port in
+`<program>.compile_server_port_<id>`, and its watcher reads that one (`tests/reloading/a_server_ends_when_another_took_its_place`). Else the other server would wait for a
+question for ever.
+
 One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
 run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
 (`tests/reloading/a_keeper_whose_run_is_over_says_nothing`).
