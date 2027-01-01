@@ -12,8 +12,6 @@ var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var library = Mapping.LibraryFile()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var copies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-var path = ""
-var calls: HighOptimizationPasses.Rewriting? = null
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 
@@ -35,11 +33,10 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     high.built_functions.each(note_a_walk)
     fallback not bodies.is_empty
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    calls = rewriting
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        path = path_of(built.function)
+        enter(built.function)
         rewriting.rewrite_block(built.body)
         index = index + 1
     }
@@ -65,9 +62,15 @@ func is_the_programs_own(function: Model.FunctionModel): Boolean {
 func path_of(function: Model.FunctionModel): String {
     var owner = context.program.class_named(function.owner)
     fallback owner
+    enter(function)
+    return context.path
+}
+
+func enter(function: Model.FunctionModel) {
+    var owner = context.program.class_named(function.owner)
+    fallback owner
     context.current_class = owner
     context.current_function = function
-    return context.path
 }
 
 func given_place(function: Model.FunctionModel): Integer {
@@ -99,17 +102,9 @@ func call_the_copy(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.arguments.count == call.function.parameters.count
     var given = call.arguments[place]
     fallback given
-    var walk_name = call.function.name
-    var shown = HighOptimizationPasses.KnownFunctions.Shown()
-    var what = shown.of(given)
-    var text = "`{walk_name}` given {what}"
     var copy = copy_given(built, place, given)
-    if copy == null {
-        note_the_place(built, text)
-        return
-    }
+    fallback copy
     fallback given.class == HighIntermediaryRepresentation.Values.Function.Value and given.receiver
-    note_the_place(copy, text)
     building.replaced(call.function)
     call.function = copy.function
     call.arguments[place] = given.receiver
@@ -141,17 +136,8 @@ func copy_for(
     fallback owner
     var number = copies.count
     var copied = walk.copied(number)
-    copied.given_by_name = true
     copies[key] = copied
     owner.declared_functions.append(copied.function)
     made.append(copied)
     return copied
-}
-
-# ../../../documentation/optimizations.md#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands
-func note_the_place(walk: HighIntermediaryRepresentation.HighFunction, text: String) {
-    fallback calls
-    walk.given_texts.append(text)
-    walk.given_paths.append(path)
-    walk.given_lines.append(calls.line)
 }

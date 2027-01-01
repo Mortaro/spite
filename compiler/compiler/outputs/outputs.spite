@@ -52,8 +52,7 @@ func reads_the_sources_after(): Boolean {
     if writing.reads_the_sources {
         return true
     }
-    var settings = command_line.environment
-    return not settings.optimization_report.is_empty or not settings.inspect.is_empty
+    return not command_line.environment.inspect.is_empty
 }
 
 func let_go_of_the_sources() {
@@ -86,10 +85,6 @@ func write_what_the_settings_ask(
     if environment.inspects("high-ir") {
         write_high_ir(high)
         write_the_generated()
-    }
-    var report_path = command_line.environment.optimization_report
-    if not report_path.is_empty {
-        write_the_optimization_report(high, low, report_path)
     }
     write_the_classes(_plain_classes)
     write_the_classes(_desugared_classes)
@@ -505,60 +500,6 @@ func tell_the_pieces(pieces: WrittenInPieces) {
     pieces.write_what_is_pending()
     var writable = Validators.CommandLine.WritableFile.Validator()
     var writing = CommandLine.Attempt(pieces.path, pieces.is_written)
-    var writable_answer = writable.check(writing)
-    writable_answer.tell()
-}
-
-func write_the_optimization_report(
-    high: HighIntermediaryRepresentation.HighProgram,
-    low: LowIntermediaryRepresentation.LoweredProgram?,
-    written_path: String,
-) {
-    var working_folder = program.working_directory()
-    crash working_folder != null
-    var paths = RelativePaths(working_folder)
-    var printer = Printers.OptimizationReport.Printer(high, symbols, written_path, command_line.program_name, paths)
-    if low {
-        printer.take_the_drops(low)
-    }
-    var text = printer.text()
-    make_the_folders_of(written_path)
-    var file_path: Path? = written_path
-    crash file_path
-    var file = Mapping.WrittenFile(file_path)
-    var bytes: Buffer = text
-    var written = file.write(bytes)
-    var writable = Validators.CommandLine.WritableFile.Validator()
-    var writing = CommandLine.Attempt(written_path, written)
-    var writable_answer = writable.check(writing)
-    writable_answer.tell()
-}
-
-func make_the_folders_of(path: String) {
-    var segments = path.replace("\\", "/").split("/")
-    crash segments.remove_last() != null
-    var folder = ""
-    var index = 0
-    while index < segments.count {
-        var segment = segments[index]
-        if index == 0 {
-            folder = segment
-        } else {
-            folder = "{folder}/{segment}"
-        }
-        make_one_folder(folder)
-        index = index + 1
-    }
-}
-
-func make_one_folder(folder: String) {
-    var folder_path: Path? = folder
-    fallback folder_path and not folder.ends_with(":")
-    var made = Directory(folder_path)
-    fallback not made.exists()
-    var created = made.create()
-    var writable = Validators.CommandLine.WritableFile.Validator()
-    var writing = CommandLine.Attempt(folder, created)
     var writable_answer = writable.check(writing)
     writable_answer.tell()
 }

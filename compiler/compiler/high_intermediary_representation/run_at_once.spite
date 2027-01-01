@@ -22,7 +22,6 @@ var entered_by_calls = Dictionary<String, Boolean>()
 var skipped_value_calls = Dictionary<String, List<String>>()
 var ending_blocks = List<Statements.Block>()
 var reaches_only_handed_values = false
-var reached_from = Dictionary<String, String>()
 var roots_outside_the_program = List<String>()
 
 func study(high: HighProgram) {
@@ -124,31 +123,6 @@ func add(key: String) {
     fallback not at_once.contains(key) and not left_out.contains(key)
     at_once[key] = true
     waiting.append(key)
-    fallback not walked_key.is_empty and walked_key != key
-    reached_from[key] = walked_key
-}
-
-# ../../../documentation/compiler.md#read-what-was-not-optimised
-func start_of(key: String): String {
-    var current = key
-    var seen = List<String>()
-    while not seen.contains(current) {
-        seen.append(current)
-        var parent = reached_from[current]
-        if parent != null and at_once.contains(parent) {
-            current = parent
-        } else {
-            return current
-        }
-    }
-    return current
-}
-
-# ../../../documentation/compiler.md#read-what-was-not-optimised
-func starter_of(started: String): String {
-    var parent = reached_from[started]
-    fallback parent != null
-    return parent
 }
 
 func note_every_drop() {

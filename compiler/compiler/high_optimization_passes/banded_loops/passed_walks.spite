@@ -17,8 +17,6 @@ var kept_readers = List<String>()
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
 var walked_count = 0
-var shown = ""
-var given_shown = ""
 var answer_slot: Compiler.Value? = null
 var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 var answers_made: HighIntermediaryRepresentation.Statements.Declare? = null
@@ -44,8 +42,6 @@ func written_walk(statement: Compiler.Statement): HighIntermediaryRepresentation
     needed = List<Model.FunctionModel>()
     needed_defaults = List<String>()
     made_readers = List<HighIntermediaryRepresentation.HighFunction>()
-    shown = ""
-    given_shown = ""
     answer_slot = null
     answers_made = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
@@ -68,14 +64,12 @@ func walk_of_an_evaluation(
 ): HighIntermediaryRepresentation.Statements.While? {
     fallback evaluated.waited == null
     fallback evaluated.value and evaluated.value.class == HighIntermediaryRepresentation.Values.Call
-    var name = evaluated.value.function.name
     fallback shapes.is_an_each(evaluated.value.function)
     var with_index = shapes.takes_the_index
     var walked = walked_class_of(evaluated.value.function.owner)
     fallback walked
     var element = element_of(walked)
     fallback element
-    shown = "{article_of(name)} `{name}` over a `{walked.shown}`"
     var named = named_function_of(evaluated.value, element, with_index)
     fallback named
     fallback answers_nothing(named.function)
@@ -124,8 +118,6 @@ func walk_of_a_declaration(
     fallback answer_type
     var named: HighIntermediaryRepresentation.Values.Function.Value? = null
     var function = member_of(element)
-    var form = form_of(declared.value.function, with_index)
-    shown = "{article_of(form)} `{form}` over a `{walked.shown}`"
     if not asks_the_item {
         named = named_function_of(declared.value, element, with_index)
         fallback named
@@ -254,26 +246,6 @@ func filled_with_the_first(
     return HighIntermediaryRepresentation.Statements.If(any, filling, null, line, "")
 }
 
-func form_of(function: Model.FunctionModel, with_index: Boolean): String {
-    if not function.name.starts_with("_") {
-        return function.name
-    }
-    if with_index {
-        return "map_with_index"
-    }
-    return "map"
-}
-
-func article_of(name: String): String {
-    var first = name.slice(0, 1)
-    crash first != null
-    var vowels = ["a", "e", "i", "o", "u"]
-    if vowels.contains(first) {
-        return "an"
-    }
-    return "a"
-}
-
 func walk_loop(
     walked: Model.ClassModel,
     list: Compiler.Value,
@@ -327,7 +299,6 @@ func named_function_of(
     with_index: Boolean,
 ): HighIntermediaryRepresentation.Values.Function.Value? {
     fallback call.arguments.count == 1
-    note_an_unnamed_function(call.arguments.first)
     fallback call.arguments.first and call.arguments.first.class == HighIntermediaryRepresentation.Values.Function.Value
     fallback call.arguments.first.receiver
     var function = call.arguments.first.function
@@ -342,13 +313,6 @@ func named_function_of(
         fallback function.parameters.last and function.parameters.last.parameter_type.is_the_same_as(integer)
     }
     return call.arguments.first
-}
-
-# ../../../documentation/optimizations.md#a-walk-given-a-named-function-runs-in-bands
-func note_an_unnamed_function(given: Compiler.Value?) {
-    fallback given and given.class != HighIntermediaryRepresentation.Values.Function.Value
-    var naming = HighOptimizationPasses.KnownFunctions.Shown()
-    given_shown = naming.of(given)
 }
 
 # ../../../documentation/optimizations.md#a-map-by-a-member-is-such-a-walk-too

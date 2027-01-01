@@ -4,10 +4,7 @@ var callers = Dictionary<String, List<String>>()
 var roots = List<String>()
 var unguarded = Dictionary<String, Boolean>()
 var under_a_held_lock = List<String>()
-var held_over_bands = Dictionary<String, List<String>>()
 var in_order = List<String>()
-var in_order_calls = List<String>()
-var in_order_classes = List<String>()
 var reached_while_held = Dictionary<String, Dictionary<String, Boolean>>()
 var holding = Dictionary<String, Boolean>()
 var covered = Dictionary<String, Boolean>()
@@ -37,10 +34,6 @@ func LocksOverBands(waits: Waits, known_assignments: Assignments?) {
     while root_index < roots.count {
         var root = roots[root_index]
         order_what_waits_on_a_held_lock(waits, root)
-        if under_a_held_lock.contains(root) and not in_order.contains(root) {
-            var owner_key = waits.owner_of(root)
-            note_the_holders(owner_key, root)
-        }
         root_index = root_index + 1
     }
 }
@@ -230,31 +223,6 @@ func is_a_held_piece(key: String): Boolean {
     return holding.contains(key) and covered[key] != true
 }
 
-# ../../../documentation/optimizations.md#a-loop-in-a-locked-singleton-runs-in-bands-under-its-lock
-func note_the_holders(owner_key: String, root: String) {
-    if not held_over_bands.contains(owner_key) {
-        var made = List<String>()
-        held_over_bands[owner_key] = made
-    }
-    var holders = held_over_bands[owner_key]
-    crash holders != null
-    var starters = starters_of(root)
-    var index = 0
-    while index < starters.count {
-        var starter = starters[index]
-        if not holders.contains(starter) {
-            holders.append(starter)
-        }
-        index = index + 1
-    }
-}
-
-func holders_of(class_key: String): List<String> {
-    var holders = held_over_bands[class_key]
-    fallback holders != null
-    return holders
-}
-
 func every_starter_holds(waits: Waits, root: String, owner_key: String): Boolean {
     var starters = starters_of(root)
     fallback not starters.is_empty
@@ -299,8 +267,6 @@ func order_what_waits_on_a_held_lock(waits: Waits, root: String) {
             var held = held_lock_taken_by(waits, step, root)
             if not held.is_empty {
                 in_order.append(root)
-                in_order_calls.append(step.key)
-                in_order_classes.append(held)
                 return
             }
             step.called.each(waiting.append)

@@ -39,7 +39,6 @@ func MemberWalks(
 }
 
 func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): Model.FunctionModel? {
-    var name = call.function.name
     var binding = call.function.binding_or_empty()
     fallback not binding.member.is_empty and call.arguments.is_empty
     fallback shapes.is_a_member_each(call.function)
@@ -53,7 +52,7 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): 
         return known
     }
     fallback not in_order.contains(key)
-    var made = made_bands(list_class, pass, name, line)
+    var made = made_bands(list_class, pass, line)
     if made == null {
         in_order.append(key)
         return null
@@ -62,12 +61,7 @@ func bands_of(call: HighIntermediaryRepresentation.Values.Call, line: Integer): 
     return made
 }
 
-func made_bands(
-    list_class: Model.ClassModel,
-    pass: Model.FunctionModel,
-    name: String,
-    line: Integer,
-): Model.FunctionModel? {
+func made_bands(list_class: Model.ClassModel, pass: Model.FunctionModel, line: Integer): Model.FunctionModel? {
     var reading = list_class.function_named(library_members.list_read_value)
     fallback reading
     var counting = list_class.function_named(library_members.list_count)
@@ -93,8 +87,7 @@ func made_bands(
     var starting = HighIntermediaryRepresentation.Statements.Declare(_index, integer, start, line, "")
     body.statements.append(starting)
     var loop = written_loop(list_class, pass, reading, counting, line)
-    var path = context.path
-    var walking = positions.banded_member_walk(list_class, made, body, loop, name, path)
+    var walking = positions.banded_member_walk(list_class, made, body, loop)
     fallback walking
     body.statements.append(walking)
     building.need(counting)
