@@ -1,0 +1,111 @@
+uses console = Console()
+
+var requests = [
+    "GET / HTTP/1.1\r\nhost: a\r\n\r\n"
+    "POST /a?b=c HTTP/1.1\r\nhost: a\r\ncontent-length: 11\r\n\r\nhello world"
+    "HEAD /x HTTP/1.0\r\nconnection: keep-alive\r\n\r\n"
+    "GET /one HTTP/1.1\r\nhost: a\r\n\r\nPUT /two HTTP/1.1\r\nhost: a\r\ncontent-length: 2\r\n\r\nok"
+]
+var answers = [
+    "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nhello"
+    "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n5;remark\r\nhello\r\nb\r\n wide world\r\n0\r\nafter: all\r\n\r\n"
+    "HTTP/1.0 404 Not Found\r\ndate: today\r\n\r\nuntil the end"
+    "HTTP/1.1 204 No Content\r\nconnection: close\r\n\r\n"
+]
+var odd_answers = ["HTTP/1.1 20é OK\r\n\r\n", "HTTP/1.1é200 OK\r\n\r\n", "HTTP/1.1 -12 OK\r\n\r\n"]
+var upgrade = "GET /talk HTTP/1.1\r\nhost: a\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-key: AAECAwQFBgcICQoLDA0ODw==\r\nsec-websocket-version: 13\r\n\r\n"
+var upgraded = "HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: Upgrade\r\nsec-websocket-accept: Bz3qJYTGdOe8gUSpLosEdiLKDrk=\r\n\r\n"
+var odd_lengths = [
+    [127, 255, 255, 255, 255, 255, 255, 255]
+    [255, 255, 255, 255, 255, 255, 255, 255]
+    [0, 0, 0, 0, 1, 0, 0, 1]
+    [0, 0, 0, 0, 0, 0, 0, 1]
+]
+var guests = Guests()
+var nothing = Buffer()
+
+var _rounds = 300
+
+func DamagedMessagesNeverStopAServer() {
+    load "../spite"
+    var first = everything()
+    console.print(first)
+    guests = Guests()
+    var second = everything()
+    console.print("the same again: {first == second}")
+}
+
+func everything(): String {
+    requests.each(damage_a_request)
+    var told = "requests: {guests.taken()}"
+    answers.each(damage_an_answer)
+    odd_answers.each(feed_an_odd_answer)
+    told = "{told}\nanswers: {guests.taken()}"
+    var masked = Frames(true)
+    damage_all_of(upgrade, nothing, guests.talk_to_the_server)
+    damage_all_of(upgrade, masked.bytes, guests.talk_to_the_server)
+    feed_odd_lengths(true, upgrade, guests.talk_to_the_server)
+    told = "{told}\na server's web socket: {guests.taken()}"
+    var plain = Frames(false)
+    damage_all_of(upgraded, nothing, guests.talk_to_a_guest)
+    damage_all_of(upgraded, plain.bytes, guests.talk_to_a_guest)
+    feed_odd_lengths(false, upgraded, guests.talk_to_a_guest)
+    return "{told}\na client's web socket: {guests.taken()}"
+}
+
+func feed_odd_lengths(is_masked: Boolean, opening: String, feed: Function<Buffer, Nothing>) {
+    var index = 0
+    while index < odd_lengths.count {
+        var frames = Frames(is_masked)
+        frames.begin_a_long_one(odd_lengths[index])
+        var fed = after_the_opening(opening, frames.bytes, frames.bytes.filled_bytes)
+        feed(fed)
+        index = index + 1
+    }
+}
+
+func damage_a_request(seed: String) {
+    damage_all_of("", seed, guests.ask_the_server)
+}
+
+func feed_an_odd_answer(text: String) {
+    guests.answer_a_request(text)
+}
+
+func damage_an_answer(seed: String) {
+    damage_all_of("", seed, guests.answer_a_request)
+}
+
+func damage_all_of(before: String, seed: Buffer, feed: Function<Buffer, Nothing>) {
+    var opening = before
+    var changing = seed
+    if seed.is_empty {
+        opening = ""
+        changing = before
+    }
+    var before_it = guests.whole
+    var whole = after_the_opening(opening, changing, changing.filled_bytes)
+    feed(whole)
+    crash guests.whole > before_it
+    var cut_at = 0
+    while cut_at < changing.filled_bytes {
+        var cut = after_the_opening(opening, changing, cut_at)
+        feed(cut)
+        cut_at = cut_at + 1
+    }
+    var round = 0
+    while round < _rounds {
+        var damaged = guests.damage.damaged(changing)
+        var fed = after_the_opening(opening, damaged, damaged.filled_bytes)
+        feed(fed)
+        round = round + 1
+    }
+}
+
+func after_the_opening(opening: String, bytes: Buffer, count: Integer): Buffer {
+    var made = Buffer()
+    var first: Buffer = opening
+    made.append_buffer(first, 0, first.filled_bytes)
+    made.append_buffer(bytes, 0, count)
+    return made
+}

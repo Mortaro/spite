@@ -1,0 +1,69 @@
+var _state: Long = 20270101
+var _multiplier: Long = 48271
+var _modulus: Long = 2147483647
+var _many_digits = "99999999999"
+var _largest_seen = 256
+
+func next(below: Integer): Integer {
+    _state = _state * _multiplier % _modulus
+    var bounded: Integer? = _state % below
+    crash bounded != null
+    return bounded
+}
+
+func damaged(seed: Buffer): Buffer {
+    var bytes = seed
+    var changes = next(3) + 1
+    while changes > 0 {
+        bytes = changed(bytes)
+        changes = changes - 1
+    }
+    return bytes
+}
+
+func changed(bytes: Buffer): Buffer {
+    var count = bytes.filled_bytes
+    var at = next(count + 1)
+    var until = at + next(count - at + 1)
+    var kind = next(6)
+    if kind == 0 {
+        return joined(bytes, at, "", at + 1)
+    }
+    if kind == 1 {
+        return joined(bytes, at, _many_digits, at)
+    }
+    if kind == 2 {
+        return joined(bytes, until, "", at)
+    }
+    if kind == 3 {
+        return joined(bytes, at, "", count)
+    }
+    if kind == 4 {
+        return joined(bytes, at, "é", at + 2)
+    }
+    return with_another_byte(bytes)
+}
+
+func joined(bytes: Buffer, before: Integer, between: String, after: Integer): Buffer {
+    var made = Buffer()
+    made.append_buffer(bytes, 0, before)
+    var middle: Buffer = between
+    made.append_buffer(middle, 0, middle.filled_bytes)
+    var count = bytes.filled_bytes
+    if after < count {
+        made.append_buffer(bytes, after, count - after)
+    }
+    return made
+}
+
+func with_another_byte(bytes: Buffer): Buffer {
+    if bytes.is_empty {
+        return bytes
+    }
+    var made = bytes.copy()
+    var at = next(bytes.filled_bytes)
+    var value: Byte? = next(_largest_seen)
+    crash value != null
+    made[at] = value
+    return made
+}

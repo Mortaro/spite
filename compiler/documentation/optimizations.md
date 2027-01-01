@@ -7656,7 +7656,7 @@ head and is one register again, as before.
 It leaves out a function that waits (its values live in its frame), one with a vector loop, and a register some path
 reads before anything writes it.
 
-**What a program can observe:** only the time.
+**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`.
 
 ## A join's copies go before the comparison its branch reads
 
@@ -7666,7 +7666,8 @@ the comparison reads or reads what it writes. The comparison then stays beside i
 compare and jump: a copy in between made the comparison's answer a register of its own, written with `setl` and
 `movzx` on every pass of a loop and holding a register through it.
 
-**What a program can observe:** only the time.
+**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`. No program
+is known whose copies have to stay after the comparison: the rule for them is a guard (mortaro/spite#1735).
 
 ## A copy's two sides share a register while they hold one value
 
@@ -9791,7 +9792,7 @@ particles.each(settle)
 ```
 
 **What has to hold.** The function passed is named where the walk is written (`measured`, `simulator.measure`),
-not a local holding a function value, and it takes exactly the element (and the index, for the `_with_index`
+or stands in [a local that only ever holds one](#a-local-that-only-ever-holds-one-function-is-that-function), and it takes exactly the element (and the index, for the `_with_index`
 forms) and answers exactly what the list collects. The walked list is a library `List` whose elements are a class
 of the program or a number, or a `Range`. Each call of the function is then a pass of a loop over the positions,
 and the whole position-loop rule applies to it: it writes only what it alone reaches, reads anything nothing in
@@ -9822,7 +9823,21 @@ runs the positions in order, after measuring the first when the weight is a gues
 and of two calls that would crash either may be the one reported. When it does not band, `--optimization-report`
 lists the walk under "Loops run in order" with what refused it (`` a `map` over a `List<Shape>` runs in order: it
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
+A walk given a function value from any other local, a parameter or an attribute is listed too, whatever it weighs, since nobody
+knows what the function weighs (`` an `each` over a `List<Seedling>` given `chosen` runs in order: it calls a function value it cannot name ``).
 Not in development builds, and not in the standard library.
+
+## A local that only ever holds one function is that function
+
+`var step = tend` and then `seedlings.each(step)` is `seedlings.each(tend)`. The high pass
+`high_optimization_passes/known_functions` writes the function in place of the local wherever a call is given it, so the
+passes after it see a named function: [a walk in bands](#a-walk-given-a-named-function-runs-in-bands) and
+[a copy of the program's own walk](#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands) (mortaro/spite#1786).
+
+**What has to hold.** The local is declared once in its function, with a function of the same object (`tend`, not
+`gardener.tend`, whose object could be another one by the time it is read), and is never assigned again.
+
+**When it does not apply:** a build that holds the program for a reload. **What a program can observe:** the time.
 
 ## A walk of the program's own given a named function runs in bands
 
@@ -9852,8 +9867,8 @@ function given is named where the call is written, and takes and answers exactly
 
 **When it does not apply:** a build that holds the program for a reload, and the library's own functions, whose walks have
 [a way of their own](#a-walk-given-a-named-function-runs-in-bands). A walk of the program that is [written like the library's
-`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from a local
-or an attribute calls the function as written, and the report says that too, at the place of the call
+`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from an attribute, or from a local
+that [may hold more than one](#a-local-that-only-ever-holds-one-function-is-that-function), calls the function as written, and the report says that too, at the place of the call
 (`` `visit` given `step` runs in order: it calls a function value it cannot name ``). It says so whatever the walk weighs, since
 nobody knows what the function weighs. **What a program can observe:** the time.
 
@@ -10096,7 +10111,7 @@ after names and types are resolved, and asks `Step` (`fused_chains/step.spite`) 
 
 | Question | It holds when |
 | --- | --- |
-| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, from values that [have no effect](proofs.md#what-a-step-starts-with-has-no-effect) |
+| Does it take each item once? | it answers something, its only loop at the top starts at 0, runs while the position is below the list's count and steps on by one last, and nothing else names the list, but for reading the item at the position and for the words of a crash. Before the loop it only starts locals, whatever the values do: they are [worked out first](proofs.md#what-a-later-step-is-given-is-worked-out-first) |
 | Does it only gather a list? | it makes one new list, appends to it in one place in its loop, answers it at the end, and does nothing else with it. After the append, the rest of the pass only counts in locals, since the next step's body stands before it |
 
 A step in the middle answers yes to both, the first step too, and the last one only to the first. The functions are
@@ -10153,8 +10168,8 @@ list, which nothing else holds, so the order stays the language's
 marked (`Call.copies_for_a_chain`) so a reload can take it off again. A map that ends such a chain is not run in bands.
 
 What a step writes never decides whether a chain is one loop (mortaro/spite#1714): a proof that can't be made costs a copy, and the
-order is the same. One question still decides it, for a function a program adds to `List`:
-[whether what it starts with has an effect](proofs.md#what-a-step-starts-with-has-no-effect).
+order is the same. Nor does what a step does before its loop: the values every step starts with are
+[worked out before the first item](proofs.md#what-a-later-step-is-given-is-worked-out-first), also when that prints or waits.
 The optimisation report lists a chain over a copy under "Chains that walk a copy". `_copy_to_walk` is a function
 of its own, so a program that replaces `List.copy` changes neither the order nor the items a chain visits
 (`tests/lists/.programs/a_chain_walks_every_item_beside_an_own_copy`). The copy is made before the arguments, which change

@@ -1,0 +1,42 @@
+singleton
+
+var has_a_guest = false
+var answered = ""
+
+var _arriving = Buffer()
+var _taken = 0
+var _last_handle: Long = 0
+var _piece = 0
+
+func bring(bytes: Buffer, piece: Integer) {
+    _arriving = bytes
+    _taken = 0
+    _piece = piece
+    answered = ""
+    has_a_guest = true
+}
+
+func opened(): Long {
+    has_a_guest = false
+    _last_handle = _last_handle + 1
+    return _last_handle
+}
+
+func receive(handle: Long, room: Buffer, bytes: Integer): Integer {
+    fallback handle == _last_handle
+    var left = _arriving.filled_bytes - _taken
+    var given = bytes.minimum(left)
+    given = given.minimum(_piece)
+    room.clear()
+    room.append_buffer(_arriving, _taken, given)
+    _taken = _taken + given
+    return given
+}
+
+func send(room: Buffer, bytes: Integer): Integer {
+    var text = room.read_string_at(0, bytes)
+    if text != null and answered.is_empty {
+        answered = text
+    }
+    return bytes
+}

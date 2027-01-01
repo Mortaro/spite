@@ -9,12 +9,10 @@ var building: HighOptimizationPasses.FunctionBuilding
 
 var _library = Mapping.LibraryFile()
 var _known_steps = Dictionary<String, Step>()
-var _starts: Proofs.ChainsLeaveTheirList.PureStarts
 
 func Chain(starting_model: Model.ProgramModel, starting_building: HighOptimizationPasses.FunctionBuilding) {
     model = starting_model
     building = starting_building
-    _starts = Proofs.ChainsLeaveTheirList.PureStarts(starting_building.program)
 }
 
 func get_first_list(): Compiler.Value {
@@ -100,8 +98,6 @@ func step_of(function: Model.FunctionModel): Step? {
         return null
     }
     var made = Step(model, plain)
-    var started = made.worked_out_at_the_start()
-    made.takes_each_item = made.takes_each_item and _starts.are_pure(started)
     _known_steps[key] = made
     return made
 }
@@ -140,25 +136,14 @@ func is_held(value: Compiler.Value?): Boolean {
 }
 
 # ../../../documentation/proofs.md#what-a-later-step-is-given-is-worked-out-first
-func worked_out_first(index: Integer): List<Compiler.Statement> {
+func worked_out_first(index: Integer): List<Compiler.Value> {
     var step = steps[index]
-    crash step
-    var found = arguments_worked_out(index)
-    step.worked_out_at_the_start().map(evaluated).each(found.append)
-    return found
-}
-
-func arguments_worked_out(index: Integer): List<Compiler.Statement> {
     var call = calls[index]
-    crash call
-    return call.arguments.filter(is_worked_out).map(evaluated)
-}
-
-func is_worked_out(value: Compiler.Value): Boolean {
-    crash steps.first
-    return steps.first.is_worked_out(value)
-}
-
-func evaluated(value: Compiler.Value): Compiler.Statement {
-    return HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
+    crash step and call
+    var found = List<Compiler.Value>()
+    if index > 0 {
+        call.arguments.filter(step.is_worked_out).each(found.append)
+    }
+    step.worked_out_at_the_start().each(found.append)
+    return found
 }

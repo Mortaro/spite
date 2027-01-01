@@ -5439,34 +5439,20 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   tests/lists/a_chain_given_what_fills_a_list_of_its_own_is_one_loop,
   tests/reloading/hot_reload_changes_a_fused_member.
 
-### What a step starts with has no effect
-
-- **Status**: built.
-- **Rule**: every step of a chain starts its locals before the one loop, so a value a step starts with may only answer.
-  Its calls, in the function as it is built, are getters, which another proof already keeps from doing anything
-  ([Whether an answer is already there](#whether-an-answer-is-already-there)), or functions this program's bodies show
-  to be [pure](#whether-a-function-is-pure). Writing the object it is called on counts, unless that is a new library
-  object made for the call, as the text of a hole is. A value call, a foreign call, a wait and an object of the
-  program's own are refused.
-- **Buys**: a function of `List` that begins with `var limit = least * 2`, `var width = other.width` or
-  `var shown = "{least}:"` joins a chain.
-- **Falls back**: the function is no step, and works on the list the steps before it made.
-- **Lives in**: `proofs/chains_leave_their_list` (`PureStarts`), asked once for each function a chain meets. The study
-  of the program's bodies is made only when a start calls something that is no getter.
-- **Checked by**: tests/proofs/every_step_of_a_chain_keeps_its_order, tests/unused/a_step_starts_with_what_only_answers.
-
 ### What a later step is given is worked out first
 
 - **Status**: built.
 - **Rule**: the arguments of a later step, and the values its function starts with, are worked out before the chain's
   loop, and a step that writes what they read changes nothing about them. This is the language's rule and asks for no
-  proof (mortaro/spite#1714), so the order is the same whatever a step writes. Working the values out must leave the first
-  list alone, or the loop walks a copy of it.
+  proof (mortaro/spite#1714), so the order is the same whatever a step writes, and whether or not the values it starts
+  with show something, wait or call a function that was passed. Working the values out must leave the first list alone,
+  the first step's own included, or the loop walks a copy of it.
 - **A halt does not count**: `limit * 1000` may stop the program, and then it stops before the first element's members
   run, in every build. No question here asks what a range proof found, since that may differ between builds (D5324).
 - **Buys**: `lamps.filter_is_lit().find_by_size(limit * 2)` is one loop.
 - **Lives in**: `fused_chains/pass.spite`.
 - **Checked by**: tests/lists/a_chains_order_does_not_depend_on_what_a_step_is_given,
+  tests/lists/a_steps_first_lines_run_before_the_first_item, tests/unused/a_step_starts_with_what_only_answers,
   tests/generics/a_step_changes_what_a_later_step_is_given, tests/proofs/every_step_of_a_chain_keeps_its_order,
   tests/numbers/a_sum_that_does_not_fit_stops_before_the_chain, tests/lists/a_chain_of_passed_functions_changes_its_list.
 

@@ -1,0 +1,91 @@
+uses wire = Wire()
+
+var damage = Damage()
+var server = Http.Server()
+var sockets = WebSocket.Server(server)
+var http = Http.Client()
+var whole = 0
+var refused = 0
+var messages = 0
+
+var _here: IpAddress = "127.0.0.1"
+
+func Guests() {
+    crash server.listen_locally(80)
+    http.largest_idle = 0
+}
+
+func ask_the_server(bytes: Buffer) {
+    bring(bytes)
+    var request = server.next_request()
+    while request {
+        whole = whole + 1
+        var response = Http.Response()
+        var body = request.read_body_as_buffer()
+        response.write_body_buffer(body)
+        crash server.respond(request, response)
+        request = server.next_request()
+    }
+    fallback wire.answered.starts_with("HTTP/1.1 4")
+    refused = refused + 1
+}
+
+func answer_a_request(bytes: Buffer) {
+    bring(bytes)
+    var request = Http.Request()
+    var response = http.send(_here, 80, request)
+    if response {
+        whole = whole + 1
+    } else {
+        refused = refused + 1
+    }
+}
+
+func talk_to_the_server(bytes: Buffer) {
+    bring(bytes)
+    var request = server.next_request()
+    fallback request
+    fallback sockets.asks_to_upgrade(request)
+    var connection = sockets.accept(request)
+    if connection == null {
+        refused = refused + 1
+    }
+    fallback connection
+    whole = whole + 1
+    var message = connection.receive()
+    while message {
+        messages = messages + 1
+        message = connection.receive()
+    }
+    crash connection.closed
+}
+
+func talk_to_a_guest(bytes: Buffer) {
+    bring(bytes)
+    var request = Http.Request()
+    var socket = WebSocket.Client()
+    if not socket.connect(_here, 80, request) {
+        refused = refused + 1
+        return
+    }
+    whole = whole + 1
+    var message = socket.receive()
+    while message {
+        messages = messages + 1
+        message = socket.receive()
+    }
+    crash socket.closed
+}
+
+func bring(bytes: Buffer) {
+    var piece = damage.next(40) + 1
+    wire.bring(bytes, piece)
+}
+
+func taken(): String {
+    var told = "{whole} whole, {refused} refused, {messages} messages"
+    whole = 0
+    refused = 0
+    messages = 0
+    return told
+}

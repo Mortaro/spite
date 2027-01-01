@@ -1591,7 +1591,8 @@ element's, whether or not they print or write, so one that prints shows it. What
 (`.find_by_size(limit * 2)`) is worked out before the first element, so when that stops the program, no member has run.
 It stays what it was then, also when an earlier step changes it: `lamps.filter_and_count().find_by_size(counted)`, where
 `and_count` writes `counted`, looks for the number `counted` held before the first lamp. To look for the new one, write
-two lines.
+two lines. The lines your own function of `List` has above its loop run before the first element too, one step after the
+other, also when they print.
 
 These steps run after each other, each on its own list:
 
@@ -1857,8 +1858,9 @@ particles.each(settle)
 positions](#a-loop-over-a-lists-positions-runs-in-bands): each call of the function is one pass. The compiler
 writes the walk out as that loop (the list and the function's owner read once, then a direct call per element);
 a `map` makes its answer list first, filled to the walk's count with the first element's answer, and each later
-call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, or the
-function is a value kept in a `var`, the walk runs in order as written. The compiler knows a map by its loop, not
+call writes its answer into its own slot, so the list comes out in the elements' order. When the proof fails, the walk runs in order as written.
+A `var` that only ever holds one function of its own object (`var step = settle`) is that function. Given any other function
+value, the walk runs in order too, and the optimization report names it. The compiler knows a map by its loop, not
 its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
 appends the given function's answer, the list returned) runs in bands the same way.
 
