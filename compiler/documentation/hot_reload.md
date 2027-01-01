@@ -576,7 +576,8 @@ question for ever.
 
 One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
 run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
-(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`).
+(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`). When the folder was deleted and made again meanwhile, the stop file is gone, but the keeper's own mark is gone with it, and that
+tells the keeper the same.
 
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is

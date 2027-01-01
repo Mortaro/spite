@@ -50,6 +50,23 @@ func ask_linux() {
     hindered.unlock()
     var hindered_ended = has_ended(hindered_port)
     console.print("the server whose stop file can't be written ended:", hindered_ended)
+    take_the_folder()
+    build_it()
+    var anew_path = built_path("compile_server_watch_ANEW")
+    write_a_text(anew_path, "ANEW")
+    start_a_compiler("--keeps-the-compile-server=ANEW --writes-the-start")
+    var anew_port = port_of_the_server("ANEW")
+    var anew_keeper_path = built_path("compile_server_keeper_ANEW")
+    var anew_keeper_port: Integer? = text_of(anew_keeper_path)
+    crash anew_keeper_port != null
+    take_the_folder()
+    build_it()
+    tell_to_stop(anew_port)
+    crash has_ended(anew_keeper_port)
+    var ended_path = built_path("development_start_ended")
+    var ended_file = File(ended_path)
+    var is_told = ended_file.exists()
+    console.print("a folder made anew is told that its start ended:", is_told)
 }
 
 func build_it() {
@@ -74,7 +91,7 @@ func compiler_with(flag: String): Process {
         "--executable-path={child}/.spite/build/gone.exe"
     ]
     if not flag.is_empty {
-        words.append(flag)
+        flag.split(" ").each(words.append)
     }
     var made = Process(compiler, words)
     made.working_directory = child
@@ -130,10 +147,14 @@ func has_ended(port: Integer): Boolean {
     if is_free(port) {
         return true
     }
+    tell_to_stop(port)
+    return false
+}
+
+func tell_to_stop(port: Integer) {
     var socket = Tcp.Client()
     fallback socket.connect_locally(port) and socket.write_line("stop")
     socket.close()
-    return false
 }
 
 func is_free(port: Integer): Boolean {
