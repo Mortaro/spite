@@ -22,7 +22,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
 | a part of a buffer or a text that is only read | [A part that is only read is read where it stands](optimizations.md#a-part-that-is-only-read-is-read-where-it-stands) | 400 parts: 453 allocations to none |
-| a buffer or a text put together from pieces of one length | [A loop that adds pieces sets their room aside](optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside) | 5000 pieces: 263 to 245 thousand instructions, and no room left over |
+| a buffer or a text put together from pieces of one length | [A loop that adds pieces sets their room aside](optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside) | 5000 joined pieces: 632 to 579 thousand instructions, and no room left over |
 
 ## Counting who holds an object
 
