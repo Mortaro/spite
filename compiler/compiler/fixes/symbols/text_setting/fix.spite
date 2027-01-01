@@ -51,7 +51,7 @@ func declare_the_enum(setting: Symbols.TextSettings.Setting) {
     attribute.declared_type = named(setting.enum_name)
     attribute.value = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('symbol_literal', setting.default_text)
     var shown = setting.values.join("', '")
-    var text = "'{setting.name}' was a text that the program only compares with fixed texts; wrote the enum '{setting.enum_name}' with '{shown}'. A value that nothing compares with has to be added to it"
+    var text = "'{setting.attribute.name}' was a text that the program only compares with fixed texts; wrote the enum '{setting.enum_name}' with '{shown}'. A value that nothing compares with has to be added to it"
     var problem = Diagnostics.Problem(tree.path, attribute.line, text)
     problem.class_name = tree.namespace
     problem.is_among_the_attributes = true
@@ -66,7 +66,6 @@ func place_of_an_enum(tree: AbstractSyntaxTree.Shapes.SourceFile): Integer {
     var place = 0
     while place < tree.declarations.count {
         var declaration = tree.declarations[place]
-        crash declaration
         var is_first = declaration.class == AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration
         var is_before = is_first or declaration.class == AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration
         if not is_before and declaration.class != AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
@@ -86,12 +85,12 @@ func named(written: String): AbstractSyntaxTree.Shapes.Types.NamedType {
 func name_the_enum(setting: Symbols.TextSettings.Setting, place: Symbols.TextSettings.HeldPlace, what: String) {
     fallback place.type_written
     var written = setting.enum_name
-    if place.tree.namespace != setting.owner {
-        written = "{setting.owner}.{setting.enum_name}"
+    if place.tree.namespace != setting.tree.namespace {
+        written = "{setting.tree.namespace}.{setting.enum_name}"
     }
     var removed = Printers.Spite.TypePrinter(place.type_written).text()
     place.type_written.path = written.split(".")
-    var text = "{what} holds the setting '{setting.name}', which is an enum; wrote '{place.name}: {written}'"
+    var text = "{what} holds the setting '{setting.attribute.name}', which is an enum; wrote '{place.name}: {written}'"
     var problem = Diagnostics.Problem(place.tree.path, place.line, text)
     problem.class_name = place.tree.namespace
     problem.function_name = place.function_name

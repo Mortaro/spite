@@ -10,7 +10,7 @@ func test_a_compared_build_setting_refuses_another_value() {
     var program = Compiled("settings", "a_compared_build_setting_is_an_enum")
     program.copies_in = ".copies/refused"
     program.flags = ["--mood=furious"]
-    crash program.is_refused(["error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry"])
+    crash program.is_refused(["error: the setting Build.mood was given 'furious', which is not one of its values: calm, angry: write --mood=calm on the command line, or MOOD=calm in the environment or a .env file"])
 }
 
 func test_a_compared_setting_is_an_enum() {
@@ -24,7 +24,7 @@ func test_a_compared_setting_is_an_enum_in_the_file() {
     var program = Compiled("settings", "a_compared_setting_is_an_enum")
     program.copies_in = ".copies/changed"
     crash program.is_healed(_fixes_of_a_setting)
-    crash program.is_changed("../spite/environment.spite", ["- var level = \"low\"", "+ enum Level {", "+     'low'", "+     'high'", "+     'middle'", "+     'highest'", "+ var level: Level = 'low'"])
+    crash program.is_changed("../spite/environment.spite", ["- var level = \"low\"", "+ enum Level {", "+     'low'", "+     'high'", "+     'middle'", "+     'broken'", "+     'highest'", "+ var level: Level = 'low'"])
 }
 
 func test_a_compared_setting_refuses_another_value() {
@@ -32,13 +32,18 @@ func test_a_compared_setting_refuses_another_value() {
     program.fixes = _fixes_of_a_setting
     program.copies_in = ".copies/refused"
     program.arguments = ["--level=hihg"]
-    crash program.stops(["error: '--level=hihg' is not one of its values: low, high, middle, highest"])
+    crash program.stops(["error: the setting Environment.level was given 'hihg', which is not one of its values: low, high, middle, broken, highest: write --level=low on the command line, or LEVEL=low in the environment or a .env file"])
 }
 
 func test_a_setting_used_as_a_text_stays_one() {
     var program = Started("settings", "a_setting_used_as_a_text_stays_one")
     program.arguments = ["--greeting=good evening"]
     crash program.answers(["false false false", "false false", "false pictures", "false 12", "true", "false yes", "false 2", "false here"])
+}
+
+func test_a_setting_an_unread_file_takes_apart_stays_a_text() {
+    var program = Started("settings", "a_setting_an_unread_file_takes_apart_stays_a_text")
+    crash program.answers(["false"])
 }
 
 func test_an_enum_of_a_setting_finds_a_free_name() {

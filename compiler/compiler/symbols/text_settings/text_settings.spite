@@ -70,9 +70,9 @@ func find_the_settings_of(class_written: String) {
     index = 0
     while index < found.count {
         var setting = found[index]
-        if names.index_of(setting.name) == last_place_of(setting.name, names) {
+        if names.index_of(setting.attribute.name) == last_place_of(setting.attribute.name, names) {
             settings.append(setting)
-            setting_names[setting.name] = true
+            setting_names[setting.attribute.name] = true
         }
         index = index + 1
     }
@@ -171,7 +171,7 @@ func names_a_setting(text: String): Boolean {
     var index = 0
     while index < settings.count {
         var setting = settings[index]
-        if text.contains(setting.name) {
+        if text.contains(setting.attribute.name) {
             return true
         }
         index = index + 1
@@ -459,7 +459,7 @@ func setting_named(owner: String, name: String): Setting? {
     var index = 0
     while index < settings.count {
         var setting = settings[index]
-        if setting.name == name and setting.owner == owner {
+        if setting.attribute.name == name and setting.tree.namespace == owner {
             return setting
         }
         index = index + 1
@@ -577,7 +577,7 @@ func look_at_a_target(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpres
     var index = 0
     while index < settings.count {
         var setting = settings[index]
-        if setting.name == member.name {
+        if setting.attribute.name == member.name {
             setting.is_a_free_text = true
         }
         index = index + 1
@@ -597,7 +597,7 @@ func look_at_a_name(found: AbstractSyntaxTree.Walk.Found.Expression, name: Strin
 }
 
 func judge_a_setting(setting: Setting) {
-    var owner = owner_at(setting.owner)
+    var owner = owner_at(setting.tree.namespace)
     crash owner
     if owner.goes_elsewhere or not setting.values.all(may_be_a_value) {
         setting.stays_a_text = true
@@ -606,7 +606,7 @@ func judge_a_setting(setting: Setting) {
     if setting.parameters.any(is_reached_in_another_way) or not may_write_every_place(setting) {
         setting.stays_a_text = true
     }
-    setting.enum_name = setting.name.pascal_case
+    setting.enum_name = setting.attribute.name.pascal_case
     if is_taken(setting, setting.enum_name) {
         setting.enum_name = "{setting.enum_name}Kind"
     }
@@ -691,19 +691,19 @@ func may_write_every_place(setting: Setting): Boolean {
 func may_write(setting: Setting, place: HeldPlace): Boolean {
     var path = place.tree.path
     fallback table.files[path] === place.tree and table.may_fix_later(path)
-    var reached = table.find(setting.owner, place.tree.namespace)
+    var reached = table.find(setting.tree.namespace, place.tree.namespace)
     fallback reached
-    return reached.namespace == setting.owner
+    return reached.namespace == setting.tree.namespace
 }
 
 func is_taken(setting: Setting, enum_name: String): Boolean {
-    if table.find(enum_name, setting.owner) {
+    if table.find(enum_name, setting.tree.namespace) {
         return true
     }
     var index = 0
     while index < trees.count {
         var tree = trees[index]
-        if tree.namespace == setting.owner and declares_a_type(tree, enum_name) {
+        if tree.namespace == setting.tree.namespace and declares_a_type(tree, enum_name) {
             return true
         }
         index = index + 1
