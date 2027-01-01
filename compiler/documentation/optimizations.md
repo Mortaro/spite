@@ -5619,16 +5619,17 @@ The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `
 | `_room_in_loops`, `largest_caller`, `most_inlined` | 400 instructions in loops, 4 000 in all, 64 calls | a loop that outgrows the processor's instruction cache runs slower than the calls it saved |
 | `most_trips`, `most_unrolled_instructions`, `most_unrolls` | 16 passes, 1 024 instructions, 8 loops | each try evaluates the whole function once more |
 | `most_instructions`, `most_cells` | 20 000 instructions, 600 000 registers times blocks | the evaluation keeps what it knows of every register for every block, which is memory |
-| `steps_per_call`, `_function_step_limit` | 100 000 and 300 000 steps | the compiler runs the program's own code here, and that may never end |
+| `steps_per_call`, `_function_step_limit` | 100 000 steps a call, 2 000 000 where nothing is unknown, 300 000 a function | the compiler runs the program's own code here, and that may never end |
 | `most_memory_words`, `deepest` | 4 194 304 words, 200 calls deep | the same, for memory and for the compiler's own stack |
 | `most_tried`, `_most_walk_steps` | 32 objects, 20 000 blocks | each object walks the whole function, so a long constructor would take the square of its length |
 | `_most_successor_steps` | 4 000 blocks | asked for every call, and the walk may cross the whole function |
 | `_most_blocks_walked` | 400 blocks | asked for every decimal a loop adds to |
+| the count known from `if items.count > n` (`read_a_counted_member`) | 64 items | each item known to be there is a fact of its own, looked through at every read |
 | `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
 | `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
 | `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
 
-The last four rows, `most_tried` and the evaluation's sizes leave out a whole function or an object by its size. No order helps them: one function's
+The last three rows, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
 budget isn't taken from another's.
 
 ### Two whole passes repeat until a round changes nothing
