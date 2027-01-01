@@ -2259,6 +2259,44 @@ threads, a development build, `--debug-memory` and a build that watches the coun
 - **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
   tests/optimizing/objects_of_other_threads_go_back_to_them
 
+## A loop finds its thread's free blocks once
+
+mortaro/spite#123. In a program with threads each allocation and each free in code that bands or started work run
+[looked for the lists of its thread](#small-blocks-come-from-the-compilers-own-free-lists): it read the number of the thread slot, tested
+it, read the lists' address and tested that. In a loop all of them find the same lists.
+
+```gdscript piece
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < 100000 {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+The last low pass (`low_optimization_passes/own_free_blocks`) looks for an allocation or a free that runs in every pass of its loop. It
+puts one question in front of the outermost loop around it: `r40 = the free blocks of this thread`. It calls a routine of the allocator, which makes the lists when the thread has none
+yet, so the answer is never missing. Every allocation and free in the loop gets that register (`Allocate.lists`, `Free.lists`) and
+neither reads nor tests the slot. A register that no processor register is left for lies in the frame, which costs one read instead of
+two and no test.
+
+**Why the lists stay the same.** A function stays on its thread from its start to its end. A thread that waits for the pool takes on other
+work in the meantime, but on itself, with its own lists. The lists are let go of in one place only, when the function that started the
+thread ends.
+
+**When it does not apply:** a resumable step, which may go on with another thread. A function that ends a thread. `_start`, and a function
+[only the first thread runs](#the-first-threads-free-blocks-stand-at-a-fixed-address), which knows its lists' address. Code outside of a
+loop, and a loop that makes objects only in some of its passes, where the question could cost more than it saves. A program without threads, a `--debug-memory` build and a REPL session.
+
+**What a program can observe:** the time.
+
+- **Checked by**: tests/optimizing/a_loop_finds_its_free_blocks_once
+
 ## Scattered free memory is grouped while a loop fills it with objects that stay
 
 A free list hands out the block freed last. After a program let go of many objects in any order, the list jumps all over
@@ -8358,6 +8396,7 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
 | `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
+| `own_free_blocks` | `r9 = the free blocks of this thread` | the allocator's own routine, the same on both | |
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |

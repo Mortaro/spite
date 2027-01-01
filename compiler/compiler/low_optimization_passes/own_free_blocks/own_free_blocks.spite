@@ -1,0 +1,16 @@
+# ../../../documentation/optimizations.md#a-loop-finds-its-threads-free-blocks-once
+func should_run(low: LowIntermediaryRepresentation.LoweredProgram): Boolean {
+    return low.uses_threads and not low.counts_in_states and not low.settings.checks_the_memory
+}
+
+func optimized(low: LowIntermediaryRepresentation.LoweredProgram) {
+    var index = 0
+    while index < low.lowered_functions.count {
+        var function = low.lowered_functions[index]
+        if low.is_selected(function.key) and function.key != low.entry {
+            var pass = Pass(function)
+            pass.transformed()
+        }
+        index = index + 1
+    }
+}
