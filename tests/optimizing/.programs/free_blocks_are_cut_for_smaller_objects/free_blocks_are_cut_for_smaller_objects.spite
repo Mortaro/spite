@@ -1,0 +1,97 @@
+uses console = Console()
+
+var records = ProcessMemory()
+
+var _texts = 40000
+var _letters = 900
+var _kept_every = 4
+var _pieces = 600000
+var _bytes_in_a_megabyte = 1048576
+var _more_at_most = 4
+var _ending = ""
+
+# ../../../../compiler/documentation/optimizations.md#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken
+func FreeBlocksAreCutForSmallerObjects() {
+    var letters = List<String>()
+    while letters.count < _letters {
+        letters.append(".")
+    }
+    _ending = letters.join("")
+    var kept = kept_of_many_texts()
+    var before = megabytes_held()
+    var chain = chain_of(_pieces)
+    var more = megabytes_held() - before
+    console.print("the small objects lie where the texts were:", more <= _more_at_most)
+    var sum = sum_of(chain)
+    console.print("sum of the small objects:", sum)
+    var stayed = right_ones(kept)
+    console.print("texts that stayed as they were:", stayed)
+    chain = Piece(0)
+    var again = kept_of_many_texts()
+    var made_after = right_ones(again)
+    console.print("texts made after them:", made_after)
+    chain = chain_of(_pieces)
+    var second_sum = sum_of(chain)
+    console.print("sum of the small objects made again:", second_sum)
+    stayed = right_ones(kept)
+    made_after = right_ones(again)
+    console.print("texts that are still as they were:", stayed + made_after)
+}
+
+func kept_of_many_texts(): List<String> {
+    var all = List<String>()
+    var kept = List<String>()
+    var index = 0
+    while index < _texts {
+        var text = text_of(index)
+        all.append(text)
+        if index % _kept_every == 0 {
+            kept.append(text)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func text_of(number: Integer): String {
+    return "{number}{_ending}"
+}
+
+func right_ones(texts: List<String>): Integer {
+    var right = 0
+    var index = 0
+    while index < texts.count {
+        if texts[index] == text_of(index * _kept_every) {
+            right = right + 1
+        }
+        index = index + 1
+    }
+    return right
+}
+
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}
+
+func megabytes_held(): Long {
+    var held = records.bytes_held()
+    return held / _bytes_in_a_megabyte
+}

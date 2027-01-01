@@ -5462,9 +5462,19 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### Objects of a class made on one thread
 
-- **Status**: missing.
-- **Falls back**: blocks come from each thread's own size lists, through a call.
-- **Checked by**: tests/classes/class_pools, tests/classes/threaded_class_objects (output only).
+- **Status**: built (mortaro/spite#196).
+- **Rule**: a function that [runs alone](#a-function-only-one-thread-runs-counts-plainly) runs on the thread the program began on.
+  The check of the calls the lowering wrote makes sure of it: only `_start` and other functions that run alone reach it. So
+  when every allocation that makes an object of a class stands in such a function, each object of the class lies in a block
+  of that thread. An allocation in any other function takes the class out, also in one that both kinds of code call.
+- **Buys**: [a free that compares no thread](optimizations.md#the-first-threads-free-blocks-stand-at-a-fixed-address).
+- **Missing**: texts, buffers, the boxes of numbers and the storage of lists, which no class names where they are let go.
+- **Falls back**: the free compares the number of the thread in the block's tag with the first thread's.
+- **Lives in**: `lowering/alone_counts.spite`, which marks `Free.is_from_the_first_thread` right after it settled which
+  functions run alone. The mark says where the block came from, so it stands in `_free_<Class>` too, and a copy of a free keeps
+  it. Only code that runs alone may use it.
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
 
 ### Which classes are asked for their identity
 

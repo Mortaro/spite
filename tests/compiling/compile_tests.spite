@@ -2,7 +2,7 @@ uses build = Build()
 
 func test_a_body_record_names_what_it_missed() {
     var program = Started("compiling", "a_body_record_names_what_it_missed")
-    crash program.answers(["body_reads: ended with 0", "body reads counted, 0 missed", "body_reads,drop_a_read: ended with 0", "a record missed what it read: Reads.Reads", "body reads counted, 1 missed", "body_read: ended with 1", "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables, split_gains, made_entries, numbered_data, walks, counted_work, compile_work, pass_order, program_growth"])
+    crash program.answers(["body_reads: ended with 0", "body reads counted, 0 missed", "body_reads,drop_a_read: ended with 0", "a record missed what it read: Reads.Reads", "body reads counted, 1 missed", "body_read: ended with 1", "error: SPITE_COMPILER_CHECKS has no check 'body_read': the checks are body_reads, drop_a_read, reflection_fills, first_fills, small_executables, split_gains, made_entries, numbered_data, walks, counted_work, compile_work, pass_order, program_growth, own_heap"])
 }
 
 func test_a_broken_cache_entry_is_read_again() {
@@ -458,7 +458,7 @@ func test_a_wrong_lock_proof_stops_a_watched_program() {
 }
 
 func test_a_folder_named_with_a_backslash_is_passed_over() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var program = Started("compiling", "a_folder_named_with_a_backslash_is_passed_over")
     crash program.answers(["made 0"])
 }
@@ -507,6 +507,16 @@ func test_a_digest_names_no_data_by_its_number() {
 func test_an_executable_that_grows_too_large_is_refused() {
     var program = Started("compiling", "an_executable_that_grows_too_large_is_refused")
     crash program.answers(["ended with 1", "error: an executable holds at most 100000 bytes of code and data, and this program needs more: load fewer libraries, or build with '--release', which keeps only what the program uses", "1 error"])
+}
+
+func test_a_windows_program_can_bring_the_compilers_own_heap() {
+    var program = Started("compiling", "a_windows_program_can_bring_the_compilers_own_heap")
+    var said = ["with '' it brings a heap: false", "with 'own_heap' it brings a heap: true"]
+    if build.target_operating_system == 'windows' {
+        said.insert(1, "it ran and said 3188889")
+        said.append("it ran and said 3188889")
+    }
+    crash program.answers(said)
 }
 
 func test_build_setting_file_malformed() {

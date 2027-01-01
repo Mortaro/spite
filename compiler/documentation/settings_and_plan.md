@@ -308,9 +308,10 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `compile_work` | [tells at the end what the compile had to do](#what-a-compile-had-to-do) |
 | `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 | `program_growth` | [counts the functions and their size after each pass](architecture.md#counting-what-each-pass-adds) |
+| `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 
-A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
-only what the check compares, and `small_executables` only refuses. `counted_work` is the one that changes the executable, because counting is what it's for. A word that isn't a check is an error that names
+A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
+a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
 the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
 compile fails.

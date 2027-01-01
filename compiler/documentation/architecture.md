@@ -1669,7 +1669,7 @@ same way. When a change makes a number lower, the test says to lower the one it 
 
 ### What each system primitive answers
 
-Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted` and `kept_memory_given_back` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
+Everything a system does differently, named after what it does and not after any system. A primitive takes its arguments in their natural order (`rcx`, `rdx`, `r8`, `r9` on x64) and answers one number in `rax`. Each target answers every primitive here: Windows by its imports (`generators/windows_x64`), Linux by its routines (`generators/linux_x64/system_routines.spite`); `looked_at_briefly`, `counted_ticks`, `stack_noted`, `kept_memory_given_back`, `highest_bit` and `bytes_cleared` are the shared generator's, the same for both. What a primitive answers when it fails is written below and is the same on every system.
 
 What each takes and answers:
 
@@ -1678,8 +1678,13 @@ What each takes and answers:
 - `heap_block_grown(block, size)`: the block, moved or not, holding size bytes and what it held; 0 when there is no memory left, and the block is then kept as it was.
 - `zeroed_heap_block_grown(block, size)`: the same, with the new bytes zero; 0 and the block kept when there is no memory left.
 - `heap_block_given_back(block)`: the block goes back to the heap; never fails.
-- `pages(size)`: size bytes of fresh zeroed pages, readable and writable, starting on a 64 KiB boundary; 0 when the system has no room for them.
-- `pages_emptied(at, size)`: the pages' memory goes back to the system while their addresses stay reserved; the program does not touch them again before it gives them back. Never fails.
+- `memory_mapped(size)`: size bytes of memory fresh from the system, zero, readable and writable, starting on a page; 0 when the system has none left. Only [the compiler's own heap](#the-compilers-own-heap) asks, as for the next two.
+- `memory_unmapped(at, size)`: exactly what one memory_mapped gave goes back to the system; never fails.
+- `pages_usable_again(at, size)`: pages pages_emptied emptied are zero, readable and writable again; 0 when the system has no memory for them.
+- `highest_bit(value)`: the place of the highest bit that is 1, from 0. The value is not 0.
+- `bytes_cleared(at, size)`: the size bytes at `at` become zero.
+- `pages(size)`: size bytes of fresh zeroed pages, readable and writable, 65,536 of them starting on a 64 KiB boundary; 0 when the system has no room for them.
+- `pages_emptied(at, size)`: the pages' memory goes back to the system while their addresses stay reserved; the program does not touch them again before it gives them back. Answers 1, or 0 when the system refused and the pages hold what they held.
 - `pages_given_back(at, size)`: the pages pages(size) made go back to the system; never fails.
 - `standard_stream(number)`: the system's handle of the program's output (1) or its errors (2).
 - `written(stream, bytes, length)`: writes the length bytes at bytes to the stream; answers 1, or 0 when the stream takes no more (a closed pipe, a full disk). A failed write never stops the program.
@@ -1709,7 +1714,7 @@ What each takes and answers:
 - `first_fault_handler(function)`: every fault of every thread goes to the function first, before any handler a library set. Answers what the system answers, never read.
 - `report_stack_kept(size)`: the calling thread keeps size bytes of its stack for a report written after the stack ran out; answers 1, or 0 when the system could not keep them.
 - `unwind_finder(start, length, finder)`: the function finder answers the unwind entry of any code placed between start and start + length, code a reload swapped in; answers 1, or 0 when the system took no finder.
-- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `kept_memory_given_back()`, `free_blocks_grouped(size, count)`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
+- `lock(lock)`, `unlock(lock)`, `wait_on_condition(condition, lock)`, `wake_one_on_condition(condition)`, `wake_all_on_condition(condition)`, `let_the_thread_go(thread)`, `clock_ticks(at)`, `clock_frequency(at)`, `processor_count()`, `pause(milliseconds)`, `looked_at_briefly(at, ticks)`, `counted_ticks()`, `stack_noted(at)`, `kept_memory_given_back()`, `free_blocks_grouped(size, count)`, `own_free_blocks()`: the thread primitives, as [the list](optimizations.md#the-system-primitives-are-instructions-of-their-own) gives them.
 
 ### A call shape and a value allocation are chosen by the build
 
@@ -1935,7 +1940,7 @@ every function is placed): there the caller's `rbp` and return address are on th
 A thread starts with `rbp` 0 (`clone` hands it its maker's, which would lead the walk into the maker's stack), and a frame
 whose saved `rbp` is 0 is the thread's outermost: its return address lies in the routine that started the thread, which is
 no caller, so the walk ends there and a band's report goes on at its starter's note.
-`pages` and `pages_given_back` are [below](#the-pages-of-a-linux-build); `pages_emptied` is `madvise` with
+`pages` and `pages_given_back` are [below](#the-pages-of-the-compilers-own-heap); `pages_emptied` is `madvise` with
 `MADV_DONTNEED`. `written` writes until every byte is written and answers 0 at the first refusal. `thread_slot` counts
 the slots of the thread's block from `0x1480` and answers `no_thread_slot_left` past the 336th, where the block's
 record begins. `_start` ignores `SIGPIPE`, so a write into a closed pipe is refused (`EPIPE`) and the line is lost,
@@ -1967,52 +1972,77 @@ overflow then, not only up to 1 MiB.
 
 Nothing of this runs before there is a fault.
 
-#### The pages of a Linux build
+### The compiler's own heap
 
-The small block allocator asks for its chunks one at a time, 64 KiB each, and finds a block's chunk by masking the
-block's address, so each starts at a multiple of 64 KiB. The system counts every mapping of a program, and most
-systems allow 65,530 (`vm.max_map_count`). A chunk that is a mapping of its own ends a program at 4 GB with memory
-left (mortaro/spite#1380), so `pages(65536)` cuts the chunks from regions of 16 MiB, each one mapping and one call to
-the system for 256 chunks. A region starts right below the one before it whenever the system can put it there, and
-then both are one mapping.
+On Linux no library keeps a heap for the program, so the compiler brings one (mortaro/spite#845). It is written once, in the
+low form, with no name of a system in it (mortaro/spite#1679):
 
-`pages_given_back` empties such a chunk (`madvise`, `MADV_DONTNEED`), so its memory goes back at once, and notes its
-address for the next `pages(65536)`, which finds it zeroed. Unmapping it would cut a hole into its region, and every
-hole makes one more mapping. The addresses given back stand in a room of 8 MiB, mapped when the first comes back and
-filled only as far as it is used: 1,048,576 chunks, 64 GB. One lock serves the regions and the noted addresses
-(`pages.pieces`). It is never held while the system empties a chunk.
+| File | What it holds |
+| --- | --- |
+| `lowering/own/heap_writing.spite` | the heap: `heap_block`, `heap_block_given_back`, `heap_block_grown` and their zeroed forms |
+| `lowering/own/pages_writing.spite` | the chunks: `pages` and `pages_given_back` |
+| `lowering/own/memory_kit.spite` | the lock and the small steps both use |
+| `generators/x64/own_heap.spite` | writes those functions behind the program's code and calls them |
 
-What can't be done this way is done as for any other size: `pages` maps 64 KiB more than it was asked for and gives
-back what sticks out on both sides, `pages_given_back` unmaps. That is a chunk when the system has no 16 MiB left in
-one piece, or one that comes back when the room is full or the system refuses to empty it. Checked by:
-tests/classes/many_objects_take_few_mappings_on_linux.
+`OwnHeap` lowers them into a program of their own, which shares the data of the real one, and gives them to an emitter of their
+own. So they are always written with registers, also in a development build, and no pass, printer or reload sees a function
+nobody wrote. Only what a program calls is written: a program that never allocates holds none of it.
 
-#### The heap of a Linux build
+The system only hands over memory and takes it back. Four primitives do that: `memory_mapped`, `memory_unmapped`,
+`pages_emptied` and `pages_usable_again`. Nothing is asked that only one system can do: a mapping goes back whole, as it came,
+and a chunk may start anywhere.
 
-`heap_block`, `heap_block_given_back` and `heap_block_grown` (and their zeroed forms) keep a heap of their own (mortaro/spite#845): the small block allocator
-takes its large blocks from them (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
-deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class and the bytes
-asked. A block of at most 256 KiB, header included, comes in one of 48 sizes, four for each doubling from 128 bytes, so a
-quarter of it at most is room nobody asked for. (With one size for each doubling a list of 512 items, 4,096 bytes and
-the header, took 8,192.) It comes from a free list of its class (`heap.blocks`, one lock for the lists) or is cut from
-a 4 MiB chunk, which starts at a multiple of 4 MiB; a freed block goes back on its list and is used again, so a program
+A Linux build always uses it. A Windows build takes its blocks from the system's heap. With
+`SPITE_COMPILER_CHECKS=own_heap` it uses this one too, which is how the heap is tried on Windows. Hot reload leaves the word out.
+Checked by: tests/compiling/a_windows_program_can_bring_the_compilers_own_heap.
+
+The small block allocator takes its large blocks from the heap (over 1016 bytes), as the lowering does for its own tables (the pending frees, the trial
+deletion's sets, the singletons kept to the end). A block keeps 16 bytes before it: its size class, the bytes
+asked and how far into its chunk it starts. A block of at most 256 KiB, header included, comes in one of 45 sizes, four for each doubling from 128 bytes, so a
+quarter of it at most is room nobody asked for. It comes from a free list of its class (`heap.blocks`, one lock for the lists) or is cut from
+a 4 MiB chunk; a freed block goes back on its list and is used again, so a program
 maps a chunk now and then instead of a page for every block (a release build of a small program made 828,000 `mmap` and
-`munmap` pairs before). A larger block is mapped alone and unmapped when freed. Every block is zeroed when it is taken,
-as mapped pages are, and a block grown in its place zeroes what it gains, so a program reads the same bytes it read when
-every block was mapped. A block resized within its class stays where it is.
+`munmap` pairs before). A larger block is mapped alone and unmapped when freed.
+
+Every block is zero when it is taken. Memory fresh from the system is already, so only a block that is used again is cleared, and
+only the bytes its caller doesn't write itself: all of them for a zeroed one, none for a plain one, and the new ones for one that
+moved to grow. A block grown in its place clears what it gains. A block resized within its class, or within its pages when it is
+mapped alone, stays where it is.
 
 **What was let go returns to the system** (mortaro/spite#1364), as the pages of
 [the small chunks](optimizations.md#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system) do, and by the same rule:
 the free that brings the bytes let go since the last sweep, less those taken again, to 16 MiB and to an eighth of the
 chunks mapped, sweeps the lists. The first two pages of a chunk count, for each of its pages, the bytes of it that are
-free. A block on a page that is free whole leaves its list for good, that page goes back (`madvise`), its other pages
+free. A block on a page that is free whole leaves its list for good, that page goes back, its other pages
 follow when their other blocks go, and a chunk with nothing left in it is unmapped. So a sweep costs in proportion to
 what was let go, and a program that keeps taking and letting go of the same sizes never sweeps. Before, nothing of a
 chunk ever went back: the compiler building itself held 2.1 GB of such blocks in its low passes.
 A program that makes and drops the same every round would give its chunks back and fetch them again each time, so the heap
 keeps the same account as the small chunks: no sweep runs while sixteen times what was fetched again is more than all
 that was let go. Checked by: tests/lists/lists_let_go_give_their_memory_back,
-tests/programs/what_a_program_rebuilds_every_round_stays_on_linux.
+tests/programs/what_a_program_rebuilds_every_round_stays_on_linux,
+tests/programs/threads_share_one_heap.
+
+#### The lock of the compiler's own heap
+
+One lock serves the lists of the heap, another the chunks. A program in which no other thread can enter has neither. Taking a
+free one is one exchange. A thread that finds it held looks at it again after about 200 ticks of the processor, and after 32 looks
+it lets another thread run each time, so a thread that was stopped while it held the lock is not waited for by spinning.
+
+#### The pages of the compiler's own heap
+
+The small block allocator asks for its chunks one at a time, 64 KiB each, and finds a block's chunk by masking the
+block's address, so each starts at a multiple of 64 KiB. Linux counts every mapping of a program, and most
+systems allow 65,530 (`vm.max_map_count`). A chunk that is a mapping of its own ends a program at 4 GB with memory
+left (mortaro/spite#1380), so `pages(65536)` cuts the chunks from regions of 16 MiB, each one mapping and one call to
+the system for 256 chunks. When the system has no 16 MiB left in one piece, a region holds 128 KiB, and so one chunk at least.
+
+`pages_given_back` empties such a chunk, so its memory goes back at once, and notes its
+address for the next `pages(65536)`, which finds it zeroed. Unmapping it would cut a hole into its region, and every
+hole makes one more mapping. A chunk the system refuses to empty is cleared and noted all the same. The addresses given back stand in a room of 8 MiB, mapped when the first comes back and
+filled only as far as it is used: 1,048,576 chunks, 64 GB. Past that a chunk's memory goes back and its address is never used again. One lock serves the regions and the noted addresses
+(`pages.pieces`). It is never held while the system empties a chunk. Any other size is a mapping of its own. Checked by:
+tests/classes/many_objects_take_few_mappings_on_linux.
 
 ### An executable that grows too large
 

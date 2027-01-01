@@ -17,7 +17,11 @@ func emit(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
     }
     var checks_in_the_slow_half = false
     if state.small_blocks.inlines_size(size) {
-        state.small_blocks.allocate_inline(size)
+        var has_its_lists = allocate.lists >= 0
+        if has_its_lists {
+            frames.read_into(encoder.r11, allocate.lists)
+        }
+        state.small_blocks.allocate_inline(size, has_its_lists)
         checks_in_the_slow_half = state.small_blocks.sets_slow_halves_apart
     } else {
         frames.read_into(encoder.rcx, allocate.size)

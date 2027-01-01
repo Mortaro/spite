@@ -2360,9 +2360,10 @@ bytes takes a 48-byte block with its tag; 16 bytes apart, every object whose siz
 to the rounding.
 
 - **The size class is worked out while compiling.** An allocation whose size is a constant (every object, every
-  box, every frame) of up to 120 bytes is written in place: a load of its class's list head, a test, two moves to
+  box, every frame) of up to 1016 bytes is written in place: a load of its class's list head, a test, two moves to
   unlink the block, its tag, and the stores that clear it, with a call to the shared routine only when the list is
-  empty. In a program with threads the place first finds the thread's own lists through its thread slot (two loads
+  empty. Up to 120 bytes are cleared by one store for each 8 bytes, more by a loop of five instructions that stores 16 at a time
+  (mortaro/spite#84). In a program with threads the place first finds the thread's own lists through its thread slot (two loads
   and two tests), and calls the routine when the thread has none yet. A size known only at run time calls the
   shared routine, which works the class out from the size.
 - **Freeing is a few instructions in place**: the block's tag gives its class, the block is marked free and pushed
@@ -2400,8 +2401,9 @@ routines, the list and the report function are written only for `--debug-memory`
 **When it does not apply:** a program that allocates nothing carries none of it; blocks above 1016 bytes come from the
 system heap; a `--debug-memory` build calls its routines for every allocation and free.
 
-**What a moron can observe:** only the time and the memory. Memory freed into a class stays with that class until
-its whole chunk is free ([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
+**What a moron can observe:** only the time and the memory. Memory freed into a class serves smaller sizes too
+([below](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken)), and larger ones once its whole chunk is free
+([a chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)). A pointer the program frees and then uses is reused sooner than the system heap reused it, so a
 fault of the compiler that reads freed memory shows at once instead of by luck.
 
 ```gdscript piece
@@ -2419,6 +2421,153 @@ func Points() {
 
 Each `Point` (two `Integer`s) is its size class's list head popped and pushed back, with no call into the system; measured on
 the cases in the report (`objects_that_never_leave_their_function_live_in_the_frame`, `report_over_records`, ...).
+
+## A free block is cut into smaller ones before a new chunk is taken
+
+mortaro/spite#84. A freed block goes on the list of its size class, and only that class took from it. A program that let go of
+many large objects and then made many small ones held both: the free blocks of the first and new chunks for the second.
+
+```gdscript piece
+func FreeBlocksAreCut() {
+    var kept = some_of_many_texts()
+    var chain = chain_of(600000)
+    console.print(kept.count, chain.number)
+}
+```
+
+`some_of_many_texts` makes 40,000 texts of 900 letters and keeps each fourth. No page is all free, so nothing goes back to the
+system. The chain's objects took 14 MB of new chunks beside 27 MB of free blocks. Now they lie in those blocks.
+
+Before the shared routine takes a new chunk from the system, it looks for a free block at least twice as large as the one asked
+for, from the largest class down (`cut_larger_free_blocks` in `generators/x64/small_blocks.spite`):
+
+- It cuts the block into blocks of the asked size, one after the other, and goes on with the next block of that class until it
+  has at least 32 of them. So a run of new objects lies side by side (D5614), and the look over the lists is paid once for 32.
+- What is left of each block goes on the list of its own size. 8 bytes are too few for a block. They count as cut away from
+  the chunk, so the chunk still goes back to the system once all its blocks are free.
+
+**Why it never takes more memory.** Blocks are only cut when the thread has no free block of the asked size and its chunk is used
+up. So the blocks of a size never come to more than that size needed at its peak and one round of cutting. Before, the thread held the
+sum of the peaks of all sizes. That is still the most it can hold.
+
+**When it does not apply:** small free blocks aren't joined into a larger one. Only a whole free chunk or page does that, through the
+system. A block less than twice as large stays whole, because it would give one block and a rest. A `--debug-memory` build, a REPL
+session and a build that swaps its code keep each block in its class, since they find their blocks by it.
+
+**What a program can observe:** the memory.
+
+- **Checked by**: tests/optimizing/free_blocks_are_cut_for_smaller_objects
+
+## The first thread's free blocks stand at a fixed address
+
+mortaro/spite#196. In a program with threads an allocation finds the lists of its thread through the thread slot: it reads the
+slot's number, tests it, reads the lists' address and tests that. A program without threads has one set of lists in its
+data, and takes their address as a constant.
+
+The thread the program began on now has its lists in the program's data too. `_start` puts their address in the thread slot before
+anything is allocated (`emit_the_starting_routine` in `generators/x64/small_blocks.spite`), so code that asks the slot finds the same
+lists. And a function [only that thread runs](#a-function-only-one-thread-runs-counts-plainly) doesn't ask:
+
+```gdscript piece
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+| | before | now |
+| --- | --- | --- |
+| find the lists | 2 loads, 2 tests | the address, as a constant |
+| let go of an object | the same, then a load and a comparison with the thread's number | the address, then one comparison with 0 |
+| let go of an object [only this thread makes](proofs.md#objects-of-a-class-made-on-one-thread) | the same | the address |
+
+The first thread's number is 0. A block whose tag holds another number came from a thread of the pool. Its free calls the shared
+routine, which hands it back to its thread.
+
+**When it does not apply:** code that a band or started work reaches, and a function that starts work itself. A program that hands a
+function to C, since C may call it on any thread. `--debug-memory` builds, REPL sessions and builds that swap their code.
+
+**What a program can observe:** the time. The program asks the system for its thread slot when it starts, and no longer at its
+first allocation.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
+## A loop on the first thread lets objects go without asking
+
+mortaro/spite#196. An object goes with a call of `_free_<Class>`, which is written once for all code. Any thread may run it, so it looked for
+the lists of its thread, compared the thread the block came from and asked at every count whether to lock, also when only
+[a function one thread runs](proofs.md#a-function-only-one-thread-runs-counts-plainly) called it.
+
+```gdscript piece
+while round < 200 {
+    ledger.enter(round)
+    round = round + 1
+}
+```
+
+Each round makes an `Entry` and lets the one before it go. A call in a loop of such a function now goes to a copy, `_free_Entry$alone`
+(`low_optimization_passes/frees_on_the_first_thread`). Only the first thread's code calls the copy, so it is a function one thread runs
+as well: it counts plainly and finds [the lists at their fixed address](#the-first-threads-free-blocks-stand-at-a-fixed-address). When it lets go of
+what the object held, it calls the copies for those classes too. With the fixed address this saves 14 instructions for each object made and let
+go, counted over 1,000,000 of them.
+
+**When it does not apply:** a call outside of a loop, which would cost a copy and save little. `_free_by_class`, for an object whose class isn't
+known. A class whose objects only the first thread's code lets go of anyway, whose one function is enough. A program without
+threads, a development build, `--debug-memory` and a build that watches the counts.
+
+**What a program can observe:** the time, and a few hundred bytes for each class with a copy.
+
+- **Checked by**: tests/optimizing/the_first_thread_finds_its_free_blocks_without_asking,
+  tests/optimizing/objects_of_other_threads_go_back_to_them
+
+## A loop finds its thread's free blocks once
+
+mortaro/spite#123. In a program with threads each allocation and each free in code that bands or started work run
+[looked for the lists of its thread](#small-blocks-come-from-the-compilers-own-free-lists): it read the number of the thread slot, tested
+it, read the lists' address and tested that. In a loop all of them find the same lists.
+
+```gdscript piece
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < 100000 {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+```
+
+The last low pass (`low_optimization_passes/own_free_blocks`) looks for an allocation or a free that runs in every pass of its loop. It
+puts one question in front of the outermost loop around it: `r40 = the free blocks of this thread`. It calls a routine of the allocator,
+which makes the lists when the thread has none yet, so the answer is never missing. Every allocation and free in the loop gets that register
+(`Allocate.lists`, `Free.lists`) and neither reads nor tests the slot.
+
+The answer always lies in the frame (`LowFunction.lists_of_free_blocks`, read by `Placement.place`), so an allocation reads once instead of
+twice and tests nothing. In a processor register it cost more than it saved: in the program above the new object had to leave its own
+register for it. Counted over 1,280,000 objects in a `map`, it is 5 instructions less for each.
+
+**Why the lists stay the same.** A function stays on its thread from its start to its end. A thread that waits for the pool takes on other
+work in the meantime, but on itself, with its own lists. The lists are let go of in one place only, when the function that started the
+thread ends.
+
+**When it does not apply:** a resumable step, which may go on with another thread. A function that ends a thread. `_start`, and a function
+[only the first thread runs](#the-first-threads-free-blocks-stand-at-a-fixed-address), which knows its lists' address. Code outside of a
+loop, and a loop that makes objects only in some of its passes, where the question could cost more than it saves. A program without threads, a `--debug-memory` build and a REPL session.
+
+**What a program can observe:** the time.
+
+- **Checked by**: tests/optimizing/a_loop_finds_its_free_blocks_once
 
 ## Scattered free memory is grouped while a loop fills it with objects that stay
 
@@ -2616,13 +2765,26 @@ The sweep takes no lock, because only the owner touches its lists. It is left ou
 sweep would look at more free blocks than were let go of since the last one, by the same price as every other. What it
 gives back isn't counted as fetched again, so it doesn't hold back the sweeps of the next phase.
 
+**What stays half empty.** Counted in the compiler while it built itself (2,850 MB at its highest), by reading the tag of every block every 27 seconds. Four of those moments:
+
+| Seconds since the start | Chunks | Free in them | Chunks less than half in use | A free block whose next one lies in the same chunk |
+| --- | --- | --- | --- | --- |
+| 86 | 13,257 | 32 MB of 828 | 3 % | 3 % |
+| 301 | 26,595 | 422 MB of 1,662 | 29 % | 57 % |
+| 548 | 16,651 | 633 MB of 1,040 | 63 % | 45 % |
+| 575 | 1,237 | 19 MB of 77 | 25 % | 60 % |
+
+Between the last two rows the compiler gave 963 MB of chunks back, and that didn't scatter the free blocks. A sweep takes the blocks of a whole page or chunk out of the lists and leaves the others in their
+order, and after it more of them have their next one nearby. What stays half empty goes to the next objects: [a free block is
+cut](#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken) for sizes that have none.
+
 **When it does not apply:** the thread the program began on and threads a C library made, which never sleep in the pool. Work
 that comes back within a quarter of a second, such as the bands of a game's frames, finds the memory where it was.
 
 **What a moron can observe:** only the memory. Work that comes after a longer rest asks the system for its chunks again, one
 for each 64 KiB.
 
-- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back
+- **Checked by**: tests/optimizing/a_thread_that_stays_asleep_gives_its_small_blocks_back, tests/optimizing/a_loop_in_bands_keeps_its_threads_blocks
 
 ## A hot-reload build finds its objects in the allocator's chunks
 
@@ -9086,14 +9248,18 @@ representation (D4432), so `--inspect=low-ir` shows where a program goes paralle
 | `pause` | `pause this thread for r9 milliseconds` | `Sleep` | `nanosleep`, or `sched_yield` for 0 |
 | `stack_noted` | `note at r4 where this thread's stack stands` | the processor's own instructions, the same on both | |
 | `counted_ticks` | `r4 = the ticks of the processor's counter` | the processor's own instruction, the same on both | |
+| `own_free_blocks` | `r9 = the free blocks of this thread` | the allocator's own routine, the same on both | |
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
-| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
+| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the lists of [the compiler's own heap](architecture.md#the-compilers-own-heap) |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
-| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` trimmed to a 64 KiB boundary |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` for any other size |
 | `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`; a piece given back is kept for the next `pages` |
+| `memory_mapped`, `memory_unmapped` | `r4 = r3 bytes of memory the system maps` (only in the compiler's own heap) | `VirtualAlloc`, `VirtualFree` | `mmap`, `munmap` |
+| `pages_usable_again` | `r5 = the emptied pages at r3 usable again, r4 bytes` (only there) | `VirtualAlloc` | nothing to do |
+| `highest_bit`, `bytes_cleared` | `r4 = the place of the highest bit of r3`, `clear r4 bytes at r3` (only there) | the processor's own instructions, the same on both | |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
@@ -9118,7 +9284,7 @@ No system's function name appears in the low representation for them, nor in the
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
-primitives, and refuses a program that needs one it doesn't have, except for the four marked "the same on both",
+primitives, and refuses a program that needs one it doesn't have, except for those marked "the same on both",
 which the shared generator writes in place). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
 `rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
 each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was

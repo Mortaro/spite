@@ -6,6 +6,7 @@ var emitter_state = Generators.X64.EmitterState()
 var system_libraries = List<String>()
 var system_imports = List<List<String>>()
 var fault_unblocking = List<Integer>()
+var own_heap: Generators.X64.OwnHeap? = null
 
 var _flags_none = "31 D2"
 var _from_the_system_folder = "31 D2 41 B8 00 08 00 00"
@@ -95,7 +96,16 @@ func emit_the_start(state: Generators.X64.EmitterState) {
     thread_slots.emit_the_routines(state)
 }
 
-func emit_the_system_routines(_state: Generators.X64.EmitterState) { }
+# ../../../documentation/architecture.md#the-compilers-own-heap
+func emit_the_system_routines(state: Generators.X64.EmitterState) {
+    fallback own_heap and own_heap.is_wanted
+    state.span_keys.append("_own_heap")
+    state.span_starts.append(state.functions_end)
+    var inner = own_heap.emitter()
+    var system = WindowsEmitting(inner.state)
+    inner.take_the_system(system)
+    own_heap.emit_with(inner)
+}
 
 func start_a_function(_state: Generators.X64.EmitterState, _key: String) { }
 
@@ -109,6 +119,11 @@ func entry_offset(state: Generators.X64.EmitterState): Integer {
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func call_a_primitive(name: String) {
+    if own_heap and own_heap.answers(name) {
+        own_heap.note_a_wanted_name(name)
+        own_heap.call(name)
+        return
+    }
     var routine_code = Generators.X64.RoutineCode(emitter_state.encoder, emitter_state.data_fixups)
     var fixups = Generators.X64.Fixups(emitter_state)
     if name == "heap_block" or name == "zeroed_heap_block" {
@@ -137,13 +152,16 @@ func call_a_primitive(name: String) {
     } else if name == "system_library_opened" {
         routine_code.code(_from_the_system_folder)
         fixups.call_import("LoadLibraryExA")
-    } else if name == "pages" {
+    } else if name == "pages" or name == "memory_mapped" {
         routine_code.code("48 89 CA 31 C9 41 B8 00 30 00 00 41 B9 04 00 00 00")
         fixups.call_import("VirtualAlloc")
     } else if name == "pages_emptied" {
         routine_code.code("41 B8 00 40 00 00")
         fixups.call_import("VirtualFree")
-    } else if name == "pages_given_back" {
+    } else if name == "pages_usable_again" {
+        routine_code.code("41 B8 00 10 00 00 41 B9 04 00 00 00")
+        fixups.call_import("VirtualAlloc")
+    } else if name == "pages_given_back" or name == "memory_unmapped" {
         routine_code.code("31 D2 41 B8 00 80 00 00")
         fixups.call_import("VirtualFree")
     } else if name == "standard_stream" {

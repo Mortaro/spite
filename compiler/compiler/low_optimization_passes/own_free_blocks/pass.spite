@@ -1,0 +1,83 @@
+# ../../../documentation/optimizations.md#a-loop-finds-its-threads-free-blocks-once
+
+var nests = LowOptimizationPasses.GroupedBlocks.LoopNests()
+var function: LowIntermediaryRepresentation.LowFunction
+
+var _users = List<Integer>()
+var _outermost = List<Integer>()
+var _lists = Dictionary<Integer, Integer>()
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func transformed() {
+    fallback not function.counts_alone and not function.is_resumable and not function.ends_a_thread
+    note_the_users()
+    fallback not _users.is_empty
+    nests.read_the_function(function)
+    _users.each(note_its_loop)
+    _outermost.each(find_the_lists_before)
+    _users.each(hand_over_the_lists)
+}
+
+func note_the_users() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if block.instructions.any(makes_or_lets_go) {
+            _users.append(block_index)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func makes_or_lets_go(instruction: Compiler.Instruction): Boolean {
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Allocate or instruction.class == LowIntermediaryRepresentation.Instructions.Free
+}
+
+func note_its_loop(block_index: Integer) {
+    var innermost = nests.innermost_of(block_index)
+    fallback innermost >= 0 and nests.runs_in_every_pass(block_index, innermost)
+    var header = nests.outermost_of(innermost)
+    fallback not _outermost.contains(header)
+    _outermost.append(header)
+}
+
+func find_the_lists_before(header: Integer) {
+    var entrances = LowOptimizationPasses.GroupedBlocks.LoopEntrances(function, nests)
+    var entrance = entrances.entrance_of(header)
+    fallback entrance
+    var before = entrances.new_block()
+    entrances.enter_through(entrance, before)
+    var lists = function.register_count
+    function.register_count = lists + 1
+    var none_given = List<Integer>()
+    var found = LowIntermediaryRepresentation.Instructions.SystemPrimitive(lists, "own_free_blocks", none_given)
+    var onward = LowIntermediaryRepresentation.Instructions.Jump(header)
+    var block = function.blocks[before]
+    crash block
+    block.instructions.append(found)
+    block.instructions.append(onward)
+    _lists[header] = lists
+    function.lists_of_free_blocks.append(lists)
+}
+
+func hand_over_the_lists(block_index: Integer) {
+    var innermost = nests.innermost_of(block_index)
+    fallback innermost >= 0
+    var lists = _lists[nests.outermost_of(innermost)]
+    fallback lists != null
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+            instruction.lists = lists
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Free {
+            instruction.lists = lists
+        }
+        index = index + 1
+    }
+}

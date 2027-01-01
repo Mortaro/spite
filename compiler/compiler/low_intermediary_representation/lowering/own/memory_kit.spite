@@ -1,0 +1,146 @@
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+
+var no_state = FunctionLoweringState()
+var no_lowering = FunctionLowering(no_state)
+var machine = MachineWriting(no_lowering)
+
+var _never_written = 8
+var _ticks_of_a_look: Long = 200
+var _looks_before_a_rest: Long = 32
+
+func MemoryKit(starting_machine: MachineWriting) {
+    machine = starting_machine
+}
+
+func get_locks(): Boolean {
+    return machine.program.uses_threads
+}
+
+# ../../../../documentation/architecture.md#the-lock-of-the-compilers-own-heap
+func take_the_lock(state: Integer) {
+    fallback locks
+    var nobody = machine.constant_of(0)
+    var somebody = machine.constant_of(1)
+    var held = exchanged(state, nobody, somebody)
+    var is_free = opened_unless_zero(held)
+    var waited_for = machine.one_listed(state)
+    machine.called_for_nothing("_own_heap.wait_for", waited_for)
+    machine.closed(is_free)
+}
+
+func let_the_lock_go(state: Integer) {
+    fallback locks
+    machine.stored_number(state, 0, 0)
+}
+
+# ../../../../documentation/architecture.md#the-lock-of-the-compilers-own-heap
+func write_the_waiting() {
+    machine.begin("_own_heap.wait_for", 1)
+    var state = 0
+    var looks = machine.variable(0)
+    var looking = machine.loop_top()
+    var held = machine.loaded(state, 0)
+    var is_held = opened_unless_zero(held)
+    look_again(state, looks)
+    machine.writing.jump_to(looking)
+    machine.writing.switch_to(is_held)
+    var nobody = machine.constant_of(0)
+    var somebody = machine.constant_of(1)
+    var held_before = exchanged(state, nobody, somebody)
+    var was_taken = opened_unless_zero(held_before)
+    machine.writing.jump_to(looking)
+    machine.writing.switch_to(was_taken)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func look_again(state: Integer, looks: Integer) {
+    machine.step_by(looks, 1)
+    var has_looked_long = machine.compared_to('greater', looks, _looks_before_a_rest)
+    var looks_on = machine.opened_when(has_looked_long)
+    var no_time = listed_number(0)
+    machine.system_primitive("pause", no_time)
+    machine.closed(looks_on)
+    var word = machine.plus_number(state, _never_written)
+    var longest = machine.constant_of(_ticks_of_a_look)
+    var looked_at = machine.two_listed(word, longest)
+    machine.system_primitive("looked_at_briefly", looked_at)
+}
+
+func exchanged(address: Integer, expected: Integer, desired: Integer): Integer {
+    var target = machine.writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.CompareExchange(
+        target,
+        address,
+        0,
+        expected,
+        desired,
+        'bits_64',
+        true,
+    )
+    machine.writing.emit(made)
+    return target
+}
+
+func opened_unless_zero(value: Integer): Integer {
+    var is_something = machine.compared_to('not_equal', value, 0)
+    return machine.opened_when(is_something)
+}
+
+func listed_number(value: Long): List<Integer> {
+    var register = machine.constant_of(value)
+    return machine.one_listed(register)
+}
+
+func times(value: Integer, factor: Long): Integer {
+    var register = machine.constant_of(factor)
+    return machine.product_of(value, register)
+}
+
+func shifted_right(value: Integer, bits: Long): Integer {
+    var register = machine.constant_of(bits)
+    return machine.arithmetic('shift_right', value, register)
+}
+
+func set(target: Integer, value: Long) {
+    var register = machine.constant_of(value)
+    machine.copied(target, register)
+}
+
+func count(
+    address: Integer,
+    offset: Integer,
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    amount: Integer,
+) {
+    var before = machine.loaded(address, offset)
+    var after = machine.arithmetic(operator, before, amount)
+    machine.stored(address, offset, after)
+}
+
+func loaded_quarter_word(address: Integer, offset: Integer): Integer {
+    var target = machine.writing.new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Load(target, address, offset, 'bits_16', false, "", false)
+    machine.writing.emit(made)
+    return target
+}
+
+func stored_quarter_word(address: Integer, offset: Integer, value: Integer) {
+    var made = LowIntermediaryRepresentation.Instructions.Store(address, offset, value, 'bits_16', "", false)
+    machine.writing.emit(made)
+}
+
+func stored_half_word(address: Integer, offset: Integer, value: Integer) {
+    var made = LowIntermediaryRepresentation.Instructions.Store(address, offset, value, 'bits_32', "", false)
+    machine.writing.emit(made)
+}
+
+func clear_from(block: Integer, start: Integer, end: Integer) {
+    var left = machine.difference_of(end, start)
+    var is_any = machine.compared_to('greater', left, 0)
+    var nothing = machine.opened_when(is_any)
+    var at = machine.sum_of(block, start)
+    var cleared = machine.two_listed(at, left)
+    machine.system_primitive("bytes_cleared", cleared)
+    machine.closed(nothing)
+}
