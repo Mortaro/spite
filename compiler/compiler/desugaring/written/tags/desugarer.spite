@@ -4,7 +4,7 @@ var types = AbstractSyntaxTree.Markup.VisibleTypes()
 var assembling = false
 var owner_name = "this"
 var in_an_assembly = false
-var live_settings = AbstractSyntaxTree.Markup.LiveSettings()
+var adds_live_hooks = false
 var tags_named = Dictionary<String, Integer>()
 var live_region = -1
 var live_owner = ""
@@ -45,7 +45,7 @@ func Desugarer(starting_file: AbstractSyntaxTree.Shapes.SourceFile) {
 
 # ../../../../../documentation/markup.md#a-brace-runs-again-when-what-it-reads-is-written
 func run() {
-    live.settings = live_settings
+    live.adds_live_hooks = adds_live_hooks
     live.brace_types = brace_types
     receive_the_children()
     file.declarations.each(lower_a_declaration)
@@ -82,7 +82,7 @@ func lower_a_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionD
     var class_name = file.class_name
     in_a_constructor = function.is_a_constructor_of(class_name)
     in_an_assembly = in_a_constructor and function.parameters.is_empty
-    reassembling = in_an_assembly and live_settings.assembles_again and only_assembles(function.body)
+    reassembling = in_an_assembly and adds_live_hooks and only_assembles(function.body)
     if reassembling {
         live.reassembles = true
         live.shape = shape_of(function.body)
@@ -649,7 +649,7 @@ func fresh_name(base: String, line: Integer): String {
 
 # ../../../../../documentation/markup.md#a-reload-runs-the-pieces-again
 func tag_name(base: String, element: AbstractSyntaxTree.Shapes.Markup.Element): String {
-    if not live_settings.names_tags_by_place {
+    if not adds_live_hooks {
         return fresh_name(base, element.line)
     }
     var parent = ""
@@ -829,7 +829,7 @@ func take_back(element: AbstractSyntaxTree.Shapes.Markup.Element): String {
 
 # ../../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back
 func taking_site(name: String): String {
-    if not live_settings.names_tags_by_place {
+    if not adds_live_hooks {
         return name
     }
     return "{function_name}_{name}"

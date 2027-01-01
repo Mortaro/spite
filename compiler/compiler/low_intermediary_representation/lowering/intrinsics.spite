@@ -249,7 +249,7 @@ func held_once(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var compared = LowIntermediaryRepresentation.Instructions.Compare(once, 'equal', holds, one, true)
     lowering.emit(compared)
     var held = call.receiver.value_type
-    if held.name != "Buffer" or not lowering.state.program.settings.shares_the_empty_room {
+    if held.name != "Buffer" or lowering.state.program.settings.swaps_code {
         return lowering.single(once)
     }
     var values = Values(lowering.state)
@@ -617,7 +617,7 @@ func claim_next(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 
 # ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func settled_reload(): Lowered {
-    if lowering.state.program.settings.settles_after_a_reload {
+    if lowering.state.program.settings.swaps_code {
         var no_arguments = List<Integer>()
         var settled = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_settle", no_arguments, -1, false)
         lowering.emit(settled)
@@ -1282,7 +1282,7 @@ func resize_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 # ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes
 func carries_its_room(buffer: Integer, size: Integer, place: Integer, moving: Integer, done: Integer) {
     var layout = lowering.state.layout
-    if not lowering.state.program.settings.shares_the_empty_room {
+    if lowering.state.program.settings.swaps_code {
         lowering.jump_to(place)
         return
     }
@@ -1505,7 +1505,7 @@ func slot_size_of(list_key: String, element: Model.Type): Integer {
 
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    if not lowering.state.program.settings.shares_the_empty_room {
+    if lowering.state.program.settings.swaps_code {
         return lowering.single(-1)
     }
     var list = lowering.lower_value(call.receiver)

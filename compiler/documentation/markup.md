@@ -19,7 +19,7 @@ the printers need of tags too is in `compiler/compiler/abstract_syntax_tree/mark
 | `taken_sites.spite` | taking back the objects of the last run |
 | `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
 | `reported/following.spite` | the function that hands on one change of a passed list |
-| `reload_members.spite`, `reported/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
+| `reload_members.spite`, `reported/dispatch.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
 `compiler/compiler/symbols/desugared_files.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can

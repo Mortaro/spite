@@ -690,17 +690,18 @@ mode: `LowIntermediaryRepresentation.settings_of_the_build()` fills a `LowInterm
 on the program (`program.settings`; D4531, mortaro/spite#863). Each is what a build that swaps code needs, since a reload
 replaces code and state the build cannot see:
 
-| setting | read by | a build that swaps code |
-|---|---|---|
-| `shares_the_empty_room` | `values.spite`, `statements.spite`, `intrinsics.spite` ([an empty list holds no room of its own](optimizations.md#an-empty-list-holds-no-room-of-its-own)) | false: each list makes its own |
-| `follows_parameters` | `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | false: a reload makes calls this build does not see |
-| `marks_every_suspect` | `lowering.spite` | true: every closing store marks its suspect |
-| `frees_every_cycle_at_the_end` | `lowering.spite` | true |
-| `runs_swapped_code` | `lowering.spite` (the fault handler), `statements.spite` ([an item that may be missing](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) is counted) | true: a reload can add the first foreign call, and the program's own code is also what was swapped in |
-| `names_its_state` | `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | true |
-| `settles_after_a_reload` | `intrinsics.spite` (the call of `_reload_settle`) | true |
-| `keeps_the_call_forms` | `function_lowering.spite` | true: a reload compares how a function is called |
-| `counts_singletons_in_places` | `function_lowering.spite` ([a place that can only hold singletons isn't counted](optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted)) | true: a reload can put another object there |
+What a build that swaps code needs is one setting, `swaps_code`, asked where it is needed:
+
+| read by | a build that swaps code |
+|---|---|
+| `values.spite`, `statements.spite`, `intrinsics.spite`, `calls.spite`, `freeing.spite` ([an empty list holds no room of its own](optimizations.md#an-empty-list-holds-no-room-of-its-own)) | each list makes its own |
+| `lowering.spite`, for `unreached_holders.spite` ([a store into an object no object holds closes no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle)) | parameters are not followed: a reload makes calls this build does not see |
+| `lowering.spite`, `closing_stores.spite` | every closing store marks its suspect, and every cycle is freed at the end |
+| `lowering.spite` (the fault handler), `statements.spite` ([an item that may be missing](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted)) | the item is counted: a reload can add the first foreign call, and the program's own code is also what was swapped in |
+| `lowered_program.spite` (`name_state`, [the manifest](hot_reload.md#the-manifest)) | the state is named |
+| `intrinsics.spite` (the call of `_reload_settle`) | it settles after a reload |
+| `freeing.spite` | counted pointers are checked |
+| `function_lowering.spite` | the call forms are kept, since a reload compares how a function is called, and [a place that can only hold singletons](optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted) is counted: a reload can put another object there |
 
 `struct_passing` is not the mode but the target: its calling convention, which says as which words a struct passed by value
 goes on ([a foreign call follows the convention](#a-foreign-call-follows-the-convention)).
@@ -1675,14 +1676,12 @@ A plain keeping also says whether each allocation is counted (`counts_each_alloc
 
 ### Markup is given its live hooks by the build
 
-The markup desugarer writes plain code; what a build that reloads adds to it is a set of settings the symbol table hands it
-(`SymbolTable.live_settings()`, an `AbstractSyntaxTree.Markup.LiveSettings`, D4531, mortaro/spite#864): tags named by
-their place so a reload finds them again (`names_tags_by_place`), every brace kept as a piece a reload runs again
-(`keeps_every_brace_live`), every setter kept (`keeps_every_setter`), the writes dispatched through `_live_written`
-(`dispatches_the_writes`), an assembling constructor run again when the tags change (`assembles_again`), and the `_live_reload` pings and their listeners (`listens_to_reloads`)
-([hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags)). A `--hot-reload` or `--repl` build turns them all
-on; every other build none, and writes the code a release build wrote before. The desugared entry of the cache is
-kept under them.
+The markup desugarer writes plain code, and what a build that reloads adds to it hangs on one setting it is handed, `adds_live_hooks`, never the
+mode (D4531, mortaro/spite#864): tags are named by their place so a reload finds them again, every brace is kept as a piece a reload runs
+again, every setter is kept, the writes are dispatched through `_live_written`, an assembling constructor runs again when the tags change,
+and the class gets the `_live_reload` pings and their listeners ([hot_reload.md](hot_reload.md#a-reload-that-changes-the-tags)). A
+`--hot-reload` or `--repl` build turns it on; every other build does not, and writes the code a release build wrote before. The desugared
+entry of the cache is kept under it.
 
 ### The build chooses which files are read
 
