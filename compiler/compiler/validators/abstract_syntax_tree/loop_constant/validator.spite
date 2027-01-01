@@ -4,6 +4,7 @@ var single_round = Validators.AbstractSyntaxTree.SingleRound.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var moved = List<Compiler.WrittenStatement>()
+var moved_before = List<Compiler.WrittenStatement>()
 var loop_found: AbstractSyntaxTree.Walk.Found.Statement? = null
 var runs_surely = false
 var is_the_last_of_an_action = false
@@ -16,6 +17,10 @@ var _boolean = "Boolean"
 var _text = "String"
 var _list = "List"
 var _count = "count"
+
+func start_a_file() {
+    moved_before = List<Compiler.WrittenStatement>()
+}
 
 # ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
 func begin(
@@ -184,7 +189,7 @@ func kind_of_a_name(name: String): String {
     }
     var local = local_named(name)
     fallback local
-    var is_outside = reads_the_changed or has_moved(local) or not lies_in_the_loop(local)
+    var is_outside = reads_the_changed or holds(moved, local) or not lies_in_the_loop(local)
     fallback is_outside
     if local.declared_type {
         return kind_of_a_type(local.declared_type)
@@ -264,10 +269,17 @@ func is_a_plain_number_or_a_count(value: Compiler.Expression?): Boolean {
     return parameter.declared_type.path.first == _list
 }
 
-func has_moved(statement: Compiler.WrittenStatement): Boolean {
+# ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
+func leaves_for_the_first_time(statement: Compiler.WrittenStatement): Boolean {
+    fallback not holds(moved_before, statement)
+    moved_before.append(statement)
+    return true
+}
+
+func holds(statements: List<Compiler.WrittenStatement>, statement: Compiler.WrittenStatement): Boolean {
     var index = 0
-    while index < moved.count {
-        if moved[index] === statement {
+    while index < statements.count {
+        if statements[index] === statement {
             return true
         }
         index = index + 1

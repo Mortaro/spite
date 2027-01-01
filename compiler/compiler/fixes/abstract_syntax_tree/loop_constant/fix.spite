@@ -1,6 +1,5 @@
 var rule = Validators.AbstractSyntaxTree.LoopConstant.Validator()
 var found_problems = List<Diagnostics.Problem>()
-var told = List<Compiler.WrittenStatement>()
 var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
@@ -24,7 +23,7 @@ func rewrite(being_fixed: Fixes.FileBeingFixed) {
 # ../../../../documentation/fixes.md#what-doesnt-change-in-a-loop-is-written-before-it
 func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {
     found_problems = List<Diagnostics.Problem>()
-    told = List<Compiler.WrittenStatement>()
+    rule.start_a_file()
     class_name = starting_class_name
     walked = walk
     var index = walk.statements.count - 1
@@ -92,8 +91,7 @@ func tell(
 ) {
     var line = statement.line
     statement.line = loop.line
-    fallback not has_told(statement)
-    told.append(statement)
+    fallback rule.leaves_for_the_first_time(statement)
     var printer = Printers.Spite.StatementPrinter(statement)
     var shown = printer.text()
     var text = "'{shown}' is the same in every pass of the loop; wrote it before the loop"
@@ -102,15 +100,4 @@ func tell(
     problem.function_name = function_name
     problem.is_fix = true
     found_problems.append(problem)
-}
-
-func has_told(statement: Compiler.WrittenStatement): Boolean {
-    var index = 0
-    while index < told.count {
-        if told[index] === statement {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
