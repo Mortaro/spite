@@ -1,0 +1,41 @@
+# ../../../compiler/documentation/architecture.md#a-pass-that-adds-a-register-counts-it
+
+var broken = List<String>()
+var the_question = "most_register_of("
+var where_it_is_answered = "operands.spite"
+var where_the_count_is_settled = "low_optimization_passes.spite"
+
+# ../../../compiler/documentation/architecture.md#a-pass-that-adds-a-register-counts-it
+func test_low_passes_read_the_register_count() {
+    read_from("../compiler/compiler/low_optimization_passes")
+    read_from("../compiler/compiler/proofs")
+    crash broken.is_empty
+}
+
+func read_from(root: Path) {
+    var folder = Directory(root)
+    read_a_folder(folder)
+}
+
+func read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_folder(entry)
+            File: read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_file(file: File) {
+    var name = file.file_name
+    fallback name.ends_with(".spite") and name != where_it_is_answered and name != where_the_count_is_settled
+    var text = file.read_as_string()
+    crash text != null
+    fallback text.contains(the_question)
+    broken.append("{file.path}: a pass reads every instruction again for the highest register; it reads register_count")
+}

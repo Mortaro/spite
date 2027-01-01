@@ -1474,6 +1474,16 @@ with [one walk over the value's blocks](optimizations.md#a-value-spilled-outside
 `split gains: 5120 values walked once each, 8210 depths, 0 differ`. With 0 the registers are given out as the plain way gives them, so the machine code is the same.
 The test `one_walk_finds_what_a_split_saves_at_every_depth` runs it.
 
+### Counting the readings of the waits question
+
+The study of what a frame loop may start asks for each function it reaches whether it waits (`Frame.Mentions.waits_by_key`).
+`Facts` answers from what it has read, and reads a body again only inside a cycle of calls
+([whether a function waits](proofs.md#whether-a-function-waits)), so one study reads each body a few times, however many questions it is asked.
+The `waits_readings` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts the readings of every study
+`Frame.Starts` makes and ends with `waits readings: 96 for 120 bodies`. The test `the_waits_question_reads_each_body_a_few_times`
+builds a chain of 10 calls and one of 40 that end in a sleep: the readings of the long one grow in a line with the calls.
+Had every question walked the call graph from scratch, they would grow with the square (mortaro/spite#963).
+
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
