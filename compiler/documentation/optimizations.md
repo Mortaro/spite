@@ -10407,8 +10407,10 @@ on the flag it is handed is made, since a call is quiet only on an object the ma
 class) whose class frees quietly (no `drop()` in it or in what it holds), when every write of it outside its
 default is `attribute = list[index]` in a function of its class, on `this`, proven, all from the same list attribute of
 the same object; that list attribute is assigned only by its default; no function the program compiles writes or
-forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+forgets an item of a list of that class except `append` and `set_at`, and every `set_at` on a list of that class is
+`list[index] = attribute` on those two attributes, or else each call that may let an item go is [on a list that can never be this
+one](proofs.md#another-lists-items-may-be-replaced) or is `list[index] = page` with [`attribute = list[index]` right after
+it](proofs.md#an-item-replaced-right-before-the-attribute-is-given-one); a list whose slots are written this way begins as a new list in each object; no shape writes a member of either name; no code on another
 thread can reach the object or a list of that class ([no other thread counts a
 class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
 reflection names either class. **When it does not:** the attribute is counted as before.
@@ -10424,6 +10426,9 @@ A list's growth may take a room of its own first (`_resize_the_shared_room`), wh
 it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
 keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
 removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
+`a_desk_beside_a_list_that_shrinks_lends_its_page` removes, replaces and clears the items of one list beside another, and makes no default for the second;
+`a_page_replaced_and_opened_at_once_is_not_counted` does both on one list. `a_list_that_shrinks_under_another_name_counts_its_open_page` and
+`two_desks_that_share_a_list_keep_their_open_page` let go of an item under every other name the list may have.
 
 ## An object only its holder holds lives inside it
 
