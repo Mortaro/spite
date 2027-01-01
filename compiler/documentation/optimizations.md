@@ -3718,6 +3718,46 @@ The compile-time evaluation's budget (`fits`, in `partial_evaluation.spite`) com
 `most_cells / blocks` rather than multiplying them, so a function too large for the evaluation is one it leaves alone, whatever its size,
 and never an `Integer` that does not fit.
 
+## A function looked up by name is not listed with the others
+
+`owner.functions["authorize_{function.name}"]`, asked of a class the compiler knows, is answered while the function is built
+([a walk over known classes](#a-walk-over-known-classes-makes-no-reflection-object)). The answer is the function of that name
+that the class lists, in [the order it lists them](#a-class-lists-its-functions-in-one-order): its own, then the getters and
+setters of its attributes, then what it is given. So the compiler asks for that one name in each group
+(`ListedFunctions.listed_named`) and never makes the whole list for it. A walk over every function of every class that looks
+up a second function for each one took the time of the functions times the functions times the attributes of a class; now it takes
+the functions times the functions and attributes.
+
+```gdscript piece
+uses console = Console()
+
+func Seat() {
+    Seat.functions.each(look)
+}
+
+func look(function: FunctionDeclaration) {
+    var owner = function.owner_class
+    if owner.functions["authorize_{function.name}"] {
+        console.print("guarded {function.name}")
+    }
+}
+
+func open(): Integer {
+    return 1
+}
+
+func authorize_open(): Boolean {
+    return true
+}
+```
+
+**When it does not apply:** a look-up of an attribute (`owner.attributes["name"]`) still reads the list of the class's
+attributes, which takes no more than its attributes. A walk over `functions` lists them once for each class it walks.
+
+**What a program can observe:** nothing but the time and memory of its build. `SPITE_COMPILER_CHECKS=listings` tells how
+often a whole list was made: as often for a class of 30 functions as for one of 10
+(`tests/reflection/a_function_looked_up_by_name_lists_no_other`), where each look-up made one before.
+
 ## A read of what a class object holds is its answer
 
 A class object is made at run time by the fill the compiler writes for it, the first time something reads it: each
@@ -3857,6 +3897,31 @@ number) stays code, and so does a fill of a release with at most 16 statements. 
 (`tests/classes/what_classes_say_of_themselves_takes_little_room_in_development` and `..._with_hot_reload`). A reload that changes
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
+
+## A table is copied for the bands as a table
+
+A band calls [a copy of each function that can reach a held back call](#a-call-that-only-changes-a-singleton-waits-for-the-join),
+and a fill that is [a table in the data](#what-a-class-says-about-itself-is-a-table-in-the-data) is such a function
+wherever a band calls a function value. Its copy (`_fill_<class>$logged`) is the table's own lowered form with its calls renamed,
+as a function that has no high form is copied: the same rows, the same `_filled_from_a_table`, and the functions it hands
+the walk go to their copies where they have one.
+
+```gdscript piece
+func count() {
+    var named = Seat.functions["step_3"]
+    fallback named
+    tally.add(named.name.count)
+}
+```
+
+`seats.each_count()` runs in bands, and `Seat` is filled by its table inside them too. Before, the copy was the fill
+lowered again as code: the tests of `reflection` and `lists` built as one release program had 5.5 million lines of low IR, and
+4.2 million of them were such copies of 379 fills (#1709).
+
+**When it does not apply:** a fill that stays code is copied as code.
+
+**What a program can observe:** a smaller executable and a shorter build
+(`tests/optimizing/a_table_is_copied_for_the_bands_as_a_table`).
 
 ## A class is described when the program asks it something
 

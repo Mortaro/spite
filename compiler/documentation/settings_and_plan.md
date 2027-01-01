@@ -309,6 +309,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `pass_order` | [prints the passes in the order they get](architecture.md#how-a-pass-gets-its-place), one line for each run |
 | `program_growth` | [counts the functions and their size after each pass](architecture.md#counting-what-each-pass-adds) |
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
+| `listings` | [counts how often the functions of a known class were listed whole](optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others) while the program was built |
 
 A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
 a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
