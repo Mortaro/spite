@@ -11,6 +11,8 @@ var _large: Long = 3000000000
 var _spread = 7919
 var _darkest: Byte = 100
 var _spot_count = 1003
+var _detected_bytes = [246, 195, 32, 116, 4, 176, 2]
+var _copy = "_copy"
 
 # ../../../../compiler/documentation/optimizations.md#a-comparison-without-a-sign-runs-in-lanes
 func LoopsOfEveryKindRunInLanes() {
@@ -33,6 +35,16 @@ func LoopsOfEveryKindRunInLanes() {
     var inner_summed = spots_placed + spots_measured
     right = right and inner_summed == spots_expected(start)
     console.print("every count is right:", right)
+    var path = program.executable_path()
+    crash path != null
+    if not path.contains(_copy) {
+        tell_what_runs_in_lanes()
+    }
+}
+
+func tell_what_runs_in_lanes() {
+    var without_avx2 = said_without_avx2()
+    console.print("without AVX2 too:", without_avx2 == "every count is right: true")
     var lines = code.low_of_every("LoopsOfEveryKindRunInLanes")
     var compared = without_a_sign(lines)
     console.print("loops that compare without a sign in lanes:", compared)
@@ -224,4 +236,53 @@ func vector_loops_in(lines: List<String>): List<String> {
         loops_found.append(current)
     }
     return loops_found
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
+func said_without_avx2(): String {
+    var path = program.executable_path()
+    crash path != null
+    var own_path: Path? = path
+    crash own_path
+    var written = File(own_path).read_as_buffer()
+    crash written
+    var place = place_of_the_answer(written)
+    written[place] = 1
+    var own_name = program.executable_file_name("loops_of_every_kind_run_in_lanes")
+    var copy_name = program.executable_file_name("loops_of_every_kind_run_in_lanes_copy")
+    var folder = path.slice(0, path.length - own_name.length)
+    crash folder != null
+    var copy_path: Path? = "{folder}{copy_name}"
+    crash copy_path and copy_path != own_path
+    var copied = File(copy_path)
+    crash copied.write_buffer(written)
+    copied.is_executable = true
+    var process = Process(copy_path, [])
+    crash process.run() == 0
+    var answer = process.read_output_as_string()
+    crash answer != null and copied.remove()
+    return answer.replace("\r", "").trimmed
+}
+
+func place_of_the_answer(written: Buffer): Integer {
+    var at = 0
+    var found = -1
+    while at + _detected_bytes.count <= written.filled_bytes {
+        if is_the_answer_at(written, at) {
+            crash found == -1
+            found = at + _detected_bytes.count - 1
+        }
+        at = at + 1
+    }
+    crash found >= 0
+    return found
+}
+
+func is_the_answer_at(written: Buffer, at: Integer): Boolean {
+    var index = 0
+    while index < _detected_bytes.count {
+        fallback _detected_bytes[index] == written[at + index]
+        index = index + 1
+    }
+    return true
 }
