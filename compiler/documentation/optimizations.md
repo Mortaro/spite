@@ -10486,10 +10486,14 @@ is reached that way, so it is still walked and asked whether it is held once. An
 left alone, even when its class leads to a written one: each item of `orders.each_work()` may hold the one `catalog`
 all of them only read a name from, and the loop runs in bands. Should a written object also hang below such an
 attribute, its count says that two hold it, and the loop runs in order as before. Attributes of the library's classes
-are walked as the class rule says, since their functions are not read for this. Checked by
+are walked as the class rule says, since their functions are not read for this. Only the check of a loop over a list's
+positions goes by ways (`Walks.go_only_by`); any other walk, such as the one that asks whether an item is held once,
+keeps the class rule, since its proof notes no ways. A pass that writes through a `type` cannot be walked, so its loop
+runs in order, also when the shared catalog holds what it writes. Checked by
 tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
 catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
-write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order).
+write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order)
+and tests/optimizing/a_write_through_a_type_the_catalog_also_holds_answers_as_in_order.
 
 ### A list still empty is held by its owner alone
 
