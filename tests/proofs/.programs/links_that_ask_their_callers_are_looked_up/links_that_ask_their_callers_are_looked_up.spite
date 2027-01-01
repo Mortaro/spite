@@ -1,0 +1,34 @@
+# ../../../../compiler/documentation/proofs.md#a-link-counts-what-nothing-shows-to-hold-its-object
+
+uses console = Console()
+uses program = Program()
+
+var _counted: Path = ".counted/compiler"
+var _repaired: Path = "../../../../compiler/compiler/model/given_links.spite"
+
+func LinksThatAskTheirCallersAreLookedUp() {
+    bring_the_class()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var counting = Process(compiler, ["--hot-reload=false"])
+    counting.working_directory = _counted
+    counting.with_errors = true
+    var ended = counting.run()
+    var said = counting.read_output_as_string()
+    console.print(said)
+    crash ended == 0
+}
+
+func bring_the_class() {
+    var written = File(_repaired).read_as_string()
+    crash written != null
+    var lines = written.split("\n").filter(is_code)
+    var code = lines.join("\n")
+    var path = _counted.joined("model/given_links.spite")
+    var brought = File(path)
+    crash brought.write_string(code)
+}
+
+func is_code(line: String): Boolean {
+    return not line.starts_with("# ")
+}

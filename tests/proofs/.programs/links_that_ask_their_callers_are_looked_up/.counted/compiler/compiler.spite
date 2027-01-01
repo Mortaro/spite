@@ -1,0 +1,54 @@
+union Expression {
+    AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+}
+
+uses console = Console()
+uses reads = Reads()
+
+var _links = 400
+
+func Compiler() {
+    load "../spite"
+    var for_the_stores = reads_for_stores(_links)
+    console.print("list reads for each store:", for_the_stores / _links)
+    var for_the_calls = reads_for_calls(_links)
+    console.print("list reads for each followed call:", for_the_calls / _links)
+}
+
+func reads_for_stores(links: Integer): Integer {
+    var given = Model.GivenLinks()
+    var before = reads.count
+    var index = 0
+    while index < links {
+        var store = Model.OpenStore("keep", "Shelf.keep{index}", "Shelf.owner")
+        given.ask_the_callers(store)
+        given.ask_the_callers(store)
+        index = index + 1
+    }
+    var after = reads.count
+    var stores = given.open_stores["Shelf.owner"]
+    crash stores and stores.count == links
+    return after - before
+}
+
+func reads_for_calls(links: Integer): Integer {
+    var given = Model.GivenLinks()
+    var calls = List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>()
+    while calls.count < links {
+        var call = AbstractSyntaxTree.Shapes.Expressions.CallExpression()
+        calls.append(call)
+        given.note_a_followed_call("keep", call)
+    }
+    var unfollowed = AbstractSyntaxTree.Shapes.Expressions.CallExpression()
+    crash not given.is_followed("keep", unfollowed)
+    var before = reads.count
+    var index = 0
+    while index < links {
+        var call = calls[index]
+        crash call
+        crash given.is_followed("keep", call)
+        index = index + 1
+    }
+    return reads.count - before - links
+}
