@@ -2,10 +2,13 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
+var holds: Path = ".spite/locked_by_another_holds.txt"
+var lets_go: Path = ".spite/locked_by_another_lets_go.txt"
+var beside: Path = ".spite/locked_by_another_beside.txt"
 var file = File(".spite/locked_by_another.txt")
 var second_starts = File(".spite/locked_by_another_starts.txt")
-var second_holds = File(".spite/locked_by_another_holds.txt")
-var second_lets_go = File(".spite/locked_by_another_lets_go.txt")
+var second_holds = File(holds)
+var second_lets_go = File(lets_go)
 
 var _most_tries = 1000
 
@@ -28,7 +31,7 @@ func AWriteAnotherProgramLocksOutKeepsTheFile() {
     var shorter = file.write_string("two")
     var emptied = file.write_string("")
     crash second_holds.remove()
-    crash second_lets_go.write_string("go")
+    tell(lets_go)
     wait_for(second_holds)
     var found = file.read_as_string()
     crash found != null
@@ -45,10 +48,16 @@ func AWriteAnotherProgramLocksOutKeepsTheFile() {
 func hold_the_file() {
     var held = file.lock()
     crash held
-    crash second_holds.write_string("held")
+    tell(holds)
     wait_for(second_lets_go)
     held.unlock()
-    crash second_holds.write_string("let go")
+    tell(holds)
+}
+
+func tell(marker: Path) {
+    var written = File(beside)
+    crash written.write_string("told")
+    crash written.move_to(marker)
 }
 
 func wait_for(marker: File) {
