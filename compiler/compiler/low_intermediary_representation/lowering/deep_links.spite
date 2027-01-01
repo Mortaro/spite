@@ -13,7 +13,6 @@ var components = Dictionary<String, Integer>()
 var seen = Dictionary<String, Boolean>()
 var deep_components = Dictionary<Integer, Boolean>()
 var turned = Dictionary<String, Boolean>()
-var turned_through_a_list = Dictionary<String, Boolean>()
 var function_value = "Spite.FunctionValue"
 
 var _items_are_last = -2
@@ -50,11 +49,6 @@ func is_turned(key: String): Boolean {
     return turned[key] == true
 }
 
-# ../../../documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
-func is_turned_through_a_list(key: String): Boolean {
-    return turned_through_a_list[key] == true
-}
-
 func freeing_key_of(key: String): String {
     if is_turned(key) {
         return "_free_the_tree_{key}"
@@ -88,70 +82,10 @@ func note_a_turned_tree(key: String) {
     fallback not layout.is_in_a_family(key) and not layout.kept_trees.contains(key)
     fallback not program.marks_suspects or not program.cycle_capable.contains(key)
     var model = high.model.class_named(key)
-    fallback model
-    if holds_its_children_in_a_list(model) {
-        turned[key] = true
-        turned_through_a_list[key] = true
-        return
-    }
-    fallback holds_no_other_way_back(model)
+    fallback model and holds_no_other_way_back(model)
     var own_links = links_to_itself(model)
     fallback own_links.count > 1
     turned[key] = true
-}
-
-# ../../../documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
-func holds_its_children_in_a_list(model: Model.ClassModel): Boolean {
-    var program = lowering.state.program
-    var own_links = links_to_itself(model)
-    var element = model.bound_types["$element_type"]
-    fallback own_links.is_empty and element == null
-    var children = children_list_of(model)
-    fallback children
-    var list = high.model.class_named(children.attribute_type.name)
-    crash list
-    fallback not program.marks_suspects or not program.cycle_capable.contains(list.key)
-    var own = components[model.key]
-    fallback own != null
-    return leads_back_only_through(model, children.name, own) and leads_back_only_through(list, "", own)
-}
-
-func leads_back_only_through(model: Model.ClassModel, through: String, own: Integer): Boolean {
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        var is_another = attribute.name != through and releases_an_attribute(attribute)
-        fallback not is_another or not reaches_its_component(attribute.attribute_type, own)
-        index = index + 1
-    }
-    return true
-}
-
-# ../../../documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
-func children_list_of(model: Model.ClassModel): Model.AttributeModel? {
-    var found: Model.AttributeModel? = null
-    var index = 0
-    while index < model.declared_attributes.count {
-        var attribute = model.declared_attributes[index]
-        if releases_an_attribute(attribute) and is_a_list_of(attribute.attribute_type, model.key) {
-            fallback found == null
-            found = attribute
-        }
-        index = index + 1
-    }
-    return found
-}
-
-func is_a_list_of(of_type: Model.Type, key: String): Boolean {
-    var language_names = Model.LanguageNames()
-    fallback of_type.kind == 'object' and not of_type.is_a_walked_name
-    var list = high.model.class_named(of_type.name)
-    fallback list and releases_its_items(list) and list.function_named(language_names.drop_name) == null
-    fallback not layout.is_back_held(list.key) and not layout.columnar.contains(list.key)
-    var element = list.bound_types["$element_type"]
-    crash element
-    fallback element.kind == 'object' and not element.is_nullable and element.name == key
-    return parts_inside_the_items(list).is_empty
 }
 
 func holds_no_other_way_back(model: Model.ClassModel): Boolean {
