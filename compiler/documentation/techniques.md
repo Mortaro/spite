@@ -29,6 +29,8 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a loop that takes an item and only reads it | [A name holding an item or an attribute is not counted](optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted) | 866 ms to 517 ms |
 | an attribute handed to a function that can't change it | [An attribute a call cannot assign is passed without counting](optimizations.md#an-attribute-a-call-cannot-assign-is-passed-without-counting) | 0.35 s to 0.22 s |
 | an item written back to the place it came from | [Storing an object into a list counts it only when it changes the slot](optimizations.md#storing-an-object-into-a-list-counts-it-only-when-it-changes-the-slot) | 0.36 s to 0.23 s |
+| an attribute that is only ever given items of a list the same object holds | [An attribute that only holds an item of its holder's list is not counted](optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted) | not timed: no count and no first object, also when other lists let items go |
+| a name in a loop that holds an object nothing replaces, or sometimes another one | [A local that sometimes holds such an object counts only the others](optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others) | not timed: one count up and one down fewer in each pass that holds the first |
 | an object taken and let go with nothing in between | [A count taken and let go with nothing between is never taken](optimizations.md#a-count-taken-and-let-go-with-nothing-between-is-never-taken) | 0.77 s to 0.12 s |
 
 ## Lists used in a special way

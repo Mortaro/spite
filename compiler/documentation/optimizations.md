@@ -1953,7 +1953,7 @@ func raised(seed: Integer): Integer {
 ```
 
 Where a loop's passes run in bands and only they make cats and dogs, `oldest` and `pets` count without a lock, as a
-local of the class `Cat` did before. What a moron can observe: the time. `tests/optimizing/plain_counts_of_a_union` reads the low
+local of the class `Cat` did before. What a moron can observe: the time. `tests/optimizing/plain_counts_of_a_union` and `plain_counts_of_a_function_value` read the low
 representation, and a build that
 [watches every count](architecture.md#a-test-build-watches-every-count) checks it while the program runs.
 
@@ -10156,6 +10156,42 @@ a call that is passed it uses it. Storing it, answering it, freeing it or touchi
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
 program runs, with or without these, so its `drop()` runs at the same moment.
 
+## A local that sometimes holds such an object counts only the others
+
+```gdscript piece
+while index < marks.count {
+    var chosen = desk.usual
+    if index % 3 == 0 {
+        chosen = marks[index]
+    }
+    total = total + chosen.number
+    index = index + 1
+}
+```
+
+Here `desk` is a singleton the entry class makes, and nothing assigns `usual` afterwards, so its object [outlives the
+function](#an-object-that-outlives-the-function-is-not-counted-in-it). `chosen` may also hold an item of `marks`, which does need its count. The
+compiler gives `chosen` a second register that says what has to be counted: null while `chosen` holds `desk.usual`, and the object itself while it holds anything else. Every
+retain and every release of `chosen` takes that second register. Both already do nothing for null, so the steady object costs one test for null where its count went up
+and down in memory, and the other objects are counted as before. A retain that can only meet the steady object is left out.
+
+An attribute of `this` that nothing assigns after its object is made counts as steady too: [the caller holds `this` for the whole
+call](#a-function-does-not-count-its-own-parameters), and `this` holds the object. So `var chosen = usual` in a function of a plain `Desk` is the same case. An object that
+such an attribute of a steady object holds is steady as well, which is how `desk.usual` is reached through `uses desk = Desk()`. Which
+attributes those are is worked out by the proof `steady_singleton_attributes`, by the rule it has [for
+singletons](proofs.md#a-singleton-attribute-that-never-changes-is-read-in-place).
+
+A name that holds one of several steady objects, and never another, isn't counted at all.
+
+**When it applies:** when a loop would count the steady object, and every register that may hold it is only used as
+[above](#an-object-that-outlives-the-function-is-not-counted-in-it): copied, compared, read through, written through or passed to a call. **When it does
+not:** when one of them is answered, stored or given away, since the count then goes with it; when it is a parameter; and in a function that waits. A local
+that holds such an object and is counted outside every loop keeps its counts, since a second register would cost as much as it saves.
+
+**What a program can observe:** only the time. It is done by the pass `low_optimization_passes/steady_or_other`, and checked by
+tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted, tests/optimizing/a_steady_object_of_this_in_a_local_that_changes_is_not_counted and
+tests/optimizing/a_local_that_changes_keeps_the_objects_it_must_count.
+
 ## Who holds an object is decided while compiling
 
 The compiler works out, for the whole program, who holds each object it counts, and lowers the counts from that
@@ -10495,8 +10531,10 @@ on the flag it is handed is made, since a call is quiet only on an object the ma
 class) whose class frees quietly (no `drop()` in it or in what it holds), when every write of it outside its
 default is `attribute = list[index]` in a function of its class, on `this`, proven, all from the same list attribute of
 the same object; that list attribute is assigned only by its default; no function the program compiles writes or
-forgets an item of a list of that class except `append` and `set_at`; every `set_at` on a list of that class is
-`list[index] = attribute` on those two attributes; no shape writes a member of either name; no code on another
+forgets an item of a list of that class except `append` and `set_at`, and every `set_at` on a list of that class is
+`list[index] = attribute` on those two attributes, or else each call that may let an item go is [on a list that can never be this
+one](proofs.md#another-lists-items-may-be-replaced) or is `list[index] = page` with [`attribute = list[index]` right after
+it](proofs.md#an-item-replaced-right-before-the-attribute-is-given-one); a list whose slots are written this way begins as a new list in each object; no shape writes a member of either name; no code on another
 thread can reach the object or a list of that class ([no other thread counts a
 class](proofs.md#no-other-thread-counts-a-class)), so a loop in bands or a window elsewhere changes nothing; and no
 reflection names either class. **When it does not:** the attribute is counted as before.
@@ -10512,6 +10550,9 @@ A list's growth may take a room of its own first (`_resize_the_shared_room`), wh
 it: `a_lent_attribute_holds_while_its_list_grows` makes one object less, `a_lent_attribute_a_band_reaches_is_counted`
 keeps the count of the singleton a band reads, and `an_attribute_its_list_lets_go_of_is_counted` clears the list,
 removes and replaces the item, or puts another list in its place, and each attribute still holds its object.
+`a_desk_beside_a_list_that_shrinks_lends_its_page` removes, replaces and clears the items of one list beside another, and makes no default for the second;
+`a_page_replaced_and_opened_at_once_is_not_counted` does both on one list. `a_list_that_shrinks_under_another_name_counts_its_open_page` and
+`two_desks_that_share_a_list_keep_their_open_page` let go of an item under every other name the list may have.
 
 ## An object only its holder holds lives inside it
 

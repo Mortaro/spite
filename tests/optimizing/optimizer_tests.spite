@@ -165,6 +165,24 @@ func test_a_count_where_given_a_test_that_writes_nothing_counts_no_item() {
     crash program.answers(["counted where: 10 5 10", "an item is counted: false"])
 }
 
+func test_a_steady_object_in_a_local_that_changes_is_not_counted() {
+    var program = Started("optimizing", "a_steady_object_in_a_local_that_changes_is_not_counted")
+    program.flags = ["--release", "--low-ir", "--debug-memory"]
+    crash program.answers(["275", "230", "1275", "140", "the steady ones 7 9", "counts up beside an item: 1", "counts up for two steady ones: 0", "counts up beside a new one: 0", "counts up beside null: 0", "allocations: A frees: A"])
+}
+
+func test_a_steady_object_of_this_in_a_local_that_changes_is_not_counted() {
+    var program = Started("optimizing", "a_steady_object_of_this_in_a_local_that_changes_is_not_counted")
+    program.flags = ["--release", "--low-ir", "--debug-memory"]
+    crash program.answers(["4281 0", "another object each time 415 29", "answered 29 9 30435", "counts up beside an item: 1", "allocations: A frees: A"])
+}
+
+func test_a_local_that_changes_keeps_the_objects_it_must_count() {
+    var program = Started("optimizing", "a_local_that_changes_keeps_the_objects_it_must_count")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["only the local holds it 275", "noise 10045", "replaced while it is held 415", "noise 10045", "noise 10045", "answered 77 7 7", "noise 10045", "in a list 30 285 in an attribute 7", "noise 10045", "given on 25 215", "noise 10045", "the steady one 7 445 361620", "allocations: 754 frees: 754"])
+}
+
 func test_a_cycle_without_a_goodbye_asks_nothing() {
     var program = Started("optimizing", "a_cycle_without_a_goodbye_asks_nothing")
     program.flags = ["--inspect=low-ir"]
@@ -1427,6 +1445,12 @@ func test_plain_counts_in_bands() {
     var program = Started("optimizing", "plain_counts_in_bands")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["reshaped: 9680374", "locked counts in Worker.tallied: 0", "the pass that hands shapes on keeps locked counts: true"])
+}
+
+func test_plain_counts_of_a_function_value() {
+    var program = Started("optimizing", "plain_counts_of_a_function_value")
+    program.flags = ["--low-ir"]
+    crash program.answers(["reshaped: 260584", "tallied: 4141", "functions of an object no pass reaches: locked counts false", "a class the passes share: locked counts true"])
 }
 
 func test_plain_counts_of_a_union() {

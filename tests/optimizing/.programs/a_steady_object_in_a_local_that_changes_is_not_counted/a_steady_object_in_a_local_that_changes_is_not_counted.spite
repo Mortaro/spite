@@ -1,0 +1,96 @@
+uses console = Console()
+uses code = WrittenCode()
+uses desk = Desk()
+
+var marks = List<Mark>()
+
+# ../../../../compiler/documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+func ASteadyObjectInALocalThatChangesIsNotCounted() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    while marks.count < wanted {
+        var mark = Mark(marks.count)
+        marks.append(mark)
+    }
+    var walks: List<Function<Integer, Integer>> = [steady_or_an_item, one_of_two, steady_or_new, steady_or_nothing]
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        var total = walk(wanted)
+        console.print(total)
+        index = index + 1
+    }
+    console.print("the steady ones", desk.usual.number, desk.spare.number)
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "ASteadyObjectInALocalThatChangesIsNotCounted"
+    var item = code.low("{name}.steady_or_an_item")
+    code.tell("counts up beside an item", item, "retain ")
+    var two = code.low("{name}.one_of_two")
+    code.tell("counts up for two steady ones", two, "retain ")
+    var made = code.low("{name}.steady_or_new")
+    code.tell("counts up beside a new one", made, "retain ")
+    var nothing = code.low("{name}.steady_or_nothing")
+    code.tell("counts up beside null", nothing, "retain ")
+}
+
+func steady_or_an_item(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            crash marks[index]
+            chosen = marks[index]
+        }
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func one_of_two(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = desk.spare
+        }
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func steady_or_new(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = Mark(index + 100)
+        }
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func steady_or_nothing(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen: Mark? = desk.usual
+        if index % 3 == 0 {
+            chosen = null
+        }
+        if chosen {
+            total = total + chosen.number
+        }
+        index = index + 1
+    }
+    return total
+}

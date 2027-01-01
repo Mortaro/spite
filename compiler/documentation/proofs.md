@@ -4321,15 +4321,18 @@ refuses nothing (D1781).
   attribute (not a text, not nullable, not embedded, lent or a back reference) that nothing assigns after its
   singleton is made, and of a class no `type` writes through, holds the same value for the rest of the program, so
   its load through a singleton made at the start is the same everywhere and is moved out of loops and shared.
-- **Missing**: the read with no count where the object is given to a name assigned again later, or answered by a
-  function: a name declared once and used in its own function reads it with no count already, whatever changes beside it.
+- **Also read by**: [a local that sometimes holds such an object](optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others),
+  where the name is assigned again later. It takes the object attributes of every other class as well (`HighProgram.steady_attributes`), for a function that reads them from its own `this`.
+- **Missing**: the read with no count where the object is answered by a function.
 - **Falls back**: a counted read, loaded where it is written.
 - **Lives in**: `high_intermediary_representation/singleton_forms.spite`, the low proof
   `proofs/singletons_made_at_start` (the next section), the passes `made_singletons` and `unread_objects`; the
   attributes by the proof `proofs/steady_singleton_attributes`, the last of the high passes
   (`HighProgram.steady_singleton_attributes`), which `made_singletons` reads to mark the loads. Not in the
   inspectable builds.
-- **Checked by**: tests/singletons/singleton_attribute_reads, tests/singletons/steady_singleton_reads (output only).
+- **Checked by**: tests/singletons/singleton_attribute_reads, tests/singletons/steady_singleton_reads (output only),
+  tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted,
+  tests/optimizing/a_steady_object_of_this_in_a_local_that_changes_is_not_counted.
 
 ### A list's templates read their elements uncounted
 
@@ -5500,6 +5503,34 @@ everywhere, each for a reason:
 - **Lives in**: `high_optimization_passes/lent_attributes` (`is_never_read_unwritten`).
 - **Checked by**: tests/memory/a_desk_lends_its_open_page, tests/memory/a_copied_desk_keeps_its_open_page,
   tests/memory/an_attribute_its_list_lets_go_of_is_counted.
+
+### Another list's items may be replaced
+
+- **Status**: built (mortaro/spite#106).
+- **Rule**: [an attribute that only holds an item of its holder's
+  list](optimizations.md#an-attribute-that-only-holds-an-item-of-its-holders-list-is-not-counted) needs that one list to keep the item. A
+  call that may let an item go (`remove_at`, `clear`, `pages[index] = page`) only matters on a list that can be the same one, by the groups of
+  [Two lists that never meet are told apart](#two-lists-that-never-meet-are-told-apart). With `drafts.remove_at(0)` somewhere in the program,
+  `desk.open` stays uncounted as long as `drafts` and `desk.pages` can never be one list.
+- **How**: every call on a list, and every function of a list taken as a value, is noted with the value it is called on. A list's own function counts as letting go when it, or one it
+  calls on its own list, writes or forgets an item. The groups are worked out only for an attribute that nothing else refuses.
+- **Falls back**: the attribute is counted. So it is when the list leaves the compiler's sight, when it may be the one that is changed, and when a function of the list class
+  changes the items of another list than its own.
+- **Lives in**: `high_optimization_passes/lent_attributes/replaced_items.spite`.
+- **Checked by**: tests/memory/a_desk_beside_a_list_that_shrinks_lends_its_page,
+  tests/memory/a_list_that_shrinks_under_another_name_counts_its_open_page.
+
+### An item replaced right before the attribute is given one
+
+- **Status**: built (mortaro/spite#106).
+- **Rule**: `pages[index] = page` lets the old item go, and the attribute may still point at it. That doesn't matter when the next thing the function does is
+  `open = pages[index]` on the same object: nothing reads `open` in between, and giving it an item releases nothing. Only the
+  `crash pages[index]` that proves the item may stand between the two.
+- **Falls back**: the attribute is counted: when anything else stands between, when `pages` didn't begin as a list of its own in each object (`shelf.pages` is
+  one list for two desks, and only one of them is given the new page), and when the list tells somebody of its changes, since that code would run in between.
+- **Lives in**: `high_optimization_passes/lent_attributes/given_next.spite`, asked by `replaced_items.spite` (`gives_an_item_again`).
+- **Checked by**: tests/memory/a_page_replaced_and_opened_at_once_is_not_counted,
+  tests/memory/two_desks_that_share_a_list_keep_their_open_page.
 
 ### No other thread touches a singleton
 
