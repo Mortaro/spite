@@ -1790,8 +1790,8 @@ stores and calls, for attribute stores and `append`/`set_at` alike:
   attribute's value, or handed to a parameter that is kept, a constructor's included), returned, taken with a
   function value, handed to a shape, a function value or C, or boxed. A receiver is kept when the function it is
   called on keeps `this`. A function the program does not build keeps every argument; one the compiler writes in place
-  (`_write_value`) keeps its arguments but not its receiver. Calls that reach each other assume the best while they are
-  open and keep only answers that did not lean on that assumption.
+  (`_write_value`) keeps its arguments but not its receiver. Functions that call each other in a circle get
+  [one answer together](#a-question-that-runs-in-circles-is-walked-once).
 - **What no object holds.** A local just assigned an object made there by a constructor that keeps no `this`, from
   that assignment until the function first keeps it, read in order: a branch that falls through counts in both
   ways, a branch that always leaves (`return`, a stop) does not, and a loop counts what its whole body keeps before
@@ -1811,6 +1811,26 @@ a cycle that was held from outside, and any cycle its object held is checked at 
 
 **What a program can observe:** nothing but fewer suspects and drop points; a cycle is freed as before, at the
 latest at the next drop point.
+
+## A question that runs in circles is walked once
+
+"Does this function keep what it is given?" leads to the same question about every function it hands the value to, and those may hand it
+back. `lowering/circle_walk.spite` answers such questions with one walk over the calls:
+
+- **A question that is being worked out** is put on a stack. One that comes back to a question on the stack notes how far back it leads, and goes on.
+- **A question that leads no further back than to itself** ends its circle. If nothing was found on the way, the answer is no for all of the circle.
+- **As soon as something is found**, the answer is yes for everything on the stack: each of those questions leads to one that is still being worked
+  out, and that one led here.
+
+So each question is walked once, however the calls run. Before, an answer that rested on an open question was thrown away and worked out again, and
+16 classes that all held each other kept the compiler busy for more than 40 minutes (mortaro/spite#1702).
+
+**What a program can observe:** nothing, the answers are the same. A build takes less time.
+
+**Lives in:** `low_intermediary_representation/lowering/circle_walk.spite`, asked twice by `lowering/unreached_holders.spite`: for the values a
+function keeps, and for the parameters that only hold what no object holds.
+
+**Checked by:** tests/memory/classes_that_hold_each_other_are_walked_once, which [counts the walks](architecture.md#counting-the-walks).
 
 ## An object may hold itself before it is made
 

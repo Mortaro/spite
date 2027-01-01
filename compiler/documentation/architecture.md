@@ -1213,6 +1213,40 @@ again. Hot reload and the REPL still make every fill again.
 
 In a profile of Slop's physics check (133 s) from before this, the first round of fills took 31 s and the second 34 s.
 
+### A declaration names a class only when it is asked
+
+A class that is described gets a fill of its own, and that fill describes its functions, which are built for it. So every
+class a description names costs as much as one the program asks about. `some_function.reads.count` used to name the class
+and the owner of every attribute on the list, and a program of 400 small classes built 400 descriptions to count them.
+
+Four fields of a declaration, and the outer class of a class, hold another class. A fill writes the real one only when
+something can read it, and `Nothing` otherwise (`ClassObjects.class_in_a_declaration`):
+
+| Field | Setting |
+| --- | --- |
+| `owner_class` of an attribute or a function | `h` |
+| `class` of an attribute | `v` |
+| `class` of an argument | `i` |
+| `returns` of a function | `q` |
+| `outer_class` of a class | `u` |
+
+`Features.reads_a_field` asks whether a function that is built reads the field: each read of an attribute of a class of
+`Spite` is noted where it is written (`Context.note_a_read_field`), in its getter, in a function of a reopened class and
+in a walk over the attributes of a declaration, which lists private attributes too. `equals` of a declaration reads
+them all. Each answer is a setting like the others, so a function that is built late makes the fills again.
+A declaration made in the middle of a function of the program has no fill to make again and always names its classes.
+
+### A walk over functions learns of the late ones
+
+`part.functions.each(wrap)` with a walker that needs each function's name is written out: one step for each function the
+class lists, in the order of the list (`building/known_walks.spite`). The list itself is a fill, and a fill is made again when
+the class got one more function. That happens late: a question like `getter.reads` describes functions nobody calls, and
+building one of them makes a getter.
+
+So `Context.function_walks` keeps each written walk, with the block its steps stand in. Each time the reflection is
+filled, `Builder.tell_the_walks_of_late_functions` compares the number of functions of the walked class with the number
+the walk knows, and writes the missing steps into that block at their place in the list. Nothing else is written again.
+
 ### Checking the fills
 
 Once the build settles, the `reflection_fills` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) makes
@@ -1480,6 +1514,18 @@ with [one walk over the value's blocks](optimizations.md#a-value-spilled-outside
 [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) also walks the blocks again for each depth, the plain way, and compares the two. It ends with
 `split gains: 5120 values walked once each, 8210 depths, 0 differ`. With 0 the registers are given out as the plain way gives them, so the machine code is the same.
 The test `one_walk_finds_what_a_split_saves_at_every_depth` runs it.
+
+### Counting the walks
+
+How long a build takes says little in a test, since another computer or another program beside it changes it. So the `walks`
+[check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts how often a study asked its question, and a test compares the numbers:
+
+```text
+holders: 84 values followed, 0 of them again, 16 parameters followed, 0 of them again
+```
+
+A question walked again means that the time grows faster than the program
+([a question that runs in circles](optimizations.md#a-question-that-runs-in-circles-is-walked-once)).
 
 ### A file beside the executable
 

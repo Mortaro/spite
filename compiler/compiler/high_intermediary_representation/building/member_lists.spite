@@ -24,7 +24,7 @@ func add_the_attributes(class_model: Model.ClassModel, model: Model.ClassModel) 
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if attribute.is_listed {
-            var made = declarations.attribute_declaration_of(attribute, place, model)
+            var made = declarations.attribute_declaration_of(attribute, place, model, true)
             var local = writing.kept(made, declaration_type)
             var key = writing.text(attribute.name)
             writing.placed(listed, key, local)
@@ -44,7 +44,7 @@ func add_the_members_of_a_type(type_model: Model.ClassModel, shape: Model.ShapeM
         var member = shape.members[index]
         if member.is_listed_in_its_type {
             var member_type = state.values.answer_or_nothing(member)
-            var made = shape_member_made(member_type, member.name, index, declaring)
+            var made = shape_member_made(member_type, member.name, index, declaring, true)
             var local = writing.kept(made, declaration_type)
             var key = writing.text(member.name)
             writing.placed(listed, key, local)
@@ -159,7 +159,7 @@ func declaration_of_a_shape_member(
     state.statements = List<Compiler.Statement>()
     var declaration_type = writing.reflection_type("Spite.AttributeDeclaration")
     writing.need_the_making(declaration_type)
-    var made = shape_member_made(member_type, name, index, declaring)
+    var made = shape_member_made(member_type, name, index, declaring, false)
     var local = writing.kept_in_scope(made, declaration_type)
     state.statements.each(state.context.pending.append)
     return local
@@ -171,22 +171,23 @@ func shape_member_made(
     name: String,
     index: Integer,
     declaring: Model.ClassModel?,
+    is_in_a_fill: Boolean,
 ): Compiler.Value {
     var declaration_type = writing.reflection_type("Spite.AttributeDeclaration")
     var made_given = Dictionary<String, Compiler.Value>()
     made_given["name"] = writing.text(name)
     made_given["index"] = writing.whole(index)
-    made_given["class"] = class_objects.described_class_of(member_type)
-    made_given["owner_class"] = owner_of_a_shape_member(declaring)
+    made_given["class"] = class_objects.class_in_a_declaration(member_type, "v", is_in_a_fill)
+    made_given["owner_class"] = owner_of_a_shape_member(declaring, is_in_a_fill)
     made_given["source_path"] = shape_member_file(declaring)
     return writing.made_by_name(declaration_type, made_given)
 }
 
 # ../../../../documentation/reflection.md#spiteattribute
-func owner_of_a_shape_member(declaring: Model.ClassModel?): Compiler.Value {
+func owner_of_a_shape_member(declaring: Model.ClassModel?, is_in_a_fill: Boolean): Compiler.Value {
     if declaring {
         var owner_type = declaring.type_of_an_instance()
-        return class_objects.described_class_of(owner_type)
+        return class_objects.class_in_a_declaration(owner_type, "h", is_in_a_fill)
     }
     return class_objects.class_object("Nothing")
 }
@@ -213,6 +214,7 @@ func bound_attribute(
     var declaration_type = writing.reflection_type("Spite.AttributeDeclaration")
     var declaration = declaration_of_a_field(model, attribute, index, declaration_type)
     var read = HighIntermediaryRepresentation.Values.AttributeRead(object, attribute)
+    state.context.note_a_read_field(attribute)
     var made_given = Dictionary<String, Compiler.Value>()
     made_given["name"] = writing.text(attribute.name)
     made_given["index"] = writing.whole(index)
@@ -240,6 +242,6 @@ func declaration_of_a_field(
         var listed = reads.member_declaration(model.key, "attributes", attribute.name)
         return writing.kept_in_scope(listed, declaration_type)
     }
-    var made_declaration = declarations.attribute_declaration_of(attribute, index, model)
+    var made_declaration = declarations.attribute_declaration_of(attribute, index, model, false)
     return writing.kept_in_scope(made_declaration, declaration_type)
 }

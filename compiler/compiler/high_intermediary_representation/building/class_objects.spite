@@ -1,8 +1,10 @@
 var state = ReflectionState()
+var feature_flags = Features(state)
 var writing = Writing(state)
 
 func ClassObjects(starting_state: ReflectionState) {
     state = starting_state
+    feature_flags = Features(starting_state)
     writing = Writing(starting_state)
 }
 
@@ -57,6 +59,22 @@ func described_class_of(of_type: Model.Type): Compiler.Value {
         return described
     }
     return class_object("Nothing")
+}
+
+# ../../../documentation/architecture.md#a-declaration-names-a-class-only-when-it-is-asked
+func class_in_a_declaration(of_type: Model.Type, feature: String, is_in_a_fill: Boolean): Compiler.Value {
+    if not is_in_a_fill or feature_flags.has_feature(feature) {
+        return described_class_of(of_type)
+    }
+    return class_object("Nothing")
+}
+
+# ../../../documentation/architecture.md#a-declaration-names-a-class-only-when-it-is-asked
+func answer_in_a_declaration(answer: Model.Type?): Compiler.Value {
+    if feature_flags.has_feature("q") {
+        return answer_object(answer)
+    }
+    return answer_object(null)
 }
 
 # ../../../../documentation/reflection.md#spitefunctiondeclaration

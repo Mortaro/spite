@@ -1,0 +1,124 @@
+uses console = Console()
+uses program = Program()
+
+var _links = 40
+var _folder: Path = ".spite/chain"
+var _described = List<String>()
+
+# ../../../../compiler/documentation/architecture.md#a-declaration-names-a-class-only-when-it-is-asked
+func ACountOfWhatIsReadDescribesNoOtherClass() {
+    write_the_links()
+    compile_a_question("function.reads.count")
+    compile_a_question("function.reads.map(get_owner).count")
+}
+
+func compile_a_question(question: String) {
+    write_the_start(question)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", "--build", "--high-ir", library])
+    building.working_directory = _folder
+    building.with_errors = true
+    var code = building.run()
+    crash code != null
+    if code != 0 {
+        var told = building.read_output_as_string()
+        console.print(told)
+    }
+    console.print("{question} ended with {code}")
+    _described = List<String>()
+    var text_path = _folder.joined(".spite/build/chain.high_ir.txt")
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    lines.each(note_a_described_link)
+    console.print("links described: {_described.count} of {_links}")
+    var built = _folder.joined(".spite/build/chain")
+    if not File(built).exists() {
+        built = _folder.joined(".spite/build/chain.exe")
+    }
+    var run = Process(built, [])
+    crash run.run() == 0
+    var printed = run.read_output_as_string()
+    crash printed != null
+    console.print(printed.trimmed)
+}
+
+func note_a_described_link(line: String) {
+    var words = line.split(": ")
+    var described = words[0]
+    fallback described != null and described.starts_with("filled Spite.Class:Chain.Link")
+    fallback not _described.contains(described)
+    _described.append(described)
+}
+
+func write_the_start(question: String) {
+    var lines = [
+        "uses console = Console()"
+        "uses program = Program()"
+        ""
+        "func Chain() \{"
+        "    var first = Link0()"
+        "    var depth = program.command_line().length"
+        "    var total = first.total(depth)"
+        "    console.print(total > 0)"
+    ]
+    lines.append("    Link0.functions.each(show)")
+    lines.append("}")
+    lines.append("")
+    lines.append("func show(function: FunctionDeclaration) \{")
+    lines.append("    if function.name == \"total\" \{")
+    lines.append("        var asked = {question}")
+    lines.append("        console.print(asked)")
+    lines.append("    }")
+    lines.append("}")
+    if question.contains("get_owner") {
+        add_the_owner(lines)
+    }
+    write_a_file("chain.spite", lines)
+}
+
+func add_the_owner(lines: List<String>) {
+    lines.append("")
+    lines.append("func get_owner(attribute: AttributeDeclaration): String \{")
+    lines.append("    return attribute.owner_class.name")
+    lines.append("}")
+}
+
+func write_the_links() {
+    var index = 0
+    while index < _links {
+        var lines = [
+            "var size = {index + 2}"
+            ""
+            "func total(depth: Integer): Integer \{"
+            "    fallback depth > 0"
+            "    return size"
+        ]
+        if index + 1 < _links {
+            lines = ["var size = {index + 2}", "", "func total(depth: Integer): Integer \{"]
+            lines.append("    if depth == 0 \{")
+            lines.append("        return size")
+            lines.append("    }")
+            lines.append("    var next = Link{index + 1}()")
+            lines.append("    return size + next.total(depth - 1)")
+        }
+        lines.append("}")
+        var name: Path? = "link{index}.spite"
+        crash name
+        write_a_file(name, lines)
+        index = index + 1
+    }
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string("{text}\n")
+}

@@ -1,0 +1,83 @@
+uses console = Console()
+uses program = Program()
+
+var _functions = 16
+var _folder: Path = ".spite/circle"
+
+# ../../../../compiler/documentation/architecture.md#counting-the-walks
+func ClassesThatHoldEachOtherAreWalkedOnce() {
+    write_the_program()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", "--build", library])
+    building.working_directory = _folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "walks"
+    var code = building.run()
+    crash code != null
+    console.print("ended with {code}")
+    var printed = building.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(show_the_count)
+}
+
+func show_the_count(line: String) {
+    fallback line.starts_with("holders: ")
+    var words = line.trimmed.split(" ")
+    var values = number_at(words, 1)
+    var parameters = number_at(words, 8)
+    console.print("every value followed:", values >= _functions, "every parameter followed:", parameters >= _functions)
+    console.print("followed again:", words[4], words[11])
+}
+
+func number_at(words: List<String>, place: Integer): Integer {
+    var word = words[place]
+    crash word
+    var number: Integer? = word
+    crash number != null
+    return number
+}
+
+func write_the_program() {
+    var lines = ["uses console = Console()", "uses program = Program()", "", "func Circle() \{", "    var crate = Crate()", "    var depth = program.command_line().length"]
+    var index = 0
+    lines.append("    hand_0(crate, depth)")
+    lines.append("    console.print(crate.inside != null)")
+    lines.append("}")
+    while index < _functions {
+        add_a_function(lines, index)
+        index = index + 1
+    }
+    lines.append("")
+    write_a_file("circle.spite", lines)
+    var crate = ["var inside: Crate? = null", ""]
+    write_a_file("crate.spite", crate)
+}
+
+func add_a_function(lines: List<String>, number: Integer) {
+    lines.append("")
+    lines.append("func hand_{number}(crate: Crate, depth: Integer) \{")
+    lines.append("    fallback depth > {number}")
+    lines.append("    crate.inside = Crate()")
+    var other = 0
+    while other < _functions {
+        if other != number {
+            lines.append("    hand_{other}(crate, depth - 1)")
+        }
+        other = other + 1
+    }
+    lines.append("}")
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string(text)
+}

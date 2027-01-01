@@ -6275,7 +6275,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
 - **Falls back**: `--test --validate-unreached` builds every function to check it, so it judges every class, as an ordinary build does.
 - **Buys**: a run of one test never removes an attribute that another test or the program itself reads.
 - **Lives in**: `proofs/every_attribute_is_read/proof.spite` (`note_what_a_test_run_reaches`), `proofs/every_preload_is_read`.
-- **Checked by**: tests/testing/a_test_run_keeps_what_other_code_reads, tests/testing/a_test_run_leaves_the_reader_of_a_preload_out.
+- **Checked by**: tests/testing/a_test_run_keeps_what_other_code_reads, tests/testing/a_function_no_test_reaches_is_not_built, tests/testing/a_test_run_leaves_the_reader_of_a_preload_out.
 
 ### An attribute only another part reads
 
