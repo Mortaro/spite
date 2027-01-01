@@ -1530,6 +1530,20 @@ holders: 84 values followed, 0 of them again, 16 parameters followed, 0 of them 
 A question walked again means that the time grows faster than the program
 ([a question that runs in circles](optimizations.md#a-question-that-runs-in-circles-is-walked-once)).
 
+### Counting the searches
+
+The `searches` check counts two searches that once walked a whole list for every question (mortaro/spite#2017):
+
+```text
+listed functions: 12 made for 340 asked
+placed lookups: 96 steps for 64 reached
+```
+
+The first line counts how often [a class's functions were listed](optimizations.md#a-class-lists-its-functions-in-one-order)
+and how often they were asked for. The second counts the steps of the search for the functions a making reaches while a
+[placement is proven](../../documentation/markup.md#placement-is-proven-while-compiling): each function or target it looks
+at is one step, and what it reached is looked up, not walked to. So the steps grow with the calls, not with their square.
+
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
