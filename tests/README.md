@@ -122,7 +122,7 @@ func Meadow() {
 | `in_order(names)` | how many of these functions run none of their loops in bands |
 | `tell_bands(words, name)`, `tell_walk_bands(words, function)`, `tell_bands_naming(words, part)` | prints the words, `in bands:` and that number |
 | `checks_in(file)` | each overflow check the code keeps in one file of the program, as `line: \`what is computed\``, in the order of the lines |
-| `tell_checks(file)` | prints each of them, with `keeps its overflow check` |
+| `tell_checks(file)` | prints each of them, with `keeps its overflow check`, then how many there are, so a check kept besides them shows |
 | `unbounded(number)`, `unbounded_text(text)` | the value, in a way of which the compiler knows neither the value nor its range |
 | `goes_on(name)`, `tell_frames(words, name)` | whether a call of that function lets the frame go on while it waits: it has a function `<name>$step` of its own |
 | `functions_naming(part)` | how many functions have names that hold the text, such as `.find_first_parent_over_` |
