@@ -1,0 +1,64 @@
+var watches: Watches
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func FilledClasses(starting_watches: Watches) {
+    watches = starting_watches
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func tree_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): AbstractSyntaxTree.Shapes.SourceFile? {
+    fallback written.ends_with(">") and not watches.is_a_container(written)
+    var opening = written.index_of("<")
+    fallback opening != null and opening > 0
+    var name = written.slice(0, opening)
+    crash name != null
+    var tree = watches.class_tree_of(name, where)
+    fallback tree and watches.is_generic(tree)
+    return tree
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func is_filled(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Boolean {
+    var tree = tree_of(written, where)
+    return tree != null
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func type_a_member(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    watches.found_type = ""
+    watches.found_in = null
+    var tree = tree_of(written, where)
+    fallback tree
+    var declared = watches.attribute_type(tree, name)
+    fallback not declared.is_empty
+    watches.found_type = filled(declared, tree, written, where)
+    watches.found_in = tree
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func type_an_answer(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String) {
+    watches.found_type = ""
+    watches.found_in = null
+    var tree = tree_of(written, where)
+    fallback tree
+    var holds = Holds(watches)
+    var function = holds.function_named(tree, name)
+    fallback function and function.result
+    var printer = Printers.Spite.TypePrinter(function.result)
+    var printed = printer.text()
+    watches.found_type = filled(printed, tree, written, where)
+    watches.found_in = tree
+}
+
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
+func filled(
+    declared: String,
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    written: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): String {
+    var own = watches.whole.qualified_type_of(declared, tree)
+    var given = watches.whole.qualified_type_of(written, where)
+    var operations = Operations(watches)
+    return operations.filled_in(own, tree, given)
+}
