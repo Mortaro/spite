@@ -569,7 +569,7 @@ the watcher of the run before still holds. That watcher's own file, `<program>.c
 
 One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
 run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
-(`tests/reloading/a_start_right_after_a_session_keeps_its_server`).
+(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`).
 
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
