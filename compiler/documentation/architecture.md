@@ -1569,6 +1569,8 @@ Each file a target keeps, and the system detail that keeps it there (D5058, mort
 | `linux_x64/refusals.spite` | what a Linux system does not have: a foreign function of a Windows library, a system routine Linux does not carry, code swapped in a running program |
 | `windows_x64/portable_executable.spite` | the PE headers and sections, the import descriptors and their hint tables, the unwind tables' directory |
 | `windows_x64/unwind_information.spite` | the unwind entries and information Windows' unwinder reads (`RUNTIME_FUNCTION`, `UNWIND_INFO`) |
+| `windows_x64/thread_slots.spite` | the routines that [read and write a thread's slot where Windows keeps it](optimizations.md#a-threads-slot-is-read-where-the-system-keeps-it), in the thread's block through `gs`, with `TlsSetValue` for the slots past the first 64 |
+| `windows_x64/swapped_unwinding.spite` | [the unwind record a reload library hands Windows' unwinder](#the-unwind-data-of-swapped-code) for the functions it copies; a Linux system walks frames by their frame pointers and needs none |
 | `windows_x64/trusted_loading.spite` | [the load configuration and the manifest](#a-windows-program-takes-the-systems-libraries-from-the-systems-folder) that keep Windows from loading a planted library |
 | `linux_x64/executable_and_linkable_format.spite` | the ELF headers, segments and sections, and the table of routine addresses |
 
