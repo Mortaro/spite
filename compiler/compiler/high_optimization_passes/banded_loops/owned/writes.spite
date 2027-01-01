@@ -97,6 +97,7 @@ var answer_slot: Compiler.Value? = null
 var settled_later = List<HighIntermediaryRepresentation.Values.Function.Value>()
 var settled_origins = List<Integer>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+var exit_drops: ExitDrops
 
 var _copy_table = "Spite.CopyTable"
 var _copies_in_tables = "Spite.CopyTable.$copies"
@@ -107,6 +108,7 @@ func Writes(
 ) {
     high = starting_high
     built_by_key = starting_built
+    exit_drops = ExitDrops(starting_high, starting_built)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -1740,7 +1742,7 @@ func origin_of_a_singleton(
     }
     var seen = List<String>()
     var made_type = made.value_type
-    if drops_at_exit(made_type, seen) {
+    if exit_drops.may_run(made_type, seen) {
         give_up("it reaches the singleton `{model.shown}`, whose end at exit may run a `drop`")
         return shared
     }
@@ -1779,7 +1781,7 @@ func study_a_keyed_write(call: HighIntermediaryRepresentation.Values.Call) {
     var index = 0
     while index < call.function.parameters.count {
         var parameter = call.function.parameters[index]
-        if drops_at_exit(parameter.parameter_type, seen) {
+        if exit_drops.may_run(parameter.parameter_type, seen) {
             give_up("it writes into a `{shown_class}` what may run a `drop` when it is written over")
             return
         }
@@ -1831,48 +1833,6 @@ func note_a_singleton_read(class_key: String) {
     var model = high.model.class_named(class_key)
     fallback model and model.is_singleton
     add_once(read_singletons, class_key)
-}
-
-# ../../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
-func tells_nobody(model: Model.ClassModel): Boolean {
-    fallback observers.is_one(model)
-    if high.unsubscribed_observers.contains(model.key) {
-        return true
-    }
-    fallback not built_by_key.is_empty
-    return not built_by_key.contains("{model.key}.{library_members.subscribe}")
-}
-
-func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
-    if of_type.kind == 'function' or of_type.kind == 'shape' {
-        return true
-    }
-    if of_type.kind == 'object' and not seen.contains(of_type.name) {
-        seen.append(of_type.name)
-        var model = high.model.class_named(of_type.name)
-        if model == null or model.function_named(language_names.drop_name) {
-            return true
-        }
-        fallback not tells_nobody(model)
-        var index = 0
-        while index < model.declared_attributes.count {
-            var attribute = model.declared_attributes[index]
-            if drops_at_exit(attribute.attribute_type, seen) {
-                return true
-            }
-            index = index + 1
-        }
-    }
-    var member_index = 0
-    var members = high.model.classes_inside(of_type)
-    while member_index < members.count {
-        var member = members[member_index]
-        if drops_at_exit(member, seen) {
-            return true
-        }
-        member_index = member_index + 1
-    }
-    return false
 }
 
 # ../../../../documentation/proofs.md#passes-that-write-only-what-they-alone-reach
