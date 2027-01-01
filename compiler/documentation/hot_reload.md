@@ -188,6 +188,10 @@ Code is written through `_write_code`, the one part that each system does in its
   readable again and flushes the instruction cache. A page there is never only writable, since the thread that writes may be running on
   that very page.
 
+Each of these system calls makes its own `DynamicLibrary` in the function that calls it, the form the compiler follows while
+compiling ([a declaration only a call reads is never made](optimizations.md#a-declaration-only-a-call-reads-is-never-made)), so a
+build that swaps code carries no declaration and no reflection for them.
+
 What stays in memory for a change is the page the jump was written into, once for each page. The program has no slot: a function that never
 changes costs nothing in writable memory.
 
