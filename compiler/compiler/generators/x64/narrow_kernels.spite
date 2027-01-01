@@ -219,9 +219,8 @@ func give_registers(lane: Integer, is_for_both_halves: Boolean) {
     var first = take()
     registers[lane * 2] = first
     registers[lane * 2 + 1] = first
-    if is_wide(lane) and not is_for_both_halves {
-        registers[lane * 2 + 1] = take()
-    }
+    fallback is_wide(lane) and not is_for_both_halves
+    registers[lane * 2 + 1] = take()
 }
 
 func last_uses_in(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): List<Integer> {
@@ -291,7 +290,7 @@ func write(waiting: NarrowLoop) {
         pair = pair + 1
     }
     kernels.code("48 01 C1")
-    looping.setup.each(set_out)
+    looping.setup.each(begin_with)
     kernels.read_the_bases()
     encoder.align_to(16)
     var top = encoder.position
@@ -349,12 +348,12 @@ func combine(prefix: Integer, opcode: Integer, target: Integer, left: Integer, r
     one(prefix, opcode, target, other)
 }
 
-func set_out(step: LowIntermediaryRepresentation.Vector.Step) {
+func begin_with(step: LowIntermediaryRepresentation.Vector.Step) {
     switch step.operation {
-        'zero': set_out_zeros(step)
-        'places': set_out_the_places(step)
-        'entering': set_out_what_enters(step)
-        'broadcast': set_out_the_same_for_all(step)
+        'zero': fill_with_zeros(step)
+        'places': fill_with_places(step)
+        'entering': fill_with_what_enters(step)
+        'broadcast': fill_with_one_number(step)
         'load': crash
         'store': crash
         'decimal': crash
@@ -372,7 +371,7 @@ func set_out(step: LowIntermediaryRepresentation.Vector.Step) {
     }
 }
 
-func set_out_zeros(step: LowIntermediaryRepresentation.Vector.Step) {
+func fill_with_zeros(step: LowIntermediaryRepresentation.Vector.Step) {
     var half = 0
     while half < halves_of(step.target) {
         var target = register_of(step.target, half)
@@ -381,7 +380,7 @@ func set_out_zeros(step: LowIntermediaryRepresentation.Vector.Step) {
     }
 }
 
-func set_out_the_places(step: LowIntermediaryRepresentation.Vector.Step) {
+func fill_with_places(step: LowIntermediaryRepresentation.Vector.Step) {
     crash step.format == 'whole_32'
     var target = register_of(step.target, 0)
     encoder.move_immediate(encoder.rdx, _places_as_bytes)
@@ -389,7 +388,7 @@ func set_out_the_places(step: LowIntermediaryRepresentation.Vector.Step) {
     spread_small_ones(target, 1, false)
 }
 
-func set_out_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
+func fill_with_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
     crash step.format == 'whole_32'
     var target = register_of(step.target, 0)
     kernels.read_into(encoder.rdx, step.source)
@@ -397,7 +396,7 @@ func set_out_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
     shuffle(target, target, 0)
 }
 
-func set_out_the_same_for_all(step: LowIntermediaryRepresentation.Vector.Step) {
+func fill_with_one_number(step: LowIntermediaryRepresentation.Vector.Step) {
     var target = register_of(step.target, 0)
     var size = kernels.size_of(step.format)
     var source = -1
@@ -523,10 +522,10 @@ func write_a_decimal(step: LowIntermediaryRepresentation.Vector.Step) {
     while half < halves_of(step.target) {
         var target = register_of(step.target, half)
         var right = register_of(step.right, half)
-        if step.arithmetic == 'square_root' {
-            one(prefix, _square_root_opcode, target, right)
+        var opcode = decimal_opcode_of(step.arithmetic)
+        if opcode == _square_root_opcode {
+            one(prefix, opcode, target, right)
         } else {
-            var opcode = decimal_opcode_of(step.arithmetic)
             var left = register_of(step.left, half)
             combine(prefix, opcode, target, left, right)
         }
@@ -535,17 +534,20 @@ func write_a_decimal(step: LowIntermediaryRepresentation.Vector.Step) {
 }
 
 func decimal_opcode_of(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator): Integer {
-    if arithmetic == 'add' {
-        return 88
+    switch arithmetic {
+        'add': return 88
+        'subtract': return 92
+        'multiply': return 89
+        'divide': return 94
+        'square_root': return _square_root_opcode
+        'remainder': crash
+        'bits_and': crash
+        'bits_or': crash
+        'bits_xor': crash
+        'shift_left': crash
+        'shift_right': crash
+        'rotate_right': crash
     }
-    if arithmetic == 'subtract' {
-        return 92
-    }
-    if arithmetic == 'multiply' {
-        return 89
-    }
-    crash arithmetic == 'divide'
-    return 94
 }
 
 func write_a_whole(step: LowIntermediaryRepresentation.Vector.Step) {
@@ -590,20 +592,20 @@ func whole_opcode_of(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
     wide: Boolean,
 ): Integer {
-    if arithmetic == 'add' {
-        return kernels.added_code(wide)
+    switch arithmetic {
+        'add': return kernels.added_code(wide)
+        'subtract': return kernels.subtracted_code(wide)
+        'bits_and': return _and_opcode
+        'bits_or': return _or_opcode
+        'bits_xor': return _xor_opcode
+        'multiply': crash
+        'divide': crash
+        'remainder': crash
+        'shift_left': crash
+        'shift_right': crash
+        'rotate_right': crash
+        'square_root': crash
     }
-    if arithmetic == 'subtract' {
-        return kernels.subtracted_code(wide)
-    }
-    if arithmetic == 'bits_and' {
-        return _and_opcode
-    }
-    if arithmetic == 'bits_or' {
-        return _or_opcode
-    }
-    crash arithmetic == 'bits_xor'
-    return _xor_opcode
 }
 
 # ../../../documentation/optimizations.md#a-processor-without-avx2-runs-four-at-a-time
