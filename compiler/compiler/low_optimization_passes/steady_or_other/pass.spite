@@ -10,10 +10,12 @@ var operands = LowOptimizationPasses.Operands()
 var definition_counts = List<Integer>()
 var steady = List<Integer>()
 var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
+var retained = Dictionary<Integer, Boolean>()
 var group = List<Integer>()
 var states = List<MemberState>()
 var counted_as = List<Integer>()
 var lets_this_go = false
+var just_made = -1
 var largest_block_count = 1000
 var largest_group = 64
 var function: LowIntermediaryRepresentation.LowFunction
@@ -63,6 +65,9 @@ func find_the_steady_loads() {
             if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
                 copies.append(instruction)
             }
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+                retained[instruction.object] = true
+            }
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and may_be_steady(instruction) {
                 loads.append(instruction)
             }
@@ -70,11 +75,19 @@ func find_the_steady_loads() {
         }
         block_index = block_index + 1
     }
+    var found = steady.count
+    take_the_steady_ones(loads)
+    while steady.count > found {
+        found = steady.count
+        take_the_steady_ones(loads)
+    }
+}
+
+func take_the_steady_ones(loads: List<LowIntermediaryRepresentation.Instructions.Load>) {
     var index = 0
     while index < loads.count {
         var loaded = loads[index]
-        var is_held = loaded.is_invariant or definition_counts[loaded.address] == 0 and not lets_this_go
-        if is_held and loaded.target >= function.parameter_count and definition_counts[loaded.target] == 1 {
+        if not steady.contains(loaded.target) and is_held_all_along(loaded) {
             steady.append(loaded.target)
         }
         index = index + 1
@@ -82,13 +95,20 @@ func find_the_steady_loads() {
 }
 
 func may_be_steady(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback loaded.width == 'bits_64'
-    return loaded.is_invariant or is_kept_by_this(loaded)
+    fallback loaded.width == 'bits_64' and loaded.target >= function.parameter_count
+    return loaded.is_invariant or steady_attributes.contains(loaded.region)
+}
+
+# ../../../documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+func is_held_all_along(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback definition_counts[loaded.target] == 1
+    return loaded.is_invariant or steady.contains(loaded.address) or is_kept_by_this(loaded)
 }
 
 # ../../../documentation/optimizations.md#a-function-does-not-count-its-own-parameters
 func is_kept_by_this(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback loaded.address == 0 and function.parameter_count > 0 and steady_attributes.contains(loaded.region)
+    fallback loaded.address == 0 and function.parameter_count > 0
+    fallback definition_counts[0] == 0 and not lets_this_go
     var key_names = Model.KeyNames()
     var owner = key_names.owner_of(function.key)
     var name = key_names.last_piece_of(function.key, ".")
@@ -154,10 +174,11 @@ func is_always_steady(register: Integer): Boolean {
 }
 
 func count_only_the_others() {
-    fallback group.count > 1 and group.count <= largest_group
-    fallback every_use_is_plain()
+    fallback group.count <= largest_group and group.any(is_retained) and every_use_is_plain()
     find_who_holds_another()
-    fallback group.any(holds_another_sometimes) and a_loop_counts_a_steady_one
+    if group.any(holds_another_sometimes) {
+        fallback a_loop_counts_a_steady_one
+    }
     give_each_a_counted_register()
     var block_index = 0
     while block_index < function.blocks.count {
@@ -165,6 +186,10 @@ func count_only_the_others() {
         rewrite(block)
         block_index = block_index + 1
     }
+}
+
+func is_retained(register: Integer): Boolean {
+    return retained.contains(register)
 }
 
 func holds_another_sometimes(register: Integer): Boolean {
@@ -181,8 +206,25 @@ func every_use_is_plain(): Boolean {
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        fallback block.joins.is_empty and block.instructions.all(uses_a_member_plainly)
+        fallback block.joins.is_empty and uses_every_member_plainly(block.instructions)
         block_index = block_index + 1
+    }
+    return true
+}
+
+func uses_every_member_plainly(instructions: List<Compiler.Instruction>): Boolean {
+    just_made = -1
+    var index = 0
+    while index < instructions.count {
+        var instruction = instructions[index]
+        fallback uses_a_member_plainly(instruction)
+        operands.read(instruction)
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+            just_made = instruction.target
+        } else if operands.defines.contains(just_made) {
+            just_made = -1
+        }
+        index = index + 1
     }
     return true
 }
@@ -194,7 +236,7 @@ func uses_a_member_plainly(instruction: Compiler.Instruction): Boolean {
         return true
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        return not is_a_member(instruction.source) and instruction.offset != 8
+        return not is_a_member(instruction.source) and (instruction.offset != 8 or instruction.address == just_made)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         return not instruction.hands_over and not instruction.function.starts_with("_free_")

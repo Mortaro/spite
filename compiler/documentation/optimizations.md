@@ -10088,9 +10088,12 @@ retain and every release of `chosen` takes that second register. Both already do
 and down in memory, and the other objects are counted as before. A retain that can only meet the steady object is left out.
 
 An attribute of `this` that nothing assigns after its object is made counts as steady too: [the caller holds `this` for the whole
-call](#a-function-does-not-count-its-own-parameters), and `this` holds the object. So `var chosen = usual` in a function of a plain `Desk` is the same case. Which
+call](#a-function-does-not-count-its-own-parameters), and `this` holds the object. So `var chosen = usual` in a function of a plain `Desk` is the same case. An object that
+such an attribute of a steady object holds is steady as well, which is how `desk.usual` is reached through `uses desk = Desk()`. Which
 attributes those are is worked out by the proof `steady_singleton_attributes`, by the rule it has [for
 singletons](proofs.md#a-singleton-attribute-that-never-changes-is-read-in-place).
+
+A name that holds one of several steady objects, and never another, isn't counted at all.
 
 **When it applies:** when a loop would count the steady object, and every register that may hold it is only used as
 [above](#an-object-that-outlives-the-function-is-not-counted-in-it): copied, compared, read through, written through or passed to a call. **When it does
@@ -10098,7 +10101,8 @@ not:** when one of them is answered, stored or given away, since the count then 
 that holds such an object and is counted outside every loop keeps its counts, since a second register would cost as much as it saves.
 
 **What a program can observe:** only the time. It is done by the pass `low_optimization_passes/steady_or_other`, and checked by
-tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted and tests/optimizing/a_local_that_changes_keeps_the_objects_it_must_count.
+tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted, tests/optimizing/a_steady_object_of_this_in_a_local_that_changes_is_not_counted and
+tests/optimizing/a_local_that_changes_keeps_the_objects_it_must_count.
 
 ## Who holds an object is decided while compiling
 
