@@ -139,8 +139,15 @@ func test_bare_operator_call() {
 
 func test_bit_operator_in_a_call() {
     var program = Compiled("functions", "bit_operator_in_a_call")
-    crash program.is_healed(["bit_operator_in_a_call.spite:5: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'value.shifted_left(3)'", "bit_operator_in_a_call.spite:5: fixed: 'value.shifted_left(3)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var shifted_left_value = value.shifted_left(3)', and passed 'shifted_left_value'"])
-    crash program.is_changed("bit_operator_in_a_call.spite", ["-     console.print(value << 3)", "+     var shifted_left_value = value.shifted_left(3)", "+     console.print(shifted_left_value)"])
+    crash program.is_healed([
+        "bit_operator_in_a_call.spite:5: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'value.shifted_left(3)'"
+        "bit_operator_in_a_call.spite:5: fixed: 'value.shifted_left(3)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var shifted_left_value = value.shifted_left(3)', and passed 'shifted_left_value'"
+    ])
+    crash program.is_changed("bit_operator_in_a_call.spite", [
+        "-     console.print(value << 3)"
+        "+     var shifted_left_value = value.shifted_left(3)"
+        "+     console.print(shifted_left_value)"
+    ])
 }
 
 func test_bodiless_function() {
@@ -150,14 +157,48 @@ func test_bodiless_function() {
 
 func test_call_as_argument() {
     var program = Compiled("functions", "call_as_argument")
-    crash program.is_healed(["call_as_argument.spite:29: fixed: 'word_text_kept' only copied 'word.text' so it could be narrowed; narrowed 'word.text' itself and used it directly", "call_as_argument.spite:13: fixed: 'count_words(source)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var count_words_value = count_words(source)', and passed 'count_words_value'", "call_as_argument.spite:14: fixed: 'count_words(source)' was called inside an argument of 'counts.append'; computed it first on a line of its own, 'var count_words_value_2 = count_words(source)', and passed 'count_words_value_2'", "call_as_argument.spite:15: fixed: 'source.split(\" \").join(\"+\")' was called inside an argument of 'Text'; computed it first on a line of its own, 'var join_starting_value = source.split(\" \").join(\"+\")', and passed 'join_starting_value'", "call_as_argument.spite:16: fixed: 'source.split(\" \").join(\"-\")' was called inside an argument of 'Token'; computed it first on a line of its own, 'var join_token_kind = source.split(\" \").join(\"-\")', and passed 'join_token_kind'", "call_as_argument.spite:17: fixed: 'count_words(source)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var count_words_value_3 = count_words(source)', and passed 'count_words_value_3'"])
-    crash program.is_changed("call_as_argument.spite", ["-     console.print(count_words(source))", "-     counts.append(count_words(source) + 1)", "-     var number = Text(source.split(\" \").join(\"+\"))", "-     var token = Token(source.split(\" \").join(\"-\"), number)", "-     console.print(token.kind, count_words(source))", "+     var count_words_value = count_words(source)", "+     console.print(count_words_value)", "+     var count_words_value_2 = count_words(source)", "+     counts.append(count_words_value_2 + 1)", "+     var join_starting_value = source.split(\" \").join(\"+\")", "+     var number = Text(join_starting_value)", "+     var join_token_kind = source.split(\" \").join(\"-\")", "+     var token = Token(join_token_kind, number)", "+     var count_words_value_3 = count_words(source)", "+     console.print(token.kind, count_words_value_3)", "-     var word_text_kept = word.text", "-     crash word_text_kept", "-     console.print(word_text_kept.value)", "+     crash word.text", "+     console.print(word.text.value)"])
+    crash program.is_healed([
+        "call_as_argument.spite:29: fixed: 'word_text_kept' only copied 'word.text' so it could be narrowed; narrowed 'word.text' itself and used it directly"
+        "call_as_argument.spite:13: fixed: 'count_words(source)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var count_words_value = count_words(source)', and passed 'count_words_value'"
+        "call_as_argument.spite:14: fixed: 'count_words(source)' was called inside an argument of 'counts.append'; computed it first on a line of its own, 'var count_words_value_2 = count_words(source)', and passed 'count_words_value_2'"
+        "call_as_argument.spite:15: fixed: 'source.split(\" \").join(\"+\")' was called inside an argument of 'Text'; computed it first on a line of its own, 'var join_starting_value = source.split(\" \").join(\"+\")', and passed 'join_starting_value'"
+        "call_as_argument.spite:16: fixed: 'source.split(\" \").join(\"-\")' was called inside an argument of 'Token'; computed it first on a line of its own, 'var join_token_kind = source.split(\" \").join(\"-\")', and passed 'join_token_kind'"
+        "call_as_argument.spite:17: fixed: 'count_words(source)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var count_words_value_3 = count_words(source)', and passed 'count_words_value_3'"
+    ])
+    crash program.is_changed("call_as_argument.spite", [
+        "-     console.print(count_words(source))"
+        "-     counts.append(count_words(source) + 1)"
+        "-     var number = Text(source.split(\" \").join(\"+\"))"
+        "-     var token = Token(source.split(\" \").join(\"-\"), number)"
+        "-     console.print(token.kind, count_words(source))"
+        "+     var count_words_value = count_words(source)"
+        "+     console.print(count_words_value)"
+        "+     var count_words_value_2 = count_words(source)"
+        "+     counts.append(count_words_value_2 + 1)"
+        "+     var join_starting_value = source.split(\" \").join(\"+\")"
+        "+     var number = Text(join_starting_value)"
+        "+     var join_token_kind = source.split(\" \").join(\"-\")"
+        "+     var token = Token(join_token_kind, number)"
+        "+     var count_words_value_3 = count_words(source)"
+        "+     console.print(token.kind, count_words_value_3)"
+        "-     var word_text_kept = word.text"
+        "-     crash word_text_kept"
+        "-     console.print(word_text_kept.value)"
+        "+     crash word.text"
+        "+     console.print(word.text.value)"
+    ])
 }
 
 func test_call_inside_argument_expression() {
     var program = Compiled("functions", "call_inside_argument_expression")
-    crash program.is_healed(["call_inside_argument_expression.spite:6: fixed: 'count_words(text)' was called inside an argument of 'counts.append'; computed it first on a line of its own, 'var count_words_value = count_words(text)', and passed 'count_words_value'"])
-    crash program.is_changed("call_inside_argument_expression.spite", ["-     counts.append(count_words(text) + 1)", "+     var count_words_value = count_words(text)", "+     counts.append(count_words_value + 1)"])
+    crash program.is_healed([
+        "call_inside_argument_expression.spite:6: fixed: 'count_words(text)' was called inside an argument of 'counts.append'; computed it first on a line of its own, 'var count_words_value = count_words(text)', and passed 'count_words_value'"
+    ])
+    crash program.is_changed("call_inside_argument_expression.spite", [
+        "-     counts.append(count_words(text) + 1)"
+        "+     var count_words_value = count_words(text)"
+        "+     counts.append(count_words_value + 1)"
+    ])
 }
 
 func test_call_negation_receiver() {
@@ -172,8 +213,14 @@ func test_call_on_negated_name() {
 
 func test_call_result_method_in_argument() {
     var program = Compiled("functions", "call_result_method_in_argument")
-    crash program.is_healed(["call_result_method_in_argument.spite:7: fixed: 'source.split(\" \")' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var split_value = source.split(\" \")', and passed 'split_value'"])
-    crash program.is_changed("call_result_method_in_argument.spite", ["-     console.print(kind, source.split(\" \").count)", "+     var split_value = source.split(\" \")", "+     console.print(kind, split_value.count)"])
+    crash program.is_healed([
+        "call_result_method_in_argument.spite:7: fixed: 'source.split(\" \")' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var split_value = source.split(\" \")', and passed 'split_value'"
+    ])
+    crash program.is_changed("call_result_method_in_argument.spite", [
+        "-     console.print(kind, source.split(\" \").count)"
+        "+     var split_value = source.split(\" \")"
+        "+     console.print(kind, split_value.count)"
+    ])
 }
 
 func test_calls_started_in_constructors_keep_their_order() {
@@ -188,12 +235,19 @@ func test_a_call_that_ended_during_a_wait_in_place_is_seen() {
 
 func test_a_loop_beside_a_call_that_keeps_its_lock_ends() {
     var program = Started("functions", "a_loop_beside_a_call_that_keeps_its_lock_ends")
-    crash program.answers(["the bell hangs: true", "openings 2, found 11870178"])
+    crash program.answers([
+        "the bell hangs: true"
+        "openings 2, found 11870178"
+    ])
 }
 
 func test_a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it() {
     var program = Started("functions", "a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it")
-    crash program.answers(["openings 2", "refusal 0, entries 1", "notes 1 and 1"])
+    crash program.answers([
+        "openings 2"
+        "refusal 0, entries 1"
+        "notes 1 and 1"
+    ])
 }
 
 func test_calls_that_stand_still_are_told() {
@@ -233,7 +287,10 @@ func test_calls_that_stand_still_are_told() {
 
 func test_locked_functions_that_wait_both_go_on() {
     var program = Started("functions", "locked_functions_that_wait_both_go_on")
-    crash program.answers(["the bell hangs: true", "a load"])
+    crash program.answers([
+        "the bell hangs: true"
+        "a load"
+    ])
 }
 
 func test_check_of_a_returned_local() {
@@ -358,8 +415,14 @@ func test_function_shadow_function_uncalled() {
 
 func test_function_variadic_value_is_a_call() {
     var program = Compiled("functions", "fn_variadic_value_is_a_call")
-    crash program.is_healed(["fn_variadic_value_is_a_call.spite:5: fixed: 'first.split(\"r\").join(\"\")' was called inside an argument of 'greet'; computed it first on a line of its own, 'var join_value = first.split(\"r\").join(\"\")', and passed 'join_value'"])
-    crash program.is_changed("fn_variadic_value_is_a_call.spite", ["-     greet(first.split(\"r\").join(\"\"))", "+     var join_value = first.split(\"r\").join(\"\")", "+     greet(join_value)"])
+    crash program.is_healed([
+        "fn_variadic_value_is_a_call.spite:5: fixed: 'first.split(\"r\").join(\"\")' was called inside an argument of 'greet'; computed it first on a line of its own, 'var join_value = first.split(\"r\").join(\"\")', and passed 'join_value'"
+    ])
+    crash program.is_changed("fn_variadic_value_is_a_call.spite", [
+        "-     greet(first.split(\"r\").join(\"\"))"
+        "+     var join_value = first.split(\"r\").join(\"\")"
+        "+     greet(join_value)"
+    ])
 }
 
 func test_function_variadic_value_is_a_construction() {
@@ -1082,7 +1145,15 @@ func test_what_many_functions_read_takes_little_room() {
 
 func test_a_call_in_an_argument_that_may_not_move_is_refused() {
     var program = Compiled("functions", "a_call_in_an_argument_that_may_not_move_is_refused")
-    crash program.is_refused(["a_call_in_an_argument_that_may_not_move_is_refused.spite:20: error: 'widest()' is called inside an argument of 'fits', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var widest_length = widest()', and pass 'widest_length'", "a_call_in_an_argument_that_may_not_move_is_refused.spite:26: error: 'widest()' is called inside an argument of 'fits', on the right of 'and', so it runs only after 'wanted == 3' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 3' in front of this line, then 'var widest_length = widest()' on a line of its own, and pass 'widest_length'", "a_call_in_an_argument_that_may_not_move_is_refused.spite:28: error: 'widest()' is called inside an argument of 'fits', in an 'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var widest_length_2 = widest()', and pass 'widest_length_2'", "a_call_in_an_argument_that_may_not_move_is_refused.spite:31: error: 'widest()' is called inside an argument of 'fits', on the right of 'or', so it runs only after 'wanted == 4' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 4' in front of this line, then 'var widest_length_3 = widest()' on a line of its own, and pass 'widest_length_3'", "a_call_in_an_argument_that_may_not_move_is_refused.spite:38: error: 'widened()' is called inside an argument of 'place', after something on the same line that it may change: compute it first on a line of its own, 'var widened_y = widened()', and pass 'widened_y', below what has to be read before it", "a_call_in_an_argument_that_may_not_move_is_refused.spite:42: error: 'widened()' is called inside an argument of 'console.print', after another call on the same line: compute it first on a line of its own, 'var widened_value = widened()', and pass 'widened_value', below what has to run before it", "a_call_in_an_argument_that_may_not_move_is_refused.spite:47: error: 'widest()' is called inside an argument of 'place', in a case, which is one statement: move the line into a function named for what it does, compute it first there, 'var widest_x = widest()', and pass 'widest_x'"])
+    crash program.is_refused([
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:20: error: 'widest()' is called inside an argument of 'fits', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var widest_length = widest()', and pass 'widest_length'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:26: error: 'widest()' is called inside an argument of 'fits', on the right of 'and', so it runs only after 'wanted == 3' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 3' in front of this line, then 'var widest_length = widest()' on a line of its own, and pass 'widest_length'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:28: error: 'widest()' is called inside an argument of 'fits', in an 'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var widest_length_2 = widest()', and pass 'widest_length_2'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:31: error: 'widest()' is called inside an argument of 'fits', on the right of 'or', so it runs only after 'wanted == 4' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 4' in front of this line, then 'var widest_length_3 = widest()' on a line of its own, and pass 'widest_length_3'"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:38: error: 'widened()' is called inside an argument of 'place', after something on the same line that it may change: compute it first on a line of its own, 'var widened_y = widened()', and pass 'widened_y', below what has to be read before it"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:42: error: 'widened()' is called inside an argument of 'console.print', after another call on the same line: compute it first on a line of its own, 'var widened_value = widened()', and pass 'widened_value', below what has to run before it"
+        "a_call_in_an_argument_that_may_not_move_is_refused.spite:47: error: 'widest()' is called inside an argument of 'place', in a case, which is one statement: move the line into a function named for what it does, compute it first there, 'var widest_x = widest()', and pass 'widest_x'"
+    ])
 }
 
 func test_a_call_in_an_argument_moves_to_a_line_of_its_own() {
@@ -1110,14 +1181,118 @@ func test_a_call_in_an_argument_moves_to_a_line_of_its_own() {
         "a_call_in_an_argument_moves_to_a_line_of_its_own.spite:36: fixed: 'widest()' was called inside an argument of 'resize'; computed it first on a line of its own, 'var widest_width_2 = widest()', and passed 'widest_width_2'"
         "a_call_in_an_argument_moves_to_a_line_of_its_own.spite:38: fixed: 'widest()' was called inside an argument of 'resize'; computed it first on a line of its own, 'var widest_width_3 = widest()', and passed 'widest_width_3'"
     ]
-    crash program.answers(["1 wide", "20 wide", "11 wide", "at 5, 3 high", "1 sizes bordered 7", "bordered 8 9", "10 wide", "2 wide", "11 wide", "fits", "fetch", "at 13, 130 high", "bordered 1", "up to 140"])
+    crash program.answers([
+        "1 wide"
+        "20 wide"
+        "11 wide"
+        "at 5, 3 high"
+        "1 sizes bordered 7"
+        "bordered 8 9"
+        "10 wide"
+        "2 wide"
+        "11 wide"
+        "fits"
+        "fetch"
+        "at 13, 130 high"
+        "bordered 1"
+        "up to 140"
+    ])
     var rewritten = Compiled("functions", "a_call_in_an_argument_moves_to_a_line_of_its_own")
-    crash rewritten.is_changed("a_call_in_an_argument_moves_to_a_line_of_its_own.spite", ["-     resize(widest())", "-     resize(scaled(widest()))", "-     resize(widest() + widest() * 2)", "-     panel.place(widest(), heights_of(\"ann\"), _hidden(3))", "-     sizes.append(-widest())", "-     console.print(\"\{sizes.count} sizes\", panel.shown(widest()))", "-     var shown = panel.shown(widest())", "-     console.print(shown, widest())", "-     use_a_taken_name(2)", "-     if fits(widest()) \{", "-         console.print(\"fits\")", "-     }", "-     switch room_of(widest()) \{", "-         'kitchen': console.print(\"cook\")", "-         'cellar': console.print(\"fetch\")", "-     }", "-     var pane = Panel()", "-     pane.place(asked, scaled(asked), scaled(2) - 1)", "-     console.print(pane.shown(1))", "-     console.print(\"up to \{scaled(widest())}\")", "- }", "- ", "- func use_a_taken_name(widest_width: Integer) \{", "-     resize(widest())", "+     var widest_width = widest()", "-     resize(widest())", "+     var widest_length = widest()", "+     var scaled_width = scaled(widest_length)", "+     resize(scaled_width)", "+     var widest_width_2 = widest()", "+     var widest_width_3 = widest()", "+     resize(widest_width_2 + widest_width_3 * 2)", "+     var widest_x = widest()", "+     var heights_height = heights_of(\"ann\")", "+     var hidden_depth = _hidden(3)", "+     panel.place(widest_x, heights_height, hidden_depth)", "+     var widest_value = widest()", "+     sizes.append(-widest_value)", "+     var widest_border = widest()", "+     var shown_value = panel.shown(widest_border)", "+     console.print(\"\{sizes.count} sizes\", shown_value)", "+     var widest_border_2 = widest()", "+     var shown = panel.shown(widest_border_2)", "+     var widest_value_2 = widest()", "+     console.print(shown, widest_value_2)", "+     use_a_taken_name(2)", "+     var widest_width_4 = widest()", "+     if fits(widest_width_4) \{", "+         console.print(\"fits\")", "+     }", "+     var widest_place = widest()", "+     switch room_of(widest_place) \{", "+         'kitchen': console.print(\"cook\")", "+         'cellar': console.print(\"fetch\")", "+     }", "+     var pane = Panel()", "+     var scaled_height = scaled(asked)", "+     var scaled_depth = scaled(2)", "+     pane.place(asked, scaled_height, scaled_depth - 1)", "+     var shown_value_2 = pane.shown(1)", "+     console.print(shown_value_2)", "+     var widest_length_2 = widest()", "+     console.print(\"up to \{scaled(widest_length_2)}\")", "+ func use_a_taken_name(widest_width: Integer) \{", "+     var widest_width_2 = widest()", "+     resize(widest_width_2)", "+     resize(widest_width)", "+     var widest_width_3 = widest()", "+     resize(widest_width_3)", "+ }", "+ "])
+    crash rewritten.is_changed("a_call_in_an_argument_moves_to_a_line_of_its_own.spite", [
+        "-     resize(widest())"
+        "-     resize(scaled(widest()))"
+        "-     resize(widest() + widest() * 2)"
+        "-     panel.place(widest(), heights_of(\"ann\"), _hidden(3))"
+        "-     sizes.append(-widest())"
+        "-     console.print(\"\{sizes.count} sizes\", panel.shown(widest()))"
+        "-     var shown = panel.shown(widest())"
+        "-     console.print(shown, widest())"
+        "-     use_a_taken_name(2)"
+        "-     if fits(widest()) \{"
+        "-         console.print(\"fits\")"
+        "-     }"
+        "-     switch room_of(widest()) \{"
+        "-         'kitchen': console.print(\"cook\")"
+        "-         'cellar': console.print(\"fetch\")"
+        "-     }"
+        "-     var pane = Panel()"
+        "-     pane.place(asked, scaled(asked), scaled(2) - 1)"
+        "-     console.print(pane.shown(1))"
+        "-     console.print(\"up to \{scaled(widest())}\")"
+        "- }"
+        "- "
+        "- func use_a_taken_name(widest_width: Integer) \{"
+        "-     resize(widest())"
+        "+     var widest_width = widest()"
+        "-     resize(widest())"
+        "+     var widest_length = widest()"
+        "+     var scaled_width = scaled(widest_length)"
+        "+     resize(scaled_width)"
+        "+     var widest_width_2 = widest()"
+        "+     var widest_width_3 = widest()"
+        "+     resize(widest_width_2 + widest_width_3 * 2)"
+        "+     var widest_x = widest()"
+        "+     var heights_height = heights_of(\"ann\")"
+        "+     var hidden_depth = _hidden(3)"
+        "+     panel.place(widest_x, heights_height, hidden_depth)"
+        "+     var widest_value = widest()"
+        "+     sizes.append(-widest_value)"
+        "+     var widest_border = widest()"
+        "+     var shown_value = panel.shown(widest_border)"
+        "+     console.print(\"\{sizes.count} sizes\", shown_value)"
+        "+     var widest_border_2 = widest()"
+        "+     var shown = panel.shown(widest_border_2)"
+        "+     var widest_value_2 = widest()"
+        "+     console.print(shown, widest_value_2)"
+        "+     use_a_taken_name(2)"
+        "+     var widest_width_4 = widest()"
+        "+     if fits(widest_width_4) \{"
+        "+         console.print(\"fits\")"
+        "+     }"
+        "+     var widest_place = widest()"
+        "+     switch room_of(widest_place) \{"
+        "+         'kitchen': console.print(\"cook\")"
+        "+         'cellar': console.print(\"fetch\")"
+        "+     }"
+        "+     var pane = Panel()"
+        "+     var scaled_height = scaled(asked)"
+        "+     var scaled_depth = scaled(2)"
+        "+     pane.place(asked, scaled_height, scaled_depth - 1)"
+        "+     var shown_value_2 = pane.shown(1)"
+        "+     console.print(shown_value_2)"
+        "+     var widest_length_2 = widest()"
+        "+     console.print(\"up to \{scaled(widest_length_2)}\")"
+        "+ func use_a_taken_name(widest_width: Integer) \{"
+        "+     var widest_width_2 = widest()"
+        "+     resize(widest_width_2)"
+        "+     resize(widest_width)"
+        "+     var widest_width_3 = widest()"
+        "+     resize(widest_width_3)"
+        "+ }"
+        "+ "
+    ])
 }
 
 func test_a_call_of_a_getter_to_be_is_not_moved() {
     var program = Compiled("functions", "a_call_of_a_getter_to_be_is_not_moved")
-    crash program.is_healed(["lake.spite:11: fixed: 'place()' gives a value that is already there, so it is the getter 'get_place': renamed it and wrote 1 of its calls as reads", "lake.spite:3: fixed: 'wide()' gives a value that is already there, so it is the getter 'get_wide': renamed it and wrote 1 of its calls as reads", "a_call_of_a_getter_to_be_is_not_moved.spite:15: fixed: 'lake.deep()' was called inside an argument of 'Bank'; computed it first on a line of its own, 'var deep_starting_width = lake.deep()', and passed 'deep_starting_width'"])
-    crash program.is_changed("a_call_of_a_getter_to_be_is_not_moved.spite", ["-     var place = sizes[lake.place()]", "+     var place = sizes[lake.place]", "-     var bank = Bank(lake.wide())", "+     var bank = Bank(lake.wide)", "-     var pier = Bank(lake.deep())", "+     var deep_starting_width = lake.deep()", "+     var pier = Bank(deep_starting_width)"])
-    crash program.is_changed("lake.spite", ["- func wide(): Integer \{", "+ func get_wide(): Integer \{", "- func place(): Integer \{", "+ func get_place(): Integer \{"])
+    crash program.is_healed([
+        "lake.spite:11: fixed: 'place()' gives a value that is already there, so it is the getter 'get_place': renamed it and wrote 1 of its calls as reads"
+        "lake.spite:3: fixed: 'wide()' gives a value that is already there, so it is the getter 'get_wide': renamed it and wrote 1 of its calls as reads"
+        "a_call_of_a_getter_to_be_is_not_moved.spite:15: fixed: 'lake.deep()' was called inside an argument of 'Bank'; computed it first on a line of its own, 'var deep_starting_width = lake.deep()', and passed 'deep_starting_width'"
+    ])
+    crash program.is_changed("a_call_of_a_getter_to_be_is_not_moved.spite", [
+        "-     var place = sizes[lake.place()]"
+        "+     var place = sizes[lake.place]"
+        "-     var bank = Bank(lake.wide())"
+        "+     var bank = Bank(lake.wide)"
+        "-     var pier = Bank(lake.deep())"
+        "+     var deep_starting_width = lake.deep()"
+        "+     var pier = Bank(deep_starting_width)"
+    ])
+    crash program.is_changed("lake.spite", [
+        "- func wide(): Integer \{"
+        "+ func get_wide(): Integer \{"
+        "- func place(): Integer \{"
+        "+ func get_place(): Integer \{"
+    ])
 }
