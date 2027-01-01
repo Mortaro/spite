@@ -1210,6 +1210,28 @@ again. Hot reload and the REPL still make every fill again.
 
 In a profile of Slop's physics check (133 s) from before this, the first round of fills took 31 s and the second 34 s.
 
+### A declaration names a class only when it is asked
+
+A class that is described gets a fill of its own, and that fill describes its functions, which are built for it. So every
+class a description names costs as much as one the program asks about. `some_function.reads.count` used to name the class
+and the owner of every attribute on the list, and a program of 400 small classes built 400 descriptions to count them.
+
+Four fields of a declaration, and the outer class of a class, hold another class. A fill writes the real one only when
+something can read it, and `Nothing` otherwise (`ClassObjects.class_in_a_declaration`):
+
+| Field | Setting |
+| --- | --- |
+| `owner_class` of an attribute or a function | `h` |
+| `class` of an attribute | `v` |
+| `class` of an argument | `i` |
+| `returns` of a function | `q` |
+| `outer_class` of a class | `u` |
+
+`Features.reads_a_class` knows three ways to read them: the getter is built, `equals` of the declaration is built, or a walk
+over the attributes of a declaration is built (`Context.note_a_walked_declaration`), because a walk lists private
+attributes too. Each answer is a setting like the others, so a getter that is built late makes the fills again.
+A declaration made in the middle of a function of the program has no fill to make again and always names its classes.
+
 ### Checking the fills
 
 Once the build settles, the `reflection_fills` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) makes

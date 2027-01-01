@@ -837,6 +837,9 @@ func fill_the_calls(listed: Compiler.Value, declared: Model.FunctionModel, quest
     var name = "_calls_{question}_{key}"
     var filler = reach_lists.filler_named(list_model, name)
     var piece_text = slots.join(",")
+    if not slots.is_empty {
+        piece_text = "{state.context.fill_features}|{piece_text}"
+    }
     var known_slots = state.context.reach_filler_slots[name]
     crash known_slots != null
     if known_slots != piece_text {
@@ -1014,7 +1017,7 @@ func reached_declaration(slot: String, declaration_type: Model.Type): Compiler.V
     var attribute = owner.attribute_named(name)
     crash attribute
     var place = owner.listed_index_of(name)
-    var made = declarations.attribute_declaration_of(attribute, place, owner)
+    var made = declarations.attribute_declaration_of(attribute, place, owner, true)
     return writing.kept(made, declaration_type)
 }
 
@@ -1077,7 +1080,7 @@ func arguments_of_a_declaration(
     var index = 0
     while index < declared.parameters.count {
         var parameter = declared.parameters[index]
-        var made_given = declarations.given_of_an_argument(parameter, index)
+        var made_given = declarations.given_of_an_argument(parameter, index, true)
         made_given["has_facts"] = writing.flag(has_facts)
         if has_facts and not does_not_fit(declared) and feature_flags.has_feature("m") {
             made_given["is_mutated"] = writing.fact("writes", declared, "p:{parameter.name}")
