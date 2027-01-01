@@ -4318,8 +4318,9 @@ refuses nothing (D1781).
   attribute (not a text, not nullable, not embedded, lent or a back reference) that nothing assigns after its
   singleton is made, and of a class no `type` writes through, holds the same value for the rest of the program, so
   its load through a singleton made at the start is the same everywhere and is moved out of loops and shared.
-- **Missing**: the read with no count where the object is given to a name assigned again later, or answered by a
-  function: a name declared once and used in its own function reads it with no count already, whatever changes beside it.
+- **Also read by**: [a local that sometimes holds such an object](optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others),
+  where the name is assigned again later. It takes the object attributes of every other class as well (`HighProgram.steady_attributes`), for a function that reads them from its own `this`.
+- **Missing**: the read with no count where the object is answered by a function.
 - **Falls back**: a counted read, loaded where it is written.
 - **Lives in**: `high_intermediary_representation/singleton_forms.spite`, the low proof
   `proofs/singletons_made_at_start` (the next section), the passes `made_singletons` and `unread_objects`; the

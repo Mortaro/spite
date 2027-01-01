@@ -1,0 +1,149 @@
+uses console = Console()
+uses desk = Desk()
+uses board = Board()
+
+var marks = List<Mark>()
+var kept = List<Mark>()
+var last = Mark(-1)
+var noisy = 0
+
+# ../../../../compiler/documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+func ALocalThatChangesKeepsTheObjectsItMustCount() {
+    while marks.count < 30 {
+        var mark = Mark(marks.count)
+        marks.append(mark)
+    }
+    var alone = held_by_the_local_alone()
+    console.print("only the local holds it", alone)
+    make_noise()
+    var replaced = replaced_while_held()
+    console.print("replaced while it is held", replaced)
+    make_noise()
+    var new_one = answered(3)
+    var steady_one = answered(4)
+    var first_one = answered(40)
+    make_noise()
+    console.print("answered", new_one.number, steady_one.number, first_one.number)
+    put_in_a_list()
+    put_in_an_attribute()
+    make_noise()
+    var in_the_list = kept.sum_number()
+    console.print("in a list", kept.count, in_the_list, "in an attribute", last.number)
+    kept.clear()
+    last = Mark(-2)
+    give_it_on()
+    make_noise()
+    var given_on = kept.sum_number()
+    console.print("given on", kept.count, given_on)
+    kept.clear()
+    make_noise()
+    var in_marks = marks.sum_number()
+    console.print("the steady one", desk.usual.number, in_marks, noisy)
+}
+
+func held_by_the_local_alone(): Integer {
+    var total = 0
+    var index = 0
+    while index < 30 {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = Mark(index)
+        }
+        if index % 5 == 0 {
+            noisy = noisy + make_noise_quietly
+        }
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func replaced_while_held(): Integer {
+    var total = 0
+    var index = 0
+    while index < 30 {
+        var chosen = board.current
+        if index % 3 == 0 {
+            crash marks[index]
+            chosen = marks[index]
+            marks[index] = Mark(index + 1)
+        }
+        board.change(index)
+        noisy = noisy + make_noise_quietly
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func answered(from: Integer): Mark {
+    var chosen = desk.usual
+    var index = from
+    while index < 30 {
+        chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = Mark(index + 50)
+        }
+        if index > 26 {
+            return chosen
+        }
+        index = index + 4
+    }
+    return chosen
+}
+
+func put_in_a_list() {
+    var index = 0
+    while index < 30 {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            crash marks[index]
+            chosen = marks[index]
+        }
+        kept.append(chosen)
+        index = index + 1
+    }
+}
+
+func put_in_an_attribute() {
+    var index = 0
+    while index < 30 {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = Mark(index + 70)
+        }
+        last = chosen
+        index = index + 1
+    }
+}
+
+func give_it_on() {
+    var index = 0
+    while index < 30 {
+        var chosen = desk.usual
+        if index % 3 == 0 {
+            chosen = Mark(index)
+        }
+        keep(chosen)
+        index = index + 1
+    }
+}
+
+func keep(mark: Mark) {
+    fallback mark.number % 2 == 1
+    kept.append(mark)
+}
+
+func get_make_noise_quietly(): Integer {
+    var noise = List<Mark>()
+    while noise.count < 10 {
+        var mark = Mark(noise.count + 1000)
+        noise.append(mark)
+    }
+    return noise.sum_number()
+}
+
+func make_noise() {
+    var total = make_noise_quietly
+    console.print("noise", total)
+}

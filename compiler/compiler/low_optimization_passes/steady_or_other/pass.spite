@@ -1,0 +1,355 @@
+# ../../../documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+
+enum MemberState {
+    'outside'
+    'always_steady'
+    'sometimes_steady'
+}
+
+var operands = LowOptimizationPasses.Operands()
+var definition_counts = List<Integer>()
+var steady = List<Integer>()
+var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
+var group = List<Integer>()
+var states = List<MemberState>()
+var counted_as = List<Integer>()
+var lets_this_go = false
+var largest_block_count = 1000
+var largest_group = 64
+var function: LowIntermediaryRepresentation.LowFunction
+var steady_attributes: Dictionary<String, Boolean>
+
+func Pass(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_steady_attributes: Dictionary<String, Boolean>,
+) {
+    function = starting_function
+    steady_attributes = starting_steady_attributes
+}
+
+func transform() {
+    fallback not function.is_resumable and function.blocks.count <= largest_block_count
+    find_the_steady_loads()
+    fallback not steady.is_empty
+    var tried = List<Integer>()
+    var index = 0
+    while index < steady.count {
+        var loaded = steady[index]
+        if not tried.contains(loaded) {
+            gather_a_group(loaded)
+            if not group.any(tried.contains) {
+                count_only_the_others()
+            }
+            group.each(tried.append)
+        }
+        index = index + 1
+    }
+}
+
+func find_the_steady_loads() {
+    while definition_counts.count < function.register_count {
+        definition_counts.append(0)
+    }
+    var loads = List<LowIntermediaryRepresentation.Instructions.Load>()
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            operands.read(instruction)
+            operands.defines.each(count_a_definition)
+            lets_this_go = lets_this_go or gives_this_away(instruction)
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+                copies.append(instruction)
+            }
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and may_be_steady(instruction) {
+                loads.append(instruction)
+            }
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    var index = 0
+    while index < loads.count {
+        var loaded = loads[index]
+        var is_held = loaded.is_invariant or definition_counts[loaded.address] == 0 and not lets_this_go
+        if is_held and loaded.target >= function.parameter_count and definition_counts[loaded.target] == 1 {
+            steady.append(loaded.target)
+        }
+        index = index + 1
+    }
+}
+
+func may_be_steady(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback loaded.width == 'bits_64'
+    return loaded.is_invariant or is_kept_by_this(loaded)
+}
+
+# ../../../documentation/optimizations.md#a-function-does-not-count-its-own-parameters
+func is_kept_by_this(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    fallback loaded.address == 0 and function.parameter_count > 0 and steady_attributes.contains(loaded.region)
+    var key_names = Model.KeyNames()
+    var owner = key_names.owner_of(function.key)
+    var name = key_names.last_piece_of(function.key, ".")
+    fallback owner == key_names.owner_of(loaded.region) and name != key_names.last_piece_of(owner, ".")
+    var language_names = Model.LanguageNames()
+    return name != language_names.drop_name and not name.contains("$")
+}
+
+func gives_this_away(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Free {
+        return instruction.pointer == 0
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var lets_go = instruction.hands_over or instruction.function == "_release" or instruction.function.starts_with("_free_")
+    return lets_go and instruction.arguments.contains(0)
+}
+
+func count_a_definition(register: Integer) {
+    var count = definition_counts[register]
+    crash count != null
+    definition_counts[register] = count + 1
+}
+
+# ../../../documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+func gather_a_group(loaded: Integer) {
+    group = [loaded]
+    states = List<MemberState>()
+    while states.count < function.register_count {
+        states.append('outside')
+    }
+    states[loaded] = 'always_steady'
+    var grew = true
+    while grew and group.count <= largest_group {
+        grew = false
+        var index = 0
+        while index < copies.count {
+            var copy = copies[index]
+            if is_a_member(copy.source) and not is_a_member(copy.target) {
+                take_in(copy.target)
+                grew = true
+            } else if is_a_member(copy.target) and not is_a_member(copy.source) and steady.contains(copy.source) {
+                take_in(copy.source)
+                grew = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func take_in(register: Integer) {
+    states[register] = 'always_steady'
+    group.append(register)
+}
+
+func is_a_member(register: Integer): Boolean {
+    fallback register >= 0 and register < states.count
+    return states[register] != 'outside'
+}
+
+func is_always_steady(register: Integer): Boolean {
+    fallback register >= 0 and register < states.count
+    return states[register] == 'always_steady'
+}
+
+func count_only_the_others() {
+    fallback group.count > 1 and group.count <= largest_group
+    fallback every_use_is_plain()
+    find_who_holds_another()
+    fallback group.any(holds_another_sometimes) and a_loop_counts_a_steady_one
+    give_each_a_counted_register()
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        rewrite(block)
+        block_index = block_index + 1
+    }
+}
+
+func holds_another_sometimes(register: Integer): Boolean {
+    return states[register] == 'sometimes_steady'
+}
+
+func every_use_is_plain(): Boolean {
+    var index = 0
+    while index < group.count {
+        var register = group[index]
+        fallback register >= function.parameter_count
+        index = index + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        fallback block.joins.is_empty and block.instructions.all(uses_a_member_plainly)
+        block_index = block_index + 1
+    }
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-local-that-sometimes-holds-such-an-object-counts-only-the-others
+func uses_a_member_plainly(instruction: Compiler.Instruction): Boolean {
+    operands.read(instruction)
+    if not operands.uses.any(is_a_member) {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
+        return not is_a_member(instruction.source) and instruction.offset != 8
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return not instruction.hands_over and not instruction.function.starts_with("_free_")
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.offset != 8
+    }
+    var only_copies = instruction.class == LowIntermediaryRepresentation.Instructions.Copy
+    return only_copies or instruction.class == LowIntermediaryRepresentation.Instructions.Retain or instruction.class == LowIntermediaryRepresentation.Instructions.Compare
+}
+
+func find_who_holds_another() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_another)
+        block_index = block_index + 1
+    }
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < copies.count {
+            var copy = copies[index]
+            if is_always_steady(copy.target) and not is_always_steady(copy.source) {
+                states[copy.target] = 'sometimes_steady'
+                changed = true
+            }
+            index = index + 1
+        }
+    }
+}
+
+func note_another(instruction: Compiler.Instruction) {
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy
+    operands.read(instruction)
+    var index = 0
+    while index < operands.defines.count {
+        var register = operands.defines[index]
+        if is_a_member(register) and not steady.contains(register) {
+            states[register] = 'sometimes_steady'
+        }
+        index = index + 1
+    }
+}
+
+func get_a_loop_counts_a_steady_one(): Boolean {
+    var flow = LowOptimizationPasses.Flow()
+    flow.find_the_edges(function)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        if block.instructions.any(counts_a_steady_one) and flow.reaches_itself(block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func counts_a_steady_one(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Retain
+    return is_always_steady(instruction.object)
+}
+
+func give_each_a_counted_register() {
+    counted_as = List<Integer>()
+    while counted_as.count < states.count {
+        counted_as.append(-1)
+    }
+    var index = 0
+    while index < group.count {
+        var register = group[index]
+        if holds_another_sometimes(register) {
+            counted_as[register] = new_register()
+        }
+        index = index + 1
+    }
+}
+
+func new_register(): Integer {
+    var register = function.register_count
+    function.register_count = register + 1
+    definition_counts.append(0)
+    return register
+}
+
+func rewrite(block: LowIntermediaryRepresentation.LowBlock) {
+    var written = List<Compiler.Instruction>()
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if not counts_the_steady_one_alone(instruction) {
+            written.append(instruction)
+            count_another(instruction)
+            follow_what_is_held(instruction, written)
+        }
+        index = index + 1
+    }
+    block.instructions = written
+}
+
+func counts_the_steady_one_alone(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        fallback instruction.function == "_release" and instruction.arguments.count == 1
+        var released = instruction.arguments[0]
+        return is_always_steady(released)
+    }
+    return counts_a_steady_one(instruction)
+}
+
+func count_another(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+        instruction.object = counted_register(instruction.object)
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_release" and instruction.arguments.count == 1 {
+        var released = instruction.arguments[0]
+        var counted = counted_register(released)
+        instruction.arguments = [counted]
+    }
+}
+
+func counted_register(register: Integer): Integer {
+    if register < 0 or register >= counted_as.count {
+        return register
+    }
+    var counted = counted_as[register]
+    if counted < 0 {
+        return register
+    }
+    return counted
+}
+
+func follow_what_is_held(instruction: Compiler.Instruction, written: List<Compiler.Instruction>) {
+    operands.read(instruction)
+    fallback operands.defines.any(is_a_member)
+    var defined = operands.defines.copy()
+    var index = 0
+    while index < defined.count {
+        var register = defined[index]
+        var counted = counted_register(register)
+        if counted != register {
+            var following = held_now(instruction, register, counted)
+            written.append(following)
+        }
+        index = index + 1
+    }
+}
+
+func held_now(instruction: Compiler.Instruction, register: Integer, counted: Integer): Compiler.Instruction {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and is_always_steady(instruction.source) {
+        return LowIntermediaryRepresentation.Instructions.Constant(counted, 0)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        var source = counted_register(instruction.source)
+        return LowIntermediaryRepresentation.Instructions.Copy(counted, source)
+    }
+    return LowIntermediaryRepresentation.Instructions.Copy(counted, register)
+}

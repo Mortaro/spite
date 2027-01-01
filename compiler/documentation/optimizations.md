@@ -10068,6 +10068,38 @@ a call that is passed it uses it. Storing it, answering it, freeing it or touchi
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
 program runs, with or without these, so its `drop()` runs at the same moment.
 
+## A local that sometimes holds such an object counts only the others
+
+```gdscript piece
+while index < marks.count {
+    var chosen = desk.usual
+    if index % 3 == 0 {
+        chosen = marks[index]
+    }
+    total = total + chosen.number
+    index = index + 1
+}
+```
+
+Here `desk` is a singleton the entry class makes, and nothing assigns `usual` afterwards, so its object [outlives the
+function](#an-object-that-outlives-the-function-is-not-counted-in-it). `chosen` may also hold an item of `marks`, which does need its count. The
+compiler gives `chosen` a second register that says what has to be counted: null while `chosen` holds `desk.usual`, and the object itself while it holds anything else. Every
+retain and every release of `chosen` takes that second register. Both already do nothing for null, so the steady object costs one test for null where its count went up
+and down in memory, and the other objects are counted as before. A retain that can only meet the steady object is left out.
+
+An attribute of `this` that nothing assigns after its object is made counts as steady too: [the caller holds `this` for the whole
+call](#a-function-does-not-count-its-own-parameters), and `this` holds the object. So `var chosen = usual` in a function of a plain `Desk` is the same case. Which
+attributes those are is worked out by the proof `steady_singleton_attributes`, by the rule it has [for
+singletons](proofs.md#a-singleton-attribute-that-never-changes-is-read-in-place).
+
+**When it applies:** when a loop would count the steady object, and every register that may hold it is only used as
+[above](#an-object-that-outlives-the-function-is-not-counted-in-it): copied, compared, read through, written through or passed to a call. **When it does
+not:** when one of them is answered, stored or given away, since the count then goes with it; when it is a parameter; and in a function that waits. A local
+that holds such an object and is counted outside every loop keeps its counts, since a second register would cost as much as it saves.
+
+**What a program can observe:** only the time. It is done by the pass `low_optimization_passes/steady_or_other`, and checked by
+tests/optimizing/a_steady_object_in_a_local_that_changes_is_not_counted and tests/optimizing/a_local_that_changes_keeps_the_objects_it_must_count.
+
 ## Who holds an object is decided while compiling
 
 The compiler works out, for the whole program, who holds each object it counts, and lowers the counts from that
