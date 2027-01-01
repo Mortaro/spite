@@ -126,6 +126,9 @@ func try_a_read(
     crash other.class == LowIntermediaryRepresentation.Instructions.Load
     fallback shared_regions.is_one_owners(reading.region, other.region)
     fallback line.holds_until(other, index, partner, -1)
+    var block = function.blocks[block_index]
+    crash block
+    fallback not is_used_until(block, index, reading.target) and not is_used_until(block, partner, other.target)
     var first = reading
     var second = other
     var first_place = index
@@ -343,7 +346,9 @@ func place_of_an_operand(side: ValuePair.Side, operand: Integer, block_index: In
     if side == 'pair' {
         var pair = pairs[operand]
         crash pair
-        fallback pair.block == block_index
+        if pair.block != block_index {
+            return -1
+        }
         return pair.at
     }
     return place_in(operand, block_index)
@@ -357,7 +362,9 @@ func place_in(register: Integer, block_index: Integer): Integer {
     var place = place_of[register]
     crash place != null
     var pair_index = pair_of_lane[register]
-    fallback pair_index != null
+    if pair_index == null {
+        return place
+    }
     var pair = pairs[pair_index]
     crash pair
     if pair.at > place {
@@ -386,6 +393,7 @@ func add_a_pair(pair: ValuePair) {
     side_of_lane[pair.first] = 0
     pair_of_lane[pair.second] = index
     side_of_lane[pair.second] = _second_lane
+    fallback pair.kind == 'calculation'
     if pair.left_side == 'pair' {
         join(index, pair.left)
     }
