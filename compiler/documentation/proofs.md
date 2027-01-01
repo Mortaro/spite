@@ -4712,7 +4712,7 @@ refuses nothing (D1781).
   - is an item of a list or a dictionary;
   - comes from a function of `List` or `Dictionary` that makes a new one (`copy()`, `filter`, `keys()`), or from anything but a list
     written out, `List()`, a name, an attribute, an answer or `null`;
-  - is handed to a function of `List` or `Dictionary` (`==` does that);
+  - is handed to a function of `List` or `Dictionary`, or is asked by one that takes another list (`==` does both);
   - is used by code that may run at once with other code, or goes through a call through a `type`;
   - is asked for its class.
 

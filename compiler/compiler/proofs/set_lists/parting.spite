@@ -87,9 +87,17 @@ func note_a_value(place: String, value: Compiler.Value) {
 
 func note_a_call(place: String, call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.receiver
+    if call.function.parameters.any(takes_a_collection) {
+        keep_together(place)
+    }
     fallback is_parted(place, call.receiver.value_type)
     note_a_given(place, call.receiver)
     parted.calls.append(call)
+}
+
+func takes_a_collection(parameter: Model.ParameterModel): Boolean {
+    var of_type = parameter.parameter_type
+    return of_type.kind == 'object' and of_type.name.starts_with("List_of_")
 }
 
 # ../../../documentation/proofs.md#the-lists-of-a-set-part-from-the-other-lists-of-their-class
