@@ -2,6 +2,9 @@
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var careful: HighIntermediaryRepresentation.Assignments? = null
+var function_key = ""
 var copies = Part.Copies(high)
 var makers = Dictionary<String, Part.Maker>()
 var refused = Dictionary<String, Boolean>()
@@ -28,6 +31,7 @@ func optimized(program: HighIntermediaryRepresentation.HighProgram) {
     copies = Part.Copies(program)
     makers = Dictionary<String, Part.Maker>()
     refused = Dictionary<String, Boolean>()
+    careful = null
     var built_before = program.built_functions.copy()
     built_before.each(look_in_a_function)
     copies.made.each(copies.add_to_its_class)
@@ -36,6 +40,7 @@ func optimized(program: HighIntermediaryRepresentation.HighProgram) {
 func look_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     crash high.waits
     var key = built.function.key
+    function_key = key
     fallback not high.waits.resumable.contains(key) and not high.waits.waits_itself.contains(key)
     parts_made = 0
     look_in_a_block(built.body)
@@ -177,7 +182,25 @@ func stays_the_same(part: String, later: List<Compiler.Statement>, maker: Part.M
     if maker.is_a_list {
         watched = what_changes_a_list(maker.part_class, from_c)
     }
-    return high.assignments.leaves_alone(running, 0, watched)
+    if high.assignments.leaves_alone(running, 0, watched) {
+        return true
+    }
+    fallback maker.is_a_list
+    var study = careful_study()
+    study.logged_function_key = function_key
+    study.read_out_of_any_function()
+    return study.leaves_alone(running, 0, watched)
+}
+
+# ../../../documentation/proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read
+func careful_study(): HighIntermediaryRepresentation.Assignments {
+    if careful == null {
+        var made = HighIntermediaryRepresentation.Assignments(no_high)
+        made.read_for_narrowings(high)
+        careful = made
+    }
+    crash careful
+    return careful
 }
 
 # ../../../documentation/proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read
