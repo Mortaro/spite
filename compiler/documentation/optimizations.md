@@ -2025,7 +2025,8 @@ next statement runs.
 search comes as before.
 
 **What a program can observe:** a large cycle let go in such a function is freed, and its `drop()`s run, before the
-next statement, unless the searches before it used up the budget; then it goes at a later search. Checked by:
+next statement, unless the searches before it used up the budget; then it goes at a later search. A build with hot reload has more
+drop points, since it copies and lets go more, so it uses the budget up sooner. Checked by:
 tests/memory/a_ring_let_go_once_is_freed_there, tests/memory/searches_that_free_nothing_have_a_budget.
 
 ## A function value leads only to what flows into it
