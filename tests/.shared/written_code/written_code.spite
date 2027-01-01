@@ -519,3 +519,35 @@ func class_id_of_a_text(): Integer {
     crash false
     return 0
 }
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func counts_the_link(field: String): Boolean {
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        if line.starts_with("    bits_") and line.contains(", in {field} |") {
+            var source = line.split(" = r").last
+            crash source != null
+            var register = source.split(",").first
+            crash register != null
+            if retains_before(index, "    retain r{register} |") {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func retains_before(store: Integer, retain: String): Boolean {
+    var index = store - 1
+    while index >= 0 and index >= store - 3 {
+        var line = _low[index]
+        crash line != null
+        if line.starts_with(retain) {
+            return true
+        }
+        index = index - 1
+    }
+    return false
+}

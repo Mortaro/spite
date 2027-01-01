@@ -1353,14 +1353,14 @@ func test_library_functions_bound_their_answers() {
 
 func test_children_of_a_type_that_stay_cost_nothing() {
     var program = Started("optimizing", "children_of_a_type_that_stay_cost_nothing")
-    program.flags = ["--release", "--inspect=low-ir", "--optimization-report=.spite/reports/parent_links.md"]
-    crash program.answers(["0 square 9", "1 dot 1", "square belongs to canvas", "dot lies on canvas", "the last one is dot", "lines that ask who holds a child: 0", "links that are never lost: 2"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["0 square 9", "1 dot 1", "square belongs to canvas", "dot lies on canvas", "the last one is dot", "lines that ask who holds a child: 0", "a square counts its canvas: false a dot: false"])
 }
 
 func test_links_to_a_parent_are_reported() {
     var program = Started("optimizing", "links_to_a_parent_are_reported")
-    program.flags = ["--optimization-report=.spite/reports/parent_links.md"]
-    crash program.answers(["ada plays for reds in the north", "eve trains greens", "root.a grows on root", "`LinksToAParentAreReported.Branch.parent` names a `LinksToAParentAreReported.Branch`, which keeps a `LinksToAParentAreReported.Branch` in `LinksToAParentAreReported.Branch.children` (no function was seen linking the two both ways): the link is kept: it is counted, and the count for cycles frees the two. One class on both sides", "`LinksToAParentAreReported.Coach.team` names a `LinksToAParentAreReported.Team`, which keeps a `LinksToAParentAreReported.Coach` in `LinksToAParentAreReported.Team.coaches`: the link is kept: it is counted, since `LinksToAParentAreReported.LinksToAParentAreReported` gives it a `LinksToAParentAreReported.Team` that nothing shows to hold the `LinksToAParentAreReported.Coach`. Two classes, in a chain of 3: `LinksToAParentAreReported.Coach`, `LinksToAParentAreReported.Team`, `LinksToAParentAreReported.League`", "`LinksToAParentAreReported.Player.team` names a `LinksToAParentAreReported.Team`, which keeps a `LinksToAParentAreReported.Player` in `LinksToAParentAreReported.Team.players` and `LinksToAParentAreReported.Team.former`: the link is kept: it is counted, and the count for cycles frees the two. Two classes, in a chain of 3: `LinksToAParentAreReported.Player`, `LinksToAParentAreReported.Team`, `LinksToAParentAreReported.League`", "`LinksToAParentAreReported.Team.league` names a `LinksToAParentAreReported.League`, which keeps a `LinksToAParentAreReported.Team` in `LinksToAParentAreReported.League.teams`: the link can be lost: it holds no count, so it reads `null` once nothing else holds the `LinksToAParentAreReported.League`; a `LinksToAParentAreReported.Team` cannot keep it, since `LinksToAParentAreReported.Team.players` may lead to a second hold of the two. Two classes"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["ada plays for reds in the north", "eve trains greens", "root.a grows on root", "`Branch.parent` counts its link: true", "`Coach.team` counts its link: true", "`Player.team` counts its link: true", "`Team.league` counts its link: false"])
 }
 
 func test_lists_of_its_own_object_keep_their_form_in_bands() {
