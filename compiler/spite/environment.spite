@@ -29,6 +29,7 @@ var help = false
 
 var _is_a_development_build = false
 var _only_builds = false
+var _develops_for_every_system = false
 var _watches_the_counts = false
 var _forgotten_class = ""
 var _names = List<String>()
@@ -40,7 +41,8 @@ var _texts = Dictionary<String, String>()
 func Environment() {
     _given = _given.map(_with_its_value)
     _read_settings()
-    _only_builds = _program.environment("SPITE_ONLY_BUILDS") == "true"
+    _develops_for_every_system = _program.environment("SPITE_ONLY_BUILDS") == "development"
+    _only_builds = _develops_for_every_system or _program.environment("SPITE_ONLY_BUILDS") == "true"
     if not asks_for_the_tests {
         test = ""
     }
@@ -70,6 +72,11 @@ func get_is_a_development_build(): Boolean {
 # ../../documentation/compiler.md#development-and-release-builds
 func build_for_development() {
     _is_a_development_build = true
+}
+
+# ../documentation/settings_and_plan.md#a-build-that-is-not-run
+func get_may_develop(): Boolean {
+    return not release and (is_for_this_system or _develops_for_every_system)
 }
 
 func get_is_for_this_system(): Boolean {

@@ -139,6 +139,9 @@ SPITE_ONLY_BUILDS=true spite --hot-reload=false
 Such a compile builds, runs nothing and prints no path. With `--validate-unreached` it checks every function and builds too. `tests/compiled.spite`
 sets it for every program it compiles, and `Checkout.only_builds` in the workbench.
 
+`SPITE_ONLY_BUILDS=development` does the same, and without `--release` it makes the development build for another system too, where a user always gets the
+optimised one. Only the test that [compares both systems](systems.md#one-program-is-lowered-alike-for-every-system) asks for it.
+
 ### No stage tests the mode
 
 **A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of

@@ -14,7 +14,7 @@ func ALinkOutOfTheProgramIsNeverWrittenThrough() {
     show_a_linked_folder(".spite", ".spite/build")
     show_a_linked_folder(".spite", ".spite/git")
     show_a_link_deep_in_the_cache()
-    show_a_linked_final_class()
+    show_a_link_among_the_classes()
     show_a_link_that_stays_inside()
     show_a_linked_source()
     show_a_linked_source_inside()
@@ -48,17 +48,21 @@ func show_a_link_deep_in_the_cache() {
     show_an_answer("a folder deep in the cache")
 }
 
-func show_a_linked_final_class() {
+# ../../../../documentation/compiler.md#inspect-merged-classes
+func show_a_link_among_the_classes() {
     start_again()
-    make("spite")
-    make("shop/classes")
-    write("spite/build.spite", "var final_classes = \"classes\"\n")
-    write(
-        "shop/shop.spite",
-        "uses console = Console()\n\nfunc Shop() \{\n    load \"../spite\"\n    console.print(\"open\")\n}\n",
-    )
-    link_to("shop/classes/library", "outside")
-    show_an_answer("a folder in the final classes")
+    make("shop/.spite")
+    make("shop/.spite/build")
+    make("shop/.spite/build/classes")
+    make("shop/.spite/build/classes/shop")
+    make("shop/.spite/build/classes/shop/library")
+    link_to("shop/.spite/build/classes/shop/library/spite", "outside")
+    var answer = answer_of(["--inspect=classes"])
+    console.print("a folder among the classes: {answer}")
+    show_what_is_outside()
+    var shop_class = text_of("shop/.spite/build/classes/shop/shop.spite")
+    var is_written = not shop_class.is_empty
+    console.print("the classes are written:", is_written)
 }
 
 func show_a_link_that_stays_inside() {
