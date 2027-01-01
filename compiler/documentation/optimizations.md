@@ -2987,7 +2987,8 @@ appended to, and an attribute that holds another object, a decimal or `null`.
 **What a program can observe:** fewer allocations, and the time.
 
 - **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
-- **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects
+- **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
+  colour that is only read, and every one of a list something is appended to.
 
 ## A table the program fills by itself is worked out
 
