@@ -489,6 +489,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
 - An `if`/`else` directly inside a branch of another `if`/`else` is an error, unless it places markup tags: name the
   inner choice in a function, or write one `switch` when both ask which member or value a thing is.
+- `while place < names.count` proves `names[place]`; when every start of the local `place` is 1 or more and it only grows
+  (`place = place + 1`), it proves `names[place - 1]` too. A parameter or a counter from 0 proves no place below it.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
   below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
