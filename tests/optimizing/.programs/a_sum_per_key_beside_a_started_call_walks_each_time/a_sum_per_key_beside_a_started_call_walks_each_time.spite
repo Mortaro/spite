@@ -1,0 +1,47 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var shop = Shop()
+var rounds = 0
+
+var _sale_count = 640
+
+# ../../../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func ASumPerKeyBesideAStartedCallWalksEachTime() {
+    load "../../../.shared/written_code"
+    var one_millisecond = Duration(1, 'milliseconds')
+    shop.open_with(_sale_count)
+    var before = profits(shop.sales)
+    var seen = before
+    while seen == before {
+        rounds = rounds + 1
+        if rounds == 1 {
+            shop.sell()
+        }
+        program.sleep(one_millisecond)
+        seen = profits(shop.sales)
+    }
+    console.print("it saw what the other call sold:", before, seen)
+    var lines = code.low("ASumPerKeyBesideAStartedCallWalksEachTime.profits")
+    var rooms = code.how_many(lines, " bytes in the frame")
+    console.print("it has a table: {rooms > 0}")
+}
+
+func profits(sales: List<Sale>): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < sales.count {
+            if sales[index].customer == customer {
+                profit = profit + sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}

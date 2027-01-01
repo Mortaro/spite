@@ -64,7 +64,9 @@ func _follow(key_matches: Boolean) {
     var index = 0
     while index + 1 < instructions.count {
         _follow_one(instructions, index)
-        if key_place < 0 and _loop.writes(instructions[index], _loop.key) {
+        var instruction = instructions[index]
+        crash instruction
+        if key_place < 0 and _loop.writes(instruction, _loop.key) {
             key_place = _place_of(_loop.key)
         }
         index = index + 1
@@ -74,6 +76,7 @@ func _follow(key_matches: Boolean) {
 
 func _follow_one(instructions: List<Compiler.Instruction>, at: Integer) {
     var instruction = instructions[at]
+    crash instruction
     _operands.read(instruction)
     fallback not _operands.defines.contains(_loop.counter)
     if key_place < 0 and _operands.uses.contains(_loop.total) {

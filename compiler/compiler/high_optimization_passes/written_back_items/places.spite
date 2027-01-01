@@ -1,0 +1,303 @@
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+
+var held = List<HeldValue>()
+var gained = List<HeldValue>()
+var slots: Slots
+
+var _most_steps = 3
+
+func Places(starting_slots: Slots) {
+    slots = starting_slots
+}
+
+func copy(): Places {
+    var copied = Places(slots)
+    copied.held = held.copy()
+    return copied
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func step_over(statement: Compiler.Statement) {
+    gained = List<HeldValue>()
+    gain_from(statement)
+    fallback not gained.is_empty or not held.is_empty
+    var effects = no_effects()
+    effects.note_a_statement(statement)
+    forget_what_changes(effects, held)
+    gained.each(held.append)
+}
+
+func step_over_a_value(value: Compiler.Value?) {
+    fallback not held.is_empty
+    var effects = no_effects()
+    effects.note_a_value(value)
+    forget_what_changes(effects, held)
+}
+
+func no_effects(): HighOptimizationPasses.RepeatedCalls.Effects {
+    var reached = slots.reaches_of_the_program()
+    return HighOptimizationPasses.RepeatedCalls.Effects(reached)
+}
+
+func forget_what_changes(effects: HighOptimizationPasses.RepeatedCalls.Effects, known: List<HeldValue>) {
+    var index = 0
+    while index < known.count {
+        var one = known[index]
+        if effects.may_change_what_reads(one.names, one.reads) {
+            known.remove_at(index)
+        } else {
+            index = index + 1
+        }
+    }
+}
+
+func gain_from(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        gain_a_name(statement.name, statement.declared_type, statement.value, statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        fallback statement.value
+        gain_a_name(statement.name, statement.value.value_type, statement.value, statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        fallback statement.object and slots.same.is_steady(statement.object)
+        var place = HighIntermediaryRepresentation.Values.AttributeRead(statement.object, statement.attribute)
+        gain_a_place(place, statement.value, statement)
+    } else {
+        gain_from_a_call(statement)
+    }
+}
+
+func gain_a_name(name: String, of_type: Model.Type, value: Compiler.Value?, statement: Compiler.Statement) {
+    var place = HighIntermediaryRepresentation.Values.LocalRead(of_type, name)
+    gain_a_place(place, value, statement)
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func gain_a_place(place: Compiler.Value, value: Compiler.Value?, statement: Compiler.Statement) {
+    fallback value
+    var bare = slots.without_proof(value)
+    fallback is_followed(bare)
+    var effects = no_effects()
+    effects.note_a_statement(statement)
+    var names = List<String>()
+    var reads = List<String>()
+    note_what_is_read(bare, names, reads)
+    if place.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        note_what_is_read(place.object, names, reads)
+    }
+    fallback not effects.may_change_what_reads(names, reads)
+    gain(place, bare)
+}
+
+func gain(place: Compiler.Value, value: Compiler.Value) {
+    var names = List<String>()
+    var reads = List<String>()
+    note_what_is_read(value, names, reads)
+    note_what_is_read(place, names, reads)
+    var reached = slots.reaches_of_the_program()
+    fallback not reads.any(reached.is_a_back_reference)
+    var found = HeldValue(place, value, names, reads)
+    gained.append(found)
+}
+
+func is_followed(value: Compiler.Value): Boolean {
+    if slots.same.is_steady(value) {
+        return true
+    }
+    var read = slots.item_read_by(value)
+    fallback read and read.receiver and read.arguments.first
+    return slots.same.is_steady(read.receiver) and slots.same.is_steady(read.arguments.first)
+}
+
+func note_what_is_read(value: Compiler.Value?, names: List<String>, reads: List<String>) {
+    fallback value
+    var read = slots.item_read_by(value)
+    if read == null {
+        slots.same.note_what_is_read(value, names, reads)
+        return
+    }
+    var reached = slots.reaches_of_the_program()
+    var inside = reached.everything_read_by(read.function.key)
+    inside.each(reads.append)
+    crash read.receiver and read.arguments.first
+    slots.same.note_what_is_read(read.receiver, names, reads)
+    slots.same.note_what_is_read(read.arguments.first, names, reads)
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func gain_from_a_call(statement: Compiler.Statement) {
+    var call = slots.call_made_by(statement)
+    fallback call
+    var left = slots.left_by(call.function)
+    fallback left and not left.held.is_empty and what_it_is_given_stays(call)
+    var renaming = Renaming(call, slots, left)
+    var index = 0
+    while index < left.held.count {
+        var one = left.held[index]
+        if one.place.class == HighIntermediaryRepresentation.Values.AttributeRead {
+            gain_renamed(one, renaming)
+        }
+        index = index + 1
+    }
+}
+
+func gain_renamed(one: HeldValue, renaming: Renaming) {
+    var place = renaming.in_the_callers_words(one.place)
+    var value = renaming.in_the_callers_words(one.value)
+    fallback place and value and is_followed(value)
+    gain(place, value)
+}
+
+func what_it_is_given_stays(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var names = List<String>()
+    var reads = List<String>()
+    note_what_is_read(call.receiver, names, reads)
+    var index = 0
+    while index < call.arguments.count {
+        note_what_is_read(call.arguments[index], names, reads)
+        index = index + 1
+    }
+    var effects = no_effects()
+    effects.note_a_call(call)
+    return not effects.may_change_what_reads(names, reads)
+}
+
+func value_of(place: Compiler.Value): Compiler.Value? {
+    var index = 0
+    while index < held.count {
+        if slots.same.are_the_same(held[index].place, place) {
+            return held[index].value
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func are_equal(first: Compiler.Value?, second: Compiler.Value?, steps: Integer): Boolean {
+    fallback first and second
+    var one = slots.without_proof(first)
+    var other = slots.without_proof(second)
+    if slots.same.are_the_same(one, other) or are_read_from_the_same(one, other, steps) {
+        return true
+    }
+    return leads_to(one, other, steps) or leads_to(other, one, steps)
+}
+
+func are_read_from_the_same(one: Compiler.Value, other: Compiler.Value, steps: Integer): Boolean {
+    if one.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback other.class == HighIntermediaryRepresentation.Values.AttributeRead
+        fallback one.attribute.owner == other.attribute.owner and one.attribute.name == other.attribute.name
+        return are_equal(one.object, other.object, steps)
+    }
+    fallback slots.item_read_by(one)
+    return is_the_item(one, other, steps)
+}
+
+func is_the_item(one: Compiler.Value, other: Compiler.Value, steps: Integer): Boolean {
+    var read = slots.item_read_by(other)
+    fallback read
+    return holds_the_slot(one, read.function.owner, read.receiver, read.arguments.first, steps)
+}
+
+func leads_to(from: Compiler.Value, other: Compiler.Value, steps: Integer): Boolean {
+    fallback steps > 0
+    var value = value_of(from)
+    return are_equal(value, other, steps - 1)
+}
+
+func holds_the_slot(
+    given: Compiler.Value?,
+    owner: String,
+    list: Compiler.Value?,
+    position: Compiler.Value?,
+    steps: Integer,
+): Boolean {
+    fallback given
+    var value = slots.without_proof(given)
+    var read = slots.item_read_by(value)
+    if read {
+        fallback read.function.owner == owner and are_equal(read.receiver, list, steps)
+        return are_equal(read.arguments.first, position, steps)
+    }
+    fallback steps > 0
+    var followed = value_of(value)
+    return holds_the_slot(followed, owner, list, position, steps - 1)
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func has_done(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return not held.is_empty and holds_after(call, _most_steps)
+}
+
+func holds_after(call: HighIntermediaryRepresentation.Values.Call, steps: Integer): Boolean {
+    var reached = slots.reaches_of_the_program()
+    fallback not reached.does_hidden_work(call.function.key)
+    if slots.is_a_store(call) {
+        return holds_the_slot(
+            call.arguments.last,
+            call.function.owner,
+            call.receiver,
+            call.arguments.first,
+            _most_steps,
+        )
+    }
+    fallback steps > 0 and call.function.parameters.count == call.arguments.count
+    var body = slots.body_of(call.function)
+    fallback body and slots.may_write_back(call) and is_given_steady_values(call)
+    var nothing_followed = Places(slots)
+    var renaming = Renaming(call, slots, nothing_followed)
+    var index = 0
+    while index < body.statements.count {
+        fallback holds_after_the_statement(body.statements[index], renaming, steps)
+        index = index + 1
+    }
+    return true
+}
+
+func is_given_steady_values(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.receiver and slots.same.is_steady(call.receiver)
+    var index = 0
+    while index < call.arguments.count {
+        var bare = slots.without_proof(call.arguments[index])
+        fallback slots.same.is_steady(bare)
+        index = index + 1
+    }
+    return true
+}
+
+func holds_after_the_statement(statement: Compiler.Statement, renaming: Renaming, steps: Integer): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        var object = renaming.in_the_callers_words(statement.object)
+        fallback object
+        var place = HighIntermediaryRepresentation.Values.AttributeRead(object, statement.attribute)
+        var value = renaming.in_the_callers_words(statement.value)
+        return are_equal(place, value, _most_steps)
+    }
+    var made = slots.call_made_by(statement)
+    fallback made
+    var renamed = call_renamed(made, renaming)
+    fallback renamed
+    return holds_after(renamed, steps - 1)
+}
+
+func call_renamed(
+    made: HighIntermediaryRepresentation.Values.Call,
+    renaming: Renaming,
+): HighIntermediaryRepresentation.Values.Call? {
+    var receiver = renaming.in_the_callers_words(made.receiver)
+    fallback receiver
+    var arguments = List<Compiler.Value>()
+    var index = 0
+    while index < made.arguments.count {
+        var given = renaming.in_the_callers_words(made.arguments[index])
+        fallback given
+        arguments.append(given)
+        index = index + 1
+    }
+    return HighIntermediaryRepresentation.Values.Call(
+        made.function,
+        receiver,
+        arguments,
+        made.index_path,
+        made.index_hint,
+    )
+}

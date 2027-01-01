@@ -1,0 +1,77 @@
+var call: HighIntermediaryRepresentation.Values.Call
+var slots: Slots
+var places: Places
+var assigned: List<String>
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func Renaming(
+    starting_call: HighIntermediaryRepresentation.Values.Call,
+    starting_slots: Slots,
+    starting_places: Places,
+) {
+    call = starting_call
+    slots = starting_slots
+    places = starting_places
+    assigned = slots.names_assigned_in(call.function)
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func in_the_callers_words(written: Compiler.Value?): Compiler.Value? {
+    fallback written
+    var value = slots.without_proof(written)
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return given_or_followed(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return steady_or_none(call.receiver)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return attribute_renamed(value)
+    }
+    var read = slots.item_read_by(value)
+    if read {
+        return item_renamed(read)
+    }
+    return steady_or_none(value)
+}
+
+func steady_or_none(value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    var bare = slots.without_proof(value)
+    fallback slots.same.is_steady(bare)
+    return bare
+}
+
+func given_or_followed(read: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value? {
+    var at = place_among_the_parameters(read.name)
+    if at < 0 {
+        var held = places.value_of(read)
+        return in_the_callers_words(held)
+    }
+    fallback not assigned.contains(read.name) and at < call.arguments.count
+    return steady_or_none(call.arguments[at])
+}
+
+func place_among_the_parameters(name: String): Integer {
+    var index = 0
+    while index < call.function.parameters.count {
+        if call.function.parameters[index].name == name {
+            return index
+        }
+        index = index + 1
+    }
+    return -1
+}
+
+func attribute_renamed(read: HighIntermediaryRepresentation.Values.AttributeRead): Compiler.Value? {
+    var object = in_the_callers_words(read.object)
+    fallback object and slots.same.is_steady(object)
+    return HighIntermediaryRepresentation.Values.AttributeRead(object, read.attribute)
+}
+
+func item_renamed(read: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    var list = in_the_callers_words(read.receiver)
+    var position = in_the_callers_words(read.arguments.first)
+    fallback list and position
+    return HighIntermediaryRepresentation.Values.Call(read.function, list, [position], read.index_path, read.index_hint)
+}

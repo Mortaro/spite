@@ -7035,14 +7035,16 @@ too: what is left of a test inside the body that was proven away), that only com
 (numbers, copies, loads through an object or address the code before the test already read), whose every checked
 addition or subtraction adds to the variable it updates, or to the value the block before the test copied into it, and whose test is a comparison. A body that calls, stores,
 divides, makes or lets go of anything, or that the test guards from a fault (a load through what the test checks),
-keeps its jump, and so does one that sets a variable to a decimal it computes (`total = value * 2.0`).
+keeps its jump. A variable may also be set to a decimal the body computes (`total = value * 2.0`): making one that nobody takes changes nothing else. A
+decimal division keeps its jump, since making one each time costs more than most wrong guesses, and so does a decimal made from the one it replaces
+(`speed = speed * 0.75`), since every pass would then wait for the one before.
 
 A decimal that is added is cut to `-0.0` where the test fails, and one that is taken off to `0.0`: these two leave every running number as it is, a `-0.0` and
 a number that is none included. The cut stands outside the chain of additions, so a pass still waits for one addition only.
 
 **What a program can observe:** only time. The body's sums still halt on overflow exactly when they would have:
-an addition the test skips adds 0. Tested by `an_if_that_adds_has_no_branch`, `a_pick_between_decimals_has_no_branch` and
-`a_product_or_difference_that_fits_is_picked`.
+an addition the test skips adds 0. Tested by `an_if_that_adds_has_no_branch`, `a_pick_between_decimals_has_no_branch`,
+`a_computed_decimal_is_picked_without_a_branch` and `a_product_or_difference_that_fits_is_picked`.
 
 ```gdscript piece
 var biggest = 0
@@ -7811,6 +7813,30 @@ made `a_proven_read_tests_only_its_bounds` 64.5 to 69.9 ms and `singletons_made_
 13.3, so it is not built. **When it does not apply:** a 32-bit unsigned `*` uses the general form; a product whose
 target held its left operand, and a target with no register, are made in a scratch register and moved.
 **What a program can observe:** nothing but time.
+
+## A chain of checked sums extends its sign once
+
+```gdscript piece
+while index < numbers.count {
+    total = total + numbers[index] * 3 - index % steps
+    index = index + 1
+}
+```
+
+A register holds an `Integer` with its sign extended to 64 bits, so a [checked 32-bit sum](#a-checked-32-bit-sum-works-in-its-targets-register) is followed
+by a `movsxd`, and the next sum waits for it. Another checked 32-bit sum only reads the low half, though. Here the extension is left out after the
+product, the addition and the subtraction, and `total` is extended once, behind the loop, where it is read whole again. A chain then waits one cycle for
+each sum instead of two.
+
+- **When it applies:** in a function, or in one loop of it, to a register whose every read there is by a checked signed 32-bit `+`, `-` or `*` or is a store of 32
+  bits, and that holds nothing but numbers of 32 bits anywhere in the function. Behind the loop it is extended at the start of each block that still reads it.
+- **When it does not:** a number that the loop also compares, uses as an index, widens to a `Long` or hands to a call; a parameter, since nothing here says
+  that it is an `Integer`; a function of more than 400 blocks; a development build.
+
+Lives in `low_optimization_passes/narrow_sums`, which marks the instructions, and the generator (`arithmetic.spite`). A sum that does not fit still stops at its own line with
+the same two numbers: the path to the report extends what it shows (`cold_stops.spite`).
+**What a program can observe:** only time. Checked by `tests/optimizing/a_chain_of_checked_sums_extends_once` and
+`tests/optimizing/a_chain_of_checked_sums_stops_as_before`.
 
 ## Constants are immediates, and a compare is the branch
 
@@ -10217,7 +10243,7 @@ while index < numbers.count {
 
 `numbers[index] = number` writes what the slot holds already, so the line goes, with its test of the index.
 
-- **When it applies:** `list[index] = name` after `var name = list[index]`, in its block or in one inside it, on the library's `List`. The list and the index are
+- **When it applies:** `list[index] = name` after `var name = list[index]`, in its block or in one inside it, on the library's `List`, for an object too. The list and the index are
   read from names, attributes or constants, and nothing in between may change the name, the index, the list, its length or its items. What may change them is told
   by the same reading as for [a repeated call](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same).
 - **When it does not:** a program that starts calls, a list whose changes the program subscribes to, since it would no longer be told, and every build that swaps
@@ -10365,15 +10391,35 @@ assign the list, the index, the held attribute or the receiver's path, write an 
 change its length (by the rules of [an attribute a call cannot assign is passed without
 counting](#an-attribute-a-call-cannot-assign-is-passed-without-counting)).
 
-**When it applies:** to a call with no arguments of a function whose body is only `list[index] = held` (the
-library `List`'s `set_at`, with the list, the index and the value all attributes of `this`), after a call in the
-same block on the same receiver (a name not assigned again, `this`, a singleton, or attributes) of a function of
-the same class that never returns early and whose last statement is `held = list[index]`, proven, on the same three
-attributes. **When it does not:** a call in another block, on another receiver, after something that may write any
-of them, or a write-back function that does anything else; the call is then made.
+Arguments are followed too, and so are names and calls inside calls:
+
+```gdscript piece
+func put_both(index: Integer, page: Page, number: Integer) {
+    pages[index] = page
+    numbers[index] = number
+}
+
+func step(index: Integer) {
+    crash shelf.pages[index]
+    crash shelf.numbers[index] != null
+    var page = shelf.pages[index]
+    var number = shelf.numbers[index]
+    page.words = page.words + number
+    shelf.put_both(index, page, number)
+}
+```
+
+**When it applies:** a call made as a statement, of a function that only stores items in lists, sets attributes and calls functions like that, at least one
+store among them, when every single one of them is so already. What a place holds is known from a `var`, from an assignment, and from what the last statements
+of a called function leave in the attributes, [followed through its body](proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from). It is known
+in the same block and in the blocks inside it. The pass `written_back_items` does it. In a program that starts calls or has a `drop()` of its own it stays out,
+and the lowering (`written_back_calls.spite`) still leaves out a call with no arguments of a function that is only `list[index] = held`, right after
+the call that set the three. **When it does not:** after something that may write any of them, in a later pass of a loop that changes one, for a list of items
+that may be `null`, a function that tests, returns or makes something, or one value of several that differs; the call is then made whole.
 
 **What a program can observe:** only time. The write it leaves out stores the object the slot holds, which counts
 nothing and lets nothing go, and its test of the index could not fail.
+Checked by `tests/optimizing/a_call_that_changes_nothing_is_not_made` and `tests/attributes/mirrored_write_backs`.
 
 ## An attribute that only holds an item of its holder's list is not counted
 

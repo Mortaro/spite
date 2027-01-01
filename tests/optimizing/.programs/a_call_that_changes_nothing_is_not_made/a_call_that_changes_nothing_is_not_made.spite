@@ -1,0 +1,202 @@
+uses console = Console()
+uses program = Program()
+
+var shelf = Shelf()
+var other = Shelf()
+
+var _fresh_words = 500
+
+# ../../../../compiler/documentation/optimizations.md#a-call-that-writes-back-what-the-slot-already-holds-is-not-made
+func ACallThatChangesNothingIsNotMade() {
+    needless_with_a_number(1)
+    needless_by_name(1)
+    needless_in_a_branch(1)
+    needless_through_another(1)
+    needless_with_the_item(1)
+    needless_with_two(1)
+    needless_for_the_same_place(1)
+    needed_for_another_place(1)
+    needed_after_a_replacement(1)
+    needed_after_another_page(1)
+    needed_after_a_new_place(1)
+    needed_on_another_shelf(1)
+    needed_when_it_may_not_have_taken(1)
+    needed_when_the_place_moved(1)
+    needed_when_one_differs(1)
+    needed_in_a_later_pass(3)
+    show_what_each_calls()
+}
+
+func needless_with_a_number(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.open.words = shelf.open.words + 3
+    shelf.put_open(index)
+    shelf.put_back()
+    tell("with a number")
+}
+
+func needless_by_name(index: Integer) {
+    shelf.stock(3)
+    shelf.take_by_name(index)
+    shelf.open.words = shelf.open.words + 3
+    shelf.put_back()
+    tell("by name")
+}
+
+func needless_in_a_branch(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    if shelf.open.words > 5 {
+        shelf.open.words = shelf.open.words + 3
+        shelf.put_back()
+    }
+    tell("in a branch")
+}
+
+func needless_through_another(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.open.words = shelf.open.words + 3
+    shelf.put_back_through_another()
+    tell("through another")
+}
+
+func needless_with_the_item(index: Integer) {
+    shelf.stock(3)
+    crash shelf.pages[index]
+    var page = shelf.pages[index]
+    page.words = page.words + 3
+    shelf.put(index, page)
+    tell("with the item")
+}
+
+func needless_with_two(index: Integer) {
+    shelf.stock(3)
+    crash shelf.pages[index]
+    crash shelf.numbers[index] != null
+    var page = shelf.pages[index]
+    var number = shelf.numbers[index]
+    page.words = page.words + number
+    shelf.put_both(index, page, number)
+    tell("with two")
+}
+
+func needless_for_the_same_place(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.point(index)
+    shelf.put_back()
+    tell("for the same place")
+}
+
+func needed_for_another_place(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.put_open(index + 1)
+    shelf.put_open(0)
+    tell("for another place")
+}
+
+func needed_after_a_replacement(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.replace(index, _fresh_words)
+    shelf.put_back()
+    tell("after a replacement")
+}
+
+func needed_after_another_page(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.open_fresh(_fresh_words)
+    shelf.put_back()
+    tell("after another page")
+}
+
+func needed_after_a_new_place(index: Integer) {
+    shelf.stock(3)
+    shelf.take(index)
+    shelf.point(2)
+    shelf.put_back()
+    tell("after a new place")
+}
+
+func needed_on_another_shelf(index: Integer) {
+    shelf.stock(3)
+    other.stock(3)
+    other.take(0)
+    shelf.take(index)
+    other.take(2)
+    shelf.open = other.open
+    shelf.put_back()
+    tell("on another shelf")
+}
+
+func needed_when_it_may_not_have_taken(index: Integer) {
+    shelf.stock(3)
+    shelf.take(0)
+    shelf.take_if_even(index)
+    shelf.point(index)
+    shelf.put_back()
+    tell("when it may not have taken")
+}
+
+func needed_when_the_place_moved(index: Integer) {
+    shelf.stock(3)
+    shelf.take_the_next(index)
+    shelf.put_open(index)
+    tell("when the place moved")
+}
+
+func needed_when_one_differs(index: Integer) {
+    shelf.stock(3)
+    crash shelf.pages[index]
+    var page = shelf.pages[index]
+    shelf.put_both(index, page, 7)
+    tell("when one differs")
+}
+
+func needed_in_a_later_pass(count: Integer) {
+    shelf.stock(count)
+    shelf.take(0)
+    var index = 0
+    while index < count {
+        shelf.put_open(index)
+        shelf.numbers[index] = index + 5
+        index = index + 1
+    }
+    tell("in a later pass")
+}
+
+func tell(name: String) {
+    var text = shelf.listing(name)
+    console.print(text)
+}
+
+func show_what_each_calls() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ACallThatChangesNothingIsNotMade.need")
+    var index = 1
+    while index < functions.count {
+        var function = functions[index].split("\nfunction ").first
+        crash function != null
+        var name = function.split("(").first
+        crash name != null
+        if not name.contains(" ") {
+            var calls = function.split("\n").count_where(puts_a_page)
+            console.print("need{name}:", calls)
+        }
+        index = index + 1
+    }
+}
+
+func puts_a_page(line: String): Boolean {
+    return line.trimmed.starts_with("ACallThatChangesNothingIsNotMade.Shelf.put")
+}

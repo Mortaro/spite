@@ -13,10 +13,14 @@ func Effects(starting_reaches: Reaches) {
 }
 
 func may_change(known: KnownCall): Boolean {
-    if changes_anything or known.names.any(assigned.contains) or known.reads.any(written.contains) {
+    return may_change_what_reads(known.names, known.reads)
+}
+
+func may_change_what_reads(names: List<String>, reads: List<String>): Boolean {
+    if changes_anything or names.any(assigned.contains) or reads.any(written.contains) {
         return true
     }
-    return known.reads.any(is_in_a_changed_owner)
+    return reads.any(is_in_a_changed_owner)
 }
 
 func is_in_a_changed_owner(slot: String): Boolean {

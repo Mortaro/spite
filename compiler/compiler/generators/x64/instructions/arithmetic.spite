@@ -21,6 +21,10 @@ func Arithmetic(starting_state: Generators.X64.EmitterState) {
 
 func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     fallback not state.allocation.answers.is_elided_target(arithmetic.target)
+    if arithmetic.extends_the_sign {
+        extend_the_sign(arithmetic)
+        return
+    }
     find_the_check()
     var divides = arithmetic.operator == 'divide' or arithmetic.operator == 'remainder'
     if divides {
@@ -47,6 +51,13 @@ func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     }
     emit_checked(arithmetic)
     frames.write_from(arithmetic.target, encoder.rax)
+}
+
+# ../../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func extend_the_sign(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
+    var source = frames.register_of(arithmetic.left, encoder.rax)
+    encoder.sign_extend_double_word(source, source)
+    frames.write_from(arithmetic.target, source)
 }
 
 # ../../../../documentation/architecture.md#a-checked-operation-is-two-instructions
@@ -87,7 +98,7 @@ func emitted_narrow(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
         condition = 128
     }
     cold_stops.defer_a_stop(condition, arithmetic, check, kind, working, source, immediate)
-    if arithmetic.is_signed {
+    if arithmetic.is_signed and not arithmetic.leaves_the_top {
         encoder.sign_extend_double_word(working, working)
     }
     if working != encoder.rax {
