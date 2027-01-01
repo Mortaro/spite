@@ -46,6 +46,9 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a division and a remainder of the same two numbers | [A division and a remainder of the same two numbers are one division](optimizations.md#a-division-and-a-remainder-of-the-same-two-numbers-are-one-division) | 56.9 ms to 29.0 ms |
 | one of two functions called through a value | [A call through one of two functions tests which it is](optimizations.md#a-call-through-one-of-two-functions-tests-which-it-is) | 1.85 s to 1.18 s |
 | a small loop that runs very often | [A small hot loop begins on a cache line](optimizations.md#a-small-hot-loop-begins-on-a-cache-line) | 378 ms to 325 ms |
+| two totals of decimals that came from a file or from bytes | [A decimal total is tested while it runs in lanes](optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes) | 34.2 to 13.8 million instructions |
+| a total of whole numbers on a processor without AVX2 | [A processor without AVX2 runs four at a time](optimizations.md#a-processor-without-avx2-runs-four-at-a-time) | 10.1 to 6.1 million instructions |
+| a run of bytes repeated from earlier in the same buffer, one byte at a time | [Bytes written at a place one by one are copied in one block](optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block) | 34.1 to 2.2 million instructions |
 | a text put together only to compare it | [An interpolation only compared is compared in place](optimizations.md#an-interpolation-only-compared-is-compared-in-place) | 0.69 s to 0.26 s |
 
 ## Many threads
