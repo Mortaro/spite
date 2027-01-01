@@ -1689,18 +1689,18 @@ of decimals, a sum, difference, product or bit operation of whole numbers that c
 conversion, and nothing it computes is read after the loop except the counter and sums.
 
 A few tests run each time the loop is entered: the vector loop runs only passes that cannot halt (the pass that would
-halt runs in the loop as written and halts there, naming what it names today), a processor without the vector
-instructions runs the loop as written, and a loop that writes one list and reads another tests that the two do not
+halt runs in the loop as written and halts there, naming what it names today), a processor without AVX2 runs
+four at a time instead, and a loop that writes one list and reads another tests that the two do not
 overlap. A program with no such loop carries none of it. What you can observe: only time. Every number is computed by
 the same operation in the same order as in the loop as written, so it is the same to the last bit.
 
 A running total (`total = total + term`) is kept one partial total per lane and added at the end. For whole numbers
 this is the same answer in any order. A sum that keeps its overflow check is added in wider lanes beside the sum of the
 terms' sizes, and if the total could have overflowed along the way the vector loop's work is thrown away and the
-loop as written runs every pass, halting where it would have halted. A decimal total is split into lanes only where
-the compiler proves that no addition rounds: every term is a multiple of one power of two no larger than a bound,
-and the total the loop starts with is such a multiple too. A term that may round (a division, a square root, a decimal
-read from a file) keeps the loop's order, so the answer is always the same to the last bit.
+loop as written runs every pass, halting where it would have halted. A decimal total is split into lanes only while
+no addition rounds: every term is a multiple of one power of two and small enough. Where the compiler can't prove that, the loop
+tests its terms as it runs, and from the first one that could round, such as `0.1`, it goes on as written. A term that is a
+division or a square root keeps the loop's order from the start. So the answer is always the same to the last bit.
 
 ### Two neighbouring numbers are computed at once
 

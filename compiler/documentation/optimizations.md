@@ -10812,8 +10812,9 @@ loop as written is still there and does the same work, and no fact depends on th
 is about the program as it was written.
 
 **When it does not apply:** a term that may round (a division, a square root, a product too large to be exact, a
-decimal read from a file), a starting total that may be `-0.0`, or a total the proof cannot follow keeps the loop's
-order: the loop still runs in lanes if it has no such total, and runs as written if it has.
+decimal read from a file), or a total the proof cannot follow. Then the loop
+[tests its terms while it runs](#a-decimal-total-is-tested-while-it-runs-in-lanes), or keeps its order where that section says it can't. A starting total
+that may be `-0.0` always keeps the loop's order.
 
 **What a program can observe:** only time; the answer is the same to the last bit.
 
