@@ -10,11 +10,13 @@ var chosen = List<Boolean>()
 var sites = 0
 var spent: Long = 0
 var is_a_trial = false
+var most_room: Long = 0
 var first_room = 0
 var program: LowIntermediaryRepresentation.LoweredProgram
 
 var _most_copied_instructions = 100
 var _most_room = 1024
+var _most_room_when_it_may_repeat = 256
 var _largest_object = 128
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
@@ -75,6 +77,10 @@ func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
     first_room = operands.most_register_of(caller)
     chosen = List<Boolean>()
     spent = 0
+    most_room = _most_room_when_it_may_repeat
+    if caller.gets_further_rooms {
+        most_room = _most_room
+    }
     is_a_trial = true
     write_the_calls(caller, held)
     is_a_trial = false
@@ -174,7 +180,7 @@ func write_a_call(call: LowIntermediaryRepresentation.Instructions.Call, written
     crash answered and answered.made
     if is_a_trial {
         spent = spent + answered.size
-        chosen.append(spent <= _most_room)
+        chosen.append(spent <= most_room)
     }
     var is_chosen = chosen[sites] == true
     sites = sites + 1

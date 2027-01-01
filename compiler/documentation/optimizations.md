@@ -1015,7 +1015,8 @@ asks `spot_of` 1000 times with a depth of 6 allocated 4,008 times before, and 8 
 - to a function of at most 100 instructions, since its copy may stand beside it, and an object of at most 128 bytes. When every call
   hands an object over, the function itself is [not written](#a-function-nothing-reaches-any-more-is-not-written).
 
-**What it costs.** Room in the caller's frame for the object of each such call, 1,024 bytes in a function at most.
+**What it costs.** Room in the caller's frame for the object of each such call: 1,024 bytes in a function at most, and 256 in one that
+[may call itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), so that it still reaches as deep as before.
 
 **When it does not apply:** to an answer that may be missing, an answer that the caller keeps, hands on or answers itself, one that is still
 held when the same call makes the next one, a function called through a value or a `type`, and a function that waits. An object that holds
