@@ -4662,7 +4662,8 @@ class holds the two attributes, as before.
 **Where:** `high_optimization_passes/indexed_lists/parted_classes.spite` makes the second class and gives it to every name, parameter,
 answer and attribute the proof lists in `HighProgram.parted_lists`.
 
-**Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (mortaro/spite#434)
+**Checked by**: tests/lists/a_list_beside_a_set_holds_no_index (mortaro/spite#434), and where it must not apply
+tests/lists/a_set_that_meets_other_lists_keeps_their_class
 
 ## A list used as a queue keeps where it starts
 
