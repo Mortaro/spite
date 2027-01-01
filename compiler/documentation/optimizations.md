@@ -3362,6 +3362,52 @@ number) stays code, and so does a fill of a release with at most 16 statements.
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
 
+## What a class says about itself is data of the executable
+
+mortaro/spite#1588. In a release, a class object [is static data](#a-class-object-is-static-data), and a fill that only
+calls the class's constructor with constants is written into the data too. A fill that first makes the dictionaries of
+what the class says (its attributes, its functions) is written the same way, when it is made only of:
+
+- `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
+- `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
+  constant text, a whole number, `null` or a class object in the data;
+- `table["name"] = said`, each key a constant text, once;
+- the class's constructor, given constants, class objects and those dictionaries.
+
+Each dictionary is then its keys, its values, its slots and its counts in the data, as
+[a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
+data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+makes and holds nothing:
+
+```gdscript piece
+uses console = Console()
+
+func Ledger() {
+    Ledger.functions.each(show)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+
+func entries(): Integer {
+    return 3
+}
+```
+
+`Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
+`low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
+dictionary or declaration (`Facts.writes`), or answer one of its parts that is not itself such an object, and none is
+turned into a union, a shape or a function value. A dictionary whose keys
+[are hashed by their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses) stays code.
+
+**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
+union), and every fill of a program where the proof fails. Those fills run at the start as before.
+
+**What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+same object, as before.
+
 ## A class is described when the program asks it something
 
 mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each

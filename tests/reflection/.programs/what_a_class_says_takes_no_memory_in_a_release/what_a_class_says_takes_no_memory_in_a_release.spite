@@ -1,0 +1,34 @@
+union Thing {
+    Apple
+    Stone
+}
+
+uses program = Program()
+uses console = Console()
+
+var _named = 0
+
+func WhatAClassSaysTakesNoMemoryInARelease() {
+    var at_the_start = program.live_bytes()
+    var red = Apple("red")
+    var heavy = Stone(4)
+    var things: List<Thing> = [red, heavy]
+    var before = program.live_bytes()
+    things.each(look)
+    var after = program.live_bytes()
+    console.print("names said:", _named)
+    console.print("start", at_the_start, "before", before, "after", after)
+}
+
+func look(thing: Thing) {
+    thing.class.attributes.each(note_an_attribute)
+    thing.class.functions.each(note_a_function)
+}
+
+func note_an_attribute(attribute: AttributeDeclaration) {
+    _named = _named + attribute.name.length
+}
+
+func note_a_function(function: FunctionDeclaration) {
+    _named = _named + function.name.length
+}

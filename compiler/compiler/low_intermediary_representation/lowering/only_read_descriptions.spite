@@ -1,0 +1,139 @@
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+
+var state = FunctionLoweringState()
+var fill_keys = Dictionary<String, Boolean>()
+var described = Dictionary<String, Boolean>()
+var calls = List<HighIntermediaryRepresentation.Values.Call>()
+var is_refused = false
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library_members = Symbols.LibraryMembers()
+var no_program = Model.ProgramModel()
+var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var no_exclusions = List<String>()
+var facts = HighIntermediaryRepresentation.Building.Facts(no_program, no_functions, no_exclusions)
+var escaping: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = [
+    'into_union'
+    'into_shape'
+    'into_handle'
+    'address'
+]
+var fills: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func OnlyReadDescriptions(
+    starting_state: FunctionLoweringState,
+    starting_fills: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    state = starting_state
+    fills = starting_fills
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func only_read(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    var made = fills.values()
+    made.each(note_a_fill)
+    if described.is_empty {
+        return true
+    }
+    high.built_functions.each(read_a_function)
+    fallback not is_refused
+    if calls.is_empty {
+        return true
+    }
+    crash high.context
+    facts = HighIntermediaryRepresentation.Building.Facts(high.context.program, high.built_functions, no_exclusions)
+    facts.only_reading = library_members.dictionary_key_bits
+    return calls.all(leaves_its_receiver)
+}
+
+func note_a_fill(fill: HighIntermediaryRepresentation.HighFunction) {
+    var key = fill.function.key
+    fill_keys[key] = true
+    var statements = fill.body.statements
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            note_a_making(statement.value)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_making(value: Compiler.Value?) {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var kind = value.value_type.name
+    described[kind] = true
+}
+
+func read_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    var is_own = described.contains(built.function.owner)
+    var statements = walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if not is_own and not fill_keys.contains(key) {
+            read_a_statement(statement)
+        }
+        var values = walk.values_of(statement)
+        values.each(read_a_mark)
+        index = index + 1
+    }
+}
+
+func read_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and described.contains(statement.attribute.owner) {
+        is_refused = true
+    }
+    var values = walk.values_of(statement)
+    values.each(read_a_value)
+}
+
+func read_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        if described.contains(value.function.owner) {
+            calls.append(value)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        if described.contains(value.function.owner) {
+            is_refused = true
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        read_a_conversion(value)
+    }
+}
+
+func read_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    fallback escaping.contains(conversion.kind)
+    var converted = conversion.converted
+    fallback converted
+    if described.contains(converted.value_type.name) {
+        is_refused = true
+    }
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
+func read_a_mark(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback described.contains(value.function.owner)
+    fallback value.hashes_constant_texts or value.compares_constant_keys
+    is_refused = true
+}
+
+func leaves_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var function = call.function
+    var key = function.key
+    fallback facts.bodies.contains(key)
+    fallback not facts.writes(function, "this")
+    var answer = function.answer
+    if answer == null {
+        return true
+    }
+    if facts.is_immutable(answer) {
+        return true
+    }
+    if answer.kind == 'object' and described.contains(answer.name) {
+        return true
+    }
+    return not facts.lists_a_return(key, "this")
+}
