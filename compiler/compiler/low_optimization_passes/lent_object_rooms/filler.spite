@@ -1,0 +1,47 @@
+# ../../../documentation/optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame
+
+var renaming = LowOptimizationPasses.Renaming()
+var room = 0
+var instead = 0
+var function: LowIntermediaryRepresentation.LowFunction
+var answers: List<Integer>
+
+func Filler(starting_function: LowIntermediaryRepresentation.LowFunction, starting_answers: List<Integer>) {
+    function = starting_function
+    answers = starting_answers
+}
+
+func take_the_object() {
+    var operands = LowOptimizationPasses.Operands()
+    room = function.parameter_count
+    instead = operands.most_register_of(function)
+    while renaming.renames.count < room {
+        renaming.renames.append(-1)
+        renaming.definition_renames.append(-1)
+    }
+    renaming.renames.append(instead)
+    renaming.definition_renames.append(instead)
+    function.parameter_count = room + 1
+    function.register_count = instead + 1
+    function.blocks.each(fill_in_a_block)
+}
+
+func fill_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions = block.instructions.map(filled)
+}
+
+func filled(instruction: Compiler.Instruction): Compiler.Instruction {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Return {
+        return LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and answers.contains(instruction.target) {
+        var target = instruction.target
+        if target == room {
+            target = instead
+        }
+        return LowIntermediaryRepresentation.Instructions.Copy(target, room)
+    }
+    renaming.rename(instruction)
+    renaming.rename_definitions(instruction)
+    return instruction
+}

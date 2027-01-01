@@ -1,0 +1,133 @@
+# ../../../documentation/optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame
+
+var made: LowIntermediaryRepresentation.Instructions.Allocate? = null
+var size: Long = 0
+var answers = List<Integer>()
+var flow = LowOptimizationPasses.Flow()
+var operands = LowOptimizationPasses.Operands()
+var constants = Dictionary<Integer, Long>()
+var definitions = Dictionary<Integer, Integer>()
+var making_blocks = List<Integer>()
+var is_always_made = true
+var function: LowIntermediaryRepresentation.LowFunction
+
+func AnsweredObject(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func read() {
+    function.blocks.each(read_an_answer)
+    fallback is_always_made and not answers.is_empty
+    read_the_definitions()
+    fallback not is_always_made or not makes_each_once()
+    made = null
+}
+
+func read_an_answer(block: LowIntermediaryRepresentation.LowBlock) {
+    var returning = block.instructions.last
+    fallback returning.class == LowIntermediaryRepresentation.Instructions.Return
+    if returning.source < function.parameter_count or returning.presence >= 0 or returning.is_a_suspension {
+        is_always_made = false
+    } else if not answers.contains(returning.source) {
+        answers.append(returning.source)
+    }
+}
+
+func read_the_definitions() {
+    function.blocks.each(read_the_numbers)
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        read_what_it_makes(block, block_index)
+        block_index = block_index + 1
+    }
+    is_always_made = is_always_made and making_blocks.count == answers.count
+}
+
+func read_the_numbers(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+            constants[instruction.target] = instruction.number
+        }
+        operands.read(instruction)
+        operands.defines.each(count_a_definition)
+        index = index + 1
+    }
+}
+
+func count_a_definition(register: Integer) {
+    var earlier = definitions[register]
+    if earlier == null {
+        definitions[register] = 1
+        return
+    }
+    definitions[register] = earlier + 1
+}
+
+func read_what_it_makes(block: LowIntermediaryRepresentation.LowBlock, block_index: Integer) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if is_an_answer_made(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
+            var is_the_first_there = not making_blocks.contains(block_index)
+            is_always_made = is_always_made and is_the_first_there and is_like_the_others(instruction)
+            made = instruction
+            making_blocks.append(block_index)
+        }
+        index = index + 1
+    }
+}
+
+func is_an_answer_made(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
+    return answers.contains(instruction.target)
+}
+
+func is_like_the_others(allocate: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
+    var bytes = constants[allocate.size]
+    fallback bytes != null and definitions[allocate.size] == 1 and definitions[allocate.target] == 1
+    if made == null {
+        size = bytes
+        return true
+    }
+    fallback made.class_id == allocate.class_id and made.zeroed_bytes == allocate.zeroed_bytes
+    return size == bytes
+}
+
+func makes_each_once(): Boolean {
+    flow.find_the_edges(function)
+    return making_blocks.all(leads_to_no_other)
+}
+
+func leads_to_no_other(start: Integer): Boolean {
+    var seen = List<Boolean>()
+    while seen.count < function.blocks.count {
+        seen.append(false)
+    }
+    var is_its_own = true
+    var waiting = [start]
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken != null
+        fallback is_its_own or not making_blocks.contains(taken)
+        is_its_own = false
+        var onward = flow.successors[taken]
+        crash onward != null
+        add_the_unseen(onward, seen, waiting)
+    }
+    return true
+}
+
+func add_the_unseen(onward: List<Integer>, seen: List<Boolean>, waiting: List<Integer>) {
+    var index = 0
+    while index < onward.count {
+        var block = onward[index]
+        if seen[block] != true {
+            seen[block] = true
+            waiting.append(block)
+        }
+        index = index + 1
+    }
+}

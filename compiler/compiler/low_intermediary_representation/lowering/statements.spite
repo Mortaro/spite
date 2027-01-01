@@ -133,6 +133,9 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
+    if declare.steps_to_its_reader > 0 or not state.row_readers.is_empty {
+        state.row_readers[declare.name] = state.statement_index + declare.steps_to_its_reader
+    }
     var borrowed = is_a_borrowed_local(declare, value)
     if not borrowed {
         counting.keep_in_a_local(register, value, declare.declared_type)
@@ -245,8 +248,7 @@ func is_a_borrowed_item_or_null(
     fallback reads.gets.is_a_plain_get(call) and not reads.holds_its_items_inside(call)
     var watched = List<String>()
     fallback gather_the_sources(call, watched)
-    var reads_shared = state.exclusive_hold >= 0 or state.skips_the_lock and state.coarse_class != ""
-    fallback reads_shared or not state.waits.may_be_joined_by_a_thread(state.function.key)
+    fallback no_other_thread_writes()
     return state.assignments.leaves_alone(state.block_statements, state.statement_index + 1, watched)
 }
 
@@ -259,7 +261,35 @@ func is_a_borrowed_item(
     fallback conversion.kind == 'proven' and not state.reassigned_names.contains(declare.name)
     var read = conversion.converted
     fallback read.class == HighIntermediaryRepresentation.Values.Call
-    return is_a_borrowed_read(read, declare.name)
+    return is_a_borrowed_read(read, declare.name) or is_held_apart(declare, read)
+}
+
+# ../../../documentation/proofs.md#an-item-held-while-another-list-is-written
+func names_an_item_held_apart(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    var given = declare.value
+    fallback not state.resumable_mode and given.class == HighIntermediaryRepresentation.Values.Conversion
+    var read = given.converted
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return is_held_apart(declare, read)
+}
+
+# ../../../documentation/proofs.md#an-item-held-while-another-list-is-written
+func is_held_apart(
+    declare: HighIntermediaryRepresentation.Statements.Declare,
+    read: HighIntermediaryRepresentation.Values.Call,
+): Boolean {
+    fallback declare.is_held_apart and not state.program.settings.runs_swapped_code
+    var lowering = FunctionLowering(state)
+    var reads = ListReads(lowering)
+    fallback not reads.holds_its_items_inside(read) and no_other_thread_writes()
+    var watched = List<String>()
+    return gather_the_sources(read, watched)
+}
+
+func no_other_thread_writes(): Boolean {
+    var reads_shared = state.exclusive_hold >= 0 or state.skips_the_lock and state.coarse_class != ""
+    fallback state.waits
+    return reads_shared or not state.waits.may_be_joined_by_a_thread(state.function.key)
 }
 
 func is_a_borrowed_read(read: HighIntermediaryRepresentation.Values.Call, name: String): Boolean {
@@ -509,6 +539,9 @@ func is_a_borrowed_local(declare: HighIntermediaryRepresentation.Statements.Decl
     if lowering.is_a_singleton_type(declare.declared_type) and declare.value {
         return lowering.is_a_singleton_type(declare.value.value_type)
     }
+    if names_an_item_held_apart(declare) {
+        return true
+    }
     var watched = List<String>()
     fallback gather_the_sources(declare.value, watched) and not watched.is_empty
     fallback state.assignments
@@ -660,6 +693,11 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
+    var rows = LentRows(lowering)
+    if rows.only_borrows(assign) {
+        rows.lend(assign)
+        return
+    }
     var fresh = is_a_fresh_slot(assign)
     var object = lowering.lower_value(assign.object)
     crash assign.object

@@ -3018,6 +3018,24 @@ every build.
   `low_optimization_passes/further_rooms.spite` before the first placement.
 - **Checked by**: tests/optimizing/a_function_that_calls_itself_keeps_a_small_frame.
 
+### An object with a drop lives in the frame
+
+- **Status**: built (mortaro/spite#87).
+- **Rule**: a `drop()` only gives things back to C, so it keeps nothing of its object. An object of a class with one that never leaves
+  its function therefore lives in the frame like any other, and its `drop()` runs at the release that lets it go: as often, as early and
+  in the same order as on the heap.
+- **How**: the class's `_free_` function calls the `drop()` before it lets go of the attributes. `written_drop.spite` finds that call by its
+  place, `kept_parameters.spite` asks whether the `drop()` keeps its object, and the rest of the free function is read as if the call weren't
+  there. The object counts in its room, and the release that reaches zero sets the count to one, calls the `drop()`, lets go of the
+  attributes and frees nothing.
+- **Buys**: a handle made, used and let go in each pass of a loop allocates nothing.
+- **Falls back**: an object in the heap. That is an object whose `drop()` keeps something of it, one that leaves its function, one
+  whose class may be in a cycle or is freed link by link, and any in
+  [a function that may call itself](#a-function-that-may-call-itself-gets-no-further-rooms). So is an object that may be missing, with a `drop()` or without. It never lives in registers, since the `drop()`
+  needs its address.
+- **Lives in**: the low proof `proofs/objects_in_the_frame` and the pass `low_optimization_passes/object_placement` (`run_its_drop`).
+- **Checked by**: tests/optimizing/an_object_with_a_drop_lives_in_the_frame.
+
 ### A short text that never leaves its function lives in the frame
 
 - **Status**: partly built (D1990).
@@ -3230,6 +3248,7 @@ every build.
 - **Checked by**: tests/unions/frame_lists, tests/unions/frame_lists_of_decimals, tests/unused/variadic_answers_in_frame,
   tests/memory/a_list_of_texts_lives_in_the_frame, tests/memory/a_list_of_objects_lives_in_the_frame,
   tests/memory/a_list_handed_to_a_reader_lives_in_the_frame,
+  tests/optimizing/a_short_list_for_a_function_that_calls_itself_lives_in_the_frame,
   tests/strings/text_building (output only), tests/lists/band_passes_read_a_list_the_frame_would_hold.
 
 ### A list its callee only walks is never made
@@ -4419,10 +4438,45 @@ refuses nothing (D1781).
 - **Status**: built (D992).
 - **Rule**: `var item = list[index]` with a proven read, when nothing after it in its block can write the slot,
   holds no count.
-- **Falls back**: a counted read; a name kept across a call that may write any list of the item's class keeps its
-  count.
+- **Falls back**: a counted read; a name kept across a call that may write a list of the item's class keeps its
+  count, unless [the two lists never meet](#an-item-held-while-another-list-is-written).
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_item`), `list_reads.spite` (`held_item`).
 - **Checked by**: tests/programs/held_items, tests/templates/slot_write_backs.
+
+### An item held while another list is written
+
+- **Status**: built (mortaro/spite#182).
+- **Rule**: `var card = hand[index]` holds no count when something after it in its block writes `discard`, a list of the same class, and
+  [the two lists never meet](#two-lists-that-never-meet-are-told-apart). Only a write into a list of `hand`'s own group counts against it.
+- **How**: it is asked only for an item that the class alone would count. Each call that writes the items of the list it is called on is
+  then noted for the group of that list (`WrittenLists`), once for the whole program, and the calls after the read are followed to those
+  writers. `Declare.is_held_apart` carries the answer to the lowering.
+- **Buys**: no count taken and let go for an item held across a call that fills or clears another list.
+- **Falls back**: a counted read. That is an item of a list in a lost group (one from another list, or given through a `type`, a union or a
+  function value), one in a list that holds its objects inside its storage, one in a function that waits, and one in a program
+  where another thread may write the list.
+- **Lives in**: the speed proof `proofs/items_held_apart`, and the lowering, `statements.spite` (`is_held_apart`).
+- **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written,
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
+  tests/optimizing/items_another_thread_may_take_are_counted.
+
+### A row made for a call borrows its items
+
+- **Status**: built (mortaro/spite#93, mortaro/spite#178).
+- **Rule**: a row written for one call (`matcher.worth({left: lefts[at], right: rights[at]}, depth)`) doesn't count the items and
+  attributes it is filled with, when the function it is handed to only reads the row and nothing up to the end of that call can
+  write the places they came from. Each item is held by its list for the whole call.
+- **How**: the proof looks for an object literal that the function names once more after filling it, as an argument of a function that only
+  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands. The lowering stores such an item in the row
+  without a count, and empties the slot right before the row is let go, so the row lets go of nothing there.
+- **Buys**: no count per item and call. The row itself [lives in the frame](#objects-that-never-leave-their-function-live-in-the-frame).
+- **Falls back**: the row counts what it holds. That is a row that is kept, answered, written to, waited with or handed on through a function
+  value, an item of a list that the call may write, an item that lies inside its list's storage, and a name.
+- **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
+  `lent_rows.spite`.
+- **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
+  tests/optimizing/items_another_thread_may_take_are_counted.
 
 ### A list item read only to test it is not counted
 

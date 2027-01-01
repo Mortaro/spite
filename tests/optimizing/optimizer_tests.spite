@@ -111,6 +111,48 @@ func test_a_row_for_a_function_that_calls_itself_lives_in_the_frame() {
     crash program.answers(["answers: true true true true", "rows on the heap: false", "lists on the heap: false", "a parcel that is kept on the heap: true"])
 }
 
+func test_an_object_with_a_drop_lives_in_the_frame() {
+    var program = Started("optimizing", "an_object_with_a_drop_lives_in_the_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["with a name of 8", "handle 0 goes", "with a name of 8", "handle 1 goes", "after every round", "one sluice 18", "the first sluice 2 goes", "two sluices 19", "the second sluice 2 goes", "the flag is up: true", "the flag 2 goes", "the flag is down: true", "a gate: true", "the gate 2 goes", "a gate: false", "lit: 130", "the lamp 2 goes", "kept: 1", "kept no more, but by its name: 11", "the chest 2 goes", "rung 1 goes", "rung 2 goes", "the ladder: 12", "handles on the heap: false", "sluices on the heap: false", "flags on the heap: false", "gates that may be missing on the heap: true", "lamps on the heap: false", "chests kept elsewhere on the heap: true", "rungs of a function that calls itself on the heap: true"])
+}
+
+func test_a_short_list_for_a_function_that_calls_itself_lives_in_the_frame() {
+    var program = Started("optimizing", "a_short_list_for_a_function_that_calls_itself_lives_in_the_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["summed: 80", "nothing given: 0", "kept: 62 15 13", "grown: 38.34375", "lists that are only read on the heap: false", "lists that are kept on the heap: true", "lists that grow on the heap: true"])
+}
+
+func test_an_item_is_held_uncounted_while_another_list_is_written() {
+    var program = Started("optimizing", "an_item_is_held_uncounted_while_another_list_is_written")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["played:  card 0 card 1 card 2 card 0 card 1 card 2 card 3 card 4 5", "drawn again:  card 0 card 1 card 2 drawn 0 drawn 1", "one list by two names:  shared 0 0", "handed in:  drawn 0 drawn 1 others 0 others 1 others 2 0 3 0", "another list is written, the item is counted: false", "the list itself is written, the item is counted: true", "the list is written by another name, the item is counted: true", "the list may be the one that is written, the item is counted: true"])
+}
+
+func test_a_row_made_for_a_call_borrows_its_items() {
+    var program = Started("optimizing", "a_row_made_for_a_call_borrows_its_items")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["matched: 1608", "beside the leader: 2568", "a row replaced, and one read in a loop: 1866 1177", "cleared: left 4 beside right 4, left 4 beside right 4, left 4 beside right 4 0", "read after the call: 2624", "the best of all lists that are gone: right 1 right 4 ", "noted:  left 0 right 0 left 0 right 0 left 0 right 0 left 1 right 1 left 1 right 1 left 1 right 1", "items only read, counted: false", "an attribute and an item, counted: false", "items of a row that is kept, counted: true", "items of a list the call clears, counted: true", "items of a row read after the call, counted: true", "items of a row read in a loop, counted: false"])
+}
+
+func test_items_held_over_a_wait_outlive_their_list() {
+    var program = Started("optimizing", "items_held_over_a_wait_outlive_their_list")
+    program.flags = ["--release"]
+    crash program.answers(["held over the wait: card 0, card 1 beside card 2", "cards left: 0 1 true"])
+}
+
+func test_items_another_thread_may_take_are_counted() {
+    var program = Started("optimizing", "items_another_thread_may_take_are_counted")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["played 258, matched 228, cards 5 5", "an item held while another list is written, counted: true", "the items of a row, counted: true"])
+}
+
+func test_an_object_a_function_answers_is_made_in_its_callers_frame() {
+    var program = Started("optimizing", "an_object_a_function_answers_is_made_in_its_callers_frame")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["spots: 218", "labels:  label 0 4 label 1 4 label 2 4", "kept: 3  7 15 23", "steps:  7 15 15 23 23 31 31", "found: 47, and nothing else", "handed on: 31", "spots only read, made by the callee: false, by its caller: true", "labels that hold a text, made by the callee: true, by its caller: true", "coins kept in a list, made by the callee: true, by its caller: true", "steps held beside the next one, made by the callee: true, by its caller: true", "finds that may be missing, made by the callee: true, by its caller: false", "parcels answered again, made by the callee: false, by its caller: true"])
+}
+
 func test_a_buffer_read_in_a_counted_loop_tests_nothing() {
     var program = Started("optimizing", "a_buffer_read_in_a_counted_loop_tests_nothing")
     program.flags = ["--release", "--inspect=low-ir"]

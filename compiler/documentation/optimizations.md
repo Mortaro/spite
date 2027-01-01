@@ -95,6 +95,10 @@ build that swaps code, in a function that waits, and in a program into which a C
 for the functions that [share their singleton's lock](#a-function-that-changes-nothing-shares-its-singletons-lock): another
 thread could empty the list while the item is in use.
 
+A write into another list of the same class doesn't count when [the two lists never
+meet](proofs.md#an-item-held-while-another-list-is-written): `var card = hand[index]` stays uncounted across a call that
+puts a new card in `discard`.
+
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
 the [attribute passed to a call](#an-attribute-a-call-cannot-assign-is-passed-without-counting)), or in a step of
@@ -138,6 +142,9 @@ and nothing read after it for the same call can write one.
 What is reached through an item stays in place too: `tracks[at].name == wanted` compares the text where the track holds
 it, and `tracks[at].marks[other]` reads the number out of the inner list, with neither the track nor its text nor its
 list counted. The call may then not assign the attributes on the way either.
+
+An item written into a row made for the call, as in `worth({left: lefts[at], right: rights[at]}, depth)`, [isn't counted
+either](proofs.md#a-row-made-for-a-call-borrows-its-items).
 
 A list's own `deep_copy()` passes each item to its copy in this way, so an item only the list holds has one holder there too
 ([why that matters](proofs.md#an-object-with-one-holder-is-copied-without-the-table)).
@@ -976,6 +983,46 @@ two such texts at the same time, such as one that lets a text grow in a loop and
 holds the answer or a fixed text, whichever came last.
 
 **What a program can observe:** fewer allocations, and the time.
+
+## An object a function answers is made in its caller's frame
+
+A function that makes an object and answers it can't put it into its own frame, which is gone when it returns. So its caller
+makes the object and hands it over to be filled:
+
+```gdscript piece
+func spot_of(amount: Integer, depth: Integer): Spot {
+    if depth <= 0 {
+        return Spot(amount, depth)
+    }
+    var below = spot_of(amount, depth - 1)
+    var other = spot_of(amount, depth - 2)
+    return Spot(below.left + other.right, below.right + other.left)
+}
+```
+
+`spot_of` gets a copy, `spot_of$filling`, that takes the object as one more parameter and answers nothing. The caller makes `below` and
+`other` right before it calls. They are then objects like any other that it made itself, and
+[live in its frame](#objects-that-never-leave-their-function-live-in-registers-or-the-frame) by the same rules. A loop that
+asks `spot_of` 1000 times with a depth of 6 allocated 4,008 times before, and 8 times now.
+
+**When it applies** (`low_optimization_passes/lent_object_rooms`), right before the last placement:
+
+- to a function in which each `return` answers an object of one class that it made itself, and no way through it makes two
+  of them. Nothing else has to be proven about it, since the object is made either way, a moment earlier;
+- at a call, when [the placement](proofs.md#objects-that-never-leave-their-function-live-in-the-frame) finds that the object never leaves the
+  caller. Any other call stays as it is;
+- to a function of at most 100 instructions, since its copy may stand beside it, and an object of at most 128 bytes. When every call
+  hands an object over, the function itself is [not written](#a-function-nothing-reaches-any-more-is-not-written).
+
+**What it costs.** Room in the caller's frame for the object of each such call: 1,024 bytes in a function at most, and 256 in one that
+[may call itself](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), so that it still reaches as deep as before.
+
+**When it does not apply:** to an answer that may be missing, an answer that the caller keeps, hands on or answers itself, one that is still
+held when the same call makes the next one, a function called through a value or a `type`, and a function that waits. An object that holds
+others is placed only in a function that doesn't call itself.
+
+**What a program can observe:** fewer allocations, and the time. The test is
+`tests/optimizing/an_object_a_function_answers_is_made_in_its_callers_frame`.
 
 ## A text copied for a foreign call lives in the frame
 
@@ -4026,7 +4073,10 @@ it). A row of items (`{position: positions[entity], velocity: velocities[entity]
 `update_each` is therefore registers, with no allocation per pass
 (`a_row_of_borrowed_items_lives_in_the_frame`: 753 ms before, 530 ms after).
 
-It does not apply to an object whose class has a `drop`, is held back by back references or frees its attributes
+An object whose class has a `drop()` is placed only in the frame, where [its `drop()` runs when it is let
+go](proofs.md#an-object-with-a-drop-lives-in-the-frame).
+
+It does not apply to an object whose class is held back by back references or frees its attributes
 in another way than releasing them, to an object read at an offset that overlaps another read, to one whose
 attribute is read both as signed and unsigned, to one of more than 32 attributes in registers, or to anything in a
 function that waits. A whole number attribute narrower than 64 bits read back from a register is cut and extended
@@ -4041,7 +4091,7 @@ to unknown, and the rounds end within (fields + 1) x blocks changes. The compile
 rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_value_in_frame`).
 
 What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
-`--debug-memory` counts fewer allocations and frees; its `drop`-less class has nothing else to run.
+`--debug-memory` counts fewer allocations and frees. A `drop()` runs as often, as early and in the same order as before.
 
 ```gdscript piece
 func simulate(steps: Integer): Offset {
@@ -5096,7 +5146,8 @@ data](#a-list-of-constants-nothing-changes-is-made-once), with counts that never
 Its address is handed on like any list's. This is done late, after the passes that rewrite functions, and only where every
 function that is given the list only reads it: `each`, `any`, `first`, a call of the program's own that isn't built in
 place, one that calls itself. A list of numbers that fits in the room of a `Buffer` (47 bytes) is written whole only when
-the function it is handed to stays a call: it calls itself, or it has a loop and isn't called in one, or its loop calls a
+the function it is handed to stays a call: it calls itself (also when the list is made inside that very
+function: `tests/optimizing/a_short_list_for_a_function_that_calls_itself_lives_in_the_frame`), or it has a loop and isn't called in one, or its loop calls a
 function it was given, which is known too late for the list to become registers. Otherwise the call is
 [built in place](#small-functions-are-inlined), where the list becomes registers, which is better still.
 

@@ -1,0 +1,221 @@
+# ../../../documentation/optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame
+
+var kept_parameters = Proofs.ObjectsInTheFrame.KeptParameters()
+var makers = Dictionary<String, AnsweredObject>()
+var copies = Dictionary<String, String>()
+var unwritten_copies = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var waiting = List<LowIntermediaryRepresentation.LowFunction>()
+var operands = LowOptimizationPasses.Operands()
+var chosen = List<Boolean>()
+var sites = 0
+var spent: Long = 0
+var is_a_trial = false
+var most_room: Long = 0
+var first_room = 0
+var program: LowIntermediaryRepresentation.LoweredProgram
+
+var _most_copied_instructions = 100
+var _most_room = 1024
+var _most_room_when_it_may_repeat = 256
+var _largest_object = 128
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+}
+
+func lend() {
+    program.lowered_functions.each(note_a_maker)
+    fallback not makers.is_empty
+    kept_parameters.know_the_functions(program)
+    waiting = program.lowered_functions.copy()
+    var index = 0
+    while index < waiting.count {
+        var caller = waiting[index]
+        lend_in(caller)
+        index = index + 1
+    }
+}
+
+func is_plain(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    return not function.is_resumable and not function.key.contains("$cold")
+}
+
+func note_a_maker(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_plain(function) and not function.ends_a_thread and function.allocates_anything
+    fallback function.answer_decimal_size == 0 and function.parameter_decimal_sizes.is_empty
+    fallback has_few_instructions(function)
+    var answered = AnsweredObject(function)
+    answered.read()
+    fallback answered.made and answered.size <= _largest_object
+    fallback is_an_object_of_its_own(answered.made.class_id)
+    makers[function.key] = answered
+}
+
+func has_few_instructions(function: LowIntermediaryRepresentation.LowFunction): Boolean {
+    var count = 0
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        count = count + block.instructions.count
+        block_index = block_index + 1
+    }
+    return count <= _most_copied_instructions
+}
+
+func is_an_object_of_its_own(class_id: Integer): Boolean {
+    fallback class_id > 0 and class_id != program.text_class_id and not program.has_a_class_word(class_id)
+    var free_key = program.free_keys[class_id]
+    fallback free_key != null
+    return free_key != "_free_Buffer"
+}
+
+func lend_in(caller: LowIntermediaryRepresentation.LowFunction) {
+    fallback is_plain(caller) and caller.blocks.any(calls_a_maker)
+    var held = caller.blocks.map(instructions_of)
+    var held_registers = caller.register_count
+    caller.blocks.each(copy_what_it_calls)
+    first_room = operands.most_register_of(caller)
+    chosen = List<Boolean>()
+    spent = 0
+    most_room = _most_room_when_it_may_repeat
+    if caller.gets_further_rooms {
+        most_room = _most_room
+    }
+    is_a_trial = true
+    write_the_calls(caller, held)
+    is_a_trial = false
+    caller.register_count = first_room + 2 * sites
+    kept_parameters.ask_about_its_calls(caller)
+    var study = Proofs.ObjectsInTheFrame.Study(caller, program, kept_parameters.known)
+    study.gives_further_rooms = caller.gets_further_rooms
+    study.is_the_last = true
+    var facts = study.placed()
+    chosen = List<Boolean>()
+    while chosen.count < sites {
+        var room = first_room + 2 * chosen.count
+        var mode = facts.mode_of(room)
+        chosen.append(mode == 3 or mode == facts.counted_in_the_frame)
+    }
+    write_the_calls(caller, held)
+    if not chosen.contains(true) {
+        caller.register_count = held_registers
+        return
+    }
+    caller.is_placed_a_last_time = true
+    select(caller)
+    caller.blocks.each(write_the_copies_it_calls)
+}
+
+func copy_what_it_calls(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(copy_a_maker)
+}
+
+func copy_a_maker(instruction: Compiler.Instruction) {
+    fallback is_a_call_of_a_maker(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    make_a_copy_of(instruction.function)
+}
+
+func write_the_copies_it_calls(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(write_the_copy_it_calls)
+}
+
+func write_the_copy_it_calls(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var copy = unwritten_copies[instruction.function]
+    fallback copy
+    unwritten_copies.remove_at(instruction.function)
+    program.lowered_functions.append(copy)
+    waiting.append(copy)
+    select(copy)
+}
+
+func select(function: LowIntermediaryRepresentation.LowFunction) {
+    fallback not program.is_selected(function.key)
+    program.selected_keys.append(function.key)
+}
+
+func instructions_of(block: LowIntermediaryRepresentation.LowBlock): List<Compiler.Instruction> {
+    return block.instructions
+}
+
+func calls_a_maker(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_a_call_of_a_maker)
+}
+
+func is_a_call_of_a_maker(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.target >= 0 and instruction.presence < 0 and makers.contains(instruction.function)
+}
+
+func write_the_calls(caller: LowIntermediaryRepresentation.LowFunction, held: List<List<Compiler.Instruction>>) {
+    sites = 0
+    var block_index = 0
+    while block_index < held.count and block_index < caller.blocks.count {
+        var instructions = held[block_index]
+        if instructions.any(is_a_call_of_a_maker) {
+            caller.blocks[block_index].instructions = with_rooms(instructions)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func with_rooms(instructions: List<Compiler.Instruction>): List<Compiler.Instruction> {
+    var written = List<Compiler.Instruction>()
+    var index = 0
+    while index < instructions.count {
+        var instruction = instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and is_a_call_of_a_maker(instruction) {
+            write_a_call(instruction, written)
+        } else {
+            written.append(instruction)
+        }
+        index = index + 1
+    }
+    return written
+}
+
+func write_a_call(call: LowIntermediaryRepresentation.Instructions.Call, written: List<Compiler.Instruction>) {
+    var room = first_room + 2 * sites
+    var answered = makers[call.function]
+    crash answered and answered.made
+    if is_a_trial {
+        spent = spent + answered.size
+        chosen.append(spent <= most_room)
+    }
+    var is_chosen = chosen[sites] == true
+    sites = sites + 1
+    if not is_chosen {
+        written.append(call)
+        return
+    }
+    var bytes = LowIntermediaryRepresentation.Instructions.Constant(room + 1, answered.size)
+    written.append(bytes)
+    var allocate = answered.made.copy()
+    allocate.target = room
+    allocate.size = room + 1
+    written.append(allocate)
+    var copy_key = copies[call.function]
+    crash copy_key != null
+    var filling = call.copy()
+    filling.arguments = call.arguments.copy()
+    filling.arguments.append(room)
+    filling.target = -1
+    filling.function = copy_key
+    written.append(filling)
+    var answer = LowIntermediaryRepresentation.Instructions.Copy(call.target, room)
+    written.append(answer)
+}
+
+func make_a_copy_of(key: String) {
+    fallback not copies.contains(key)
+    var function = kept_parameters.known.function_named(key)
+    var answered = makers[key]
+    crash function and answered
+    var evaluation = LowOptimizationPasses.CompileTimeEvaluation.PartialEvaluation(program)
+    var copy = evaluation.cloned_function(function, "{key}$filling")
+    var filler = Filler(copy, answered.answers)
+    filler.take_the_object()
+    copies[key] = copy.key
+    unwritten_copies[copy.key] = copy
+    kept_parameters.note_a_function(copy)
+}
