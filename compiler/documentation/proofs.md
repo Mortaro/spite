@@ -6566,7 +6566,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
 A taken `fallback` notes its place for the crash report ([failure.md](../../documentation/failure.md#what-a-crash-reports)),
 and the ring keeps the last 32. A line helps only when it says where a value went missing. Two proofs take out the notes
 that can't say that, in every build, so a development and a release build print the same report. With
-`--trace-fallbacks` they don't run, and every line is printed (D5641). They live in `proofs/useful_fallbacks`, and run
+`--trace-fallbacks` they don't run, and every line is printed (D5641, D-next). They live in `proofs/useful_fallbacks`, and run
 after the other proofs, where they see every call of the program. A build that swaps single functions into a running
 program doesn't run them: there a function is translated alone and keeps all of its notes.
 
