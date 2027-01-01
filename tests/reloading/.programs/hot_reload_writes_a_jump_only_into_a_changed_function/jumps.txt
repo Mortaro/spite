@@ -13,21 +13,27 @@ var _one_millisecond = Duration(1, 'milliseconds')
 
 func Jumps() {
     var piece = Piece()
-    console.print("before a save: {piece.said()} {piece.kept()}")
+    var sayings = List<Function<String>>()
+    sayings.append(piece.said)
+    console.print("before a save: {piece.said()} {piece.kept}")
+    wait_for_the_server()
+    wait_for_the_manifest()
     var said_start = start_of("Jumps.Piece.said")
-    var kept_start = start_of("Jumps.Piece.kept")
+    var kept_start = start_of("Jumps.Piece.get_kept")
     tell_the_slots()
     tell("before a save", said_start, kept_start)
     var before = code_at(said_start - _room)
-    wait_for_the_server()
     save_the_piece("new_piece.txt")
     wait_for(piece, "new")
-    console.print("after one save: {piece.said()} {piece.kept()}")
+    console.print("after one save: {piece.said()} {piece.kept}")
+    var kept_saying = sayings.first
+    crash kept_saying
+    console.print("a function value kept in a list says {kept_saying()}")
     tell("after one save", said_start, kept_start)
     var first = code_at(said_start - _room)
     save_the_piece("newer_piece.txt")
     wait_for(piece, "newer")
-    console.print("after two saves: {piece.said()} {piece.kept()}")
+    console.print("after two saves: {piece.said()} {piece.kept}")
     tell("after two saves", said_start, kept_start)
     var second = code_at(said_start - _room)
     tell_what_changed("the first save", before, first)
@@ -38,7 +44,6 @@ func tell(when: String, said_start: Long, kept_start: Long) {
     console.print("{when}: said {how_it_starts(said_start)}, kept {how_it_starts(kept_start)}")
 }
 
-# ../../../../../compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
 func how_it_starts(start: Long): String {
     var written = code_at(start - _room)
     var first = [number_at(written, _room), number_at(written, _room + 1)]
@@ -115,7 +120,7 @@ func start_of(key: String): Long {
         }
         index = index + 1
     }
-    crash false
+    crash
     return 0
 }
 
@@ -146,6 +151,15 @@ func wait_for_the_server() {
     var fifty_milliseconds = Duration(50, 'milliseconds')
     var waited = 0
     while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_manifest() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("build_host") and waited < _most_waits {
         program.sleep(fifty_milliseconds)
         waited = waited + 1
     }
