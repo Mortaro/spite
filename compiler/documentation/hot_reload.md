@@ -1009,6 +1009,12 @@ A function that is built again records its own, so what its body before recorded
 (`Building.RebuiltSites`): a mistake that a save repaired is not found again, and a proof that rested on a body nobody
 runs is not asked for.
 
+The count of its sites goes too. A site's number is a digest of its function, its condition and how many sites with the same
+condition came before it in the function, so a count that went on from the first body would give every `crash` of it another
+number, and a function nobody changed would look changed and be written again. A line that keeps a variable or types a function
+builds the whole session again, and a save builds its whole file again, so each `crash` of them was written anew before
+(`tests/reloading/repl_lines_among_many_files_build_nothing_whole`).
+
 ## Proofs and checks
 
 ### The checks run after the swap
