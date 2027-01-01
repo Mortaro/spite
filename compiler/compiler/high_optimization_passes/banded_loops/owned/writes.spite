@@ -1760,6 +1760,15 @@ func note_a_singleton_read(class_key: String) {
     add_once(read_singletons, class_key)
 }
 
+# ../../../../documentation/optimizations.md#an-observer-nothing-subscribes-to-is-never-told
+func tells_nobody(model: Model.ClassModel): Boolean {
+    fallback observers.is_one(model)
+    if high.is_optimized {
+        return high.unsubscribed_observers.contains(model.key)
+    }
+    return not built_by_key.contains("{model.key}.{library_members.subscribe}")
+}
+
 func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
     if of_type.kind == 'function' or of_type.kind == 'shape' {
         return true
@@ -1770,7 +1779,7 @@ func drops_at_exit(of_type: Model.Type, seen: List<String>): Boolean {
         if model == null or model.function_named(language_names.drop_name) {
             return true
         }
-        fallback not high.unsubscribed_observers.contains(of_type.name)
+        fallback not tells_nobody(model)
         var index = 0
         while index < model.declared_attributes.count {
             var attribute = model.declared_attributes[index]
