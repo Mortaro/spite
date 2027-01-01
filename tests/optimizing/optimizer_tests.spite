@@ -1377,20 +1377,20 @@ func test_lists_of_its_own_object_keep_their_form_in_the_low_ir() {
 
 func test_live_writes_in_a_loop_run_the_piece_once() {
     var program = Started("optimizing", "live_writes_in_a_loop_run_the_piece_once")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["level after the loop: 9", "level after a loop that never ran: 42", "## Setter calls in loops of writes (2)", "- [live_writes_in_a_loop_run_the_piece_once.spite:7](../../live_writes_in_a_loop_run_the_piece_once.spite#L7): the calls of `set_amount` run once, after the loop", "- [live_writes_in_a_loop_run_the_piece_once.spite:17](../../live_writes_in_a_loop_run_the_piece_once.spite#L17): the calls of `set_amount` run once, after the loop"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["level after the loop: 9", "level after a loop that never ran: 42", "the gauge is written on every write of the amount: false"])
 }
 
 func test_live_writes_read_between_keep_every_run() {
     var program = Started("optimizing", "live_writes_read_between_keep_every_run")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["levels read between the writes: 1 2 3 33", "## Setter calls in loops of writes (2)", "- [live_writes_read_between_keep_every_run.spite:9](../../live_writes_read_between_keep_every_run.spite#L9): the calls of `set_amount` run on every write: the loop runs another call or statement between the writes", "- [live_writes_read_between_keep_every_run.spite:17](../../live_writes_read_between_keep_every_run.spite#L17): the calls of `set_amount` run on every write: the loop reads what the setter's calls write"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["levels read between the writes: 1 2 3 33", "the gauge is written on every write of the amount: true"])
 }
 
 func test_live_writes_to_a_printing_piece_keep_every_run() {
     var program = Started("optimizing", "live_writes_to_a_printing_piece_keep_every_run")
-    program.flags = ["--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["level set to 0", "level set to 1", "level set to 2", "level set to 3", "level after the loop: 3", "## Setter calls in loops of writes (1)", "- [live_writes_to_a_printing_piece_keep_every_run.spite:7](../../live_writes_to_a_printing_piece_keep_every_run.spite#L7): the calls of `set_amount` run on every write: 'LiveWritesToAPrintingPieceKeepEveryRun.Meter.set_amount' runs a call other than a setter that stores and calls only such functions"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["level set to 0", "level set to 1", "level set to 2", "level set to 3", "level after the loop: 3", "the gauge is written on every write of the amount: true"])
 }
 
 func test_loops_run_in_order_reported() {
