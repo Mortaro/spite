@@ -141,6 +141,9 @@ folder's `.spite/build` is the program, and one that is the compiler you named i
 On Linux the numbers come from `/proc`: the most memory a process had in use at once. On Windows PowerShell tells them, and they are
 its private bytes. Asking takes Windows up to a second, so a time there may be that much too long.
 
+A program that has started is in Windows' list at once. So one that isn't there at the first look has already ended, and its memory
+is told as `?`. On Linux a shell starts it, so the workbench looks up to 20 times.
+
 A start is stopped when less than 3 GB of memory is left.
 
 ## Hold a start to an older compiler
