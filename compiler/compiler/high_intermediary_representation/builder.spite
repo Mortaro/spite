@@ -1459,16 +1459,14 @@ func build_the_default_of(attribute: Model.AttributeModel) {
     desugaring.desugar(met)
     met.branch.each(statements.build_a_statement)
     context.note_a_default_literal(attribute, literals_before)
-    if owner_is_the_build(attribute) {
-        take_the_given_setting(attribute)
-    }
+    fallback owner_is_the_build(attribute)
+    take_the_given_setting(attribute)
 }
 
 func take_the_given_setting(attribute: Model.AttributeModel) {
     var given = context.build_value_given(attribute.name)
     crash given != null
-    var assigned = statements_state.built.last
-    fallback assigned and assigned.class == Statements.Assign.Attribute
+    fallback statements_state.built.last and statements_state.built.last.class == Statements.Assign.Attribute
     var reads = Building.BuildSettingReads(context, statements_state.values)
-    assigned.value = reads.value_of_a_text(attribute, given)
+    statements_state.built.last.value = reads.value_of_a_text(attribute, given)
 }
