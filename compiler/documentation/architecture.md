@@ -1544,6 +1544,8 @@ and how often they were asked for. The second counts the steps of the search for
 [placement is proven](../../documentation/markup.md#placement-is-proven-while-compiling): each function or target it looks
 at is one step, and what it reached is looked up, not walked to. So the steps grow with the calls, not with their square.
 
+**Checked by:** tests/compiling/a_class_lists_its_functions_once, tests/compiling/what_a_making_reaches_is_looked_up.
+
 ### A file beside the executable
 
 A build names its files after its executable: `program.functions`, `program.reload_facts`. What ends an executable's name on
