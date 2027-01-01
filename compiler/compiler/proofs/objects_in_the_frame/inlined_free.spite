@@ -10,6 +10,8 @@ var constant_values = List<Long>()
 var released = List<Boolean>()
 var freed_directly = List<Boolean>()
 var counted_down = List<Boolean>()
+var plain_offsets = List<Integer>()
+var locked_offsets = List<Integer>()
 var frees = 0
 var pending = -1
 
@@ -231,13 +233,31 @@ func is_a_count_store(stored: LowIntermediaryRepresentation.Instructions.Store):
     fallback stored.source >= 0 and stored.source < lowered.count
     fallback lowered[stored.source] == stored.address
     counted_down[stored.address] = true
+    note_a_count(stored.address, true)
     return true
 }
 
 func is_a_count_subtraction(adding: LowIntermediaryRepresentation.Instructions.AtomicAdd): Boolean {
     fallback adding.offset == 8 and adding.amount == -1 and is_a_child(adding.address)
     counted_down[adding.address] = true
+    note_a_count(adding.address, false)
     return true
+}
+
+# ../../../documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func note_a_count(child: Integer, plainly: Boolean) {
+    var offset = children[child]
+    crash offset != null
+    if plainly {
+        plain_offsets.append(offset)
+    } else {
+        locked_offsets.append(offset)
+    }
+}
+
+# ../../../documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func counts_plainly(offset: Integer): Boolean {
+    return plain_offsets.contains(offset) and not locked_offsets.contains(offset)
 }
 
 # ../../../documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
@@ -266,6 +286,8 @@ func is_a_child_release(call: LowIntermediaryRepresentation.Instructions.Call): 
     released[argument] = true
     if call.function != "_release" {
         freed_directly[argument] = true
+    } else {
+        note_a_count(argument, call.counts_plainly)
     }
     return true
 }

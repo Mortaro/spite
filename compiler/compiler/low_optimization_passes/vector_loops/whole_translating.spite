@@ -21,6 +21,11 @@ func translate_a_whole(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     var lanes = Lanes(state)
     var format = whole_format_of(arithmetic.width)
     var operator = arithmetic.operator
+    if operator == 'divide' or operator == 'remainder' {
+        var divisions = Divisions(state)
+        divisions.run_in_lanes(arithmetic)
+        return
+    }
     var is_small = arithmetic.width != 'bits_64' and arithmetic.width != 'bits_32'
     var stays_small = operator == 'bits_and' or operator == 'bits_or' or operator == 'bits_xor'
     if is_small and not stays_small {

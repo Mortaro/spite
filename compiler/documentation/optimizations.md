@@ -4667,6 +4667,33 @@ before the uses are studied every register points straight at it (`PlacedObjects
 `shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
 times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
 
+### The parts of an object kept in registers are let go as its free function lets them go
+
+When an object lives in registers, its free function is not called: the pass that places it lets go of each part the
+free function would have let go of. It lets go of a part with the same count, plain or locked, that the free function
+uses for it, and the free function decided that by the part's class
+([plain counts where no other thread counts a class](#plain-counts-where-no-other-thread-counts-a-class)). Before,
+every such part was let go with a locked subtraction in a program with threads.
+
+```gdscript piece
+func labelled(seed: Integer): Integer {
+    var note = Note(seed)
+    notes.append(note)
+    var label = Label(note)
+    return label.note.seed + 1
+}
+```
+
+When bands run somewhere else in the program and no other thread counts a `Note`, `label` lives in registers and lets
+go of its note with a plain subtraction. A part whose class another thread counts, such as a `String` the bands make,
+keeps its lock.
+
+**Why it is right.** The free function is written for the class, and its counts hold wherever an object of the class
+is let go. A part the free function lets go through a call of its own, or takes apart in a way the pass does not read,
+keeps its lock (`InlinedFree.counts_plainly`, `PlacedObjects.plain_children`).
+
+**What a program can observe:** the time. Checked by `tests/optimizing/parts_of_a_placed_object_count_as_their_class`.
+
 ## A buffer that never leaves its function lives in the frame
 
 A `Buffer` that a function makes and that never leaves it (a local list's storage, a variadic list's, a list made
@@ -11898,6 +11925,69 @@ The pass keeps `counter * scale + shift` as a place in memory for as long as it 
 - A step that tests its answer when the program runs, such as `index * 3` where the list may be long, stays out as before.
 
 Checked by tests/optimizing/a_counter_used_as_a_number_runs_in_lanes.
+
+### A comparison without a sign runs in lanes
+
+```gdscript piece
+func mark_the_large(values: List<UnsignedInteger>, least: UnsignedInteger, marks: List<Integer>) {
+    var index = 0
+    while index < values.count {
+        var mark = 0
+        if values[index] > least {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+```
+
+An `UnsignedInteger`, an `UnsignedLong` and a `Byte` have no sign, so two of them are compared as numbers without one. The processor's vector
+comparison knows only numbers with a sign. So both sides have their top bit turned first: the smallest number without a sign becomes the
+smallest with one, and the order stays the same. That is
+one `xor` for each side, with a number set out once before the loop. `==` and `!=` need nothing.
+
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A division runs in lanes
+
+```gdscript piece
+func sevenths(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        into[index] = numbers[index] / 7
+        index = index + 1
+    }
+}
+```
+
+The processor divides no whole numbers in its vector registers, but it divides decimals. An `Integer` fits a `Double` exactly, and the quotient of two
+of them, cut to a whole number, is the quotient of the `Integer`s: the `Double` misses the true quotient by less than the distance to the next whole
+number. So both sides become `Double`s, are divided, and the quotient is cut. `%` takes that quotient times the divisor from the number.
+
+- **When it applies:** to `/` and `%` of two `Integer`s where the loop as written tests nothing before it divides: by a number the compiler knows
+  isn't 0.
+- **When it does not:** a `Long`, whose quotient a `Double` can't always hold, and a division that tests its divisor in every pass.
+- **What a program can observe:** only time. Since a `Double` takes 64 bits, the loop runs four at a time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A read through the place an item holds stays in order
+
+A sum over objects, and a read of objects kept inside their list, were tried in lanes with the gather instruction of AVX2 (mortaro/spite#154):
+both counted fewer instructions and ran slower than the loop as written, and many Intel processors gather more slowly still since the repair of a
+security fault in it. Measured with a small C program that does what each form does, the best of nine rounds, in nanoseconds an item:
+
+| Loop | Ryzen 4800H, in order | in lanes | Ryzen 5950X, in order | in lanes |
+|---|---|---|---|---|
+| divide by 7 (4,000 numbers) | 0.80 | 0.29 | 1.07 | 0.30 |
+| remainder by 7 | 1.01 | 0.29 | 1.42 | 0.35 |
+| sum over objects | 0.43 | 0.59 | 0.68 | 0.95 |
+| objects inside their list | 0.44 | 0.59 | 0.56 | 0.88 |
+| sum over objects (1,000,000) | 2.45 | 2.83 | 2.31 | 2.84 |
+| objects inside their list (1,000,000) | 2.12 | 2.66 | 1.69 | 2.03 |
 
 ## A call that writes back what the slot already holds is not made
 

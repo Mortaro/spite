@@ -977,17 +977,21 @@ func read_the_free(root: Integer, written_free: LowIntermediaryRepresentation.Lo
         facts.drop_keys[root] = written_drop.key
     }
     var children = List<Integer>()
-    var released = released_children(freeing, children)
+    var plainly = List<Boolean>()
+    var released = released_children(freeing, children, plainly)
     if not released {
         children = List<Integer>()
-        released = inlined_children(freeing, children)
+        plainly = List<Boolean>()
+        released = inlined_children(freeing, children, plainly)
     }
     if not released {
         children = List<Integer>()
-        released = children_left_pending(freeing, children)
+        plainly = List<Boolean>()
+        released = children_left_pending(freeing, children, plainly)
     }
     fallback released
     facts.free_children[root] = children
+    facts.plain_children[root] = plainly
     facts.plain[root] = children.is_empty and not facts.drop_keys.contains(root)
     fallback escaped[root] != true
     var child_index = 0
@@ -1002,7 +1006,12 @@ func read_the_free(root: Integer, written_free: LowIntermediaryRepresentation.Lo
     return escaped[root] != true
 }
 
-func released_children(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
+# ../../../documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func released_children(
+    freeing: LowIntermediaryRepresentation.LowFunction,
+    children: List<Integer>,
+    plainly: List<Boolean>,
+): Boolean {
     fallback freeing.blocks.count == 1
     var block = freeing.blocks[0]
     var count = block.instructions.count
@@ -1014,6 +1023,11 @@ func released_children(freeing: LowIntermediaryRepresentation.LowFunction, child
         var offset = released_offset(loaded, called)
         fallback offset >= 0
         children.append(offset)
+        if called.class == LowIntermediaryRepresentation.Instructions.Call {
+            plainly.append(called.counts_plainly)
+        } else {
+            plainly.append(false)
+        }
         index = index + 2
     }
     fallback index + 2 == count
@@ -1024,21 +1038,37 @@ func released_children(freeing: LowIntermediaryRepresentation.LowFunction, child
     return frees_the_object(freed) and returns_nothing(returned)
 }
 
-func inlined_children(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
+# ../../../documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func inlined_children(
+    freeing: LowIntermediaryRepresentation.LowFunction,
+    children: List<Integer>,
+    plainly: List<Boolean>,
+): Boolean {
     var reading = InlinedFree(freeing)
     fallback reading.read()
-    reading.offsets.each(children.append)
+    var index = 0
+    while index < reading.offsets.count {
+        var offset = reading.offsets[index]
+        children.append(offset)
+        var counted_plainly = reading.counts_plainly(offset)
+        plainly.append(counted_plainly)
+        index = index + 1
+    }
     return true
 }
 
 # ../../../documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
-func children_left_pending(freeing: LowIntermediaryRepresentation.LowFunction, children: List<Integer>): Boolean {
+func children_left_pending(
+    freeing: LowIntermediaryRepresentation.LowFunction,
+    children: List<Integer>,
+    plainly: List<Boolean>,
+): Boolean {
     var length = freeing.key.length
     var class_key = freeing.key.slice(6, length)
     crash class_key != null
     var onto = keeping.function_named("_free_onto_{class_key}")
     fallback onto
-    return inlined_children(onto, children)
+    return inlined_children(onto, children, plainly)
 }
 
 func released_offset(loaded: Compiler.Instruction, called: Compiler.Instruction): Integer {
