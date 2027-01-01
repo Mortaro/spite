@@ -48,6 +48,7 @@ var folded_function_count = 0
 var object_count = 0
 var in_flight_sites = 0
 var makes_work = false
+var late_reading_count = 0
 var folded_build_reads = 0
 var fill_features = ""
 var hole_is_text = false
@@ -146,6 +147,7 @@ func remember_the_values() {
     current_function = context.current_function
     line = context.line
     building_function_name = context.resolver.state.building_function_name
+    late_reading_count = context.resolver.state.late_readings.count
 }
 
 func remember_the_dictionaries() {
@@ -175,6 +177,7 @@ func put_back() {
     put_back_the_values()
     put_back_the_dictionaries()
     model.put_back()
+    context.resolver.monomorphiser.withdraw_what_was_read_after(late_reading_count)
     context.resolver.monomorphiser.fill_the_growth_again(model.growth_by_reading)
     context.resolver.state.symbols.conversions.has_unread = true
     context.resolver.monomorphiser.read_the_released()

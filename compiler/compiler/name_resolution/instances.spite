@@ -83,8 +83,7 @@ func simple_name_of(file: AbstractSyntaxTree.Shapes.SourceFile): String {
 func list_type_of(element: Model.Type): Model.Type {
     var found = state.symbols.find("Spite.List", state.context.file.namespace)
     crash found
-    var file = state.symbols.file_for(found.path)
-    if file == null {
+    if is_unread(found) {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -103,8 +102,7 @@ func list_type_of(element: Model.Type): Model.Type {
 func text_dictionary_type_of(value: Model.Type): Model.Type {
     var found = state.symbols.find("Spite.Dictionary", state.context.file.namespace)
     crash found
-    var file = state.symbols.file_for(found.path)
-    if file == null {
+    if is_unread(found) {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -126,8 +124,7 @@ func text_dictionary_type_of(value: Model.Type): Model.Type {
 func generic_instance_of(written: String, given: List<Model.Type>): Model.Type {
     var found = state.symbols.find(written, state.context.file.namespace)
     crash found
-    var file = state.symbols.file_for(found.path)
-    if file == null {
+    if is_unread(found) {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -210,8 +207,7 @@ func add_work_function(model: Model.ClassModel, name: String, answer: Model.Type
 func instance_named(written: String, given: List<Model.Type>): Model.Type {
     var found = state.symbols.find(written, "")
     crash found
-    var file = state.symbols.file_for(found.path)
-    if file == null {
+    if is_unread(found) {
         read_later_class(found)
     }
     var read = state.symbols.file_for(found.path)
@@ -247,7 +243,7 @@ func read_classes_named(every_name: List<String>) {
     var index = 0
     while index < every_name.count {
         var found = state.symbols.find(every_name[index], "")
-        if found and state.symbols.file_for(found.path) == null {
+        if found and is_unread(found) {
             unread.append(found)
         }
         index = index + 1
@@ -267,6 +263,38 @@ func read_the_librarys_other_files(found: Mapping.ClassFile) {
     state.symbols.merge_the_class(every)
 }
 
+# ../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func is_unread(found: Mapping.ClassFile): Boolean {
+    return state.symbols.file_for(found.path) == null or state.withdrawn.contains(found.path)
+}
+
+# ../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func withdraw_what_was_read_after(count: Integer) {
+    while state.late_readings.count > count {
+        var late = state.late_readings.remove_last()
+        crash late != null
+        withdraw(late)
+    }
+}
+
+func withdraw(late: List<String>) {
+    var index = 0
+    while index < late.count {
+        var path = late[index]
+        state.withdrawn[path] = late
+        index = index + 1
+    }
+}
+
+# ../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func bring_back(found: Mapping.ClassFile) {
+    var late = state.withdrawn[found.path]
+    fallback late != null
+    late.each(state.withdrawn.remove_at)
+    state.symbols.conversions.has_unread = true
+    stand_in_the_program(late)
+}
+
 func read_later_class(found: Mapping.ClassFile) {
     read_later_classes([found])
 }
@@ -275,6 +303,7 @@ func read_later_class(found: Mapping.ClassFile) {
 func read_later_classes(every_class: List<Mapping.ClassFile>) {
     var known = state.symbols.read_paths
     var start = known.count
+    every_class.each(bring_back)
     var class_index = 0
     while class_index < every_class.count {
         var found = every_class[class_index]
@@ -296,17 +325,18 @@ func read_later_classes(every_class: List<Mapping.ClassFile>) {
     var watches = Symbols.Live.Watches(state.symbols)
     watches.watch_the_paths(late)
     resolve_the_grown(watches)
-    late.each(add_a_plain_class)
-    read_the_released()
+    stand_in_the_program(late)
     state.symbols.check_the_late_reads(late)
     fallback state.templates_are_checked
     var reading = Reading(state)
-    index = start
-    while index < read.count {
-        var path = read[index]
-        reading.check_the_unions_of_a_template(path)
-        index = index + 1
-    }
+    late.each(reading.check_the_unions_of_a_template)
+}
+
+# ../../documentation/architecture.md#many-classes-are-read-in-one-go
+func stand_in_the_program(late: List<String>) {
+    state.late_readings.append(late)
+    late.each(add_a_plain_class)
+    read_the_released()
 }
 
 # ../../../documentation/markup.md#another-objects-attribute
@@ -381,7 +411,7 @@ func inferred_instance(
     var found = state.symbols.find(written, state.context.file.namespace)
     state.context = outer
     fallback found
-    if state.symbols.file_for(found.path) == null {
+    if is_unread(found) {
         read_later_class(found)
     }
     var file = state.symbols.file_for(found.path)

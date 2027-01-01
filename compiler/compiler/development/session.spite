@@ -27,6 +27,22 @@ func serve(builder: HighIntermediaryRepresentation.Builder, model: Model.ClassMo
     crash serving
     builder.context.need(serving)
     builder.program.prompt = serving
+    need_the_typed_functions(builder.context)
+}
+
+# ../../documentation/hot_reload.md#a-kept-variable-and-a-typed-function-are-new-functions-of-the-session
+func need_the_typed_functions(context: HighIntermediaryRepresentation.Building.Context) {
+    var library = Mapping.LibraryFile()
+    var session = context.resolver.monomorphiser.class_model_named("Spite.Session")
+    crash session
+    var index = 0
+    while index < session.declared_functions.count {
+        var function = session.declared_functions[index]
+        if function.declaration and library.is_typed_lines(function.declaration.path) {
+            context.need(function)
+        }
+        index = index + 1
+    }
 }
 
 func write_its_holders(lines: List<String>) {

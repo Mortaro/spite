@@ -14,8 +14,21 @@ func child_folder(): Path {
     return build.program.joined("watched")
 }
 
+func run_lock_path(): Path {
+    var path: Path? = "{build.program}/run.lock"
+    crash path
+    return path
+}
+
 func take_the_folder() {
     var child = child_folder()
+    var lock_path = run_lock_path()
+    var run_file = File(lock_path)
+    var run_lock = run_file.lock()
+    crash run_lock
+    var held_path = child.joined("held")
+    var held = File(held_path)
+    crash held.write_string("held")
     var watching_path = child.joined(".spite/build/quick.compile_server_watch_WATCHED")
     var watching = File(watching_path)
     var pause = Duration(10, 'milliseconds')
@@ -31,4 +44,5 @@ func take_the_folder() {
         program.sleep(pause)
         looks = looks + 1
     }
+    run_lock.unlock()
 }

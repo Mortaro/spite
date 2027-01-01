@@ -1,0 +1,16 @@
+param([string]$compiler, [string]$library, [string]$folder)
+$folder = (Resolve-Path -LiteralPath $folder).Path
+function Own([string]$word) {
+  return @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Replace('/', '\').ToLower().Contains($folder.ToLower()) -and $_.CommandLine.Contains($word) -and $_.ProcessId -ne $PID })
+}
+$said = Join-Path $folder 'said.txt'
+$arguments = @('--hot-reload', "--standard-library-path=$library")
+$run = Start-Process -FilePath $compiler -ArgumentList $arguments -WorkingDirectory $folder -RedirectStandardOutput $said -WindowStyle Hidden -PassThru
+$handle = $run.Handle
+while ((Own '--compile-server=').Count -eq 0 -and -not $run.HasExited) { }
+Own '--keeps-the-compile-server' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Own '--compile-server=' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+'the keeper and its server are killed'
+$run.WaitForExit()
+Get-Content -LiteralPath $said
+'the run ended with exit ' + $run.ExitCode
