@@ -1,0 +1,70 @@
+uses console = Console()
+uses program = Program()
+
+func Shelf() {
+    var written = program.environment("WORDS")
+    if written != null {
+        show(written)
+    }
+}
+
+func show(written: String) {
+    var words = written.split(" ")
+    var long = long_words(words)
+    var few = few_words(words)
+    var numbers = counted(words.count)
+    console.print("long words", long.count, "few words", few.count, "numbers", numbers.count)
+}
+
+func long_words(words: List<String>): List<String> {
+    var kept = List<String>()
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if word.length > 3 {
+            kept.append(word)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func few_words(words: List<String>): List<String> {
+    var kept = List<String>()
+    var index = 0
+    while index < words.count and kept.count < 3 {
+        var word = words[index]
+        kept.append(word)
+        index = index + 1
+    }
+    return kept
+}
+
+func counted(size: Integer): List<Integer> {
+    var numbers = List<Integer>()
+    var index = 0
+    while index < size {
+        numbers.append(index)
+        index = index + 1
+    }
+    return numbers
+}
+
+func test_a_shelf_keeps_its_long_words() {
+    var words = List<String>()
+    var index = 0
+    while index < 100 {
+        if index % 5 < 3 {
+            words.append("long {index}")
+        } else {
+            words.append("a")
+        }
+        index = index + 1
+    }
+    var long = long_words(words)
+    crash long.count == 60
+    var few = few_words(words)
+    crash few.count == 3
+    var numbers = counted(40)
+    crash numbers.count == 40
+}

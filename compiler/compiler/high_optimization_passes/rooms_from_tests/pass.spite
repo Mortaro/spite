@@ -1,0 +1,111 @@
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+
+uses environment = Environment()
+uses gathering = Diagnostics.Gathering()
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var sites = HighOptimizationPasses.NotedRooms.RoomSites(program)
+var rooms = Testing.TestedRooms()
+var integer = Model.Type('scalar', "Integer")
+var reserved_names = List<String>()
+
+var _fewest_items = 5
+var _most_items = 65536
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.FilledRooms.Pass]
+}
+
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    var builds_to_ship = environment.optimizes_the_program and not environment.runs_the_tests
+    return builds_to_ship and high.is_optimized and high.collections_are_the_librarys
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback gathering.program_folder
+    rooms.read(gathering.program_folder)
+    fallback not rooms.most.is_empty
+    program = high
+    sites = HighOptimizationPasses.NotedRooms.RoomSites(high)
+    high.built_functions.each(give_a_function_its_rooms)
+}
+
+func give_a_function_its_rooms(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback sites.read_the_function(built)
+    reserved_names = List<String>()
+    note_the_reserved(built.body)
+    give_a_block_its_rooms(built.body)
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func note_the_reserved(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            note_a_reserved(statement.value)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            note_the_reserved(statement.then_branch)
+            note_the_reserved(statement.else_branch)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            note_the_reserved(statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            note_the_reserved(statement)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_reserved(value: Compiler.Value?) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.name == "_reserve"
+    var receiver = value.receiver
+    fallback receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    reserved_names.append(receiver.name)
+}
+
+func give_a_block_its_rooms(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var made = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.If {
+            give_a_block_its_rooms(statement.then_branch)
+            give_a_block_its_rooms(statement.else_branch)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            give_a_block_its_rooms(statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            give_a_block_its_rooms(statement)
+        }
+        made.append(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            give_its_room(made, statement)
+        }
+        index = index + 1
+    }
+    block.statements = made
+}
+
+func give_its_room(made: List<Compiler.Statement>, declare: HighIntermediaryRepresentation.Statements.Declare) {
+    fallback not reserved_names.contains(declare.name)
+    fallback sites.counted_by(declare)
+    var site = sites.site_of(declare)
+    var room = rooms.room_of(site)
+    fallback room >= _fewest_items
+    crash declare.value
+    var owner = program.model.class_named(declare.value.value_type.name)
+    crash owner
+    var reserving = owner.function_named("_reserve")
+    crash reserving
+    var list = HighIntermediaryRepresentation.Values.LocalRead(declare.declared_type, declare.name)
+    var most = room.minimum(_most_items)
+    var wanted = HighIntermediaryRepresentation.Values.WholeNumber(integer, most, false)
+    var arguments = List<Compiler.Value>()
+    arguments.append(wanted)
+    var reserved = HighIntermediaryRepresentation.Values.Call(reserving, list, arguments, "", "")
+    var calling = HighIntermediaryRepresentation.Statements.Evaluate(reserved, declare.line)
+    made.append(calling)
+}

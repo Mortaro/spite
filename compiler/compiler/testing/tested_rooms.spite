@@ -1,0 +1,114 @@
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+
+var class_name = "Spite.TestedRooms"
+var note_name = "note"
+var folder_name: Path = "tested_rooms"
+var most = Dictionary<String, Integer>()
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func get_source(): String {
+    var lines = [
+        "singleton"
+        ""
+        "uses program = Program()"
+        ""
+        "var most = Dictionary<String, Integer>()"
+        ""
+        "func {note_name}(site: String, count: Integer) \{"
+        "    var held = most[site]"
+        "    fallback held == null or held < count"
+        "    most[site] = count"
+        "}"
+        ""
+        "func keep(starts_over: Boolean) \{"
+        "    var named = program.environment(\"SPITE_TEST\")"
+        "    var own = program.executable_path()"
+        "    fallback own != null"
+        "    var own_path: Path? = own"
+        "    crash own_path"
+        "    var folder_name: Path = \"{folder_name}\""
+        "    var folder = own_path.parent().joined(folder_name)"
+        "    var holder = Directory(folder)"
+        "    if named == null or named == \"\" \{"
+        "        if starts_over \{"
+        "            fallback holder.remove_all()"
+        "        }"
+        "        return"
+        "    }"
+        "    fallback not most.is_empty"
+        "    fallback holder.create()"
+        "    var lines = List<String>()"
+        "    var sites = most.keys()"
+        "    var index = 0"
+        "    while index < sites.count \{"
+        "        var site = sites[index]"
+        "        var count = most[site]"
+        "        crash count != null"
+        "        lines.append(\"\{site}\\t\{count}\")"
+        "        index = index + 1"
+        "    }"
+        "    var file_name: Path? = named"
+        "    crash file_name"
+        "    var kept_path = folder.joined(file_name)"
+        "    var text = lines.join(\"\\n\")"
+        "    fallback File(kept_path).write_string(text)"
+        "}"
+        ""
+    ]
+    return lines.join("\n")
+}
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func keeping(starts_over: Boolean): String {
+    return "    {class_name}().keep({starts_over})"
+}
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func read(program_folder: Path) {
+    most = Dictionary<String, Integer>()
+    var build_folder: Path = ".spite/build"
+    var own_folder: Path = folder_name
+    var folder = program_folder.joined(build_folder).joined(own_folder)
+    var holder = Directory(folder)
+    var entries = holder.entries()
+    fallback entries != null
+    var index = 0
+    while index < entries.count {
+        var each = entries[index]
+        if each.class == File {
+            var text = each.read_as_string()
+            if text != null {
+                take_the_lines(text)
+            }
+        }
+        index = index + 1
+    }
+}
+
+func take_the_lines(text: String) {
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var parts = line.split("\t")
+        if parts.count == 2 {
+            take_a_site(parts[0], parts[1])
+        }
+        index = index + 1
+    }
+}
+
+func take_a_site(site: String, written: String) {
+    var count: Integer? = written
+    fallback count != null
+    var held = most[site]
+    fallback held == null or held < count
+    most[site] = count
+}
+
+# ../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func room_of(site: String): Integer {
+    var held = most[site]
+    fallback held != null
+    return held
+}

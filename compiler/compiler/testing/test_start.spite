@@ -28,6 +28,9 @@ func start(builder: HighIntermediaryRepresentation.Builder) {
     symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
     var notes_text = "singleton\n\nvar notes = Dictionary<String, String>()\n"
     symbols.add_a_generated_class(notes_name, "{run_folder}/test_notes.spite", notes_text)
+    var rooms = TestedRooms()
+    var rooms_text = rooms.source
+    symbols.add_a_generated_class(rooms.class_name, "{run_folder}/tested_rooms.spite", rooms_text)
     var model = builder.context.resolver.monomorphiser.class_model_named(run_name)
     crash model
     program.tested_entry = program.entry
@@ -119,6 +122,8 @@ func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests): Strin
     }
     var tester = "Spite.{Test.name}"
     var notes_text = chosen.notes.join("\\n")
+    var rooms = TestedRooms()
+    var keeping_the_rooms = rooms.keeping(environment.runs_every_test)
     var starts = Starts(entry, tester)
     chosen.started.each(starts.add)
     starts.start_beside(chosen.beside)
@@ -130,6 +135,7 @@ func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests): Strin
         "    var started = {written}()"
         "    tester.{library_members.test_leave_out_what_ran}()"
         starts.calls.join("\n")
+        keeping_the_rooms
         "    tester.{library_members.test_run_a_program}(\"{without_tests}\")"
         "}"
         starts.written

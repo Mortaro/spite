@@ -1,0 +1,102 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+func AListStartsWithTheRoomItsTestsNeeded() {
+    var shelf = build.program.joined("programs/shelf")
+    var notes = shelf.joined(".spite/build/tested_rooms")
+    var tested = printed_by(shelf, ["--test"])
+    console.print(tested)
+    show_the_notes(notes)
+    var first = built(shelf, ["--release", "--inspect=high-ir"])
+    show_the_rooms(first, "with the notes")
+    var first_bytes = bytes_of(first)
+    var again = built(shelf, ["--release"])
+    var again_bytes = bytes_of(again)
+    console.print("the same bytes again:", first_bytes == again_bytes)
+    var answer = ran(again)
+    console.print(answer)
+    var holder = Directory(notes)
+    crash holder.remove_all()
+    var plain = built(shelf, ["--release", "--inspect=high-ir"])
+    show_the_rooms(plain, "without notes")
+    var plain_answer = ran(plain)
+    console.print(plain_answer)
+}
+
+func printed_by(folder: Path, flags: List<String>): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var running = Process(compiler, flags)
+    running.working_directory = folder
+    running.with_errors = true
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return printed.trimmed
+}
+
+func built(folder: Path, flags: List<String>): Path {
+    var printed = printed_by(folder, flags)
+    var lines = printed.split("\n")
+    crash lines.last != null
+    var path: Path? = lines.last.trimmed
+    crash path
+    return path
+}
+
+func show_the_notes(folder: Path) {
+    var test_name: Path = "Shelf.test_a_shelf_keeps_its_long_words"
+    var noted_path = folder.joined(test_name)
+    var text = File(noted_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.starts_with("Shelf.test_") {
+            var shown = line.replace("\t", " = ")
+            console.print("noted:", shown)
+        }
+        index = index + 1
+    }
+}
+
+func show_the_rooms(executable: Path, when: String) {
+    var stem = executable.written.replace(".exe", "")
+    var high: Path? = "{stem}.high_ir.txt"
+    crash high
+    var text = File(high).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var function = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            function = line
+        }
+        if line.contains("_reserve(") and function.starts_with("function Shelf.") {
+            var parts = function.split(":")
+            console.print(when, parts[0], "->", line.trimmed)
+        }
+        index = index + 1
+    }
+}
+
+func bytes_of(executable: Path): Buffer {
+    var bytes = File(executable).read_as_buffer()
+    crash bytes != null
+    return bytes
+}
+
+func ran(executable: Path): String {
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    running.environment_variables["WORDS"] = "one a three b seven"
+    running.with_errors = true
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return printed.trimmed
+}
