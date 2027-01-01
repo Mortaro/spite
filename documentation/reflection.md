@@ -2255,6 +2255,10 @@ answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where th
 whose one statement returns `true` or `false`, ending in a `return`:
 
 ```gdscript piece
+type Sized {
+    size: Integer
+}
+
 func read_if_sized(part: Class) {
     if is_sized(part) {
         var reader = Reader<part>()
