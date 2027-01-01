@@ -149,6 +149,7 @@ each one does.
 |---|---|
 | `build.target_operating_system` | the system it is built for: `'windows'` or `'linux'` |
 | `build.operating_system` | the system it was built on |
+| `Build.OperatingSystem` | the enum of the systems: `'windows'` and `'linux'` |
 | `build.program` | the folder of the program, as a [`Path`](files.md#path): `build.program.joined("notes.txt")` is a file in it |
 | `build.development` | whether this is a build for working on the program, not for others to use |
 | `build.hot_reload` | whether changes you save go into the running program |
