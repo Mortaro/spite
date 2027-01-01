@@ -184,8 +184,13 @@ takes the last one away, would change every crash in the program and in the libr
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
-stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+stands. A value that the program wrote is left alone. Texts are compared by content. It includes attributes that the program adds to a class of the library,
+and so its settings in `Environment`.
+
+A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
+`_attribute_defaults` that made it (`OldObjectDefaults`), and the settling makes the old default afresh in each object and compares it with what the object holds,
+with `==` (`settle_the_objects`). Only where they are equal does the new default go in: an object whose attribute the program replaced, or whose default object
+it changed inside, keeps what it has. A reload compiled in full has no old statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
