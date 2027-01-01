@@ -2,7 +2,7 @@
 
 You are a fresh session with a branch of your own. Read `how_to_work.md` on this branch first. What is different today, and goes before it:
 
-- **Your base is the branch `landing_49`**, which comes out next: `git fetch origin landing_49 && git reset --hard origin/landing_49` on your own `claude/...` branch. It has more passes than `next`, and the order of the passes is what you measure. Your pull request still goes against `next`.
+- **Your base is the branch `landing_50`**, which comes out next: `git fetch origin landing_50 && git reset --hard origin/landing_50` on your own `claude/...` branch. It is newer than `next`. Your pull request still goes against `next`.
 - Get the compiler that belongs to it with `spite-update 2027-01-01-1313`, once. Its flags are new: the table in `how_to_work.md` has them (`--release` never runs, `--build` and `--development` are gone, `--inspect=low-ir`).
 - Read `AGENTS.md`, `compiler/skills/compiler/SKILL.md`, and the newest rows of `decisions/DECISIONS.md` (from D5640 on). Search the decisions for each issue before you begin it: a later decision wins over an older issue. If one makes the issue pointless, or the compiler does it already, write that down with the decision or a small program that shows it, and go on.
 - Mind what a change costs: look cheaply before you study a function, fill a list in a local before you hand it to a copied object, and ask what happens with 100,000 of them and with two threads. A pass you add needs `must_run_after` and a place in the order test.
@@ -21,7 +21,11 @@ Read the issue and decision D5793 first. Two pieces exist and only need joining:
 - the fix for `thing.class == Barking`: `compiler/compiler/fixes/after_building/type_test/fix.spite` (near line 188);
 - the error for a held class: `compiler/compiler/validators/high_intermediary_representation/class_test/validator.spite` (near line 27).
 
-The fix should take the places the error names today. Where the file is a library's or a package's, the error stays. `==` never proves anything about a type: only `satisfies_type` does.
+**One rule, no list of forms (D5794):** the compiler looks at what the two compared values are. When one is a `Class` and the other is a `type`, `==` is
+the wrong question, and `satisfies_type` is written. It doesn't matter whether the class comes from `thing.class`, a variable, a parameter, an attribute, a
+list or a call. So the fix asks the type of each side's value and never the shape of the expression, and the special test for `.class ==` goes away. The
+error stays only where a file is never rewritten, such as a library's, and asks the same rule. `==` never proves anything about a type: only
+`satisfies_type` does.
 
 ## 2. mortaro/spite#2021 (only its box about the reflection page)
 
