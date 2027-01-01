@@ -429,7 +429,10 @@ compile may read a file again, and what it finds then isn't what the build was m
 ### A program started alone starts its compile server
 
 When you start the executable by hand, or a test does, no run has started a server for it. The program then starts one itself the first time it
-needs it, with `Process.start()`, and that server ends with it.
+needs it, with `Process.start()`, and that server ends with it. Such a server starts its own watcher once it listens, and hands it its port
+(`--ends-the-server-at`), so the watcher can tell it to stop even when `<program>.compile_server` went with the rest of `.spite` before the program's
+end was noticed. A test removes that folder as soon as its program ends
+(`tests/reloading/.programs/hot_reload_a_server_started_alone_ends_without_its_port_file`).
 
 #### One reload waits at a time
 

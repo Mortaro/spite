@@ -1,0 +1,116 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _look_milliseconds = 100
+var _most_looks = 1200
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func HotReloadAServerStartedAloneEndsWithoutItsPortFile() {
+    var here = program.working_directory()
+    crash here != null
+    var outside = build.program.joined("alone")
+    var child = outside.joined("lines")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var lines_path = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_path)
+    var typed_path = outside.joined("typed.txt")
+    copy_a_text("typed.txt", typed_path)
+    var library = "{here}/../../../../standard_library"
+    build_the_child(child, library)
+    var printed = run_the_child(child)
+    var port = port_in(printed)
+    console.print("the program told its server's port:", port > 0)
+    var took_it_away = printed.contains("the port file is gone")
+    console.print("it took the port file away:", took_it_away)
+    var let_go = is_let_go(port)
+    console.print("its compile server ends:", let_go)
+    if not let_go {
+        stop_the_server_at(port)
+    }
+}
+
+func build_the_child(child: Path, library: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, ["--repl", "--hot-reload=false", "--standard-library-path={library}"])
+    building.working_directory = child
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    var code = building.run()
+    crash code == 0
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
+func run_the_child(child: Path): String {
+    var executable = "{child}/.spite/build/lines"
+    if build.target_operating_system == "windows" {
+        executable = "{executable}.exe"
+    }
+    var typed = "../typed.txt"
+    if build.target_operating_system == "windows" {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process("\"{executable}\" <{typed}", no_arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    return printed
+}
+
+func port_in(printed: String): Integer {
+    var lines = printed.replace("spite> ", "\n").split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index].trimmed
+        if line.starts_with("port ") {
+            var number: Integer? = line.replace("port ", "")
+            fallback number != null
+            return number
+        }
+        index = index + 1
+    }
+    return 0
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func is_let_go(port: Integer): Boolean {
+    fallback port > 0
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks {
+        var probe = Tcp.Server()
+        if probe.listen_locally(port) {
+            probe.close()
+            return true
+        }
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return false
+}
+
+func stop_the_server_at(port: Integer) {
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
