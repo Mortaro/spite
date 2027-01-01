@@ -224,6 +224,13 @@ func test_what_a_loop_does_not_change_leaves_it() {
     crash program.answers(["one 3 true", "three 3 true", "18", "0 0 0.125 true", "0 1 0.125 true", "1 0 0.125 false", "1 1 0.125 false"])
 }
 
+func test_what_a_loop_does_not_change_leaves_it_in_the_file() {
+    var program = Compiled("loops", "what_a_loop_does_not_change_leaves_it")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_lines_that_leave_a_loop)
+    crash program.is_changed("what_a_loop_does_not_change_leaves_it.spite", ["+     fallback factor > 0", "+     var is_large = factor > 1", "+     var doubled = scale * 2.0", "-         fallback factor > 0", "-         var is_large = factor > 1", "-         var doubled = scale * 2.0", "+     crash limit > 2", "+     var step = limit * 2", "-         crash limit > 2", "-         var step = limit * 2", "+     var half = width * 0.5", "+     var place = half * 0.5", "+         var is_first = row == 0", "-             var half = width * 0.5", "-             var place = half * 0.5", "-             var is_first = row == 0"])
+}
+
 func test_what_a_loop_may_change_stays_in_it() {
     var program = Started("loops", "what_a_loop_may_change_stays_in_it")
     crash program.answers(["after 0", "one 8", "three 8", "after 2", "first one", "2 false", "3 false", "false 5", "true 6"])
