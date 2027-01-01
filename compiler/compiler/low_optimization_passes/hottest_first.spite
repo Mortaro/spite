@@ -1,10 +1,12 @@
 # ../../documentation/optimizations.md#the-hottest-code-gets-the-budgets-first
 
 var _by_heat = List<List<Integer>>()
+var _taken = List<Integer>()
 
 func add(place: Integer, heat: Integer) {
     while _by_heat.count <= heat {
         _by_heat.append([])
+        _taken.append(0)
     }
     var alike = _by_heat[heat]
     alike.append(place)
@@ -14,10 +16,11 @@ func next_place(): Integer {
     var heat = _by_heat.count - 1
     while heat >= 0 {
         var alike = _by_heat[heat]
-        crash alike != null
-        var place = alike.remove_first()
-        if place != null {
-            return place
+        var taken = _taken[heat]
+        crash alike != null and taken != null
+        if taken < alike.count {
+            _taken[heat] = taken + 1
+            return alike[taken]
         }
         heat = heat - 1
     }
