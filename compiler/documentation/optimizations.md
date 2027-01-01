@@ -568,7 +568,7 @@ copy answers like the original, so it does not stop the sharing. No code on anot
 nothing; the program has no frame work, the function does not wait, and the build is not a `--repl`, `--repl-port`,
 `--development` or `--hot-reload` one.
 
-**When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
+**When it does not apply:** a copy that is changed, kept or answered (unless [nothing ever changes its class](#a-copy-of-a-class-nothing-changes-is-the-original)), or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
 the docs ask for it as little as possible); and so is every copy in a block that writes a list, a text or an object kept in an attribute, or
 a number of one of the copied classes, even to an object the copy never reaches.
@@ -587,6 +587,24 @@ while round < 4 {
 ```
 
 No round copies the orders: `copies` is `orders`.
+
+## A copy of a class nothing changes is the original
+
+```gdscript piece
+var made = original.copy()
+kept.append(made)
+```
+
+`Crate` gets its weight and its name in its constructor, and no line of the program writes them again. So the copy in the list can't be told from the original, now or later, and the
+list holds the original itself. The same goes for a copy kept in an attribute, answered by a function, or made by the `deep_copy()` of a list for each of its items.
+
+**When it applies:** to every `copy()` of a class whose objects [nothing changes once they are made](proofs.md#a-copy-of-a-class-nothing-changes-is-the-original), and to a `deep_copy()` when that
+is true of all it reaches.
+
+**When it does not apply:** one write to such an object anywhere in the program, and every copy of the class is made as written. Then only
+[a copy that is read and let go](#a-deep-copy-nothing-changes-is-the-original) costs nothing.
+
+**What a program can observe:** fewer allocations under `--debug-memory`. 1000 copies of one crate kept in a list went from 1009 allocations to 9 (mortaro/spite#98).
 
 ## Arithmetic a range proves is not checked
 
