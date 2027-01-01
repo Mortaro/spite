@@ -9368,7 +9368,7 @@ particles.each(settle)
 ```
 
 **What has to hold.** The function passed is named where the walk is written (`measured`, `simulator.measure`),
-not a local holding a function value, and it takes exactly the element (and the index, for the `_with_index`
+or stands in [a local that only ever holds one](#a-local-that-only-ever-holds-one-function-is-that-function), and it takes exactly the element (and the index, for the `_with_index`
 forms) and answers exactly what the list collects. The walked list is a library `List` whose elements are a class
 of the program or a number, or a `Range`. Each call of the function is then a pass of a loop over the positions,
 and the whole position-loop rule applies to it: it writes only what it alone reaches, reads anything nothing in
@@ -9399,7 +9399,21 @@ runs the positions in order, after measuring the first when the weight is a gues
 and of two calls that would crash either may be the one reported. When it does not band, `--optimization-report`
 lists the walk under "Loops run in order" with what refused it (`` a `map` over a `List<Shape>` runs in order: it
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
+A walk given a function value from any other local, a parameter or an attribute is listed too, whatever it weighs, since nobody
+knows what the function weighs (`` an `each` over a `List<Seedling>` given `chosen` runs in order: it calls a function value it cannot name ``).
 Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+
+## A local that only ever holds one function is that function
+
+`var step = tend` and then `seedlings.each(step)` is `seedlings.each(tend)`. The high pass
+`high_optimization_passes/known_functions` writes the function in place of the local wherever a call is given it, so the
+passes after it see a named function: [a walk in bands](#a-walk-given-a-named-function-runs-in-bands) and
+[a copy of the program's own walk](#a-walk-of-the-programs-own-given-a-named-function-runs-in-bands) (mortaro/spite#1786).
+
+**What has to hold.** The local is declared once in its function, with a function of the same object (`tend`, not
+`gardener.tend`, whose object could be another one by the time it is read), and is never assigned again.
+
+**When it does not apply:** a build that holds the program for a reload. **What a program can observe:** the time.
 
 ## A walk of the program's own given a named function runs in bands
 
@@ -9429,8 +9443,8 @@ function given is named where the call is written, and takes and answers exactly
 
 **When it does not apply:** a build that holds the program for a reload, and the library's own functions, whose walks have
 [a way of their own](#a-walk-given-a-named-function-runs-in-bands). A walk of the program that is [written like the library's
-`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from a local
-or an attribute calls the function as written, and the report says that too, at the place of the call
+`each` or `map`](#a-walk-is-known-by-its-loop) goes that way too. A call that hands over a function value from an attribute, or from a local
+that [may hold more than one](#a-local-that-only-ever-holds-one-function-is-that-function), calls the function as written, and the report says that too, at the place of the call
 (`` `visit` given `step` runs in order: it calls a function value it cannot name ``). It says so whatever the walk weighs, since
 nobody knows what the function weighs. **What a program can observe:** the time.
 

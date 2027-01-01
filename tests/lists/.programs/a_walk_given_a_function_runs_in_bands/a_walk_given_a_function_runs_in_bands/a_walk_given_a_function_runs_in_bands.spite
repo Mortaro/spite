@@ -3,6 +3,7 @@ uses program = Program()
 uses build = Build()
 
 var heights = List<Integer>()
+var given_later: Function<Seedling, Nothing> = tend
 
 var _many = 500
 
@@ -21,11 +22,48 @@ func AWalkGivenAFunctionRunsInBands() {
     var written = low_form()
     var is_banded = written.contains("visit$given1$band")
     console.print("runs in bands:", is_banded)
+    var is_held_banded = written.contains("each_held$band")
+    console.print("given a local that holds one function:", is_held_banded)
     seedlings.visit(note)
     console.print("noted in order:", heights[0], heights.count)
+    visit_held(seedlings)
+    each_held(seedlings)
+    walk_what_was_chosen(seedlings)
+    print_the_report()
+}
+
+func visit_held(seedlings: List<Seedling>) {
     var step = tend
     seedlings.visit(step)
-    print_the_report()
+}
+
+func each_held(seedlings: List<Seedling>) {
+    var step = tend
+    seedlings.each(step)
+}
+
+func walk_what_was_chosen(seedlings: List<Seedling>) {
+    var step = tend
+    if heights.count > _many {
+        step = note
+    }
+    seedlings.visit(step)
+    seedlings.each(step)
+    seedlings.each(given_later)
+    var taller = measured
+    if heights.count > _many {
+        taller = measured_twice
+    }
+    var measures = seedlings.map(taller)
+    console.print("measured:", measures.count)
+}
+
+func measured(seedling: Seedling): Integer {
+    return seedling.height
+}
+
+func measured_twice(seedling: Seedling): Integer {
+    return seedling.height * 2
 }
 
 func visit_given(seedlings: List<Seedling>) {
@@ -49,7 +87,7 @@ func print_the_report() {
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        if line.contains("`visit` given") {
+        if line.contains("given `") {
             console.print(line)
         }
         index = index + 1

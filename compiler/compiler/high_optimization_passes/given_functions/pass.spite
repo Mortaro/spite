@@ -94,7 +94,8 @@ func call_the_copy(call: HighIntermediaryRepresentation.Values.Call) {
     var given = call.arguments[place]
     fallback given
     var walk_name = call.function.name
-    var what = shown(given)
+    var shown = HighOptimizationPasses.KnownFunctions.Shown()
+    var what = shown.of(given)
     var text = "`{walk_name}` given {what}"
     var copy = copy_given(built, place, given)
     if copy == null {
@@ -116,19 +117,6 @@ func copy_given(
     fallback given.class == HighIntermediaryRepresentation.Values.Function.Value
     fallback given.receiver and not given.function.is_a_constructor
     return copy_for(built, place, given.function, given.receiver.value_type)
-}
-
-func shown(given: Compiler.Value): String {
-    if given.class == HighIntermediaryRepresentation.Values.Function.Value {
-        return "`{given.function.name}`"
-    }
-    if given.class == HighIntermediaryRepresentation.Values.LocalRead and not given.name.contains("$") {
-        return "`{given.name}`"
-    }
-    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return "`{given.attribute.name}`"
-    }
-    return "a function value"
 }
 
 func copy_for(

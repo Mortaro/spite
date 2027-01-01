@@ -1,0 +1,73 @@
+# ../../../documentation/optimizations.md#a-local-that-only-ever-holds-one-function-is-that-function
+
+var held = Dictionary<String, HighIntermediaryRepresentation.Values.Function.Value>()
+
+# ../../../documentation/optimizations.md#a-local-that-only-ever-holds-one-function-is-that-function
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return high.is_optimized
+}
+
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    high.built_functions.each(name_the_functions)
+}
+
+func name_the_functions(built: HighIntermediaryRepresentation.HighFunction) {
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(built.body)
+    var candidates = statements.filter(holds_a_function_of_its_own_object)
+    fallback not candidates.is_empty
+    held = Dictionary<String, HighIntermediaryRepresentation.Values.Function.Value>()
+    var names = HighOptimizationPasses.BandedLoops.DeclaredNames()
+    names.read_block(built.body)
+    built.function.parameters.map_name().each(names.names.append)
+    var index = 0
+    while index < candidates.count {
+        var declared = candidates[index]
+        note_what_it_holds(declared, names)
+        index = index + 1
+    }
+    fallback not held.is_empty
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+}
+
+func holds_a_function_of_its_own_object(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback not statement.value.holds_its_receiver_back and not statement.value.function.is_a_constructor
+    return statement.value.receiver and statement.value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+func note_what_it_holds(declared: Compiler.Statement, names: HighOptimizationPasses.BandedLoops.DeclaredNames) {
+    fallback declared.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.Function.Value
+    fallback names.assigned_times(declared.name) == 0 and names.declared_times(declared.name) == 1
+    held[declared.name] = declared.value
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        name_what_is_given(value.arguments)
+    }
+    return value
+}
+
+func name_what_is_given(arguments: List<Compiler.Value>) {
+    var index = 0
+    while index < arguments.count {
+        var given = arguments[index]
+        if given.class == HighIntermediaryRepresentation.Values.LocalRead {
+            arguments[index] = named(given)
+        }
+        index = index + 1
+    }
+}
+
+func named(read: HighIntermediaryRepresentation.Values.LocalRead): Compiler.Value {
+    var known = held[read.name]
+    if known == null or known.receiver == null {
+        return read
+    }
+    var owner = HighIntermediaryRepresentation.Values.ThisRead(known.receiver.value_type)
+    return HighIntermediaryRepresentation.Values.Function.Value(known.value_type, known.function, owner)
+}
