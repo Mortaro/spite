@@ -384,6 +384,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   on is written the same way, never as a loop without an end. A `while` whose condition reads only locals the body never
   changes, with no call, `return`, `fallback` or `crash`, is an error too, and so is a loop that only waits (`program.sleep`, a
   read, a connection) for a condition no line of the program ever changes (`nothing ever sets 'running' to false`).
+  A line that does the same in every pass stands before the loop (`fixed:`): a local made of literals and of locals the loop never assigns, and a `fallback`
+  or `crash` at the top when the loop surely runs. A call, an attribute and whole-number arithmetic that may not fit stay where they are.
 - Use the operator, never its function: `a + b`, not `a.sum(b)`; `person.age`, not `person.get_age()`; `list[0]`,
   not `list.get_at(0)`.
 - Every attribute has a setter and a getter (the compiler writes plain ones where the class writes none, and compiles
