@@ -8,9 +8,11 @@ var crates = List<Crate>()
 var chests = List<Chest>()
 var rooms = List<Room>()
 var shelves = List<Shelf>()
+var cups = List<Cup>()
 
 var _made = 200
 var _few = 3
+var _last = 200000
 var _shelves = 40
 
 func AnItemOutlivesThePlaceOfItsList() {
@@ -18,6 +20,8 @@ func AnItemOutlivesThePlaceOfItsList() {
     a_name_outlives_a_list_found_through_another()
     a_call_throws_its_own_list_away()
     a_call_grows_its_own_list()
+    an_item_of_a_list_nobody_else_holds()
+    an_object_made_from_the_item_before_it()
 }
 
 func a_name_outlives_the_list() {
@@ -81,6 +85,46 @@ func a_call_grows_its_own_list() {
     chests[1].grow(this)
     var across = chests.sum_across()
     console.print("a call that grows the list:", chests[1].across, chests[1].down, across)
+}
+
+func an_item_of_a_list_nobody_else_holds() {
+    crash many_bags()[_last]
+    var across = many_bags()[_last].across
+    crash many_bags()[_last]
+    var told = many_bags()[_last].told
+    console.print("a list nobody else holds:", across, told)
+}
+
+func many_bags(): List<Bag> {
+    var made = List<Bag>()
+    var index = 0
+    while index <= _last {
+        var bag = Bag(index)
+        made.append(bag)
+        index = index + 1
+    }
+    return made
+}
+
+func an_object_made_from_the_item_before_it() {
+    var early = Cup(1, 1)
+    cups.append(early)
+    var index = 0
+    while index < _last {
+        var first = Cup(index, index)
+        cups.append(first)
+        first.settle()
+        var second = Cup(index, first.across)
+        cups.append(second)
+        index = index + 1
+    }
+    var total: Long = 0
+    index = 0
+    while index < cups.count {
+        total = total + cups[index].across
+        index = index + 1
+    }
+    console.print("made from the one before:", total, cups.count)
 }
 
 func empty_the_crates() {

@@ -4360,7 +4360,8 @@ count no release can bring to zero, so the code that reads an item is the code t
 hold:
 
 - its element is a class of the program, not a singleton, with no `drop()`, held by no back reference, whose
-  attributes are all numbers, `Boolean`s or enums, or objects it holds inside it (see [an object only its holder
+  attributes are all numbers, `Boolean`s, enums, [texts or other
+  objects](#a-lists-objects-may-hold-texts-and-other-objects), or objects it holds inside it (see [an object only its holder
   holds lives inside it](#an-object-only-its-holder-holds-lives-inside-it)) when the list's objects can then sit in
   one array per attribute (below);
 - every function of the list that the program can reach is its making, `append` (and what it calls to grow),
@@ -4384,7 +4385,7 @@ hold:
   taken as a value.
 
 **What a program can observe:** only time and memory. A local made by a constructor and appended by the very next
-statement is made in the list's next slot (the list grows first, then the defaults and the constructor run on the
+statement, or [by a later one](#an-object-is-finished-in-the-slot-it-will-have), is made in the list's next slot (the list grows first, then the defaults and the constructor run on the
 slot, then the count grows by one), when neither the constructor nor the defaults can write the list's items or
 change which list the receiver is; any other object appended is made, copied into its slot and let go of, so
 `--debug-memory` counts it. The list's storage is larger by the objects it now holds.
@@ -4410,11 +4411,54 @@ The functions named above are the only ones the pass knows by name, each because
 filled with attributes of its own when it is made, `append` takes a fresh item in, and `get_at` hands one out (it is
 judged where it is called: `list[index]` is a place, a bare call hands the item on).
 
-**Not built:** an element holding text or objects, a template that reads
-its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
+**Not built:** a template that reads its items with a bare `get_at(index)`, and the list's functions that move or hand out items (`find_by_`, `sort_by_`,
 `remove_at`, ...).
 
 It is decided by the high pass `high_optimization_passes/inline_items`, which records each stride in the layout.
+
+### A list's objects may hold texts and other objects
+
+```gdscript piece
+var person = Person("Ada")
+people.append(person)
+```
+
+`Person` has a `name`. The `Person` lies in the storage of `people`, and its slot holds a pointer to the text with a count of its own, as
+the object on its own would. So 1,000 persons are 1,000 allocations for the texts and 2 for the list, where the persons made 1,000 more.
+
+- **Put in.** An object made in the slot starts with its pointers empty, since the slot holds whatever lay there before. One that is copied
+  into the slot gets one more count on each thing it holds, and the object it was copied from lets go of its own.
+- **Grown.** The list copies its bytes and no count changes: the old place is never read again.
+- **Let go.** The function that frees the list walks the slots and lets go of what each one holds.
+
+What an item holds must [never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself), because the cycle collector
+looks at objects, and an item in its list isn't one.
+
+Checked by: tests/optimizing/items_holding_texts_or_objects_sit_in_their_list.
+
+### A list held only by another list lies in its slot
+
+```gdscript piece
+var row = List<Integer>()
+row.append(index)
+rows.append(row)
+```
+
+A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so do rows that hold texts or
+objects, since a list of those has items of its own to let go of.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+
+### An object is finished in the slot it will have
+
+The row above is made, filled and only then appended. It is made in the next slot at once, so nothing is copied and nothing
+is made only to be let go of again. That is so when the statements between its making and its `append` can't
+grow the outer list, write its items, change which list it is, read another item of it through a name taken before, or leave
+the function, and when no call of the program runs beside another. Otherwise the object is made on its own and copied into its slot.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
 
 ### An object read after its append
 
@@ -4431,8 +4475,29 @@ any other, so it is an address in the list's storage, or a place in each of its 
 
 **When it applies:** the local is declared in the block that appends it, once, and is only read for attributes, written
 for attributes or called on, before the `append` and after it. From the `append` to the last line that names the
-object, nothing may grow or write a list of that class or change which list it is. Otherwise the list holds pointers,
-as before.
+object, nothing may grow or write a list of that class or change which list it is. When only growing is in the way, the object is
+[read by its place](#an-object-read-after-its-list-grew-again). Otherwise the list holds pointers, as before.
+
+Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
+
+### An object read after its list grew again
+
+```gdscript piece
+var first = Pair(index)
+pairs.append(first)
+var second = Pair(index)
+pairs.append(second)
+first.size = first.size + 1000
+```
+
+The second `append` may move the storage, so an address of `first` taken before it is worth nothing after it. The list only ever grows
+at its end, though, so `first` keeps its place in the order. The pass writes `var first$place = pairs._length - 1` after the first `append`, and
+each statement that reads `first` gets a name of its own right before it, `var first$read1 = pairs._read_value(first$place)`
+(`inline_items/read_by_place.spite`).
+
+**When it applies:** nothing between the `append` and the last line that names the object writes an item of such a list or changes
+which list it is, and no single statement both reads the object and may grow the list. The condition of a loop and of an `else if` may not
+read it, because no name can be given right before those.
 
 Checked by: tests/optimizing/an_object_changed_after_its_append_sits_in_its_list.
 
@@ -4453,6 +4518,31 @@ holds the list, which stays as long as `box` does.
 
 A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
 write one of its items or change the way to it, the list holds pointers, as before.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An object made from an item is made before the list grows
+
+```gdscript piece
+first.settle()
+var second = Pair(index, first.size)
+pairs.append(second)
+```
+
+`second` would be [made in the next slot](#a-lists-objects-sit-inside-its-storage), so the list grows before `Pair(index, first.size)` is
+worked out, and `first` lies where the list was. An object whose constructor is handed anything of a named item is therefore made on its own
+and copied into its slot.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+
+### An item read out of a list nobody else holds
+
+```gdscript piece
+var wide = filled()[index].wide
+```
+
+`filled()` makes a list that only this statement holds. An item that is a pointer gets a count before the list is let go. An item that
+lies in the list has nothing to count, so the list is let go when the statement is done, or the call the item is read for.
 
 Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
 

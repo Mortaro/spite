@@ -1,0 +1,79 @@
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+
+func PartsInside(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func keep(object: Integer, class_key: String) {
+    var counting = Counting(lowering.state)
+    var held = counted_attributes(class_key)
+    var index = 0
+    while index < held.count {
+        var attribute = held[index]
+        var offset = lowering.state.layout.offset_of(attribute)
+        var part = lowering.new_register()
+        var loaded = LowIntermediaryRepresentation.Instructions.Load(part, object, offset, 'bits_64', true, "", false)
+        lowering.emit(loaded)
+        counting.retain_counted(part, attribute.attribute_type)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func start_empty(object: Integer, class_key: String) {
+    var held = counted_attributes(class_key)
+    clear_each(object, held)
+}
+
+# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+func start_as_an_empty_list(slot: Integer, class_key: String) {
+    var model = lowering.state.layout.program.class_named(class_key)
+    crash model
+    var with_a_slot = model.declared_attributes.filter(lowering.state.layout.has_a_slot)
+    clear_each(slot, with_a_slot)
+    start_with_the_shared_room(slot, class_key)
+}
+
+func clear_each(object: Integer, attributes: List<Model.AttributeModel>) {
+    fallback not attributes.is_empty
+    var zero = lowering.constant(0)
+    var index = 0
+    while index < attributes.count {
+        var attribute = attributes[index]
+        var offset = lowering.state.layout.offset_of(attribute)
+        var width = lowering.width_of(attribute.attribute_type)
+        var cleared = LowIntermediaryRepresentation.Instructions.Store(object, offset, zero, width, "", false)
+        lowering.emit(cleared)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
+func start_with_the_shared_room(list: Integer, class_key: String) {
+    var library_members = Symbols.LibraryMembers()
+    var values = Values(lowering.state)
+    var shared = values.shared_empty_room()
+    var owner = lowering.state.layout.program.class_named(class_key)
+    crash owner
+    var buffer = owner.attribute_named(library_members.buffer)
+    crash buffer
+    var offset = lowering.state.layout.offset_of(buffer)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(list, offset, shared, 'bits_64', "", false)
+    lowering.emit(stored)
+}
+
+func counted_attributes(class_key: String): List<Model.AttributeModel> {
+    var model = lowering.state.layout.program.class_named(class_key)
+    crash model
+    return model.declared_attributes.filter(is_counted)
+}
+
+func is_counted(attribute: Model.AttributeModel): Boolean {
+    var layout = lowering.state.layout
+    fallback lowering.counts_in_a_place(attribute.attribute_type) and not layout.is_embedded(attribute)
+    return not layout.is_lent(attribute) and not layout.is_back(attribute) and layout.has_a_slot(attribute)
+}

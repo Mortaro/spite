@@ -160,8 +160,7 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var address = address_of_item(owner, call.receiver, list.value, at.value, element)
     var stride = lowering.state.layout.inline_stride_of(owner.key)
     if stride > 0 {
-        lowering_counting.release_the_pending()
-        lowering.state.pending_releases = outer
+        keep_until_the_item_is_read(outer)
         return lowering.single(address)
     }
     var value = lowering.new_register()
@@ -199,6 +198,17 @@ func read_the_item(call: HighIntermediaryRepresentation.Values.Call, shown: Stri
     var answer = Lowered(value, class_word)
     answer.owned = is_counted
     return answer
+}
+
+# ../../../documentation/optimizations.md#an-item-read-out-of-a-list-nobody-else-holds
+func keep_until_the_item_is_read(outer: List<Integer>) {
+    var passing = lowering.state.pending_releases
+    lowering.state.pending_releases = outer
+    if lowering.state.gathers_for_the_statement {
+        passing.each(lowering.state.statement_releases.append)
+        return
+    }
+    passing.each(outer.append)
 }
 
 func list_of(given: Compiler.Value, position: Compiler.Value): Lowered {

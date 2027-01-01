@@ -1680,7 +1680,7 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var width = lowering.width_of(element)
     var stride = lowering.state.layout.inline_stride_of(call.function.owner)
     if stride > 0 {
-        write_in_place(address, value, stride)
+        write_in_place(address, value, stride, element.name)
         return lowering.single(-1)
     }
     if lowering.may_point(element) and not lowering.counts_in_a_place(element) {
@@ -1715,8 +1715,10 @@ func write_value(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 }
 
 # ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
-func write_in_place(address: Integer, value: Lowered, stride: Integer) {
+func write_in_place(address: Integer, value: Lowered, stride: Integer, class_key: String) {
     var lowering_counting = Counting(lowering.state)
+    var parts = PartsInside(lowering)
+    parts.keep(value.value, class_key)
     var size = lowering.constant(stride)
     var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(address, value.value, size, false)
     lowering.emit(copied)

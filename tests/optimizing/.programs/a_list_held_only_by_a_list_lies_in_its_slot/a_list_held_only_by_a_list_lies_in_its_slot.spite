@@ -1,0 +1,155 @@
+# ../../../../compiler/documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+
+uses console = Console()
+uses program = Program()
+
+var shared: List<Boolean>? = null
+
+var _made = 1000
+var _wide = 8
+var _largest = 1000003
+
+func AListHeldOnlyByAListLiesInItsSlot() {
+    fill_the_rows()
+    grow_while_a_row_is_filled()
+    fill_from_the_row_before()
+    leave_before_the_append()
+    keep_a_row()
+    hold_empty_rows()
+}
+
+func tell(what: String, grown: Long) {
+    console.print("{what}, allocations for a row:", grown / _made)
+}
+
+func fill_the_rows() {
+    var before = program.live_allocations()
+    var rows = List<List<Integer>>()
+    var index = 0
+    while index < _made {
+        var row = List<Integer>()
+        while row.count < _wide {
+            row.append(index + row.count)
+        }
+        rows.append(row)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("rows of numbers", grown)
+    crash rows[3]
+    rows[3].append(_made)
+    crash rows[3].remove_first()
+    var total: Long = 0
+    index = 0
+    while index < rows.count {
+        total = total + total_of(rows[index])
+        index = index + 1
+    }
+    console.print("total", total, rows[3].count, rows[3].last)
+    rows = List<List<Integer>>()
+    var left = program.live_allocations() - before
+    console.print("given back:", left < _made, rows.count)
+}
+
+func total_of(row: List<Integer>): Integer {
+    var total = 0
+    var at = 0
+    while at < row.count {
+        total = total + row[at] * (at + 1)
+        at = at + 1
+    }
+    return total
+}
+
+func grow_while_a_row_is_filled() {
+    var rows = List<List<Long>>()
+    var index = 0
+    while index < _made {
+        var row = List<Long>()
+        row.append(index)
+        var other = List<Long>()
+        other.append(1)
+        rows.append(other)
+        row.append(rows.count)
+        rows.append(row)
+        index = index + 1
+    }
+    var total: Long = 0
+    index = 0
+    while index < rows.count {
+        var row = rows[index]
+        var sum: Long = row.sum()
+        total = total * 3 % _largest + sum + row.count
+        index = index + 1
+    }
+    console.print("grown in between", rows.count, total)
+}
+
+func fill_from_the_row_before() {
+    var rows = List<List<Double>>()
+    var first = List<Double>()
+    first.append(1.5)
+    rows.append(first)
+    var index = 0
+    while index < _made {
+        var before = rows[index]
+        crash before != null
+        var start = before[0]
+        crash start
+        var row = List<Double>()
+        row.append(start + 1.0)
+        rows.append(row)
+        index = index + 1
+    }
+    crash rows[_made] and rows[0]
+    console.print("from the row before", rows[_made][0], rows[0].count)
+}
+
+func leave_before_the_append() {
+    var rows = List<List<Number>>()
+    var index = 0
+    while index < _wide {
+        add_an_odd_row(rows, index)
+        index = index + 1
+    }
+    console.print("left before the append", rows.count)
+}
+
+func add_an_odd_row(rows: List<List<Number>>, index: Integer) {
+    var row = List<Number>()
+    row.append(1)
+    row.append(2)
+    fallback index % 2 == 1
+    rows.append(row)
+}
+
+func keep_a_row() {
+    var rows = List<List<Boolean>>()
+    var index = 0
+    while index < 3 {
+        var row = List<Boolean>()
+        row.append(index == 1)
+        rows.append(row)
+        index = index + 1
+    }
+    shared = rows[1]
+    rows = List<List<Boolean>>()
+    crash shared
+    console.print("a row kept elsewhere", shared.count, shared[0], rows.count)
+}
+
+func hold_empty_rows() {
+    var before = program.live_allocations()
+    var rows = List<List<Float>>()
+    var index = 0
+    while index < _made {
+        var row = List<Float>()
+        rows.append(row)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    tell("empty rows", grown)
+    crash rows[_wide] != null and rows[0] != null
+    rows[_wide].append(2.5)
+    console.print("one is filled later", rows[_wide].count, rows[0].count, rows[_wide][0])
+}

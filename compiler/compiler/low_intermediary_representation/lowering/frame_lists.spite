@@ -227,6 +227,7 @@ func frame_list_count_of(value: Compiler.Value?): Integer {
 func note_the_slot_appends(high: HighIntermediaryRepresentation.HighFunction) {
     state.slot_appends = List<String>()
     state.slot_lists = Dictionary<String, Compiler.Value>()
+    state.names_of_items = List<String>()
     fallback not state.resumable_mode and state.assignments
     find_slot_appends_in(high.body)
 }
@@ -237,10 +238,8 @@ func find_slot_appends_in(block: HighIntermediaryRepresentation.Statements.Block
     while index < block.statements.count {
         var statement = block.statements[index]
         find_slot_appends_inside(statement)
-        var next = block.statements[index + 1]
-        if next {
-            note_a_slot_append(statement, next)
-        }
+        note_a_name_of_an_item(statement)
+        note_a_slot_append(block.statements, index, statement)
         index = index + 1
     }
 }
@@ -273,30 +272,55 @@ func find_slot_appends_in_an_if(branch: HighIntermediaryRepresentation.Statement
     }
 }
 
-func note_a_slot_append(statement: Compiler.Statement, next: Compiler.Statement) {
-    var library_members = Symbols.LibraryMembers()
+func note_a_slot_append(statements: List<Compiler.Statement>, at: Integer, statement: Compiler.Statement) {
     fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.hides == ""
     fallback not state.reassigned_names.contains(statement.name)
     var made = statement.value
-    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.constructor
-    fallback next.class == HighIntermediaryRepresentation.Statements.Evaluate
-    var appended = next.value
-    fallback appended.class == HighIntermediaryRepresentation.Values.Call and appended.function.name == library_members.list_append
-    fallback appended.receiver
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback state.layout.inline_elements.contains(made.value_type.name)
+    var filled = FilledSlot(state, statements, at, statement.name)
+    var appended = filled.append_of_it()
+    fallback appended and appended.receiver
     var list_key = appended.receiver.value_type.name
     fallback state.layout.inline_stride_of(list_key) > 0 and appended.function.owner == list_key
     fallback not state.layout.columnar.contains(list_key)
-    var given = appended.arguments[0]
-    fallback given.class == HighIntermediaryRepresentation.Values.LocalRead and given.name == statement.name
+    fallback not reads_an_item(made.arguments)
     var making = List<String>()
-    var constructor_key = made.constructor.key
-    making.append(constructor_key)
+    if made.constructor {
+        var constructor_key = made.constructor.key
+        making.append(constructor_key)
+    }
     making.append("{made.value_type.name}._attribute_defaults")
     crash state.assignments
     fallback not state.assignments.may_write_items(making, list_key)
-    fallback is_a_steady_list(appended.receiver, making)
+    fallback is_a_steady_list(appended.receiver, making) and filled.may_be_filled_there(appended)
     state.slot_appends.append(statement.name)
     state.slot_lists[statement.name] = appended.receiver
+}
+
+# ../../../documentation/optimizations.md#an-object-made-from-an-item-is-made-before-the-list-grows
+func note_a_name_of_an_item(statement: Compiler.Statement) {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    var read = statement.value
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        read = read.converted
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    fallback state.layout.inline_stride_of(read.function.owner) > 0
+    state.names_of_items.append(statement.name)
+}
+
+# ../../../documentation/optimizations.md#an-object-made-from-an-item-is-made-before-the-list-grows
+func reads_an_item(arguments: List<Compiler.Value>): Boolean {
+    var index = 0
+    while index < state.names_of_items.count {
+        var name = state.names_of_items[index]
+        if state.uses.in_values(arguments, name) > 0 {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func is_a_steady_list(receiver: Compiler.Value, making: List<String>): Boolean {
@@ -404,6 +428,12 @@ func fill_the_slot(slot: Integer, made: HighIntermediaryRepresentation.Values.Ma
     var count = lowering.constant(state.layout.immortal_count)
     var stored_count = LowIntermediaryRepresentation.Instructions.Store(slot, 8, count, 'bits_64', "", false)
     lowering.emit(stored_count)
+    var parts = PartsInside(lowering)
+    if values.starts_with_the_shared_room(class_key, made) {
+        parts.start_as_an_empty_list(slot, class_key)
+        return
+    }
+    parts.start_empty(slot, class_key)
     if made.constructor == null {
         var defaults_key = "{class_key}._attribute_defaults"
         if not made.trimmed_defaults_key.is_empty {

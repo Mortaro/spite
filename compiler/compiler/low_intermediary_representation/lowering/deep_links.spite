@@ -78,6 +78,19 @@ func releases_its_items(model: Model.ClassModel): Boolean {
     return buffer_attribute and length_attribute
 }
 
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func parts_inside_the_items(model: Model.ClassModel): List<Model.AttributeModel> {
+    var none = List<Model.AttributeModel>()
+    if layout.inline_stride_of(model.key) == 0 {
+        return none
+    }
+    var element = model.bound_types["$element_type"]
+    crash element
+    var item = high.model.class_named(element.name)
+    crash item
+    return item.declared_attributes.filter(releases_an_attribute)
+}
+
 func is_never_seen_freed(of_type: Model.Type): Boolean {
     var language_names = Model.LanguageNames()
     fallback of_type.kind == 'object' and not of_type.is_a_walked_name
@@ -198,6 +211,13 @@ func note_what_it_holds(key: String) {
     var element = model.bound_types["$element_type"]
     if element and releases_its_items(model) {
         add_the_classes_of(element, reached)
+    }
+    var parts = parts_inside_the_items(model)
+    var part_index = 0
+    while part_index < parts.count {
+        var part = parts[part_index]
+        add_the_classes_of(part.attribute_type, reached)
+        part_index = part_index + 1
     }
     var index = 0
     while index < model.declared_attributes.count {

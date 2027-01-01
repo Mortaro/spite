@@ -4503,10 +4503,13 @@ refuses nothing (D1781).
 
 ### A list held only in a slot of another list
 
-- **Status**: missing.
-- **Rule**: inner lists put fresh into a `List<List<T>>` and only used through it live inside the outer list's block.
+- **Status**: partly built, for inner lists of numbers, `Boolean`s and enums.
+- **Rule**: inner lists put fresh into a `List<List<T>>` and only used through it live inside the outer list's storage.
+- **Buys**: [a list held only by another list lies in its slot](optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot).
+- **Missing**: inner lists of texts, objects or lists.
 - **Falls back**: a list of references.
-- **Checked by**: tests/lists/nested_lists (output only).
+- **Lives in**: `high_optimization_passes/inline_items`, which asks the same of a row as of any object in a list.
+- **Checked by**: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
 
 ### A list only its class fills holds only what it fills
 
@@ -4571,6 +4574,17 @@ refuses nothing (D1781).
 - **Lives in**: `high_optimization_passes/inline_items`, `handed_items.spite`. It is the high representation's answer, asked before the memory is laid out.
   `kept_parameters` answers a wider question in the low one.
 - **Checked by**: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
+
+### A class that can never lead back to itself
+
+- **Status**: built.
+- **Rule**: an object can't be part of a cycle when its class, and every class reached from there through attributes and the types a
+  generic class is given, holds only numbers, `Boolean`s, enums, texts and objects of such classes, and none of them comes back to a class on
+  the way. A union, a shape, a function, a back reference, a class with a `drop()` and a singleton all end the proof.
+- **Buys**: [an item that lies inside its list may hold texts and objects](optimizations.md#a-lists-objects-may-hold-texts-and-other-objects).
+- **Falls back**: the list holds pointers; nothing is refused.
+- **Lives in**: `high_optimization_passes/inline_items`, `counted_parts.spite`.
+- **Checked by**: tests/optimizing/items_holding_texts_or_objects_sit_in_their_list.
 
 ### An inner list is read while its object is held
 

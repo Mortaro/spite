@@ -1,0 +1,66 @@
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_placing = HighIntermediaryRepresentation.Layout.Packed()
+var layout = HighIntermediaryRepresentation.Layout(no_program, no_placing)
+var language_names = Model.LanguageNames()
+var known = Dictionary<String, Boolean>()
+
+func CountedParts(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_layout: HighIntermediaryRepresentation.Layout,
+) {
+    high = starting_high
+    layout = starting_layout
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func may_lie_in_an_item(attribute: Model.AttributeModel): Boolean {
+    fallback not layout.is_back(attribute) and not layout.is_lent(attribute) and layout.has_a_slot(attribute)
+    return leads_to_an_end(attribute)
+}
+
+# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+func is_a_row(list: Model.ClassModel): Boolean {
+    var element = list.bound_types["$element_type"]
+    fallback element
+    fallback element.kind == 'scalar' or element.kind == 'enumeration'
+    return class_leads_to_an_end(list.key) and not list.declared_attributes.any(layout.holds_items_inside)
+}
+
+# ../../../documentation/proofs.md#a-class-that-can-never-lead-back-to-itself
+func leads_to_an_end(attribute: Model.AttributeModel): Boolean {
+    if not layout.has_a_slot(attribute) {
+        return true
+    }
+    fallback not layout.is_back(attribute) and not layout.is_lent(attribute)
+    return type_leads_to_an_end(attribute.attribute_type)
+}
+
+func type_leads_to_an_end(held: Model.Type): Boolean {
+    if held.kind == 'scalar' or held.kind == 'enumeration' {
+        return true
+    }
+    fallback held.kind == 'object' and not held.is_a_walked_name
+    if held.name == "String" or held.name == "Buffer" {
+        return true
+    }
+    return class_leads_to_an_end(held.name)
+}
+
+func class_leads_to_an_end(class_key: String): Boolean {
+    var answer = known[class_key]
+    if answer != null {
+        return answer
+    }
+    known[class_key] = false
+    var model = high.model.class_named(class_key)
+    fallback model
+    fallback not model.is_singleton and not high.static_classes.contains(class_key) and not layout.is_back_held(class_key)
+    fallback model.function_named(language_names.drop_name) == null and not layout.is_in_a_family(class_key)
+    var bound = model.bound_types.values()
+    var ends = bound.all(type_leads_to_an_end) and model.declared_attributes.all(leads_to_an_end)
+    known[class_key] = ends
+    return ends
+}
