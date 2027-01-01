@@ -173,32 +173,47 @@ def encoded(text):
 
 
 def rewrite_file(path):
+    """Rewrites each list of expected lines, also one written with a line for each string."""
     source = path.read_text()
-    count = 0
-    out_lines = []
-    for source_line in source.split("\n"):
+    source_lines = source.split("\n")
+    found_lines = []
+    for source_line in source_lines:
         literals = list(LITERAL.finditer(source_line))
         texts = [decoded(found.group(0)) for found in literals]
-        is_message = [bool(LINE.match(text)) for text in texts]
-        if not any(is_message):
-            out_lines.append(source_line)
+        kept = [index for index, text in enumerate(texts) if LINE.match(text) and encoded(text) == literals[index].group(0)]
+        found_lines.append((literals, texts, kept))
+    count = 0
+    out_lines = list(source_lines)
+    number = 0
+    while number < len(source_lines):
+        if not found_lines[number][2]:
+            number += 1
             continue
-        kept = [index for index, yes in enumerate(is_message) if yes and encoded(texts[index]) == literals[index].group(0)]
-        new_texts = rewritten_group([texts[index] for index in kept])
-        pieces = []
-        last = 0
-        for index, found in enumerate(literals):
-            pieces.append(source_line[last:found.start()])
-            if index in kept:
-                new = new_texts[kept.index(index)]
-                if new != texts[index]:
-                    count += 1
-                pieces.append(encoded(new))
-            else:
-                pieces.append(found.group(0))
-            last = found.end()
-        pieces.append(source_line[last:])
-        out_lines.append("".join(pieces))
+        group = [number]
+        if "[" not in source_lines[number] or "]" not in source_lines[number][source_lines[number].index("["):]:
+            while number + 1 < len(source_lines) and source_lines[number + 1].strip().startswith('"'):
+                number += 1
+                group.append(number)
+        texts = [found_lines[line][1][index] for line in group for index in found_lines[line][2]]
+        new_texts = iter(rewritten_group(texts))
+        for line in group:
+            literals, old_texts, kept = found_lines[line]
+            source_line = source_lines[line]
+            pieces = []
+            last = 0
+            for index, found in enumerate(literals):
+                pieces.append(source_line[last:found.start()])
+                if index in kept:
+                    new = next(new_texts)
+                    if new != old_texts[index]:
+                        count += 1
+                    pieces.append(encoded(new))
+                else:
+                    pieces.append(found.group(0))
+                last = found.end()
+            pieces.append(source_line[last:])
+            out_lines[line] = "".join(pieces)
+        number += 1
     if count:
         path.write_text("\n".join(out_lines))
     return count
@@ -208,7 +223,7 @@ def main():
     total = 0
     for root in sys.argv[1:]:
         for path in sorted(Path(root).rglob("*.spite")):
-            if "/.programs/" in str(path) or "/.spite/" in str(path):
+            if not path.is_file() or "/." in str(path.relative_to(root)) or path.name == "message_tests.spite":
                 continue
             count = rewrite_file(path)
             if count:
