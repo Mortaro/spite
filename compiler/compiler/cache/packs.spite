@@ -3,7 +3,6 @@
 uses clock = Clock()
 var program = Program()
 
-var made_count = 0
 var tree: Path
 var session: String
 var turn: Turn
@@ -18,6 +17,9 @@ var _waiting_since: Instant? = null
 var _passed_over = Dictionary<String, Boolean>()
 var _written_count = 0
 var _looks_every = 64
+var _made_count = 0
+var _made_when_asked = 0
+var _made_when_told = 0
 var _most_waiting = 4194304
 var _day_hours: Long = 24
 var _longest_wait_minutes: Long = 2
@@ -53,6 +55,7 @@ func entry(entry_name: String): Buffer? {
     if found != null {
         return found
     }
+    let_the_next_one_read()
     var is_my_turn = turn.is_taken_now()
     fallback is_my_turn or a_pack_went
     _packs = listed()
@@ -61,6 +64,15 @@ func entry(entry_name: String): Buffer? {
         turn.let_go()
     }
     return written_since
+}
+
+# ../../documentation/cache.md#one-build-reads-what-others-wait-for
+func let_the_next_one_read() {
+    fallback _made_count - _made_when_asked >= _looks_every
+    _made_when_asked = _made_count
+    fallback turn.is_waited_for()
+    write_what_waits()
+    turn.give_way()
 }
 
 func kept_entry(entry_name: String): Buffer? {
@@ -94,14 +106,7 @@ func pass_over(entry_name: String) {
 
 # ../../documentation/cache.md#packs
 func keep(entry_name: String, sealed: Buffer) {
-    made_count = made_count + 1
-    hold_until_written(entry_name, sealed)
-    fallback made_count % _looks_every == 0 and turn.is_waited_for()
-    write_what_waits()
-    turn.give_way()
-}
-
-func hold_until_written(entry_name: String, sealed: Buffer) {
+    _made_count = _made_count + 1
     fallback _passed_over.contains(entry_name) or not is_kept(entry_name)
     if not _waiting.contains(entry_name) {
         _waiting_names.append(entry_name)
@@ -113,6 +118,13 @@ func hold_until_written(entry_name: String, sealed: Buffer) {
     _waiting[entry_name] = sealed
     fallback _waiting_bytes >= _most_waiting
     write_what_waits()
+}
+
+# ../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler
+func made_since_told(): Integer {
+    var made = _made_count - _made_when_told
+    _made_when_told = _made_count
+    return made
 }
 
 # ../../documentation/cache.md#packs
