@@ -1,10 +1,21 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
 
 var root: Path = ".spite/compiles_started_at_once_fetch_a_pin_once"
 
+var _names = ["first", "second", "third"]
+var _variable = "COMPILES_AS"
+
 func CompilesStartedAtOnceFetchAPinOnce() {
+    var name = program.environment(_variable)
+    if name != null {
+        compile(name)
+        return
+    }
+    start_them_all()
+}
+
+func start_them_all() {
     reset()
     var repository_path = root.joined("repo")
     make_directory(repository_path)
@@ -22,15 +33,12 @@ func CompilesStartedAtOnceFetchAPinOnce() {
     var app = "uses console = Console()\n\nfunc App() \{\n    load \"../repo@{commit}/kit\"\n    var widget = Widget()\n    console.print(widget.size)\n}\n"
     var other_app_path = root.joined("app/app.spite")
     write_file(other_app_path, app)
-    var script = compiles_at_once
-    var compile_path = root.joined("app/compile.sh")
-    write_file(compile_path, script)
-    start_the_compiles()
+    _names.each(start_one)
+    _names.each(wait_for_one)
     var fetches = 0
-    var compiles = ["first", "second", "third"]
     var index = 0
-    while index < compiles.count {
-        var name = compiles[index]
+    while index < _names.count {
+        var name = _names[index]
         var second_app_path: Path? = "{root}/app/{name}.txt"
         crash second_app_path
         var printed = read_file(second_app_path)
@@ -47,39 +55,47 @@ func CompilesStartedAtOnceFetchAPinOnce() {
 }
 
 func reset() {
-    var clean = Process("rm", ["-rf", root])
-    if build.target_operating_system == "windows" {
-        var root_text: String = root
-        var windows_root = root_text.replace("/", "\\")
-        clean = Process("cmd", ["/c", "if exist {windows_root} rmdir /s /q {windows_root}"])
-    }
-    crash clean.run() != null
+    var last_time = Directory(root)
+    crash not last_time.exists() or last_time.remove_all()
     make_directory(root)
 }
 
-func get_compiles_at_once(): String {
-    var lines = List<String>()
-    lines.append("unset GIT_DIR GIT_PREFIX GIT_WORK_TREE")
-    lines.append("cd \"$(dirname \"$0\")\" || exit 1")
-    lines.append(
-        "compile() \{ \"$SPITE_COMPILER\" --validate-unreached > \"$1.txt\" 2>&1; echo $? > \"$1_code.txt\"; }",
-    )
-    lines.append("compile first &")
-    lines.append("compile second &")
-    lines.append("compile third &")
-    lines.append("wait")
-    lines.append("")
-    return lines.join("\n")
+func start_one(name: String) {
+    var own = program.executable_path()
+    crash own != null
+    var no_arguments = List<String>()
+    var starting = Process(own, no_arguments)
+    starting.environment_variables[_variable] = name
+    crash starting.start()
 }
 
-func start_the_compiles() {
-    var here = program.working_directory()
-    crash here != null
-    var forward = "{here}/{root}".replace("\\", "/")
-    var both = Process("git", ["-c", "alias.together=!sh '{forward}/app/compile.sh'", "together"])
-    var code = both.run()
-    crash code != null
-    console.print("together", code)
+func wait_for_one(name: String) {
+    var code_path: Path? = "{root}/app/{name}_code.txt"
+    crash code_path
+    var code = File(code_path)
+    var moment = Duration(20, 'milliseconds')
+    while not code.exists() {
+        program.sleep(moment)
+    }
+}
+
+func compile(name: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--validate-unreached"])
+    compiling.working_directory = root.joined("app")
+    compiling.with_errors = true
+    var code = compiling.run()
+    var printed = compiling.read_output_as_string()
+    crash code != null and printed != null
+    var printed_path: Path? = "{root}/app/{name}.txt"
+    var whole_path: Path? = "{root}/app/{name}_code.whole"
+    var code_path: Path? = "{root}/app/{name}_code.txt"
+    crash printed_path and whole_path and code_path
+    write_file(printed_path, printed)
+    write_file(whole_path, code)
+    var whole = File(whole_path)
+    crash whole.move_to(code_path)
 }
 
 func head(): String {
