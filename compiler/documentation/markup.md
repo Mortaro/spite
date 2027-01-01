@@ -153,6 +153,12 @@ that class were made there.
 
 An answer that it can't find is empty. The brace then counts as one with a single object, and a list in it is refused at its line.
 
+### An object of a class with a generic
+
+`{grid.items}` with a `Grid<Lamp>` reads a class of the program whose file still says `List<$item_type>`. [filled_classes.spite](../compiler/symbols/live/filled_classes.spite)
+is the one place that answers for such an object: it reads the class's own file and puts the types given in the place of its `generic` names. The brace asks it
+for the type of the list, and the watch asks it for the file that learns to tell its writes, so `grid.items = other` and `shelf.grid = other` are heard too.
+
 ### A list that a called function places
 
 `{board()}` runs again when what `board` reads is written, so the reads of that function belong to the brace. Its locals don't: `{given}` inside it is a list or
