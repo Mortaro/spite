@@ -215,6 +215,28 @@ func write_the_executable(generator: Generator) {
     write_the_machine_code(generator)
 }
 
+# ../../../documentation/compiler.md#choose-the-outputs
+func tell_the_executable() {
+    fallback environment.tells_the_executable
+    var path = command_line.executable_path()
+    tell_a_path(path)
+}
+
+# ../../../documentation/compiler.md#choose-the-outputs
+func tell_a_path(path: String) {
+    var working = program.working_directory()
+    crash working != null
+    var folder = working.replace("\\", "/")
+    var beginning = "{folder}/"
+    var told = path.replace("\\", "/")
+    if told.starts_with(beginning) {
+        var inside = told.slice(beginning.length, told.length)
+        crash inside != null
+        told = inside
+    }
+    console.print(told)
+}
+
 # ../../documentation/cache.md#an-executable-says-its-own-source
 func with_the_build(function_map: String, build: String): String {
     var end = function_map.index_of("\n")

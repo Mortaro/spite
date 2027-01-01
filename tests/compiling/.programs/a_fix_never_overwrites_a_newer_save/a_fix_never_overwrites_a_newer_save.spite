@@ -6,9 +6,9 @@ var folder: Path = ".spite/newer_save/edited"
 # ../../../../documentation/compiler.md#formatting
 func AFixNeverOverwritesANewerSave() {
     compile_while_an_editor_saves("--validate-unreached", "Console()", "   ")
-    compile_while_an_editor_saves("--build", "Console()", "   ")
+    compile_while_an_editor_saves("--release", "Console()", "   ")
     compile_while_an_editor_saves("--hot-reload", "Console()", "   ")
-    compile_while_an_editor_saves("--build", "Spite.Console()", "")
+    compile_while_an_editor_saves("--release", "Spite.Console()", "")
     compile_while_an_editor_saves("--hot-reload", "Spite.Console()", "")
 }
 
@@ -23,12 +23,13 @@ func compile_while_an_editor_saves(mode: String, console_made: String, trailing:
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
     var arguments = [mode]
-    if mode == "--hot-reload" {
-        arguments.append("--build")
-    } else {
+    if mode == "--validate-unreached" {
         arguments.append("--release")
     }
     var compiling = Process(compiler, arguments)
+    if mode != "--validate-unreached" {
+        compiling.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    }
     compiling.working_directory = folder
     compiling.keeps_errors_apart = true
     compiling.environment_variables["SPITE_EDIT_BEFORE_WRITING"] = "{here}/.spite/saved_by_an_editor.txt"

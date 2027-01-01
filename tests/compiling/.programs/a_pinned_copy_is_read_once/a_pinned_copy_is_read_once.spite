@@ -69,8 +69,9 @@ func write_a_program(name: Path, loads: String) {
 func compile(name: Path, when: String): Long {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var process = Process("sh", ["-c", "\"$0\" --build > said.txt 2>&1; echo exit $?; cat /proc/$$/io", compiler])
+    var process = Process("sh", ["-c", "\"$0\" > said.txt 2>&1; echo exit $?; cat /proc/$$/io", compiler])
     process.working_directory = root.joined(name)
+    process.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     var code = process.run()
     crash code != null
     var said = process.read_output_as_string()

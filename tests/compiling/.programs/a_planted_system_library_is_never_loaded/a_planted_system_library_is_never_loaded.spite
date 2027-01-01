@@ -20,8 +20,8 @@ func ask_windows() {
     var names = file_text(names_text)
     _planted_names = names.trimmed.split("\n").map_trimmeds()
     name_what_the_library_opens()
-    try_a_build("release", ["--release", "--build"])
-    try_a_build("development", ["--hot-reload=false", "--build"])
+    try_a_build("release", ["--release"])
+    try_a_build("development", ["--hot-reload=false"])
     try_a_build("hot_reload", ["--hot-reload"])
 }
 
@@ -163,6 +163,9 @@ func run_a_program(folder: Path): String {
 
 func what_it_prints(command: String, words: List<String>, folder: Path): String {
     var running = Process(command, words)
+    if not words.contains("--hot-reload") {
+        running.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    }
     running.working_directory = folder
     running.with_errors = true
     var code = running.run()

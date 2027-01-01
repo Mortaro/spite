@@ -24,8 +24,9 @@ func HotReloadACrashWhileASaveAsksLetsTheNextSaveIn() {
     var library = "--standard-library-path={here}/../../../../standard_library"
     var no_arguments = List<String>()
     var started_by_hand = "\"{child}/.spite/build/asking\""
-    var running = Process("({compiler} --build --hot-reload {library} && {started_by_hand}) 2>&1", no_arguments)
+    var running = Process("({compiler} --hot-reload {library} && {started_by_hand}) 2>&1", no_arguments)
     running.working_directory = child
+    running.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     var code = running.run()
     crash code != null
     var printed = running.read_output_as_string()

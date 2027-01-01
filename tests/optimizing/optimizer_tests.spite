@@ -124,7 +124,7 @@ func test_a_chain_over_items_that_may_be_missing() {
 
 func test_a_check_that_fails_beside_a_counted_item_stops_the_same_way() {
     var program = Started("optimizing", "a_check_that_fails_beside_a_counted_item_stops_the_same_way")
-    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    program.flags = ["--hot-reload=false", "--low-ir"]
     crash program.stops(["heavy: 4", "an item is counted: true", "spite: 'first * _scale' does not fit in an Integer (3000 * 1000000), at a_check_that_fails_beside_a_counted_item_stops_the_same_way/a_check_that_fails_beside_a_counted_item_stops_the_same_way.spite:40 in ACheckThatFailsBesideACountedItemStopsTheSameWay.is_heavy"])
 }
 
@@ -178,7 +178,7 @@ func test_a_default_counts_as_the_number_it_comes_to() {
 
 func test_a_development_build_fills_lists_of_its_own_in_bands() {
     var program = Started("optimizing", "a_development_build_fills_lists_of_its_own_in_bands")
-    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    program.flags = ["--hot-reload=false", "--low-ir"]
     crash program.answers(["letters: 168096", "the shelves are written in bands: true"])
 }
 
@@ -1061,14 +1061,14 @@ func test_bands_hold_beside_another_class_that_fills_their_shape() {
 
 func test_bands_show_numbers_that_may_be_missing() {
     var program = Started("optimizing", "bands_show_numbers_that_may_be_missing")
-    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    program.flags = ["--hot-reload=false", "--low-ir"]
     crash program.answers(["letters: 200461", "the pieces are written in bands: true"])
 }
 
 func test_build_folding() {
     var program = Started("optimizing", "build_folding")
-    program.flags = ["--optimized"]
-    crash program.answers(["an optimized build"])
+    program.flags = ["--trace-fallbacks"]
+    crash program.answers(["a traced build"])
 }
 
 func test_build_output_flags_keep_their_declared_value() {
@@ -1133,7 +1133,7 @@ func test_each_items_empty_list_is_filled_in_bands() {
 
 func test_fallback_parts_traced_optimized() {
     var program = Started("optimizing", "fallback_parts_traced_optimized")
-    program.flags = ["--optimized", "--trace-fallbacks"]
+    program.flags = ["--trace-fallbacks"]
     crash program.answers(["spite.fallback\tcca37129\treturned=0", "spite.fallback\te57d2708\treturned=null", "spite.fallback\t31e6c451\treturned=empty", "spite.fallback\t50c343e2\treturned=0", "spite.fallback\te2a16700\treturned=false", "spite.fallback\t7f1222d2\treturned=\"\"", "spite.fallback\t17225cad\treturned=Tally()", "-1 0 0 0 false [] 7", "spite.fallback\t8419a216\treturned=nothing", "0 3 3 0.5 true [ada] 0", "0 maybe 3", "hello ada", "1 2 2 0.5 true [bo] 1", "1 maybe 2", "hello bo", "spite.fallback\te8295f09\treturned=0", "spite.fallback\t2175aaed\treturned=null", "spite.fallback\t97381305\treturned=empty", "spite.fallback\t848de2c9\treturned=0", "spite.fallback\td93d6346\treturned=false", "spite.fallback\t0aaa1ee4\treturned=\"\"", "spite.fallback\tb8d6ab2e\treturned=Tally()", "2 0 0 0 false [] 7", "spite.fallback\t27fc73f4\treturned=nothing", "done"])
 }
 
@@ -1153,7 +1153,6 @@ func test_fixpoint_loops_reported() {
     var program = Started("optimizing", "fixpoint_loops_reported")
     program.flags = [
         "--optimization-report=.spite/reports/optimization_report.md"
-        "--development"
         "--hot-reload=false"
     ]
     crash program.answers(["own facts: 6", "callee facts: 4", "early read: 12", "loose appends: 13", "counted rounds: 2", "two walks: 5", "quiet helper: 6 true", "switch walk: 4", "## Fixed-point loops that run every pass (8)", "- [callee_facts.spite:40](../../callee_facts.spite#L40): a fixed-point loop over `studied` runs every pass each round: (1) `FixpointLoopsReported.CalleeFacts.read_callee` reads entries of other items told apart from its own by their separator alone, and no proof shows a key never holds it", "- [counted_rounds.spite:41](../../counted_rounds.spite#L41): a fixed-point loop over `studied` runs every pass each round: each round does more than run the pass", "- [early_read.spite:40](../../early_read.spite#L40): a fixed-point loop over `studied` runs every pass each round: (1) `FixpointLoopsReported.EarlyRead.read_callee` reads `written` under `this.current_key`, which is not proven to be a key the pass listed; (3) `current_key` may be read in `FixpointLoopsReported.EarlyRead.note` before the pass writes it; (4) `FixpointLoopsReported.EarlyRead.read_item` replaces `current_key`", "- [loose_appends.spite:40](../../loose_appends.spite#L40): a fixed-point loop over `studied` runs every pass each round: (2) `FixpointLoopsReported.LooseAppends.read_callee` appends to `pending` without testing `studied` first; (4) `FixpointLoopsReported.LooseAppends.note` appends to `written` without a `contains` test", "- [own_facts.spite:40](../../own_facts.spite#L40): a fixed-point loop over `studied` runs every pass each round: every obligation holds, and a build that can be inspected or traces fallbacks runs it as written", "- [quiet_helper.spite:41](../../quiet_helper.spite#L41): a fixed-point loop over `studied` runs every pass each round: every obligation holds, and a build that can be inspected or traces fallbacks runs it as written", "- [switch_walk.spite:35](../../switch_walk.spite#L35): a fixed-point loop over `studied` runs every pass each round: (5) `FixpointLoopsReported.SwitchWalk.callee_writes` may take a `fallback`, which the fallback ring records", "- [two_walks.spite:33](../../two_walks.spite#L33): a fixed-point loop over `studied` runs every pass each round: (5) `FixpointLoopsReported.TwoWalks.has_a_leaf` may take a `fallback`, which the fallback ring records"])
@@ -1437,7 +1436,7 @@ func test_plain_program_carries_no_scheduler() {
 
 func test_quiet_fallbacks_optimized() {
     var program = Started("optimizing", "quiet_fallbacks_optimized")
-    program.flags = ["--optimized"]
+    program.flags = ["--release"]
     crash program.answers(["greeted 500 of 1000"])
 }
 
@@ -1601,19 +1600,19 @@ func test_three_calls_in_a_row_let_the_frames_go_on() {
 
 func test_trace_fallbacks_optimized() {
     var program = Started("optimizing", "trace_fallbacks_optimized")
-    program.flags = ["--optimized", "--trace-fallbacks"]
+    program.flags = ["--trace-fallbacks"]
     crash program.answers(["hello ada", "hello bo", "spite.fallback\t8506ed13\treturned=nothing", "done"])
 }
 
 func test_trace_site_id_plain() {
     var program = Started("optimizing", "trace_site_id_plain")
-    program.flags = ["--optimized", "--trace-fallbacks"]
+    program.flags = ["--trace-fallbacks"]
     crash program.answers(["hello ada", "hello bo", "spite.fallback\t806b3513\treturned=nothing", "done"])
 }
 
 func test_trace_site_id_shifted() {
     var program = Started("optimizing", "trace_site_id_shifted")
-    program.flags = ["--optimized", "--trace-fallbacks"]
+    program.flags = ["--trace-fallbacks"]
     crash program.answers(["hello ada 2", "hello bo 4", "spite.fallback\tb2944902\treturned=nothing", "done"])
 }
 
@@ -1685,7 +1684,7 @@ func test_a_function_that_changes_nothing_shares_its_lock() {
 
 func test_a_held_build_locks_beside_a_type_nothing_fills() {
     var program = Started("optimizing", "a_held_build_locks_beside_a_type_nothing_fills")
-    program.flags = ["--development", "--hot-reload=false", "--low-ir"]
+    program.flags = ["--hot-reload=false", "--low-ir"]
     crash program.answers(["sang 3, legs 4", "kept_horse: locked"])
 }
 
@@ -1709,7 +1708,7 @@ func test_foreign_call_without_callbacks_carries_no_trampoline() {
 
 func test_native_fault_foreign_unoptimized() {
     var program = Started("optimizing", "native_fault_foreign_unoptimized")
-    program.flags = ["--optimized=false"]
+    program.flags = ["--release"]
     crash program.stops(["before the fault 5", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture...+0x...\tforeign=read_integer_at\tlibrary=fixture...\tfrom=...native_fault_foreign_unoptimized.spite:45", "spite.caller\tNativeFaultForeignUnoptimized.read_integer_at", "spite.caller\tNativeFaultForeignUnoptimized.NativeFaultForeignUnoptimized", "spite.caller\t_start"])
 }
 

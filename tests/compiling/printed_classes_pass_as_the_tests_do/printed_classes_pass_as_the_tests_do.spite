@@ -75,9 +75,16 @@ func test_printed_classes_pass_as_the_tests_do() {
         ["--validate-unreached", "--release", "--final-classes={printed}"],
     )
     crash not printing.contains(": error: ")
-    var ran = said_by(".copies/printed_classes/printed/tests", ["--release"])
-    crash not ran.contains(": fixed: ")
-    crash ran.contains("every printed test passed")
+    var building = said_by(".copies/printed_classes/printed/tests", ["--release"])
+    crash not building.contains(": fixed: ")
+    var built = Compiled("printed_classes/printed", "tests")
+    var no_arguments = List<String>()
+    var running = Process(built.executable(), no_arguments)
+    running.working_directory = ".copies/printed_classes/printed/tests"
+    running.time_limit = Duration(_minutes_at_most, 'minutes')
+    crash running.run() == 0
+    var ran = running.read_output_as_string()
+    crash ran != null and ran.contains("every printed test passed")
 }
 
 func said_by(folder: Path, flags: List<String>): String {

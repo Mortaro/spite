@@ -1,7 +1,8 @@
 # ../../documentation/compiler.md#pass-settings-to-the-program
 
+uses _compiling_build = Build()
+
 var validate_unreached = false
-var build = false
 var test = ""
 var executable_path = ""
 var final_classes = ""
@@ -10,9 +11,7 @@ var optimization_report = ""
 var high_ir = false
 var low_ir = false
 var machine_code = false
-var optimized = false
 var release = false
-var development = false
 var repl = false
 var repl_port = 0
 var hot_reload = false
@@ -32,6 +31,8 @@ var ends_the_server_at = 0
 var eval = ""
 var help = false
 
+var _is_a_development_build = false
+var _only_builds = false
 var _watches_the_counts = false
 var _forgotten_class = ""
 var _names = List<String>()
@@ -43,6 +44,7 @@ var _texts = Dictionary<String, String>()
 func Environment() {
     _given = _given.map(_with_its_value)
     _read_settings()
+    _only_builds = _program.environment("SPITE_ONLY_BUILDS") == "true"
     if not asks_for_the_tests {
         test = ""
     }
@@ -62,11 +64,40 @@ func get_calls_quickly(): Boolean {
 }
 
 func get_optimizes_the_program(): Boolean {
-    return not swaps_code and not development
+    return not swaps_code and not _is_a_development_build
 }
 
+func get_is_a_development_build(): Boolean {
+    return _is_a_development_build
+}
+
+# ../../documentation/compiler.md#development-and-release-builds
+func build_for_development() {
+    _is_a_development_build = true
+}
+
+func get_is_for_this_system(): Boolean {
+    return target_operating_system.is_empty or target_operating_system == _compiling_build.target_operating_system
+}
+
+# ../../documentation/compiler.md#choose-the-outputs
 func get_is_lowered(): Boolean {
-    return not validate_unreached or build
+    return not validate_unreached or _only_builds or is_launched
+}
+
+# ../../documentation/compiler.md#choose-the-outputs
+func get_runs_what_it_builds(): Boolean {
+    fallback is_lowered and is_for_this_system and not _only_builds and not is_launched
+    return not release or asks_for_the_tests
+}
+
+# ../documentation/settings_and_plan.md#a-build-that-is-not-run
+func get_tells_the_executable(): Boolean {
+    return not runs_what_it_builds and not _only_builds and not is_launched
+}
+
+func get_is_launched(): Boolean {
+    return reloads or writes_the_start
 }
 
 func get_translates_alone(): Boolean {
@@ -96,7 +127,7 @@ func get_starts_a_development_program(): Boolean {
 }
 
 func get_starts_through_the_server(): Boolean {
-    return starts_a_development_program and not build
+    return starts_a_development_program and runs_what_it_builds
 }
 
 func get_adds_live_hooks(): Boolean {
@@ -108,7 +139,7 @@ func get_meets_the_files_as_loaded(): Boolean {
 }
 
 func get_folds_every_build_setting(): Boolean {
-    return not adds_live_hooks and not development
+    return not adds_live_hooks and not _is_a_development_build
 }
 
 func get_watches_the_folders(): Boolean {
@@ -121,9 +152,7 @@ func get_reads_the_console(): Boolean {
 
 # ../../documentation/repl.md#remote---repl-port
 func get_opens_a_prompt(): Boolean {
-    var is_launched = reloads or writes_the_start
-    var runs_nothing = build or validate_unreached or release or asks_for_the_tests
-    return repl and not is_launched and not runs_nothing
+    return repl and runs_what_it_builds and not release and not asks_for_the_tests
 }
 
 func get_keeps_every_fallback(): Boolean {

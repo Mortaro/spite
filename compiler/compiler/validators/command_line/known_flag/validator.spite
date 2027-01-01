@@ -1,5 +1,5 @@
 uses environment = Environment()
-var build = Build()
+uses build = Build()
 
 var smallest_port = 1
 var largest_port = 65535
@@ -78,9 +78,6 @@ func check_the_build_settings(): Validators.Answer {
 # ../../../../../documentation/compiler.md#development-and-release-builds
 func check_the_release(): Validators.Answer {
     fallback environment.release
-    if environment.development {
-        return mistake_of_a_release("development")
-    }
     if environment.hot_reload {
         return mistake_of_a_release("hot-reload")
     }
@@ -130,11 +127,8 @@ func check_the_target(): Validators.Answer {
     if environment.hot_reload {
         return mistake("{system}, and '--hot-reload' reloads a program this compiler runs: leave out one of them")
     }
-    if environment.swaps_code {
-        return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
-    }
-    fallback not environment.validate_unreached and not environment.build
-    return mistake("{system}, which it cannot run: give --build to build it, or --validate-unreached to check it")
+    fallback environment.swaps_code
+    return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
 }
 
 # ../../../../../documentation/compiler.md#see-the-classes-desugared
@@ -184,7 +178,7 @@ func unknown_compiler_flags(): List<String> {
 func check_separator(written: String): Validators.Answer {
     fallback written.is_empty
     return mistake(
-        "'--' is not a separator: a program's Build flags are given beside the compiler's, kebab-case like them: spite --optimized --player-count=2",
+        "'--' is not a separator: a program's Build flags are given beside the compiler's, kebab-case like them: spite --release --player-count=2",
     )
 }
 
@@ -193,9 +187,9 @@ func check_the_outputs(): Validators.Answer {
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    fallback environment.validate_unreached and not environment.build and environment.is_set(environment.executable_path)
+    fallback not environment.is_lowered and environment.is_set(environment.executable_path)
     return mistake(
-        "'--executable-path' says where the executable goes, and '--validate-unreached' alone builds none: give --build too",
+        "'--executable-path' says where the executable goes, and '--validate-unreached' builds none: leave out one of them",
     )
 }
 
@@ -238,6 +232,11 @@ func check_one(
     if name == "program" {
         return mistake(
             "'--program' cannot be given: the program is the folder the compiler runs in, 'cd folder' then 'spite', and Build.program is set from it",
+        )
+    }
+    if name == "development" {
+        return mistake(
+            "'--development' cannot be given: a build without --release is a development build, and Build.development is set from it",
         )
     }
     if name == "format" {

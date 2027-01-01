@@ -67,7 +67,7 @@ func check(page_program: DocumentationProgram) {
 # ../README.md#every-block-is-a-program-or-says-what-it-is
 func check_the_piece(page_program: DocumentationProgram) {
     fallback not page_program.is_for_another_system
-    var given = ["--development", "--hot-reload=false", "--validate-unreached"]
+    var given = ["--hot-reload=false", "--validate-unreached"]
     var compiling = compiling_with(page_program, given)
     var code = compiling.run()
     var said = compiling.read_output_as_string()
@@ -85,15 +85,15 @@ func check_the_piece(page_program: DocumentationProgram) {
 
 func check_the_program(page_program: DocumentationProgram) {
     var given = page_program.flags.copy()
-    given.append("--build")
     var written = given.join(" ")
     if not written.contains("--validate-unreached") {
         given.append("--validate-unreached")
     }
-    if not written.contains("--development") and not written.contains("--hot-reload") and not written.contains("--release") {
+    if not written.contains("--hot-reload") and not written.contains("--release") {
         given.append("--release")
     }
     var compiling = compiling_with(page_program, given)
+    compiling.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     var code = compiling.run()
     var said = compiling.read_output_as_string()
     crash code != null and said != null

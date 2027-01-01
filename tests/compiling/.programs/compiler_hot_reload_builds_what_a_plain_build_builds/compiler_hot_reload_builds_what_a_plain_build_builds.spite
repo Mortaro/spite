@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses compiled_for = Build()
 
 var folder: Path = ".spite/hot_reload_keeps"
 
@@ -7,18 +8,26 @@ func CompilerHotReloadBuildsWhatAPlainBuildBuilds() {
     write_the_program()
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var plain = run_with(compiler, "plain")
-    console.print("a plain run:", plain)
-    var reloading = run_with(compiler, "--hot-reload")
+    var releasing = Process(compiler, ["--release"])
+    releasing.working_directory = folder
+    crash releasing.run() == 0
+    var executable = folder.joined(".spite/build/hot_reload_keeps{executable_ending}")
+    var no_flags = List<String>()
+    var released = run_with(executable, no_flags)
+    console.print("a release:", released)
+    var reloading = run_with(compiler, ["--hot-reload"])
     console.print("--hot-reload:", reloading)
 }
 
-func run_with(compiler: String, flag: String): String {
-    var arguments = [flag]
-    if flag == "plain" {
-        arguments = ["--release"]
+func get_executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
     }
-    var running = Process(compiler, arguments)
+    return ""
+}
+
+func run_with(started: String, flags: List<String>): String {
+    var running = Process(started, flags)
     running.working_directory = folder
     var code = running.run()
     crash code != null

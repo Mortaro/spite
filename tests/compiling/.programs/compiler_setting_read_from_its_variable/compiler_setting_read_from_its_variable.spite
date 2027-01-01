@@ -1,7 +1,7 @@
 uses console = Console()
 uses program = Program()
 
-var folder: Path = ".spite/optimized_variable"
+var folder: Path = ".spite/variable_read"
 
 func CompilerSettingReadFromItsVariable() {
     write_the_program()
@@ -9,16 +9,16 @@ func CompilerSettingReadFromItsVariable() {
     console.print("no variable")
     compile_and_run(no_variables)
     var variables = Dictionary<String, String>()
-    variables["OPTIMIZED"] = "true"
-    console.print("OPTIMIZED=true")
+    variables["TRACE_FALLBACKS"] = "true"
+    console.print("TRACE_FALLBACKS=true")
     compile_and_run(variables)
 }
 
 func compile_and_run(variables: Dictionary<String, String>) {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var release_arguments = ["--release"]
-    var running = Process(compiler, release_arguments)
+    var flags = ["--hot-reload=false"]
+    var running = Process(compiler, flags)
     running.working_directory = folder
     running.environment_variables = variables
     running.with_errors = true
@@ -40,11 +40,11 @@ func write_the_program() {
     lines.append("uses console = Console()")
     lines.append("uses build = Build()")
     lines.append("")
-    lines.append("func OptimizedVariable() \{")
-    lines.append("    console.print(\"optimized\", build.optimized)")
+    lines.append("func VariableRead() \{")
+    lines.append("    console.print(\"trace_fallbacks\", build.trace_fallbacks)")
     lines.append("}")
     lines.append("")
-    var entry_path = folder.joined("optimized_variable.spite")
+    var entry_path = folder.joined("variable_read.spite")
     var entry = File(entry_path)
     var joined = lines.join("\n")
     crash entry.write_string(joined)

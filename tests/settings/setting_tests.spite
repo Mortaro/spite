@@ -2,7 +2,7 @@ uses build = Build()
 
 func test_a_check_on_a_build_setting_stays_in_development() {
     var program = Compiled("settings", "a_check_on_a_build_setting_stays_in_development")
-    program.flags = ["--development"]
+    program.flags = ["--hot-reload"]
     crash program.is_healed(["a_check_on_a_build_setting_stays_in_development.spite:5: fixed: 'crash ACheckOnABuildSettingStaysInDevelopment.has_function(\"sides\")' was decided while compiling and always held here; removed it (in ACheckOnABuildSettingStaysInDevelopment.ACheckOnABuildSettingStaysInDevelopment)"])
     crash program.is_changed("a_check_on_a_build_setting_stays_in_development.spite", ["-     crash ACheckOnABuildSettingStaysInDevelopment.has_function(\"sides\")"])
 }
@@ -15,7 +15,7 @@ func test_a_misspelt_flag_is_named_without_a_program() {
 
 func test_a_path_setting_stays_a_text_in_development() {
     var program = Compiled("settings", "a_path_setting_stays_a_text_in_development")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.is_healed(["a_path_setting_stays_a_text_in_development/../spite/build.spite:2: fixed: '120' is already an Integer, so writing the type says it twice; wrote 'var seconds = 120' (in Build)"])
 }
 
@@ -82,8 +82,8 @@ func test_environment_setting() {
 
 func test_flag_value() {
     var program = Compiled("settings", "flag_value")
-    program.flags = ["--optimized=maybe"]
-    crash program.is_refused(["error: the setting Environment.optimized was given 'maybe', which is not a Boolean, 'true' or 'false': write --optimized=true on the command line, or OPTIMIZED=true in the environment or a .env file"])
+    program.flags = ["--trace-fallbacks=maybe"]
+    crash program.is_refused(["error: the setting Environment.trace_fallbacks was given 'maybe', which is not a Boolean, 'true' or 'false': write --trace-fallbacks=true on the command line, or TRACE_FALLBACKS=true in the environment or a .env file"])
 }
 
 func test_folded_build_crash() {
@@ -128,7 +128,7 @@ func test_release_refuses_a_repl_port() {
 func test_release_refuses_hot_reload_in_build() {
     var program = Compiled("settings", "release_refuses_hot_reload_in_build")
     program.flags = ["--release"]
-    crash program.is_refused(["error: '--release' makes the optimised build, which never swaps code nor listens for lines, and '--development' asks for the development build, which a build without --release already is: leave out one of them"])
+    crash program.is_refused(["error: '--release' makes the optimised build, which never swaps code nor listens for lines, and '--hot-reload' asks for the development build, which a build without --release already is: leave out one of them"])
 }
 
 func test_repl_port_not_a_number() {
@@ -146,7 +146,7 @@ func test_repl_port_range() {
 func test_separator_flag() {
     var program = Compiled("settings", "separator_flag")
     program.flags = ["--", "--player-name=Bob"]
-    crash program.is_refused(["error: '--' is not a separator: a program's Build flags are given beside the compiler's, kebab-case like them: spite --optimized --player-count=2"])
+    crash program.is_refused(["error: '--' is not a separator: a program's Build flags are given beside the compiler's, kebab-case like them: spite --release --player-count=2"])
 }
 
 func test_setting_named_like_flag() {
@@ -306,8 +306,8 @@ func test_program_flags_and_settings() {
 
 func test_program_setting_named_like_a_compiler_option() {
     var program = Started("settings", "program_setting_named_like_a_compiler_option")
-    program.arguments = ["--optimized=9", "--validate-unreached=yes"]
-    crash program.answers(["optimized 9 validate_unreached yes"])
+    program.arguments = ["--trace-fallbacks=9", "--validate-unreached=yes"]
+    crash program.answers(["trace_fallbacks 9 validate_unreached yes"])
 }
 
 func test_program_unmade_environment_reads_flag() {
@@ -348,7 +348,7 @@ func test_programs_setting_value_run() {
 
 func test_a_default_reading_settings_is_never_made_development() {
     var program = Started("settings", "a_default_reading_settings_is_never_made_development")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["a thousand helpers 1000 a thousand plain ones 1000 2000", "plain 3 true", "quick 1 true", "served 1 false"])
 }
 
@@ -360,19 +360,19 @@ func test_a_fault_on_a_damaged_heap_is_reported_in_a_development_build() {
 
 func test_a_function_looked_up_by_name_in_a_development_build() {
     var program = Started("settings", "a_function_looked_up_by_name_in_a_development_build")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["spend 7 true"])
 }
 
 func test_a_list_nobody_subscribes_to_has_no_observer_in_a_development_build() {
     var program = Started("settings", "a_list_nobody_subscribes_to_has_no_observer_in_a_development_build")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["a list nobody subscribes to is smaller than an observer: true", "the list holds 4", "unsubscribed before anyone subscribed: 1", "the dictionary holds 1", "appended 2 3", "set 0 4", "added alan 41", "removed ada null"])
 }
 
 func test_a_list_tells_its_subscriber_the_same_in_a_development_build() {
     var program = Started("settings", "a_list_tells_its_subscriber_the_same_in_a_development_build")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["appended 1 2", "inserted 0 7", "inserted 3 8", "set 1 5", "removed 0 7", "removed 2 8", "set 0 2", "set 1 5", "cleared 0 null", "added alan 41", "set ada 37", "removed alan null", "cleared null null", "1 0"])
 }
 
@@ -390,7 +390,7 @@ func test_build_default_reads_a_field() {
 
 func test_own_build_settings_keep_the_librarys() {
     var program = Started("settings", "own_build_settings_keep_the_librarys")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["hello true"])
 }
 
@@ -549,7 +549,7 @@ func test_a_started_call_sees_a_flag_set_after_it_started() {
 
 func test_a_build_setting_that_is_written() {
     var program = Compiled("settings", "a_build_setting_that_is_written")
-    crash program.is_refused(["a_build_setting_that_is_written.spite:5: error: 'build.optimized' is a setting decided while compiling, which the program reads as a constant, so it cannot be written: set it on the command line, '--optimized=...', or in '../spite/build.spite', beside the program's folder (in ABuildSettingThatIsWritten.ABuildSettingThatIsWritten)"])
+    crash program.is_refused(["a_build_setting_that_is_written.spite:5: error: 'build.trace_fallbacks' is a setting decided while compiling, which the program reads as a constant, so it cannot be written: set it on the command line, '--trace-fallbacks=...', or in '../spite/build.spite', beside the program's folder (in ABuildSettingThatIsWritten.ABuildSettingThatIsWritten)"])
 }
 
 func test_format_is_no_flag() {
@@ -568,14 +568,14 @@ func test_reload_at_without_a_place_for_the_program() {
 func test_reload_at_in_a_release_build() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
     program.copies_in = ".copies/third"
-    program.flags = ["--reload-at=5", "--release", "--executable-path=x.exe", "--build"]
+    program.flags = ["--reload-at=5", "--release", "--executable-path=x.exe"]
     crash program.is_refused(["error: '--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself"])
 }
 
 func test_reload_at_without_the_build_it_changes() {
     var program = Compiled("settings", "flags_that_only_the_compiler_gives")
     program.copies_in = ".copies/fourth"
-    program.flags = ["--reload-at=5", "--development", "--executable-path=x.exe", "--build"]
+    program.flags = ["--hot-reload", "--reload-at=5", "--executable-path=x.exe"]
     crash program.is_refused(["error: the reload was refused, and the program keeps all of its code: 'x.reload_host' cannot be read: a reload compiles against the manifest its --hot-reload build wrote beside it"])
 }
 
@@ -614,4 +614,20 @@ func test_what_one_system_hands_on_whole_keeps_its_attributes() {
     var for_linux = Compiled("settings", "what_one_system_hands_on_whole_keeps_its_attributes")
     for_linux.flags = ["--target-operating-system=linux"]
     crash for_linux.is_built()
+}
+
+func test_a_flag_that_is_gone_is_unknown() {
+    var program = Compiled("settings", "flags_that_only_the_compiler_gives")
+    program.copies_in = ".copies/fifth"
+    program.flags = ["--build"]
+    crash program.is_refused(["error: '--build' is not a compiler option, and this program's Build declares no 'build' (it declares ..."])
+    program.flags = ["--optimized"]
+    crash program.is_refused(["error: '--optimized' is not a compiler option, and this program's Build declares no 'optimized' (it declares ..."])
+    program.flags = ["--development"]
+    crash program.is_refused(["error: '--development' cannot be given: a build without --release is a development build, and Build.development is set from it"])
+}
+
+func test_a_program_declares_no_development() {
+    var program = Compiled("settings", "a_program_declares_no_development")
+    crash program.is_refused(["a_program_declares_no_development/../spite/build.spite:1: error: 'Build.development' cannot be declared by a program: a build without --release is a development build, and Build.development is set from it (in Build)"])
 }

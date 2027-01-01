@@ -5,6 +5,7 @@ uses console = Console()
 var flags = List<String>()
 var checks_every_function = true
 var is_a_repository = false
+var builds_what_it_checks = false
 var keeps_what_is_built = false
 var copies_in: Path = ".copies"
 var topic: String
@@ -17,7 +18,7 @@ var _exit_code: Integer? = null
 var _fix_mark = ": fixed: "
 var _format_mark = "formatted "
 var _placing_flag = "--executable-path="
-var _own_builds = ["--development", "--hot-reload", "--repl", "--release"]
+var _own_builds = ["--hot-reload", "--repl", "--release"]
 
 # README.md#a-test-that-compiles-a-program
 func Compiled(starting_topic: String, starting_name: String) {
@@ -182,6 +183,9 @@ func compile() {
     var process = Process(tested, given)
     process.working_directory = project_folder()
     process.keeps_errors_apart = true
+    if builds_what_it_checks or not flags.contains("--validate-unreached") {
+        process.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    }
     _exit_code = process.run()
     var said = process.read_errors_as_string()
     crash _exit_code != null and said != null
@@ -214,9 +218,6 @@ func from_the_copy(line: String): String {
 func arguments_for_the_compiler(): List<String> {
     var given = flags.copy()
     var written = flags.join(" ")
-    if not written.contains("--build") and not written.contains("--validate-unreached") {
-        given.append("--build")
-    }
     if checks_every_function and not written.contains("--validate-unreached") {
         given.append("--validate-unreached")
     }

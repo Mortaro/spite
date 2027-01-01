@@ -6,8 +6,10 @@ function Own-Processes([string]$named) {
 $build = Join-Path $folder '.spite\build'
 if (Test-Path $build) { Remove-Item -LiteralPath $build -Recurse -Force }
 Push-Location $folder
-& $compiler --repl --build "--standard-library-path=$library" *> $null
+$env:SPITE_ONLY_BUILDS = 'true'
+& $compiler --repl "--standard-library-path=$library" *> $null
 "built: $LASTEXITCODE"
+$env:SPITE_ONLY_BUILDS = ''
 $executable = Join-Path $build 'greeter.exe'
 foreach ($run in 1..3) {
   $printed = "greet(1)`n1 + 1`n" | & $executable 2>&1 | Out-String

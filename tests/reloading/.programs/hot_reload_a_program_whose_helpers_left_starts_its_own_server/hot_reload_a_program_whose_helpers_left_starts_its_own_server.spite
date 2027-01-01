@@ -15,9 +15,10 @@ func HotReloadAProgramWhoseHelpersLeftStartsItsOwnServer() {
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
-    var words = ["--build", "--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var words = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
     var building = Process(compiler, words)
     building.working_directory = child
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     var built = building.run()
     console.print("built:", built)
     var executable = child.joined(".spite/build/late.exe")

@@ -11,20 +11,20 @@ func AnAttributesFingerprintChangesWithWhatIsInside() {
     crash named != null
     compiler = named
     tell("a release build", "", "", "--release")
-    tell("a development build", "", "", "--development")
-    tell("a function and a private attribute deep inside", "var turns = 0\n", quiet_screw, "--development")
-    tell("a value added to the enum", "    'said'\n", "    'said'\n    'left'\n", "--development")
-    tell("the values of the enum moved", "    'moved'\n    'said'\n", "    'said'\n    'moved'\n", "--development")
+    tell("a development build", "", "", "--hot-reload")
+    tell("a function and a private attribute deep inside", "var turns = 0\n", quiet_screw, "--hot-reload")
+    tell("a value added to the enum", "    'said'\n", "    'said'\n    'left'\n", "--hot-reload")
+    tell("the values of the enum moved", "    'moved'\n    'said'\n", "    'said'\n    'moved'\n", "--hot-reload")
     tell(
         "the values of the enum given other numbers",
         "    'moved'\n    'said'\n",
         "    'moved' = 1\n    'said' = 2\n",
-        "--development",
+        "--hot-reload",
     )
-    tell("a class added to the union", "    Dog\n", "    Dog\n    Screw\n", "--development")
-    tell("a member added to the type", "    name: String\n", "    name: String\n    legs: Integer\n", "--development")
-    tell("an attribute two classes deep", "var turns = 0\n", "var turns = 0\nvar length = 0\n", "--development")
-    tell("another type two classes deep", "var turns = 0\n", "var turns: Long = 0\n", "--development")
+    tell("a class added to the union", "    Dog\n", "    Dog\n    Screw\n", "--hot-reload")
+    tell("a member added to the type", "    name: String\n", "    name: String\n    legs: Integer\n", "--hot-reload")
+    tell("an attribute two classes deep", "var turns = 0\n", "var turns = 0\nvar length = 0\n", "--hot-reload")
+    tell("another type two classes deep", "var turns = 0\n", "var turns: Long = 0\n", "--hot-reload")
 }
 
 func get_quiet_screw(): String {
@@ -66,8 +66,9 @@ func write_changed(name: String, text: String, before: String, after: String) {
 func number_of_a_build(build: String): String {
     var here = program.working_directory()
     crash here != null
-    var building = Process(compiler, [build, "--build", "--cache-path={here}/.spite/sent_cache"])
+    var building = Process(compiler, [build, "--cache-path={here}/.spite/sent_cache"])
     building.working_directory = folder
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     building.with_errors = true
     var code = building.run()
     var said = building.read_output_as_string()

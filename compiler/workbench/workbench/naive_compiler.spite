@@ -43,8 +43,9 @@ func check(what: String, is_true: Boolean) {
 func builds(compiler: Path): Boolean {
     var building = Process(
         compiler,
-        ["--hot-reload", "--build", "--standard-library-path={checkout.library}", "--executable-path={naive}"],
+        ["--hot-reload", "--standard-library-path={checkout.library}", "--executable-path={naive}"],
     )
+    checkout.only_builds(building)
     building.working_directory = checkout.root.joined("compiler/compiler")
     building.with_errors = true
     var started = clock.elapsed()
@@ -95,7 +96,7 @@ func time_a_test() {
     var test = checkout.root.joined("tests/programs/.programs/console_error")
     var copy = _work.joined("console_error")
     disk.copy_fresh(test, copy)
-    var words = ["--release", "--build", "--standard-library-path={checkout.library}"]
+    var words = ["--release", "--standard-library-path={checkout.library}"]
     var compiling = Process(naive, words)
     compiling.working_directory = copy
     compiling.with_errors = true

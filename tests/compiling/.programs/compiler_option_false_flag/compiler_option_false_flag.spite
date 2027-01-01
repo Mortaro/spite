@@ -1,22 +1,22 @@
 uses console = Console()
 uses program = Program()
 
-var outer: Path = ".spite/optimized_false"
-var folder: Path = ".spite/optimized_false/optimized_false"
+var outer: Path = ".spite/option_false"
+var folder: Path = ".spite/option_false/option_false"
 
-func CompilerOptimizedFalseFlag() {
+func CompilerOptionFalseFlag() {
     write_the_program()
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var release_arguments = ["--release"]
-    var from_build_file = run_with(compiler, release_arguments)
+    var no_flag = ["--hot-reload=false"]
+    var from_build_file = run_with(compiler, no_flag)
     console.print("build.spite says true, no flag:", from_build_file)
-    var off = ["--optimized=false", "--release"]
+    var off = ["--trace-fallbacks=false", "--hot-reload=false"]
     var switched_off = run_with(compiler, off)
-    console.print("--optimized=false:", switched_off)
-    var on = ["--optimized", "--release"]
+    console.print("--trace-fallbacks=false:", switched_off)
+    var on = ["--trace-fallbacks", "--hot-reload=false"]
     var switched_on = run_with(compiler, on)
-    console.print("--optimized:", switched_on)
+    console.print("--trace-fallbacks:", switched_on)
 }
 
 func run_with(compiler: String, arguments: List<String>): String {
@@ -48,16 +48,16 @@ func write_the_program() {
     lines.append("uses console = Console()")
     lines.append("uses build = Build()")
     lines.append("")
-    lines.append("func OptimizedFalse() \{")
+    lines.append("func OptionFalse() \{")
     lines.append("    load \"../spite\"")
-    lines.append("    console.print(build.optimized)")
+    lines.append("    console.print(build.trace_fallbacks)")
     lines.append("}")
     lines.append("")
-    var entry_path = folder.joined("optimized_false.spite")
+    var entry_path = folder.joined("option_false.spite")
     var entry = File(entry_path)
     var joined = lines.join("\n")
     crash entry.write_string(joined)
     var settings_path = outer.joined("spite/build.spite")
     var settings = File(settings_path)
-    crash settings.write_string("var optimized = true\n")
+    crash settings.write_string("var trace_fallbacks = true\n")
 }
