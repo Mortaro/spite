@@ -87,6 +87,12 @@ func test_a_short_list_for_a_function_that_calls_itself_lives_in_the_frame() {
     crash program.answers(["summed: 80", "nothing given: 0", "kept: 62 15 13", "grown: 38.34375", "lists that are only read on the heap: false", "lists that are kept on the heap: true", "lists that grow on the heap: true"])
 }
 
+func test_an_item_is_held_uncounted_while_another_list_is_written() {
+    var program = Started("optimizing", "an_item_is_held_uncounted_while_another_list_is_written")
+    program.flags = ["--release", "--low-ir"]
+    crash program.answers(["played:  card 0 card 1 card 2 card 0 card 1 card 2 card 3 card 4 5", "drawn again:  card 0 card 1 card 2 drawn 0 drawn 1", "one list by two names:  shared 0 0", "handed in:  drawn 0 drawn 1 others 0 others 1 others 2 0 3 0", "another list is written, the item is counted: false", "the list itself is written, the item is counted: true", "the list is written by another name, the item is counted: true", "the list may be the one that is written, the item is counted: true"])
+}
+
 func test_a_buffer_read_in_a_counted_loop_tests_nothing() {
     var program = Started("optimizing", "a_buffer_read_in_a_counted_loop_tests_nothing")
     program.flags = ["--release", "--low-ir"]

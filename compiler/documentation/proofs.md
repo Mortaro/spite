@@ -4399,10 +4399,25 @@ refuses nothing (D1781).
 - **Status**: built (D992).
 - **Rule**: `var item = list[index]` with a proven read, when nothing after it in its block can write the slot,
   holds no count.
-- **Falls back**: a counted read; a name kept across a call that may write any list of the item's class keeps its
-  count.
+- **Falls back**: a counted read; a name kept across a call that may write a list of the item's class keeps its
+  count, unless [the two lists never meet](#an-item-held-while-another-list-is-written).
 - **Lives in**: the lowering, `statements.spite` (`is_a_borrowed_item`), `list_reads.spite` (`held_item`).
 - **Checked by**: tests/programs/held_items, tests/templates/slot_write_backs.
+
+### An item held while another list is written
+
+- **Status**: built (mortaro/spite#182).
+- **Rule**: `var card = hand[index]` holds no count when something after it in its block writes `discard`, a list of the same class, and
+  [the two lists never meet](#two-lists-that-never-meet-are-told-apart). Only a write into a list of `hand`'s own group counts against it.
+- **How**: it is asked only for an item that the class alone would count. Each call that writes the items of the list it is called on is
+  then noted for the group of that list (`WrittenLists`), once for the whole program, and the calls after the read are followed to those
+  writers. `Declare.is_held_apart` carries the answer to the lowering.
+- **Buys**: no count taken and let go for an item held across a call that fills or clears another list.
+- **Falls back**: a counted read. That is an item of a list in a lost group (one from another list, or given through a `type`, a union or a
+  function value), one in a list that holds its objects inside its storage, one in a function that waits, and one in a program
+  where another thread may write the list.
+- **Lives in**: the speed proof `proofs/items_held_apart`, and the lowering, `statements.spite` (`is_held_apart`).
+- **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written.
 
 ### A list item read only to test it is not counted
 

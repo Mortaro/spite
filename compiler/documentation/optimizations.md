@@ -95,6 +95,10 @@ build that swaps code, in a function that waits, and in a program into which a C
 for the functions that [share their singleton's lock](#a-function-that-changes-nothing-shares-its-singletons-lock): another
 thread could empty the list while the item is in use.
 
+A write into another list of the same class doesn't count when [the two lists never
+meet](proofs.md#an-item-held-while-another-list-is-written): `var card = hand[index]` stays uncounted across a call that
+puts a new card in `discard`.
+
 **When it does not apply:** when the name is assigned again anywhere in the function, when what it came from is
 itself a name that is assigned again, when anything after it in the block may write the slot (by the same rules as
 the [attribute passed to a call](#an-attribute-a-call-cannot-assign-is-passed-without-counting)), or in a step of
