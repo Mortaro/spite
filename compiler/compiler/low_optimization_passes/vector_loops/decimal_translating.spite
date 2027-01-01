@@ -1,6 +1,7 @@
 var state = VectorLoopState()
 
 var _most_blocks_walked = 400
+var _no_exponent = 100000
 
 func DecimalTranslating(starting_state: VectorLoopState) {
     state = starting_state
@@ -70,7 +71,7 @@ func translate_a_decimal_link(
     }
     step.left = lane
     step.right = lanes.lane_in(term, step.format, false)
-    note_a_term(term)
+    note_a_term(accumulator, term)
     fallback not state.failed
     var made = 0
     if arithmetic.target == accumulator {
@@ -85,51 +86,64 @@ func translate_a_decimal_link(
 
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
 func bound_the_sum(accumulator: Integer, is_double: Boolean) {
-    if state.looping.most_trips >= 0 or state.sum_terms.count > 0 {
-        state.failed = true
-        return
-    }
-    state.sum_size = 4
+    var size = 4
     if is_double {
-        state.sum_size = 8
+        size = 8
     }
-    state.sum_terms = List<Exact>()
-    state.sum_start = entering_fact(accumulator, state.sum_size)
+    var start = entering_fact(accumulator, size)
+    var total = RunningTotal(accumulator, size, start)
+    state.totals.append(total)
 }
 
-func note_a_term(term: Integer) {
-    var fact = term_fact(term)
-    state.sum_terms.append(fact)
+func note_a_term(accumulator: Integer, term: Integer) {
+    var index = 0
+    while index < state.totals.count {
+        var total = state.totals[index]
+        if total.accumulator == accumulator {
+            var fact = term_fact(term, total.size)
+            total.terms.append(fact)
+        }
+        index = index + 1
+    }
 }
 
-func term_fact(term: Integer): Exact {
+func term_fact(term: Integer, size: Integer): Exact {
     var lanes = Lanes(state)
     var kind = lanes.operand_kind(term)
     if kind == 5 {
         var number = lanes.operand_value(term)
-        return state.sums.decoded(number, state.sum_size)
+        return state.sums.decoded(number, size)
     }
     var source = term
     if kind == 7 {
         source = lanes.integer_at(state.aliases, term)
     }
-    return state.sums.decimal_of(state.function_index, source, state.sum_size)
+    return state.sums.decimal_of(state.function_index, source, size)
 }
 
-func settle_the_sum() {
-    fallback not state.sum_terms.is_empty
-    var start = state.sum_start
+# ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
+func settle_the_sums() {
+    var index = 0
+    while index < state.totals.count and not state.failed {
+        var total = state.totals[index]
+        settle_one(total)
+        index = index + 1
+    }
+}
+
+func settle_one(total: RunningTotal) {
+    var start = total.start
     if start.is_empty or not start.is_known or start.negative_zero {
         state.failed = true
         return
     }
-    var exponent = 100000
+    var exponent = _no_exponent
     if not start.is_zero {
         exponent = start.exponent
     }
     var index = 0
-    while index < state.sum_terms.count {
-        var term = state.sum_terms[index]
+    while index < total.terms.count {
+        var term = total.terms[index]
         if term.is_empty or not term.is_known {
             state.failed = true
             return
@@ -139,21 +153,18 @@ func settle_the_sum() {
         }
         index = index + 1
     }
-    if exponent == 100000 {
-        state.sum_terms = List<Exact>()
-        return
-    }
-    var precision = state.sums.precision_of(state.sum_size)
-    var smallest = state.sums.smallest_exponent_of(state.sum_size)
-    var largest = state.sums.largest_exponent_of(state.sum_size)
+    fallback exponent != _no_exponent
+    var precision = state.sums.precision_of(total.size)
+    var smallest = state.sums.smallest_exponent_of(total.size)
+    var largest = state.sums.largest_exponent_of(total.size)
     if exponent < smallest or exponent + precision > largest {
         state.failed = true
         return
     }
     var each: Long = 0
     index = 0
-    while index < state.sum_terms.count {
-        var counted = state.sum_terms[index]
+    while index < total.terms.count {
+        var counted = total.terms[index]
         if not state.sums.aligns(counted, exponent) {
             state.failed = true
             return
@@ -180,8 +191,10 @@ func settle_the_sum() {
         state.failed = true
         return
     }
-    state.looping.most_trips = room / each
-    state.sum_terms = List<Exact>()
+    var trips = room / each
+    if state.looping.most_trips < 0 or trips < state.looping.most_trips {
+        state.looping.most_trips = trips
+    }
 }
 
 func entering_fact(register: Integer, size: Integer): Exact {
