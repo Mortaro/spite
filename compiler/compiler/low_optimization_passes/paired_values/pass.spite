@@ -13,6 +13,7 @@ var pair_of_lane = Dictionary<Integer, Integer>()
 var side_of_lane = Dictionary<Integer, Integer>()
 var block_of = Dictionary<Integer, Integer>()
 var place_of = Dictionary<Integer, Integer>()
+var first_use_of = Dictionary<Integer, Integer>()
 var lines = Dictionary<Integer, LowOptimizationPasses.PackedPairs.StraightLine>()
 var consumed = Dictionary<Integer, Integer>()
 var removed_uses = Dictionary<Integer, Integer>()
@@ -49,6 +50,7 @@ func transform() {
     shared_regions.shared_owners = shared_owners
     dominance.read_the_edges(edges.successors, edges.predecessors)
     note_the_places()
+    note_the_first_uses()
     dominance.order.each(find_the_pairs_in)
     fallback not pairs.is_empty
     dominance.order.each(find_the_sinks_in)
@@ -128,9 +130,7 @@ func try_a_read(
     crash other.class == LowIntermediaryRepresentation.Instructions.Load
     fallback shared_regions.is_one_owners(reading.region, other.region)
     fallback line.holds_until(other, index, partner, -1)
-    var block = function.blocks[block_index]
-    crash block
-    fallback not is_used_until(block, index, reading.target) and not is_used_until(block, partner, other.target)
+    fallback not is_used_until(index, reading.target) and not is_used_until(partner, other.target)
     var first = reading
     var second = other
     var first_place = index
@@ -193,7 +193,7 @@ func try_a_calculation(
     fallback take_the_left(pair, calculation.left, other.left) and take_the_right(pair, calculation.right, other.right)
     fallback is_available(pair, block_index)
     pair.at = place_after_the_operands(pair, block_index)
-    fallback not is_used_until(block, pair.at, pair.first) and not is_used_until(block, pair.at, pair.second)
+    fallback not is_used_until(pair.at, pair.first) and not is_used_until(pair.at, pair.second)
     add_a_pair(pair)
 }
 
@@ -375,16 +375,36 @@ func place_in(register: Integer, block_index: Integer): Integer {
     return place
 }
 
-func is_used_until(block: LowIntermediaryRepresentation.LowBlock, at: Integer, register: Integer): Boolean {
-    var index = 0
-    while index <= at and index < block.instructions.count {
-        operands.read(block.instructions[index])
-        if operands.uses.contains(register) {
-            return true
+func note_the_first_uses() {
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            operands.read(block.instructions[index])
+            var used = operands.uses.copy()
+            var place = 0
+            while place < used.count {
+                note_a_use(used[place], block_index, index)
+                place = place + 1
+            }
+            index = index + 1
         }
-        index = index + 1
+        block_index = block_index + 1
     }
-    return false
+}
+
+func note_a_use(register: Integer, block_index: Integer, index: Integer) {
+    var defined_in = block_of[register]
+    fallback defined_in != null and defined_in == block_index and not first_use_of.contains(register)
+    first_use_of[register] = index
+}
+
+# ../../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func is_used_until(at: Integer, register: Integer): Boolean {
+    var first_use = first_use_of[register]
+    fallback first_use != null
+    return first_use <= at
 }
 
 func add_a_pair(pair: ValuePair) {
