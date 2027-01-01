@@ -1,0 +1,66 @@
+var rule = Validators.AbstractSyntaxTree.BorrowedForm.Validator()
+var class_name = ""
+var file_path = ""
+var found_problems = List<Diagnostics.Problem>()
+
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
+# ../../../../documentation/fixes.md#a-form-of-another-language
+func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): List<Diagnostics.Problem> {
+    found_problems = List<Diagnostics.Problem>()
+    var answer = rule.check_what_was_read(file)
+    fallback answer.is_fixable
+    class_name = starting_class_name
+    file_path = file.path
+    file.written_elsewhere.borrowed_forms.each(fix_the_form)
+    file.written_elsewhere.borrowed_forms = List<AbstractSyntaxTree.Shapes.BorrowedForm>()
+    return found_problems
+}
+
+func fix_the_form(form: AbstractSyntaxTree.Shapes.BorrowedForm) {
+    var written = form.written
+    if written == "this" or written == "self" {
+        drop_this(form)
+    } else if written == "new" {
+        tell(
+            form.line,
+            "there is no 'new' in Spite, and a class is made by calling its own name; wrote '{form.meant}('",
+            "new",
+        )
+    } else {
+        tell(form.line, "'{written}' is a keyword, not a function; wrote '{written} \"{form.meant}\"'", "")
+    }
+}
+
+func drop_this(form: AbstractSyntaxTree.Shapes.BorrowedForm) {
+    var text = "a class reads its own attributes by name, not through '{form.written}.'; wrote '{form.meant}'"
+    if form.is_called {
+        text = "a class calls its own functions by name, not through '{form.written}.'; wrote '{form.meant}()'"
+    }
+    tell(form.line, text, form.written)
+}
+
+func tell(line: Integer, text: String, removed: String) {
+    var problem = Diagnostics.Problem(file_path, line, text)
+    problem.class_name = class_name
+    problem.is_fix = true
+    if not removed.is_empty {
+        problem.removes(removed)
+    }
+    found_problems.append(problem)
+}

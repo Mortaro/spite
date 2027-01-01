@@ -1,8 +1,26 @@
 var rule = Validators.AbstractSyntaxTree.LineBreak.Validator()
 var found_problems = List<Diagnostics.Problem>()
 
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree.path, being_fixed.class_name, being_fixed.text)
+    being_fixed.found.add_all(added)
+}
+
 # ../../../../../documentation/style.md#what-the-formatter-rewrites
 func fixed(path: String, class_name: String, text: String): List<Diagnostics.Problem> {
+    found_problems = List<Diagnostics.Problem>()
     var answer = rule.check(text)
     if answer.is_fixable {
         fix_the_line_breaks(path, class_name, text)

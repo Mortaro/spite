@@ -1,0 +1,154 @@
+var no_values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
+var no_members = List<String>()
+var no_member_lines = List<Integer>()
+var parser: Parser
+
+# ../../../documentation/architecture.md#validators
+func ListedDeclarations(starting_parser: Parser) {
+    parser = starting_parser
+}
+
+func enum_declaration(): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+    var start = parser.advance()
+    var name = parser.class_name_expected('enum_name')
+    var values = List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>()
+    if parser.check('equals') {
+        var forms = ForeignForms(parser)
+        forms.read_past_an_equals()
+    }
+    if parser.opening_brace_expected() {
+        read_enum_values(values)
+    } else {
+        return empty_enum(start.line)
+    }
+    var written = AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration(name, values)
+    written.line = start.line
+    written.end_line = parser.line_before
+    return written
+}
+
+func union_declaration(): AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
+    var start = parser.advance()
+    var name = parser.class_name_expected('union_name')
+    var members = List<String>()
+    var lines = List<Integer>()
+    var types = List<AbstractSyntaxTree.Shapes.Types.NamedType>()
+    if parser.opening_brace_expected() {
+        read_union_members(members, lines, types)
+    } else {
+        return empty_union(start.line)
+    }
+    var written = AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration(name, members, lines)
+    written.member_types = types
+    written.line = start.line
+    written.end_line = parser.line_before
+    return written
+}
+
+func read_enum_values(values: List<AbstractSyntaxTree.Shapes.Declarations.EnumValue>) {
+    var forms = ForeignForms(parser)
+    while not parser.finished and not parser.check('close_brace') and not parser.lost {
+        forms.read_a_value_without_its_quotes()
+        var token = parser.current
+        if token.kind != 'symbol_literal' {
+            parser.keep_unfit('enum_value')
+            return
+        }
+        var symbol = parser.advance()
+        var number: Compiler.Expression? = null
+        if parser.check('equals') {
+            parser.step()
+            number = parser.expression()
+        }
+        var value = AbstractSyntaxTree.Shapes.Declarations.EnumValue(symbol.text, number)
+        values.append(value)
+        var has_a_comma = parser.check('comma') and forms.read_past_a_sign()
+        if not parser.check('symbol_literal') and not has_a_comma {
+            parser.end_of_statement()
+        }
+    }
+    parser.closing_brace_expected()
+}
+
+func empty_enum(line: Integer): AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+    var written = AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration("", no_values)
+    written.line = line
+    return written
+}
+
+func read_union_members(
+    members: List<String>,
+    lines: List<Integer>,
+    types: List<AbstractSyntaxTree.Shapes.Types.NamedType>,
+) {
+    var forms = ForeignForms(parser)
+    while not parser.finished and not parser.check('close_brace') and not parser.lost {
+        var token = parser.current
+        if token.kind != 'class_name' {
+            parser.keep_unfit('union_member')
+            return
+        }
+        var path = dotted_name()
+        var before_the_arguments = parser.position
+        var arguments_text = generic_text_of_a_member()
+        var after_the_arguments = parser.position
+        parser.position = before_the_arguments
+        var arguments = parser.quiet_generic_arguments()
+        parser.position = after_the_arguments
+        members.append("{path}{arguments_text}")
+        lines.append(token.line)
+        var segments = path.split(".")
+        var member_type = AbstractSyntaxTree.Shapes.Types.NamedType(segments, arguments)
+        types.append(member_type)
+        var has_a_comma = parser.check('comma') and forms.read_past_a_sign()
+        if not parser.check('class_name') and not has_a_comma {
+            parser.end_of_statement()
+        }
+    }
+    parser.closing_brace_expected()
+}
+
+func generic_text_of_a_member(): String {
+    fallback parser.check('less')
+    var opening = parser.current
+    var written = ""
+    var depth = 0
+    var keep_going = true
+    while keep_going and not parser.finished and parser.current.line == opening.line {
+        var token = parser.advance()
+        written = "{written}{token.text}"
+        if token.kind == 'comma' {
+            written = "{written} "
+        } else if token.kind == 'less' {
+            depth = depth + 1
+        } else if token.kind == 'greater' {
+            depth = depth - 1
+        }
+        keep_going = depth > 0
+    }
+    return written
+}
+
+func dotted_name(): String {
+    var first = parser.advance()
+    var written = first.text
+    var keep_going = true
+    while keep_going and parser.check('dot') {
+        parser.step()
+        var next_token = parser.current
+        if next_token.kind != 'class_name' {
+            parser.keep_unfit('path_name')
+            keep_going = false
+        } else {
+            var next_name = parser.advance()
+            written = "{written}.{next_name.text}"
+        }
+    }
+    return written
+}
+
+func empty_union(line: Integer): AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
+    var written = AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration("", no_members, no_member_lines)
+    written.line = line
+    return written
+}

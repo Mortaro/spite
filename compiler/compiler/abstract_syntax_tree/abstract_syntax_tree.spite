@@ -75,7 +75,7 @@ func tree_of_the_text(): Shapes.SourceFile {
     }
     if not fixes_as_class.is_empty {
         var fixing = Fixes.Tokens.EveryFix()
-        token_fixes = fixing.fixed(path, fixes_as_class, text, tokens, lexer.unread, lexer.comments)
+        token_fixes = fixing.fixed(path, fixes_as_class, tokens, lexer.unread, lexer.comments)
     }
     var marks = bit_marks_of(lexer.unread)
     var parser = Parser(path, namespace, tokens)
@@ -86,23 +86,13 @@ func tree_of_the_text(): Shapes.SourceFile {
         marks.forget_what_was_read()
     }
     var rules = Validators.Reading()
-    rules.check_the_spelling(path, tokens, lexer.unread, lexer.comments)
-    if not fixes_as_class.is_empty {
-        var colons = Fixes.Tokens.MissingColon.Fix()
-        var written_colons = colons.fixed(path, fixes_as_class, tokens, parser.unfit)
-        var tries = 0
-        while not written_colons.is_empty and tries < 8 {
-            written_colons.each(token_fixes.append)
-            parser = Parser(path, namespace, tokens)
-            if marks {
-                parser.bit_marks = marks.for_another_reading()
-            }
-            parser.comment_places.comments = comments
-            tree = parser.parse_file()
-            written_colons = colons.fixed(path, fixes_as_class, tokens, parser.unfit)
-            tries = tries + 1
-        }
+    var spelled = tokens
+    var skipped_words = parser.written_elsewhere.skipped_words
+    if not skipped_words.is_empty {
+        spelled = tokens.copy()
+        skipped_words.each(spelled.remove)
     }
+    rules.check_the_spelling(path, spelled, lexer.unread, lexer.comments)
     var braces = Markup.StandingBraces(tree)
     braces.mark()
     rules.check_the_syntax(path, namespace, tokens, parser.unfit, parser.holes)
@@ -116,7 +106,10 @@ func tree_of_the_text(): Shapes.SourceFile {
         has_read_bits = true
     }
     parser.read_signs.each(tokens.remove)
-    if has_read_bits or not parser.read_signs.is_empty {
+    skipped_words.each(tokens.remove)
+    var is_written_otherwise = lexer.starts_with_a_byte_order_mark(text) or text.contains("\r")
+    is_written_otherwise = is_written_otherwise and not fixes_as_class.is_empty
+    if has_read_bits or not parser.read_signs.is_empty or is_written_otherwise {
         fix_what_was_read(tree)
     }
     return tree
@@ -124,7 +117,7 @@ func tree_of_the_text(): Shapes.SourceFile {
 
 # ../../documentation/architecture.md#a-fix-on-the-tree
 func fix_what_was_read(tree: Shapes.SourceFile) {
-    var written = tree_fixes.fix_while_reading(tree, fixes_as_class)
+    var written = tree_fixes.fix_while_reading(tree, fixes_as_class, text)
     written.each(token_fixes.append)
     var rules = Validators.Reading()
     rules.check_the_choices(tree, fixes_as_class)

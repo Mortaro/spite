@@ -282,6 +282,25 @@ It is an error instead where no statement stands, as in a condition, an attribut
 as in `pick().count += 1`, since writing the target twice would call it twice: the call goes on a line of its own first. So is a `+=` whose next line is
 indented no deeper, since it has no value.
 
+### A case or a key without its colon
+
+A case of a `switch` and a written key are followed by a `:`. In a file that it may repair, the parser reads on where the colon is left out and the
+value stands on the same line, as in `{"tea" 2}`, and notes it in the file's tree (`colons_left_out`). The fix `fixes/while_reading/missing_colon` tells
+each one, and the printer writes the colon. It stays an error where nothing follows on the line: before a `,`, before a `}` and at the end of the line.
+
+### A declaration written as elsewhere
+
+In a file that it may repair, the parser reads past a `=` after the name of an `enum`, past the `,` between the entries of an `enum` or a `union`, an enum's
+value without its single quotes and a function's answer without its `:`. It notes the words in the file's tree (`declared_otherwise`), the fix
+`fixes/while_reading/written_declaration` tells each one, and the printer writes the declaration as Spite has it. Where the
+validator of the same name has no one answer, the parser stops as before.
+
+### A form of another language
+
+`load("level")`, `new Creature()`, `this.age` and `self.age` are read past by the parser in a file that it may repair, where the validator `borrowed_form` has
+one answer: `this.age` stays where the function declares an `age` of its own. The parser notes what it skipped in the file's tree (`borrowed_forms`), and the fix
+`fixes/while_reading/borrowed_form` tells each one. Inside a text's hole they are not read.
+
 ### A choice between two values is an `if`
 
 The parser reads `a ? b : c` wherever a value may stand, in a file that it may repair and where the colon belonging to the question mark is there. It keeps it as

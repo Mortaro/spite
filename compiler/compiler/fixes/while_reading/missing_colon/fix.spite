@@ -1,0 +1,44 @@
+var rule = Validators.AbstractSyntaxTree.MissingColon.Validator()
+var class_name = ""
+var file_path = ""
+var found_problems = List<Diagnostics.Problem>()
+
+func runs_while_reading(): Boolean {
+    return true
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'parsed'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    var added = fixed(being_fixed.tree, being_fixed.class_name)
+    being_fixed.found.add_all(added)
+}
+
+# ../../../../documentation/fixes.md#a-case-or-a-key-without-its-colon
+func fixed(file: AbstractSyntaxTree.Shapes.SourceFile, starting_class_name: String): List<Diagnostics.Problem> {
+    found_problems = List<Diagnostics.Problem>()
+    var answer = rule.check(file)
+    fallback answer.is_fixable
+    class_name = starting_class_name
+    file_path = file.path
+    file.written_elsewhere.colons_left_out.each(tell)
+    file.written_elsewhere.colons_left_out = List<AbstractSyntaxTree.Shapes.LeftOutColon>()
+    return found_problems
+}
+
+func tell(left_out: AbstractSyntaxTree.Shapes.LeftOutColon) {
+    var text = "a written key is written 'key: value'; wrote the ':' after '{left_out.after}'"
+    if left_out.is_of_a_case {
+        text = "a case is written 'value:' or 'Class:'; wrote the ':' after '{left_out.after}'"
+    }
+    var problem = Diagnostics.Problem(file_path, left_out.line, text)
+    problem.class_name = class_name
+    problem.is_fix = true
+    found_problems.append(problem)
+}
