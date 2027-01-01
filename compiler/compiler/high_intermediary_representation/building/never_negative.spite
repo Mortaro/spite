@@ -1,0 +1,256 @@
+# ../../../documentation/proofs.md#an-index-that-is-never-negative
+
+var read_function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? = null
+var starts = Dictionary<String, List<Compiler.Expression>>()
+var steps = Dictionary<String, List<Compiler.Expression>>()
+var parameters = Dictionary<String, Boolean>()
+var lowest_starts = Dictionary<String, Integer>()
+var highest_bound = 64
+
+func lowest_start_in(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Integer? {
+    if read_function == null or read_function !== function {
+        read_the_counters_of(function)
+    }
+    return lowest_starts[name]
+}
+
+func read_the_counters_of(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    read_function = function
+    starts = Dictionary<String, List<Compiler.Expression>>()
+    steps = Dictionary<String, List<Compiler.Expression>>()
+    parameters = Dictionary<String, Boolean>()
+    lowest_starts = Dictionary<String, Integer>()
+    function.parameters.each(note_a_parameter)
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(function)
+    walk.statements.each(note_a_write)
+    var names = starts.keys()
+    names.each(take_as_a_counter)
+    var changed = true
+    while changed {
+        changed = false
+        var index = 0
+        while index < names.count {
+            var name = names[index]
+            var before = lowest_starts[name]
+            if before != null {
+                var now = lowest_start_of(name)
+                if now != before {
+                    changed = true
+                    if now == null {
+                        lowest_starts.remove_at(name)
+                    } else {
+                        lowest_starts[name] = now
+                    }
+                }
+            }
+            index = index + 1
+        }
+    }
+}
+
+func note_a_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    parameters[parameter.name] = true
+}
+
+func note_a_write(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        note_one(starts, statement.name, statement.value)
+        return
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    var target = statement.target
+    fallback target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    note_one(steps, target.name, statement.value)
+}
+
+func note_one(noted: Dictionary<String, List<Compiler.Expression>>, name: String, value: Compiler.Expression?) {
+    var written = noted[name]
+    if written == null {
+        written = List<Compiler.Expression>()
+        noted[name] = written
+    }
+    if value {
+        written.append(value)
+    } else {
+        parameters[name] = true
+    }
+}
+
+func take_as_a_counter(name: String) {
+    fallback not parameters.contains(name)
+    lowest_starts[name] = highest_bound
+}
+
+func lowest_start_of(name: String): Integer? {
+    var started = starts[name]
+    fallback started
+    var lowest = highest_bound
+    var index = 0
+    while index < started.count {
+        var start = started[index]
+        var start_lowest = lowest_of(start)
+        fallback start_lowest != null
+        if start_lowest < lowest {
+            lowest = start_lowest
+        }
+        index = index + 1
+    }
+    var stepped = steps[name]
+    if stepped == null {
+        return lowest
+    }
+    index = 0
+    while index < stepped.count {
+        var step = stepped[index]
+        var step_lowest = lowest_of(step)
+        if step_lowest == null {
+            fallback is_a_step_up(step, name)
+        } else if step_lowest < lowest {
+            lowest = step_lowest
+        }
+        index = index + 1
+    }
+    return lowest
+}
+
+func lowest_of(written: Compiler.Expression?): Integer? {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        var literal = literal_of(written)
+        fallback literal != null
+        return capped(literal)
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return lowest_starts[written.name]
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback written.operator == 'plus' or written.operator == 'star'
+    var left = lowest_of(written.left)
+    var right = lowest_of(written.right)
+    fallback left != null and right != null
+    if written.operator == 'plus' {
+        return capped(left + right)
+    }
+    return capped(left * right)
+}
+
+func capped(lowest: Integer): Integer {
+    if lowest > highest_bound {
+        return highest_bound
+    }
+    return lowest
+}
+
+func is_a_step_up(written: Compiler.Expression?, name: String): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback written.operator == 'plus'
+    var left = written.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return left.name == name and lowest_of(written.right) != null
+}
+
+# ../../../documentation/proofs.md#an-index-that-is-never-negative
+func read_a_lower_bound(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    paths: List<String>,
+    types: List<Model.Type>,
+) {
+    var lowest: Integer? = null
+    var bounded: Compiler.Expression? = null
+    if binary.operator == 'greater' or binary.operator == 'greater_or_equal' {
+        bounded = binary.left
+        lowest = literal_of(binary.right)
+    } else if binary.operator == 'less' or binary.operator == 'less_or_equal' {
+        bounded = binary.right
+        lowest = literal_of(binary.left)
+    }
+    fallback lowest != null and lowest >= 0 and bounded.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var highest: Integer = lowest
+    if binary.operator == 'greater' or binary.operator == 'less' {
+        highest = highest + 1
+    }
+    if highest > highest_bound {
+        highest = highest_bound
+    }
+    var printer = Printers.Spite.ExpressionPrinter(bounded)
+    var text = printer.text()
+    var no_type = Model.Type('nothing', "")
+    var bound = 0
+    while bound <= highest {
+        var path = bound_path(text, bound)
+        paths.append(path)
+        types.append(no_type)
+        bound = bound + 1
+    }
+}
+
+func literal_of(written: Compiler.Expression?): Integer? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression and written.kind == 'integer_literal'
+    var text = written.text
+    fallback not text.is_empty and text.length <= 4
+    var index = 0
+    while index < text.length {
+        var code = text.byte_at(index)
+        fallback code >= 48 and code <= 57
+        index = index + 1
+    }
+    return text
+}
+
+func is_a_whole_number(written: Compiler.Expression?): Boolean {
+    return literal_of(written) != null
+}
+
+func bound_path(text: String, bound: Integer): String {
+    return "{text} >= {bound}"
+}
+
+# ../../../documentation/proofs.md#an-index-that-is-never-negative
+func is_never_negative(written: Compiler.Expression?, context: Context): Boolean {
+    return is_at_least(written, 0, context)
+}
+
+func is_at_least(written: Compiler.Expression?, lowest: Integer, context: Context): Boolean {
+    fallback lowest <= highest_bound
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
+        var literal = literal_of(written)
+        return literal != null and literal >= lowest
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression and is_bounded_at(written, lowest, context) {
+        return true
+    }
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        var counted = counted_lowest_of(written, context)
+        return counted != null and counted >= lowest
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    if written.operator == 'plus' {
+        return is_at_least(written.left, lowest, context) and is_never_negative(written.right, context)
+    }
+    if written.operator == 'star' {
+        return lowest == 0 and is_never_negative(written.left, context) and is_never_negative(written.right, context)
+    }
+    fallback written.operator == 'minus'
+    var taken = literal_of(written.right)
+    fallback taken != null
+    return is_at_least(written.left, lowest + taken, context)
+}
+
+func counted_lowest_of(
+    written: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression,
+    context: Context,
+): Integer? {
+    fallback context.current_function.declaration
+    var internal_name = context.scope.internal_name_of(written.name)
+    fallback internal_name != null
+    return lowest_start_in(context.current_function.declaration, written.name)
+}
+
+func is_bounded_at(written: Compiler.Expression?, lowest: Integer, context: Context): Boolean {
+    var printer = Printers.Spite.ExpressionPrinter(written)
+    var text = printer.text()
+    var path = bound_path(text, lowest)
+    return context.scope.narrowed_type_of(path) != null
+}

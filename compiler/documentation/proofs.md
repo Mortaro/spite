@@ -1565,6 +1565,22 @@ The names and places of all skipped tests are written into the text that `Spite.
   tests/lists/structural_index_undone, tests/lists/proven_index_check, tests/lists/call_in_index,
   tests/proofs/indexable_unproven.
 
+### An index that is never negative
+
+- **Status**: built as a proof; nothing asks it yet (mortaro/spite#1429).
+- **Rule**: an index is never negative when it is a written whole number, a local counter, a local a condition
+  bounds from below, or a sum or product of such. A local counter is a local that is no parameter, whose every
+  `var` starts at a whole number, another counter or a sum or product of them, and whose every assignment is one
+  of those or itself plus one of those (`index = index + 1`). It is at least the smallest of its starts, so
+  `place - 1` is proven when every start of `place` is 1 or more. A condition `index > k` or `index >= k` (also
+  `k < index`) with a whole number `k` proves `index >= 0` up to `index >= k + 1`, and so `index - j` for every `j`
+  up to there, until `index` is assigned. Only a local is bounded so: an attribute may change behind a call.
+- **Buys**: the question that decides whether a read may count from the end.
+- **Falls back**: an index it can't prove may be negative.
+- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`is_never_negative`, `read_a_lower_bound`),
+  whose bounds `statements.spite` (`read_a_binary_fact`) reads with the other facts of a condition.
+- **Checked by**: none yet; the rule that uses it brings the tests.
+
 ### A proven read halts outside its list
 
 - **Status**: built.
