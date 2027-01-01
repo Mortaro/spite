@@ -138,8 +138,8 @@ func wrote_the_cut(
     var index = 0
     while index < hand_cut.replaced.count {
         var old = hand_cut.replaced[index]
-        context.line = hand_cut.names.line_of(old)
-        var test = hand_cut.names.null_test_of(old)
+        context.line = hand_cut.names().line_of(old)
+        var test = hand_cut.names().null_test_of(old)
         if test {
             answer_the_test(context, hand_cut, test)
         } else {
@@ -172,11 +172,11 @@ func answer_what_its_holder_is_asked(
     old: Compiler.Expression,
 ) {
     fallback hand_cut.meant == 'name' or hand_cut.meant == 'extension' or hand_cut.meant == 'stem'
-    var tests = hand_cut.names.null_tests_of_its_holder(old)
+    var tests = hand_cut.names().null_tests_of_its_holder(old)
     var index = 0
     while index < tests.count {
         var test = tests[index]
-        context.line = hand_cut.names.line_of(test)
+        context.line = hand_cut.names().line_of(test)
         answer_the_test(context, hand_cut, test)
         index = index + 1
     }
@@ -189,7 +189,7 @@ func answer_the_test(
     test: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ) {
     var is_asked_to_be_there = test.operator == 'not_equal'
-    var combined = hand_cut.names.condition_holding(test)
+    var combined = hand_cut.names().condition_holding(test)
     if combined and is_asked_to_be_there {
         var other = combined.left
         if other === test {
@@ -199,7 +199,7 @@ func answer_the_test(
         replace(context, combined, other, "asks for a part that a path always has")
         return
     }
-    var asking = hand_cut.names.statement_asking(test)
+    var asking = hand_cut.names().statement_asking(test)
     if asking and is_asked_to_be_there {
         remove(context, asking, "asks for a part that a path always has")
         return
@@ -213,7 +213,7 @@ func answer_the_test(
 
 func take_the_split_away(context: HighIntermediaryRepresentation.Building.Context, hand_cut: Proofs.PathTexts.HandCut) {
     fallback hand_cut.site.kind == 'split'
-    var holding = hand_cut.names.statement_holding(hand_cut.site.written)
+    var holding = hand_cut.names().statement_holding(hand_cut.site.written)
     fallback holding
     remove(context, holding, "only took a path apart")
 }
@@ -281,7 +281,7 @@ func ask_for_the_ending(
 ) {
     var extension = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(path, members.extension_read)
     var ending = text_of(hand_cut.ending)
-    var denied = hand_cut.names.denial_of(old)
+    var denied = hand_cut.names().denial_of(old)
     if denied {
         var is_another = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(extension, 'not_equal', ending)
         replace(context, denied, is_another, "asks for the ending of a path")

@@ -43,7 +43,7 @@ func HandCut(
     }
 }
 
-func get_names(): HeldNames {
+func names(): HeldNames {
     var known = _names
     if known {
         return known
@@ -75,14 +75,14 @@ func read_a_call() {
 func find_the_path(text: Compiler.Value, written: Compiler.Expression) {
     var shown = flow.path_shown_by(text)
     if shown {
-        path_written = names.path_shown_by(written)
+        path_written = names().path_shown_by(written)
         texts = flow.texts_of_a_path(shown)
         return
     }
     var named = flow.path_named_by(text)
     if named {
         begins_at_the_name = true
-        path_written = names.path_named_by(written)
+        path_written = names().path_named_by(written)
         texts = flow.texts_of_a_path(named)
         return
     }
@@ -101,9 +101,9 @@ func note_a_literal(given: GivenText) {
 
 func read_a_split(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
     asked = plain_text_of(call.arguments.first)
-    replaced = names.reads_of(call, "last")
+    replaced = names().reads_of(call, "last")
     if replaced.is_empty and begins_at_the_name and asked == "." {
-        replaced = names.reads_of(call, "first")
+        replaced = names().reads_of(call, "first")
         reads_the_first = true
         meant = 'stem'
         return
@@ -116,7 +116,7 @@ func read_a_split(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
 func read_a_cut(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String) {
     if name == "slice" {
         fallback begins_at_the_name
-        var length = names.length_cut_off(call)
+        var length = names().length_cut_off(call)
         fallback length > 1
         is_cut_off_by_length = true
         written_instead = length
@@ -148,8 +148,8 @@ func read_a_rejoining() {
     var stem = literal.pieces[2]
     var last = literal.pieces[3]
     fallback between.text == "/" and stem.hole and last.hole == null and is_an_ending(last.text)
-    var path = names.path_asked(folder.hole, members.parent)
-    var same_path = names.path_asked(stem.hole, members.stem)
+    var path = names().path_asked(folder.hole, members.parent)
+    var same_path = names().path_asked(stem.hole, members.stem)
     fallback path.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback same_path.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
     fallback path.name == same_path.name and flow.holds_a_path(path.name)
@@ -180,16 +180,17 @@ func plain_text_of(written: Compiler.Expression?): String {
 }
 
 # ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
-func get_is_proven(): Boolean {
+func is_proven(): Boolean {
     fallback meant != 'nothing' and path_written and not replaced.is_empty
-    fallback replaced.all(names.may_be_written)
+    var held_names = names()
+    fallback replaced.all(held_names.may_be_written)
     if meant == 'name' and not is_told_by_its_slot {
         return true
     }
     if not texts.is_empty {
         return texts.all(is_cut_alike)
     }
-    return is_proven_by_an_ending_asked
+    return is_proven_by_an_ending_asked()
 }
 
 func is_cut_alike(text: String): Boolean {
@@ -257,9 +258,9 @@ func gives_the_same_path(path: Path): Boolean {
 }
 
 # ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
-func get_is_proven_by_an_ending_asked(): Boolean {
+func is_proven_by_an_ending_asked(): Boolean {
     fallback path_written and not is_told_by_its_slot
-    var known = names.ending_asked_before(site.written, path_written)
+    var known = names().ending_asked_before(site.written, path_written)
     fallback not known.is_empty
     if meant == 'extension' {
         return true
