@@ -1646,13 +1646,15 @@ grows on the stack or the heap. `_free_{key}` still lets go of the two children 
 
 - freeing an object of the class is [never seen](#a-link-whose-freeing-is-never-seen-goes-last): no `drop()` runs in it or below it, and nothing refers back to it;
 - at least two attributes hold the class itself, and no other attribute and no list of it leads back to the class;
-- the class can't be part of a cycle the program collects, and no parent is kept by its children.
+- no store in the program can close a cycle through the class, and no parent is kept by its children.
 
 **When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()`.
 
 **What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `drop()` could show.
 
-Measured in `a_tree_is_freed_without_a_list`: MEASURED_TREE
+Measured in instructions (`valgrind`), for a program that builds a tree of small objects and lets it go: a tree 1 000 000 deep with a leaf at each level took 491.7 million and takes
+244.1 million; a full tree of 20 levels (1 048 575 objects) took 260.6 million and takes 135.3 million. The tests in `tests/optimizing` are `a_tree_is_freed_without_a_list`,
+`trees_are_freed_on_several_threads` and `a_tree_that_may_hold_a_cycle_keeps_its_list`.
 
 ### A shape holds only the classes that fill it
 

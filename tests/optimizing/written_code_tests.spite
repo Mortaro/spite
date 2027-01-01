@@ -177,3 +177,15 @@ func test_a_tree_is_freed_without_a_list() {
     program.flags = ["--release", "--low-ir", "--debug-memory"]
     crash program.answers(["made a tree 1000000 deep, on top is branch 999999", "the deep tree is freed", "made a full tree of 65535", "held in 15 ways", "still held: kept, below the kept one", "made 3 farewells, 3 boughs and 2 steps", "goodbye first", "goodbye second", "goodbye third", "a branch:", "  turned into a chain true, waits on a list false", "a branch that says goodbye:", "  turned into a chain false, waits on a list true", "a branch that holds others through a twig:", "  turned into a chain false, waits on a list true", "a chain of one link:", "  turned into a chain false, waits on a list false", "allocations: A frees: A"])
 }
+
+func test_a_tree_that_may_hold_a_cycle_keeps_its_list() {
+    var program = Started("optimizing", "a_tree_that_may_hold_a_cycle_keeps_its_list")
+    program.flags = ["--release", "--low-ir", "--debug-memory"]
+    crash program.answers(["the ring goes first, second and a leaf, first and first", "the tree is 100000 deep, below the top is knot 99998 and leaf", "turned into a chain false", "allocations: A frees: A"])
+}
+
+func test_trees_are_freed_on_several_threads() {
+    var program = Started("optimizing", "trees_are_freed_on_several_threads")
+    program.flags = ["--release", "--low-ir", "--debug-memory"]
+    crash program.answers(["grown 112500, planted 112500", "the shared tree still weighs 1", "counts taken down with a lock: 2", "allocations: A frees: A"])
+}
