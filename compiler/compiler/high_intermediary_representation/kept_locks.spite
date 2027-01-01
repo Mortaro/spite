@@ -1,0 +1,54 @@
+# ../../documentation/optimizations.md#a-call-keeps-its-singletons-lock-between-its-steps
+
+var _kept = List<String>()
+
+func find_the_kept(waits: Waits) {
+    var index = 0
+    while index < waits.resumable.count {
+        var key = waits.resumable[index]
+        if waits.is_locked(key) and not constructs(key) {
+            var owner_key = waits.owner_of(key)
+            note_one(_kept, owner_key)
+        }
+        index = index + 1
+    }
+}
+
+func are_kept(waits: Waits, class_key: String): Boolean {
+    var lock = waits.lock_owner_of(class_key)
+    var index = 0
+    while index < _kept.count {
+        var kept = _kept[index]
+        if waits.lock_owner_of(kept) == lock {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../documentation/proofs.md#singletons-whose-locks-cross-share-one-lock
+func note_what_is_asked_for(waits: Waits, class_key: String, asked_for: List<String>) {
+    fallback _kept.contains(class_key)
+    var index = 0
+    while index < waits.locked.count {
+        var other = waits.locked[index]
+        if other != class_key {
+            note_one(asked_for, other)
+        }
+        index = index + 1
+    }
+}
+
+func constructs(key: String): Boolean {
+    var parts = key.split(".")
+    var name = parts.remove_last()
+    crash name != null
+    crash parts.last != null
+    return name == parts.last
+}
+
+func note_one(noted: List<String>, class_key: String) {
+    fallback not noted.contains(class_key)
+    noted.append(class_key)
+}

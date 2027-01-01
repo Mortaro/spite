@@ -263,8 +263,9 @@ func hand(value: Compiler.Value?, target: String) {
 }
 
 func hand_a_made_object(made: HighIntermediaryRepresentation.Values.MakeObject, target: String) {
-    fallback made.constructor and not target.is_empty
-    var constructed = object_of(made.constructor.key)
+    var key = made.key_it_runs
+    fallback not key.is_empty and not target.is_empty
+    var constructed = object_of(key)
     flow(target, constructed)
 }
 
@@ -385,8 +386,8 @@ func use_a_value_call(call: HighIntermediaryRepresentation.Values.Function.Value
 }
 
 func use_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
-    if made.constructor {
-        var key = made.constructor.key
+    var key = made.key_it_runs
+    if not key.is_empty {
         note_a_caller(key)
         hand_the_arguments(made.arguments, key)
         return

@@ -5729,6 +5729,11 @@ waits in its read, and `Client.dial` itself runs plainly. Waiting in place is se
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
+Making an object runs its constructor, and without one its defaults (`MakeObject.key_it_runs`). Both count as called there: `var door = Door()` runs
+`uses shop = Shop()` of `door.spite`, and with it a wait or a loop in the constructor of `Shop` (mortaro/spite#1956). The defaults of a library class
+aren't followed when the order of a started call is kept: they can't name a class of the program, and `Tls.Client()` only opens the system's own library
+there, for which no save has to hold the frame.
+
 ## A started call holds the object it is called on
 
 mortaro/spite#1464. `var request = Request("https")` and then `request.send()` is how anybody writes a request: make it, send it, forget it. The
@@ -5774,19 +5779,67 @@ first (`waits_for_a_call_that_waits_for_it=true`). When nothing goes on and noth
 looking at every step of every call made 1,500 calls that sleep at once cost 3.3 seconds of processor time.
 
 **A wait in place inside a started call** steps the other calls itself (`_scheduler_run_once`), so one walk over the calls can
-run inside another. Only a function that has no steps waits so: one that holds its singleton's lock, or a singleton's constructor. What such a function
-calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
+run inside another. Only a function that has no steps waits so: one that C calls back, whose stack holds C's own calls, and the constructor of a
+singleton that the program's own code makes. What such a function calls in a frame loop is started too, and nowhere else does a started call start another: it waits for what it calls. A call that ends
 in the inner walk is one the outer walk never counts, and it leaves no deadline behind. So a walk that sees a call end also notes that something
 is due at once. The outer walk then goes round again and finds who waited for that call, where it used to stop a correct program as if
 nothing could go on (mortaro/spite#1584). A later walk may forget that note, but it steps every call that isn't busy, so whoever waited has gone on by then.
 
-- **Checked by**: tests/functions/a_call_that_ended_during_a_wait_in_place_is_seen, tests/functions/calls_that_stand_still_are_told (two calls
-  that wait in place, the upper one on the stack for the lower one: a standstill that is real, and told).
+- **Checked by**: tests/functions/a_call_that_ended_during_a_wait_in_place_is_seen, tests/functions/calls_that_stand_still_are_told (two functions
+  that C called back wait in place, the upper one on the stack for the lower one: a standstill that is real, and told).
 
 - **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
   (a started call beside work on the pool).
+
+## A call keeps its singleton's lock between its steps
+
+mortaro/spite#1958. A function that holds its singleton's lock has steps like any other, so it gives up the stack while it waits. It used to wait in
+place: then a second locked function above it on the stack could wait for the first, which couldn't go on below it, and a correct program was stopped.
+
+The lock stays taken until the function ends, and its owner is still the thread. A call never changes its thread, and the other calls of that thread always
+walked into a lock that it holds, so what shuts out what is as before: another thread waits, a call of the same thread only goes deeper. The depth is a
+count, so the calls may end in any order. A function with steps never [shares its lock with readers](#a-function-that-changes-nothing-shares-its-singletons-lock):
+whoever wants to change the singleton waits until no reader is left, and on the same thread the reader left between its steps could not go on.
+
+Since any part of the program can now run while the lock is held, two proofs count such a lock as held everywhere (`KeptLocks`):
+
+- a loop whose passes take it runs in order, for a band [would wait for the thread that waits for the band](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs);
+- its holder can ask for every other lock, so a singleton that can ask for this one while it holds its own [shares one lock with it](proofs.md#singletons-whose-locks-cross-share-one-lock).
+
+- **Checked by**: tests/functions/locked_functions_that_wait_both_go_on, tests/functions/a_loop_beside_a_call_that_keeps_its_lock_ends,
+  tests/functions/a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it.
+
+## A call that asks for a singleton being made waits for it
+
+mortaro/spite#1957. `func Book()` of a singleton sleeps, and a second started call asks for `Book()` meanwhile. Both calls run on one thread, so
+comparing the threads can't tell the second call from a `Book` that reaches itself: that correct program was stopped.
+
+**The makings have steps.** `Waits.make_resumable` also follows what a making runs (its constructor, or its defaults), so every function that
+reaches a making that sleeps can be left and gone on with. `waits()` and `pauses()` don't follow makings, as before. `_make_Book` then comes three times:
+plain, and as `$step` and `$frame`. Inside a step, `singleton_of` still loads the slot and compares it with 0 first, so reading a singleton costs the same.
+Only when it isn't made yet, `_scheduler_may_make` answers whether this call makes it or is left until the other one has. When a making ends, something is
+due at once, or a call waiting for it would sleep until an unrelated deadline. A singleton whose making never waits keeps the code it had.
+
+**A call that only waits for makings is plain once they are made.** `SingletonMakings` lists the singletons that a function may ask for, when it
+waits for nothing else. A step that calls it looks at their slots first and calls it plainly when each is made, so an object whose `uses` line names such a
+singleton gets no frame. That costs one read and one test for each of these singletons. A function that reaches more than 256 others gets its frame each time.
+
+**Who waits for whom** (`MakingWaits`). Each running call and each thread's loop keeps the innermost singleton it is making (64) and the one it waits for (72).
+A slot keeps who makes it (72) and the making around it (80). A call started inside a making takes that over. The program is stopped, with the circle named, when
+
+- the singleton is being made around the call that asks for it: its constructor reached itself, also after a wait or through a call it started;
+- or following whom each waits for, a singleton's maker or a started call, comes back to the one that asks: two singletons whose constructors ask for each other.
+
+Classes that bind each other in a circle take the half-made object there, and nowhere else.
+
+**A plain call** (the program's own code, a function that C calls back) can't be left. It steps the others in place until the singleton is made. When the call that makes
+it lies below on the same stack, it could never go on, so the program is stopped and told so.
+
+- **Checked by**: tests/singletons/a_call_waits_for_the_singleton_another_call_makes, tests/singletons/a_constructor_waits_for_the_singleton_another_call_makes,
+  tests/singletons/a_locked_function_waits_for_the_singleton_another_call_makes,
+  tests/singletons/a_singleton_that_asks_for_itself_after_a_wait_is_told, tests/singletons/singletons_that_two_calls_make_ask_for_each_other.
 
 ## A function value waits through the functions that reach it
 

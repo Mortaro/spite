@@ -32,12 +32,6 @@ func locks_from_outside(owner_key: String): Boolean {
     return state.waits.is_a_locked_class(owner_key)
 }
 
-func is_a_singleton_class(class_key: String): Boolean {
-    var made_model = state.layout.program.class_named(class_key)
-    crash made_model
-    return made_model.is_singleton
-}
-
 func singleton_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject): Integer {
     var lowering = FunctionLowering(state)
     var slot_key = singleton_slot_key(class_key, made)
@@ -59,11 +53,60 @@ func singleton_of(class_key: String, made: HighIntermediaryRepresentation.Values
     lowering.switch_to(making)
     var maker_key = maker_of(class_key, made, label)
     var no_arguments = List<Integer>()
+    if state.resumable_mode and lowering.is_resumable(made.key_it_runs) {
+        make_it_in_steps(slot, maker_key, object)
+        lowering.jump_to(after)
+        lowering.switch_to(after)
+        return object
+    }
     var called = LowIntermediaryRepresentation.Instructions.Call(object, maker_key, no_arguments, -1, false)
     lowering.emit(called)
     lowering.jump_to(after)
     lowering.switch_to(after)
     return object
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func make_it_in_steps(slot: Integer, maker_key: String, object: Integer) {
+    var lowering = FunctionLowering(state)
+    var working = Working(lowering)
+    var point = lowering.resume_point()
+    var may_make = lowering.new_register()
+    var asked = LowIntermediaryRepresentation.Instructions.Call(may_make, "_scheduler_may_make", [slot], -1, false)
+    lowering.emit(asked)
+    lowering.suspend_unless(may_make, point)
+    var no_arguments = List<Integer>()
+    working.waited_into(maker_key, no_arguments, object, -1)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func leave_when_one_is_unmade(makings: List<HighIntermediaryRepresentation.Values.MakeObject>, unmade: Integer) {
+    var lowering = FunctionLowering(state)
+    var asked = List<String>()
+    var index = 0
+    while index < makings.count {
+        var made = makings[index]
+        var slot_key = singleton_slot_key(made.value_type.name, made)
+        if not asked.contains(slot_key) {
+            asked.append(slot_key)
+            var label = slot_label_of(slot_key)
+            var slot = lowering.new_register()
+            var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
+            lowering.emit(addressed)
+            var object = lowering.new_register()
+            var loaded = LowIntermediaryRepresentation.Instructions.Load(object, slot, 0, 'bits_64', true, "", false)
+            lowering.emit(loaded)
+            var zero = lowering.constant(0)
+            var missing = lowering.new_register()
+            var compared = LowIntermediaryRepresentation.Instructions.Compare(missing, 'equal', object, zero, true)
+            lowering.emit(compared)
+            var next = lowering.new_block()
+            var test = LowIntermediaryRepresentation.Instructions.Branch(missing, unmade, next)
+            lowering.emit(test)
+            lowering.switch_to(next)
+        }
+        index = index + 1
+    }
 }
 
 func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.MakeObject, label: Integer): String {
@@ -78,18 +121,45 @@ func maker_of(class_key: String, made: HighIntermediaryRepresentation.Values.Mak
         return key
     }
     state.begin_once(key, "maker")
-    var maker_state = FunctionLoweringState()
-    maker_state.start_within(state)
-    var maker = FunctionLowering(maker_state)
-    var maker_singletons = Singletons(maker_state)
-    maker.state.waits = state.waits
-    maker.state.assignments = state.assignments
-    maker.state.trimmed_keys = state.trimmed_keys
-    maker.state.makes_work = state.makes_work
-    maker_singletons.write_the_maker(key, class_key, made, label)
-    state.add_a_function(maker.state.function)
+    write_every_maker(key, class_key, made, label)
     state.end_once()
     return key
+}
+
+func state_of_a_maker(): FunctionLoweringState {
+    var maker_state = FunctionLoweringState()
+    maker_state.start_within(state)
+    maker_state.waits = state.waits
+    maker_state.assignments = state.assignments
+    maker_state.trimmed_keys = state.trimmed_keys
+    maker_state.makes_work = state.makes_work
+    return maker_state
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func write_every_maker(
+    key: String,
+    class_key: String,
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    label: Integer,
+) {
+    var plain_state = state_of_a_maker()
+    var plain = Singletons(plain_state)
+    plain.write_the_maker(key, class_key, made, label)
+    state.add_a_function(plain_state.function)
+    var lowering = FunctionLowering(state)
+    fallback lowering.is_resumable(made.key_it_runs)
+    var step_state = state_of_a_maker()
+    step_state.resumable_mode = true
+    step_state.makes_work = true
+    var step = Singletons(step_state)
+    step.write_the_maker("{key}$step", class_key, made, label)
+    state.add_a_function(step_state.function)
+    var frame_state = state_of_a_maker()
+    var framing = FunctionLowering(frame_state)
+    var working = Working(framing)
+    var frame = working.frame_of_a_step(step_state.function, key)
+    state.add_a_function(frame)
 }
 
 # ../../../documentation/low_representation.md#a-functions-lowering-writes-only-its-own-unit
@@ -97,8 +167,7 @@ func make_the_wanted(wanted: LowIntermediaryRepresentation.WantedMaker) {
     state.begin_once(wanted.key, "maker")
     var slot_key = singleton_slot_key(wanted.class_key, wanted.made)
     var label = slot_label_of(slot_key)
-    write_the_maker(wanted.key, wanted.class_key, wanted.made, label)
-    state.add_a_function(state.function)
+    write_every_maker(wanted.key, wanted.class_key, wanted.made, label)
     state.end_once()
 }
 
@@ -114,6 +183,9 @@ func write_the_maker(
     lowering.start(key)
     state.function.place = call_frames.no_place
     state.function.placed_by_the_compiler = true
+    state.function.is_resumable = state.resumable_mode
+    var dispatch = state.current
+    var body = lowering.begin_a_body()
     var slot = lowering.new_register()
     var addressed = LowIntermediaryRepresentation.Instructions.DataAddress(slot, label)
     lowering.emit(addressed)
@@ -145,10 +217,14 @@ func write_the_maker(
     var claim_test = LowIntermediaryRepresentation.Instructions.Branch(won, building, someone_else)
     lowering.emit(claim_test)
     lowering.switch_to(someone_else)
-    wait_for_the_maker(slot, thread, class_key, object, after)
+    var is_waited_for = lowering.is_resumable(made.key_it_runs)
+    wait_for_the_maker(slot, thread, class_key, object, after, is_waited_for)
     lowering.switch_to(building)
     var kept_thread = LowIntermediaryRepresentation.Instructions.Store(slot, 32, thread, 'bits_64', "", false)
     lowering.emit(kept_thread)
+    if is_waited_for {
+        tell_of_a_making("_scheduler_begins_a_making", slot)
+    }
     var fresh = made_where_it_is_reached(slot, class_key, made)
     values.call_the_constructor(fresh, made)
     var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 0, fresh, 'bits_64', "", false)
@@ -157,12 +233,24 @@ func write_the_maker(
     var marked_made = LowIntermediaryRepresentation.Instructions.Store(slot, 16, finished, 'bits_64', "", false)
     lowering.emit(marked_made)
     record_the_making(slot, class_key)
+    if is_waited_for {
+        tell_of_a_making("_scheduler_ends_a_making", slot)
+    }
     var copied = LowIntermediaryRepresentation.Instructions.Copy(object, fresh)
     lowering.emit(copied)
     lowering.jump_to(after)
     lowering.switch_to(after)
     var answered = LowIntermediaryRepresentation.Instructions.Return(object, -1, false)
     lowering.emit(answered)
+    fallback state.resumable_mode
+    lowering.dispatch_the_resumes(dispatch, body)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func tell_of_a_making(key: String, slot: Integer) {
+    var lowering = FunctionLowering(state)
+    var told = LowIntermediaryRepresentation.Instructions.Call(-1, key, [slot], -1, false)
+    lowering.emit(told)
 }
 
 # ../../../../documentation/classes_and_files.md#singletons
@@ -646,7 +734,14 @@ func wait_for_the_filling(slot: Integer, thread: Integer, made: Integer, after: 
     lowering.jump_to(after)
 }
 
-func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, object: Integer, after: Integer) {
+func wait_for_the_maker(
+    slot: Integer,
+    thread: Integer,
+    class_key: String,
+    object: Integer,
+    after: Integer,
+    is_waited_for: Boolean,
+) {
     var lowering = FunctionLowering(state)
     var maker = lowering.new_register()
     var loaded_maker = LowIntermediaryRepresentation.Instructions.Load(maker, slot, 32, 'bits_64', true, "", false)
@@ -659,6 +754,11 @@ func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, objec
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_this_thread, circling, waiting)
     lowering.emit(test)
     lowering.switch_to(circling)
+    if is_waited_for and state.resumable_mode {
+        go_on_when_made(slot, waiting)
+    } else if is_waited_for {
+        wait_beside_the_maker(slot, class_key, waiting)
+    }
     if state.layout.program.binding_circles.binds_in_a_circle(class_key) {
         var being_made = LowIntermediaryRepresentation.Instructions.Load(object, slot, 64, 'bits_64', true, "", false)
         lowering.emit(being_made)
@@ -697,6 +797,66 @@ func wait_for_the_maker(slot: Integer, thread: Integer, class_key: String, objec
     lowering.jump_to(after)
 }
 
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func go_on_when_made(slot: Integer, going_on: Integer) {
+    var lowering = FunctionLowering(state)
+    var progress = lowering.new_register()
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(progress, slot, 16, 'bits_64', true, "", false)
+    lowering.emit(loaded)
+    var finished = lowering.constant(2)
+    var is_made = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_made, 'equal', progress, finished, true)
+    lowering.emit(compared)
+    var still_made = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_made, going_on, still_made)
+    lowering.emit(test)
+    lowering.switch_to(still_made)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func wait_beside_the_maker(slot: Integer, class_key: String, going_on: Integer) {
+    var lowering = FunctionLowering(state)
+    var machine = MachineWriting(lowering)
+    var making_waits = MakingWaits(machine)
+    var outcome = lowering.new_register()
+    var waited = LowIntermediaryRepresentation.Instructions.Call(
+        outcome,
+        "_scheduler_wait_for_the_making",
+        [slot],
+        -1,
+        false,
+    )
+    lowering.emit(waited)
+    var nothing_left = lowering.constant(making_waits.made_now)
+    var is_made = lowering.new_register()
+    var compared_made = LowIntermediaryRepresentation.Instructions.Compare(
+        is_made,
+        'equal',
+        outcome,
+        nothing_left,
+        true,
+    )
+    lowering.emit(compared_made)
+    var asking_why = lowering.new_block()
+    var made_test = LowIntermediaryRepresentation.Instructions.Branch(is_made, going_on, asking_why)
+    lowering.emit(made_test)
+    lowering.switch_to(asking_why)
+    var below = lowering.constant(making_waits.made_below)
+    var is_below = lowering.new_register()
+    var compared_below = LowIntermediaryRepresentation.Instructions.Compare(is_below, 'equal', outcome, below, true)
+    lowering.emit(compared_below)
+    var standing_still = lowering.new_block()
+    var circling = lowering.new_block()
+    var below_test = LowIntermediaryRepresentation.Instructions.Branch(is_below, standing_still, circling)
+    lowering.emit(below_test)
+    lowering.switch_to(standing_still)
+    var message = "spite: singleton '{class_key}' is asked for while it is being made, by a call that the call making it waits for: neither can go on\n"
+    var label = lowering.text_label(message)
+    var stopped = LowIntermediaryRepresentation.Instructions.Stop(label, false)
+    lowering.emit(stopped)
+    lowering.switch_to(circling)
+}
+
 # ../../../documentation/proofs.md#singletons-that-make-each-other-in-a-circle-are-an-error
 func made_where_it_is_reached(
     slot: Integer,
@@ -715,16 +875,7 @@ func made_where_it_is_reached(
         lowering.emit(shown_while_made)
     }
     if in_a_circle and made.constructor == null {
-        var arguments = List<Integer>()
-        arguments.append(fresh)
-        var defaults = LowIntermediaryRepresentation.Instructions.Call(
-            -1,
-            "{class_key}._attribute_defaults",
-            arguments,
-            -1,
-            false,
-        )
-        lowering.emit(defaults)
+        values.run_the_defaults(fresh, "{class_key}._attribute_defaults")
     }
     return fresh
 }
@@ -846,7 +997,7 @@ func record_label_of(class_key: String): Integer {
     }
     var empty = Buffer()
     var index = 0
-    while index < 72 {
+    while index < 96 {
         empty.append(0)
         index = index + 1
     }

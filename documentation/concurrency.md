@@ -116,6 +116,8 @@ itself is done by a helper thread, which touches nothing of your program.
 Only one piece of your code runs on the program's thread at a time, and it only changes over at a wait. So nothing changes under your hands between two
 lines. A loop that runs in bands isn't a wait: the program goes on when its last piece is done.
 
+The constructor of a singleton may wait too. Work that asks for the singleton meanwhile goes on when it is made, so it never sees a half-made one.
+
 A read from the network always waits for its answer ([network.md](../standard_library/documentation/network.md#tcpclient-tcpconnection)). There is no form that returns "nothing yet".
 
 ### A wait in a frame does not hold the frame

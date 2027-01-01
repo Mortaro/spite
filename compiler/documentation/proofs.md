@@ -5955,6 +5955,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Rule**: for each locked singleton, the compiler walks every function its locked functions reach while they hold
   its lock, through calls, function values, the `drop()`s of what they let go of and attribute writes and reads of other
   singletons, and stops at a locked function of another singleton, which it notes. Singletons that reach each other through those notes are a circle.
+  A lock that a started call [keeps between its steps](optimizations.md#a-call-keeps-its-singletons-lock-between-its-steps) can be held
+  while the thread asks for any other, so such a singleton reaches them all.
   Only singletons that are locked share: one reached by one thread only has no lock, so a program with one thread
   and no callbacks pays nothing, and a program without a circle keeps one lock per singleton. A circle's singletons
   never share their lock with readers ([below](#reading-functions-share-the-lock)), since a thread reading one of
@@ -6014,7 +6016,8 @@ in order there without `Loud` as well, since the shape could be another pass's i
   the singleton-locks pass makes the root's first statement `bands = 1`, so one band claims every chunk on the
   starter's thread, however the root is called. A lock may be held while the band runs when the functions that take
   it (those of every singleton that [shares it](#singletons-whose-locks-cross-share-one-lock)) reach the band's root, through every call the waits graph knows: functions of other locks, function values by
-  what they may reach, and the program's callbacks once a function C calls back is reached. A band root no call
+  what they may reach, and the program's callbacks once a function C calls back is reached. The lock of a started call that
+  [keeps it between its steps](optimizations.md#a-call-keeps-its-singletons-lock-between-its-steps) may be held while any band runs. A band root no call
   reaches (its starter unseen) counts every lock as held. A lock no holder of which reaches the root (the one
   `Spite.Asserts` reports a failing `fallback` under, the console's) is walked through, and the locks its functions
   take are judged the same way: a band waits for it at most while another thread finishes a call that never waits
@@ -6372,9 +6375,9 @@ reads every attribute it fills, in every class it reaches. What only that functi
   'Metronome': singletons initialise each other in a circle, ...". A circle of ordinary objects alone is not this
   rule.
 - **Why an allowed circle is safe**: a singleton on a circle is held in its slot (at 64) as soon as it is allocated,
-  and the same thread asking for it again while it is made is handed that object instead of halting; since nothing
+  and whoever closes the circle while it is made is handed that object instead of halting; since nothing
   on the circle reads a link while it is made, nobody sees the attributes not yet given. Another thread still waits
-  until it is made.
+  until it is made, and so does [another started call](optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it).
 - **A constructor's lines**: a circle that needs a line of a constructor is refused too, with the same words, when that line always runs: a construction
   before the constructor's first `if`, `while`, `switch`, `return`, `fallback` or `crash`. Such a singleton isn't handed out while it is made, so the
   program would stop each time it is asked for, whether or not anything on the circle is read. A circle one of whose singletons is also on a circle

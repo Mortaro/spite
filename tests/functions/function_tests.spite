@@ -182,31 +182,47 @@ func test_a_call_that_ended_during_a_wait_in_place_is_seen() {
     crash program.answers(["the bell hangs: true", "a load"])
 }
 
+func test_a_loop_beside_a_call_that_keeps_its_lock_ends() {
+    var program = Started("functions", "a_loop_beside_a_call_that_keeps_its_lock_ends")
+    crash program.answers([
+        "the bell hangs: true"
+        "openings 2, found 11870178"
+    ])
+}
+
+func test_a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it() {
+    var program = Started("functions", "a_call_that_keeps_its_lock_shares_it_with_who_asks_for_it")
+    crash program.answers([
+        "openings 2"
+        "refusal 0, entries 1"
+        "notes 1 and 1"
+    ])
+}
+
 func test_calls_that_stand_still_are_told() {
     var program = Started("functions", "calls_that_stand_still_are_told")
     var wanted = [
-        "the bell hangs: true"
+        "the calls begin"
         "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
-        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:9\tCallsThatStandStillAreTold.Safe\tclose"
-        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:17\tCallsThatStandStillAreTold.Safe\tclose"
-        "spite.frame\tcalls_that_stand_still_are_told/runner.spite:14\tCallsThatStandStillAreTold.Runner\trun"
-        "spite.frame\tcalls_that_stand_still_are_told/depot.spite:9\tCallsThatStandStillAreTold.Depot\tsend"
-        "spite.frame\tcalls_that_stand_still_are_told/depot.spite:17\tCallsThatStandStillAreTold.Depot\tsend"
-        "spite.frame\tcalls_that_stand_still_are_told/worker.spite:12\tCallsThatStandStillAreTold.Worker\twork"
-        "spite.frame\tcalls_that_stand_still_are_told/calls_that_stand_still_are_told.spite:16\tCallsThatStandStillAreTold\tCallsThatStandStillAreTold"
+        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:15\tCallsThatStandStillAreTold.Safe\tcompared"
+        "spite.frame\tcalls_that_stand_still_are_told/safe.spite:23\tCallsThatStandStillAreTold.Safe\tcompared"
     ]
     if build.development {
         wanted = [
-            "the bell hangs: true"
+            "the calls begin"
             "spite: the program stopped: every call that a frame loop started waits for another and none sleeps, so none can finish (every_started_call_waits_for_another=true)"
-            "spite.frame\tcalls_that_stand_still_are_told/safe.spite:17\tCallsThatStandStillAreTold.Safe\tclose"
-            "spite.frame\tcalls_that_stand_still_are_told/runner.spite:14\tCallsThatStandStillAreTold.Runner\trun"
-            "spite.frame\tcalls_that_stand_still_are_told/depot.spite:17\tCallsThatStandStillAreTold.Depot\tsend"
-            "spite.frame\tcalls_that_stand_still_are_told/worker.spite:12\tCallsThatStandStillAreTold.Worker\twork"
-            "spite.frame\tcalls_that_stand_still_are_told/calls_that_stand_still_are_told.spite:16\tCallsThatStandStillAreTold\tCallsThatStandStillAreTold"
+            "spite.frame\tcalls_that_stand_still_are_told/safe.spite:23\tCallsThatStandStillAreTold.Safe\tcompared"
         ]
     }
     crash program.stops(wanted)
+}
+
+func test_locked_functions_that_wait_both_go_on() {
+    var program = Started("functions", "locked_functions_that_wait_both_go_on")
+    crash program.answers([
+        "the bell hangs: true"
+        "a load"
+    ])
 }
 
 func test_check_of_a_returned_local() {

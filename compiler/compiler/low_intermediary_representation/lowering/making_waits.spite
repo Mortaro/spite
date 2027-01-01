@@ -1,0 +1,242 @@
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+
+var made_now: Long = 0
+var reaches_itself: Long = 1
+var made_below: Long = 2
+var machine: MachineWriting
+
+var _running_step = 32
+var _waited_running = 32
+var _is_stepping = 16
+var _innermost_making = 64
+var _slot_waited_for = 72
+var _slot_state = 16
+var _slot_thread = 32
+var _slot_maker = 72
+var _making_around = 80
+var _being_made = 1
+
+func MakingWaits(starting_machine: MachineWriting) {
+    machine = starting_machine
+}
+
+func write_the_waits() {
+    write_who_runs()
+    write_begins_a_making()
+    write_ends_a_making()
+    write_is_made_inside()
+    write_waits_for()
+    write_comes_back()
+    write_may_make()
+    write_wait_for_the_making()
+}
+
+func no_making_yet(made: Integer) {
+    machine.stored_number(made, _innermost_making, 0)
+    machine.stored_number(made, _slot_waited_for, 0)
+}
+
+func inherits_the_making(made: Integer) {
+    var starter = who_runs()
+    var around = machine.loaded(starter, _innermost_making)
+    machine.stored(made, _innermost_making, around)
+    machine.stored_number(made, _slot_waited_for, 0)
+}
+
+func waits_for_no_making(running: Integer) {
+    machine.stored_number(running, _slot_waited_for, 0)
+}
+
+func who_runs(): Integer {
+    var nothing = machine.none_listed()
+    return machine.called("_scheduler_who_runs", nothing)
+}
+
+func loop_here(): Integer {
+    var nothing = machine.none_listed()
+    return machine.called("_scheduler_loop_here", nothing)
+}
+
+func answer_when(condition: Integer, answer: Long) {
+    var otherwise = machine.opened_when(condition)
+    var answered = machine.constant_of(answer)
+    machine.answered(answered)
+    machine.closed(otherwise)
+}
+
+func is_being_made(slot: Integer): Integer {
+    var slot_state = machine.loaded(slot, _slot_state)
+    return machine.compared_to('equal', slot_state, _being_made)
+}
+
+func write_who_runs() {
+    machine.begin("_scheduler_who_runs", 0)
+    var here = loop_here()
+    var running = machine.loaded(here, _running_step)
+    var steps_nobody = machine.is_zero(running)
+    var steps_one = machine.opened_when(steps_nobody)
+    machine.answered(here)
+    machine.closed(steps_one)
+    machine.answered(running)
+    machine.finish()
+}
+
+func write_begins_a_making() {
+    machine.begin("_scheduler_begins_a_making", 1)
+    var maker = who_runs()
+    machine.stored(0, _slot_maker, maker)
+    var around = machine.loaded(maker, _innermost_making)
+    machine.stored(0, _making_around, around)
+    machine.stored(maker, _innermost_making, 0)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_ends_a_making() {
+    machine.begin("_scheduler_ends_a_making", 1)
+    var maker = machine.loaded(0, _slot_maker)
+    var around = machine.loaded(0, _making_around)
+    machine.stored(maker, _innermost_making, around)
+    var at_once = machine.constant_of(0)
+    var noting = machine.one_listed(at_once)
+    machine.called_for_nothing("_scheduler_note_deadline", noting)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+func write_is_made_inside() {
+    machine.begin("_scheduler_is_made_inside", 2)
+    var innermost = machine.loaded(0, _innermost_making)
+    var walking = machine.kept(innermost)
+    var top = machine.loop_top()
+    var present = machine.compared_to('not_equal', walking, 0)
+    var done = machine.loop_while(present)
+    var is_found = machine.compared('equal', walking, 1)
+    answer_when(is_found, 1)
+    var around = machine.loaded(walking, _making_around)
+    machine.copied(walking, around)
+    machine.loop_back(top, done)
+    var outside = machine.constant_of(0)
+    machine.answered(outside)
+    machine.finish()
+}
+
+func write_waits_for() {
+    machine.begin("_scheduler_waits_for", 1)
+    var nobody = machine.is_zero(0)
+    answer_when(nobody, 0)
+    var slot = machine.loaded(0, _slot_waited_for)
+    var asks_for_one = machine.compared_to('not_equal', slot, 0)
+    var asks_for_none = machine.opened_when(asks_for_one)
+    var goes_on = is_being_made(slot)
+    var thread = machine.thread_now()
+    var maker_thread = machine.loaded(slot, _slot_thread)
+    var is_made_here = machine.compared('equal', thread, maker_thread)
+    var waits = machine.both(goes_on, is_made_here)
+    var waits_for_none = machine.opened_when(waits)
+    var maker = machine.loaded(slot, _slot_maker)
+    machine.answered(maker)
+    machine.closed(waits_for_none)
+    machine.closed(asks_for_none)
+    var here = loop_here()
+    var is_the_loop = machine.compared('equal', 0, here)
+    answer_when(is_the_loop, 0)
+    var waited = machine.loaded(0, _waited_running)
+    machine.answered(waited)
+    machine.finish()
+}
+
+func write_comes_back() {
+    machine.begin("_scheduler_comes_back", 1)
+    var ahead = machine.kept(0)
+    var behind = machine.kept(0)
+    var top = machine.loop_top()
+    var present = machine.compared_to('not_equal', ahead, 0)
+    var done = machine.loop_while(present)
+    go_one_on(ahead)
+    var came_back = machine.compared('equal', ahead, 0)
+    answer_when(came_back, 1)
+    go_one_on(ahead)
+    var came_back_then = machine.compared('equal', ahead, 0)
+    answer_when(came_back_then, 1)
+    go_one_on(behind)
+    var is_elsewhere = machine.compared('equal', ahead, behind)
+    answer_when(is_elsewhere, 0)
+    machine.loop_back(top, done)
+    var ends = machine.constant_of(0)
+    machine.answered(ends)
+    machine.finish()
+}
+
+func go_one_on(walking: Integer) {
+    var asked = machine.one_listed(walking)
+    var next = machine.called("_scheduler_waits_for", asked)
+    machine.copied(walking, next)
+}
+
+func reaches_itself_now(asker: Integer, slot: Integer): Integer {
+    machine.stored(asker, _slot_waited_for, slot)
+    var asked = machine.two_listed(asker, slot)
+    var is_inside = machine.called("_scheduler_is_made_inside", asked)
+    var followed = machine.one_listed(asker)
+    var comes_back = machine.called("_scheduler_comes_back", followed)
+    return machine.either(is_inside, comes_back)
+}
+
+func write_may_make() {
+    machine.begin("_scheduler_may_make", 1)
+    var goes_on = is_being_made(0)
+    var is_settled = machine.is_zero(goes_on)
+    answer_when(is_settled, 1)
+    var thread = machine.thread_now()
+    var maker_thread = machine.loaded(0, _slot_thread)
+    var is_made_here = machine.compared('equal', thread, maker_thread)
+    var made_elsewhere = machine.opened_unless(is_made_here)
+    var nothing = machine.none_listed()
+    var now = machine.called("_scheduler_ticks", nothing)
+    var soon = machine.plus_number(now, 1)
+    var noting = machine.one_listed(soon)
+    machine.called_for_nothing("_scheduler_note_deadline", noting)
+    var not_yet = machine.constant_of(0)
+    machine.answered(not_yet)
+    machine.closed(made_elsewhere)
+    var asker = who_runs()
+    var is_a_circle = reaches_itself_now(asker, 0)
+    var in_a_line = machine.opened_when(is_a_circle)
+    waits_for_no_making(asker)
+    var told_by_the_maker = machine.constant_of(1)
+    machine.answered(told_by_the_maker)
+    machine.closed(in_a_line)
+    var waiting = machine.constant_of(0)
+    machine.answered(waiting)
+    machine.finish()
+}
+
+func write_wait_for_the_making() {
+    machine.begin("_scheduler_wait_for_the_making", 1)
+    var asker = who_runs()
+    var is_a_circle = reaches_itself_now(asker, 0)
+    answer_when(is_a_circle, reaches_itself)
+    var maker = machine.loaded(0, _slot_maker)
+    var here = loop_here()
+    var is_the_loop = machine.compared('equal', maker, here)
+    answer_when(is_the_loop, made_below)
+    var is_stepping = machine.loaded(maker, _is_stepping)
+    answer_when(is_stepping, made_below)
+    var top = machine.loop_top()
+    var goes_on = is_being_made(0)
+    var done = machine.loop_while(goes_on)
+    var nothing = machine.none_listed()
+    var stepped = machine.called("_scheduler_run_once", nothing)
+    var still = is_being_made(0)
+    var none_stepped = machine.is_zero(stepped)
+    var stands_still = machine.both(still, none_stepped)
+    var moved = machine.opened_when(stands_still)
+    machine.called_for_nothing("_scheduler_pause", nothing)
+    machine.closed(moved)
+    machine.loop_back(top, done)
+    waits_for_no_making(asker)
+    var made = machine.constant_of(made_now)
+    machine.answered(made)
+    machine.finish()
+}

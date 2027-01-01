@@ -371,10 +371,28 @@ func queue_the_callees(
     if hands_on_what_it_made(summary) {
         var shown = shown_name_of(summary.function_key)
         joined.add_made_effects(summary, shown)
-        summary.made_callees.each(shared.append)
+        queue_the_made(summary, shared)
     } else {
-        summary.made_callees.each(kept.append)
+        queue_the_made(summary, kept)
     }
+}
+
+# ../../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
+func queue_the_made(summary: Accesses, pending: List<String>) {
+    var index = 0
+    while index < summary.made_callees.count {
+        var key = summary.made_callees[index]
+        if not runs_library_defaults(key) {
+            pending.append(key)
+        }
+        index = index + 1
+    }
+}
+
+func runs_library_defaults(key: String): Boolean {
+    var high = bodies[key]
+    fallback high
+    return high.runs_only_its_defaults and is_of_the_library(key)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
@@ -397,7 +415,7 @@ func hands_on_its_object(key: String): Boolean {
         return true
     }
     fallback not keeping_keys.contains(key)
-    fallback bodies.contains(key)
+    fallback bodies.contains(key) and not runs_library_defaults(key)
     handing_keys.append(key)
     var summary = summary_of(key)
     var hands = summary.hands_on_this
@@ -423,7 +441,7 @@ func summary_of(key: String): Accesses {
     crash high
     var made = Accesses(program)
     made.function_key = key
-    made.in_a_constructor = high.function.is_a_constructor
+    made.in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
     made.gather_block(high.body)
     summaries[key] = made
     return made
@@ -478,7 +496,7 @@ func note_the_called(key: String) {
 func walk_function(key: String) {
     var high = bodies[key]
     fallback high
-    in_a_constructor = high.function.is_a_constructor
+    in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
     walked_key = key
     in_a_frame = reach.frame_keys.contains(key)
     in_the_loop_itself = false
@@ -697,8 +715,7 @@ func is_only_the_call(value: Compiler.Value?, summary: Accesses): Boolean {
         return filling.contains(target_callee)
     }
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        fallback value.constructor
-        return value.constructor.key == target_callee
+        return value.key_it_runs == target_callee
     }
     fallback value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
     var arguments = Accesses(program)

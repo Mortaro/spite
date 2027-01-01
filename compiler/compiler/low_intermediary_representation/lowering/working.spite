@@ -566,7 +566,28 @@ func waiting_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     return made
 }
 
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
 func waited_into(call_key: String, arguments: List<Integer>, answer: Integer, presence: Integer) {
+    crash lowering.state.waits
+    var makings = lowering.state.waits.makings.waited_for_by(call_key)
+    if makings.is_empty {
+        stepped_into(call_key, arguments, answer, presence)
+        return
+    }
+    var singletons = Singletons(lowering.state)
+    var stepping = lowering.new_block()
+    var after = lowering.new_block()
+    singletons.leave_when_one_is_unmade(makings, stepping)
+    var called = LowIntermediaryRepresentation.Instructions.Call(answer, call_key, arguments, presence, false)
+    lowering.emit(called)
+    lowering.jump_to(after)
+    lowering.switch_to(stepping)
+    stepped_into(call_key, arguments, answer, presence)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+func stepped_into(call_key: String, arguments: List<Integer>, answer: Integer, presence: Integer) {
     var frame = lowering.new_register()
     var made_frame = LowIntermediaryRepresentation.Instructions.Call(frame, "{call_key}$frame", arguments, -1, false)
     lowering.emit(made_frame)
@@ -715,6 +736,21 @@ func frame_function(
     key: String,
     model: Model.FunctionModel,
 ): LowIntermediaryRepresentation.LowFunction {
+    var frame = begin_a_frame(step, key)
+    keep_what_it_uses(model)
+    return end_a_frame(frame, key)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func frame_of_a_step(
+    step: LowIntermediaryRepresentation.LowFunction,
+    key: String,
+): LowIntermediaryRepresentation.LowFunction {
+    var frame = begin_a_frame(step, key)
+    return end_a_frame(frame, key)
+}
+
+func begin_a_frame(step: LowIntermediaryRepresentation.LowFunction, key: String): Integer {
     lowering.start("{key}$frame")
     var count = step.parameter_count
     lowering.reserve_registers(count)
@@ -732,7 +768,10 @@ func frame_function(
         lowering.emit(stored)
         parameter = parameter + 1
     }
-    keep_what_it_uses(model)
+    return frame
+}
+
+func end_a_frame(frame: Integer, key: String): LowIntermediaryRepresentation.LowFunction {
     var address = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(address, "{key}$step")
     lowering.emit(found)

@@ -309,15 +309,13 @@ func make_the_part_inside(
     attribute: Model.AttributeModel,
     made: HighIntermediaryRepresentation.Values.MakeObject,
 ) {
-    var lowering = FunctionLowering(state)
     var held = attribute.attribute_type.name
     var offset = state.layout.offset_of(attribute)
     var part = the_part_inside(object, offset)
     head_the_part(part.value, held)
     var defaults_key = defaults_key_of(held, made)
     if not defaults_key.is_empty {
-        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, [part.value], -1, false)
-        lowering.emit(defaults)
+        run_the_defaults(part.value, defaults_key)
     }
     call_the_constructor(part.value, made)
 }
@@ -648,19 +646,27 @@ func make_object_sized(class_key: String, defaults_key: String, size: Integer): 
         lowering.emit(stored_back)
     }
     if not defaults_key.is_empty {
-        var arguments = List<Integer>()
-        arguments.append(object)
-        var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, arguments, -1, false)
-        lowering.emit(defaults)
+        run_the_defaults(object, defaults_key)
     }
     return object
+}
+
+# ../../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+func run_the_defaults(object: Integer, defaults_key: String) {
+    var lowering = FunctionLowering(state)
+    if state.resumable_mode and lowering.is_resumable(defaults_key) {
+        var working = Working(lowering)
+        working.waited_into(defaults_key, [object], -1, -1)
+        return
+    }
+    var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, defaults_key, [object], -1, false)
+    lowering.emit(defaults)
 }
 
 func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.Values.MakeObject) {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var calls = Calls(state)
-    var singletons = Singletons(state)
     fallback made.constructor
     var constructor_key = made.constructor.key
     var outer = state.pending_releases
@@ -670,7 +676,7 @@ func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.
     var constructing = List<String>()
     constructing.append(constructor_key)
     calls.add_arguments(arguments, made.arguments, constructing)
-    if state.resumable_mode and lowering.is_resumable(constructor_key) and not singletons.is_a_singleton_class(made.value_type.name) {
+    if state.resumable_mode and lowering.is_resumable(constructor_key) {
         var working = Working(lowering)
         working.waited_into(constructor_key, arguments, -1, -1)
     } else {

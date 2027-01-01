@@ -1,0 +1,25 @@
+uses console = Console()
+uses program = Program()
+uses shop = Shop()
+uses safe = Safe()
+
+var visitor = Visitor()
+var kernel = Kernel()
+
+func ACallThatKeepsItsLockSharesItWithWhoAsksForIt() {
+    var visiting = ForeignCallback(visitor.visit, 'context_first')
+    var pause = Duration(25, 'milliseconds')
+    var thread: Long = 0
+    var frames = 0
+    while frames < 1 {
+        frames = frames + 1
+        shop.open()
+        thread = kernel.start(visiting.address, visiting.context)
+        program.sleep(pause)
+        safe.note()
+    }
+    console.print("openings {shop.openings}")
+    var refusal = kernel.wait(thread)
+    console.print("refusal {refusal}, entries {safe.entries}")
+    console.print("notes {shop.notes} and {safe.notes}")
+}

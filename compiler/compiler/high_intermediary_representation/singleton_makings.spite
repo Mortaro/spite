@@ -1,0 +1,93 @@
+# ../../documentation/optimizations.md#a-call-that-asks-for-a-singleton-being-made-waits-for-it
+
+var called_or_made = Dictionary<String, List<String>>()
+
+var _reach = WaitingReach(called_or_made)
+var _run_by_a_function = List<String>()
+var _asked_by_a_function = List<Values.MakeObject>()
+var _asked = Dictionary<String, List<Values.MakeObject>>()
+var _makes_a_singleton = Dictionary<String, Boolean>()
+var _waited_for = Dictionary<String, List<Values.MakeObject>>()
+var _most_functions_walked = 256
+
+func begin_a_function() {
+    _reach.forget()
+    _run_by_a_function = List<String>()
+    _asked_by_a_function = List<Values.MakeObject>()
+}
+
+func end_a_function(key: String, called: List<String>) {
+    called.each(_run_by_a_function.append)
+    called_or_made[key] = _run_by_a_function
+    fallback not _asked_by_a_function.is_empty
+    _asked[key] = _asked_by_a_function
+}
+
+func forget_what_is_reached() {
+    _reach.forget()
+}
+
+func note_a_making(made: Values.MakeObject, model: Model.ProgramModel) {
+    var key = made.key_it_runs
+    fallback not key.is_empty
+    _run_by_a_function.append(key)
+    var of_class = model.class_named(made.value_type.name)
+    fallback of_class and of_class.is_singleton
+    _makes_a_singleton[key] = true
+    _asked_by_a_function.append(made)
+}
+
+func reaches(key: String, waiting: List<String>): Boolean {
+    return _reach.reaches(key, waiting)
+}
+
+func waited_for_by(key: String): List<Values.MakeObject> {
+    var known = _waited_for[key]
+    fallback known != null
+    return known
+}
+
+func find_what_each_waits_for(waits: Waits) {
+    var index = 0
+    while index < waits.resumable.count {
+        var key = waits.resumable[index]
+        if not waits.pauses(key) {
+            find_what_it_waits_for(waits, key)
+        }
+        index = index + 1
+    }
+}
+
+func find_what_it_waits_for(waits: Waits, key: String) {
+    var found = List<Values.MakeObject>()
+    var seen = Dictionary<String, Boolean>()
+    var waiting = [key]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next != null
+        if not seen.contains(next) and not _makes_a_singleton.contains(next) {
+            seen[next] = true
+            fallback seen.count < _most_functions_walked
+            var asked = _asked[next]
+            if asked != null {
+                note_the_waiting(waits, asked, found)
+            }
+            var called = called_or_made[next]
+            if called != null {
+                called.each(waiting.append)
+            }
+        }
+    }
+    _waited_for[key] = found
+}
+
+func note_the_waiting(waits: Waits, asked: List<Values.MakeObject>, found: List<Values.MakeObject>) {
+    var index = 0
+    while index < asked.count {
+        var made = asked[index]
+        if waits.is_resumable(made.key_it_runs) {
+            found.append(made)
+        }
+        index = index + 1
+    }
+}
