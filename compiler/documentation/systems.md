@@ -175,6 +175,7 @@ belongs in a system's file, or into the target the compiler reads.
 
 ### ReadEvaluatePrintLoop
 
+- `_leave_the_program_no_input()`: gives the program an empty input, since the prompt reads the real one.
 - `_start_reading()`: takes the input for the prompt, and gives the program an empty one.
 - `_input_waits()`: whether a line, or the end of the input, can be read now. It never waits.
 - `_read_some()`: adds what is there to `held`, or notes that the input ended.
