@@ -947,7 +947,8 @@ func free_the_parts(model: Model.ClassModel, object: Integer) {
     }
     var parts = links.parts_inside_the_items(model)
     if not parts.is_empty {
-        release_inside_the_items(model, parts, object)
+        var items_inside = ItemsInside(this)
+        items_inside.release_what_they_hold(model, parts, object)
     }
     var index = 0
     while index < model.declared_attributes.count {
@@ -1225,58 +1226,6 @@ func release_the_items(model: Model.ClassModel, element: Model.Type, object: Int
     lowering.switch_to(after)
     fallback keeps_the_last
     hold_the_last_item(storage, position, length, element)
-}
-
-# ../../../documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
-func release_inside_the_items(model: Model.ClassModel, parts: List<Model.AttributeModel>, object: Integer) {
-    var storage = storage_of_the_items(model, object)
-    var length = count_of_the_items(model, object)
-    var stride = layout.inline_stride_of(model.key)
-    var size = lowering.constant(stride)
-    var bytes = lowering.new_register()
-    var multiplied = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        bytes,
-        'multiply',
-        length,
-        size,
-        'bits_64',
-        true,
-        false,
-    )
-    lowering.emit(multiplied)
-    var end = lowering.address_plus(storage, bytes)
-    var item = lowering.new_register()
-    var started = LowIntermediaryRepresentation.Instructions.Copy(item, storage)
-    lowering.emit(started)
-    var header = lowering.new_block()
-    var body = lowering.new_block()
-    var after = lowering.new_block()
-    lowering.jump_to(header)
-    lowering.switch_to(header)
-    var more = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(more, 'less', item, end, true)
-    lowering.emit(compared)
-    var test = LowIntermediaryRepresentation.Instructions.Branch(more, body, after)
-    lowering.emit(test)
-    lowering.switch_to(body)
-    var index = 0
-    while index < parts.count {
-        var part = parts[index]
-        release_an_attribute(part, item)
-        index = index + 1
-    }
-    var advanced = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        item,
-        'add',
-        item,
-        size,
-        'bits_64',
-        true,
-        false,
-    )
-    lowering.emit(advanced)
-    lowering.jump_to(header)
-    lowering.switch_to(after)
 }
 
 func storage_of_the_items(model: Model.ClassModel, object: Integer): Integer {
