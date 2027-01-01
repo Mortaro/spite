@@ -18,11 +18,12 @@ one() {
   [ "$topic" = compiling ] && more=$(git show HEAD:tests/compiling/printed_classes_pass_as_the_tests_do/printed_classes_pass_as_the_tests_do.spite | grep -oE '^    "[a-z_]+/[a-z0-9_/.]+"' | tr -d ' "' | tr '\n' ' ')
   git clone -q -s -n "$root" "$here/spite"
   { printf '/*\n!/tests/*/\n/tests/.shared/\n/tests/%s/\n' "$topic"; for folder in $more; do echo "/tests/$folder/"; done; } > "$here/pattern"
+  what=--test; [ "$topic" = style ] && { what=--test=Tests.Style; echo "/*" > "$here/pattern"; } # its rules look at every test there is
   git -C "$here/spite" sparse-checkout set --no-cone --stdin < "$here/pattern"; git -C "$here/spite" checkout -q "$commit"
   built=$here/spite/compiler/compiler/.spite/build; mkdir -p "$built"; cp "$compiler" "$built/compiler"
   functions=${compiler%.exe}.functions; [ -f "$functions" ] && cp "$functions" "$built/compiler.functions"
   cd "$here/spite/tests" || return
-  timeout 7200 "$built/compiler" --test $flag --standard-library-path=../standard_library < /dev/null > "$logs/$topic.txt" 2>&1; code=$?
+  timeout 7200 "$built/compiler" $what $flag --standard-library-path=../standard_library < /dev/null > "$logs/$topic.txt" 2>&1; code=$?
   log=$logs/$topic.txt
   echo "$topic: exit $code after $((SECONDS-begin)) s, pass $(grep -c '^pass ' "$log") fail $(grep -c '^fail ' "$log") skip $(grep -c '^skip ' "$log") errors $(grep -c ': error: ' "$log")" | tee -a "$result"
   cd /; rm -rf "${here:?}"
