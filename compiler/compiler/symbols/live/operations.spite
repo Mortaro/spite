@@ -46,15 +46,12 @@ func members_asked(
     var names = Dictionary<String, List<Integer>>()
     names[name] = List<Integer>()
     var exact = ""
-    var in_the_plural = ""
     var index = 0
     while index < item_members.count {
         var member = item_members[index]
         if templates.may_stand_for(member, names, false) {
             if name.ends_with("_{member}") and member.length > exact.length {
                 exact = member
-            } else if name.ends_with(member.plural) {
-                in_the_plural = member
             }
             found.append(member)
         }
@@ -62,9 +59,6 @@ func members_asked(
     }
     if not exact.is_empty {
         return [exact]
-    }
-    if not in_the_plural.is_empty {
-        return [in_the_plural]
     }
     return found
 }
@@ -128,7 +122,7 @@ func stands_for(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDecl
     templates.note_a_template(declaration, false)
     fallback not templates.patterns.is_empty
     var pattern = templates.patterns[0]
-    var pieces = pattern.replace("+", "*").split("*")
+    var pieces = pattern.split("*")
     var opening = pieces.first
     crash opening != null
     crash pieces.last != null

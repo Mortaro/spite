@@ -792,18 +792,13 @@ func specialized_over_a_class(
     var template_member = Validators.HighIntermediaryRepresentation.TemplateMember.Validator()
     fallback context.has_a_class(owner_type) and not owner_type.is_nullable
     var element_class = context.class_of(owner_type)
-    var match_parts = match.split("|")
-    var written = match_parts[0]
-    crash written != null
-    var is_plural = match_parts.count > 1
-    if is_plural {
-        judge_a_plural(template, element_class, name, written)
-    }
-    var member = reads.member_of(element_class, written, is_plural)
+    var written = match
+    var member = values.member_named(element_class, written)
     if member.is_empty {
-        member = reads.member_of(element_class, "is_{written}", is_plural)
+        member = values.member_named(element_class, "is_{written}")
     }
-    if member.is_empty and not is_plural {
+    judge_a_mapped_test(element_class, name, member)
+    if member.is_empty {
         var chained = specialized_through_a_function(owner, template, element_class, name, written)
         if chained {
             return chained
@@ -826,9 +821,6 @@ func specialized_over_a_class(
     )
     Rewriting(context).rewrite_a_caller_function(name, written, template_member_answer)
     fallback not member.is_empty
-    if is_plural {
-        check_the_plural(name, written, member)
-    }
     template_member_answer = template_member.check_a_member_and_a_value(
         context,
         template,
@@ -886,27 +878,10 @@ func specialized_over_a_class(
     return made
 }
 
-func judge_a_plural(template: Model.FunctionModel, element_class: Model.ClassModel, name: String, written: String) {
-    var naming = Naming(context, values)
-    var rule = Validators.HighIntermediaryRepresentation.PluralTemplate.Validator()
-    var singular_member = values.member_named(element_class, written)
-    var singular_type = type_of_a_found_member(element_class, singular_member)
-    var rule_answer = rule.check_a_test_to_collect(
-        context,
-        template.name,
-        singular_type,
-        name,
-        written,
-        element_class.shown,
-    )
-    context.tell(rule_answer)
-    fallback not rule_answer.is_a_mistake
-    var collected = singular_member
-    if collected.is_empty {
-        collected = naming.member_by_plural(element_class, written)
-    }
-    var collected_type = type_of_a_found_member(element_class, collected)
-    rule_answer = rule.check_a_mapped_test(context, name, collected, collected_type, element_class.shown)
+func judge_a_mapped_test(element_class: Model.ClassModel, name: String, member: String) {
+    var rule = Validators.HighIntermediaryRepresentation.MappedTest.Validator()
+    var member_type = type_of_a_found_member(element_class, member)
+    var rule_answer = rule.check(context, name, member, member_type, element_class.shown)
     context.tell(rule_answer)
 }
 
@@ -1059,44 +1034,26 @@ func specialized_over_a_shape(
 ): Model.FunctionModel? {
     var shape = context.program.shape_keyed(owner_type.name)
     crash shape
-    var parts = match.split("|")
-    var written = parts[0]
-    crash written != null
-    var is_plural = parts.count > 1
-    var candidates = values.singular_candidates(written, is_plural)
-    var index = 0
-    while index < candidates.count {
-        var candidate = candidates[index]
-        var member = shape.member_named(candidate)
-        if member {
-            var member_type = values.answer_or_nothing(member)
-            var member_index = shape_member_index(shape, candidate)
-            var template_index = template.template_index
-            var bound = Model.TemplateBinding(
-                template_index,
-                candidate,
-                member_type,
-                false,
-                member_index,
-                shape.key,
-                "",
-                null,
-                null,
-            )
-            var made = context.resolver.reading.specialized(
-                template.declaration,
-                template.owner,
-                bound,
-                null,
-                name,
-                owner,
-            )
-            owner.declared_functions.append(made)
-            return made
-        }
-        index = index + 1
-    }
-    return null
+    var written = match
+    var member = shape.member_named(written)
+    fallback member
+    var member_type = values.answer_or_nothing(member)
+    var member_index = shape_member_index(shape, written)
+    var template_index = template.template_index
+    var bound = Model.TemplateBinding(
+        template_index,
+        written,
+        member_type,
+        false,
+        member_index,
+        shape.key,
+        "",
+        null,
+        null,
+    )
+    var made = context.resolver.reading.specialized(template.declaration, template.owner, bound, null, name, owner)
+    owner.declared_functions.append(made)
+    return made
 }
 
 func shape_member_index(shape: Model.ShapeModel, name: String): Integer {
@@ -1119,46 +1076,19 @@ func specialized_over_a_union(
     match: String,
 ): Model.FunctionModel? {
     var questions = Questions(context, values)
-    var parts = match.split("|")
-    var written = parts[0]
-    crash written != null
-    var is_plural = parts.count > 1
-    var candidates = values.singular_candidates(written, is_plural)
-    var index = 0
-    while index < candidates.count {
-        var candidate = candidates[index]
-        var answered = union_member_name(owner_type, candidate)
-        if not answered.is_empty {
-            var shape = values.union_shape_of(owner_type, answered)
-            var member = shape.members[0]
-            crash member
-            var member_type = values.answer_or_nothing(member)
-            var template_index = template.template_index
-            var bound = Model.TemplateBinding(
-                template_index,
-                answered,
-                member_type,
-                false,
-                0,
-                shape.key,
-                "",
-                null,
-                null,
-            )
-            var made = context.resolver.reading.specialized(
-                template.declaration,
-                template.owner,
-                bound,
-                null,
-                name,
-                owner,
-            )
-            owner.declared_functions.append(made)
-            return made
-        }
-        index = index + 1
+    var written = match
+    var answered = union_member_name(owner_type, written)
+    if not answered.is_empty {
+        var shape = values.union_shape_of(owner_type, answered)
+        var member = shape.members[0]
+        crash member
+        var member_type = values.answer_or_nothing(member)
+        var template_index = template.template_index
+        var bound = Model.TemplateBinding(template_index, answered, member_type, false, 0, shape.key, "", null, null)
+        var made = context.resolver.reading.specialized(template.declaration, template.owner, bound, null, name, owner)
+        owner.declared_functions.append(made)
+        return made
     }
-    fallback not is_plural
     var chained = union_through_a_function(owner, template, owner_type, name, written)
     if chained {
         return chained
@@ -1541,13 +1471,6 @@ func template_match(template: Model.FunctionModel, name: String): String? {
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
     var prefix = declaration.name_before_the_slot
     var suffix = declaration.name_after_the_slot
-    var is_plural = values.template_takes_a_plural(template)
-    if is_plural {
-        var suffix_length = suffix.length
-        var rest = suffix.slice(1, suffix_length)
-        crash rest != null
-        suffix = rest
-    }
     var fits = name.starts_with(prefix) and name.ends_with(suffix)
     var fixed_length = prefix.length + suffix.length
     fallback fits and name.length > fixed_length
@@ -1555,9 +1478,6 @@ func template_match(template: Model.FunctionModel, name: String): String? {
     var middle_end = name.length - suffix.length
     var written = name.slice(prefix_length, middle_end)
     crash written != null
-    if is_plural {
-        return "{written}|plural"
-    }
     return written
 }
 
@@ -1577,8 +1497,7 @@ func walk_on(
     var index = 0
     while index < owner.declared_functions.count {
         var template = owner.declared_functions[index]
-        var is_singular = template.is_a_member_template and not values.template_takes_a_plural(template)
-        if is_singular and walks_by_the_name(template, name) {
+        if template.is_a_member_template and walks_by_the_name(template, name) {
             var held = receiver
             var is_its_own = receiver.class == HighIntermediaryRepresentation.Values.ThisRead
             if not is_its_own {
@@ -1686,7 +1605,7 @@ func walked_names(member_owner: Model.Type): List<String> {
 func parameters_of(owner: Model.Type): List<String> {
     var walked = context.resolver.owners.function_of_parameters(owner)
     crash walked
-    return walked.parameters.map_names()
+    return walked.parameters.map_name()
 }
 
 func member_index_of(model: Model.ClassModel, name: String): Integer {
@@ -1698,21 +1617,4 @@ func attribute_index_of(model: Model.ClassModel, name: String): Integer {
     var place = model.listed_index_of(name)
     crash place >= 0
     return place
-}
-
-# ../../../../documentation/metaprogramming.md#member-templates
-func check_the_plural(name: String, written: String, member: String) {
-    var naming = Naming(context, values)
-    var shown_member = member
-    if member.starts_with("get_") {
-        var length = member.length
-        var sliced_shown_member = member.slice(4, length)
-        crash sliced_shown_member != null
-        shown_member = sliced_shown_member
-    }
-    var plural = naming.plural_of(shown_member)
-    var spelled_plural = naming.plural_of(member)
-    var round_trip = Validators.HighIntermediaryRepresentation.PluralRoundTrip.Validator()
-    var round_trip_answer = round_trip.check(context, name, written, shown_member, plural, spelled_plural)
-    context.tell(round_trip_answer)
 }

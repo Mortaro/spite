@@ -3941,7 +3941,7 @@ every build.
   every attribute is kept from the proof. An index by a declaration alone reads nothing while the program has no
   listing or spread template (`fill_attribute(...)`) to get a declaration from. `model/attribute_templates.spite`
   spells the names each template can be called by for an attribute (`take_act`, and without `get_` or `set_`), and
-  looks for them among the names the program writes; a template named in the plural counts by its first letter.
+  looks for them among the names the program writes.
 - **Buys**: a walk over one class leaves the proofs of every other class alone: [a function value bound to its own
   owner](#a-function-value-bound-to-its-own-owner-holds-it-back), [one its owner
   stores](#a-function-value-its-owner-stores-in-itself-holds-it-back), and the attributes an observer hashes.
@@ -6769,7 +6769,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
   'each(greeter.say_hello)', and 'engine' is not one".
 - **Falls back**: refused with its own text.
 - **Lives in**: embedded, `templates.spite` (`specialized_over_a_class`), judged by
-  `validators/high_intermediary_representation/member_fit`, `plural_template` and `template_member`.
+  `validators/high_intermediary_representation/member_fit`, `mapped_test` and `template_member`.
 - **Checked by**: tests/templates/member_template_mistakes, member_template_map_nothing, member_template_sort_boolean,
   member_template_filter_text, member_template_any_number, own_member_template_mistakes, each_of_a_value,
   tests/functions/passed_functions.
