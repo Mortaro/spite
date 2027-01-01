@@ -13,8 +13,20 @@ func tree_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): Abst
     var name = written.slice(0, opening)
     crash name != null
     var tree = watches.class_tree_of(name, where)
+    if tree == null {
+        tree = tree_asked_about(name, where)
+    }
     fallback tree and watches.is_generic(tree)
     return tree
+}
+
+func tree_asked_about(
+    name: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+): AbstractSyntaxTree.Shapes.SourceFile? {
+    var class_file = watches.class_file_of(name, where)
+    fallback class_file and not watches.library.holds(class_file.path)
+    return watches.whole.read_tree_of(class_file)
 }
 
 # ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
