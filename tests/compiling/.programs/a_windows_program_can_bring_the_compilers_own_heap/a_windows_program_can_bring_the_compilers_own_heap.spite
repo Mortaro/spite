@@ -1,0 +1,79 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _inner = "own_heap_inner"
+var _system_functions = ["HeapAlloc", "HeapFree", "HeapReAlloc", "VirtualAlloc"]
+
+# ../../../../compiler/documentation/architecture.md#the-compilers-own-heap
+func AWindowsProgramCanBringTheCompilersOwnHeap() {
+    var folder = build.program.joined(_inner)
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    write_the_program(folder)
+    show_a_build(folder, "")
+    show_a_build(folder, "own_heap")
+}
+
+func show_a_build(folder: Path, checks: String) {
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", "--build", "--target-operating-system=windows", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = checks
+    var code = building.run()
+    var printed = building.read_output_as_string()
+    crash code != null and printed != null
+    if code != 0 {
+        console.print(printed)
+    }
+    var executable_path = folder.joined(".spite/build/{_inner}.exe")
+    var executable = File(executable_path).read_as_buffer()
+    crash executable
+    var asked = List<String>()
+    var index = 0
+    while index < _system_functions.count {
+        var name = _system_functions[index]
+        if holds(executable, name) {
+            asked.append(name)
+        }
+        index = index + 1
+    }
+    var listed = asked.join(", ")
+    console.print("with '{checks}' it asks the system for {listed}")
+    show_a_run(executable_path)
+}
+
+func holds(bytes: Buffer, name: String): Boolean {
+    var wanted: Buffer = name
+    wanted.append(0)
+    var at = 0
+    while at + wanted.filled_bytes <= bytes.filled_bytes {
+        if bytes[at] == wanted[0] and bytes.read_buffer_at(at, wanted.filled_bytes) == wanted {
+            return true
+        }
+        at = at + 1
+    }
+    return false
+}
+
+func show_a_run(executable_path: Path) {
+    fallback build.target_operating_system == "windows"
+    var running = Process(executable_path, [])
+    var code = running.run()
+    var printed = running.read_output_as_string()
+    crash code != null and printed != null
+    console.print("it ran and said {printed.trimmed}")
+}
+
+func write_the_program(folder: Path) {
+    var path = folder.joined("{_inner}.spite")
+    var file = File(path)
+    crash file.write_string("uses console = Console()\n\nfunc OwnHeapInner() \{\n    var texts = List<String>()\n    while texts.count < 100000 \{\n        texts.append(\"a text of its own, number \{texts.count}\")\n    }\n    console.print(texts.join(\" \").length)\n}\n")
+}

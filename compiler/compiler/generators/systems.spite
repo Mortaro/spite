@@ -8,6 +8,7 @@ enum System {
 
 var names = List<String>()
 var swaps_code = false
+var keeps_its_own_heap = false
 
 func Systems() {
     System.values.each(note_the_name)
@@ -22,10 +23,17 @@ func target_of(name: String): X64.Target? {
     var system: System? = name
     fallback system
     switch system {
-        'windows': return WindowsX64()
+        'windows': return windows()
         'linux': return linux()
         'mac': return null
     }
+}
+
+# ../../documentation/architecture.md#the-compilers-own-heap
+func windows(): X64.Target {
+    var target = WindowsX64()
+    target.keeps_its_own_heap = keeps_its_own_heap
+    return target
 }
 
 func linux(): X64.Target {

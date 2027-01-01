@@ -8254,11 +8254,14 @@ representation (D4432), so `--low-ir` shows where a program goes parallel and wh
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
-| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the Linux heap's own lists |
+| `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the lists of [the compiler's own heap](architecture.md#the-compilers-own-heap) |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
 | `heap_block_given_back` | `give the heap block r4 back` | `HeapFree` | the same lists |
-| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` trimmed to a 64 KiB boundary |
+| `pages` | `r4 = fresh pages of r3 bytes` | `VirtualAlloc` | a piece of a mapped region of 16 MiB, or `mmap` for any other size |
 | `pages_emptied`, `pages_given_back` | `empty the pages at r4, r5 bytes` | `VirtualFree` | `madvise`; a piece given back is kept for the next `pages` |
+| `memory_mapped`, `memory_unmapped` | `r4 = r3 bytes of memory the system maps` (only in the compiler's own heap) | `VirtualAlloc`, `VirtualFree` | `mmap`, `munmap` |
+| `pages_usable_again` | `r5 = the emptied pages at r3 usable again, r4 bytes` (only there) | `VirtualAlloc` | nothing to do |
+| `highest_bit`, `bytes_cleared` | `r4 = the place of the highest bit of r3`, `clear r4 bytes at r3` (only there) | the processor's own instructions, the same on both | |
 | `standard_stream` | `r4 = the standard stream r3` | `GetStdHandle` | the file descriptor itself |
 | `written` | `write r5 bytes at r4 to the stream r3` | `WriteFile` | `write` until every byte is written |
 | `thread_slot`, `thread_slot_given_back` | `r4 = a fresh thread slot` | `TlsAlloc`, `TlsFree` | one counter; each thread's slots sit in its own region |
@@ -8283,7 +8286,7 @@ No system's function name appears in the low representation for them, nor in the
 writes by hand (the small block allocator, the runtime routines): each names a primitive, and each generator writes
 its own system's form (`generators/windows_x64/windows_emitting.spite` answers with Windows' imports and the steps
 they need around them, the process heap and the flags; Linux answers with its system routines, named after the
-primitives, and refuses a program that needs one it doesn't have, except for the four marked "the same on both",
+primitives, and refuses a program that needs one it doesn't have, except for those marked "the same on both",
 which the shared generator writes in place). A primitive takes its arguments in their natural order in `rcx`, `rdx`, `r8` and `r9` and answers in
 `rax`. [What each system primitive answers](architecture.md#what-each-system-primitive-answers) lists them, with what
 each answers when it fails, the same on every system: no block (0) when no memory is left, a grown block kept as it was

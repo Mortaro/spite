@@ -253,8 +253,9 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
 | `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
+| `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 
-A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
+A check changes no output, fix or executable, but for `own_heap`, which changes a Windows executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
 the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the

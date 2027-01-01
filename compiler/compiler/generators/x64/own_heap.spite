@@ -1,0 +1,147 @@
+# ../../../documentation/architecture.md#the-compilers-own-heap
+
+var state = EmitterState()
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var writes_the_heap = false
+var writes_the_pages = false
+var offsets = Dictionary<String, Integer>()
+var names: List<String>
+
+var _alignment = 64
+var _heap_names = [
+    "heap_block"
+    "zeroed_heap_block"
+    "heap_block_given_back"
+    "heap_block_grown"
+    "zeroed_heap_block_grown"
+]
+var _pages_names = ["pages", "pages_given_back"]
+var _written_functions = {
+    "heap_block": "_own_heap.take"
+    "zeroed_heap_block": "_own_heap.take"
+    "heap_block_given_back": "_own_heap.give_back"
+    "heap_block_grown": "_own_heap.grow"
+    "zeroed_heap_block_grown": "_own_heap.grow"
+    "pages": "_own_heap.pages"
+    "pages_given_back": "_own_heap.pages_given_back"
+}
+
+func OwnHeap(starting_state: EmitterState) {
+    state = starting_state
+    names = _written_functions.keys()
+}
+
+func answers(name: String): Boolean {
+    return names.contains(name)
+}
+
+func note_a_wanted_name(name: String) {
+    if _heap_names.contains(name) {
+        writes_the_heap = true
+    }
+    if _pages_names.contains(name) {
+        writes_the_pages = true
+    }
+}
+
+func get_is_wanted(): Boolean {
+    return writes_the_heap or writes_the_pages
+}
+
+# ../../../documentation/architecture.md#the-compilers-own-heap
+func emitter(): Emitter {
+    take_the_programs_data()
+    write_the_functions()
+    var shape = Direct()
+    var allocation = Allocation.Registers()
+    var keeping = PlainBlocks()
+    return Emitter(program, shape, allocation, keeping, state.convention)
+}
+
+func take_the_programs_data() {
+    program.data = state.program.data
+    program.state_names = state.program.state_names
+    program.constant_labels = state.program.constant_labels
+    program.settings = state.program.settings
+    var threads_enter = state.program.uses_threads
+    program.answer_whether_threads_enter(threads_enter)
+}
+
+func write_the_functions() {
+    var writing = LowIntermediaryRepresentation.Lowering.Own.HeapFunctions(program)
+    writing.writes_the_heap = writes_the_heap
+    writing.writes_the_pages = writes_the_pages
+    writing.write()
+}
+
+# ../../../documentation/architecture.md#the-compilers-own-heap
+func emit_with(inner: Emitter) {
+    inner.emit_in_stretches(program.lowered_functions)
+    inner.state.call_fixups.each(inner.fixups.fix_a_call)
+    state.encoder.align_to(_alignment)
+    var start = state.encoder.position
+    var code = inner.encoder.code
+    var size = code.filled_bytes
+    state.encoder.code.append_buffer(code, 0, size)
+    move_the_fixups(inner.state.data_fixups, state.data_fixups, start)
+    move_the_fixups(inner.state.import_fixups, state.import_fixups, start)
+    move_the_unwinding(inner.state.unwind, start)
+    var keys = inner.state.function_offsets.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var offset = inner.state.function_offsets[key]
+        crash offset != null
+        offsets[key] = start + offset
+        state.function_offsets[key] = start + offset
+        index = index + 1
+    }
+}
+
+func move_the_fixups(moved: List<Fixup>, all: List<Fixup>, start: Integer) {
+    var index = 0
+    while index < moved.count {
+        var fixup = moved[index]
+        fixup.at = fixup.at + start
+        all.append(fixup)
+        index = index + 1
+    }
+}
+
+func move_the_unwinding(tables: UnwindTables, start: Integer) {
+    var index = 0
+    while index < tables.starts.count {
+        var function_start = tables.starts[index]
+        var function_end = tables.ends[index]
+        var prologue = tables.prologues[index]
+        var allocated = tables.allocations[index]
+        crash function_end != null and prologue != null and allocated != null
+        state.unwind.add_a_function(function_start + start, function_end + start, prologue, allocated)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#the-compilers-own-heap
+func call(name: String) {
+    var encoder = state.encoder
+    var first = state.convention.argument_registers[0]
+    var second = state.convention.argument_registers[1]
+    var key = _written_functions[name]
+    crash first != null and second != null and key != null
+    pass(first, encoder.rcx)
+    if name == "heap_block" {
+        pass(second, encoder.rcx)
+    } else if name == "zeroed_heap_block" {
+        encoder.clear_register(second)
+    } else {
+        pass(second, encoder.rdx)
+    }
+    var at = encoder.call_relative()
+    var fixup = Fixup(at, key, 0)
+    state.call_fixups.append(fixup)
+}
+
+func pass(register: Integer, source: Integer) {
+    fallback register != source
+    state.encoder.move_register(register, source)
+}
