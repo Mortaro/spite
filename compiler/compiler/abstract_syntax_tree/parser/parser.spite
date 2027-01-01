@@ -22,6 +22,7 @@ var numbers_are_the_compilers = false
 var bit_marks: BitMarks? = null
 var change_signs = ChangeSigns()
 var read_signs = List<AbstractSyntaxTree.Tokens.Token>()
+var colons_left_out = List<AbstractSyntaxTree.Shapes.LeftOutColon>()
 var calls_read = 0
 var depth = 0
 var path: String
@@ -62,6 +63,7 @@ func parse_file(): AbstractSyntaxTree.Shapes.SourceFile {
         }
     }
     comment_places.place_the_last(file, tokens)
+    file.colons_left_out = colons_left_out
     return file
 }
 
@@ -790,15 +792,31 @@ func read_cases(cases: List<AbstractSyntaxTree.Shapes.Statements.SwitchCase>) {
 func switch_case(): AbstractSyntaxTree.Shapes.Statements.SwitchCase {
     var start = current
     var value = expression()
-    if not check('colon') {
+    if check('colon') {
+        step()
+    } else if not reads_without_its_colon(true) {
         keep_unfit('case_colon')
         return empty_case()
     }
-    step()
     var body = case_body()
     var written = AbstractSyntaxTree.Shapes.Statements.SwitchCase(value, body)
     written.line = start.line
     return written
+}
+
+# ../../../documentation/fixes.md#a-case-or-a-key-without-its-colon
+func reads_without_its_colon(is_of_a_case: Boolean): Boolean {
+    var marks = bit_marks
+    fallback marks and not lost and position > 0
+    var before = tokens[position - 1]
+    crash before
+    var found = current
+    var ends = found.kind == 'close_brace' or found.kind == 'comma' or found.kind == 'end_of_file'
+    fallback found.line == before.line and not ends
+    var left_out = AbstractSyntaxTree.Shapes.LeftOutColon(before.lexeme, before.line, is_of_a_case)
+    colons_left_out.append(left_out)
+    marks.note_a_find()
+    return true
 }
 
 func empty_case(): AbstractSyntaxTree.Shapes.Statements.SwitchCase {
@@ -1609,11 +1627,12 @@ func read_pair_entries(entries: List<Compiler.Expression>) {
 
 func entry_literal(): AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
     var key = expression()
-    if not check('colon') {
+    if check('colon') {
+        step()
+    } else if not reads_without_its_colon(false) {
         keep_unfit('entry_colon')
         return empty_entry()
     }
-    step()
     var value = expression()
     return AbstractSyntaxTree.Shapes.Expressions.EntryLiteral(key, value)
 }
@@ -1864,6 +1883,7 @@ func hole_between(inner: String): Compiler.Expression? {
     var hole_parser = Parser(path, namespace, hole_tokens)
     hole_parser.depth = depth
     hole_parser.use_line = use_line
+    hole_parser.colons_left_out = colons_left_out
     if bit_marks {
         hole_parser.bit_marks = bit_marks.for_a_hole(position - 1, hole_tokens, hole_lexer.unread)
     }

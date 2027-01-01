@@ -282,6 +282,12 @@ It is an error instead where no statement stands, as in a condition, an attribut
 as in `pick().count += 1`, since writing the target twice would call it twice: the call goes on a line of its own first. So is a `+=` whose next line is
 indented no deeper, since it has no value.
 
+### A case or a key without its colon
+
+A case of a `switch` and a written key are followed by a `:`. In a file that it may repair, the parser reads on where the colon is left out and the
+value stands on the same line, as in `{"tea" 2}`, and notes it in the file's tree (`colons_left_out`). The fix `fixes/while_reading/missing_colon` tells
+each one, and the printer writes the colon. It stays an error where nothing follows on the line: before a `,`, before a `}` and at the end of the line.
+
 ### A choice between two values is an `if`
 
 The parser reads `a ? b : c` wherever a value may stand, in a file that it may repair and where the colon belonging to the question mark is there. It keeps it as

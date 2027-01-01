@@ -482,21 +482,3 @@ func reserved_name_text(found: String): String {
     }
     return "'{found}' is a reserved word and never a name: name it for what it holds, like '{other}'"
 }
-
-# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func check_a_missing_colon(
-    tokens: List<AbstractSyntaxTree.Tokens.Token>,
-    unfit: List<AbstractSyntaxTree.Shapes.Unfit>,
-): Validators.Answer {
-    fallback unfit.first
-    fallback unfit.first.place == 'case_colon' or unfit.first.place == 'entry_colon'
-    fallback unfit.first.at > 0
-    var found = tokens[unfit.first.at]
-    var before = tokens[unfit.first.at - 1]
-    fallback found and before and found.line == before.line
-    var ends = found.kind == 'close_brace' or found.kind == 'comma' or found.kind == 'end_of_file'
-    fallback not ends
-    var fixable = Validators.Answer()
-    fixable.fix = "write the ':' before '{found.lexeme}'"
-    return fixable
-}
