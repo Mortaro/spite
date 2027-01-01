@@ -4883,7 +4883,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   A call may still end the program. Then the crash that comes first is the one that is told, as with any two threads (D1747).
 - **Buys**: [calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once).
 - **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
-- **Lives in**: the high pass `calls_apart`, right after `overlapped_work` (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
+- **Lives in**: the high pass `calls_apart`, right after `smallest_lists`, so that a list which one call alone reaches keeps its index, its queue or its heap (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
   writes the question).
 - **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once, tests/optimizing/calls_that_may_meet_run_in_order,
   tests/optimizing/objects_shared_deep_down_are_written_in_order.

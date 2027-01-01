@@ -9649,7 +9649,8 @@ A light call between two heavy ones is such a declaration as well, if it can't h
 **When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
-band they start. Otherwise the run stays in order, as written.
+band they start. Otherwise the run stays in order, as written, unless
+[its size can be asked for while the program runs](#a-size-known-only-while-the-program-runs-is-asked-for-first).
 
 **Why the output cannot change (mortaro/spite#222, D1747).** Quiet work shows nothing but its halt: it prints
 nothing, touches no file, socket or process, records no fallback (a fallback writes the fallback ring and goes on),
@@ -9684,7 +9685,8 @@ right after it, before anything else happens. The pass is `high_optimization_pas
   object that use different attributes of it: `grow()` and `play()` of one `Game`, in the entry class too. What both only read is never in the way.
 - **By who holds it.** Two `Worker`s write the same attribute, but of two objects. There the program asks first: each of the two objects, and
   each object on the way to what they write, must be held once. Then neither can reach what the other writes. Otherwise the calls run as written. Two functions
-  of one object that fill two lists of it are asked the same about the lists. The question is
+  of one object that fill two lists of it are asked the same about the lists. A list used as [a set, a queue or a heap](#a-list-used-as-a-set-keeps-a-hash-index)
+  keeps that form, since the pass runs after the ones that give it: building an index is then a write like any other. The question is
   the one [the bands ask of their items](proofs.md#passes-that-write-only-what-they-alone-reach).
 
 A call takes part when it is a statement of its own or gives a number to a new name, is called on the function's own object, an attribute of it
