@@ -14,12 +14,15 @@ var outer_latch = 0
 var outer_limit = -1
 var counter_start: Long = 0
 var total_start: Long = 0
+var matching = LowIntermediaryRepresentation.LowBlock()
+var passing = LowIntermediaryRepresentation.LowBlock()
 var constants = Dictionary<Integer, Long>()
 var outer_entries = List<Integer>()
 var header: Integer
 
 var _most_steps_before = 16
 var _most_instructions = 24
+var _most_blocks = 12
 var _program = LowIntermediaryRepresentation.LoweredProgram()
 var _function = LowIntermediaryRepresentation.LowFunction("", 0)
 var _operands = LowOptimizationPasses.Operands()
@@ -28,6 +31,11 @@ var _flow = LowOptimizationPasses.Flow()
 var _path = List<Integer>()
 var _written = List<Integer>()
 var _test_block = 0
+var _latch = -1
+var _asked = -1
+var _leans_on_the_limit = false
+var _walked_blocks = List<Integer>()
+var _body_read = LowIntermediaryRepresentation.LowBlock()
 var _study: LowOptimizationPasses.LoopInvariants.Pass
 
 func KeyedLoop(
@@ -39,10 +47,6 @@ func KeyedLoop(
     _function = starting_function
     header = starting_header
     _study = LowOptimizationPasses.LoopInvariants.Pass(starting_function)
-}
-
-func get_body_block(): LowIntermediaryRepresentation.LowBlock {
-    return block_at(body)
 }
 
 func block_at(index: Integer): LowIntermediaryRepresentation.LowBlock {
@@ -63,9 +67,71 @@ func looks_right(): Boolean {
     body = test.instructions.last.when_true
     after = test.instructions.last.when_false
     fallback body != header and body != after and after != header
-    var last = body_block.instructions.last
-    fallback last.class == LowIntermediaryRepresentation.Instructions.Jump and last.block == header
-    return body_block.instructions.count <= _most_instructions and body_block.instructions.any(asks_for_the_same)
+    fallback follows_the_body(passing, false)
+    var latch = _latch
+    fallback follows_the_body(matching, true) and _latch == latch
+    return matching.instructions.any(asks_for_the_same)
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func follows_the_body(read: LowIntermediaryRepresentation.LowBlock, key_matches: Boolean): Boolean {
+    var current = body
+    var asks = false
+    var steps = 0
+    while steps < _most_blocks {
+        var block = block_at(current)
+        var last = block.instructions.last
+        if not _walked_blocks.contains(current) {
+            _walked_blocks.append(current)
+        }
+        fallback read.instructions.count + block.instructions.count <= _most_instructions
+        block.instructions.each(read.instructions.append)
+        _latch = current
+        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            if last.block == header {
+                return true
+            }
+            current = last.block
+        } else if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            current = last.when_true
+            if times_written(read, counter) > 0 or not is_below_the_limit(block, last.condition) {
+                fallback not asks and compares_keys(block, last.condition)
+                asks = true
+                _asked = last.condition
+                if not key_matches {
+                    current = last.when_false
+                }
+            }
+        } else {
+            return false
+        }
+        crash read.instructions.remove_last()
+        steps = steps + 1
+    }
+    return false
+}
+
+func compared_for(block: LowIntermediaryRepresentation.LowBlock, asked: Integer): LowIntermediaryRepresentation.Instructions.Compare? {
+    var at = place_that_defines(block, asked)
+    fallback at >= 0
+    var compared = block.instructions[at]
+    fallback compared.class == LowIntermediaryRepresentation.Instructions.Compare
+    return compared
+}
+
+func compares_keys(block: LowIntermediaryRepresentation.LowBlock, asked: Integer): Boolean {
+    var compared = compared_for(block, asked)
+    fallback compared
+    return compared.comparison == 'equal'
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func is_below_the_limit(block: LowIntermediaryRepresentation.LowBlock, asked: Integer): Boolean {
+    var compared = compared_for(block, asked)
+    fallback compared and compared.comparison == 'less' and not compared.is_signed
+    fallback compared.left == counter and compared.right == limit
+    _leans_on_the_limit = true
+    return true
 }
 
 func asks_for_the_same(instruction: Compiler.Instruction): Boolean {
@@ -95,9 +161,9 @@ func is_inside_a_counted_loop(): Boolean {
 
 func finds_the_outer_loop(): Boolean {
     var coming = _flow.predecessors_of(header)
-    fallback coming.count == 2 and coming.contains(body) and _flow.predecessors_of(body).count == 1
+    fallback coming.count == 2 and latch_of(header) == _latch and _walked_blocks.all(is_entered_from_the_loop)
     outside = coming[0]
-    if outside == body {
+    if outside == _latch {
         outside = coming[1]
     }
     var current = outside
@@ -123,6 +189,14 @@ func finds_the_outer_loop(): Boolean {
         current = previous
     }
     return false
+}
+
+func is_entered_from_the_loop(block_index: Integer): Boolean {
+    return _flow.predecessors_of(block_index).all(is_walked_or_the_header)
+}
+
+func is_walked_or_the_header(block_index: Integer): Boolean {
+    return block_index == header or _walked_blocks.contains(block_index)
 }
 
 func jumps_to(from_block: Integer, to_block: Integer): Boolean {
@@ -229,11 +303,21 @@ func steps_by_one(compared_at: Integer): Boolean {
 func steps_at(latch: LowIntermediaryRepresentation.LowBlock, at: Integer): Boolean {
     var writing = latch.instructions[at]
     if writing.class != LowIntermediaryRepresentation.Instructions.Copy {
-        return adds_one(latch.instructions, at, turned)
+        return adds_one(latch.instructions, at, turned, turned)
     }
-    var summed_at = place_that_defines(latch, writing.source)
-    fallback summed_at >= 0 and summed_at < at and times_written(latch, writing.source) == 1
-    return adds_one(latch.instructions, summed_at, writing.source)
+    fallback _study.definitions[writing.source] == 1
+    var block_index = 0
+    while block_index < _function.blocks.count {
+        var block = block_at(block_index)
+        var summed_at = place_that_defines(block, writing.source)
+        if summed_at >= 0 {
+            fallback block_index != outer_latch or summed_at < at
+            fallback _study.inside[block_index] == true and _study.dominance.dominates(block_index, outer_latch)
+            return adds_one(block.instructions, summed_at, writing.source, turned)
+        }
+        block_index = block_index + 1
+    }
+    return false
 }
 
 func times_written(block: LowIntermediaryRepresentation.LowBlock, register: Integer): Integer {
@@ -248,14 +332,10 @@ func times_written(block: LowIntermediaryRepresentation.LowBlock, register: Inte
     return times
 }
 
-func adds_one(instructions: List<Compiler.Instruction>, at: Integer, register: Integer): Boolean {
+func adds_one(instructions: List<Compiler.Instruction>, at: Integer, register: Integer, counted: Integer): Boolean {
     var instruction = instructions[at]
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
     fallback not _checks.is_checked_at(instructions, at) and instruction.operator == 'add'
-    var counted = register
-    if register != counter {
-        counted = turned
-    }
     return instruction.target == register and instruction.left == counted and constants[instruction.right] == 1
 }
 
@@ -302,7 +382,7 @@ func starts_with_numbers(): Boolean {
     var found = start_of(counter)
     fallback found != null
     counter_start = found
-    return true
+    return found >= 0 or not _leans_on_the_limit
 }
 
 func only_computes(instruction: Compiler.Instruction): Boolean {
@@ -337,8 +417,9 @@ func number_given_by(instruction: Compiler.Instruction): Long? {
 
 # ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func adds_to_one_total_by_key(): Boolean {
-    body_block.instructions.each(note_what_is_written)
-    fallback finds_the_total() and reads_the_body()
+    passing.instructions.each(note_what_is_written)
+    matching.instructions.each(note_what_is_written)
+    fallback finds_the_total() and reads_the_body(passing) and reads_the_body(matching)
     var found = start_of(total)
     fallback found != null
     total_start = found
@@ -381,15 +462,18 @@ func is_live_at(block_index: Integer, register: Integer): Boolean {
     return member >= 0 and _flow.live_in[block_index * _flow.member_count + member] == true
 }
 
-func reads_the_body(): Boolean {
-    var instructions = body_block.instructions
+func reads_the_body(read: LowIntermediaryRepresentation.LowBlock): Boolean {
+    condition = -1
+    _body_read = read
+    var instructions = read.instructions
     var index = 0
     while index + 1 < instructions.count {
         var instruction = instructions[index]
         fallback may_be_walked(instruction) and reads_what_is_known(instructions, index)
         index = index + 1
     }
-    return condition >= 0 and times_written(body_block, counter) == 1
+    fallback condition >= 0 and times_written(read, condition) == 1 and times_written(read, counter) == 1
+    return _asked < 0 or _asked == condition
 }
 
 func may_be_walked(instruction: Compiler.Instruction): Boolean {
@@ -415,7 +499,7 @@ func reads_what_is_known(instructions: List<Compiler.Instruction>, at: Integer):
         if key == turned {
             key = instruction.right
         }
-        return key != total and key != counter and is_written_before(key, at) and times_written(body_block, key) == 1
+        return key != total and key != counter and is_written_before(key, at) and times_written(_body_read, key) == 1
     }
     var index = 0
     while index < _operands.uses.count {
@@ -423,7 +507,7 @@ func reads_what_is_known(instructions: List<Compiler.Instruction>, at: Integer):
         fallback is_known_at(used, at)
         index = index + 1
     }
-    return written != counter or adds_one(instructions, at, counter)
+    return written != counter or adds_one(instructions, at, counter, counter)
 }
 
 func tells_the_keys_apart(instruction: Compiler.Instruction): Boolean {
@@ -441,7 +525,7 @@ func is_known_at(register: Integer, at: Integer): Boolean {
 func is_written_before(register: Integer, at: Integer): Boolean {
     var index = 0
     while index < at {
-        var instruction = body_block.instructions[index]
+        var instruction = _body_read.instructions[index]
         crash instruction
         if writes(instruction, register) {
             return true

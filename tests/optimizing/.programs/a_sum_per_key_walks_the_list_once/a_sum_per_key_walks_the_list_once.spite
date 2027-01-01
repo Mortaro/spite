@@ -5,6 +5,7 @@ var _sale_count = 1000
 var _customer_count = 64
 var _short_list = 5
 var _last_profit = 1234
+var _kept_sales = List<Sale>()
 
 # ../../../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func ASumPerKeyWalksTheListOnce() {
@@ -27,6 +28,9 @@ func ASumPerKeyWalksTheListOnce() {
     console.print("counted:", limited, small, large)
     var later = from_seven(sales)
     console.print("from seven on:", later)
+    _kept_sales = sales
+    var kept = of_the_kept_sales
+    console.print("of the kept sales:", kept)
     var changed = while_one_is_changed(sales)
     console.print("while one is changed:", changed)
     var grown = while_the_list_grows(sales)
@@ -37,7 +41,7 @@ func ASumPerKeyWalksTheListOnce() {
     console.print("two sums:", both)
     var other = for_other_numbers(sales)
     console.print("for other numbers:", other)
-    ["profits", "prices", "counted", "from_seven", "while_one_is_changed", "while_the_list_grows", "stopped_early", "two_sums", "for_other_numbers"].each(
+    ["profits", "prices", "counted", "from_seven", "get_of_the_kept_sales", "while_one_is_changed", "while_the_list_grows", "stopped_early", "two_sums", "for_other_numbers"].each(
         _tell_about,
     )
 }
@@ -127,6 +131,24 @@ func from_seven(sales: List<Sale>): Long {
         while index < sales.count {
             if sales[index].customer == customer {
                 profit = profit - sales[index].profit
+            }
+            index = index + 1
+        }
+        mixed = mixed + profit * (customer + 1)
+        customer = customer + 1
+    }
+    return mixed
+}
+
+func get_of_the_kept_sales(): Long {
+    var mixed: Long = 0
+    var customer = 0
+    while customer < 64 {
+        var profit = 0
+        var index = 0
+        while index < _kept_sales.count {
+            if _kept_sales[index].customer == customer {
+                profit = profit + _kept_sales[index].profit
             }
             index = index + 1
         }

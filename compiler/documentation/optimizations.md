@@ -10786,16 +10786,15 @@ its customer, in a table in the frame, and each pass reads its sum from there: 1
 **Every sum is the same, decimals too.** The walk meets the items of one key in the order the inner loop did, and begins with the same number. So each addition
 has the same two operands as before, and a `Double` rounds as it did.
 
-**When a sum doesn't fit its type,** the walk notes it, and the loops run as written. They stop where they always did, with the same report, after
-everything that the passes before it printed.
+**When a sum doesn't fit its type,** the walk notes it, and the loops run as written. They stop where they always did, with the same report.
 
 **When it applies:** the pass recognises the two loops by what they do.
 
 - The outer counter goes up by one. It meets at least 16 numbers and at most 512, or 256 when the limit is known only while the program runs.
   The list has at least 16 items. Both are asked before the walk, and with fewer the loops run as written.
-- The inner loop starts at a written number, and so does its sum. It only reads and computes, in one straight run
-  ([an `if` that adds is one](#an-if-that-only-adds-or-picks-a-value-has-no-branch)), and the sum changes only where a number worked out for the item equals
-  the outer counter.
+- The inner loop starts at a written number, and so does its sum. It only reads and computes, with at most one `if`: the one that compares a
+  number worked out for the item with the outer counter. The sum changes only where they are equal. That `if` may be a jump or
+  [no branch any more](#an-if-that-only-adds-or-picks-a-value-has-no-branch).
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
   What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
 - Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
@@ -10805,7 +10804,7 @@ call itself, since the table takes up to 4 KB of its frame.
 
 **What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
 `tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
-`a_sum_per_key_beside_a_started_call_walks_each_time`.
+`a_sum_per_key_sees_what_a_started_call_changed`.
 
 ## Build settings are constants
 
