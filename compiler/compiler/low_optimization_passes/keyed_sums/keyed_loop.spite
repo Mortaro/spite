@@ -8,6 +8,7 @@ var limit = -1
 var total = -1
 var turned = -1
 var key = -1
+var filter = -1
 var condition = -1
 var outer_header = 0
 var outer_latch = 0
@@ -23,6 +24,7 @@ var header: Integer
 var _most_steps_before = 16
 var _most_instructions = 24
 var _most_blocks = 12
+var _most_asks = 2
 var _program = LowIntermediaryRepresentation.LoweredProgram()
 var _function = LowIntermediaryRepresentation.LowFunction("", 0)
 var _operands = LowOptimizationPasses.Operands()
@@ -33,6 +35,11 @@ var _written = List<Integer>()
 var _test_block = 0
 var _latch = -1
 var _asked = -1
+var _asks = List<Integer>()
+var _asking_blocks = List<Integer>()
+var _otherwise = List<Integer>()
+var _before_the_asks = 0
+var _before_the_last_ask = 0
 var _leans_on_the_limit = false
 var _walked_blocks = List<Integer>()
 var _body_read = LowIntermediaryRepresentation.LowBlock()
@@ -67,16 +74,35 @@ func looks_right(): Boolean {
     body = test.instructions.last.when_true
     after = test.instructions.last.when_false
     fallback body != header and body != after and after != header
-    fallback follows_the_body(passing, false)
+    fallback follows_the_body(matching, true)
     var latch = _latch
-    fallback follows_the_body(matching, true) and _latch == latch
+    fallback _asks.count > 0 and _otherwise.all(is_the_first_otherwise)
+    fallback (0.._asks.count - 1).any(compares_keys_at)
+    if _asks.count == 1 {
+        var only = _asks[0]
+        crash only != null
+        _asked = only
+        fallback follows_the_body(passing, false) and _latch == latch
+    }
     return matching.instructions.any(asks_for_the_same)
+}
+
+func is_the_first_otherwise(block_index: Integer): Boolean {
+    return block_index == _otherwise[0] and _walked_blocks.contains(block_index)
+}
+
+func compares_keys_at(ask: Integer): Boolean {
+    var asking_block = _asking_blocks[ask]
+    var asked = _asks[ask]
+    crash asking_block != null and asked != null
+    var block = block_at(asking_block)
+    return compares_keys(block, asked)
 }
 
 # ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func follows_the_body(read: LowIntermediaryRepresentation.LowBlock, key_matches: Boolean): Boolean {
     var current = body
-    var asks = false
+    var went_past_the_key = false
     var steps = 0
     while steps < _most_blocks {
         var block = block_at(current)
@@ -93,13 +119,19 @@ func follows_the_body(read: LowIntermediaryRepresentation.LowBlock, key_matches:
             }
             current = last.block
         } else if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            var asking_block = current
             current = last.when_true
             if times_written(read, counter) > 0 or not is_below_the_limit(block, last.condition) {
-                fallback not asks and compares_keys(block, last.condition)
-                asks = true
-                _asked = last.condition
-                if not key_matches {
+                fallback compared_for(block, last.condition)
+                if key_matches {
+                    fallback _asks.count < _most_asks
+                    note_an_ask(read, asking_block, last)
+                } else if last.condition == _asked {
+                    fallback not went_past_the_key
+                    went_past_the_key = true
                     current = last.when_false
+                } else {
+                    fallback _asks.contains(last.condition)
                 }
             }
         } else {
@@ -109,6 +141,21 @@ func follows_the_body(read: LowIntermediaryRepresentation.LowBlock, key_matches:
         steps = steps + 1
     }
     return false
+}
+
+func note_an_ask(
+    read: LowIntermediaryRepresentation.LowBlock,
+    asking_block: Integer,
+    branch: LowIntermediaryRepresentation.Instructions.Branch,
+) {
+    var before = read.instructions.count - 1
+    if _asks.is_empty {
+        _before_the_asks = before
+    }
+    _before_the_last_ask = before
+    _asks.append(branch.condition)
+    _asking_blocks.append(asking_block)
+    _otherwise.append(branch.when_false)
 }
 
 func compared_for(
@@ -420,12 +467,82 @@ func number_given_by(instruction: Compiler.Instruction): Long? {
 
 # ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func adds_to_one_total_by_key(): Boolean {
+    fallback picks_the_key_and_the_filter()
     passing.instructions.each(note_what_is_written)
     matching.instructions.each(note_what_is_written)
     fallback finds_the_total() and reads_the_body(passing) and reads_the_body(matching)
+    fallback filter < 0 or leaves_the_total_alone_before_the_asks()
     var found = start_of(total)
     fallback found != null
     total_start = found
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func picks_the_key_and_the_filter(): Boolean {
+    if _asks.count == 1 {
+        return true
+    }
+    var ask = 0
+    while ask < _asks.count {
+        var asking_block = _asking_blocks[ask]
+        var asked = _asks[ask]
+        crash asking_block != null and asked != null
+        var block = block_at(asking_block)
+        var compared = compared_for(block, asked)
+        crash compared
+        if compared.left == turned or compared.right == turned {
+            fallback _asked < 0 and compared.comparison == 'equal'
+            _asked = asked
+        } else {
+            filter = asked
+        }
+        ask = ask + 1
+    }
+    fallback _asked >= 0 and filter >= 0
+    var latch = _latch
+    fallback follows_the_body(passing, false) and _latch == latch
+    return loads_only_what_was_loaded_before_the_asks
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func get_loads_only_what_was_loaded_before_the_asks(): Boolean {
+    var index = _before_the_asks
+    while index < matching.instructions.count {
+        var instruction = matching.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+            fallback was_loaded_before_the_asks(instruction)
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func was_loaded_before_the_asks(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
+    var key_names = Model.KeyNames()
+    var owner = key_names.owner_of(loaded.region)
+    fallback not owner.is_empty and times_written(matching, loaded.address) <= 1
+    var index = 0
+    while index < _before_the_asks {
+        var earlier = matching.instructions[index]
+        crash earlier
+        if earlier.class == LowIntermediaryRepresentation.Instructions.Load and earlier.address == loaded.address and key_names.owner_of(earlier.region) == owner {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func leaves_the_total_alone_before_the_asks(): Boolean {
+    var index = 0
+    while index < _before_the_last_ask {
+        var instruction = matching.instructions[index]
+        crash instruction
+        _operands.read(instruction)
+        fallback not _operands.uses.contains(total) and not _operands.defines.contains(total)
+        index = index + 1
+    }
     return true
 }
 

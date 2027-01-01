@@ -11337,17 +11337,23 @@ has the same two operands as before, and a `Double` rounds as it did.
 - The inner loop starts at a written number, and so does its sum. It only reads and computes, with at most one `if`: the one that compares a
   number worked out for the item with the outer counter. The sum changes only where they are equal. That `if` may be a jump or
   [no branch any more](#an-if-that-only-adds-or-picks-a-value-has-no-branch).
+- That `if` may ask one more question about the item, before or after the key: `if sale.region == region and sale.quarter == 3`. The walk
+  then adds an item only where the second answer holds. The second question doesn't read the outer counter or the sum, both ways past the
+  two questions lead to the same place, and every attribute it, or the sum after it, reads belongs to an object the loop read before its
+  first question.
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
+  Working out a value, such as the best sum so far (`best = best.maximum(profit)`), changes nothing the inner loop reads.
   A `console.print` in the outer loop is enough to refuse: once it is built in, it writes its text to memory the pass can't name.
   What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
 - Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
 
-**When it does not:** everything above that isn't so, two sums in one inner loop, a `Long` sum that needs its overflow check, and a function that may
+**When it does not:** everything above that isn't so, two sums in one inner loop, a third question, a second question that compares with the outer
+counter or reads through another object (`sale.shop.quarter`), a `Long` sum that needs its overflow check, and a function that may
 call itself, since the table takes up to 4 KB of its frame.
 
 **What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
-`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
-`a_sum_per_key_sees_what_a_started_call_changed`.
+`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before`,
+`a_sum_per_key_sees_what_a_started_call_changed` and `a_sum_per_key_passes_a_pick_and_a_second_test`.
 
 ## A decimal total is tested while it runs in lanes
 

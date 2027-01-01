@@ -1212,10 +1212,7 @@ func test_fingerprints_read_while_running() {
 
 func test_fixpoint_loops_reported() {
     var program = Started("optimizing", "fixpoint_loops_reported")
-    program.flags = [
-        "--optimization-report=.spite/reports/optimization_report.md"
-        "--hot-reload=false"
-    ]
+    program.flags = ["--optimization-report=.spite/reports/optimization_report.md", "--hot-reload=false"]
     crash program.answers(["own facts: 6", "callee facts: 4", "early read: 12", "loose appends: 13", "counted rounds: 2", "two walks: 5", "quiet helper: 6 true", "switch walk: 4", "## Fixed-point loops that run every pass (8)", "- [callee_facts.spite:40](../../callee_facts.spite#L40): a fixed-point loop over `studied` runs every pass each round: (1) `FixpointLoopsReported.CalleeFacts.read_callee` reads entries of other items told apart from its own by their separator alone, and no proof shows a key never holds it", "- [counted_rounds.spite:41](../../counted_rounds.spite#L41): a fixed-point loop over `studied` runs every pass each round: each round does more than run the pass", "- [early_read.spite:40](../../early_read.spite#L40): a fixed-point loop over `studied` runs every pass each round: (1) `FixpointLoopsReported.EarlyRead.read_callee` reads `written` under `this.current_key`, which is not proven to be a key the pass listed; (3) `current_key` may be read in `FixpointLoopsReported.EarlyRead.note` before the pass writes it; (4) `FixpointLoopsReported.EarlyRead.read_item` replaces `current_key`", "- [loose_appends.spite:40](../../loose_appends.spite#L40): a fixed-point loop over `studied` runs every pass each round: (2) `FixpointLoopsReported.LooseAppends.read_callee` appends to `pending` without testing `studied` first; (4) `FixpointLoopsReported.LooseAppends.note` appends to `written` without a `contains` test", "- [own_facts.spite:40](../../own_facts.spite#L40): a fixed-point loop over `studied` runs every pass each round: every obligation holds, and a build that can be inspected or traces fallbacks runs it as written", "- [quiet_helper.spite:41](../../quiet_helper.spite#L41): a fixed-point loop over `studied` runs every pass each round: every obligation holds, and a build that can be inspected or traces fallbacks runs it as written", "- [switch_walk.spite:35](../../switch_walk.spite#L35): a fixed-point loop over `studied` runs every pass each round: (5) `FixpointLoopsReported.SwitchWalk.callee_writes` may take a `fallback`, which the fallback ring records", "- [two_walks.spite:33](../../two_walks.spite#L33): a fixed-point loop over `studied` runs every pass each round: (5) `FixpointLoopsReported.TwoWalks.has_a_leaf` may take a `fallback`, which the fallback ring records"])
 }
 
@@ -2044,6 +2041,13 @@ func test_a_sum_per_key_walks_the_list_once() {
     var program = Started("optimizing", "a_sum_per_key_walks_the_list_once")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["profits: 952043 77246 0", "prices: 33852.86981327195", "prices added by hand: 33852.86981327195", "counted: 29769 85 32608", "from seven on: -929322", "of the kept sales: 952043", "while one is changed: 1583356", "while the list grows: 2170620", "when it stops early: 5918", "two sums: 2204306", "for other numbers: 4353972", "profits has a table: true", "prices has a table: true", "counted has a table: true", "from_seven has a table: true", "get_of_the_kept_sales has a table: true", "while_one_is_changed has a table: false", "while_the_list_grows has a table: false", "stopped_early has a table: false", "two_sums has a table: false", "for_other_numbers has a table: false"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func test_a_sum_per_key_passes_a_pick_and_a_second_test() {
+    var program = Started("optimizing", "a_sum_per_key_passes_a_pick_and_a_second_test")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["the best region: 520", "the largest profit: 520", "in the fourth quarter: 224648 224648 224648", "for other tests: 199533 174358 238098", "ASumPerKeyPassesAPickAndASecondTest has a table: true", "largest_profit has a table: true", "of_the_fourth_quarter has a table: true", "in_the_fourth_quarter has a table: true", "in_its_own_quarter has a table: false", "of_the_shops_fourth_quarter has a table: false", "of_the_fourth_quarter_at_a_gain has a table: false"])
 }
 
 func test_a_sum_per_key_that_does_not_fit_stops_as_before() {
