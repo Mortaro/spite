@@ -4173,9 +4173,10 @@ numbers, and used to keep the lowest 32 bits of a larger sum: two texts of 1.5 G
 - A text [joined in one piece](#text-joined-in-one-piece) compares the sum with that limit before it asks for the room (`TextJoins.stop_when_too_long`).
 - A text that is appended to compares the length it will have in `String._make_room_for`.
 
-Both stop through `String._length_that_fits`, a function of the library whose `crash` shows how many bytes the text would take and how many a text
-holds (`bytes_of_a_text_too_long`, `_most_bytes_a_text_holds`), then the lines of the program. The two names are the message: a line printed from
-here would make every text join reach the console, and no text could be worked out while compiling any more. **What it
+Both stop through `String._length_that_fits`, a function of the library whose `crash` says there is no room for a text past 2147483647 bytes
+(`room_for_a_text_past_2147483647_bytes is null`), then the lines of the program. The name of that local is the message, and the report does not
+show how long the text would be: a line printed from here, or a second comparison, costs objects in every program that joins texts
+([short texts](#a-text-takes-the-room-its-bytes-need)). **What it
 costs:** one comparison and one branch never taken for each join with a text in it and two pieces or more. A text made of one piece, and one
 made of numbers and written words only, is never that long and compares nothing.
 
