@@ -49,30 +49,27 @@ func leave_out_the_note() {
 }
 
 func read_what_is_tested() {
-    var condition = guard.condition
-    fallback condition and condition.class == HighIntermediaryRepresentation.Values.Negation
-    var asked = condition.negated
-    fallback asked
-    if asked.class == HighIntermediaryRepresentation.Values.PresenceTest {
-        tested = asked.tested
+    fallback guard.condition and guard.condition.class == HighIntermediaryRepresentation.Values.Negation
+    fallback guard.condition.negated
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        tested = guard.condition.negated.tested
         return
     }
     asks_for_truth = true
-    if asked.class == HighIntermediaryRepresentation.Values.Negation {
-        read_an_emptiness(asked.negated)
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Negation {
+        read_an_emptiness(guard.condition.negated.negated)
         return
     }
-    if asked.class == HighIntermediaryRepresentation.Values.Call and is_a_truth_conversion(asked) {
-        tested = asked.arguments.first
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Call and is_a_truth_conversion(guard.condition.negated) {
+        tested = guard.condition.negated.arguments.first
         return
     }
-    if asked.class == HighIntermediaryRepresentation.Values.Conversion {
-        tested = asked.converted
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Conversion {
+        tested = guard.condition.negated.converted
         return
     }
-    if asked.value_type.kind == 'scalar' and asked.value_type.name == "Boolean" {
-        tested = asked
-    }
+    fallback guard.condition.negated.value_type.kind == 'scalar' and guard.condition.negated.value_type.name == "Boolean"
+    tested = guard.condition.negated
 }
 
 func read_an_emptiness(asked: Compiler.Value?) {
@@ -87,22 +84,19 @@ func is_a_truth_conversion(call: HighIntermediaryRepresentation.Values.Call): Bo
 }
 
 func read_who_hands_it_on() {
-    var called = call_tested()
-    fallback called
-    handed_on_by = called.function.key
+    fallback call_tested
+    handed_on_by = call_tested.function.key
 }
 
-func call_tested(): HighIntermediaryRepresentation.Values.Call? {
-    var value = tested
-    fallback value
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value
+func get_call_tested(): HighIntermediaryRepresentation.Values.Call? {
+    fallback tested
+    if tested.class == HighIntermediaryRepresentation.Values.Call {
+        return tested
     }
-    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and place > 0
+    fallback tested.class == HighIntermediaryRepresentation.Values.LocalRead and place > 0
     var before = block.statements[place - 1]
     fallback before and before.class == HighIntermediaryRepresentation.Statements.Declare
-    fallback before.name == value.name
-    var declared = before.value
-    fallback declared and declared.class == HighIntermediaryRepresentation.Values.Call
-    return declared
+    fallback before.name == tested.name
+    fallback before.value and before.value.class == HighIntermediaryRepresentation.Values.Call
+    return before.value
 }

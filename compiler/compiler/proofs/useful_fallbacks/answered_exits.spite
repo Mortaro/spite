@@ -58,6 +58,10 @@ func read_an_if(
 # ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
 func read_a_return(value: Compiler.Value?) {
     fallback value
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and keeps_what_it_converts(value) {
+        read_a_return(value.converted)
+        return
+    }
     if value.class == HighIntermediaryRepresentation.Values.Call {
         handed_on_from.append(value.function.key)
         return
@@ -65,9 +69,14 @@ func read_a_return(value: Compiler.Value?) {
     if not is_always_true(value) {
         may_answer_false = true
     }
-    if not is_always_there(value) {
-        may_answer_null = true
-    }
+    fallback not is_always_there(value)
+    may_answer_null = true
+}
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func keeps_what_it_converts(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    fallback not conversion.answers_null_when_it_does_not_fit
+    return conversion.kind == 'nullable' or conversion.kind == 'present' or conversion.kind == 'proven'
 }
 
 func is_always_there(value: Compiler.Value): Boolean {

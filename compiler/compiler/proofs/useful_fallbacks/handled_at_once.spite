@@ -45,9 +45,8 @@ func is_a_plain_question(branch: HighIntermediaryRepresentation.Statements.If): 
 
 func leaves_in(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
     fallback block and not block.statements.is_empty
-    var last = block.statements.last
-    crash last
-    return last.class == HighIntermediaryRepresentation.Statements.Return or last.class == HighIntermediaryRepresentation.Statements.Stop
+    crash block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
 }
 
 func count_what_is_asked(condition: Compiler.Value?) {
@@ -118,8 +117,19 @@ func only_compares(value: Compiler.Value, function: HighIntermediaryRepresentati
         HighIntermediaryRepresentation.Values.PresenceTest: return true
         HighIntermediaryRepresentation.Values.Conversion: return true
         HighIntermediaryRepresentation.Values.Call: return value.function.owner == "Boolean" and value.arguments.count == 1
+        HighIntermediaryRepresentation.Values.ThisRead: return false
+        HighIntermediaryRepresentation.Values.AttributeRead: return false
+        HighIntermediaryRepresentation.Values.MakeObject: return false
+        HighIntermediaryRepresentation.Values.ForeignCall: return false
+        HighIntermediaryRepresentation.Values.Class.Membership: return false
+        HighIntermediaryRepresentation.Values.Function.Value: return false
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.Class.Object: return false
+        HighIntermediaryRepresentation.Values.Class.OfValue: return false
+        HighIntermediaryRepresentation.Values.Function.Fact: return false
     }
-    return false
 }
 
 func is_a_parameter(name: String, function: HighIntermediaryRepresentation.HighFunction): Boolean {
