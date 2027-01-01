@@ -11,14 +11,15 @@ func FruitStock() {
     stock["apples"] = 4
     stock["plums"] = 1
     console.print("apples:", stock["apples"])
-    console.print("cherries:", stock["cherries"])
+    var has_cherries = stock.contains("cherries")
+    console.print("has cherries:", has_cherries)
     var kinds = stock.keys()
     console.print(stock.count, "kinds:", kinds)
 }
 ```
 ```output
 apples: 4
-cherries: null
+has cherries: false
 3 kinds: [apples, pears, plums]
 ```
 
