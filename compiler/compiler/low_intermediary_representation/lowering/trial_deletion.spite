@@ -57,6 +57,7 @@ func write(table_size: Integer) {
     write_the_suspect()
     write_the_let_go()
     write_the_drop_point()
+    write_the_drop_point_at_once()
     write_the_when_due()
     write_the_find()
     write_the_add()
@@ -80,6 +81,9 @@ func write_nothing_to_do() {
     machine.begin("_cycle_when_due", 0)
     machine.answered_nothing()
     machine.finish()
+    machine.begin("_cycle_drop_point_at_once", 0)
+    machine.answered_nothing()
+    machine.finish()
 }
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
@@ -96,6 +100,21 @@ func write_the_drop_point() {
     var checking = machine.opened_when(waiting)
     machine.answered_nothing()
     machine.closed(checking)
+    var no_arguments = machine.none_listed()
+    machine.called_for_nothing("_cycle_when_due", no_arguments)
+    machine.answered_nothing()
+    machine.finish()
+}
+
+# ../../../documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func write_the_drop_point_at_once() {
+    machine.begin("_cycle_drop_point_at_once", 0)
+    var base = record()
+    if lowering.state.program.uses_threads {
+        var threads = CycleThreads(machine)
+        threads.return_unless_alone(base)
+    }
+    machine.stored_number(base, _left, 0)
     var no_arguments = machine.none_listed()
     machine.called_for_nothing("_cycle_when_due", no_arguments)
     machine.answered_nothing()
