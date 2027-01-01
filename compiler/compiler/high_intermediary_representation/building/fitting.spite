@@ -76,16 +76,10 @@ func plainly_fitted(expression: Compiler.Expression?, value: Compiler.Value, wan
 }
 
 # ../../../documentation/high_representation.md#a-cast-is-its-plain-call
-func plain_cast_of(
-    expression: Compiler.Expression?,
-    value: Compiler.Value,
-    wanted: Model.Type,
-): Compiler.Expression? {
+func plain_cast_of(expression: Compiler.Expression?, value: Compiler.Value, wanted: Model.Type): Compiler.Expression? {
     var given = value.value_type
     fallback expression and not given.is_the_same_as(wanted)
-    if is_on_its_own_line and are_both_numbers(given, wanted) {
-        return null
-    }
+    fallback not is_on_its_own_line or not are_both_numbers(given, wanted)
     var met = Desugaring.MetForm('cast', context, values)
     met.written = expression
     met.given = value
