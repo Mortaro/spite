@@ -1641,7 +1641,7 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+A class holding a `List` of its own kind is freed without the pending list too: [a tree that keeps its children in a list is turned too](#a-tree-that-keeps-its-children-in-a-list-is-turned-too).
 
 ### A tree nobody sees freed is turned into a chain
 
@@ -1676,6 +1676,31 @@ grows on the stack or the heap. `_free_{key}` still lets go of the two children 
 Measured in instructions (`valgrind`), for a program that builds a tree of small objects and lets it go: a tree 1 000 000 deep with a leaf at each level took 491.7 million and takes
 244.1 million; a full tree of 20 levels (1 048 575 objects) took 260.6 million and takes 135.3 million. The tests in `tests/optimizing` are `a_tree_is_freed_without_a_list`,
 `trees_are_freed_on_several_threads` and `a_tree_that_may_hold_a_cycle_keeps_its_list`.
+
+### A tree that keeps its children in a list is turned too
+
+```gdscript piece
+var children = List<Node>()
+```
+
+A class whose objects reach their own kind only through one list of it is freed without a pending list as well (#630), by
+`_free_the_tree_{key}(object)` (`low_intermediary_representation/lowering/children_in_a_list.spite`). It takes the children from the end of the list,
+one at a time, and makes the list shorter by one each time. A child that something else still holds only loses a count. A child that is gone too
+keeps its parent in its count, which is of no use any more, and is next: its own list is taken down the same way. When a list is empty, it and its
+buffer are given back, then the object's texts and other parts, then the object itself, and its parent goes on where its list ended.
+
+A list that something else holds too only loses a count, and its children stay. No object needs a call, and no list grows on the stack or the heap.
+
+**When it applies:** as for [a turned tree](#a-tree-nobody-sees-freed-is-turned-into-a-chain), with one list of the class in place of the two
+links. The list holds the class itself, never `null`, keeps its items on pointers and has no `drop()`; the object has no link to its own kind
+beside it, and nothing else in the object or the list leads back to the class. A class that the cycle collector may have to look at keeps the pending
+list: a program that holds a node's list anywhere but in its node, like `var kept = top.children`, is one, since that list could be handed a node
+that holds it. `_free_{key}` only calls `_free_the_tree_{key}`, so a node let go by a list that is freed elsewhere is taken down the same way.
+
+**What a program can observe:** the time, and nothing else.
+
+The tests in `tests/optimizing` are `a_tree_of_lists_is_freed_without_a_list`, `trees_of_lists_are_freed_on_several_threads` and
+`a_tree_of_lists_that_may_hold_a_cycle_keeps_its_list`.
 
 ### A shape holds only the classes that fill it
 

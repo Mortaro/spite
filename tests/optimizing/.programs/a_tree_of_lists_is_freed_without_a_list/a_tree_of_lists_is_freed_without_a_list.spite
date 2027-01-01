@@ -1,0 +1,77 @@
+# ../../../../compiler/documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
+
+uses console = Console()
+uses code = WrittenCode()
+
+var _depth = 1000000
+var _levels = 8
+var _wide = 4
+
+func ATreeOfListsIsFreedWithoutAList() {
+    load "../../../.shared/written_code"
+    var deep = code.unknown(_depth)
+    deep_on_one_side(deep)
+    console.print("the deep tree is freed")
+    full_on_every_side()
+    what_is_still_held_stays()
+    var is_turned = code.has_function("_free_the_tree_ATreeOfListsIsFreedWithoutAList.Node")
+    var waits = code.has_function("_free_onto_ATreeOfListsIsFreedWithoutAList.Node")
+    console.print("turned into a chain {is_turned}, waits on a list {waits}")
+}
+
+func deep_on_one_side(deep: Integer) {
+    var root = Node("root")
+    var count = 1
+    while count < deep {
+        var next = Node("node {count}")
+        next.children.append(root)
+        var leaf = Node("leaf")
+        next.children.append(leaf)
+        root = next
+        count = count + 1
+    }
+    console.print("made a tree {count} deep, on top is {root.name}")
+}
+
+func full_on_every_side() {
+    var levels = code.unknown(_levels)
+    var root = grown(levels)
+    var count = root.size
+    console.print("made a full tree of {count}")
+}
+
+func grown(levels: Integer): Node {
+    var made = Node("level {levels}")
+    if levels > 1 {
+        var index = 0
+        while index < _wide {
+            var child = grown(levels - 1)
+            made.children.append(child)
+            index = index + 1
+        }
+    }
+    return made
+}
+
+func what_is_still_held_stays() {
+    var kept = Node("kept")
+    var below = Node("below the kept one")
+    kept.children.append(below)
+    hold_twice(kept)
+    var first = kept.children[0]
+    crash first
+    console.print("still held: {kept.name}, {first.name}")
+}
+
+func hold_twice(kept: Node) {
+    var top = Node("top")
+    var side = Node("side")
+    side.children.append(kept)
+    side.children.append(kept)
+    var gone = Node("gone")
+    side.children.append(gone)
+    top.children.append(side)
+    top.children.append(side)
+    top.children.append(kept)
+    console.print("held in {top.size} ways")
+}

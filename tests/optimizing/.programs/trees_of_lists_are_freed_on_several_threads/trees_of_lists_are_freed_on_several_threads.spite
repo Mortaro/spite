@@ -1,0 +1,70 @@
+# ../../../../compiler/documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
+
+uses console = Console()
+uses build = Build()
+uses code = WrittenCode()
+uses forest = Forest()
+uses planter = Planter()
+
+var kernel = DynamicLibrary()
+
+var _wait_for_ever = -1
+
+func TreesOfListsAreFreedOnSeveralThreads() {
+    load "../../../.shared/written_code"
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == "linux" {
+        library_file = "fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
+    crash opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("context", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("handle", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    var planting = ForeignCallback(planter.plant, 'no_context')
+    var thread = start(planting.address)
+    var grown = forest.grow_and_cut
+    crash wait_for(thread, _wait_for_ever) == 0
+    console.print("grown {grown}, planted {planter.planted}")
+    console.print("the shared tree still weighs {forest.shared.weight}")
+    var lines = code.low("_free_the_tree_TreesOfListsAreFreedOnSeveralThreads.Node")
+    var counted = lines.count_where(counts_for_every_thread)
+    console.print("counts taken down with a lock: {counted}")
+}
+
+func counts_for_every_thread(line: String): Boolean {
+    return line.contains("is_a_count=true")
+}
+
+func start(address: Long): Long {
+    var nothing: Long = 0
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = nothing
+    call.arguments["stack"] = nothing
+    call.arguments["start"] = address
+    call.arguments["context"] = nothing
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = nothing
+    return call.call()
+}
+
+func wait_for(handle: Long, milliseconds: Integer): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["handle"] = handle
+    call.arguments["milliseconds"] = milliseconds
+    return call.call()
+}

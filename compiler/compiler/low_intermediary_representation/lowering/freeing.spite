@@ -643,6 +643,10 @@ func lower_a_free(key: String) {
         lower_a_deep_free(key)
         return
     }
+    if links.is_turned_through_a_list(key) {
+        lower_a_handed_free(key)
+        return
+    }
     lowering.start("_free_{key}")
     last_link = -1
     var object = lowering.new_register()
@@ -1441,6 +1445,20 @@ func lower_a_deep_free(key: String) {
     pending_arguments.append(left_pending)
     var freed = LowIntermediaryRepresentation.Instructions.Call(-1, "_free_the_pending", pending_arguments, -1, false)
     lowering.emit(freed)
+    var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
+    lowering.emit(nothing)
+    program.lowered_functions.append(lowering.state.function)
+}
+
+# ../../../documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
+func lower_a_handed_free(key: String) {
+    lowering.start("_free_{key}")
+    var object = lowering.new_register()
+    lowering.state.function.parameter_count = 1
+    var arguments = List<Integer>()
+    arguments.append(object)
+    var handed = LowIntermediaryRepresentation.Instructions.Call(-1, "_free_the_tree_{key}", arguments, -1, false)
+    lowering.emit(handed)
     var nothing = LowIntermediaryRepresentation.Instructions.Return(-1, -1, false)
     lowering.emit(nothing)
     program.lowered_functions.append(lowering.state.function)

@@ -1,0 +1,125 @@
+# ../../../documentation/optimizations.md#a-tree-that-keeps-its-children-in-a-list-is-turned-too
+
+var node = -1
+var library_members = Symbols.LibraryMembers()
+var freeing: Freeing
+var machine: MachineWriting
+var tree_key: String
+
+var _count_offset = 8
+
+func ChildrenInAList(starting_freeing: Freeing, starting_machine: MachineWriting, starting_node: Integer, key: String) {
+    freeing = starting_freeing
+    machine = starting_machine
+    node = starting_node
+    tree_key = key
+}
+
+func write(model: Model.ClassModel) {
+    var children = freeing.links.children_list_of(model)
+    crash children
+    var offset = freeing.layout.offset_of(children)
+    var list_model = freeing.high.model.class_named(children.attribute_type.name)
+    crash list_model
+    machine.stored_number(node, _count_offset, 0)
+    var entering = machine.loop_top()
+    let_go_of_a_shared_list(offset, list_model.key)
+    var resuming = machine.loop_top()
+    var finishing = machine.writing.new_block()
+    var list = machine.loaded(node, offset)
+    var missing = machine.is_zero(list)
+    var without_a_list = machine.opened_unless(missing)
+    var length = freeing.count_of_the_items(list_model, list)
+    var is_empty = machine.is_zero(length)
+    var emptied = machine.opened_unless(is_empty)
+    var last = machine.plus_number(length, -1)
+    note_the_length(list_model, list, last)
+    var storage = freeing.storage_of_the_items(list_model, list)
+    var element = list_model.bound_types["$element_type"]
+    crash element
+    var child = freeing.load_an_item(storage, last, element)
+    var left = counted_down(child, tree_key)
+    var is_held = machine.compared_to('not_equal', left, 0)
+    var gone = machine.opened_when(is_held)
+    machine.writing.jump_to(resuming)
+    machine.writing.switch_to(gone)
+    machine.stored(child, _count_offset, node)
+    machine.copied(node, child)
+    machine.writing.jump_to(entering)
+    machine.writing.switch_to(emptied)
+    let_go_of_the_list(list_model, list)
+    machine.writing.jump_to(finishing)
+    machine.writing.switch_to(without_a_list)
+    machine.writing.jump_to(finishing)
+    machine.writing.switch_to(finishing)
+    let_go_of_the_rest(model, children)
+    go_back_up(resuming)
+}
+
+func let_go_of_a_shared_list(offset: Integer, list_key: String) {
+    var list = machine.loaded(node, offset)
+    var missing = machine.is_zero(list)
+    var after = machine.opened_unless(missing)
+    var left = counted_down(list, list_key)
+    var is_held = machine.compared_to('not_equal', left, 0)
+    var shared = machine.opened_when(is_held)
+    machine.stored_number(node, offset, 0)
+    machine.closed(shared)
+    machine.closed(after)
+}
+
+func note_the_length(list_model: Model.ClassModel, list: Integer, length: Integer) {
+    var attribute = list_model.attribute_named(library_members.length)
+    crash attribute
+    var offset = freeing.layout.offset_of(attribute)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(list, offset, length, 'bits_32', "", false)
+    machine.writing.emit(stored)
+}
+
+func let_go_of_the_list(list_model: Model.ClassModel, list: Integer) {
+    var index = 0
+    while index < list_model.declared_attributes.count {
+        var attribute = list_model.declared_attributes[index]
+        freeing.release_an_attribute(attribute, list)
+        index = index + 1
+    }
+    machine.freed(list)
+}
+
+func let_go_of_the_rest(model: Model.ClassModel, children: Model.AttributeModel) {
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.name != children.name {
+            freeing.release_an_attribute(attribute, node)
+        }
+        index = index + 1
+    }
+}
+
+func go_back_up(resuming: Integer) {
+    var parent = machine.loaded(node, _count_offset)
+    machine.freed(node)
+    var is_the_top = machine.is_zero(parent)
+    var going = machine.opened_when(is_the_top)
+    machine.answered_nothing()
+    machine.writing.switch_to(going)
+    machine.copied(node, parent)
+    machine.writing.jump_to(resuming)
+}
+
+func counted_down(object: Integer, key: String): Integer {
+    var counting = Counting(machine.writing.state)
+    var own_type = Model.Type('object', key)
+    if machine.program.uses_threads and not counting.counts_plainly(own_type) {
+        var left = machine.writing.new_register()
+        var decremented = LowIntermediaryRepresentation.Instructions.AtomicAdd(left, object, _count_offset, -1)
+        decremented.is_a_count = true
+        machine.writing.emit(decremented)
+        return left
+    }
+    var count = machine.loaded(object, _count_offset)
+    var lowered = machine.plus_number(count, -1)
+    machine.stored(object, _count_offset, lowered)
+    return lowered
+}
