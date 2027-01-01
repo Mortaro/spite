@@ -82,12 +82,37 @@ func operation_holding(inner: Compiler.Expression?): Compiler.Expression? {
 func get_can_be_written(): Boolean {
     fallback site.reads_quietly and is_in_the_tree
     if kept {
-        return true
+        return not is_wanted_as_a_value or not holds_side(site.sides_with_no_short_answer)
     }
     if statement_asking == null {
         return true
     }
     return not is_the_test_alone and runs_with_its_answer(statement_asking)
+}
+
+# ../../../documentation/proofs.md#proving-what-is-proven-is-an-error
+func get_is_wanted_as_a_value(): Boolean {
+    fallback operation_holding(part) == null
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if condition_of(found.statement) === part {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func holds_side(sides: List<Compiler.Expression>): Boolean {
+    var index = 0
+    while index < sides.count {
+        if sides[index] === kept {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func get_is_in_the_tree(): Boolean {
@@ -189,6 +214,13 @@ func written_answer(): String {
 
 func answer_of_the_part(): Compiler.Expression {
     if kept {
+        if is_wanted_as_a_value and holds_side(site.sides_asked_with_null) {
+            var null_tests = AbstractSyntaxTree.Parser.NullTest()
+            var nothing = AbstractSyntaxTree.Shapes.Expressions.LiteralExpression('keyword_null', "null")
+            nothing.line = kept.line
+            nothing.column = kept.column
+            return null_tests.of(kept, 'not_equal', nothing)
+        }
         return kept
     }
     if holds {
