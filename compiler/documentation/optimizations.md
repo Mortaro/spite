@@ -2280,10 +2280,13 @@ func chain_of(number: Integer): Piece {
 ```
 
 The last low pass (`low_optimization_passes/own_free_blocks`) looks for an allocation or a free that runs in every pass of its loop. It
-puts one question in front of the outermost loop around it: `r40 = the free blocks of this thread`. It calls a routine of the allocator, which makes the lists when the thread has none
-yet, so the answer is never missing. Every allocation and free in the loop gets that register (`Allocate.lists`, `Free.lists`) and
-neither reads nor tests the slot. A register that no processor register is left for lies in the frame, which costs one read instead of
-two and no test.
+puts one question in front of the outermost loop around it: `r40 = the free blocks of this thread`. It calls a routine of the allocator,
+which makes the lists when the thread has none yet, so the answer is never missing. Every allocation and free in the loop gets that register
+(`Allocate.lists`, `Free.lists`) and neither reads nor tests the slot.
+
+The answer always lies in the frame (`LowFunction.lists_of_free_blocks`, read by `Placement.place`), so an allocation reads once instead of
+twice and tests nothing. In a processor register it cost more than it saved: in the program above the new object had to leave its own
+register for it.
 
 **Why the lists stay the same.** A function stays on its thread from its start to its end. A thread that waits for the pool takes on other
 work in the meantime, but on itself, with its own lists. The lists are let go of in one place only, when the function that started the
