@@ -63,7 +63,7 @@ func translate_a_store(stored: LowIntermediaryRepresentation.Instructions.Store)
     }
     var size = widths.size_of_width(stored.width)
     var scale = lanes.long_at(state.scales, stored.address)
-    if scale != size or size < 4 {
+    if scale != size {
         state.failed = true
         return
     }
@@ -72,13 +72,14 @@ func translate_a_store(stored: LowIntermediaryRepresentation.Instructions.Store)
     if source_kind == 1 {
         var source_lane = lanes.integer_at(state.lanes_of, stored.source)
         format = lanes.lane_format_of(source_lane)
-        if size == 4 and lanes.is_wide(format) {
+        if size == 4 and lanes.is_wide(format) or size < 4 and format == 'whole_64' {
             format = 'whole_32'
         }
         if size == 8 and not lanes.is_wide(format) {
             format = 'whole_64'
         }
-        if (format == 'double' or format == 'whole_64') and size != 8 {
+        var is_wider = format == 'double' or format == 'whole_64'
+        if is_wider and size != 8 or format == 'float' and size != 4 {
             state.failed = true
         }
     } else if size == 8 {

@@ -35,7 +35,9 @@ var _multiply_even_doublewords_opcode = 244
 var _unpack_low_bytes_opcode = 96
 var _unpack_low_words_opcode = 97
 var _unpack_low_doublewords_opcode = 98
+var _pack_words_opcode = 103
 var _unpack_high_doublewords_opcode = 106
+var _pack_doublewords_opcode = 107
 var _compare_greater_doublewords_opcode = 102
 var _move_into_vector_opcode = 110
 var _shuffle_doublewords_opcode = 112
@@ -501,13 +503,43 @@ func spread_to_both_halves(lane: Integer, source: Integer, is_signed: Boolean) {
 
 func write_a_store(step: LowIntermediaryRepresentation.Vector.Step) {
     var size = widths.size_of_width(step.width)
-    var base = kernels.memory_of(step, size)
     var source = register_of(step.left, 0)
+    if size < 4 {
+        pack_small_ones(source, size)
+        store_small_ones(step, size)
+        return
+    }
+    var base = kernels.memory_of(step, size)
     encoder.sse_memory(0, _store_opcode, source, base, step.offset)
     if size == 8 {
         var second = register_of(step.left, 1)
         encoder.sse_memory(0, _store_opcode, second, base, step.offset + 16)
     }
+    encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func pack_small_ones(source: Integer, size: Integer) {
+    var count = 32 - 8 * size
+    var back = _shift_right_signed
+    if size == 1 {
+        back = _shift_right
+    }
+    copy(scratch, source)
+    shift(_shift_doublewords_opcode, _shift_left, scratch, count)
+    shift(_shift_doublewords_opcode, back, scratch, count)
+    whole(_pack_doublewords_opcode, scratch, scratch)
+    fallback size == 1
+    whole(_pack_words_opcode, scratch, scratch)
+}
+
+func store_small_ones(step: LowIntermediaryRepresentation.Vector.Step, size: Integer) {
+    var base = kernels.memory_of(step, size)
+    var opcode = _store_low_half_opcode
+    if size == 1 {
+        opcode = _move_out_of_vector_opcode
+    }
+    encoder.sse_memory(_whole_prefix, opcode, scratch, base, step.offset)
     encoder.stop_indexing()
 }
 

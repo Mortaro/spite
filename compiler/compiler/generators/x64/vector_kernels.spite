@@ -24,6 +24,8 @@ var data_fixups: List<Fixup>
 var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
+var _pack_words_opcode = 103
+var _pack_doublewords_opcode = 107
 var _unpack_high_quadwords_opcode = 109
 var _widen_bytes_to_doublewords_opcode = 49
 var _smallest_doublewords_opcode = 57
@@ -43,6 +45,7 @@ var _jump_if_less_opcode = 140
 var _jump_if_less_or_equal_opcode = 142
 var _compare_decimals_opcode = 194
 var _add_quadwords_opcode = 212
+var _store_low_half_opcode = 214
 var _packed_and_opcode = 219
 var _convert_doublewords_to_doubles_opcode = 230
 var _packed_or_opcode = 235
@@ -876,9 +879,51 @@ func emit_a_store(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
     var size = widths.size_of_width(step.width)
     var source = physical_of(step.left, copy)
     var displacement = step.offset + copy * lanes * size
+    if size < 4 {
+        pack_small_ones(source, size)
+        store_small_ones(step, size, displacement)
+        return
+    }
     var base = memory_of(step, size)
     var long = lanes * size == 32
     encoder.vector_memory(1, 0, false, long, 17, source, 0, base, displacement)
+    encoder.stop_indexing()
+}
+
+# ../../../documentation/optimizations.md#numbers-of-one-and-two-bytes-are-written-in-lanes
+func pack_small_ones(source: Integer, size: Integer) {
+    var long = lanes == 8
+    var is_byte = size == 1
+    var extension = 4
+    if is_byte {
+        extension = 2
+    }
+    var count = 32 - 8 * size
+    encoder.vector_registers(1, 1, false, long, _shift_doublewords_by_immediate_opcode, 6, scratch, source)
+    encoder.byte(count)
+    encoder.vector_registers(1, 1, false, long, _shift_doublewords_by_immediate_opcode, extension, scratch, scratch)
+    encoder.byte(count)
+    encoder.vector_registers(1, 1, false, long, _pack_doublewords_opcode, scratch, scratch, scratch)
+    if long {
+        encoder.vector_registers(3, 1, true, true, 0, scratch, 0, scratch)
+        encoder.byte(8)
+    }
+    fallback is_byte
+    encoder.vector_registers(1, 1, false, false, _pack_words_opcode, scratch, scratch, scratch)
+}
+
+func store_small_ones(step: LowIntermediaryRepresentation.Vector.Step, size: Integer, displacement: Integer) {
+    var base = memory_of(step, size)
+    var written = lanes * size
+    var prefix = 1
+    var opcode = _move_out_of_vector_opcode
+    if written == 16 {
+        prefix = 0
+        opcode = 17
+    } else if written == 8 {
+        opcode = _store_low_half_opcode
+    }
+    encoder.vector_memory(1, prefix, false, false, opcode, scratch, 0, base, displacement)
     encoder.stop_indexing()
 }
 

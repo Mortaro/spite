@@ -10366,6 +10366,26 @@ func scale_list(from: List<Float>, into: List<Float>, offset: Float) {
 }
 ```
 
+### Numbers of one and two bytes are written in lanes
+
+```gdscript piece
+func turn(input: Buffer, output: Buffer, key: Byte) {
+    var index = 0
+    while index < input.filled_bytes {
+        output[index] = input[index].bits_exclusive_or(key)
+        index = index + 1
+    }
+}
+```
+
+A `Byte`, `Tiny`, `Short` or `Boolean` is held in a lane of four bytes, as an `Integer` is. When the loop writes it, the eight lanes are cut to their low
+bytes and packed next to each other, so one store writes eight items.
+
+**When it does not apply:** arithmetic that may not fit. `values[index] + 1` on a `Short` has a test in every pass, and the loop runs as written. `bits_and`,
+`bits_or` and `bits_exclusive_or` always fit.
+
+**What a program can observe:** nothing but time.
+
 ### A processor without AVX2 runs four at a time
 
 Every x64 processor has SSE2, whose registers hold half as much. So each vector loop is written a second time, after the function, where only the jump of a
