@@ -1577,8 +1577,10 @@ The names and places of all skipped tests are written into the text that `Spite.
   up to there, until `index` is assigned. Only a local is bounded so: an attribute may change behind a call.
 - **Buys**: the question that decides whether a read may count from the end.
 - **Falls back**: an index it can't prove may be negative.
-- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`is_never_negative`, `read_a_lower_bound`),
-  whose bounds `statements.spite` (`read_a_binary_fact`) reads with the other facts of a condition.
+- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`is_never_negative`, `read_a_lower_bound`).
+  Nothing reads a condition's bounds yet: they need a list of their own beside a condition's facts, since a
+  `fallback` with facts is told as a narrowing in the crash map, and `if_sites`, `class_test_copies` and
+  `negated_reading` count the facts.
 - **Checked by**: none yet; the rule that uses it brings the tests.
 
 ### A proven read halts outside its list
