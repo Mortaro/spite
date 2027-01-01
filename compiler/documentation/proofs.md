@@ -1092,6 +1092,9 @@ long chain still reads each left side once, as below. The building itself reads 
   (`next.part` after `fallback next`) runs nothing either, and neither does a read through a union whose classes all store the
   attribute (`plant.weight`). It isn't so through a `type`, which a class with a getter can still fill after the test was built.
   `value == Class` whose answer is known is written so at once, with no `.class` in between.
+  Where the whole is wanted as a value (`return`, `var`, an argument) and not as a condition, a side that stays has to be a Boolean too. The check site notes what each
+  side answers (`Operators.note_what_a_kept_side_answers`), and the repair writes that question: `next != null`, or `count != 0` for a number, as the conversion to a Boolean
+  does. A text, a `Boolean?` and a number that may be `null` have no such short form, so the line is refused and the error names the side that decides (mortaro/spite#1949).
   A check after a write or a call that undoes the proof is a new proof, not a repeat: the builder reads the attribute itself for it
   (`Values.note_a_rechecked_read`) and narrows again, and only the whole build answers which it is, by what `a call keeps a proof` answers (`KeptCopies.may_change_under`).
   A class test the type answers, after such a write, is left to that rule's refusal, and proving the value first (`fallback holder.figure`) forgets the class.
@@ -1128,7 +1131,8 @@ long chain still reads each left side once, as below. The building itself reads 
   `note_one_check`) and `operators.spite` (`note_an_answered_class_test`). The proof proves the check redundant,
   tries its fix, and hands the site it could not fix to `validators/high_intermediary_representation/proven_check`,
   which words it by its kind.
-- **Checked by**: tests/proofs/check_proves_nothing, tests/proofs/known_fact_checked, tests/lists/proven_element,
+- **Checked by**: tests/proofs/check_proves_nothing, tests/proofs/a_kept_side_where_a_boolean_is_needed, tests/proofs/a_kept_number_is_compared_with_zero,
+  tests/proofs/a_kept_side_without_a_short_answer_is_refused, tests/proofs/a_side_beside_one_that_is_always_there_stays_a_boolean, tests/proofs/known_fact_checked, tests/lists/proven_element,
   tests/lists/proven_index_check, tests/failure/fallback_on_plain_value, tests/failure/crash_then_if_on_plain_value,
   tests/conditions/leaving_if_proves_nothing, tests/missing_values/narrowed_locals_checked_again,
   tests/loops/a_narrowed_local_is_checked_in_a_loop,
