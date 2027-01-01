@@ -15,6 +15,19 @@ func check(): Validators.Answer {
     return gathered
 }
 
+# ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
+func check_the_file(): Validators.Answer {
+    var fixable = Validators.Answer()
+    fallback walked.expressions.any(is_found_as_a_choice)
+    fixable.fix = "write each choice as an 'if'"
+    return fixable
+}
+
+func is_found_as_a_choice(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
+    fallback found.expression
+    return is_a_choice(found.expression)
+}
+
 func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
     var expression = found.expression
     fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and expression.is_a_choice
@@ -137,9 +150,9 @@ func is_a_local(function_name: String, expression: Compiler.Expression): Boolean
 func check_an_assignment(
     target: Compiler.Expression,
     choice: AbstractSyntaxTree.Choices.Choice,
-    is_in_a_branch: Boolean,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
 ): Validators.Answer {
-    fallback not is_in_a_branch and not holds_a_call(target) and not choice.values.any(holds_a_choice)
+    fallback not is_a_branch(block) and not holds_a_call(target) and not choice.values.any(holds_a_choice)
     fallback not shares_a_call(choice)
     var fixable = Validators.Answer()
     fixable.fix = "assign the one inside an 'if' and the other in its 'else'"
@@ -147,12 +160,30 @@ func check_an_assignment(
 }
 
 # ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
-func check_a_call(choice: AbstractSyntaxTree.Choices.Choice, is_in_a_branch: Boolean): Validators.Answer {
-    fallback not is_in_a_branch and choice.values.all(is_a_call) and is_a_call(choice.last)
+func check_a_call(
+    choice: AbstractSyntaxTree.Choices.Choice,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+): Validators.Answer {
+    fallback not is_a_branch(block) and choice.values.all(is_a_call) and is_a_call(choice.last)
     fallback not choice.values.any(holds_a_choice) and not holds_a_choice(choice.last) and not shares_a_call(choice)
     var fixable = Validators.Answer()
     fixable.fix = "call the one inside an 'if' and the other in its 'else'"
     return fixable
+}
+
+func is_a_branch(block: AbstractSyntaxTree.Shapes.Statements.Block): Boolean {
+    var index = 0
+    while index < walked.statements.count {
+        var found = walked.statements[index]
+        var statement = found.statement
+        if statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and statement.else_branch {
+            if statement.then_branch === block or statement.else_branch === block {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func shares_a_call(choice: AbstractSyntaxTree.Choices.Choice): Boolean {

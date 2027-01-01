@@ -12,16 +12,16 @@ The compiler runs on Windows and on Linux, on x64 processors. One line downloads
 On Windows:
 
 ```powershell
-cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.tar.gz | tar -xzf -"
+cmd /c "cd /d %LOCALAPPDATA%\Microsoft\WindowsApps && curl -fsSL https://github.com/Mortaro/spite/releases/latest/download/spite_windows.tar.gz | tar -xzf -"
 ```
 
 On Linux:
 
 ```bash
-curl -fsSL https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
+curl -fsSL https://github.com/Mortaro/spite/releases/latest/download/spite_linux.tar.gz | sudo tar -xzf - -C /usr/local/bin
 ```
 
-To install it by hand on Windows, unpack [spite_windows.zip](https://github.com/Mortaro/spite/releases/download/2026-12-30/spite_windows.zip) into a folder
+To install it by hand on Windows, unpack [spite_windows.zip](https://github.com/Mortaro/spite/releases/latest/download/spite_windows.zip) into a folder
 that is on your `PATH`.
 
 Now `spite` works in every terminal. This is an early build with a date, not a first version: the language still

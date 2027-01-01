@@ -5,7 +5,6 @@ var names = Validators.AbstractSyntaxTree.CallArgument.Validator()
 var class_name = ""
 var function_name = ""
 var taken = List<String>()
-var branches = List<AbstractSyntaxTree.Shapes.Statements.Block>()
 var added_words = List<String>()
 var found_problems = List<Diagnostics.Problem>()
 
@@ -14,7 +13,7 @@ func runs_while_reading(): Boolean {
 }
 
 func must_run_after(): List<Class> {
-    return [BitOperator.Fix, CompoundAssignment.Fix]
+    return [CompoundAssignment.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
@@ -35,25 +34,10 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
     class_name = starting_class_name
     rule = Validators.AbstractSyntaxTree.Ternary.Validator(walk, class_name)
     found_problems = List<Diagnostics.Problem>()
-    fallback walk.expressions.any(holds_a_choice)
-    branches = List<AbstractSyntaxTree.Shapes.Statements.Block>()
-    walk.statements.each(note_the_branches)
+    var answer = rule.check_the_file()
+    fallback answer.is_fixable
     walk.blocks.each(fix_a_block)
     return found_problems
-}
-
-func holds_a_choice(found: AbstractSyntaxTree.Walk.Found.Expression): Boolean {
-    fallback found.expression
-    return rule.is_a_choice(found.expression)
-}
-
-# ../../../../../documentation/style.md#one-call-per-line
-func note_the_branches(found: AbstractSyntaxTree.Walk.Found.Statement) {
-    var statement = found.statement
-    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement
-    fallback statement.then_branch and statement.else_branch
-    branches.append(statement.then_branch)
-    branches.append(statement.else_branch)
 }
 
 func fix_a_block(found: AbstractSyntaxTree.Walk.Found.Block) {
@@ -300,8 +284,7 @@ func write_an_assignment(
     crash statement.target and statement.value
     var choice = as_a_choice(statement.value)
     if choice {
-        var is_in_a_branch = is_a_branch(block)
-        var answer = rule.check_an_assignment(statement.target, choice, is_in_a_branch)
+        var answer = rule.check_an_assignment(statement.target, choice, block)
         if answer.is_fixable {
             write_both_sides(choice, statement.target, statement.line, written)
             return
@@ -326,8 +309,7 @@ func write_a_call(
         move_a_choice(statement, statement.value, written)
         return
     }
-    var is_in_a_branch = is_a_branch(block)
-    var answer = rule.check_a_call(choice, is_in_a_branch)
+    var answer = rule.check_a_call(choice, block)
     fallback answer.is_fixable
     write_both_sides(choice, null, statement.line, written)
 }
@@ -346,18 +328,6 @@ func write_both_sides(
     var printer = Printers.Spite.ExpressionPrinter(target)
     var target_text = printer.text()
     note_the_additions(target_text, choice.conditions.count)
-}
-
-func is_a_branch(block: AbstractSyntaxTree.Shapes.Statements.Block): Boolean {
-    var index = 0
-    while index < branches.count {
-        var branch = branches[index]
-        if branch === block {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 # ../../../../documentation/fixes.md#a-choice-between-two-values-is-an-if
