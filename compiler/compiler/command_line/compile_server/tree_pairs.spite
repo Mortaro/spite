@@ -1,5 +1,6 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
+uses desugaring = Desugaring()
 uses gathering = Diagnostics.Gathering()
 
 var file_reading = Cache.FileReading()
@@ -35,9 +36,9 @@ func parsed_a_text(
     gathering.goes_on = true
     var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
     var tree = file_reading.tree_of(parsing)
-    var desugaring = Symbols.Desugaring(symbols)
+    var desugared_files = Symbols.DesugaredFiles(symbols)
     if not gathering.has_found_something {
-        desugaring.run(parsing, tree)
+        desugared_files.run(parsing, tree)
     }
     if not gathering.has_found_something {
         var links = Symbols.LinkedFiles(tree)
@@ -49,8 +50,7 @@ func parsed_a_text(
     }
     gathering.goes_on = false
     fallback not gathering.has_found_something
-    var members = Symbols.Written.Members()
-    members.write_into(tree)
+    desugaring.write_the_members(tree)
     return tree
 }
 
@@ -64,10 +64,9 @@ func parsed_by_the_compiler(
     var symbols = high.context.resolver.state.symbols
     var parsing = AbstractSyntaxTree(path, kept_tree.namespace, text)
     var tree = file_reading.tree_of(parsing)
-    var desugaring = Symbols.Desugaring(symbols)
-    desugaring.run(parsing, tree)
-    var members = Symbols.Written.Members()
-    members.write_into(tree)
+    var desugared_files = Symbols.DesugaredFiles(symbols)
+    desugared_files.run(parsing, tree)
+    desugaring.write_the_members(tree)
     return tree
 }
 
@@ -91,7 +90,7 @@ func only_adds_functions(
     kept: AbstractSyntaxTree.Shapes.SourceFile,
     typed: AbstractSyntaxTree.Shapes.SourceFile,
 ): Boolean {
-    var members = Symbols.Written.Members()
+    var members = Desugaring.Written.Members()
     var kept_lines = List<String>()
     var index = 0
     while index < kept.declarations.count {

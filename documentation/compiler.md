@@ -434,6 +434,18 @@ func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
 An attribute without a setter or getter gets the ones [the compiler writes](functions_and_operators.md#every-attribute-has-a-setter-and-a-getter),
 and a tag becomes the calls it stands for. What calls no function stays: `and`, `or`, `not`, `===`, a class test.
 
+A `fallback`, a text with values in it and a cast stay as you wrote them, since their plain code depends on the types they meet. The file `plain_forms.txt` in the same
+folder shows the code of each one your program has:
+
+```text
+Fallbacks: Shop.open, line 9
+fallback stock > 0
+is written as
+if not stock > 0 {
+    return
+}
+```
+
 These files are for reading. In a program you write [the operator, not its
 function](functions_and_operators.md#use-the-operator-not-its-function).
 

@@ -1,5 +1,6 @@
 uses gathering = Diagnostics.Gathering()
 uses tree_fixes = TreeFixes()
+uses desugaring = Desugaring()
 
 var tokens = List<Tokens.Token>()
 var comments = List<Shapes.Comment>()
@@ -151,13 +152,11 @@ func desugar(tree: Shapes.SourceFile) {
     check_the_markup_of(tree)
     var reading_check = gathering.reading_check_of(path)
     fallback not gathering.has_failed(reading_check)
-    var desugarer = Markup.Desugarer(tree)
-    desugarer.live_settings = live_settings
-    desugarer.children_types = children_types
-    desugarer.brace_types = brace_types
-    desugarer.tags_taking_whole_lists = tags_taking_whole_lists
-    desugarer.types_of_values = types_of_values
-    var names = Markup.Written.Names(tree, desugarer.live)
-    names.hold()
-    desugarer.run()
+    var met = Desugaring.MetFile('read', tree)
+    met.live_settings = live_settings
+    met.children_types = children_types
+    met.brace_types = brace_types
+    met.tags_taking_whole_lists = tags_taking_whole_lists
+    met.types_of_values = types_of_values
+    desugaring.desugar_a_file(met)
 }

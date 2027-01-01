@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -562,10 +564,14 @@ func class_form_call(
                 var one_reading = Validators.HighIntermediaryRepresentation.UnionMemberOrAttribute.Validator()
                 var one_reading_answer = one_reading.check(context, name, united, member, candidates)
                 context.tell(one_reading_answer)
-                var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
-                var made = forms.class_member(owner, form, member)
+                var met = Desugaring.MetForm('list_form', context, values)
+                met.owner = owner
+                met.name = form
+                met.held = member
+                desugaring.desugar(met)
+                crash met.made
                 var no_values = List<Compiler.Value>()
-                return HighIntermediaryRepresentation.Values.Call(made, receiver, no_values, "", "")
+                return HighIntermediaryRepresentation.Values.Call(met.made, receiver, no_values, "", "")
             }
         }
         index = index + 1
@@ -645,11 +651,15 @@ func summed_form(receiver: Compiler.Value, owner: Model.ClassModel, written: Com
     }
     var measure_signature = measure.value_type.signature_or_empty()
     crash measure_signature.answer
-    var forms = HighIntermediaryRepresentation.Desugaring.ListForms(context)
-    var summing = forms.sum_member(listing, measure_signature.answer)
+    var met = Desugaring.MetForm('list_form', context, values)
+    met.owner = listing
+    met.name = library_members.list_sum_by
+    met.held = measure_signature.answer
+    desugaring.desugar(met)
+    crash met.made
     var arguments = List<Compiler.Value>()
     arguments.append(measure)
-    return HighIntermediaryRepresentation.Values.Call(summing, listed, arguments, "", "")
+    return HighIntermediaryRepresentation.Values.Call(met.made, listed, arguments, "", "")
 }
 
 func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: String): Compiler.Value {
@@ -888,8 +898,8 @@ func call_through_a_value(
         return values.unbuilt()
     }
     var arguments = List<Compiler.Value>()
-    var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
-    var plain = desugaring.plain_value_arguments(signature, call.arguments)
+    var passing_arguments = Arguments(context, values)
+    var plain = passing_arguments.plain_arguments(call.arguments, signature.is_variadic, signature.parameters.count)
     var index = 0
     while index < plain.count {
         var argument = plain[index]

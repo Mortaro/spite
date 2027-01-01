@@ -7,21 +7,22 @@ There is one idea behind it. A file with tags is rewritten into a file without t
 Everything a tag can do is therefore something that you could write by hand, and each part below is a private attribute or function added to the
 component's own class.
 
-The code is in `compiler/compiler/abstract_syntax_tree/markup/`:
+The code is in `compiler/compiler/desugaring/written/tags/`, one of the [forms that become plain Spite](desugaring.md). What the parser, the rules and
+the printers need of tags too is in `compiler/compiler/abstract_syntax_tree/markup/`:
 
 | File | Its work |
 |---|---|
-| `desugarer.spite` | goes through the file and replaces each tag |
+| `tags.spite`, `desugarer.spite` | goes through the file and replaces each tag |
 | `children.spite`, `text_holes.spite`, `visible_types.spite` | what stands between two tags: other tags, text, lists, statements |
 | `live_pieces.spite`, `held_reads.spite` | what a brace reads, and the function that runs it again |
-| `site_regions.spite`, `kept_block.spite` | an `if`, `while` or `switch` with tags in it |
+| `live_pieces.spite`, `item_reads.spite` | an `if`, `while` or `switch` with tags in it |
 | `taken_sites.spite` | taking back the objects of the last run |
 | `tree_placing.spite` | the place in the tree that a tag gives its object, and the children passed to a component |
-| `written/following.spite` | the function that hands on one change of a passed list |
-| `reload_members.spite`, `written/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
+| `reported/following.spite` | the function that hands on one change of a passed list |
+| `reload_members.spite`, `reported/dispatch.spite`, `live_settings.spite` | what a build with hot reload adds |
 | `source_lines.spite` | which line of your file each generated statement belongs to |
 
-`compiler/compiler/symbols/desugaring.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can
+`compiler/compiler/symbols/desugared_files.spite` runs this for every file. Once every class is read, `compiler/compiler/symbols/live/` adds what a class needs so that others can
 watch it:
 
 | File | Its work |

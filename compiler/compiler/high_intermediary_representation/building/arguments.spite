@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -119,10 +121,14 @@ func fitted_plainly(
     if typed_names.contains(parameter.name) {
         return fitted_or_kept(given, parameter)
     }
-    var casts = HighIntermediaryRepresentation.Desugaring.ArgumentCasts()
-    var plain = casts.plain_argument(argument, given, parameter.parameter_type, context, values)
-    if plain == null {
+    var met = Desugaring.MetForm('argument_cast', context, values)
+    met.written = argument
+    met.given = given
+    met.wanted = parameter.parameter_type
+    desugaring.desugar(met)
+    if met.plain == null {
         var kept = fitted_or_kept(given, parameter)
+        var casts = Desugaring.Typed.ArgumentCasts()
         var converted = casts.converted_argument(argument, given, kept)
         if argument and converted {
             context.note_a_plain_form(argument, converted)
@@ -130,11 +136,11 @@ func fitted_plainly(
         return kept
     }
     crash argument
-    context.note_a_plain_form(argument, plain)
+    context.note_a_plain_form(argument, met.plain)
     var fitting = Fitting(context, values)
     var kept_count = context.prebuilt_written.count
     context.stand_for(argument, given)
-    var value = fitting.fitted_value_of(plain, parameter.parameter_type)
+    var value = fitting.fitted_value_of(met.plain, parameter.parameter_type)
     context.let_go_of_prebuilt_after(kept_count)
     return value
 }
@@ -152,6 +158,22 @@ func fitted_or_kept(given: Compiler.Value, parameter: Model.ParameterModel): Com
     return fitting.fitted(given, wanted)
 }
 
+# ../../../documentation/high_representation.md#a-variadic-call-hands-a-list
+func plain_arguments(
+    written: List<Compiler.Expression>,
+    is_variadic: Boolean,
+    taken_count: Integer,
+): List<Compiler.Expression> {
+    if not is_variadic {
+        return written
+    }
+    var met = Desugaring.MetForm('variadic_call', context, values)
+    met.arguments = written
+    met.fixed_count = taken_count - 1
+    desugaring.desugar(met)
+    return met.plain_arguments
+}
+
 func arguments_for(
     shown: String,
     parameters: List<Model.ParameterModel>,
@@ -163,8 +185,8 @@ func arguments_for(
     var argument_count = Validators.HighIntermediaryRepresentation.ArgumentCount.Validator()
     var argument_count_answer = argument_count.check_a_call(context, shown, parameters, written)
     context.tell(argument_count_answer)
-    var desugaring = HighIntermediaryRepresentation.Desugaring.VariadicCalls()
-    var plain = desugaring.plain_arguments(parameters, written)
+    var is_variadic = parameters.last and parameters.last.is_variadic
+    var plain = plain_arguments(written, is_variadic, parameters.count)
     var fixed_count = parameters.count
     var passed_function = Validators.HighIntermediaryRepresentation.PassedFunction.Validator()
     var fitting = Fitting(context, values)

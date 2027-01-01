@@ -1,3 +1,5 @@
+uses desugaring = Desugaring()
+
 var is_told_by_its_items = false
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -295,12 +297,34 @@ func item_value_of(written: Compiler.Expression?, wanted: Model.Type): Compiler.
         }
         return json_holding_the_value(given, wanted)
     }
-    var json_or_null = HighIntermediaryRepresentation.Desugaring.Json.OrNull(context, values)
-    var or_null = json_or_null.held_or_null(value, wanted)
+    var or_null = held_or_null(value, wanted)
     if or_null {
         return or_null
     }
     return fitting.fitted(value, wanted)
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func held_or_null(value: Compiler.Value, json: Model.Type): Compiler.Value? {
+    var given = value.value_type
+    fallback given.is_nullable
+    var decimals = HeldDecimals(context)
+    fallback given.name == json.name or not decimals.may_hold_one(given)
+    var made = json_or_null_of(given)
+    fallback made
+    context.need(made)
+    var arguments = List<Compiler.Value>()
+    arguments.append(value)
+    var receiver = values.unused_receiver_of(json)
+    return HighIntermediaryRepresentation.Values.Call(made, receiver, arguments, "", "")
+}
+
+# ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json
+func json_or_null_of(given: Model.Type): Model.FunctionModel? {
+    var met = Desugaring.MetForm('json_or_null', context, values)
+    met.held = given
+    desugaring.desugar(met)
+    return met.made
 }
 
 # ../../../../documentation/json.md#a-literal-in-a-json-place-is-that-json

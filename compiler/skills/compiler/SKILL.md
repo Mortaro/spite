@@ -352,6 +352,9 @@ tick its boxes: that comes after the [review](reviewing.md).
 
 - **One path.** Anything that is only a shorter way to write something becomes plain Spite when it is desugared, and every
   later stage sees the plain form. Never teach a later stage about a surface form (D5050).
+- **Can plain Spite say it? Then it's a class in `desugaring/`** (D5643): one class for one form, in `written/` when a file alone tells
+  what it means, in `typed/` when its types do. [The page](../../documentation/desugaring.md) shows the three functions it has, and lists
+  the forms that have no class yet.
 - **Desugaring never writes a file** (D5054). The file on disk keeps the short form (a node the compiler
   replaces keeps the author's one in `written`, and `Fixes.text_to_save` prints that), and errors speak about what was written.
 - **A validator finds a mistake and writes its words.** It is handed content (tokens, a tree, facts), decides from that

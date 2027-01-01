@@ -1,0 +1,136 @@
+# ../../documentation/desugaring.md#the-folder
+
+singleton
+
+type WrittenForm {
+    takes: Function<MetFile, Boolean>
+    desugar: Function<MetFile, Nothing>
+    must_run_after: Function<List<Class>>
+}
+
+type TypedForm {
+    takes: Function<MetForm, Boolean>
+    desugar: Function<MetForm, Nothing>
+    must_run_after: Function<List<Class>>
+}
+
+uses form_order = FormOrder()
+uses shown_forms = ShownForms()
+uses environment = Environment()
+
+var _written = List<WrittenForm>()
+var _written_made = List<WrittenForm>()
+var _written_order = List<String>()
+var _written_names = List<String>()
+var _written_waits = List<List<String>>()
+var _typed = List<TypedForm>()
+var _typed_made = List<TypedForm>()
+var _typed_order = List<String>()
+var _typed_names = List<String>()
+var _typed_waits = List<List<String>>()
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func get_plain_forms_text(): String {
+    return shown_forms.shown(_written_order, _typed_order)
+}
+
+# ../../documentation/desugaring.md#the-written-half
+func write_the_members(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var met = MetFile('checked', tree)
+    desugar_a_file(met)
+}
+
+# ../../documentation/desugaring.md#the-written-half
+func desugar_a_file(met: MetFile) {
+    if _written.is_empty {
+        open_the_written(Written)
+        var order = form_order.placed(_written_names, _written_waits)
+        order.each(place_written)
+    }
+    var index = 0
+    while index < _written.count {
+        var form = _written[index]
+        if form.takes(met) {
+            form.desugar(met)
+        }
+        index = index + 1
+    }
+}
+
+func open_the_written(folder: Class) {
+    folder.nested_classes.each(add_written)
+}
+
+func add_written(part: Class) {
+    var form = part()
+    _written_made.append(form)
+    var name = part.name_with_outer_classes
+    _written_names.append(name)
+    var earlier = form.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _written_waits.append(waits)
+}
+
+func place_written(index: Integer) {
+    var form = _written_made[index]
+    var name = _written_names[index]
+    crash form and name
+    _written.append(form)
+    var last_name = Model.KeyNames().last_piece_of(name, ".")
+    _written_order.append(last_name)
+}
+
+# ../../documentation/desugaring.md#the-typed-half
+func desugar(met: MetForm) {
+    if _typed.is_empty {
+        open_the_typed(Typed)
+        var order = form_order.placed(_typed_names, _typed_waits)
+        order.each(place_typed)
+    }
+    var index = 0
+    while index < _typed.count {
+        var form = _typed[index]
+        if form.takes(met) {
+            if environment.desugar {
+                desugar_and_show(form, _typed_order[index], met)
+            } else {
+                form.desugar(met)
+            }
+            return
+        }
+        index = index + 1
+    }
+}
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func desugar_and_show(form: TypedForm, name: String?, met: MetForm) {
+    crash name
+    var outer = shown_forms.running
+    shown_forms.running = name
+    form.desugar(met)
+    shown_forms.keep(met)
+    shown_forms.running = outer
+}
+
+func open_the_typed(folder: Class) {
+    folder.nested_classes.each(add_typed)
+}
+
+func add_typed(part: Class) {
+    var form = part()
+    _typed_made.append(form)
+    var name = part.name_with_outer_classes
+    _typed_names.append(name)
+    var earlier = form.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _typed_waits.append(waits)
+}
+
+func place_typed(index: Integer) {
+    var form = _typed_made[index]
+    var name = _typed_names[index]
+    crash form and name
+    _typed.append(form)
+    var last_name = Model.KeyNames().last_piece_of(name, ".")
+    _typed_order.append(last_name)
+}

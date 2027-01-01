@@ -1,0 +1,117 @@
+# ../../documentation/desugaring.md#see-the-plain-forms
+
+singleton
+
+uses environment = Environment()
+
+var known = Dictionary<String, Boolean>()
+var lines = List<String>()
+var running = ""
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func keep(met: MetForm) {
+    if met.plain and met.written {
+        var written = expression_text(met.written)
+        var plain = expression_text(met.plain)
+        note(met, written, plain)
+    } else if met.guards.count > 1 {
+        keep_the_guards(met)
+    } else if met.kind == 'fallback' {
+        keep_a_fallback(met)
+    } else if met.kind == 'variadic_call' {
+        var written = arguments_text(met.arguments)
+        var plain = arguments_text(met.plain_arguments)
+        note(met, written, plain)
+    } else if met.made {
+        var asked = asked_function(met)
+        note(met, asked, met.made.name)
+    }
+}
+
+func expression_text(expression: Compiler.Expression): String {
+    var printer = Printers.Spite.ExpressionPrinter(expression)
+    return printer.text()
+}
+
+func statement_text(statement: Compiler.WrittenStatement): String {
+    var printer = Printers.Spite.StatementPrinter(statement)
+    return printer.text()
+}
+
+func arguments_text(arguments: List<Compiler.Expression>): String {
+    var texts = arguments.map(expression_text)
+    var joined = texts.join(", ")
+    return "({joined})"
+}
+
+func guard_text(guard: AbstractSyntaxTree.Shapes.Statements.FallbackStatement): String {
+    return statement_text(guard)
+}
+
+func keep_the_guards(met: MetForm) {
+    crash met.statement
+    var written = statement_text(met.statement)
+    var plain = met.guards.map(guard_text)
+    var joined = plain.join("\n")
+    note(met, written, joined)
+}
+
+func keep_a_fallback(met: MetForm) {
+    crash met.statement
+    crash met.statement.condition
+    var written = statement_text(met.statement)
+    var failed = AbstractSyntaxTree.Shapes.Expressions.UnaryExpression('not', met.statement.condition)
+    var branch = AbstractSyntaxTree.Shapes.Statements.Block(met.branch)
+    var plain = AbstractSyntaxTree.Shapes.Statements.IfStatement(failed, branch, null)
+    var shown_plain = statement_text(plain)
+    note(met, written, shown_plain)
+}
+
+func asked_function(met: MetForm): String {
+    var source = "String"
+    if met.held {
+        source = met.context.shown(met.held)
+    }
+    var target = "Json"
+    if met.owner {
+        target = met.owner.shown
+    }
+    if met.kind == 'list_form' {
+        return "{target}.{met.name} with {source}"
+    }
+    if met.kind == 'json_reading' {
+        source = "Json"
+    } else if met.kind == 'bytes_reading' {
+        source = "Buffer"
+    }
+    return "{source} as {target}"
+}
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func keep_a_function(made: Model.FunctionModel) {
+    fallback environment.desugar and made.declaration
+    var printer = Printers.Spite.DeclarationPrinter(made.declaration)
+    var text = printer.text()
+    add("{running}: {made.owner}.{made.name}\n{text}\n")
+}
+
+func note(met: MetForm, written: String, plain: String) {
+    var symbols = met.context.resolver.state.symbols
+    fallback not symbols.is_library_path(met.context.path)
+    var place = "{running}: {met.context.current_class.shown}.{met.context.shown_function_name}, line {met.context.line}"
+    add("{place}\n{written}\nis written as\n{plain}\n")
+}
+
+func add(text: String) {
+    fallback known[text] == null
+    known[text] = true
+    lines.append(text)
+}
+
+# ../../documentation/desugaring.md#see-the-plain-forms
+func shown(written_order: List<String>, typed_order: List<String>): String {
+    var written_names = written_order.join(" ")
+    var typed_names = typed_order.join(" ")
+    var forms = lines.join("\n")
+    return "once for a file: {written_names}\nonce for a copy of a function: {typed_names}\n\n{forms}"
+}

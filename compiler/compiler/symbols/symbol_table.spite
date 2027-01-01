@@ -1,3 +1,4 @@
+uses desugaring = Desugaring()
 uses standard_library = Mapping.StandardLibrary()
 uses scalars = Model.Scalars()
 uses fixes = Fixes()
@@ -178,8 +179,7 @@ func read_one_class(class_file: Mapping.ClassFile) {
     }
     note_a_wrapping(class_file, text)
     var tokens_to_read = conversions.hold_back(this, class_file, tree, tokens)
-    var members = Written.Members()
-    members.write_into(tree)
+    desugaring.write_the_members(tree)
     files[class_file.path] = tree
     trees_asked_about.remove_at(class_file.path)
     tokens_asked_about.remove_at(class_file.path)
@@ -1123,8 +1123,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
         var merged = AbstractSyntaxTree.Shapes.SourceFile(winner.path, winner.namespace)
         merged.declarations = merged_declarations
         if class_files.count > 1 {
-            var members = Written.Members()
-            members.write_into(merged)
+            desugaring.write_the_members(merged)
         }
         index = 0
         while index < class_files.count {
@@ -1293,7 +1292,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
     } else {
         merged_places[name] = merged_declarations.count
         merged_declarations.append(declaration)
-        var written = Written.Members()
+        var written = Desugaring.Written.Members()
         if not written.is_a_written_member(declaration) {
             note_an_added_function(declaration)
         }
@@ -1302,7 +1301,7 @@ func keep_the_declaration(declaration: Compiler.Declaration) {
 
 # ../../../documentation/classes_and_files.md#reopening-a-class
 func keep_the_later(place: Integer, replaced: Compiler.Declaration, declaration: Compiler.Declaration) {
-    var written = Written.Members()
+    var written = Desugaring.Written.Members()
     var replaces_a_written = written.is_a_written_member(replaced)
     var is_written = written.is_a_written_member(declaration)
     fallback not is_written or replaces_a_written

@@ -1,0 +1,212 @@
+var asked = Cache.Record()
+var symbols: SymbolTable
+
+# ../../../documentation/markup.md#what-a-tag-becomes
+func DesugaredFiles(starting_symbols: SymbolTable) {
+    symbols = starting_symbols
+}
+
+# ../../../documentation/markup.md#what-a-tag-becomes
+func run(parsing: AbstractSyntaxTree, tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    symbols.pinned_copies.read_a_source(parsing.text)
+    var singletons = SingletonAttributes(symbols)
+    singletons.asked = asked
+    singletons.mark(tree)
+    parsing.live_settings = symbols.live_settings()
+    parsing.children_types = children_types_of(tree)
+    parsing.brace_types = brace_types_of(tree)
+    parsing.tags_taking_whole_lists = tags_taking_whole_lists(tree)
+    parsing.types_of_values = types_of_values(tree, parsing)
+    learn_the_namesakes(tree)
+    var written = tree.declarations.copy()
+    parsing.desugar(tree)
+    fallback written.count != tree.declarations.count and not tree.keeps_its_declared_layout
+    singletons.mark(tree)
+    lift_the_generated_singletons(tree, written)
+}
+
+# ../../../documentation/packages.md#the-spite-class-holds-the-library
+func learn_the_namesakes(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var namesakes = Namesakes(symbols)
+    tree.namesakes = namesakes.names_taken_in(tree)
+    var answer = tree.namesakes.join(" ")
+    asked.add("namesakes\tlibrary", answer)
+}
+
+# ../../../documentation/style.md#a-file-is-ordered
+func lift_the_generated_singletons(tree: AbstractSyntaxTree.Shapes.SourceFile, written: List<Compiler.Declaration>) {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if is_a_generated_singleton(declaration, written) {
+            tree.remove_declaration_at(index)
+            var place = place_of_the_singletons(tree)
+            tree.declarations.insert(place, declaration)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_generated_singleton(declaration: Compiler.Declaration, written: List<Compiler.Declaration>): Boolean {
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    fallback declaration.holds_a_singleton
+    var index = 0
+    while index < written.count {
+        var held = written[index]
+        fallback held !== declaration
+        index = index + 1
+    }
+    return true
+}
+
+func place_of_the_singletons(tree: AbstractSyntaxTree.Shapes.SourceFile): Integer {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if not stands_before_the_plain_attributes(declaration) {
+            return index
+        }
+        index = index + 1
+    }
+    return tree.declarations.count
+}
+
+func stands_before_the_plain_attributes(declaration: Compiler.Declaration): Boolean {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        return declaration.holds_a_singleton
+    }
+    return declaration.class != AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+}
+
+# ../../../documentation/markup.md#the-children-a-tag-is-passed
+func children_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<String, String> {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var tags = placing.tags_holding_children()
+    var brace_types = BraceTypes(symbols)
+    var types = Dictionary<String, String>()
+    var index = 0
+    while index < tags.count {
+        var tag = tags[index]
+        var item = brace_types.item_taken_by(tag, tree.namespace)
+        asked.add("children\t{tag}", item)
+        types[tag] = item
+        index = index + 1
+    }
+    return types
+}
+
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func brace_types_of(tree: AbstractSyntaxTree.Shapes.SourceFile): Dictionary<String, String> {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var questions = placing.questions_about_braces()
+    var brace_types = BraceTypes(symbols)
+    var types = Dictionary<String, String>()
+    var index = 0
+    while index < questions.count {
+        var question = questions[index]
+        var list_type = brace_types.list_type_of(question, tree)
+        asked.add("brace\t{question}", list_type)
+        types[question] = list_type
+        index = index + 1
+    }
+    return types
+}
+
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func tags_taking_whole_lists(tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var placing = AbstractSyntaxTree.Markup.TreePlacing(tree)
+    var tags = placing.tags_holding_children()
+    var brace_types = BraceTypes(symbols)
+    var found = List<String>()
+    var index = 0
+    while index < tags.count {
+        var tag = tags[index]
+        var takes_them = brace_types.takes_whole_lists(tag, tree.namespace)
+        var answer = yes_or_no(takes_them)
+        asked.add("whole\t{tag}", answer)
+        if takes_them {
+            found.append(tag)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../documentation/markup.md#a-change-of-a-list-hands-on-only-what-it-changed
+func types_of_values(tree: AbstractSyntaxTree.Shapes.SourceFile, parsing: AbstractSyntaxTree): List<String> {
+    var brace_types = BraceTypes(symbols)
+    var items = parsing.children_types.values()
+    var list_types = parsing.brace_types.values()
+    list_types.map(brace_types.item_of_a_list).each(items.append)
+    var found = List<String>()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var may_be_one = brace_types.may_be_a_value(item, tree)
+        var answer = yes_or_no(may_be_one)
+        asked.add("value\t{item}", answer)
+        if may_be_one {
+            found.append(item)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../documentation/cache.md#the-desugared-entry
+func answers_now(questions: List<String>, tree: AbstractSyntaxTree.Shapes.SourceFile): List<String> {
+    var singletons = SingletonAttributes(symbols)
+    singletons.look_from(tree)
+    var answers = List<String>()
+    var index = 0
+    while index < questions.count {
+        var question = questions[index]
+        var answer = answer_now(question, tree, singletons)
+        answers.append(answer)
+        index = index + 1
+    }
+    return answers
+}
+
+func answer_now(question: String, tree: AbstractSyntaxTree.Shapes.SourceFile, singletons: SingletonAttributes): String {
+    var parts = question.split("\t")
+    crash parts.count == 2
+    var kind = parts[0]
+    var about = parts[1]
+    if kind == "singleton" {
+        var is_one = singletons.names_a_singleton(about, tree.namespace)
+        return yes_or_no(is_one)
+    }
+    var brace_types = BraceTypes(symbols)
+    if kind == "children" {
+        return brace_types.item_taken_by(about, tree.namespace)
+    }
+    if kind == "brace" {
+        return brace_types.list_type_of(about, tree)
+    }
+    if kind == "whole" {
+        var takes_them = brace_types.takes_whole_lists(about, tree.namespace)
+        return yes_or_no(takes_them)
+    }
+    if kind == "value" {
+        var may_be_one = brace_types.may_be_a_value(about, tree)
+        return yes_or_no(may_be_one)
+    }
+    crash kind == "namesakes"
+    var namesakes = Namesakes(symbols)
+    return namesakes.names_taken_in(tree).join(" ")
+}
+
+# ../../documentation/cache.md#the-desugared-entry
+func tell_again(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+    var rule = Validators.AbstractSyntaxTree.LiveRead.Validator()
+    var answer = rule.check(tree)
+    answer.tell()
+}
+
+func yes_or_no(answer: Boolean): String {
+    if answer {
+        return "yes"
+    }
+    return "no"
+}

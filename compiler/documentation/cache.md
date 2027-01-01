@@ -273,7 +273,7 @@ The fixes of tags read the tag's class directly and run on every build.
 | the choice of folder | `command_line/cache_root.spite` |
 | keys and records | `cache/key.spite`, `cache/record.spite` |
 | the four entries | `cache/file_reading.spite`, `cache/file_entry/`, `cache/checked_files.spite`, `cache/fixed_files.spite` |
-| the questions of a file | `symbols/file_questions.spite`, `symbols/desugaring.spite` |
+| the questions of a file | `symbols/file_questions.spite`, `symbols/desugared_files.spite` |
 | the digest of a file on disk, kept so an unchanged file is not hashed again | `cache/file_digests.spite` |
 | packs: finding, writing, joining | `cache/packs.spite`, `cache/pack.spite`, `cache/pack_writing.spite`, `cache/joining.spite` |
 | the sweep | `cache/sweep.spite` |

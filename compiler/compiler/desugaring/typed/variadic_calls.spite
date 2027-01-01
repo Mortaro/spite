@@ -1,0 +1,30 @@
+# ../../../documentation/desugaring.md#the-typed-half
+func takes(met: Desugaring.MetForm): Boolean {
+    return met.kind == 'variadic_call'
+}
+
+# ../../../documentation/desugaring.md#the-order
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+# ../../../documentation/desugaring.md#the-typed-half
+func desugar(met: Desugaring.MetForm) {
+    if met.arguments.count < met.fixed_count {
+        met.plain_arguments = met.arguments
+        return
+    }
+    var rest = List<Compiler.Expression>()
+    var index = 0
+    while index < met.arguments.count {
+        var argument = met.arguments[index]
+        if index < met.fixed_count {
+            met.plain_arguments.append(argument)
+        } else {
+            rest.append(argument)
+        }
+        index = index + 1
+    }
+    var gathered = AbstractSyntaxTree.Shapes.Expressions.ListLiteral(rest)
+    met.plain_arguments.append(gathered)
+}
