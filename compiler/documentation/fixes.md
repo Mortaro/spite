@@ -276,9 +276,22 @@ comparison out, and otherwise the error is told.
 
 ### A comparison no copy builds
 
-`value.class == Named` with a `type` or a union is fixed while the function is built. A generic class that nothing fills and a function that nobody calls are
+`value.class == Named` with a `type` or a union is fixed while the function is built ([the rule](#a-class-compared-with-a-type)). A generic class that nothing fills and a function that nobody calls are
 never built. So after building, the compiler looks for such comparisons in the program's files that no copy built, and fixes or refuses them in the same
 way.
+
+### A class compared with a type
+
+`==` and `!=` ask which class a value is, so a class is never equal to a `type` or a union. The fix asks what the compared value *is*, not how the
+comparison is written: when the left side is a `Class` and the right names a type, it writes `kind.satisfies_type(Named)` (`not` in front for `!=`). It builds
+the left value to learn its type, so no form of the expression has a test of its own.
+
+A fix must write what compiles, and `kind.satisfies_type(Named)` compiles today only for the class of a named value (`held.class`): a class known only
+while running is [refused](../../documentation/reflection.md#whether-a-class-satisfies-a-type). So a class held in a variable still gets the error that names the
+spelling, until that is answered while running (mortaro/spite#1695, D5795). Then the one check that keeps it back, `is_answered_while_compiling`, goes.
+
+It fixes the comparison where it stands as the value of a `var`, an assignment or a `return`, or in a condition, and only in a file that is rewritten.
+A file of a library or a package is never rewritten, so there the error names the spelling.
 
 ### A function that only hands on
 

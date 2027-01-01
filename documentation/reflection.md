@@ -881,6 +881,10 @@ its objects have belongs to an object, which 'held()' makes`. A declaration's cl
 are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
 `alive.returns.name` inside `if alive.returns == Boolean`.
 
+`==` asks which class a held class or a declared answer is. Whether it fits a `type` is another question, and `satisfies_type`
+asks it: `alive.returns.satisfies_type(Named)`. A class is never equal to a type, so `alive.returns == Named` is
+written as that for you ([self_healing.md](self_healing.md)), however the class is reached.
+
 A parameter whose type is a `type` or a union may be handed a class too, as `console.print(rock.class)` does. There
 `value.class == Rock` asks what was handed in, as it does of any other value: a `Rock()` answers yes, and the class
 `Rock` itself answers no.
@@ -1309,7 +1313,7 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
-while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this, and neither is `kind == Named` for a class `kind`. The class of
 anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
