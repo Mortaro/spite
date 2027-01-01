@@ -1232,6 +1232,17 @@ over the attributes of a declaration is built (`Context.note_a_walked_declaratio
 attributes too. Each answer is a setting like the others, so a getter that is built late makes the fills again.
 A declaration made in the middle of a function of the program has no fill to make again and always names its classes.
 
+### A walk over functions learns of the late ones
+
+`part.functions.each(wrap)` with a walker that needs each function's name is written out: one step for each function the
+class lists, in the order of the list (`building/known_walks.spite`). The list itself is a fill, and a fill is made again when
+the class got one more function. That happens late: a question like `getter.reads` describes functions nobody calls, and
+building one of them makes a getter.
+
+So `Context.function_walks` keeps each written walk, with the block its steps stand in. Each time the reflection is
+filled, `Builder.tell_the_walks_of_late_functions` compares the number of functions of the walked class with the number
+the walk knows, and writes the missing steps into that block at their place in the list. Nothing else is written again.
+
 ### Checking the fills
 
 Once the build settles, the `reflection_fills` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) makes

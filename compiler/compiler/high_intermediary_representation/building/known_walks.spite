@@ -127,9 +127,11 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     var descriptions = List<String>()
     var names = List<String>()
     var filter: Model.FunctionModel? = null
+    var walked_class = ""
     if walks_functions {
         var class_key = known_list_class(callee.target)
         fallback class_key != null
+        walked_class = class_key
         listed_functions(class_key, descriptions, names)
         filter = known_list_filter(callee.target, walker)
     } else {
@@ -137,7 +139,7 @@ func unrolled_by(callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
         fallback described != null
         listed_arguments(described, descriptions, names)
     }
-    walk_each(callee, walker, descriptions, names, filter)
+    walk_each(callee, walker, walked_class, descriptions, names, filter)
     var nothing = Model.Type('nothing', "")
     return HighIntermediaryRepresentation.Values.NullConstant(nothing)
 }
@@ -467,6 +469,7 @@ func walker_needs_it(walker_name: String, passed_walkers: List<String>): Boolean
 func walk_each(
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
     walker: Model.FunctionModel,
+    walked_class: String,
     descriptions: List<String>,
     names: List<String>,
     filter: Model.FunctionModel?,
@@ -483,13 +486,12 @@ func walk_each(
     var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     var position_name = context.scope.declare("walked_position_{walk_count}", integer)
     add_a_declaration(position_name, integer, start)
-    var index = 0
-    while index < descriptions.count {
-        var described = descriptions[index]
-        var name = names[index]
-        crash name != null
-        walk_one(walker, listed_name, listed_type, position_name, described, name, index, walk_count, filter)
-        index = index + 1
+    var item_name = context.scope.declare("walked_item_{walk_count}", listed_type)
+    var walk = UnrolledWalk(walker, filter, listed_name, listed_type, position_name, item_name, walked_class, context)
+    write_the_steps(walk, descriptions, names)
+    context.pending.append(walk.block)
+    if not walked_class.is_empty {
+        context.function_walks.append(walk)
     }
     var listed = HighIntermediaryRepresentation.Values.LocalRead(listed_type, listed_name)
     var no_arguments = List<Compiler.Value>()
@@ -516,27 +518,53 @@ func walk_each(
     context.pending.append(checked)
 }
 
-func walk_one(
-    walker: Model.FunctionModel,
-    listed_name: String,
-    listed_type: Model.Type,
-    position_name: String,
-    described: String,
-    name: String,
-    place: Integer,
-    walk_count: Integer,
-    filter: Model.FunctionModel?,
-) {
+# ../../../documentation/architecture.md#a-walk-over-functions-learns-of-the-late-ones
+func write_the_steps(walk: UnrolledWalk, descriptions: List<String>, names: List<String>) {
+    var outer_pending = context.pending
+    var index = 0
+    while index < descriptions.count {
+        var described = descriptions[index]
+        var name = names[index]
+        crash name != null
+        if not walk.steps.contains(described) {
+            context.pending = List<Compiler.Statement>()
+            walk_one(walk, described, name)
+            var step = HighIntermediaryRepresentation.Statements.Block(0)
+            step.statements = context.pending
+            walk.steps[described] = step
+        }
+        index = index + 1
+    }
+    context.pending = outer_pending
+    walk.put_in_order(descriptions)
+}
+
+# ../../../documentation/architecture.md#a-walk-over-functions-learns-of-the-late-ones
+func add_the_late_functions(walk: UnrolledWalk) {
+    var model = context.program.class_named(walk.class_key)
+    crash model
+    fallback model.declared_functions.count != walk.declared_count
+    context.current_class = walk.own_class
+    context.current_function = walk.own_function
+    context.line = walk.line
+    var descriptions = List<String>()
+    var names = List<String>()
+    listed_functions(walk.class_key, descriptions, names)
+    write_the_steps(walk, descriptions, names)
+    walk.declared_count = model.declared_functions.count
+}
+
+func walk_one(walk: UnrolledWalk, described: String, name: String) {
     var language_names = Model.LanguageNames()
     var library_members = Symbols.LibraryMembers()
     var calls = Calls(values.context, values)
     var operators = Operators(values.context, values)
     var literals = Literals(values.context, values)
     var integer = context.scalar_type("Integer")
-    var listed = HighIntermediaryRepresentation.Values.LocalRead(listed_type, listed_name)
-    var position = HighIntermediaryRepresentation.Values.LocalRead(integer, position_name)
+    var listed = HighIntermediaryRepresentation.Values.LocalRead(walk.listed_type, walk.listed_name)
+    var position = HighIntermediaryRepresentation.Values.LocalRead(integer, walk.position_name)
     var at_arguments = List<Compiler.Value>()
-    var listed_model = context.class_of(listed_type)
+    var listed_model = context.class_of(walk.listed_type)
     if listed_model.bound_types["$key_type"] {
         var key = values.described_text(name)
         at_arguments.append(key)
@@ -545,7 +573,7 @@ func walk_one(
     }
     var read = calls.method_call(listed, language_names.get_at_name, at_arguments)
     var item_type = read.value_type
-    var item_name = context.scope.declare("walked_item_{walk_count}_{place}", item_type)
+    var item_name = "{walk.item_name}_at_{walk.steps.count}"
     add_a_declaration(item_name, item_type, read)
     var item = HighIntermediaryRepresentation.Values.LocalRead(item_type, item_name)
     var present_type = item_type.present()
@@ -556,7 +584,7 @@ func walk_one(
     var named = HighIntermediaryRepresentation.Values.AttributeRead(proven, name_attribute)
     var expected = values.described_text(name)
     var matches = operators.present_equal(named, expected)
-    var copy = known_copy(walker, described, filter)
+    var copy = known_copy(walk.walker, described, walk.filter)
     context.need(copy)
     var passed = List<Compiler.Value>()
     passed.append(proven)
@@ -565,7 +593,7 @@ func walk_one(
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(walked, context.line)
     var one = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
     var stepped = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'add', position, one, null)
-    var step = HighIntermediaryRepresentation.Statements.Assign(position_name, stepped, context.line)
+    var step = HighIntermediaryRepresentation.Statements.Assign(walk.position_name, stepped, context.line)
     var matched = HighIntermediaryRepresentation.Statements.Block(0)
     matched.statements.append(evaluated)
     matched.statements.append(step)
