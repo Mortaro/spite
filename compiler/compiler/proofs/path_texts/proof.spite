@@ -1,5 +1,7 @@
 # ../../../../standard_library/documentation/files.md
 
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -7,6 +9,7 @@ var no_resolver = NameResolution.Resolver(no_table)
 var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
 var entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
 var flow = Flow()
+var written_cuts = WrittenCuts()
 var programs_classes = Model.ProgramClasses()
 var told_places = Dictionary<String, Boolean>()
 var followed_back = Dictionary<String, Boolean>()
@@ -21,6 +24,7 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     context = starting_context
     entered = HighIntermediaryRepresentation.Building.FunctionEntry(context)
     flow = Flow()
+    written_cuts = WrittenCuts()
     told_places = Dictionary<String, Boolean>()
     followed_back = Dictionary<String, Boolean>()
     member_names = Dictionary<String, Boolean>()
@@ -29,6 +33,9 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     var shapes = context.program.shapes.values()
     shapes.each(note_the_members)
     flow.listed.each(judge_who_reaches_it)
+    flow.listed_places.each(judge_who_reaches_it)
+    context.path_text_sites.each(note_a_proven_cut)
+    flow.listed.each(let_go_of_proven_cuts)
     has_learned = true
     while has_learned {
         has_learned = false
@@ -44,6 +51,7 @@ func check(starting_context: HighIntermediaryRepresentation.Building.Context) {
     }
     flow.listed.each(check_a_slot)
     context.path_text_sites.each(check_a_site)
+    take_the_unread_parts_away()
     flow.listed.each(fix_a_slot)
     entered.leave()
 }
@@ -129,8 +137,36 @@ func judge_who_reaches_it(slot: TextSlot) {
     }
     fallback slot.kind == 'parameter'
     var origin = function.copy_origin
-    fallback flow.valued_functions.contains(origin) or member_names.contains(function.name) or not is_declared_as_a_text(slot)
+    var is_declared_otherwise = not slot.holds_a_path and not is_declared_as_a_text(slot)
+    fallback flow.valued_functions.contains(origin) or member_names.contains(function.name) or is_declared_otherwise
     slot.is_unknown = true
+}
+
+# ../../../documentation/proofs.md#a-text-only-used-as-a-path-is-a-path
+func note_a_proven_cut(site: HighIntermediaryRepresentation.Building.PathTextSite) {
+    fallback site.kind == 'split' or site.kind == 'ending'
+    var slot = slot_taken_apart(site)
+    fallback slot and slot.is_given_only_literals
+    fallback programs_classes.holds(site.owner) and programs_classes.wrote(site.path)
+    entered.enter(site.owner, site.function, site.line)
+    context.is_in_made_code = site.is_in_made_code
+    flow.function = site.function
+    var cut = HandCut(flow, context, site)
+    var answer = rule.check_a_cut(context, cut)
+    fallback answer.is_fixable
+    slot.times_proven = slot.times_proven + 1
+}
+
+func slot_taken_apart(site: HighIntermediaryRepresentation.Building.PathTextSite): TextSlot? {
+    fallback site.value.class == HighIntermediaryRepresentation.Values.Call and site.value.receiver
+    flow.function = site.function
+    var value = flow.plain(site.value.receiver)
+    return flow.slot_read(value)
+}
+
+func let_go_of_proven_cuts(slot: TextSlot) {
+    fallback slot.is_taken_apart and slot.times_proven == slot.times_taken_apart
+    slot.is_taken_apart = false
 }
 
 # ../../../../documentation/classes_and_files.md
@@ -368,8 +404,10 @@ func tell(slot: TextSlot, given: GivenText) {
 
 func fix_a_slot(slot: TextSlot) {
     fallback slot.is_kept and not slot.waits_for_its_folder
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.declared_as_a_path(context, flow, slot)
+    var being_fixed = Fixes.PlaceBeingFixed('text_slot', context)
+    being_fixed.text_flow = flow
+    being_fixed.text_slot = slot
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -384,18 +422,19 @@ func check_a_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
 func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTextSite) {
     flow.function = site.function
     context.is_in_made_code = site.is_in_made_code
+    fallback not was_cut_by_hand(site)
     if site.kind == 'joined' {
         fallback is_made_a_path(site.value)
         var folder = rule.first_value_of(site.value)
         fallback flow.is_a_folder_of_paths(folder) or is_a_text_to_declare(folder)
         var name = rule.name_joined(site)
         fallback name == null or flow.is_a_text_by_itself(name)
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        var held = fixing.joined_local_of(context, site.written)
+        var held = joined_local_of(site.written)
         var joined_answer = rule.check_a_join(context, flow, site, held)
         settle_a_join(site, held, joined_answer)
         return
     }
+    fallback site.kind != 'cut'
     fallback site.value.class == HighIntermediaryRepresentation.Values.Call and site.value.receiver
     if site.kind == 'replaced' {
         fallback is_made_a_path(site.value) or flow.is_a_whole_path(site.value.receiver)
@@ -404,8 +443,75 @@ func check_an_entered_site(site: HighIntermediaryRepresentation.Building.PathTex
         return
     }
     fallback is_a_path(site.value.receiver)
-    var answer = rule.check_a_part(context, flow, site)
-    settle(site, answer)
+    var answer = rule.check_a_part(context, site)
+    context.tell(answer)
+}
+
+# ../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func was_cut_by_hand(site: HighIntermediaryRepresentation.Building.PathTextSite): Boolean {
+    fallback site.kind != 'replaced'
+    var cut = HandCut(flow, context, site)
+    if cut.meant == 'other_ending' {
+        fallback is_made_a_path(site.value)
+    }
+    if cut.is_told_by_its_slot {
+        var slot = slot_taken_apart(site)
+        fallback slot and slot.is_kept and not slot.waits_for_its_folder
+    }
+    var answer = rule.check_a_cut(context, cut)
+    if not answer.is_fixable {
+        return rule.is_cut_already(cut)
+    }
+    var being_fixed = Fixes.PlaceBeingFixed('cut_path', context)
+    being_fixed.hand_cut = cut
+    being_fixed.written_cuts = written_cuts
+    being_fixed.answer = answer
+    fixing.run_at_a_recorded_site(being_fixed)
+    return true
+}
+
+# ../../../../standard_library/documentation/files.md#a-place-is-a-path-all-the-way
+func take_the_unread_parts_away() {
+    var looked_at = Dictionary<String, Boolean>()
+    var index = 0
+    while index < written_cuts.cuts.count {
+        var site = written_cuts.cuts[index].site
+        var key = site.function.key
+        if not looked_at.contains(key) {
+            looked_at[key] = true
+            entered.enter(site.owner, site.function, site.line)
+            context.is_in_made_code = site.is_in_made_code
+            var being_fixed = Fixes.PlaceBeingFixed('unread_path_parts', context)
+            being_fixed.paths = paths_cut_in(key)
+            being_fixed.written_cuts = written_cuts
+            fixing.run_at_a_recorded_site(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+func paths_cut_in(function_key: String): List<String> {
+    var paths = List<String>()
+    var index = 0
+    while index < written_cuts.cuts.count {
+        var cut = written_cuts.cuts[index]
+        if cut.site.function.key == function_key and cut.path_written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+            paths.append(cut.path_written.name)
+        }
+        index = index + 1
+    }
+    return paths
+}
+
+# ../../../../standard_library/documentation/files.md
+func joined_local_of(written: Compiler.Expression): HighIntermediaryRepresentation.Building.JoinedLocal {
+    var path = context.path
+    var file = context.resolver.state.symbols.files[path]
+    if file == null {
+        file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    }
+    var walk = AbstractSyntaxTree.Walk(file)
+    return HighIntermediaryRepresentation.Building.JoinedLocal(context, written, walk)
 }
 
 # ../../../../standard_library/documentation/files.md
@@ -425,8 +531,11 @@ func settle_a_join(
     context.tell(answer)
     fallback answer.is_fixable
     if rule.may_be_joined(context, site.written, held) {
-        var fixing = Fixes.AfterBuilding.PathText.Fix()
-        fixing.joined(context, site, held, answer)
+        var being_fixed = Fixes.PlaceBeingFixed('joined_path', context)
+        being_fixed.path_site = site
+        being_fixed.joined_local = held
+        being_fixed.answer = answer
+        fixing.run_at_a_recorded_site(being_fixed)
         return
     }
     var slot = slot_of_the_name(site)
@@ -436,8 +545,10 @@ func settle_a_join(
 
 func settle(site: HighIntermediaryRepresentation.Building.PathTextSite, answer: Validators.Answer) {
     context.tell(answer)
-    var fixing = Fixes.AfterBuilding.PathText.Fix()
-    fixing.fixed(context, site, answer)
+    var being_fixed = Fixes.PlaceBeingFixed('path_text', context)
+    being_fixed.path_site = site
+    being_fixed.answer = answer
+    fixing.run_at_a_recorded_site(being_fixed)
 }
 
 # ../../../../standard_library/documentation/files.md

@@ -35,7 +35,7 @@ func read(written: String) {
     var folder_part = pinned.slice(slash + 1, pinned_length)
     crash folder_part != null
     _commit = commit_part
-    _folder = folder_part
+    _folder = folder_part.replace("\\", "/")
 }
 
 func get_repository(): String {
@@ -69,9 +69,8 @@ func get_has_a_commit(): Boolean {
 }
 
 func get_stays_inside(): Boolean {
-    var is_rooted = _folder.starts_with("/") or _folder.starts_with("\\")
-    fallback not is_rooted and not _has_a_drive(_folder)
-    var steps = _folder.replace("\\", "/").split("/")
+    fallback not _folder.starts_with("/") and not _has_a_drive(_folder)
+    var steps = _folder.split("/")
     var depth = 0
     var index = 0
     while index < steps.count {

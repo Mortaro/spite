@@ -885,6 +885,44 @@ dessert false
 `Course.values` is a list of all values. A program can also give an enum of a package it loads a new list of values
 ([packages.md](packages.md#reopening-an-enum-replaces-it)).
 
+### An enum has no order
+
+`==`, `!=` and `switch` ask which value it is. `<`, `<=`, `>` and `>=` are an error, as on a `Boolean`: nothing says that one value comes before
+another. If they do have an order, write a function that answers a number:
+
+```gdscript title=enum_order/enum_order.spite entry
+enum Rank {
+    'beginner'
+    'skilled'
+    'master'
+}
+
+uses console = Console()
+
+func EnumOrder() {
+    var ranks: List<Rank> = ['master', 'beginner', 'skilled']
+    var sorted = ranks.sort_by(experience)
+    sorted.each(show)
+}
+
+func show(rank: Rank) {
+    console.print(rank)
+}
+
+func experience(rank: Rank): Integer {
+    switch rank {
+        'beginner': return 0
+        'skilled': return 100
+        'master': return 1000
+    }
+}
+```
+```output
+beginner
+skilled
+master
+```
+
 ### Numbering an enum's values
 
 The values count from 0. If something outside the program has numbers for them already, such as a C library or a file, write them down:
@@ -1005,9 +1043,10 @@ What all members have can be used directly. For the rest, find out which one it 
 Such an attribute or function can be used where the class is proven: inside a `case`, an `if` or a `while` that asks for it, or after a `fallback` or `crash`.
 Anywhere else the error names the classes that have it:
 
-    a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == Branch { }' (...): only Branch has 'depth', and a Tree may be another class
+    only Branch has 'depth', and a Tree may be another class: prove which one it is first, like 'if value.class == Branch { }' (...)
 
-At most three classes are named, then how many more there are.
+At most three classes are named, then how many more there are. Where the function keeps a class test in a `var`
+(`var is_a_branch = tree.class == Branch`), the error starts by saying that such a test proves nothing, and that it belongs in the `if` itself.
 
 ### A member is read as each class answers it
 

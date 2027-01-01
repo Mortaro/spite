@@ -1,0 +1,116 @@
+# ../../../documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+
+uses scalars = Model.ScalarAnswers()
+
+var integer = Model.Type('scalar', "Integer")
+var boolean = Model.Type('scalar', "Boolean")
+var made = List<HighIntermediaryRepresentation.HighFunction>()
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var _reads = Dictionary<String, Model.FunctionModel>()
+var _refused = Dictionary<String, Boolean>()
+var _number_type: Model.Type = integer
+var _width = 0
+var _fits = true
+
+func PartsOfNumbers(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    high.built_functions.each(_note_a_body)
+}
+
+# ../../../documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func read_of(number_type: Model.Type, function: Model.FunctionModel): Model.FunctionModel? {
+    var key = "{number_type.name}|{function.name}"
+    var known = _reads[key]
+    if known {
+        return known
+    }
+    fallback not _refused.contains(key)
+    _refused[key] = true
+    var scalar = scalars.of(number_type.name)
+    var owner = high.model.class_named(number_type.name)
+    var built = _bodies[function.key]
+    fallback scalar and not scalar.is_decimal and owner and built and function.answer
+    _number_type = number_type
+    _width = scalar.size
+    _fits = true
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var body = copying.block_of(built.body)
+    fallback _fits
+    var reading = function.copy()
+    reading.name = "{function.name}$number"
+    reading.owner = owner.key
+    reading.is_synthetic = true
+    reading.parameters = function.parameters.copy()
+    _reads[key] = reading
+    var function_made = HighIntermediaryRepresentation.HighFunction(reading, body)
+    made.append(function_made)
+    return reading
+}
+
+func add_to_its_class(added: HighIntermediaryRepresentation.HighFunction) {
+    var owner = high.model.class_named(added.function.owner)
+    crash owner
+    owner.declared_functions.append(added.function)
+    high.built_functions.append(added)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead and value.value_type.name == "Buffer" {
+        _fits = false
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and value.receiver.class == HighIntermediaryRepresentation.Values.ThisRead {
+        if value.function.name == "_inside" and value.arguments.count == 2 {
+            return _is_inside(value.arguments[0], value.arguments[1])
+        }
+        if _reads_a_part(value.function) {
+            return _part_read(value)
+        }
+    }
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    return copying.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
+
+func _note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback built.function.owner == "Buffer"
+    var key = built.function.key
+    _bodies[key] = built
+}
+
+func _reads_a_part(function: Model.FunctionModel): Boolean {
+    fallback function.name.starts_with("_read_") and function.name.ends_with("_at") and not function.name.contains("_big_endian_")
+    fallback function.answer and not function.answer.is_nullable and not _bodies.contains(function.key)
+    var answered = scalars.of(function.answer.name)
+    return answered and not answered.is_decimal and answered.size < _width
+}
+
+func _is_inside(at: Compiler.Value?, width: Compiler.Value?): Compiler.Value {
+    crash at and width
+    var zero = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
+    var starts = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'greater_or_equal', at, zero, null)
+    var bytes = HighIntermediaryRepresentation.Values.WholeNumber(integer, _width, false)
+    var last = HighIntermediaryRepresentation.Values.MachineOperation(integer, 'subtract', bytes, width, null)
+    last.is_proven_to_fit = true
+    var ends = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', at, last, null)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', starts, ends, null)
+}
+
+func _part_read(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
+    crash call.receiver
+    var number = HighIntermediaryRepresentation.Values.ThisRead(_number_type)
+    var no_buffer = HighIntermediaryRepresentation.Values.NullConstant(call.receiver.value_type)
+    var room = HighIntermediaryRepresentation.Values.NumberRoom(no_buffer, number, _width)
+    return HighIntermediaryRepresentation.Values.Call(call.function, room, call.arguments, "", "")
+}

@@ -1,17 +1,19 @@
 uses console = Console()
 uses build = Build()
 uses program = Program()
+uses ports = FreePort()
 
 var shelf = Shelf()
 var client = Tcp.Client()
 var checks_before = 0
 
-var _port = 47879
+var _port = ports.of_this_run()
 var _most_waits = 2400
 var _pauses = 4
 
 # ../../../../documentation/repl.md#the-wire-protocol
 func ARefusedLineLeavesNothingBehind() {
+    load "../../../.shared/free_port"
     crash client.connect_locally(_port)
     var refused_before = lines_of_the_log("ms: refused")
     var pages = shelf.opened.number
@@ -78,8 +80,8 @@ func save_the_shelf_from(name: Path) {
 
 func lines_of_the_log(word: String): Integer {
     var executable = program.executable_path()
-    crash executable != null
-    var stem = executable.replace(".exe", "")
+    crash executable
+    var stem = executable.with_extension("")
     var file_path: Path? = "{stem}.compile_server.log"
     crash file_path
     var file = File(file_path)

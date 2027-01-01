@@ -1,0 +1,44 @@
+uses console = Console()
+
+var changing = Changing()
+
+# ../../../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
+func APartIsCopiedWhenBytesMayChange() {
+    var whole = counted(64)
+    var written = changing.write_the_whole(whole)
+    console.print("the whole is written:", written, whole[8])
+    whole = counted(64)
+    var grown = changing.grow_the_whole(whole)
+    console.print("the whole grows:", grown, whole[60])
+    whole = counted(64)
+    var in_a_call = changing.write_in_a_call(whole)
+    console.print("a call writes the whole:", in_a_call, whole[3])
+    whole = counted(64)
+    var own = changing.write_the_part(whole)
+    console.print("the part is written:", own, whole[5])
+    whole = counted(64)
+    var later = changing.write_later_in_the_loop(whole)
+    console.print("written later in the loop:", later, whole[1])
+    whole = counted(64)
+    var another_part = changing.take_another_part(whole)
+    var another_whole = changing.take_another_whole(whole)
+    console.print("another part:", another_part, "another whole:", another_whole)
+    changing.keep_a_part(whole)
+    var kept = changing.holder.kept
+    console.print("kept:", kept.filled_bytes, kept[1], whole[31])
+    whole = counted(64)
+    var answered = changing.answer_a_part(whole)
+    console.print("answered:", answered.filled_bytes, answered[0], whole.filled_bytes)
+    var is_kept = changing.grow_a_text("one,two,three,four,five,six,seven")
+    console.print("a text grows:", is_kept)
+}
+
+func counted(count: Integer): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < count {
+        bytes.append(index % 256)
+        index = index + 1
+    }
+    return bytes
+}

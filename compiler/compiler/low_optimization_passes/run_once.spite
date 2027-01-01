@@ -1,0 +1,130 @@
+# ../../documentation/optimizations.md#code-that-runs-once-takes-no-copies
+
+var _by_key = Dictionary<String, LowIntermediaryRepresentation.LowFunction>()
+var _mentions = Dictionary<String, Integer>()
+var _rests = Dictionary<String, List<Boolean>>()
+var _waiting = List<String>()
+var _many = 2
+
+# ../../documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func study(program: LowIntermediaryRepresentation.LoweredProgram) {
+    program.lowered_functions.each(note_a_function)
+    var named = program.keys_the_runtime_names()
+    named.each(count_as_many)
+    _waiting.append(program.entry)
+    while not _waiting.is_empty {
+        var key = _waiting.remove_last()
+        crash key != null
+        follow(key)
+    }
+}
+
+# ../../documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func rests(key: String, block_index: Integer): Boolean {
+    var outside_loops = _rests[key]
+    fallback outside_loops
+    return outside_loops[block_index] == true
+}
+
+func note_a_function(function: LowIntermediaryRepresentation.LowFunction) {
+    _by_key[function.key] = function
+    var names = LowIntermediaryRepresentation.NamedFunctions(function)
+    names.called.each(count_a_mention)
+    names.pointed_at.each(count_as_many)
+}
+
+func count_a_mention(key: String) {
+    var before = _mentions[key]
+    if before == null {
+        _mentions[key] = 1
+        return
+    }
+    _mentions[key] = before + 1
+}
+
+func count_as_many(key: String) {
+    _mentions[key] = _many
+}
+
+func follow(key: String) {
+    var function = _by_key[key]
+    fallback function and not function.is_resumable
+    var flow = Flow()
+    flow.find_the_edges(function)
+    var outside_loops = blocks_outside_loops(flow)
+    _rests[key] = outside_loops
+    var index = 0
+    while index < function.blocks.count {
+        if outside_loops[index] == true {
+            var block = function.blocks[index]
+            block.instructions.each(reach_the_called)
+        }
+        index = index + 1
+    }
+}
+
+func reach_the_called(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    fallback _mentions[instruction.function] == 1
+    _waiting.append(instruction.function)
+}
+
+# ../../documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func blocks_outside_loops(flow: Flow): List<Boolean> {
+    var outside = List<Boolean>()
+    var index = 0
+    while index < flow.predecessors.count {
+        outside.append(false)
+        index = index + 1
+    }
+    take_off_the_ends(outside, flow.predecessors, flow.successors)
+    take_off_the_ends(outside, flow.successors, flow.predecessors)
+    return outside
+}
+
+# ../../documentation/optimizations.md#code-that-runs-once-takes-no-copies
+func take_off_the_ends(outside: List<Boolean>, before: List<List<Integer>>, after: List<List<Integer>>) {
+    var waited_for = List<Integer>()
+    var ready = List<Integer>()
+    var index = 0
+    while index < before.count {
+        var count = still_there(outside, before[index])
+        waited_for.append(count)
+        if count == 0 and outside[index] != true {
+            ready.append(index)
+        }
+        index = index + 1
+    }
+    while not ready.is_empty {
+        var block_index = ready.remove_last()
+        crash block_index != null
+        outside[block_index] = true
+        var onward = after[block_index]
+        crash onward != null
+        index = 0
+        while index < onward.count {
+            var other = onward[index]
+            var left = waited_for[other]
+            crash left != null
+            waited_for[other] = left - 1
+            if left == 1 and outside[other] != true {
+                ready.append(other)
+            }
+            index = index + 1
+        }
+    }
+}
+
+func still_there(outside: List<Boolean>, blocks: List<Integer>?): Integer {
+    crash blocks != null
+    var count = 0
+    var index = 0
+    while index < blocks.count {
+        var block_index = blocks[index]
+        if outside[block_index] != true {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}

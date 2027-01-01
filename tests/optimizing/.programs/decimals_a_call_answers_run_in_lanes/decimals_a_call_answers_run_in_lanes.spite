@@ -1,0 +1,78 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _items = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-decimal-total-is-tested-while-it-runs-in-lanes
+func DecimalsACallAnswersRunInLanes() {
+    load "../../../.shared/written_code"
+    var count = code.unknown(_items)
+    var halves = filled(count, 0.5)
+    var quarters = filled(count, 0.25)
+    var measured: List<Function<List<Double>, List<Double>, Double>> = [scaled_total, weighed_total, divided_total]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(halves, quarters)
+        console.print(answer)
+        index = index + 1
+    }
+    say_which_runs_in_lanes("scaled_total")
+    say_which_runs_in_lanes("weighed_total")
+    say_which_runs_in_lanes("divided_total")
+}
+
+func say_which_runs_in_lanes(name: String) {
+    var lines = code.low("DecimalsACallAnswersRunInLanes.{name}")
+    var found = code.how_many(lines, "vector loop of")
+    console.print("{name} runs in lanes: {found > 0}")
+}
+
+func filled(count: Integer, step: Double): List<Double> {
+    var values = List<Double>()
+    var place = 0
+    while place < count {
+        var held: Double = place
+        values.append(held * step)
+        place = place + 1
+    }
+    return values
+}
+
+func factor(): Double {
+    var number: Double = code.unknown(3)
+    return number * 0.5
+}
+
+func scaled_total(values: List<Double>, _weights: List<Double>): Double {
+    var scale = factor()
+    var total: Double = 0.0
+    var index = 0
+    while index < values.count {
+        total = total + values[index] * scale
+        index = index + 1
+    }
+    return total
+}
+
+func weighed_total(values: List<Double>, weights: List<Double>): Double {
+    var total: Double = 0.0
+    var index = 0
+    while index < values.count {
+        crash weights[index] != null
+        total = total + values[index] * weights[index]
+        index = index + 1
+    }
+    return total
+}
+
+func divided_total(values: List<Double>, _weights: List<Double>): Double {
+    var scale = factor()
+    var total: Double = 0.0
+    var index = 0
+    while index < values.count {
+        total = total + values[index] / scale
+        index = index + 1
+    }
+    return total
+}

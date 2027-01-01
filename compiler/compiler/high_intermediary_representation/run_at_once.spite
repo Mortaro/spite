@@ -598,12 +598,24 @@ func join_place_of(block: Statements.Block, start: Integer, name: String): Integ
     var index = start + 1
     while index < block.statements.count {
         var statement = block.statements[index]
-        if statement.class == Statements.Declare and joins(statement.value, name) {
+        if joins_in(statement, name) {
             return index
         }
         index = index + 1
     }
     return -1
+}
+
+# ../../documentation/proofs.md#a-function-only-one-thread-runs-counts-plainly
+func joins_in(statement: Compiler.Statement, name: String): Boolean {
+    if statement.class == Statements.Declare {
+        return joins(statement.value, name)
+    }
+    if statement.class == Statements.Assign {
+        return joins(statement.value, name)
+    }
+    fallback statement.class == Statements.Evaluate
+    return joins(statement.value, name)
 }
 
 func joins(value: Compiler.Value?, name: String): Boolean {

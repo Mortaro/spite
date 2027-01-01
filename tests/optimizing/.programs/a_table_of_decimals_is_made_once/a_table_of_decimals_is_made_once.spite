@@ -1,0 +1,64 @@
+uses console = Console()
+uses program = Program()
+
+var _planets = 1000
+var _given = 3
+
+# ../../../../compiler/documentation/optimizations.md#a-list-of-constants-nothing-changes-is-made-once
+func ATableOfDecimalsIsMadeOnce() {
+    var before = program.live_allocations()
+    var planets = List<Planet>()
+    while planets.count < _planets {
+        var planet = Planet(planets.count)
+        planets.append(planet)
+    }
+    var held = program.live_allocations() - before
+    console.print("objects beside a thousand planets, less than one for each: {held < _planets * 2}")
+    var total: Double = 0.0
+    var index = 0
+    while index < planets.count {
+        total = total + planets[index].pull_here(_given)
+        index = index + 1
+    }
+    console.print(total)
+    crash planets.first
+    show(planets.first)
+    show_the_growing()
+    show_what_is_no_number()
+}
+
+func show(planet: Planet) {
+    var names = "moon sun rock".split(" ")
+    var index = 0
+    while index < names.count {
+        var weight = planet.weight_of(names[index])
+        console.print(names[index], weight)
+        index = index + 1
+    }
+    index = -1
+    while index < 4 {
+        var pull = planet.pull_at(index)
+        var narrow = planet.narrow_at(index)
+        console.print(index, pull, narrow)
+        index = index + 1
+    }
+    console.print(planet.every_pull)
+}
+
+func show_the_growing() {
+    var growing = Growing()
+    var other = Growing()
+    growing.add(2.25)
+    console.print(growing.text, other.text)
+}
+
+func show_what_is_no_number() {
+    var gaps = Gaps()
+    var index = 0
+    while index < 2 {
+        var missing = gaps.is_missing(index)
+        var zero = gaps.zero_at(index)
+        console.print(missing, zero)
+        index = index + 1
+    }
+}

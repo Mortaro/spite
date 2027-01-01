@@ -1,15 +1,15 @@
 uses console = Console()
 uses filler = Filler()
+uses build = Build()
 
 var fixture = DynamicLibrary()
 var filling = ForeignCallback(filler.fill, 'no_context')
 
 func RoutineFaultInACallback() {
-    var fixture_opened = fixture.load_file("fixture.dll")
-    crash fixture_opened
+    crash fixture.load_file(fixture_file)
     fixture.declarations["call_back_broken"] = DynamicLibrary.FunctionDeclaration(
         "call_back_broken",
-        [DynamicLibrary.Argument("callback", Long)],
+        [DynamicLibrary.Argument("callback", Long), DynamicLibrary.Argument("block", Buffer)],
         Nothing,
     )
     console.print("before the fault")
@@ -20,5 +20,21 @@ func RoutineFaultInACallback() {
 func call_back_broken(callback: Long) {
     var call = DynamicLibrary.Call(fixture.declarations["call_back_broken"])
     call.arguments["callback"] = callback
+    call.arguments["block"] = fresh_block()
     call.call()
+}
+
+func get_fixture_file(): String {
+    if build.target_operating_system == 'linux' {
+        return "fixture.so"
+    }
+    return "fixture.dll"
+}
+
+func fresh_block(): Buffer {
+    var block = Buffer()
+    while block.filled_bytes < 128 {
+        block.append_long_little_endian(block.filled_bytes)
+    }
+    return block
 }

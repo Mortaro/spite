@@ -1,0 +1,71 @@
+uses console = Console()
+uses code = WrittenCode()
+uses squares = Squares()
+
+var shelf = Shelf()
+
+var _given = 30
+
+# ../../../../compiler/documentation/optimizations.md#a-constant-table-is-read-while-compiling
+func AConstantTableIsReadWhileCompiling() {
+    load "../../../.shared/written_code"
+    var given = code.unknown(_given)
+    var measured: List<Function<Integer, Integer>> = [
+        at_a_known_place
+        at_a_place_of_four
+        at_any_place
+        of_a_changed_list
+    ]
+    shelf.change(given)
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(given)
+        console.print(answer)
+        index = index + 1
+    }
+    var weight = weighed(given)
+    var is_given_beyond = shelf.is_beyond(given)
+    var is_last_beyond = shelf.is_beyond(3)
+    console.print(weight, is_given_beyond, is_last_beyond)
+    say_what_is_read("at_a_known_place")
+    say_what_is_read("at_a_place_of_four")
+    say_what_is_read("at_any_place")
+    say_what_is_read("of_a_changed_list")
+}
+
+func say_what_is_read(name: String) {
+    var lines = code.low("AConstantTableIsReadWhileCompiling.{name}")
+    var tests = code.how_many(lines, "    if r")
+    var loads = code.how_many(lines, " = bits_")
+    console.print("{name}: {tests} tests, {loads} loads")
+}
+
+func at_a_known_place(given: Integer): Integer {
+    return squares.square_of(3) + shelf.length_at(2) + given
+}
+
+func at_a_place_of_four(given: Integer): Integer {
+    var place = given % 4
+    fallback place >= 0
+    return shelf.length_at(place)
+}
+
+func at_any_place(given: Integer): Integer {
+    fallback given >= 0
+    return squares.square_of(given / 5)
+}
+
+func of_a_changed_list(given: Integer): Integer {
+    return shelf.changed_at(2) + given
+}
+
+func weighed(given: Integer): Float {
+    var total = 0.0
+    var index = 0
+    while index < given {
+        total = total + shelf.weight_at(index % 4)
+        index = index + 1
+    }
+    return total
+}

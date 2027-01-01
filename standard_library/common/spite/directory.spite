@@ -36,6 +36,10 @@ func get_folder_name(): String {
             }
         }
     }
+    var listed_name = path._last_part()
+    if listed_name != null {
+        return listed_name
+    }
     var end = path.written.length
     while end > 1 and path.written.byte_at(end - 1) == 47 {
         end = end - 1
@@ -110,9 +114,7 @@ func entries(): List<Entry>? {
     var index = 0
     while index < folder_names.count {
         var folder_name = folder_names[index]
-        var folder_path = _inside(folder_name)
-        var inside_path: Path? = folder_path
-        crash inside_path
+        var inside_path = path._entry(folder_name)
         var directory = Directory(inside_path)
         result.append(directory)
         index = index + 1
@@ -122,9 +124,7 @@ func entries(): List<Entry>? {
     index = 0
     while index < file_names.count {
         var file_name = file_names[index]
-        var file_path = _inside(file_name)
-        var inside_path: Path? = file_path
-        crash inside_path
+        var inside_path = path._entry(file_name)
         var file = File(inside_path)
         result.append(file)
         index = index + 1

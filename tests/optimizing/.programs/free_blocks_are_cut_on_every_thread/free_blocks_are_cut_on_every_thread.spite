@@ -1,0 +1,114 @@
+uses console = Console()
+
+var _workers = 16
+var _rounds = 6
+var _texts = 3000
+var _pieces = 20000
+var _kept_every = 5
+var _sizes = 11
+
+# ../../../../compiler/documentation/optimizations.md#a-free-block-is-cut-into-smaller-ones-before-a-new-chunk-is-taken
+func FreeBlocksAreCutOnEveryThread() {
+    var numbers = List<Integer>()
+    while numbers.count < _workers {
+        numbers.append(numbers.count)
+    }
+    var wrong = numbers.map(wrong_ones)
+    var all_wrong = wrong.sum()
+    console.print("wrong texts and objects:", all_wrong)
+    var chains = numbers.map(chain_of_a_worker)
+    var texts = numbers.map(kept_texts)
+    chains = numbers.map(chain_of_a_worker)
+    var sums = chains.map(sum_of)
+    var together = sums.sum()
+    console.print("sum of what the workers handed over:", together)
+    var counts = texts.map(wrong_texts)
+    var wrong_after = counts.sum()
+    console.print("wrong texts among those handed over:", wrong_after)
+}
+
+func wrong_ones(worker: Integer): Integer {
+    var wrong = 0
+    var round = 0
+    while round < _rounds {
+        var kept = kept_texts(worker)
+        var chain = chain_of(_pieces)
+        var sum = sum_of(chain)
+        if sum != sum_up_to(_pieces) {
+            wrong = wrong + 1
+        }
+        wrong = wrong + wrong_texts(kept)
+        round = round + 1
+    }
+    return wrong
+}
+
+func kept_texts(_worker: Integer): List<String> {
+    var all = List<String>()
+    var kept = List<String>()
+    var index = 0
+    while index < _texts {
+        var text = text_of(index)
+        all.append(text)
+        if index % _kept_every == 0 {
+            kept.append(text)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func text_of(number: Integer): String {
+    var text: String = number
+    var doublings = number % _sizes
+    while doublings > 0 {
+        text = "{text}.{number}"
+        if doublings % 2 == 0 {
+            text = "{text}{text}"
+        }
+        doublings = doublings - 1
+    }
+    return text
+}
+
+func wrong_texts(texts: List<String>): Integer {
+    var wrong = 0
+    var index = 0
+    while index < texts.count {
+        if texts[index] != text_of(index * _kept_every) {
+            wrong = wrong + 1
+        }
+        index = index + 1
+    }
+    return wrong
+}
+
+func chain_of_a_worker(_worker: Integer): Piece {
+    return chain_of(_pieces)
+}
+
+func chain_of(length: Integer): Piece {
+    var first = Piece(0)
+    var made = 1
+    while made < length {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}
+
+func sum_up_to(count: Long): Long {
+    return count * (count - 1) / 2
+}

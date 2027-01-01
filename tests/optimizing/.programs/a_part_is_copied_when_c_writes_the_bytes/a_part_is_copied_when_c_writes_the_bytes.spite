@@ -1,0 +1,33 @@
+uses console = Console()
+
+var reading = Reading()
+
+var _size = 64
+
+# ../../../../compiler/documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func APartIsCopiedWhenCWritesTheBytes() {
+    var here = counted()
+    var of_here = reading.written_here(here)
+    console.print("a call into C:", of_here, here[4])
+    var away = counted()
+    var of_away = reading.written_in_a_function(away)
+    console.print("a call in a function of its own:", of_away, away[4])
+    var rounds = counted()
+    var of_rounds = reading.written_in_a_loop(rounds)
+    console.print("a call in the loop that reads:", of_rounds, rounds[4])
+    var of_memory = reading.of_memory_of_c(_size)
+    console.print("memory of C:", of_memory)
+    var untouched = counted()
+    var before_the_call = reading.read_before_the_call(untouched)
+    console.print("read before the call:", before_the_call, untouched[4])
+}
+
+func counted(): Buffer {
+    var bytes = Buffer()
+    var index = 0
+    while index < _size {
+        bytes.append(index)
+        index = index + 1
+    }
+    return bytes
+}

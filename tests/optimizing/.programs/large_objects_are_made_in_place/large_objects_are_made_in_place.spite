@@ -1,0 +1,78 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _rounds = 50
+var _objects = 300
+var _itself = "LargeObjectsAreMadeInPlace.LargeObjectsAreMadeInPlace"
+var _wide_in_place = "c7 40 f8 21 00 10 5b"
+var _wider_in_place = "c7 40 f8 22 00 10 5b"
+var _wide_by_a_call = ": b9 00 01 00 00 e8"
+var _wider_by_a_call = ": b9 08 01 00 00 e8"
+
+# ../../../../tests/README.md#a-test-that-reads-the-optimised-code
+func LargeObjectsAreMadeInPlace() {
+    load "../../../.shared/written_code"
+    var wide_sum: Long = 0
+    var wider_sum: Long = 0
+    var round = 0
+    while round < _rounds {
+        var wide = wide_chain(_objects)
+        wide_sum = wide_sum + sum_of_the_wide(wide)
+        var wider = wider_chain(_objects)
+        wider_sum = wider_sum + sum_of_the_wider(wider)
+        round = round + 1
+    }
+    console.print("what new objects held:", wide_sum, wider_sum)
+    var lines = code.machine(_itself)
+    var wide_in_place = code.how_many(lines, _wide_in_place)
+    var wider_in_place = code.how_many(lines, _wider_in_place)
+    console.print("made in place:", wide_in_place > 0, wider_in_place > 0)
+    code.tell("calls for 256 bytes", lines, _wide_by_a_call)
+    code.tell("calls for 264 bytes", lines, _wider_by_a_call)
+}
+
+func wide_chain(length: Integer): Wide {
+    var first = Wide(0)
+    var made = 1
+    while made < length {
+        var wide = Wide(made)
+        wide.next = first
+        first = wide
+        made = made + 1
+    }
+    return first
+}
+
+func wider_chain(length: Integer): Wider {
+    var first = Wider(0)
+    var made = 1
+    while made < length {
+        var wider = Wider(made)
+        wider.next = first
+        first = wider
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of_the_wide(chain: Wide): Long {
+    var sum: Long = 0
+    var wide: Wide? = chain
+    while wide {
+        sum = sum + wide.sum
+        wide.fill()
+        wide = wide.next
+    }
+    return sum
+}
+
+func sum_of_the_wider(chain: Wider): Long {
+    var sum: Long = 0
+    var wider: Wider? = chain
+    while wider {
+        sum = sum + wider.sum
+        wider.fill()
+        wider = wider.next
+    }
+    return sum
+}

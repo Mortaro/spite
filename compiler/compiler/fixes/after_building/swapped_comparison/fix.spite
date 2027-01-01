@@ -5,16 +5,39 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['comparison']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.binary and being_fixed.values
+    crash being_fixed.first_type and being_fixed.second_type
+    var answer = rule.check(
+        being_fixed.context,
+        being_fixed.binary,
+        being_fixed.first_type,
+        being_fixed.second_type,
+        being_fixed.values,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.binary and being_fixed.first_type and being_fixed.second_type
+    fixed(being_fixed.context, being_fixed.binary, being_fixed.first_type, being_fixed.second_type)
+}
+
 # ../../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     left_type: Model.Type,
     right_type: Model.Type,
-    values: HighIntermediaryRepresentation.Building.Values,
 ) {
-    var answer = rule.check(context, binary, left_type, right_type, values)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, binary)
     crash tree
     sites.reach_the_value(context, binary)

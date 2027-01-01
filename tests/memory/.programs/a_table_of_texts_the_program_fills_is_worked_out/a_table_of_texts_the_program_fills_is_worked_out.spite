@@ -1,0 +1,35 @@
+uses console = Console()
+uses program = Program()
+
+var _days = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func ATableOfTextsTheProgramFillsIsWorkedOut() {
+    var before = program.live_allocations()
+    var boards = List<Board>()
+    while boards.count < _days {
+        var board = Board(boards.count)
+        boards.append(board)
+    }
+    var made = program.live_allocations() - before
+    console.print("objects beside a thousand boards, less than one for each: {made < _days * 2}")
+    crash boards.last
+    show(boards.last)
+    var first = Notes()
+    var second = Notes()
+    first.change()
+    console.print(first.text, second.text)
+    var many = Many()
+    console.print(many.last_of_them)
+}
+
+func show(board: Board) {
+    var index = -1
+    while index < 65 {
+        var name = board.name_of(index)
+        var worth = board.worth_of(index)
+        console.print(index, name, worth)
+        index = index + 22
+    }
+    console.print(board.every_row, board.number)
+}

@@ -947,7 +947,12 @@ It goes to the error stream, and the exit code is 1. From top to bottom:
   What is missing is named: `flags[5] is missing: index 5, count 2`, `scores[player] is missing: key "bea"`, `rig.skeleton is null`. Long texts are cut.
 - **The last fallbacks**, up to 32. A guard that ended a function a moment ago often explains the crash. `returned` is what that function gave back:
   `null` for a `T?`, `0` for a number, `false`, `""` for a text, `empty` for a list or dictionary, and `Point()` for an object made with
-  no arguments. A `fallback` in a function that answers nothing isn't listed, since it handed nothing on that could be wrong later.
+  no arguments. Only a line that can say where a value went missing is listed:
+  - A `fallback` in a function that answers nothing isn't listed, since it handed nothing on that could be wrong later.
+  - A `fallback` that only hands on what a call already said, as `fallback user` after `var user = find(name)`, isn't listed when `find`
+    lists its own: you see the line where the value first went missing.
+  - A `fallback` that only compares what its function was given, as `fallback number < 30`, isn't listed when every call of that function
+    asks its answer at once (`if is_small(number) {`).
 - **The calls** that led here, the innermost first. `started` marks a place where the compiler ran the call beside its caller.
 
 Only your code and your packages are listed, not the standard library.
@@ -1061,6 +1066,9 @@ found. A fault after that is reported as before. Both are the same in a developm
 
 `from=` is the line that called the C function. The functions that led there stand below as `spite.caller`, as for any other fault. The first one is the
 function `from=` lies in. In a line you send to a running program, the list ends where the line began.
+
+When C called a function of the program back and the fault or the stop lies in there, the list goes on through the C function to the line that
+called it, and so on through calls that lie inside each other. On a thread that C started, it ends at the first function C called.
 
 ### A C++ exception through a Spite frame
 

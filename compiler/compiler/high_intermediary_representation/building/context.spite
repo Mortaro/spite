@@ -5,7 +5,7 @@ uses root_keys = Mapping.RootKeys()
 uses scalars = Model.Scalars()
 uses gathering = Diagnostics.Gathering()
 uses generated_lines = Diagnostics.GeneratedLines()
-uses handing_on = Fixes.AfterBuilding.HandedOn.Waiting()
+uses handing_on = Fixes.HandedOnFunctions()
 uses environment = Environment()
 
 var program = Model.ProgramModel()
@@ -43,6 +43,9 @@ var synthetics_in_the_program = 0
 var late_copies = List<LateCopy>()
 var late_copies_written = 0
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
+var kept_listings = Dictionary<String, Listing>()
+var listings_asked = 0
+var listings_made = 0
 var unbuilt_texts = Dictionary<String, Model.FunctionModel>()
 var members_when_bridged = 0
 var bridged_classes = 0
@@ -88,6 +91,7 @@ var reported_texts = Dictionary<String, String>()
 var index_locals = List<String>()
 var loop_bases = List<Integer>()
 var loop_log_starts = List<Integer>()
+var classes_of_a_guard = Dictionary<String, Model.ClassModel>()
 var loop_reads = List<String>()
 var loop_writes = List<List<String>>()
 var loop_tests = List<CheckSite>()
@@ -320,13 +324,13 @@ func note_a_dropped_read(dropped: Compiler.Value) {
     dropped_reads.append(dropped)
 }
 
-# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#a-cast-is-its-plain-call
 func note_a_plain_form(written: Compiler.Expression, plain: Compiler.Expression) {
     desugared_written.append(written)
     desugared_plain.append(plain)
 }
 
-# ../../../documentation/high_representation.md#an-argument-cast-is-its-plain-call
+# ../../../documentation/high_representation.md#a-cast-is-its-plain-call
 func plain_form_of(written: Compiler.Expression): Compiler.Expression {
     var index = desugared_written.count - 1
     while index >= 0 {

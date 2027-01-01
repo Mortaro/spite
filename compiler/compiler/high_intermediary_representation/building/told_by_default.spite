@@ -1,0 +1,38 @@
+var context: Context
+
+func ToldByDefault(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../../documentation/values_and_types.md#pseudo-literals
+func tells_the_class(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var name = context.default_being_built
+    fallback not name.is_empty
+    var attribute = context.current_class.attribute_named(name)
+    fallback attribute and attribute.declaration
+    fallback attribute.declaration.declared_type == null
+    return stands_in(call, attribute.declaration.value)
+}
+
+func stands_in(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, value: Compiler.Expression?): Boolean {
+    if value === call {
+        return true
+    }
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.EntryLiteral {
+        return stands_in(call, value.value)
+    }
+    var items = List<Compiler.Expression>()
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.ListLiteral {
+        items = value.entries
+    } else if value.class == AbstractSyntaxTree.Shapes.Expressions.DictionaryLiteral {
+        items = value.pairs
+    }
+    var index = 0
+    while index < items.count {
+        if stands_in(call, items[index]) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

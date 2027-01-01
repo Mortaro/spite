@@ -1192,7 +1192,8 @@ takes nothing gets none.
 Every call goes through the wrappers, from wherever it comes. The first one added runs first, and the function itself last.
 
 Setters and getters can be wrapped as well, so a wrapper can hear every write or read of an attribute: `Seat.functions["set_gold"].wrappers.append(guess)`,
-`Seat.functions["get_gold"].wrappers.append(counted)`. A constructor can't. A getter or setter that only reads or writes its attribute is used in place unless something wraps it.
+`Seat.functions["get_gold"].wrappers.append(counted)`. So can `equals`, `copy` and `deep_copy`, also where the compiler wrote them. A constructor and a
+conversion can't. A getter or setter that only reads or writes its attribute is used in place unless something wraps it.
 
 ## Markup is metaprogramming too
 

@@ -1,0 +1,130 @@
+uses program = Program()
+
+var _packs = CachePacks()
+var _place: Path
+
+func OneShop(folder: Path) {
+    var working = program.working_directory()
+    crash working
+    _place = working.joined(folder)
+}
+
+func write() {
+    remove_a_folder(_place)
+    var shop_path = _place.joined("shop")
+    make_a_folder(shop_path)
+    var told_path = _place.joined("told")
+    make_a_folder(told_path)
+    var text = "func test_it() \{\n    crash 1 + 1 == 2\n}\n"
+    var file_path = _place.joined("shop/shop.spite")
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func compile_it() {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var flags = ["--test", "--hot-reload=false", "--cache-path={_place}/cache"]
+    flags.append("--standard-library-path={_place}/../../../../../../standard_library")
+    var compile = Process(compiler, flags)
+    compile.working_directory = _place.joined("shop")
+    crash compile.run() == 0
+}
+
+func tree(): Path {
+    var cache_path = _place.joined("cache")
+    var folder = Directory(cache_path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Directory {
+            return entry.path
+        }
+        index = index + 1
+    }
+    crash
+    return cache_path
+}
+
+func packs(): List<File> {
+    var packs_path = tree().joined("packs")
+    return files_in(packs_path)
+}
+
+func keep_only_what_was_read_first() {
+    packs().each(remove_what_came_later)
+}
+
+func remove_what_came_later(pack: File) {
+    fallback not pack.file_name.ends_with("-1")
+    crash pack.remove()
+}
+
+func names_kept_twice(): Integer {
+    var cache_path = _place.joined("cache")
+    return _packs.kept_twice(cache_path)
+}
+
+func somebody_waits(): Boolean {
+    var waiting_path = tree().joined("waiting")
+    var marks = files_in(waiting_path)
+    return not marks.is_empty
+}
+
+func tell(word: Path) {
+    var path = _place.joined("told").joined(word)
+    var file = File(path)
+    crash file.write_string("told")
+}
+
+func is_told(word: Path): Boolean {
+    var path = _place.joined("told").joined(word)
+    var file = File(path)
+    return file.exists()
+}
+
+func wait_a_moment() {
+    var moment = Duration(5, 'milliseconds')
+    program.sleep(moment)
+}
+
+func forget_what_was_told() {
+    var told_path = _place.joined("told")
+    files_in(told_path).each(remove_a_file)
+}
+
+func remove_a_file(file: File) {
+    crash file.remove()
+}
+
+func files_in(path: Path): List<File> {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    var files = List<File>()
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            files.append(entry)
+        }
+        index = index + 1
+    }
+    return files
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    var above = path.parent()
+    make_a_folder(above)
+    crash folder.create()
+}
+
+func remove_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback folder.exists()
+    crash folder.remove_all()
+}

@@ -1,0 +1,214 @@
+singleton
+
+type NamedFix {
+    at_a_name: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type ValueFix {
+    at_a_value: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type StatementFix {
+    at_a_statement: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type RecordedFix {
+    at_a_recorded_site: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+type FinishedFix {
+    over_the_built_program: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    must_run_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
+uses writer = Fixes()
+
+var _at_names = Fixes.PlacedFixes<NamedFix>()
+var _at_values = Fixes.PlacedFixes<ValueFix>()
+var _at_statements = Fixes.PlacedFixes<StatementFix>()
+var _at_sites = Fixes.PlacedFixes<RecordedFix>()
+var _over_all = Fixes.PlacedFixes<FinishedFix>()
+var _is_placed = false
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_at_a_name(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_names.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_at_a_value(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_values.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_at_a_statement(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_statements.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_at_a_recorded_site(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _at_sites.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func run_over_the_built_program(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _over_all.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
+func place_the_fixes() {
+    fallback not _is_placed
+    _is_placed = true
+    Fixes.AfterBuilding.nested_classes.each(open)
+    _at_names.place_in_order()
+    _at_values.place_in_order()
+    _at_statements.place_in_order()
+    _at_sites.place_in_order()
+    _over_all.place_in_order()
+}
+
+func open(folder: Class) {
+    folder.nested_classes.each(add)
+}
+
+func add(part: Class) {
+    var name = part.name_with_outer_classes
+    if part.satisfies_type(NamedFix) {
+        var named = part()
+        var named_earlier = named.must_run_after()
+        var named_waits = named_earlier.map_name_with_outer_classes()
+        var named_kinds = named.at_a_name()
+        _at_names.add(named, name, named_waits, named_kinds)
+    }
+    if part.satisfies_type(ValueFix) {
+        var valued = part()
+        var valued_earlier = valued.must_run_after()
+        var valued_waits = valued_earlier.map_name_with_outer_classes()
+        var valued_kinds = valued.at_a_value()
+        _at_values.add(valued, name, valued_waits, valued_kinds)
+    }
+    if part.satisfies_type(StatementFix) {
+        var stated = part()
+        var stated_earlier = stated.must_run_after()
+        var stated_waits = stated_earlier.map_name_with_outer_classes()
+        var stated_kinds = stated.at_a_statement()
+        _at_statements.add(stated, name, stated_waits, stated_kinds)
+    }
+    if part.satisfies_type(RecordedFix) {
+        var recorded = part()
+        var recorded_earlier = recorded.must_run_after()
+        var recorded_waits = recorded_earlier.map_name_with_outer_classes()
+        var recorded_kinds = recorded.at_a_recorded_site()
+        _at_sites.add(recorded, name, recorded_waits, recorded_kinds)
+    }
+    if part.satisfies_type(FinishedFix) {
+        var finished = part()
+        var finished_earlier = finished.must_run_after()
+        var finished_waits = finished_earlier.map_name_with_outer_classes()
+        var finished_kinds = finished.over_the_built_program()
+        _over_all.add(finished, name, finished_waits, finished_kinds)
+    }
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func fixed_a_walk(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    replacing: List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>,
+    table: Symbols.SymbolTable,
+): AbstractSyntaxTree.Walk {
+    var path = walk.file.path
+    if table.may_write_a_later_fix(path) {
+        var being_fixed = Fixes.PlaceBeingFixed('singletons', null)
+        being_fixed.walk = walk
+        being_fixed.class_name = class_name
+        being_fixed.symbols = table
+        run_over_the_built_program(being_fixed)
+    }
+    var functions = Fixes.PlaceBeingFixed('functions', null)
+    functions.class_name = class_name
+    functions.replacing = replacing
+    functions.symbols = table
+    if table.may_fix_later(path) {
+        functions.walk = walk
+        functions.tree = walk.file
+    } else if table.may_write_a_later_fix(path) and not writer.waits_to_write(path) {
+        functions.walk = walk_as_written(walk)
+        functions.tree = writer.tree_as_written(walk.file)
+    } else {
+        return walk
+    }
+    run_over_the_built_program(functions)
+    if functions.holds_fewer_statements {
+        return AbstractSyntaxTree.Walk(walk.file)
+    }
+    return walk
+}
+
+# ../../../../documentation/markup.md#how-it-is-written
+func walk_as_written(walk: AbstractSyntaxTree.Walk): AbstractSyntaxTree.Walk {
+    var holding_no_tag = AbstractSyntaxTree.Shapes.SourceFile(walk.file.path, walk.file.namespace)
+    var index = 0
+    while index < walk.function_declarations.count {
+        var function = walk.function_declarations[index]
+        if writer.reads_as_written(walk.file, function) {
+            holding_no_tag.declarations.append(function)
+        }
+        index = index + 1
+    }
+    return AbstractSyntaxTree.Walk(holding_no_tag)
+}
+
+# ../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func with_its_calls_moved(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    judge: HighIntermediaryRepresentation.MovedCalls,
+    table: Symbols.SymbolTable,
+): AbstractSyntaxTree.Walk {
+    var being_fixed = Fixes.PlaceBeingFixed('inner_calls', null)
+    being_fixed.walk = walk
+    being_fixed.class_name = class_name
+    being_fixed.judge = judge
+    being_fixed.symbols = table
+    run_over_the_built_program(being_fixed)
+    crash being_fixed.walk
+    return being_fixed.walk
+}
+
+# ../../../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func fix_the_lone_holes(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    built_holes: AbstractSyntaxTree.BuiltHoles,
+    table: Symbols.SymbolTable,
+) {
+    fallback table.may_write_a_later_fix(walk.file.path)
+    var holes = Fixes.AbstractSyntaxTree.LoneHole.Fix()
+    var written = holes.fixed_after_building(walk, class_name, built_holes, table)
+    var index = 0
+    while index < written.count {
+        var problem = written[index]
+        writer.found_later(walk.file, problem)
+        index = index + 1
+    }
+}

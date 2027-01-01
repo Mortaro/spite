@@ -1,3 +1,5 @@
+# ../../../documentation/optimizations.md#why-each-budget-is-there
+
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
@@ -27,6 +29,7 @@ var largest_function = 400
 var defining = List<Compiler.Instruction?>()
 var checked_defining = List<Boolean>()
 var shared_targets = List<Integer>()
+var checks_left_out = 0
 
 var _largest_integer: Long = 2147483647
 var _largest_unsigned_integer: Long = 4294967295
@@ -258,7 +261,12 @@ func rewrite_the_step(step: Integer, block_index: Integer, earlier: Integer) {
     var place = steps.places[step]
     var target = steps.targets[step]
     crash block and place != null and target != null
-    block.instructions[place] = LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
+    var at = place - checks_left_out
+    if checks.is_checked_at(block.instructions, at) {
+        block.instructions.remove_at(at + 1)
+        checks_left_out = checks_left_out + 1
+    }
+    block.instructions[at] = LowIntermediaryRepresentation.Instructions.Copy(target, earlier)
     shared_targets.append(target)
 }
 
@@ -393,6 +401,7 @@ func same_keys(block_index: Integer): Boolean {
 }
 
 func enter_the_block(block_index: Integer) {
+    checks_left_out = 0
     flowing_keys.each(forget_the_place)
     flowing_keys = List<Integer>()
     flowing_targets = List<Integer>()
@@ -507,6 +516,9 @@ func share_in_block(block: LowIntermediaryRepresentation.LowBlock) {
         if found >= 0 and target >= 0 and found != target {
             var shared = LowIntermediaryRepresentation.Instructions.Copy(target, found)
             block.instructions[index] = shared
+            if is_checked {
+                block.instructions.remove_at(index + 1)
+            }
             shared_targets.append(target)
             forget_the_writes(instruction)
             forget_the_register(target)
@@ -736,7 +748,7 @@ func key_of(instruction: Compiler.Instruction, is_checked: Boolean): String {
 }
 
 func arithmetic_key(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean): String {
-    fallback not is_checked and arithmetic.operator != 'divide' and arithmetic.operator != 'remainder'
+    fallback arithmetic.operator != 'divide' and arithmetic.operator != 'remainder'
     var left = arithmetic.left
     var right = arithmetic.right
     var turns = arithmetic.operator == 'add' or arithmetic.operator == 'multiply'
@@ -746,7 +758,11 @@ func arithmetic_key(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
         left = arithmetic.right
         right = arithmetic.left
     }
-    return "{arithmetic.operator} {arithmetic.width} {arithmetic.is_signed} r{left} r{right}"
+    var made = "{arithmetic.operator} {arithmetic.width} {arithmetic.is_signed} r{left} r{right}"
+    if is_checked {
+        return "checked {made}"
+    }
+    return made
 }
 
 # ../../../documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
@@ -763,7 +779,7 @@ func decimal_key(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.
 func conversion_key(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion): String {
     var sizes = "{conversion.from_decimal_size} {conversion.to_decimal_size}"
     var shape = "{sizes} {conversion.whole_is_signed} {conversion.whole_width}"
-    return "conversion {shape} r{conversion.source} r{conversion.beside}"
+    return "conversion {shape} r{conversion.source} r{conversion.beside} {conversion.lane}"
 }
 
 func load_key(loaded_value: LowIntermediaryRepresentation.Instructions.Load): String {

@@ -3,7 +3,14 @@ uses _program = Program()
 
 var _beside: Long = 0
 var _beside_reading: Long = 0
+var _beside_job: Long = 0
 var _pipe_size = 1048576
+var _largest_held_at = 136
+var _memory_usage_size = 16
+var _memory_usage = 28
+var _breaks_away_if_asked = 2048
+var _peak_unknown: Long = -1
+var _bytes_in_a_megabyte: Long = 1048576
 var _startup_size = 104
 var _information_size = 24
 var _security_size = 24
@@ -253,7 +260,7 @@ func _begin_beside(): Boolean {
     startup.write_long_little_endian_at(88, writing)
     startup.write_long_little_endian_at(96, writing)
     var information = _information()
-    var made = _launched("", 1, 0, startup, information)
+    var made = _launched("", 1, _starts_suspended, startup, information)
     _close_handle(writing)
     if not made {
         _close_handle(_beside_reading)
@@ -261,6 +268,8 @@ func _begin_beside(): Boolean {
     }
     _beside = _first_handle(information)
     var first_thread = _second_handle(information)
+    _beside_job = _counting_job_for(_beside)
+    _resume_thread(first_thread)
     _close_handle(first_thread)
     _output = Buffer(0)
     return true
@@ -275,9 +284,57 @@ func _has_ended_beside(): Boolean {
     var asked = _exit_code_of_process(_beside, answer)
     crash asked != 0
     _ended_with = answer.read_integer_little_endian_at(0)
+    _peak_megabytes = _largest_held_in(_beside_job)
+    _close_if_open(_beside_job)
+    _beside_job = 0
     _close_handle(_beside)
     _close_handle(_beside_reading)
     return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _counting_job_for(child: Long): Long {
+    var no_value: Long = 0
+    var job = _create_job_object(no_value, no_value)
+    fallback job != 0
+    var limits = Buffer(_limit_size)
+    limits._take_zeroed(_limit_size)
+    limits.write_integer_little_endian_at(16, _breaks_away_if_asked)
+    _set_information_job_object(job, _extended_limits, limits, _limit_size)
+    var assigned = _assign_process_to_job_object(job, child)
+    if assigned == 0 {
+        _close_handle(job)
+        return 0
+    }
+    return job
+}
+
+func _largest_held_in(job: Long): Long {
+    if job == 0 {
+        return _peak_unknown
+    }
+    var limits = Buffer(_limit_size)
+    limits._take_zeroed(_limit_size)
+    var no_value: Long = 0
+    var asked = kernel._query_job_information(job, _extended_limits, limits, _limit_size, no_value)
+    if asked == 0 {
+        return _peak_unknown
+    }
+    var bytes = limits.read_long_little_endian_at(_largest_held_at)
+    crash bytes != null
+    return bytes / _bytes_in_a_megabyte
+}
+
+func _megabytes_held(): Long {
+    fallback _beside_job != 0
+    var usage = Buffer(_memory_usage_size)
+    usage._take_zeroed(_memory_usage_size)
+    var no_value: Long = 0
+    var asked = kernel._query_job_information(_beside_job, _memory_usage, usage, _memory_usage_size, no_value)
+    fallback asked != 0
+    var bytes = usage.read_long_little_endian_at(0)
+    crash bytes != null
+    return bytes / _bytes_in_a_megabyte
 }
 
 func _read_all_that_waits() {
@@ -460,7 +517,9 @@ func _child_directory(): String? {
     if working_directory {
         return _system_spelling(working_directory.written)
     }
-    return _program.working_directory()
+    var here = _program.working_directory()
+    fallback here
+    return _system_spelling(here.written)
 }
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
@@ -621,7 +680,7 @@ func _absolute(path: String): String {
         return path
     }
     var here = _program.working_directory()
-    crash here != null
+    crash here
     return "{here}/{path}"
 }
 

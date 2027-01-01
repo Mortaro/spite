@@ -43,8 +43,14 @@ func emit_a_primitive(calling: LowIntermediaryRepresentation.Instructions.System
         note_the_stack()
     } else if calling.primitive == "kept_memory_given_back" {
         state.small_blocks.call_return()
+    } else if calling.primitive == "own_free_blocks" {
+        state.small_blocks.call_find()
     } else if calling.primitive == "free_blocks_grouped" {
         state.small_blocks.call_group()
+    } else if calling.primitive == "highest_bit" {
+        find_the_highest_bit()
+    } else if calling.primitive == "bytes_cleared" {
+        clear_the_bytes()
     } else {
         system.call_a_primitive(calling.primitive)
     }
@@ -75,6 +81,18 @@ func count_the_ticks() {
 func note_the_stack() {
     var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
     routine_code.code("48 89 21 48 89 69 08 48 8D 05 00 00 00 00 48 89 41 10")
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func find_the_highest_bit() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("48 0F BD C1")
+}
+
+# ../../../../documentation/architecture.md#the-compilers-own-heap
+func clear_the_bytes() {
+    var routine_code = Generators.X64.RoutineCode(encoder, state.data_fixups)
+    routine_code.code("49 89 F9 48 89 CF 48 89 D1 31 C0 F3 AA 4C 89 CF")
 }
 
 func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {

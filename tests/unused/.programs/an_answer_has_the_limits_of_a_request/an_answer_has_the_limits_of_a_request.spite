@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var http = Http.Client()
 var answers = [
@@ -14,20 +15,22 @@ var answers = [
     "a chunk larger than any body"
 ]
 
-var _port = 47951
+var _port = ports.take_for("first")
 var _patience = 100
 var _pause = Duration(20, 'milliseconds')
 
 func AnAnswerHasTheLimitsOfARequest() {
+    load "../../../.shared/free_port"
     if program.environment("ANSWERS") != null {
         var answering = AnsweringServer(answers)
         answering.serve(_port)
         return
     }
     var path = program.executable_path()
-    crash path != null
+    crash path
     var child = Process(path, [])
     child.environment_variables["ANSWERS"] = "true"
+    ports.give_to(child)
     crash child.start()
     wait_for_the_server()
     http.largest_idle = 0

@@ -5,14 +5,31 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.SymbolLiteral.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['symbol_literal']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.literal
+    var text = being_fixed.context.text()
+    var answer = rule.check_a_text(being_fixed.context, being_fixed.literal, text)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.literal
+    fixed(being_fixed.context, being_fixed.literal)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpression,
 ) {
-    var text = context.text()
-    var answer = rule.check_a_text(context, literal, text)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, literal)
     crash tree
     sites.reach_the_value(context, literal)

@@ -283,8 +283,7 @@ func finished_binary(
     var swap_answer = swaps.check(context, binary, left.value_type, right.value_type, values)
     if swap_answer.is_fixable {
         is_left_folded_by_the_chain = false
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_comparison(context, binary, left.value_type, right.value_type, values)
+        Rewriting(context).swap_a_comparison(binary, left.value_type, right.value_type, values)
         return operated_value(binary, right, left)
     }
     context.tell(swap_answer)
@@ -300,8 +299,7 @@ func judge_a_text_beside_an_enum(
     var symbols = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
     var answer = symbols.check_a_comparison(context, binary, left_type, right_type)
     if answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_text_beside_an_enum(context, binary, left_type, right_type)
+        Rewriting(context).rewrite_a_text_beside_an_enum(binary, left_type, right_type)
         return
     }
     context.tell(answer)
@@ -618,7 +616,8 @@ func codegen_member_test(
     var path = values.class_path_of(binary.right)
     fallback not path.is_empty
     judge_a_type_compared(binary)
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -716,7 +715,8 @@ func decided_class_test(
 ): Compiler.Value? {
     var path = values.tested_class_path_of(binary.right)
     fallback not path.is_empty
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -740,7 +740,8 @@ func codegen_test_of(
     var path = values.class_path_of(binary.right)
     fallback not path.is_empty
     judge_a_type_compared(binary)
-    var answer = bound_is_the_written(bound, binary.right, path)
+    var bound_classes = BoundClasses(context, values)
+    var answer = bound_classes.is_the_written(bound, binary.right, path)
     if binary.operator == 'not_equal' {
         answer = not answer
     }
@@ -750,61 +751,6 @@ func codegen_test_of(
     }
     var boolean = context.boolean()
     return HighIntermediaryRepresentation.Values.WholeNumber(boolean, number, false)
-}
-
-# ../../../../documentation/reflection.md#known-while-compiling
-func bound_is_the_written(bound: Model.Type, written_class: Compiler.Expression?, path: List<String>): Boolean {
-    var arguments = values.type_arguments_of(written_class)
-    if arguments.is_empty {
-        var written = path.join(".")
-        return bound_is(bound, written)
-    }
-    return is_the_made_class(bound, path, arguments)
-}
-
-func is_the_made_class(
-    bound: Model.Type,
-    path: List<String>,
-    arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>,
-): Boolean {
-    fallback not bound.is_nullable and not bound.is_a_walked_name
-    var described = context.resolver.types.class_type_in(path, arguments, context.current_class, context.line)
-    return described.name == bound.name and described.kind == bound.kind
-}
-
-func bound_is(bound: Model.Type, written: String): Boolean {
-    var names = Model.LanguageNames()
-    if written == names.null_class or written == "{names.owner}.{names.null_class}" {
-        return bound.is_nullable
-    }
-    if written == "List" {
-        return bound.name.starts_with("List_of_") and not bound.is_nullable
-    }
-    if written == "Dictionary" {
-        return bound.name.starts_with("Dictionary_of_") and not bound.is_nullable
-    }
-    if written == "Enum" {
-        return bound.kind == 'enumeration' and not bound.is_nullable
-    }
-    if written == names.empty {
-        return bound.kind == 'nothing'
-    }
-    return is_the_class(bound, written)
-}
-
-func is_the_class(bound: Model.Type, written: String): Boolean {
-    var fitting = Fitting(context, values)
-    var path = written.split(".")
-    var no_arguments = List<AbstractSyntaxTree.Shapes.Types.GenericArgument>()
-    var described = context.resolver.types.class_type_in(path, no_arguments, context.current_class, context.line)
-    if described.kind == 'shape' and bound.kind != 'shape' {
-        return fitting.satisfies(bound, described)
-    }
-    fallback not bound.is_nullable and not bound.is_a_walked_name
-    if described.kind == 'union' and bound.kind != 'union' {
-        return values.is_a_member_of(bound, described)
-    }
-    return described.name == bound.name and described.kind == bound.kind
 }
 
 func compares_a_maybe(left: Compiler.Value, right: Compiler.Value): Boolean {
@@ -1309,7 +1255,12 @@ func judge_an_operator_function(
 ) {
     var templates = Templates(context, values)
     var operand_type = operand.value_type
-    fallback not operand_type.is_nullable and context.has_a_class(operand_type)
+    fallback not operand_type.is_nullable
+    if operand_type.kind == 'enumeration' {
+        judge_the_order_of_an_enum(operand_type, name, operator_text, needed)
+        return
+    }
+    fallback context.has_a_class(operand_type)
     var owner = context.class_of(operand_type)
     var function = owner.function_named(name)
     var template: Model.FunctionModel? = null
@@ -1320,6 +1271,14 @@ func judge_an_operator_function(
     var rule_answer = rule.check(context, operand_type, function, template, operator_text, needed)
     context.tell(rule_answer)
     rule_answer = rule.check_the_count(context, operand_type, function, operator_text, needed, wanted_count)
+    context.tell(rule_answer)
+}
+
+# ../../../../documentation/values_and_types.md#enums
+func judge_the_order_of_an_enum(operand_type: Model.Type, name: String, operator_text: String, needed: String) {
+    fallback name == operator_function_name('less') or name == operator_function_name('greater')
+    var rule = Validators.HighIntermediaryRepresentation.OperatorFunction.Validator()
+    var rule_answer = rule.check(context, operand_type, null, null, operator_text, needed)
     context.tell(rule_answer)
 }
 
@@ -1717,8 +1676,7 @@ func class_tested_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         }
         crash binary.left
         var asked = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "class")
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_class_test_on_a_value(context, binary, rule_answer, asked)
+        Rewriting(context).rewrite_a_class_test_on_a_value(binary, asked, rule_answer)
         var fixed_asked = class_asked_of(asked)
         if fixed_asked {
             return fixed_asked

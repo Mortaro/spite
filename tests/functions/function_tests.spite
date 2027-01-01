@@ -866,15 +866,40 @@ func test_copy_kept_across_a_call_that_may_assign_it() {
     crash program.answers(["true", "0", "9"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_native_fault_in_a_routine_from_a_resumable_function() {
-    fallback build.target_operating_system == "windows"
     var program = Started("functions", "native_fault_in_a_routine_from_a_resumable_function")
-    crash program.stops(["before the fault", "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x...", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.Worker.work", "spite.caller\t_scheduler_step", "spite.caller\t_scheduler_run_once", "spite.caller\t_scheduler_sleep", "spite.caller\tNativeFaultInARoutineFromAResumableFunction.NativeFaultInARoutineFromAResumableFunction", "spite.caller\t_start"])
+    var said = [
+        "before the fault"
+        "spite.fault\tread-violation\t-\t-\t-\taddress=0x0\tcode=0xc0000005\tat=fixture.dll+0x..."
+        "spite.caller\tNativeFaultInARoutineFromAResumableFunction.Worker.work"
+        "spite.caller\t_scheduler_step"
+        "spite.caller\t_scheduler_run_once"
+        "spite.caller\t_scheduler_sleep"
+        "spite.caller\tNativeFaultInARoutineFromAResumableFunction.NativeFaultInARoutineFromAResumableFunction"
+        "spite.caller\t_start"
+    ]
+    if build.target_operating_system == 'linux' {
+        program.flags = ["--hot-reload=false"]
+        said = [
+            "before the fault"
+            "spite.fault\twrite-violation\t-\t-\t-\taddress=0x...\tcode=0xc0000005\tat=native_fault_in_a_routine_from_a_resumable_function+0x..."
+            "spite.function\t_stop_and_small_blocks"
+            "spite.caller\tNativeFaultInARoutineFromAResumableFunction.Worker.work"
+            "spite.caller\t_scheduler_step"
+            "spite.caller\t_scheduler_run_once"
+            "spite.caller\t_scheduler_sleep"
+            "spite.caller\tNativeFaultInARoutineFromAResumableFunction.NativeFaultInARoutineFromAResumableFunction"
+            "spite.caller\t_start"
+        ]
+    }
+    crash program.stops(said)
 }
 
+# ../README.md#what-a-system-shows-through
 func test_process_arguments_arrive_whole() {
     var program = Started("functions", "process_arguments_arrive_whole")
-    if build.target_operating_system == "linux" {
+    if build.target_operating_system == 'linux' {
         crash program.answers(["run answered 0 and read_output_as_string:", "t1 [x\"&echo injected>marker&\"]", "t2 [a|echo injected>marker]", "t3 [%PATH% %SPITE_NASTY%]", "t4 [^caret^ !bang! (paren) <less >more]", "t5 [say \"hi\" and 'it''s']", "t6 [C:\\a b\\]", "t7 [trailing\\\\]", "t8 []", "t9 [$(echo injected>marker) `echo injected>marker`]", "t10 [one<LF>two]", "t11 [50% off %%]", "SPITE_NASTY [x\"&echo injected>marker&\" %PATH% !bang!]", "run_attached:", "t1 [x\"&echo injected>marker&\"]", "t2 [a|echo injected>marker]", "t3 [%PATH% %SPITE_NASTY%]", "t4 [^caret^ !bang! (paren) <less >more]", "t5 [say \"hi\" and 'it''s']", "t6 [C:\\a b\\]", "t7 [trailing\\\\]", "t8 []", "t9 [$(echo injected>marker) `echo injected>marker`]", "t10 [one<LF>two]", "t11 [50% off %%]", "SPITE_NASTY [x\"&echo injected>marker&\" %PATH% !bang!]", "run_attached answered 0", "start answered true", "t1 [x\"&echo injected>marker&\"]", "t2 [a|echo injected>marker]", "t3 [%PATH% %SPITE_NASTY%]", "t4 [^caret^ !bang! (paren) <less >more]", "t5 [say \"hi\" and 'it''s']", "t6 [C:\\a b\\]", "t7 [trailing\\\\]", "t8 []", "t9 [$(echo injected>marker) `echo injected>marker`]", "t10 [one<LF>two]", "t11 [50% off %%]", "SPITE_NASTY [x\"&echo injected>marker&\" %PATH% !bang!]", "echo through the shell started: true", "echo of a line end through the shell started: true", "a batch file is Windows only", "a name with '=' starts: false", "an empty name starts: false", "a name with shell characters starts: false", "a child in a folder that does not exist starts: false", "it runs in [a&b; 'c' %PATH% ^!d!]", "it runs in [$(touch marker)`touch marker`]", "it runs in [-]", "it runs in [--]", "an argument becomes the program of an empty command: false", "or of a blank one: false", "a second command ran: false"])
         return
     }

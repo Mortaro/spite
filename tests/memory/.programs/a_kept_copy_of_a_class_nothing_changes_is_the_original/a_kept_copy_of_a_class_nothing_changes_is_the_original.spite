@@ -1,0 +1,59 @@
+uses console = Console()
+uses program = Program()
+
+var kept = List<Crate>()
+var shelf = Shelf()
+
+var _rounds = 100
+
+func AKeptCopyOfAClassNothingChangesIsTheOriginal() {
+    var original = Crate(5, "a name of more than fifteen bytes")
+    var made_for_the_list = keep_in_the_list(original)
+    var weight = kept.sum_weight()
+    console.print("for the list:", made_for_the_list, "weight", weight)
+    var made_for_the_attribute = keep_in_an_attribute(original)
+    crash shelf.held
+    console.print("for the attribute:", made_for_the_attribute, shelf.held.name)
+    var before = program.live_allocations()
+    var answered = answer_a_copy(original)
+    var made_to_answer = program.live_allocations() - before
+    console.print("to answer:", made_to_answer, answered.weight)
+    var labelled = Labelled("front", original)
+    before = program.live_allocations()
+    shelf.labelled = labelled.deep_copy()
+    var made_all_the_way_down = program.live_allocations() - before
+    crash shelf.labelled
+    console.print("all the way down:", made_all_the_way_down, shelf.labelled.label, shelf.labelled.crate.weight)
+    var filled = Crate(0, "")
+    filled.weight = 7
+    filled.name = "filled before anybody else has it"
+    var copied = answer_a_copy(filled)
+    console.print("filled while it is made:", copied.weight)
+}
+
+func keep_in_the_list(original: Crate): Long {
+    var index = 0
+    while index < _rounds {
+        kept.append(original)
+        index = index + 1
+    }
+    kept.clear()
+    var before = program.live_allocations()
+    index = 0
+    while index < _rounds {
+        var made = original.copy()
+        kept.append(made)
+        index = index + 1
+    }
+    return program.live_allocations() - before
+}
+
+func keep_in_an_attribute(original: Crate): Long {
+    var before = program.live_allocations()
+    shelf.held = original.copy()
+    return program.live_allocations() - before
+}
+
+func answer_a_copy(original: Crate): Crate {
+    return original.copy()
+}

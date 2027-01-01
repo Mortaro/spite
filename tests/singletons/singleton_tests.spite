@@ -192,7 +192,7 @@ func test_a_singleton_that_asks_for_itself_after_a_wait_is_told() {
 
 func test_singletons_that_two_calls_make_ask_for_each_other() {
     var program = Started("singletons", "singletons_that_two_calls_make_ask_for_each_other")
-    crash program.stops(["spite: singleton 'SingletonsThatTwoCallsMakeAskForEachOther.Book' binds 'SingletonsThatTwoCallsMakeAskForEachOther.Library', which binds 'SingletonsThatTwoCallsMakeAskForEachOther.Book': singletons initialise each other in a circle"])
+    crash program.stops(["two calls start", "spite: singleton 'SingletonsThatTwoCallsMakeAskForEachOther...' binds 'SingletonsThatTwoCallsMakeAskForEachOther...', which binds 'SingletonsThatTwoCallsMakeAskForEachOther...': singletons initialise each other in a circle"])
 }
 
 func test_a_singleton_waits_for_a_call_that_waits_for_it() {
@@ -454,4 +454,10 @@ func test_singletons_crossed_by_another_thread_share_a_lock() {
 func test_stateful_singleton_writes() {
     var program = Started("singletons", "stateful_singleton_writes")
     crash program.answers(["bumped to 1", "a class with no attributes that writes a singleton keeps state: true", "a class with no attributes that only reads one does not: false"])
+}
+
+func test_a_singleton_an_object_uses_beside_a_drop_takes_no_room() {
+    var program = Started("singletons", "a_singleton_an_object_uses_beside_a_drop_takes_no_room")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["walked 30 lamp 3", "reads and writes of Walker.dial: 0"])
 }

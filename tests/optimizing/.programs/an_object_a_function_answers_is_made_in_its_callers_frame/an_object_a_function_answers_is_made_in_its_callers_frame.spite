@@ -1,0 +1,103 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var maker = Maker()
+var kept = List<Coin>()
+
+# ../../../../compiler/documentation/optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame
+func AnObjectAFunctionAnswersIsMadeInItsCallersFrame() {
+    load "../../../.shared/written_code"
+    var depth = code.unknown(4)
+    var rounds = code.unknown(3)
+    var spots = summed_spots(rounds, depth) + summed_spots(rounds - 3, depth)
+    console.print("spots:", spots)
+    var labels = joined_labels(rounds, depth)
+    console.print("labels:", labels)
+    keep_coins(rounds, depth)
+    console.print("kept:", kept.count, kept_sizes)
+    var steps = told_steps(rounds + 1, depth)
+    console.print("steps:", steps)
+    var found = told_finds(depth)
+    console.print("found:", found)
+    var handed = maker.handed_on(7, depth).size + maker.handed_on(8, 0).size
+    console.print("handed on:", handed)
+    say_what_is_written()
+}
+
+func summed_spots(rounds: Integer, depth: Integer): Integer {
+    var total = 0
+    var round = 0
+    while round < rounds {
+        var spot = maker.spot_of(round, depth)
+        total = total * 2 + spot.left * 3 + spot.right
+        round = round + 1
+    }
+    return total
+}
+
+func joined_labels(rounds: Integer, depth: Integer): String {
+    var told = ""
+    var round = 0
+    while round < rounds {
+        var label = maker.label_of("label {round}", depth)
+        told = "{told} {label.text} {label.size}"
+        round = round + 1
+    }
+    return told
+}
+
+func keep_coins(rounds: Integer, depth: Integer) {
+    var round = 0
+    while round < rounds {
+        var coin = maker.coin_of(round, depth)
+        kept.append(coin)
+        round = round + 1
+    }
+}
+
+func get_kept_sizes(): String {
+    var told = ""
+    var index = 0
+    while index < kept.count {
+        var size = kept[index].size
+        told = "{told} {size}"
+        index = index + 1
+    }
+    return told
+}
+
+func told_steps(rounds: Integer, depth: Integer): String {
+    var told = ""
+    var earlier = maker.step_of(0, depth)
+    var round = 1
+    while round < rounds {
+        var later = maker.step_of(round, depth)
+        told = "{told} {earlier.size} {later.size}"
+        earlier = later
+        round = round + 1
+    }
+    return "{told} {earlier.size}"
+}
+
+func told_finds(depth: Integer): String {
+    var found = maker.find_of(5, depth)
+    var missing = maker.find_of(-5, depth)
+    fallback found and missing == null
+    return "{found.size}, and nothing else"
+}
+
+func say_what_is_written() {
+    say_who_makes("spots only read", "spot_of")
+    say_who_makes("labels that hold a text", "label_of")
+    say_who_makes("coins kept in a list", "coin_of")
+    say_who_makes("steps held beside the next one", "step_of")
+    say_who_makes("finds that may be missing", "find_of")
+    say_who_makes("parcels answered again", "handed_on")
+}
+
+func say_who_makes(title: String, callee: String) {
+    var lines = code.low_of_every("")
+    var made_there = code.how_many(lines, "Maker.{callee}(")
+    var made_here = code.how_many(lines, "Maker.{callee}$filling(")
+    console.print("{title}, made by the callee: {made_there > 0}, by its caller: {made_here > 0}")
+}

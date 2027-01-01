@@ -15,6 +15,7 @@ var had_company = false
 var output = ""
 var healed = ""
 var compiles = 0
+var peak: Long = 0
 var number: Integer
 
 var _process = Process("", [])
@@ -63,12 +64,18 @@ func start(is_alone: Boolean, stop_path: Path) {
 
 func has_ended(): Boolean {
     fallback _process.has_ended_beside()
+    peak = _process.peak_megabytes
     output = ""
     var printed = _process.read_output_as_string()
     if printed != null {
         output = printed.replace("\r", "")
     }
     return true
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func held(): Long {
+    return _process.megabytes_held()
 }
 
 func get_answered(): Integer {

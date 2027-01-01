@@ -22,6 +22,7 @@ var given_shown = ""
 var answer_slot: Compiler.Value? = null
 var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 var answers_made: HighIntermediaryRepresentation.Statements.Declare? = null
+var kept_made: HighIntermediaryRepresentation.Statements.Declare? = null
 
 func PassedWalks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -48,10 +49,16 @@ func written_walk(statement: Compiler.Statement): HighIntermediaryRepresentation
     given_shown = ""
     answer_slot = null
     answers_made = null
+    kept_made = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return walk_of_an_evaluation(statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        var filters = FilterWalks(this)
+        var filtered = filters.walk_of(statement)
+        if filtered {
+            return filtered
+        }
         return walk_of_a_declaration(statement)
     }
     return null
@@ -302,7 +309,7 @@ func walked_class_of(class_key: String): Model.ClassModel? {
     var model = program.model.class_named(class_key)
     fallback model
     var library = Mapping.LibraryFile()
-    var written = model.file.path.replace("\\", "/")
+    var written = model.file.path
     fallback library.holds(written)
     var is_a_list = written.ends_with("/common/spite/list.spite")
     var is_a_range = written.ends_with("/common/spite/range.spite")
@@ -316,7 +323,7 @@ func element_of(walked: Model.ClassModel): Model.Type? {
         return held
     }
     var library = Mapping.LibraryFile()
-    var written = walked.file.path.replace("\\", "/")
+    var written = walked.file.path
     fallback library.holds(written) and written.ends_with("/common/spite/range.spite")
     return integer
 }

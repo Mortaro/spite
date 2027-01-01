@@ -1,0 +1,62 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _itself = "TheFirstThreadFindsItsFreeBlocksWithoutAsking"
+var _reads_the_slot = "65 4c 8b 1c c5"
+var _compares_the_thread = "66 83 79 fc 00"
+var _workers = 64
+var _pieces = 100000
+var _rounds = 200
+
+# ../../../../compiler/documentation/optimizations.md#the-first-threads-free-blocks-stand-at-a-fixed-address
+func TheFirstThreadFindsItsFreeBlocksWithoutAsking() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    while numbers.count < _workers {
+        numbers.append(numbers.count)
+    }
+    var sums = numbers.map(sum_of_a_new_chain)
+    var pool_sum = sums.sum()
+    var ledger = Ledger()
+    var round = 0
+    while round < _rounds {
+        ledger.enter(round)
+        round = round + 1
+    }
+    console.print("sums:", pool_sum, ledger.total)
+    look_at("what makes them", "{_itself}.{_itself}")
+    look_at("what lets them go", "_free_{_itself}.Entry$alone")
+}
+
+func look_at(words: String, name: String) {
+    var lines = code.machine(name)
+    code.tell("{words}, reads of the slot", lines, _reads_the_slot)
+    code.tell("{words}, comparisons", lines, _compares_the_thread)
+}
+
+func sum_of_a_new_chain(number: Integer): Long {
+    var chain = chain_of(number)
+    return sum_of(chain)
+}
+
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < _pieces {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}

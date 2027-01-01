@@ -121,7 +121,7 @@ What to show for which kind of change, and how to run the tests: [Test the compi
 test shows nothing. Write down what you broke to see it fail.
 
 It runs on Windows and on Linux with one answer. Only a test about something one system has, such as one of its own libraries, begins with
-`fallback build.target_operating_system == "windows"` ([a test about one system](../../../tests/README.md#a-test-about-one-system)).
+`fallback build.target_operating_system == 'windows'` ([a test about one system](../../../tests/README.md#a-test-about-one-system)).
 
 The folder, the file, the class and the constructor of a program have the same name. Otherwise the compiler renames them for you, and the test
 is another one than you wrote.
@@ -407,7 +407,7 @@ place in shared code has to be found and changed for it.
 | a process the compiler starts with its settings | the words of `CommandLine.SettingKinds.flag_words` over `CommandLine.build_constants()` (or `Launch.words_for`); never `--name=value` written again ([a setting as text](../../documentation/settings_and_plan.md#a-setting-as-text)) |
 | a check only compiler work needs, that reports and changes nothing | a word in `command_line/asked_checks.spite`, asked with `SPITE_COMPILER_CHECKS` ([checks](../../documentation/settings_and_plan.md#checks-for-whoever-works-on-the-compiler)); never a flag |
 | a rule | `validators/<layer>/<rule>/validator.spite`, class `Validator` with a `check...` that returns a `Validators.Answer`. A rule that reads a whole file is found by its folder, `validators/tree_rules/`, and has `must_run_after`, `should_run` and `check` ([how](../../documentation/architecture.md#a-rule-on-the-tree)) |
-| a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; reached through the layer's `every_fix.spite`, but a fix on the syntax tree or one that needs names is found by its folder and has `must_run_after`, `should_run` and `rewrite`; a class that only helps it stands in `fixes/` ([how](../../documentation/architecture.md#a-fix-on-the-tree)) |
+| a fix | `fixes/<layer>/<rule>/fix.spite`, class `Fix`, which asks its rule and only rewrites; found by its folder, with `must_run_after`, `should_run` and `rewrite` ([how](../../documentation/architecture.md#a-fix-on-the-tree)); one that needs types answers the kinds of place it is for in `at_a_name`, `at_a_value`, `at_a_statement`, `at_a_recorded_site` or `over_the_built_program` ([how](../../documentation/architecture.md#a-fix-after-building)); only `fixes/tokens` lists its own in `every_fix.spite`; a class that only helps a fix stands in `fixes/` |
 | a proof | `proofs/<proof>/proof.spite`, class `Proof`, registered in `pass_lists/proof_list.spite` |
 | a high pass | `high_optimization_passes/<pass>/pass.spite`, class `Pass`, found by its folder, with `must_run_after`, `should_run` and `optimized`, and `runs_again_after` when it runs more than once ([how](../../documentation/architecture.md#how-a-pass-gets-its-place)). Add it to the order in the test `the_passes_run_in_one_order` |
 | a low pass | `low_optimization_passes/<pass>/<pass>.spite` and `pass.spite` beside it, found and placed like a high pass; the low line of the same test |
@@ -435,6 +435,9 @@ place in shared code has to be found and changed for it.
   load or write that word too ([an attribute of two words](../../documentation/low_representation.md#an-attribute-of-two-words)).
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
+
+**A long file is fine when it describes one pass.** A reader follows a pass more easily in one file than through helpers scattered over ten. What goes out is code that
+stands in several places: before you write a walk or a small question, look whether another file has it already (D5779).
 
 ## Building with the cache
 

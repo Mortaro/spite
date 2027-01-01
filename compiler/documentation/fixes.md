@@ -101,6 +101,26 @@ A parameter whose type is a singleton is [taken out](../../documentation/classes
 function reads the singleton. It is an error when the singleton takes arguments, the parameter may be `null`, the function is used as a value or assigns the
 parameter, or another class has a function of the same name.
 
+### A text setting that is compared becomes an enum
+
+A setting of `Environment` or `Build` whose text the program only compares with texts written in the code is an enum, so the compiler writes one:
+`var level = "low"` becomes `enum Level` and `var level: Level = 'low'`. The values are the default and every text the setting is compared with, in an `if`, a
+`switch`, a `fallback` or a `crash`. They are found in every file of the program, also through a local or a parameter that holds the setting, and such a
+parameter becomes an `Environment.Level`. The comparisons follow as in [every comparison of an enum](../../documentation/self_healing.md).
+
+The setting stays a text when:
+
+- the program does anything else with it than compare, print, write it into a text or set it to a text written in the code
+- its default is empty, or one of the texts can't be a value of an enum, as `"3.2"`
+- only the default is ever named, since an enum of one value could never be set
+- a file that the compile doesn't read uses it in one of these ways
+
+The functions that the compiler writes into a settings class itself, such as its getters and `copy`, say nothing about how the program uses a setting, so they don't
+count. A `_:` in a `switch` over the setting goes when every value has a case. Otherwise it stays and is then [refused](../../documentation/control_flow.md#switch-over-values),
+as in a `switch` over any enum: only the author knows what the values without a case mean.
+
+When `Level` is taken, the enum is called `LevelKind` (`tests/settings/an_enum_of_a_setting_finds_a_free_name`).
+
 ### A getter and a function change places
 
 A function that only answers a value of its object becomes a getter, and a getter that makes something new becomes a function
@@ -209,6 +229,20 @@ in another file of the class counts as one that may sleep.
 
 The new `if` is then treated as any other. One whose condition is known goes away, one inside another `if` joins it, and the last one of a function that asks
 whether a value is there becomes a `fallback`.
+
+### What doesn't change in a loop is written before it
+
+A line that does the same in every pass of a `while` is written before the loop, as long as the program surely stays the same, also when the loop never runs:
+
+- a local that nothing assigns, when its value is made of literals and of locals and parameters that the loop doesn't assign. Only comparisons, `and`, `or`,
+  `not` and the arithmetic of decimals count. `factor * 2` of whole numbers [stops the program when it doesn't fit](../../documentation/values_and_types.md#arithmetic-that-does-not-fit-halts),
+  so it is moved only when the loop surely runs and nothing but moved lines stands before it
+- a `fallback` or a `crash` at the top of a loop that surely runs, such as `while index < 3` right after `var index = 0`
+- a `fallback` at the top of a loop that ends a function without an answer, since leaving before the loop then does the same as a loop that never runs
+
+An attribute, a call, a getter and a text with a hole stay, because a called function or another thread may change what they give. What moves out of an inner
+loop goes on out of the loop around it. What stays is asked in every pass. The machine code only works out some of its values once
+([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)).
 
 ### A line in `drop()` that only lets go
 
@@ -330,6 +364,12 @@ piece would undo what the compiler has proven about them across every parse.
 
 `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
 
+### Two fixes of one switch
+
+A `switch` over an enum can have cases that are written as texts and a `_:` that nothing reaches. The texts become values of the enum and the `_:` goes, both in
+one round: each fix changes the statement of the file, never a copy that an earlier fix made for the checks. A value that a fix replaces in a line that another
+fix removes counts as replaced and then removed.
+
 ## In a file with tags
 
 Fixes are made in a file with tags as in any other, also inside a tag. Where one would have to change a statement around a tag, it may be an error instead.
@@ -369,7 +409,7 @@ that nobody reads. A loop that writes tags stays.
 | a word or mark from another language | `fixes/tokens/` |
 | the shape or order of one file | `fixes/abstract_syntax_tree/` |
 | names, files and folders of the whole program | `fixes/after_reading/`, `fixes/after_late_reading/`, `fixes/move.spite` |
-| what needs the types or the proofs | `fixes/after_building/` |
+| what needs the types or the proofs | `fixes/after_building/`, found by its folder ([how](architecture.md#a-fix-after-building)) |
 | whether something can be fixed | the rule of the same name in `validators/` |
 
 ---

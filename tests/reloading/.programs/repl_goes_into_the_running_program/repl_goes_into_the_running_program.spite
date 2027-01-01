@@ -1,17 +1,19 @@
 uses console = Console()
 uses program = Program()
 uses build = Build()
+uses ports = FreePort()
 
 var compiler = ""
 var library = ""
 var served: Path? = null
 
-var _port = 47387
+var _port = ports.of_this_run()
 var _most_tries = 600
 var _tenth_of_a_second = 100
 
 # ../../../../documentation/repl.md#remote---repl-port
 func ReplGoesIntoTheRunningProgram() {
+    load "../../../.shared/free_port"
     var named = program.environment("SPITE_COMPILER")
     crash named != null
     compiler = named
@@ -41,9 +43,28 @@ func ReplGoesIntoTheRunningProgram() {
     crash answer != null
     console.print("typed {typed}:")
     console.print(answer.trimmed)
+    type_from_another_folder()
     var ending = compiling(["--eval=Program().exit(0)"])
     var ended = ending.run()
     crash ended != null
+}
+
+func type_from_another_folder() {
+    crash served
+    var elsewhere = build.program.joined("elsewhere")
+    make_a_folder(elsewhere)
+    var typed_path = elsewhere.joined("typed.txt")
+    crash File(typed_path).write_string("player_name\nlives\n")
+    var no_arguments = List<String>()
+    var typing = Process("({compiler} --repl --repl-port={_port} <typed.txt >answer.txt 2>&1)", no_arguments)
+    typing.working_directory = elsewhere
+    var typed = typing.run()
+    crash typed != null
+    var answer_path = elsewhere.joined("answer.txt")
+    var answer = File(answer_path).read_as_string()
+    crash answer != null
+    console.print("typed from another folder {typed}:")
+    console.print(answer.trimmed)
 }
 
 func compiling(given: List<String>): Process {

@@ -22,6 +22,9 @@ var is_told = false
 var waits_for_its_folder = false
 var is_kept = false
 var has_an_empty_default = false
+var holds_a_path = false
+var times_taken_apart = 0
+var times_proven = 0
 var handed_to = List<String>()
 var given = List<GivenText>()
 var shown_by = List<Compiler.Value>()
@@ -56,6 +59,16 @@ func get_is_only_a_path(): Boolean {
 # ../../../../standard_library/documentation/files.md
 func get_is_shown_as_text(): Boolean {
     return is_shown_through or not shown_by.is_empty
+}
+
+# ../../../../standard_library/documentation/files.md
+func get_is_given_only_literals(): Boolean {
+    fallback not is_unknown and not given.is_empty
+    return given.all(is_a_written_text)
+}
+
+func is_a_written_text(one: GivenText): Boolean {
+    return one.kind == 'literal' and one.value.class == HighIntermediaryRepresentation.Values.TextConstant
 }
 
 func is_no_longer_shown_by(value: Compiler.Value): Boolean {

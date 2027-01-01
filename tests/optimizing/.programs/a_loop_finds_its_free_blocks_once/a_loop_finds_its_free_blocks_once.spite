@@ -1,0 +1,57 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _itself = "ALoopFindsItsFreeBlocksOnce"
+var _reads_the_slot = "65 4c 8b 1c c5"
+var _asks = "the free blocks of this thread"
+var _workers = 64
+var _pieces = 100000
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-finds-its-threads-free-blocks-once
+func ALoopFindsItsFreeBlocksOnce() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    while numbers.count < _workers {
+        numbers.append(numbers.count)
+    }
+    var sums = numbers.map(sum_of_a_new_chain)
+    var pool_sum = sums.sum()
+    console.print("sum of the chains:", pool_sum)
+    var band = code.machine("{_itself}.{_itself}$band1")
+    var in_the_loop = code.longest_loop(band)
+    var makes = code.how_many(in_the_loop, " = allocate ")
+    console.print("the loop makes objects:", makes > 0)
+    code.tell("reads of the slot in the loop", in_the_loop, _reads_the_slot)
+    var low_band = code.low("{_itself}.{_itself}$band1")
+    var asked = code.how_many(low_band, _asks)
+    console.print("the band asks before its loop:", asked > 0)
+    var on_the_first_thread = code.low("{_itself}.{_itself}")
+    code.tell("the first thread asks", on_the_first_thread, _asks)
+}
+
+func sum_of_a_new_chain(number: Integer): Long {
+    var chain = chain_of(number)
+    return sum_of(chain)
+}
+
+func chain_of(number: Integer): Piece {
+    var first = Piece(number)
+    var made = 1
+    while made < _pieces {
+        var piece = Piece(made)
+        piece.next = first
+        first = piece
+        made = made + 1
+    }
+    return first
+}
+
+func sum_of(chain: Piece): Long {
+    var sum: Long = 0
+    var piece: Piece? = chain
+    while piece {
+        sum = sum + piece.number
+        piece = piece.next
+    }
+    return sum
+}

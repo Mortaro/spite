@@ -1,14 +1,16 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var lamp = Lamp()
 var client = Tcp.Client()
 
-var _port = 47398
+var _port = ports.of_this_run()
 var _most_waits = 2400
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-answers-a-typed-line
 func HotReloadShowsAPlainValueQuickly() {
+    load "../../../.shared/free_port"
     crash client.connect_locally(_port)
     ask("\"text\"")
     ask("3")
@@ -54,8 +56,8 @@ func is_full(line: String): Boolean {
 
 func log_text(): String {
     var executable = program.executable_path()
-    crash executable != null
-    var stem = executable.replace(".exe", "")
+    crash executable
+    var stem = executable.with_extension("")
     var file_path: Path? = "{stem}.compile_server.log"
     crash file_path
     var file = File(file_path)

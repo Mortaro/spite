@@ -1,0 +1,32 @@
+uses console = Console()
+uses code = WrittenCode()
+
+# ../../../../compiler/documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func AFilledTableIsKeptNotRebuilt() {
+    load "../../../.shared/written_code"
+    var asked = List<Function<Integer, Integer>>()
+    while asked.count < 6 {
+        var board = Board(asked.count)
+        asked.append(board.worth_of)
+        var reader = Reader(asked.count)
+        asked.append(reader.worth_of)
+    }
+    var total = 0
+    var index = 0
+    while index < 30 {
+        var worth_of = asked[index % 6]
+        crash worth_of
+        total = total + worth_of(index)
+        index = index + 1
+    }
+    console.print(total)
+    say("AFilledTableIsKeptNotRebuilt.Board.worth_of")
+    say("AFilledTableIsKeptNotRebuilt.Reader.worth_of")
+}
+
+func say(name: String) {
+    var lines = code.low(name)
+    var made = code.how_many(lines, "allocate ")
+    var rebuilt = code.how_many(lines, "_rebuilt_")
+    console.print("reading it allocates {made}, builds again {rebuilt}")
+}

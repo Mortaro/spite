@@ -1,0 +1,97 @@
+# ../../../documentation/proofs.md#a-row-made-for-a-call-borrows-its-items
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+
+func LentRows(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+func only_borrows(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute): Boolean {
+    var state = lowering.state
+    fallback not state.row_readers.is_empty and assign.object.class == HighIntermediaryRepresentation.Values.LocalRead
+    var reader = state.row_readers[assign.object.name]
+    fallback reader != null and reader > state.statement_index and state.borrows_parameters and not state.resumable_mode
+    fallback not state.program.settings.swaps_code and not state.reassigned_names.contains(assign.object.name)
+    fallback holds_one_pointer(assign.attribute) and is_read_in_its_place(assign.value)
+    return stays_until(reader, assign.value)
+}
+
+func holds_one_pointer(attribute: Model.AttributeModel): Boolean {
+    var layout = lowering.state.layout
+    fallback attribute.attribute_type.kind == 'object' and not lowering.travels_as_two_words(attribute.attribute_type)
+    fallback layout.has_a_slot(attribute) and layout.class_word_offset_of(attribute) < 0
+    var is_held_in_another_way = layout.is_back(attribute) or layout.is_lent(attribute) or layout.is_embedded(attribute)
+    return not is_held_in_another_way and not layout.links_to_its_maker(attribute)
+}
+
+func is_read_in_its_place(given: Compiler.Value?): Boolean {
+    fallback given and given.value_type.kind == 'object' and not given.value_type.is_nullable
+    fallback not lowering.is_a_singleton_type(given.value_type) and not lowering.travels_as_two_words(given.value_type)
+    if given.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return not lowering.state.layout.is_embedded(given.attribute)
+    }
+    fallback given.class == HighIntermediaryRepresentation.Values.Conversion and given.kind == 'proven'
+    var read = given.converted
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    var reads = ListReads(lowering)
+    return reads.gets.is_a_plain_get(read) and not reads.holds_its_items_inside(read)
+}
+
+func stays_until(reader: Integer, given: Compiler.Value?): Boolean {
+    var state = lowering.state
+    var statements = Statements(state)
+    var watched = List<String>()
+    fallback statements.gather_the_sources(given, watched) and not watched.is_empty
+    fallback state.assignments and statements.no_other_thread_writes()
+    var between = List<Compiler.Statement>()
+    var index = state.statement_index + 1
+    while index <= reader {
+        var statement = state.block_statements[index]
+        fallback statement
+        between.append(statement)
+        index = index + 1
+    }
+    return state.assignments.leaves_alone(between, 0, watched)
+}
+
+func lend(assign: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var state = lowering.state
+    var values = Values(state)
+    var paths = ItemPaths(lowering)
+    crash assign.object.class == HighIntermediaryRepresentation.Values.LocalRead
+    var row = lowering.lower_value(assign.object)
+    var value = paths.lower_in_place(assign.value)
+    var offset = state.layout.offset_of(assign.attribute)
+    var region = values.region_of(assign.object.value_type, assign.attribute)
+    store(row.value, offset, value.value, region)
+    fallback not value.owned
+    crash assign.value
+    state.borrowed_sources.append(assign.value)
+    var register = state.locals[assign.object.name]
+    crash register != null
+    var lent = state.lent_slots[register]
+    if lent == null {
+        lent = List<Model.AttributeModel>()
+        state.lent_slots[register] = lent
+    }
+    lent.append(assign.attribute)
+}
+
+func store(row: Integer, offset: Integer, value: Integer, region: String) {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(row, offset, value, 'bits_64', region, false)
+    lowering.emit(stored)
+}
+
+func take_back(register: Integer) {
+    var lent = lowering.state.lent_slots[register]
+    fallback lent != null
+    var index = 0
+    while index < lent.count {
+        var nothing = lowering.constant(0)
+        var attribute = lent[index]
+        var offset = lowering.state.layout.offset_of(attribute)
+        store(register, offset, nothing, attribute.key)
+        index = index + 1
+    }
+}

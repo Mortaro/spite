@@ -1,0 +1,93 @@
+# ../../documentation/proofs.md#two-calls-that-keep-one-constant-text-stay-in-order
+
+var texts = List<String>()
+
+var _kept_parameters = Dictionary<String, Boolean>()
+var _studying = List<String>()
+var _walk = FixpointLoops.ValueWalk()
+var _library_members = Symbols.LibraryMembers()
+var _built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func KeptTexts(starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>) {
+    _built_by_key = starting_built
+}
+
+func count_in_a_call(function: Model.FunctionModel, arguments: List<Compiler.Value>): Integer {
+    var kept = 0
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.TextConstant and keeps(function, index) {
+            kept = kept + count_stored(argument)
+        }
+        index = index + 1
+    }
+    return kept
+}
+
+func count_stored(value: Compiler.Value?): Integer {
+    fallback value.class == HighIntermediaryRepresentation.Values.TextConstant and not value.stays_fresh
+    if not texts.contains(value.text) {
+        texts.append(value.text)
+    }
+    return 1
+}
+
+func keeps(function: Model.FunctionModel, position: Integer): Boolean {
+    if function.name == _library_members.list_write_value {
+        return true
+    }
+    var key = "{function.key} {position}"
+    var known = _kept_parameters[key]
+    if known != null {
+        return known
+    }
+    var function_key = function.key
+    var built = _built_by_key[function_key]
+    var parameter = function.parameters[position]
+    fallback built and parameter and not _studying.contains(key)
+    _studying.append(key)
+    var is_kept = keeps_the_name(built, parameter.name)
+    crash _studying.remove_last() != null
+    _kept_parameters[key] = is_kept
+    return is_kept
+}
+
+func keeps_the_name(built: HighIntermediaryRepresentation.HighFunction, name: String): Boolean {
+    var statements = _walk.statements_in(built.body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and reads(statement.value, name) {
+            return true
+        }
+        index = index + 1
+    }
+    var values = _walk.values_in(built.body)
+    index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and hands_on(value, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func hands_on(call: HighIntermediaryRepresentation.Values.Call, name: String): Boolean {
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if reads(argument, name) and keeps(call.function, index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func reads(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
+}

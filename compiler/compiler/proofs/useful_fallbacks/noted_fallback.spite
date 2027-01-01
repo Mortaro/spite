@@ -1,0 +1,102 @@
+# ../../../documentation/proofs.md#a-crash-report-lists-the-fallbacks-that-help
+
+var tested: Compiler.Value? = null
+var asks_for_truth = false
+var handed_on_by = ""
+var guard: HighIntermediaryRepresentation.Statements.If
+var block: HighIntermediaryRepresentation.Statements.Block
+var place: Integer
+
+var _failed_key = "Spite.Asserts.{Symbols.LibraryMembers().asserts_failed}"
+
+# ../../../documentation/proofs.md#a-crash-report-lists-the-fallbacks-that-help
+func NotedFallback(
+    starting_guard: HighIntermediaryRepresentation.Statements.If,
+    starting_block: HighIntermediaryRepresentation.Statements.Block,
+    starting_place: Integer,
+) {
+    guard = starting_guard
+    block = starting_block
+    place = starting_place
+    read_what_is_tested()
+    read_who_hands_it_on()
+}
+
+func is_a_noted_fallback(statement: Compiler.Statement): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    fallback statement.crashes_unless.is_empty and statement.else_branch == null
+    var statements = statement.then_branch.statements
+    fallback statements.count == 2 and statements.last.class == HighIntermediaryRepresentation.Statements.Return
+    return is_a_note(statements.first)
+}
+
+func is_a_note(statement: Compiler.Statement?): Boolean {
+    fallback statement and statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.waited == null
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    return statement.value.function.key == _failed_key
+}
+
+# ../../../documentation/proofs.md#a-fallback-that-only-hands-on-is-listed-where-the-value-went-missing
+func get_is_noted(): Boolean {
+    var statements = guard.then_branch.statements
+    return statements.count == 2 and is_a_note(statements.first)
+}
+
+func leave_out_the_note() {
+    fallback is_noted
+    crash guard.then_branch.statements.remove_first()
+}
+
+func read_what_is_tested() {
+    fallback guard.condition and guard.condition.class == HighIntermediaryRepresentation.Values.Negation
+    fallback guard.condition.negated
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.PresenceTest {
+        tested = guard.condition.negated.tested
+        return
+    }
+    asks_for_truth = true
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Negation {
+        read_an_emptiness(guard.condition.negated.negated)
+        return
+    }
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Call and is_a_truth_conversion(guard.condition.negated) {
+        tested = guard.condition.negated.arguments.first
+        return
+    }
+    if guard.condition.negated.class == HighIntermediaryRepresentation.Values.Conversion {
+        tested = guard.condition.negated.converted
+        return
+    }
+    fallback guard.condition.negated.value_type.kind == 'scalar' and guard.condition.negated.value_type.name == "Boolean"
+    tested = guard.condition.negated
+}
+
+func read_an_emptiness(asked: Compiler.Value?) {
+    fallback asked and asked.class == HighIntermediaryRepresentation.Values.Call
+    fallback asked.arguments.is_empty and asked.function.name == "get_is_empty"
+    fallback asked.receiver and asked.receiver.value_type.name == "String"
+    tested = asked.receiver
+}
+
+func is_a_truth_conversion(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return call.function.owner == "Boolean" and call.arguments.count == 1
+}
+
+func read_who_hands_it_on() {
+    fallback call_tested
+    handed_on_by = call_tested.function.key
+}
+
+func get_call_tested(): HighIntermediaryRepresentation.Values.Call? {
+    fallback tested
+    if tested.class == HighIntermediaryRepresentation.Values.Call {
+        return tested
+    }
+    fallback tested.class == HighIntermediaryRepresentation.Values.LocalRead and place > 0
+    var before = block.statements[place - 1]
+    fallback before and before.class == HighIntermediaryRepresentation.Statements.Declare
+    fallback before.name == tested.name
+    fallback before.value and before.value.class == HighIntermediaryRepresentation.Values.Call
+    return before.value
+}

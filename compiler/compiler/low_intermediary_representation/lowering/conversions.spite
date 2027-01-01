@@ -1493,9 +1493,13 @@ func answers_its_presence(inner: Compiler.Value?): Boolean {
 
 func fits_the_range(value: Integer, given: Model.Type, wanted: Model.Type): Integer {
     var lowering = FunctionLowering(state)
-    var presence = lowering.constant(1)
     var meanings = Meanings()
     var bounds = meanings.range_bounds(given, wanted)
+    var largest = meanings.largest_above_zero(bounds)
+    if largest != null {
+        return compared_to(value, 'less_or_equal', largest, false)
+    }
+    var presence = lowering.constant(1)
     var index = 0
     while index < bounds.count {
         var bound = bounds[index]

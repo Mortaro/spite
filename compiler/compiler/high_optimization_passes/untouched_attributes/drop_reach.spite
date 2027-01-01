@@ -1,0 +1,127 @@
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+
+var by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var reached = Dictionary<String, Boolean>()
+var waiting = List<String>()
+var seen_classes = Dictionary<String, Boolean>()
+var reaches_anything = false
+var is_walked = false
+var calls_c = false
+var looks_for_callbacks = false
+var program: HighIntermediaryRepresentation.HighProgram
+
+func DropReach(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+}
+
+# ../../../documentation/optimizations.md#attributes-nothing-writes-are-rebuilt-where-read
+func reads(class_key: String): Boolean {
+    if not is_walked {
+        is_walked = true
+        walk()
+    }
+    return reaches_anything or seen_classes.contains(class_key)
+}
+
+func walk() {
+    program.built_functions.each(note_a_function)
+    program.built_functions.each(start_from_a_drop)
+    while not waiting.is_empty and not reaches_anything {
+        var key = waiting.remove_first()
+        crash key != null
+        follow(key)
+    }
+    fallback calls_c and not reaches_anything
+    looks_for_callbacks = true
+    program.built_functions.each(look_for_callbacks)
+}
+
+func look_for_callbacks(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not reaches_anything
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+}
+
+func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    by_key[built.function.key] = built
+}
+
+func start_from_a_drop(built: HighIntermediaryRepresentation.HighFunction) {
+    var language_names = Model.LanguageNames()
+    fallback built.function.name == language_names.drop_name
+    fallback is_the_programs(built.function.owner)
+    reach(built.function.key)
+}
+
+func is_the_programs(owner: String): Boolean {
+    var library = Mapping.LibraryFile()
+    crash program.context
+    var model = program.context.program.class_named(owner)
+    if model == null {
+        return true
+    }
+    return not library.holds(model.file.path)
+}
+
+func reach(key: String) {
+    fallback not reached.contains(key)
+    reached[key] = true
+    waiting.append(key)
+}
+
+func follow(key: String) {
+    var built = by_key[key]
+    fallback built
+    var made_type = Model.Type('object', built.function.owner)
+    note_a_type(made_type)
+    built.function.parameters.each(note_a_parameter)
+    var references = HighOptimizationPasses.References()
+    references.follows_what_an_object_needs = true
+    var keys = references.of(built)
+    keys.each(reach_a_reference)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(built.body)
+}
+
+func reach_a_reference(key: String) {
+    if key.starts_with("shape ") {
+        reaches_anything = true
+        return
+    }
+    reach(key)
+}
+
+func note_a_parameter(parameter: Model.ParameterModel) {
+    note_a_type(parameter.parameter_type)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if looks_for_callbacks {
+        note_a_callback(value)
+        return value
+    }
+    note_a_type(value.value_type)
+    if value.class == HighIntermediaryRepresentation.Values.Function.ValueCall {
+        reaches_anything = true
+    } else if value.class == HighIntermediaryRepresentation.Values.Class.Object {
+        reaches_anything = true
+    } else if value.class == HighIntermediaryRepresentation.Values.ForeignCall {
+        calls_c = true
+    }
+    return value
+}
+
+func note_a_callback(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback value.value_type.name == "ForeignCallback"
+    reaches_anything = true
+}
+
+func note_a_type(noted: Model.Type) {
+    seen_classes[noted.name] = true
+    noted.members.each(note_a_type)
+    fallback noted.signature
+    noted.signature.parameters.each(note_a_type)
+    fallback noted.signature.answer
+    note_a_type(noted.signature.answer)
+}

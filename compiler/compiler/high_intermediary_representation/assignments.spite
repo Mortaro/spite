@@ -107,7 +107,8 @@ func read_the_program(high: HighProgram) {
     wide_drops = List<String>()
     drops.each(note_a_wide_drop)
     add_a_node("$drop", wide_drops)
-    add_a_node("$foreign", callbacks)
+    var written_by_c = [attribute_keys.bytes_c_may_write]
+    add_a_function("$foreign", callbacks, written_by_c)
     add_a_node("$work", started_work)
     var no_calls = List<String>()
     var everything = List<String>()
@@ -877,7 +878,10 @@ func resolve(node: Integer) {
 
 func read_a_block(block: Statements.Block?) {
     fallback block
-    fallback not skipping_ends or not block.only_ends_the_program
+    if skipping_ends and block.only_ends_the_program {
+        ways_out.note_an_end(is_in_the_library)
+        return
+    }
     block.statements.each(read_a_statement)
 }
 
@@ -1166,7 +1170,9 @@ func read_a_call(call: Values.Call) {
         note_the_items_read(call)
     }
     if writes_bytes(call.function) {
-        current_writes.append("Buffer.$bytes")
+        current_writes.append(attribute_keys.bytes_of_a_buffer)
+    } else if runs_c_itself(call.function) {
+        current_writes.append(attribute_keys.bytes_c_may_write)
     }
     note_a_moved_item(call)
     if not follows_the_pieces_read_now(call) {
@@ -1524,6 +1530,14 @@ func writes_bytes(function: Model.FunctionModel): Boolean {
     fallback function.owner == "Buffer"
     var name = function.name
     return name.starts_with("_write_") or name == "_copy_bytes" or name == "_resize_room" or name == library_members.buffer_move_the_start or name == library_members.buffer_use_foreign_storage
+}
+
+# ../../documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
+func runs_c_itself(function: Model.FunctionModel): Boolean {
+    fallback function.owner == "DynamicLibrary"
+    var library_members = Symbols.LibraryMembers()
+    var opens = function.name == library_members.dynamic_library_open or function.name == library_members.dynamic_library_open_from_the_system
+    return opens or function.name == library_members.dynamic_library_close
 }
 
 func writes_only_to(

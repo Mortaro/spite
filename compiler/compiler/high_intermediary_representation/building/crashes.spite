@@ -1,6 +1,7 @@
 uses generated_lines = Diagnostics.GeneratedLines()
 uses made_functions = Diagnostics.MadeFunctions()
 uses environment = Environment()
+uses fixing = Fixes.AfterBuilding()
 
 var state: StatementsState
 
@@ -64,8 +65,10 @@ func judge_a_negated_order(
     var rule = Validators.HighIntermediaryRepresentation.NegatedOrder.Validator()
     var answer = rule.check(state.context, statement, condition)
     if answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_negated_order(state.context, statement, condition)
+        var being_fixed = Fixes.PlaceBeingFixed('negated_order', state.context)
+        being_fixed.statement = statement
+        being_fixed.built = condition
+        fixing.run_at_a_statement(being_fixed)
         return
     }
     state.context.tell(answer)
@@ -108,8 +111,7 @@ func note_a_crash_site(
     var shown_owner = last_part_of(owner)
     var function_name = state.context.shown_function_name
     var written_path = state.context.shown_path
-    var path = written_path.replace("\\", "/")
-    var site = "{identity}\t{path}\t{line}\t{column}\t{shown_owner}\t{function_name}\t{kind}\t{source}\t{operands}"
+    var site = "{identity}\t{written_path}\t{line}\t{column}\t{shown_owner}\t{function_name}\t{kind}\t{source}\t{operands}"
     state.context.note_a_crash_site(site)
 }
 
@@ -426,7 +428,7 @@ func build_a_failure_branch(
         } else if written.class == AbstractSyntaxTree.Shapes.Statements.ReturnStatement {
             var answered: Compiler.Value? = null
             if state.context.current_function.answer {
-                answered = fitting.fitted_value_of(written.value, state.context.current_function.answer)
+                answered = fitting.plainly_fitted_value_of(written.value, state.context.current_function.answer)
             }
             var leaving = HighIntermediaryRepresentation.Statements.Return(answered, 0)
             failed.statements.append(leaving)

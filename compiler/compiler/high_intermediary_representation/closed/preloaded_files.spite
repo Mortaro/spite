@@ -4,8 +4,14 @@ var preloads = Symbols.Preloads()
 var held_texts = HeldTexts()
 var volume_table = Symbols.VolumeTable()
 var bytes_read: Long = 0
+var larger_reads = 0
 
-var _largest_file: Long = 100000
+var _followed_whole: Long = 100000
+var _largest_file: Long = 100000000
+var _counted_of_a_larger = 25000
+var _wasted_steps: Long = 0
+var _most_wasted: Long = 4000000
+var _larger = Dictionary<Integer, Buffer>()
 var _has_read = false
 
 func PreloadedFiles(starting_preloads: Symbols.Preloads) {
@@ -35,11 +41,36 @@ func answer(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Va
         held.object = held_texts.text_holding(path)
         return held
     }
-    var content = volume_table.content_below(index, _largest_file)
+    var content = content_of(index)
     fallback content != null
-    bytes_read = bytes_read + content.filled_bytes + 1
     held.object = held_texts.buffer_holding(content)
     return held
+}
+
+func content_of(index: Integer): Buffer? {
+    var whole = volume_table.content_below(index, _followed_whole)
+    if whole != null {
+        bytes_read = bytes_read + whole.filled_bytes + 1
+        return whole
+    }
+    fallback not has_wasted_its_steps
+    var held = _larger[index]
+    if held == null {
+        held = volume_table.content_below(index, _largest_file)
+        fallback held != null
+        _larger[index] = held
+    }
+    bytes_read = bytes_read + _counted_of_a_larger
+    larger_reads = larger_reads + 1
+    return held
+}
+
+func get_has_wasted_its_steps(): Boolean {
+    return _wasted_steps >= _most_wasted
+}
+
+func waste(steps: Integer) {
+    _wasted_steps = _wasted_steps + steps
 }
 
 func read_the_table() {

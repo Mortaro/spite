@@ -94,6 +94,20 @@ func union_keyed(key: String): UnionModel? {
     return owner.union_named(simple)
 }
 
+# ../../documentation/proofs.md#what-a-union-or-a-type-holds-is-walked-by-its-class
+func classes_inside(of_type: Type): List<Type> {
+    if of_type.kind == 'shape' {
+        return fillers_of(of_type.name)
+    }
+    if of_type.kind == 'union' {
+        var united = union_keyed(of_type.name)
+        if united {
+            return united.members
+        }
+    }
+    return of_type.members
+}
+
 func fillers_of(shape_key: String): List<Type> {
     var known = shape_fillers[shape_key]
     if known != null {

@@ -5,6 +5,64 @@ var code = Printers.Spite.WrittenCode()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.NameResolution.WrittenLiteralType.Validator()
+var makes_its_type = false
+
+func at_a_name(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['attribute_type']
+}
+
+func at_a_value(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['local_type', 'written_generics']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.first_type
+    if being_fixed.kind == 'attribute_type' {
+        crash being_fixed.state and being_fixed.here
+        crash being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+        var attribute_answer = answer_for_an_attribute(
+            being_fixed.state,
+            being_fixed.declaration,
+            being_fixed.first_type,
+            being_fixed.here,
+        )
+        var as_written = Symbols.FixesAsWritten(being_fixed.state.symbols)
+        return attribute_answer.is_fixable and as_written.may_fix_in(being_fixed.here.path, being_fixed.declaration)
+    }
+    crash being_fixed.context
+    if being_fixed.kind == 'local_type' {
+        crash being_fixed.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+        var local_answer = answer_for_a_local(being_fixed.context, being_fixed.statement, being_fixed.first_type)
+        return local_answer.is_fixable
+    }
+    crash being_fixed.call
+    var tree = sites.tree_of_a_value(being_fixed.context, being_fixed.call)
+    var count = being_fixed.call.generic_arguments.count
+    var answer = rule.check_the_generic_arguments(count, being_fixed.first_type, being_fixed.text, tree)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.first_type
+    if being_fixed.kind == 'attribute_type' {
+        crash being_fixed.state and being_fixed.here
+        crash being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+        fixed_an_attribute(being_fixed.state, being_fixed.declaration, being_fixed.first_type, being_fixed.here)
+        return
+    }
+    crash being_fixed.context
+    if being_fixed.kind == 'local_type' {
+        crash being_fixed.statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+        fixed_a_local(being_fixed.context, being_fixed.statement, being_fixed.first_type)
+        return
+    }
+    crash being_fixed.call
+    fixed_the_generic_arguments(being_fixed.context, being_fixed.call, being_fixed.first_type)
+}
 
 # ../../../../../documentation/values_and_types.md#a-literal-says-its-own-type
 func fixed_an_attribute(
@@ -15,19 +73,10 @@ func fixed_an_attribute(
 ) {
     var path = place.path
     var tree = state.symbols.files[path]
-    var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
-    var is_a_constructor = not answer.is_fixable
-    if is_a_constructor {
-        var monomorphiser = NameResolution.Instances(state)
-        var inferred = inferred_key_of(monomorphiser, state.context, place.line, declaration.value)
-        answer = rule.check_a_constructor(declaration.declared_type, declared, inferred, tree)
-    }
-    var as_written = Symbols.FixesAsWritten(state.symbols)
-    fallback answer.is_fixable and as_written.may_fix_in(path, declaration)
     crash tree
     var before = code.of_a_declaration(declaration)
     var said = constructor_rewritten(declaration.name, declaration.declared_type, declaration.value)
-    if not is_a_constructor {
+    if not makes_its_type {
         said = rewritten(declaration.name, declared, declaration.value)
     }
     declaration.declared_type = null
@@ -47,25 +96,10 @@ func fixed_a_local(
     declared: Model.Type,
 ) {
     var tree = sites.tree_of(context)
-    if sites.is_fixed_already(context, statement.line) {
-        tree = null
-    }
-    var answer = rule.check(statement.declared_type, declared, statement.value, tree)
-    var is_a_constructor = not answer.is_fixable
-    if is_a_constructor {
-        var inferred = inferred_key_of(
-            context.resolver.monomorphiser,
-            context.current_class,
-            statement.line,
-            statement.value,
-        )
-        answer = rule.check_a_constructor(statement.declared_type, declared, inferred, tree)
-    }
-    fallback answer.is_fixable
     crash tree
     var before = code.of_a_statement(statement)
     var said = constructor_rewritten(statement.name, statement.declared_type, statement.value)
-    if not is_a_constructor {
+    if not makes_its_type {
         said = rewritten(statement.name, declared, statement.value)
     }
     statement.declared_type = null
@@ -84,12 +118,8 @@ func fixed_the_generic_arguments(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     made: Model.Type,
-    inferred: String,
 ) {
     var tree = sites.tree_of_a_value(context, call)
-    var count = call.generic_arguments.count
-    var answer = rule.check_the_generic_arguments(count, made, inferred, tree)
-    fallback answer.is_fixable
     crash tree
     sites.reach_the_value(context, call)
     var twin = replacements.twin_of(call)
@@ -124,6 +154,50 @@ func fixed_the_generic_arguments(
     problem.function_name = naming.shown_function_name(context.current_function)
     problem.is_fix = true
     writer.found_later(tree, problem)
+}
+
+# ../../../../../documentation/values_and_types.md#a-literal-says-its-own-type
+func answer_for_an_attribute(
+    state: NameResolution.ResolutionState,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration,
+    declared: Model.Type,
+    place: NameResolution.Place,
+): Validators.Answer {
+    var tree = state.symbols.files[place.path]
+    var answer = rule.check(declaration.declared_type, declared, declaration.value, tree)
+    var is_a_constructor = not answer.is_fixable
+    if is_a_constructor {
+        var monomorphiser = NameResolution.Instances(state)
+        var inferred = inferred_key_of(monomorphiser, state.context, place.line, declaration.value)
+        answer = rule.check_a_constructor(declaration.declared_type, declared, inferred, tree)
+    }
+    makes_its_type = is_a_constructor
+    return answer
+}
+
+# ../../../../../documentation/values_and_types.md#a-literal-says-its-own-type
+func answer_for_a_local(
+    context: HighIntermediaryRepresentation.Building.Context,
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    declared: Model.Type,
+): Validators.Answer {
+    var tree = sites.tree_of(context)
+    if sites.is_fixed_already(context, statement.line) {
+        tree = null
+    }
+    var answer = rule.check(statement.declared_type, declared, statement.value, tree)
+    var is_a_constructor = not answer.is_fixable
+    if is_a_constructor {
+        var inferred = inferred_key_of(
+            context.resolver.monomorphiser,
+            context.current_class,
+            statement.line,
+            statement.value,
+        )
+        answer = rule.check_a_constructor(statement.declared_type, declared, inferred, tree)
+    }
+    makes_its_type = is_a_constructor
+    return answer
 }
 
 func rewritten(name: String, declared: Model.Type, value: Compiler.Expression?): String {

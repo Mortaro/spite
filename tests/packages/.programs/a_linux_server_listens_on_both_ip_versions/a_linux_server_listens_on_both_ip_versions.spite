@@ -1,16 +1,18 @@
 uses console = Console()
 uses build = Build()
+uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _port = 47337
+var _port = ports.take_for("first")
 
 func ALinuxServerListensOnBothIpVersions() {
+    load "../../../.shared/free_port"
     ask_linux()
 }
 
 func ask_linux() {
-    fallback build.target_operating_system == "linux"
+    fallback build.target_operating_system == 'linux'
     var loopback: IpAddress = "127.0.0.1"
     var ipv6_loopback: IpAddress = "::1"
     crash server.listen_everywhere(_port)
@@ -30,7 +32,8 @@ func talk(address: IpAddress) {
     var asked = client.remote_address
     var asked_port = client.remote_port
     console.print("the server sees {seen}, from a port of its own: {from_its_own_port}")
-    console.print("the client sees {asked} port {asked_port}")
+    var is_the_listening_port = asked_port == _port
+    console.print("the client sees {asked} at the listening port: {is_the_listening_port}")
     client.close()
     peer.close()
 }

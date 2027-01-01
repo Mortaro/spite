@@ -8,8 +8,7 @@ var root_folders = List<String>()
 var root_names = List<String>()
 
 func add_root(folder: String, name: String) {
-    var forward = folder.replace("\\", "/")
-    root_folders.append(forward)
+    root_folders.append(folder)
     root_names.append(name)
 }
 
@@ -18,7 +17,6 @@ func shown(path: String): String {
     if standard_library.holds(path) {
         return standard_library.shown(path)
     }
-    var forward = path.replace("\\", "/")
     var holding_name = ""
     var longest = 0
     var index = 0
@@ -27,18 +25,18 @@ func shown(path: String): String {
         var length = folder.length
         var name = root_names[index]
         crash name != null
-        if forward.starts_with("{folder}/") and length > longest {
+        if path.starts_with("{folder}/") and length > longest {
             holding_name = name
             longest = length
         }
         index = index + 1
     }
     if holding_name.is_empty {
-        return forward
+        return path
     }
     var start = longest + 1
-    var end = forward.length
-    var inside = forward.slice(start, end)
+    var end = path.length
+    var inside = path.slice(start, end)
     crash inside != null
     return "{holding_name}/{inside}"
 }

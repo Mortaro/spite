@@ -11,11 +11,10 @@ func AnExecutablePathHasNoLongMark() {
 }
 
 func ask_windows() {
-    fallback build.target_operating_system == "windows"
+    fallback build.target_operating_system == 'windows'
     var here = program.working_directory()
     crash here
-    var library: Path? = "{here}/../../../../standard_library"
-    crash library
+    var library = here.joined("../../../../standard_library")
     var program_file = library.joined("windows/spite/program.spite")
     var written = file_text(program_file)
     var parts = written.split("\nfunc {_name}(")
@@ -28,11 +27,9 @@ func ask_windows() {
     var pieces = behind.split("\n}\n")
     var inside = pieces[0]
     crash inside
-    var folder: Path? = "{here}/.spite/spelled"
-    crash folder
+    var folder = here.joined(".spite/spelled")
     make_the_folder(folder)
-    var spelled_text: Path? = "{here}/spelled.txt"
-    crash spelled_text
+    var spelled_text = here.joined("spelled.txt")
     var entry = file_text(spelled_text)
     var spelled_file = folder.joined("spelled.spite")
     write_a_file(spelled_file, "{entry}\nfunc {_name}({inside}\n}\n")

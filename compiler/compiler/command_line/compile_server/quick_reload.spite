@@ -104,10 +104,9 @@ func keep_the_new_classes() {
 }
 
 func keep_a_file(written: String) {
-    var path = written.replace("\\", "/")
     var tree = outputs.symbols.files[written]
-    if tree and built_texts.is_program_code(path) and not kept_trees.contains(path) {
-        kept_trees[path] = tree
+    if tree and built_texts.is_program_code(written) and not kept_trees.contains(written) {
+        kept_trees[written] = tree
     }
     keep_a_digest(written)
 }
@@ -145,7 +144,7 @@ func keep_the_session() {
     while index < typed_paths.count {
         var path = typed_paths[index]
         if library.is_typed_lines(path) {
-            typed_path = path.replace("\\", "/")
+            typed_path = path
             var tree = symbols.files[path]
             if tree {
                 kept_trees[typed_path] = tree
@@ -157,8 +156,7 @@ func keep_the_session() {
     index = 0
     while index < generated_paths.count {
         var path = generated_paths[index]
-        var forward = path.replace("\\", "/")
-        if forward.ends_with("/.spite/build/spite/session.spite") {
+        if path.ends_with("/.spite/build/spite/session.spite") {
             var text = symbols.generated_texts[path]
             crash text != null
             kept_session_text = text
@@ -224,11 +222,10 @@ func runs_in_the_program(key: String): Boolean {
 }
 
 func keep_a_digest(written: String) {
-    var path = written.replace("\\", "/")
-    fallback built_texts.is_program_code(path) and not file_digests.contains(path)
-    var digest = disk_facts.digest_as_read(path, outputs.symbols.read_digests.digests)
+    fallback built_texts.is_program_code(written) and not file_digests.contains(written)
+    var digest = disk_facts.digest_as_read(written, outputs.symbols.read_digests.digests)
     fallback digest != "missing"
-    file_digests[path] = digest
+    file_digests[written] = digest
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -796,7 +793,7 @@ func keep_a_skeleton(class_model: Model.ClassModel) {
     var paths = class_model.file.written_paths()
     var path = ""
     if not paths.is_empty {
-        path = paths[0].replace("\\", "/")
+        path = paths[0]
     }
     fallback built_texts.is_program_code(path)
     skeletons[class_model.key] = class_skeletons.skeleton_of(class_model)
@@ -820,7 +817,7 @@ func is_in_a_changed_file(model: Model.ClassModel): Boolean {
     var paths = model.file.written_paths()
     var index = 0
     while index < paths.count {
-        var path = paths[index].replace("\\", "/")
+        var path = paths[index]
         if changed_paths.contains(path) {
             return true
         }
@@ -1539,10 +1536,9 @@ func keep_the_trees(symbols: Symbols.SymbolTable) {
     var index = 0
     while index < paths.count {
         var path = paths[index]
-        var forward = path.replace("\\", "/")
         var tree = symbols.files[path]
-        if tree and built_texts.is_program_code(forward) {
-            kept_trees[forward] = tree
+        if tree and built_texts.is_program_code(path) {
+            kept_trees[path] = tree
         }
         index = index + 1
     }
@@ -1627,7 +1623,7 @@ func class_of_the_file(path: String): Model.ClassModel? {
     while index < high.model.order.count {
         var model = high.model.order[index]
         var paths = model.file.written_paths()
-        if paths.count == 1 and paths[0].replace("\\", "/") == path {
+        if paths.count == 1 and paths[0] == path {
             return model
         }
         index = index + 1

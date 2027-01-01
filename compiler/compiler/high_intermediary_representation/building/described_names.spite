@@ -7,11 +7,10 @@ var _lowercase_z_code = 122
 
 # ../../../../documentation/reflection.md#where-a-declaration-is-written
 func written_path_of(path: String): String {
-    var forward = path.replace("\\", "/")
-    if forward.starts_with(standard_library.shown_root) {
-        return forward
+    if path.starts_with(standard_library.shown_root) {
+        return path
     }
-    var normal = normalized(forward)
+    var normal = normalized(path)
     if standard_library.holds(normal) {
         return standard_library.shown(normal)
     }
@@ -126,10 +125,9 @@ func is_the_programs(path: String, map: Mapping.FolderMap): Boolean {
     fallback not library.holds(path)
     var root = map.root_holding(path)
     fallback root
-    var forward_path = path.replace("\\", "/")
     var root_length = root.path.length
-    var path_length = forward_path.length
-    var inside = forward_path.slice(root_length, path_length)
+    var path_length = path.length
+    var inside = path.slice(root_length, path_length)
     crash inside != null
     return not inside.contains("/.spite/")
 }
@@ -143,8 +141,7 @@ func insert_in_order(keys: List<String>, key: String) {
 }
 
 func folder_of(path: String): String {
-    var forward = path.replace("\\", "/")
-    var parts = forward.split("/")
+    var parts = path.split("/")
     var last = parts.count - 1
     parts.remove_at(last)
     return parts.join("/")

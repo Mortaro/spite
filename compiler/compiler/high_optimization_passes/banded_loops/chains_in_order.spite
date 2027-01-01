@@ -1,0 +1,52 @@
+# ../../../documentation/optimizations.md#a-chain-that-stays-in-order-is-in-the-report
+
+var library = Mapping.LibraryFile()
+var program: HighIntermediaryRepresentation.HighProgram
+var weights: Proofs.WorkWeights
+
+func ChainsInOrder(starting_program: HighIntermediaryRepresentation.HighProgram, starting_weights: Proofs.WorkWeights) {
+    program = starting_program
+    weights = starting_weights
+}
+
+func note_the_heavy() {
+    program.fused_chains.each(note_if_heavy)
+}
+
+func note_if_heavy(chain: HighIntermediaryRepresentation.FusedChain) {
+    fallback not chain.was_tried and not library.holds(chain.path)
+    fallback weight_of_an_item(chain.call) >= weights.lightest_banded
+    program.ordered_loop_paths.append(chain.path)
+    program.ordered_loop_lines.append(chain.line)
+    var reason = "only a chain that ends in an `each` or a `map` runs in bands"
+    if chain.ends_in_a_map {
+        reason = "its `map` runs in bands only when its list is given to a `var` or returned, and nobody can see that the steps before it run first"
+    }
+    program.ordered_loop_texts.append("{chain.shown} runs in order: {reason}")
+}
+
+func weight_of_an_item(call: HighIntermediaryRepresentation.Values.Call): Integer {
+    var key = call.function.key
+    var built = weights.built_by_key[key]
+    fallback built
+    var weight = 0
+    var index = 0
+    while index < built.body.statements.count {
+        var statement = built.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.While {
+            weight = weights.weight_of_block(statement.body)
+        }
+        index = index + 1
+    }
+    var argument_index = 0
+    while argument_index < call.arguments.count {
+        var argument = call.arguments[argument_index]
+        if argument.class == HighIntermediaryRepresentation.Values.Function.Value {
+            var given_key = argument.function.key
+            var given_weight = weights.weight_of_function(given_key)
+            weight = weights.capped(weight + given_weight)
+        }
+        argument_index = argument_index + 1
+    }
+    return weight
+}

@@ -1,3 +1,14 @@
+var _lines_that_leave_a_loop = [
+    "what_a_loop_does_not_change_leaves_it.spite:41: fixed: 'var half = width * 0.5' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:42: fixed: 'var place = half * 0.5' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:43: fixed: 'var is_first = row == 0' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:28: fixed: 'crash limit > 2' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:29: fixed: 'var step = limit * 2' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:15: fixed: 'fallback factor > 0' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:16: fixed: 'var is_large = factor > 1' is the same in every pass of the loop; wrote it before the loop"
+    "what_a_loop_does_not_change_leaves_it.spite:17: fixed: 'var doubled = scale * 2.0' is the same in every pass of the loop; wrote it before the loop"
+]
+
 func test_a_call_filled_by_a_name_known_while_running() {
     var program = Compiled("loops", "a_call_filled_by_a_name_known_while_running")
     crash program.is_refused(["a_call_filled_by_a_name_known_while_running.spite:14: error: 'call.arguments' is filled by a name known while compiling, and this one is known only while running: write it ('call.arguments[\"name\"] = value') or read it off the function's argument ('call.arguments[parameter.name] = value') (in ACallFilledByANameKnownWhileRunning.hurt_by)"])
@@ -6,6 +17,12 @@ func test_a_call_filled_by_a_name_known_while_running() {
 func test_a_check_after_a_while_of_what_ended_it_goes() {
     var program = Compiled("loops", "a_check_after_a_while_of_what_ended_it_goes")
     crash program.is_healed(["a_check_after_a_while_of_what_ended_it_goes.spite:12: fixed: 'holder' was already narrowed by the end of 'while holder == null' on line 6; removed this check (in ACheckAfterAWhileOfWhatEndedItGoes.ACheckAfterAWhileOfWhatEndedItGoes)"])
+}
+
+# ../../compiler/documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func test_a_crash_in_a_called_function_ends_a_loop() {
+    var program = Started("loops", "a_crash_in_a_called_function_ends_a_loop")
+    crash program.stops(["step 1", "step 2", "step 3", "step 4"])
 }
 
 func test_a_lookup_read_through_another_object_while_made_stays_nullable() {
@@ -205,6 +222,24 @@ func test_the_if_of_a_while_is_treated_as_any_other() {
 func test_unchanged_loop() {
     var program = Compiled("loops", "unchanged_loop")
     crash program.is_refused(["unchanged_loop.spite:8: error: 'while running and limit > 0' never ends: nothing inside it changes 'running', 'limit', and it calls nothing and has no 'return', 'fallback' or 'crash', so the program would spin here for good: change 'running', 'limit' inside the loop, or leave it with a 'return' (in UnchangedLoop.UnchangedLoop)"])
+}
+
+func test_what_a_loop_does_not_change_leaves_it() {
+    var program = Started("loops", "what_a_loop_does_not_change_leaves_it")
+    program.fixes = _lines_that_leave_a_loop
+    crash program.answers(["one 3 true", "three 3 true", "18", "0 0 0.125 true", "0 1 0.125 true", "1 0 0.125 false", "1 1 0.125 false"])
+}
+
+func test_what_a_loop_does_not_change_leaves_it_in_the_file() {
+    var program = Compiled("loops", "what_a_loop_does_not_change_leaves_it")
+    program.copies_in = ".copies/changed"
+    crash program.is_healed(_lines_that_leave_a_loop)
+    crash program.is_changed("what_a_loop_does_not_change_leaves_it.spite", ["+     fallback factor > 0", "+     var is_large = factor > 1", "+     var doubled = scale * 2.0", "-         fallback factor > 0", "-         var is_large = factor > 1", "-         var doubled = scale * 2.0", "+     crash limit > 2", "+     var step = limit * 2", "-         crash limit > 2", "-         var step = limit * 2", "+     var half = width * 0.5", "+     var place = half * 0.5", "+         var is_first = row == 0", "-             var half = width * 0.5", "-             var place = half * 0.5", "-             var is_first = row == 0"])
+}
+
+func test_what_a_loop_may_change_stays_in_it() {
+    var program = Started("loops", "what_a_loop_may_change_stays_in_it")
+    crash program.answers(["after 0", "one 8", "three 8", "after 2", "first one", "2 false", "3 false", "false 5", "true 6"])
 }
 
 func test_while_always_true_stays_error() {
@@ -425,4 +460,18 @@ func test_a_loop_that_waits_for_nothing() {
 func test_loops_that_wait_for_what_changes() {
     var program = Started("loops", "loops_that_wait_for_what_changes")
     crash program.answers(["set by a function", "read from json", "set by a walk", "counted elsewhere", "closed before it began", "all ended 4"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
+func test_a_loop_that_adds_pieces_sets_their_room_aside() {
+    var program = Started("loops", "a_loop_that_adds_pieces_sets_their_room_aside")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["a piece: 1500000 1500000 0 43", "a piece and a byte: 1505000 1505000 10 10", "no pass, and no bytes: 0 0 0 0", "a text: 20000 true", "a text of words: 20005 true true true", "it begins with another's text: 20005 20005x-x-", "no pass: 20005 true", "pieces that differ: 4890 true true", "a part that may be too long: 50000 true", "itself: 9600 43", "a piece that grows: 20100 true", "kept on the way: [ab, abab, ababab, abababab, ababababab, abababababab]", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-loop-that-fills-sets-its-room-aside-once
+func test_a_room_that_cannot_be_is_not_asked_for() {
+    var program = Started("loops", "a_room_that_cannot_be_is_not_asked_for")
+    program.flags = ["--release"]
+    crash program.stops(["added: 8 true", "added: 16 true", "added: 24 true", "spite: the program stopped at a_room_that_cannot_be_is_not_asked_for/a_room_that_cannot_be_is_not_asked_for.spite:10 in ARoomThatCannotBeIsNotAskedFor.ARoomThatCannotBeIsNotAskedFor, site ... (index=3, _passes=600000000)", "spite.frame\ta_room_that_cannot_be_is_not_asked_for/a_room_that_cannot_be_is_not_asked_for.spite:10\tARoomThatCannotBeIsNotAskedFor\tARoomThatCannotBeIsNotAskedFor"])
 }

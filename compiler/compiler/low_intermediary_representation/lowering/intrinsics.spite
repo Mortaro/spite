@@ -1,3 +1,5 @@
+uses scalars = Model.ScalarAnswers()
+
 var no_state = FunctionLoweringState()
 var lowering = FunctionLowering(no_state)
 var addressed_list = -1
@@ -625,6 +627,16 @@ func settled_reload(): Lowered {
     return Lowered(-1, -1)
 }
 
+# ../../../documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func called_with_the_threads(key: String): Lowered {
+    if lowering.state.program.stop_label >= 0 {
+        var no_arguments = List<Integer>()
+        var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, no_arguments, -1, false)
+        lowering.emit(called)
+    }
+    return Lowered(-1, -1)
+}
+
 # ../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
 func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var counting = Counting(lowering.state)
@@ -1000,6 +1012,12 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     if call.function.name == library_members.hot_reload_settle_the_reload {
         return settled_reload()
     }
+    if call.function.name == library_members.hot_reload_stop_the_other_threads {
+        return called_with_the_threads("_reload_stop_the_threads")
+    }
+    if call.function.name == library_members.hot_reload_let_the_other_threads_go {
+        return called_with_the_threads("_reload_let_the_threads_go")
+    }
     if call.function.name == library_members.read_evaluate_print_loop_crashed_calling {
         return crashed_calling(call)
     }
@@ -1111,9 +1129,49 @@ func read_of_the_room(
     room: HighIntermediaryRepresentation.Values.NumberRoom,
     call: HighIntermediaryRepresentation.Values.Call,
 ): Lowered? {
+    var part = part_of_the_number(room, call)
+    if part {
+        return part
+    }
     var at = call.arguments[0]
     fallback at.class == HighIntermediaryRepresentation.Values.WholeNumber
     return read_of_the_number(room, call, at.number)
+}
+
+# ../../../documentation/optimizations.md#a-byte-of-a-number-is-read-from-the-number
+func part_of_the_number(
+    room: HighIntermediaryRepresentation.Values.NumberRoom,
+    call: HighIntermediaryRepresentation.Values.Call,
+): Lowered? {
+    fallback room.number and call.function.answer and is_a_whole_number(call.function.answer) and is_a_whole_number(room.number.value_type)
+    var scalar = scalars.of(call.function.answer.name)
+    fallback scalar and scalar.size < room.width
+    var number = lowering.lower_value(room.number)
+    var at = argument(call, 0)
+    var bits_of_a_byte = lowering.constant(8)
+    var bits_before = worked_in_bits('multiply', at, bits_of_a_byte)
+    var moved = worked_in_bits('shift_right', number.value, bits_before)
+    var bits_above = lowering.constant(64 - scalar.size * 8)
+    var raised = worked_in_bits('shift_left', moved, bits_above)
+    var read = lowering.new_register()
+    var wraps = false
+    var brought_down = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        read,
+        'shift_right',
+        raised,
+        bits_above,
+        'bits_64',
+        scalar.is_signed,
+        wraps,
+    )
+    lowering.emit(brought_down)
+    return lowering.single(read)
+}
+
+func is_a_whole_number(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable
+    var scalar = scalars.of(of_type.name)
+    return scalar and not scalar.is_decimal
 }
 
 func read_of_the_number(

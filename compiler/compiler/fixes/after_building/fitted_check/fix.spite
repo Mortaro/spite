@@ -5,6 +5,25 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var rule = Validators.HighIntermediaryRepresentation.FittedCheck.Validator()
 
+func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['fitted_check']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context
+    fallback sites.tree_of(being_fixed.context)
+    return not sites.is_fixed_already(being_fixed.context, being_fixed.context.line)
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.first_type and being_fixed.local_uses
+    fixed(being_fixed.context, being_fixed.first_type, being_fixed.local_uses)
+}
+
 # ../../../../documentation/proofs.md#a-check-of-a-number-that-always-fits-is-taken-out
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -12,7 +31,7 @@ func fixed(
     uses: Proofs.FittedChecks.LocalUses,
 ) {
     var tree = sites.tree_of(context)
-    fallback tree and not sites.is_fixed_already(context, context.line)
+    crash tree
     var walk = AbstractSyntaxTree.Walk(tree)
     var statement = writer.written_holder_at(walk, context.line)
     var answer = rule.check(statement, uses, tree)
