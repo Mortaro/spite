@@ -59,32 +59,29 @@ func get_features(): String {
     if wants("Spite.Class.{library_members.class_attributes_fingerprint}") {
         found = "{found}t"
     }
-    if reads_a_class("AttributeDeclaration", library_members.declaration_owner_class) or reads_a_class("FunctionDeclaration", library_members.declaration_owner_class) {
+    if reads_a_field("AttributeDeclaration", library_members.declaration_owner) or reads_a_field("FunctionDeclaration", library_members.declaration_owner) {
         found = "{found}h"
     }
-    if reads_a_class("AttributeDeclaration", library_members.declaration_class) {
+    if reads_a_field("AttributeDeclaration", library_members.declaration_class) {
         found = "{found}v"
     }
-    if reads_a_class("Argument", library_members.declaration_class) {
+    if reads_a_field("Argument", library_members.declaration_class) {
         found = "{found}i"
     }
-    if reads_a_class("FunctionDeclaration", library_members.declaration_returns) {
+    if reads_a_field("FunctionDeclaration", library_members.declaration_answer) {
         found = "{found}q"
     }
-    if reads_a_class("Class", library_members.class_outer_class) {
+    if reads_a_field("Class", library_members.class_outer_class) {
         found = "{found}u"
     }
     return found
 }
 
 # ../../../documentation/architecture.md#a-declaration-names-a-class-only-when-it-is-asked
-func reads_a_class(described: String, getter: String): Boolean {
+func reads_a_field(described: String, field: String): Boolean {
     var language_names = Model.LanguageNames()
     var key = "Spite.{described}"
-    if wants("{key}.{getter}") or wants("{key}.{language_names.equals_name}") {
-        return true
-    }
-    return state.context.walked_declarations.contains(key)
+    return wants("{key}.{language_names.equals_name}") or state.context.described_fields_read.contains("{key}.{field}")
 }
 
 func wants(key: String): Boolean {

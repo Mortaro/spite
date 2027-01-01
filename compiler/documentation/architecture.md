@@ -1227,9 +1227,10 @@ something can read it, and `Nothing` otherwise (`ClassObjects.class_in_a_declara
 | `returns` of a function | `q` |
 | `outer_class` of a class | `u` |
 
-`Features.reads_a_class` knows three ways to read them: the getter is built, `equals` of the declaration is built, or a walk
-over the attributes of a declaration is built (`Context.note_a_walked_declaration`), because a walk lists private
-attributes too. Each answer is a setting like the others, so a getter that is built late makes the fills again.
+`Features.reads_a_field` asks whether a function that is built reads the field: each read of an attribute of a class of
+`Spite` is noted where it is written (`Context.note_a_read_field`), in its getter, in a function of a reopened class and
+in a walk over the attributes of a declaration, which lists private attributes too. `equals` of a declaration reads
+them all. Each answer is a setting like the others, so a function that is built late makes the fills again.
 A declaration made in the middle of a function of the program has no fill to make again and always names its classes.
 
 ### A walk over functions learns of the late ones
