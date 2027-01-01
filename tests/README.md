@@ -373,8 +373,9 @@ whole suite:
 HEAL=true ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
 ```
 
-Only a program that must compile without a word is written, with `is_built` or `Started` without `fixes`. A program that must be refused and
-one whose fixes are the answer, with `is_healed` or `fixes`, keep their form. Each file that is written says `healed: PATH`. A program is
+Only a program that must compile without a word is written, with `is_built` or `Started` without `fixes`, and only when the compiler fixed
+it. A program that must be refused, one whose fixes are the answer, with `is_healed` or `fixes`, and one the compiler only formatted keep their
+form, since a test may ask about that form with `formats` or `is_changed`. Each file that is written says `healed: PATH`. A program is
 written whole or not at all: when one of its files would change more than its spelling, or the compiler made a file it doesn't have, it says
 `for a person:` with the file and line, the test fails, and nothing of it is written.
 
