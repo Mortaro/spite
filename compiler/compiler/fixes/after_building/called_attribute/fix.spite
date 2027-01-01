@@ -5,6 +5,31 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.CalledAttribute.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['called_attribute']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.owner and being_fixed.call
+    var answer = rule.check(
+        being_fixed.context,
+        being_fixed.owner,
+        being_fixed.name,
+        being_fixed.receiver,
+        being_fixed.call,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.owner and being_fixed.call
+    fixed(being_fixed.context, being_fixed.owner, being_fixed.name, being_fixed.receiver, being_fixed.call)
+}
+
 # ../../../../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -13,8 +38,6 @@ func fixed(
     receiver: Compiler.Expression?,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
 ) {
-    var answer = rule.check(context, owner, name, receiver, call)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, call)
     crash tree
     sites.reach_the_value(context, call)

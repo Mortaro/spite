@@ -1,5 +1,6 @@
 uses desugaring = Desugaring()
 uses environment = Environment()
+uses fixing = Fixes.AfterBuilding()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -486,8 +487,10 @@ func pseudo_literal_of(
     fallback literal
     var sites = FixableSite()
     fallback sites.tree_of_a_value(context, call)
-    var fixing = Fixes.AfterBuilding.PseudoLiteral.Fix()
-    fixing.fixed_a_value(context, call, literal)
+    var being_fixed = Fixes.PlaceBeingFixed('literal_call', context)
+    being_fixed.call = call
+    being_fixed.text_literal = literal
+    fixing.run(being_fixed)
     return literal
 }
 
@@ -526,8 +529,11 @@ func tell_the_same_instance_name(
     rule: Validators.HighIntermediaryRepresentation.SameInstance.Validator,
 ) {
     var name_answer = rule.check_the_name(context, callee, call)
-    var fixing = Fixes.AfterBuilding.EveryFix()
-    fixing.fixed_a_same_instance_call(context, call, callee, rule, name_answer)
+    var being_fixed = Fixes.PlaceBeingFixed('same_instance_call', context)
+    being_fixed.call = call
+    being_fixed.member = callee
+    being_fixed.answer = name_answer
+    fixing.run_or_tell_and_go_on(being_fixed)
 }
 
 # ../../../../documentation/functions_and_operators.md#every-class-has-equals

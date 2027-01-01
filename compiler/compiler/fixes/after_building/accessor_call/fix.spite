@@ -6,16 +6,47 @@ var rule = Validators.HighIntermediaryRepresentation.AccessorCall.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 var names = Model.AccessorNames()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['accessor_call', 'named_attribute']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.call and being_fixed.answer
+    if being_fixed.kind == 'named_attribute' {
+        crash being_fixed.member
+        var named = rule.check_a_named_rewrite(
+            being_fixed.context,
+            being_fixed.call,
+            being_fixed.member,
+            being_fixed.answer,
+        )
+        return named.is_fixable
+    }
+    var answer = rule.check_a_rewrite(being_fixed.context, being_fixed.call, being_fixed.name, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.call
+    if being_fixed.kind == 'named_attribute' {
+        crash being_fixed.member
+        fixed_a_named_attribute(being_fixed.context, being_fixed.call, being_fixed.member)
+        return
+    }
+    fixed(being_fixed.context, being_fixed.call, being_fixed.name, being_fixed.receiver)
+}
+
 # ../../../../../documentation/functions_and_operators.md#settergetter-interception
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
     name: String,
     receiver: Compiler.Expression?,
-    refused: Validators.Answer,
 ) {
-    var answer = rule.check_a_rewrite(context, call, name, refused)
-    fallback answer.is_fixable
     fallback replacements.replacement_of(call) == null
     var tree = sites.tree_of_a_value(context, call)
     crash tree

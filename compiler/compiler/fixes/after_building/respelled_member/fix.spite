@@ -5,14 +5,31 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.UnknownMember.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['misspelt_member']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.owner and being_fixed.member
+    var answer = rule.check_a_spelling(being_fixed.context, being_fixed.owner, being_fixed.member)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.owner and being_fixed.member
+    fixed(being_fixed.context, being_fixed.owner, being_fixed.member)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     owner: Model.ClassModel,
     callee: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
-    var answer = rule.check_a_spelling(context, owner, callee)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, callee)
     crash tree
     sites.reach_the_value(context, callee)

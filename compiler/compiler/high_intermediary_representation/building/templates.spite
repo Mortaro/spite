@@ -1,3 +1,5 @@
+uses fixing = Fixes.AfterBuilding()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -858,9 +860,12 @@ func specialized_over_a_class(
     var member_fit_answer = member_fit.check(context, owner, name, member, element_class, member_type)
     context.tell(member_fit_answer)
     if member_fit_answer.is_fixable {
-        var maps = Fixes.AfterBuilding.UnansweredMap.Fix()
         var read_name = Model.AccessorNames().name_as_read(member)
-        maps.fixed(context, member_fit_answer, name, read_name)
+        var being_fixed = Fixes.PlaceBeingFixed('unanswered_map', context)
+        being_fixed.name = name
+        being_fixed.text = read_name
+        being_fixed.answer = member_fit_answer
+        fixing.run(being_fixed)
         return member_template_of(owner, "each_{read_name}")
     }
     var template_index = template.template_index
