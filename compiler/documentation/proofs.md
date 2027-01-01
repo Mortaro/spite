@@ -4419,6 +4419,22 @@ refuses nothing (D1781).
 - **Lives in**: the speed proof `proofs/items_held_apart`, and the lowering, `statements.spite` (`is_held_apart`).
 - **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written.
 
+### A row made for a call borrows its items
+
+- **Status**: built (mortaro/spite#93, mortaro/spite#178).
+- **Rule**: a row written for one call (`matcher.worth({left: lefts[at], right: rights[at]}, depth)`) doesn't count the items and
+  attributes it is filled with, when the function it is handed to only reads the row and nothing up to the end of that call can
+  write the places they came from. Each item is held by its list for the whole call.
+- **How**: the proof looks for an object literal that the function names once more after filling it, as an argument of a function that only
+  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands. The lowering stores such an item in the row
+  without a count, and empties the slot right before the row is let go, so the row lets go of nothing there.
+- **Buys**: no count per item and call. The row itself [lives in the frame](#objects-that-never-leave-their-function-live-in-the-frame).
+- **Falls back**: the row counts what it holds. That is a row that is kept, answered, written to, waited with or handed on through a function
+  value, an item of a list that the call may write, an item that lies inside its list's storage, and a name.
+- **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
+  `lent_rows.spite`.
+- **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items.
+
 ### A list item read only to test it is not counted
 
 - **Status**: partly built.

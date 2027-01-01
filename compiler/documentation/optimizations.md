@@ -143,6 +143,9 @@ What is reached through an item stays in place too: `tracks[at].name == wanted` 
 it, and `tracks[at].marks[other]` reads the number out of the inner list, with neither the track nor its text nor its
 list counted. The call may then not assign the attributes on the way either.
 
+An item written into a row made for the call, as in `worth({left: lefts[at], right: rights[at]}, depth)`, [isn't counted
+either](proofs.md#a-row-made-for-a-call-borrows-its-items).
+
 A list's own `deep_copy()` passes each item to its copy in this way, so an item only the list holds has one holder there too
 ([why that matters](proofs.md#an-object-with-one-holder-is-copied-without-the-table)).
 

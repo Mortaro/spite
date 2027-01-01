@@ -357,7 +357,8 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    Then the proof `alone_counts` walks what may run at once (`run_at_once.spite`, the walk `set_lists` reads too)
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
    lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
-   that only read them, as each of those functions now stands. `items_held_apart` then marks the items a name holds while another list is written. Last, the proof `constant_text_holders` follows every text from where it is made to
+   that only read them, as each of those functions now stands. `rows_that_lend` then marks the rows that only borrow what they are
+   filled with, and `items_held_apart` the items a name holds while another list is written. Last, the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).

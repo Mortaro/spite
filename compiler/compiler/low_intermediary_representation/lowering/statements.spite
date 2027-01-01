@@ -133,6 +133,9 @@ func lower_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
     var register = lowering.new_register()
     state.locals[declare.name] = register
     state.register_names[register] = declare.name
+    if declare.steps_to_its_reader > 0 or not state.row_readers.is_empty {
+        state.row_readers[declare.name] = state.statement_index + declare.steps_to_its_reader
+    }
     var borrowed = is_a_borrowed_local(declare, value)
     if not borrowed {
         counting.keep_in_a_local(register, value, declare.declared_type)
@@ -678,6 +681,11 @@ func lower_an_attribute_store(assign: HighIntermediaryRepresentation.Statements.
     }
     var columns = ColumnLists(lowering)
     fallback not columns.writes(assign)
+    var rows = LentRows(lowering)
+    if rows.only_borrows(assign) {
+        rows.lend(assign)
+        return
+    }
     var fresh = is_a_fresh_slot(assign)
     var object = lowering.lower_value(assign.object)
     crash assign.object

@@ -1,0 +1,120 @@
+# ../../../documentation/proofs.md#a-row-made-for-a-call-borrows-its-items
+
+var readers: Proofs.ListsInTheFrame.Readers? = null
+var model = Model.ProgramModel()
+var looked_for = ""
+var mentions = 0
+var handed = 0
+
+func prove(high: HighIntermediaryRepresentation.HighProgram) {
+    fallback high.waits and high.assignments
+    model = high.model
+    var reading = Proofs.ListsInTheFrame.Readers(high)
+    reading.reads_objects = true
+    readers = reading
+    high.built_functions.each(prove_in_a_function)
+}
+
+func prove_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    prove_in_a_block(built.body)
+}
+
+func prove_in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        prove_in_a_statement(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and is_a_row(statement) {
+            statement.steps_to_its_reader = steps_to_the_only_reader(block.statements, index, statement.name)
+        }
+        index = index + 1
+    }
+}
+
+func prove_in_a_statement(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        prove_in_an_if(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        prove_in_a_block(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        prove_in_a_block(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func prove_in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        prove_in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            prove_in_a_block(current.else_branch)
+        }
+    }
+}
+
+func is_a_row(declare: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback declare.hides.is_empty and declare.declared_type.kind == 'object' and not declare.declared_type.is_nullable
+    var made = declare.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback made.constructor == null and made.arguments.is_empty and not made.is_never_made
+    var owner = model.class_named(made.value_type.name)
+    fallback owner
+    return owner.is_an_object_literal
+}
+
+func steps_to_the_only_reader(statements: List<Compiler.Statement>, declared_at: Integer, name: String): Integer {
+    var steps = 0
+    var index = declared_at + 1
+    while index < statements.count {
+        var statement = statements[index]
+        read(statement, name)
+        if mentions > 0 and not (steps == 0 and only_fills(statement, name)) {
+            fallback steps == 0 and mentions == 1 and handed == 1
+            steps = index - declared_at
+        }
+        index = index + 1
+    }
+    return steps
+}
+
+func only_fills(statement: Compiler.Statement, name: String): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
+    return mentions == 1 and handed == 0 and is_named(statement.object, name)
+}
+
+func is_named(value: Compiler.Value?, name: String): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
+}
+
+func read(statement: Compiler.Statement, name: String) {
+    looked_for = name
+    mentions = 0
+    handed = 0
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_statement(statement)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if is_named(value, looked_for) {
+        mentions = mentions + 1
+    } else if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value)
+    }
+    return value
+}
+
+func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback readers
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if is_named(argument, looked_for) and readers.only_reads(call.function, index) {
+            handed = handed + 1
+        }
+        index = index + 1
+    }
+}
