@@ -1,0 +1,79 @@
+var bytes = Buffer()
+var is_masked: Boolean
+
+var _final_text = 129
+var _begun_text = 1
+var _last_piece = 128
+var _final_bytes = 130
+var _ping = 137
+var _pong = 138
+var _close = 136
+var _mask = [7, 99, 200, 31]
+var _two_byte_length_mark = 126
+var _eight_byte_length_mark = 127
+var _long_text_length = 300
+
+func Frames(starting_is_masked: Boolean) {
+    is_masked = starting_is_masked
+    add(_final_text, "hello")
+    add(_ping, "are you there")
+    add(_begun_text, "begun, ")
+    add(_pong, "")
+    add(_last_piece, "and ended")
+    var long_text = ""
+    while long_text.length < _long_text_length {
+        long_text = "{long_text}0123456789"
+    }
+    add(_final_bytes, long_text)
+    add(_close, "\u{3}\u{39}")
+}
+
+func begin_a_long_one(length: List<Integer>) {
+    bytes = Buffer()
+    append(_final_bytes)
+    var mark = _eight_byte_length_mark
+    if is_masked {
+        mark = mark + 128
+    }
+    append(mark)
+    length.each(append)
+    _mask.each(append)
+}
+
+func add(opening: Integer, text: String) {
+    append(opening)
+    var payload: Buffer = text
+    var count = payload.filled_bytes
+    var marked = 0
+    if is_masked {
+        marked = 128
+    }
+    if count < _two_byte_length_mark {
+        append(count + marked)
+    } else {
+        append(_two_byte_length_mark + marked)
+        append(count / 256)
+        append(count % 256)
+    }
+    if is_masked {
+        _mask.each(append)
+    }
+    var index = 0
+    while index < count {
+        var held = payload[index]
+        var mask = _mask[index % 4]
+        crash mask != null
+        var value: Integer = held
+        if is_masked {
+            value = value.bits_exclusive_or(mask)
+        }
+        append(value)
+        index = index + 1
+    }
+}
+
+func append(value: Integer) {
+    var byte: Byte? = value
+    crash byte != null
+    bytes.append(byte)
+}
