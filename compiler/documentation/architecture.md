@@ -610,7 +610,8 @@ to the generator, so it starts fast and a reload can tell a function unchanged f
 `LowFunction.register_count` is one more than the highest register its instructions name, or higher. It is settled for
 every function on every thread before the first low pass, since lowering writes some functions with registers numbered
 by hand. From then on a pass that adds a register raises the count, and every pass and proof reads it instead of
-reading all the instructions again to find the highest. The generator still reads the function itself.
+reading all the instructions again to find the highest (mortaro/spite#963). The generator still reads the function itself.
+Checked by tests/failure/low_passes_read_the_register_count.
 
 ### An object in the pass list keeps nothing between runs
 
@@ -1480,9 +1481,10 @@ The study of what a frame loop may start asks for each function it reaches wheth
 `Facts` answers from what it has read, and reads a body again only inside a cycle of calls
 ([whether a function waits](proofs.md#whether-a-function-waits)), so one study reads each body a few times, however many questions it is asked.
 The `waits_readings` [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) counts the readings of every study
-`Frame.Starts` makes and ends with `waits readings: 96 for 120 bodies`. The test `the_waits_question_reads_each_body_a_few_times`
-builds a chain of 10 calls and one of 40 that end in a sleep: the readings of the long one grow in a line with the calls.
-Had every question walked the call graph from scratch, they would grow with the square (mortaro/spite#963).
+`Frame.Starts` makes and ends with `waits readings: 1338 for 405 bodies`. The test `the_waits_question_reads_each_body_a_few_times`
+builds a chain of 10 calls and one of 40 that end in a sleep, each called from a frame loop: both read each body at most four times, and
+each further call adds at most four readings (it adds three). Had every question walked the call graph from scratch, the readings would
+grow with the square of the calls (mortaro/spite#963).
 
 ### A file beside the executable
 
