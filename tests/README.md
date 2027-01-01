@@ -121,6 +121,9 @@ func Meadow() {
 | `bands_naming(part)` | how many loops run in bands in functions whose names hold the text, such as the program's name |
 | `in_order(names)` | how many of these functions run none of their loops in bands |
 | `tell_bands(words, name)`, `tell_walk_bands(words, function)`, `tell_bands_naming(words, part)` | prints the words, `in bands:` and that number |
+| `checks_in(file)` | each overflow check the code keeps in one file of the program, as `line: \`what is computed\``, in the order of the lines |
+| `tell_checks(file)` | prints each of them, with `keeps its overflow check` |
+| `unbounded(number)`, `unbounded_text(text)` | the value, in a way of which the compiler knows neither the value nor its range |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
 because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.

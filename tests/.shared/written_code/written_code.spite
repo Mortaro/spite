@@ -256,6 +256,30 @@ func unknown(number: Integer): Integer {
     return number
 }
 
+# ../../README.md#a-test-that-reads-the-optimised-code
+func unbounded(number: Integer): Integer {
+    var never = File("never_written.txt")
+    if never.exists() {
+        var text = never.read_as_string()
+        crash text != null
+        var written: Integer? = text
+        crash written != null
+        return written
+    }
+    return number
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func unbounded_text(text: String): String {
+    var never = File("never_written.txt")
+    if never.exists() {
+        var written = never.read_as_string()
+        crash written != null
+        return written
+    }
+    return text
+}
+
 func lines_of(lines: List<String>, name: String): List<String> {
     var heading = "function {name}: "
     var inside = List<String>()
@@ -346,4 +370,60 @@ func in_order(names: List<String>): Integer {
 func tell_bands_naming(words: String, part: String) {
     var found = bands_naming(part)
     console.print("{words} in bands: {found}")
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func checks_in(file: String): List<String> {
+    var found = List<String>()
+    var index = 0
+    while index < _low.count {
+        var line = _low[index]
+        var fields = line.split(" | ").last
+        crash fields != null
+        var place = fields.split(" path=").last
+        crash place != null
+        var path = place.split(" owner=").first
+        crash path != null
+        var is_ours = path == file or path.ends_with("/{file}")
+        if line.starts_with("    check that it fits, at line ") and is_ours {
+            var shown = shown_in(fields)
+            var at = line.replace("    check that it fits, at line ", "").split(" ").first
+            crash at != null
+            var check = "{at}: `{shown}`"
+            if not found.contains(check) {
+                found.append(check)
+            }
+        }
+        index = index + 1
+    }
+    return found.sort_by(line_of_a_check)
+}
+
+func shown_in(fields: String): String {
+    var after = fields.split(" shown=").last
+    crash after != null
+    var shown = after.split(" type_name=").first
+    crash shown != null
+    return shown
+}
+
+func line_of_a_check(check: String): Integer {
+    var written = check.split(":").first
+    crash written != null
+    var number: Integer? = written
+    crash number != null
+    return number
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_checks(file: String) {
+    var checks = checks_in(file)
+    var index = 0
+    while index < checks.count {
+        var check = checks[index]
+        var shown = check.split(": ").last
+        crash shown != null
+        console.print("{shown} keeps its overflow check")
+        index = index + 1
+    }
 }

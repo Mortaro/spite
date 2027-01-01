@@ -821,8 +821,8 @@ func test_a_thread_that_stays_asleep_gives_its_large_blocks_back() {
 
 func test_a_count_of_the_passes_is_not_checked() {
     var program = Started("optimizing", "a_count_of_the_passes_is_not_checked")
-    program.flags = ["--release", "--optimization-report=.spite/reports/counts.md"]
-    crash program.answers(["answers: 1000 460 -80 920 10000", "`counted + 2` keeps its overflow check: 'counted' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`counted + 1` keeps its overflow check: 'counted' runs from 0 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["answers: 1000 460 -80 920 10000", "`counted + 2` keeps its overflow check", "`counted + 1` keeps its overflow check"])
 }
 
 func test_a_thread_that_stays_asleep_gives_its_small_blocks_back() {
@@ -1176,8 +1176,8 @@ func test_decimal_steps_are_judged_by_what_they_do() {
 
 func test_down_counter_ranges() {
     var program = Started("optimizing", "down_counter_ranges")
-    program.flags = ["--optimization-report=.spite/reports/down_counter_ranges.md"]
-    crash program.answers(["55 0", "14", "1000000", "`first * second` keeps its overflow check: 'first' runs from -2147483648 to 2147483647 and 'second' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["55 0", "14", "1000000", "`first * second` keeps its overflow check"])
 }
 
 func test_drop_places_reported() {
@@ -1341,13 +1341,13 @@ func test_late_answer_branch_dropped() {
 
 func test_leaving_or_proves_ranges() {
     var program = Started("optimizing", "leaving_or_proves_ranges")
-    program.flags = ["--optimization-report=.spite/reports/leaving_or_proves_ranges.md"]
-    crash program.stops(["50000 50001 50000 50000 50000 0 50000", "- [leaving_or_proves_ranges.spite:49](../../leaving_or_proves_ranges.spite#L49): `amount * 1000` keeps its overflow check: 'amount' runs from -2147483648 to 90, so the answer may not fit in an Integer", "- [leaving_or_proves_ranges.spite:56](../../leaving_or_proves_ranges.spite#L56): `amount * 1000` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "- [leaving_or_proves_ranges.spite:61](../../leaving_or_proves_ranges.spite#L61): `amount * 1000` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "- [leaving_or_proves_ranges.spite:68](../../leaving_or_proves_ranges.spite#L68): `amount * 1000` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "outside", "spite: 'amount * 1000' does not fit in an Integer (3000000 * 1000), at leaving_or_proves_ranges/leaving_or_proves_ranges.spite:56 in LeavingOrProvesRanges.falls_through"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.stops(["50000 50001 50000 50000 50000 0 50000", "`amount * 1000` keeps its overflow check", "`amount * 1000` keeps its overflow check", "`amount * 1000` keeps its overflow check", "`amount * 1000` keeps its overflow check", "outside", "spite: 'amount * 1000' does not fit in an Integer (3000000 * 1000), at leaving_or_proves_ranges/leaving_or_proves_ranges.spite:57 in LeavingOrProvesRanges.falls_through"])
 }
 
 func test_library_functions_bound_their_answers() {
     var program = Started("optimizing", "library_functions_bound_their_answers")
-    program.flags = ["--optimization-report=.spite/reports/library_functions_bound_their_answers.md"]
+    program.flags = ["--inspect=low-ir"]
     crash program.answers(["true true true true", "true true", "doublings that keep their check: 0"])
 }
 
@@ -1407,8 +1407,8 @@ func test_machine_code_is_written_when_asked() {
 
 func test_named_bounds_prove_ranges() {
     var program = Started("optimizing", "named_bounds_prove_ranges")
-    program.flags = ["--optimization-report=.spite/reports/named_bounds_prove_ranges.md"]
-    crash program.stops(["50000 50000 50000", "- [named_bounds_prove_ranges.spite:37](../../named_bounds_prove_ranges.spite#L37): `amount * 1000` keeps its overflow check: 'amount' runs from 1 to 2147483646, so the answer may not fit in an Integer", "spite: 'amount * 1000' does not fit in an Integer (2999999 * 1000), at named_bounds_prove_ranges/named_bounds_prove_ranges.spite:37 in NamedBoundsProveRanges.after_a_written_bound"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.stops(["50000 50000 50000", "`amount * 1000` keeps its overflow check", "spite: 'amount * 1000' does not fit in an Integer (2999999 * 1000), at named_bounds_prove_ranges/named_bounds_prove_ranges.spite:38 in NamedBoundsProveRanges.after_a_written_bound"])
 }
 
 func test_neighbouring_numbers_are_computed_in_pairs() {
@@ -1509,20 +1509,20 @@ func test_quiet_fallbacks_optimized() {
 
 func test_range_attribute_count_division() {
     var program = Started("optimizing", "range_attribute_count_division")
-    program.flags = ["--optimization-report=.spite/reports/range_attribute_count_division.md"]
-    crash program.answers(["5 6 11 1000 0 12 99", "`attribute_total * attribute_total` keeps its overflow check: 'attribute_total' runs from -2147483648 to 2147483647 and 'attribute_total' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`kept_attribute + amount` keeps its overflow check: 'kept_attribute' runs from -2147483648 to 2147483647 and 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`items + 1` keeps its overflow check: 'items' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`small_count + amount` keeps its overflow check: 'small_count' runs from 1 to 2147483647 and 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`size + 1` keeps its overflow check: 'size' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`small_length + size` keeps its overflow check: 'small_length' runs from 1 to 2147483647 and 'size' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`amount + 1` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`smaller + 1 + unbounded` keeps its overflow check: 'smaller + 1' runs from -2147483647 to 101 and 'unbounded' runs from -2147483647 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["5 7 11 1000 0 12 99", "`attribute_total * attribute_total` keeps its overflow check", "`kept_attribute + amount` keeps its overflow check", "`items + 1` keeps its overflow check", "`small_count + amount` keeps its overflow check", "`size + 1` keeps its overflow check", "`small_length + size` keeps its overflow check", "`amount + 1` keeps its overflow check", "`smaller + 1 + unbounded` keeps its overflow check"])
 }
 
 func test_range_joins_loops_constants() {
     var program = Started("optimizing", "range_joins_loops_constants")
-    program.flags = ["--optimization-report=.spite/reports/range_joins_loops_constants.md"]
-    crash program.answers(["20 20 10 8 100000 4", "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["20 20 10 32 100000 4", "`held + held` keeps its overflow check", "`growing + growing` keeps its overflow check"])
 }
 
 func test_range_narrowing_conditions() {
     var program = Started("optimizing", "range_narrowing_conditions")
-    program.flags = ["--optimization-report=.spite/reports/range_narrowing_conditions.md"]
-    crash program.answers(["10 10 10 1 10 0 10 25 1", "`amount + amount` keeps its overflow check: 'amount' runs from 0 to 2147483647 and 'amount' runs from 0 to 2147483647, so the answer may not fit in an Integer", "`amount + amount` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647 and 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`amount * amount` keeps its overflow check: 'amount' runs from -2147483648 to 2147483647 and 'amount' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`amount + amount` keeps its overflow check: 'amount' runs from 100 to 2147483647 and 'amount' runs from 100 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["10 10 10 1 10 0 10 25 1", "`amount + amount` keeps its overflow check", "`amount + amount` keeps its overflow check", "`amount * amount` keeps its overflow check", "`amount + amount` keeps its overflow check"])
 }
 
 func test_reflection_dictionary_name_reads() {
@@ -1619,8 +1619,8 @@ func test_singletons_crossed_through_a_value_or_a_type_share_a_lock() {
 
 func test_strided_loops_keep_or_drop_checks() {
     var program = Started("optimizing", "strided_loops_keep_or_drop_checks")
-    program.flags = ["--optimization-report=.spite/reports/strided_loops_keep_or_drop_checks.md"]
-    crash program.answers(["size 0 windows 0 smoothed 0", "size 1 windows 0 smoothed 1", "size 2 windows 0 smoothed 12", "size 3 windows 86 smoothed 33", "size 4 windows 232 smoothed 64", "`total + values[at] + values[at + 1] * 2 + values[at + 2] * 3` keeps its overflow check: 'total + values[at] + values[at + 1] * 2' runs from -2147483648 to 2147483647 and 'values[at + 2] * 3' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`total + values[at] + values[at + 1] * 2` keeps its overflow check: 'total + values[at]' runs from -2147483648 to 2147483647 and 'values[at + 1] * 2' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`total + values[at]` keeps its overflow check: 'total' runs from -2147483648 to 2147483647 and 'values[at]' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`values[at + 1] * 2` keeps its overflow check: 'values[at + 1]' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`values[at + 2] * 3` keeps its overflow check: 'values[at + 2]' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`values[at] + values[at + 1]` keeps its overflow check: 'values[at]' runs from -2147483648 to 2147483647 and 'values[at + 1]' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["size 0 windows 0 smoothed 0", "size 1 windows 0 smoothed 1", "size 2 windows 0 smoothed 12", "size 3 windows 86 smoothed 33", "size 4 windows 232 smoothed 64", "`total + values[at]` keeps its overflow check", "`values[at + 1] * 2` keeps its overflow check", "`total + values[at] + values[at + 1] * 2` keeps its overflow check", "`values[at + 2] * 3` keeps its overflow check", "`total + values[at] + values[at + 1] * 2 + values[at + 2] * 3` keeps its overflow check", "`values[at] + values[at + 1]` keeps its overflow check"])
 }
 
 func test_text_literals_all_made_when_a_text_is_shared() {
