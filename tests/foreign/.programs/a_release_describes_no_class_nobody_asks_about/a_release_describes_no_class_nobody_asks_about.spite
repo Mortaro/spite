@@ -1,0 +1,69 @@
+uses console = Console()
+uses program = Program()
+
+var watched = WatchedCompile()
+
+var _folder: Path = ".spite/held_library"
+var _kilobyte: Long = 1024
+var _most_megabytes: Long = 500
+var _descriptions = 0
+var _functions = 0
+
+# ../../../../compiler/documentation/architecture.md#a-declaration-names-a-class-only-when-it-is-asked
+func AReleaseDescribesNoClassNobodyAsksAbout() {
+    load "../../../../compiler/workbench/spite"
+    load "../../../../compiler/workbench/workbench"
+    write_the_program()
+    var megabytes = most_memory_of_the_compile() / _kilobyte / _kilobyte
+    var was_seen = megabytes > 0
+    var is_little = megabytes < _most_megabytes
+    console.print("its memory was seen: {was_seen}, and stayed below {_most_megabytes} MB: {is_little}")
+    if not is_little {
+        console.print("it took {megabytes} MB")
+    }
+    count_the_functions()
+}
+
+func most_memory_of_the_compile(): Long {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var here = program.working_directory()
+    crash here != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var arguments = ["--build", "--release", "--hot-reload=false", "--executable-path=built.exe", library]
+    var compiling = Process(compiler, arguments)
+    compiling.working_directory = _folder
+    compiling.with_errors = true
+    crash compiling.start()
+    return watched.most_memory_seen()
+}
+
+func count_the_functions() {
+    var listed_in = _folder.joined("built.functions")
+    var text = File(listed_in).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    lines.each(count_a_function)
+    console.print("functions were listed: {_functions > 0}, and {_descriptions} of them describe a class")
+}
+
+func count_a_function(line: String) {
+    if line.contains("._fill_") {
+        _descriptions = _descriptions + 1
+    }
+    _functions = _functions + 1
+}
+
+func write_the_program() {
+    write_a_file("held_library.spite", ["uses console = Console()", "", "var runtime = Runtime()", "", "func HeldLibrary() \{", "    var call = DynamicLibrary.Call(runtime.library.declarations[\"length\"])", "    call.arguments[\"text\"] = \"spite\"", "    var length: Long = call.call()", "    console.print(length)", "}"])
+    write_a_file("runtime.spite", ["uses build = Build()", "", "var library = DynamicLibrary()", "", "func Runtime() \{", "    var library_file = \"ucrtbase.dll\"", "    if build.target_operating_system == \"linux\" \{", "        library_file = \"libc.so.6\"", "    }", "    var opened = library.load_file(library_file)", "    crash opened", "    library.declarations[\"length\"] = DynamicLibrary.FunctionDeclaration(", "        \"strlen\",", "        [DynamicLibrary.Argument(\"text\", DynamicLibrary.CString)],", "        DynamicLibrary.CSize,", "    )", "}"])
+}
+
+func write_a_file(name: Path, lines: List<String>) {
+    var folder = Directory(_folder)
+    crash folder.exists() or folder.create()
+    var path = _folder.joined(name)
+    var file = File(path)
+    var text = lines.join("\n")
+    crash file.write_string("{text}\n")
+}

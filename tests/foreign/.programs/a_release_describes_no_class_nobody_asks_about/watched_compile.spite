@@ -1,0 +1,34 @@
+uses program = Program()
+uses processes = Workbench.RunningProcesses()
+
+var _looks_for_a_start = 100
+
+func most_memory_seen(): Long {
+    var pause = Duration(50, 'milliseconds')
+    var most: Long = 0
+    var looks = 0
+    var is_going = true
+    while is_going {
+        var started = started_by_this_program()
+        var index = 0
+        while index < started.count {
+            most = most.maximum(started[index].peak_bytes)
+            index = index + 1
+        }
+        looks = looks + 1
+        is_going = not started.is_empty or most == 0 and looks < _looks_for_a_start
+        program.sleep(pause)
+    }
+    return most
+}
+
+func started_by_this_program(): List<Workbench.RunningProcess> {
+    var every = processes.listed()
+    var this_one = every.find_by_identifier(processes.own_identifier)
+    crash this_one
+    return processes.started_by(every, this_one).filter(is_another)
+}
+
+func is_another(process: Workbench.RunningProcess): Boolean {
+    return process.identifier != processes.own_identifier
+}
