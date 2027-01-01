@@ -1491,20 +1491,34 @@ something asks for them in place too. That pays where code runs often. Code that
 the program starts with, and every function that is named in one place in the whole program, when that place is itself such code and stands outside every loop.
 A function whose address is taken, or that two places call, may run often and is written in place as before.
 
-```gdscript piece
+```gdscript title=shop/shop.spite entry
+uses console = Console()
+
+var _shelves = ["bread", "milk", "tea"]
+
 func Shop() {
     fill_the_shelves()
 }
 
 func fill_the_shelves() {
-    for shelf in shelves {
-        shelf.fill()
+    var index = 0
+    while index < _shelves.count {
+        var label = "shelf {index}: {_shelves[index]}"
+        console.print(label)
+        index = index + 1
     }
-    console.print("open")
+    var closing = "open with {index} shelves"
+    console.print(closing)
 }
 ```
+```output
+shelf 0: bread
+shelf 1: milk
+shelf 2: tea
+open with 3 shelves
+```
 
-`Shop` and `fill_the_shelves` run once, so what they let go of outside the loop is a call. In the loop, and in `fill`, it is counted down in place.
+`Shop` and `fill_the_shelves` run once, so what they let go of outside the loop, such as `closing`, is a call. In the loop, `label` is counted down in place.
 
 A large program starts by describing its classes, one function after the other, and lets go of a text or a list in every line of them.
 
