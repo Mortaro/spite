@@ -3,6 +3,8 @@
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 
+var _is_jumped_to = List<Boolean>()
+
 func Pass(
     starting_program: LowIntermediaryRepresentation.LoweredProgram,
     starting_function: LowIntermediaryRepresentation.LowFunction,
@@ -13,11 +15,35 @@ func Pass(
 
 func transform() {
     fallback not function.is_resumable and function.gets_further_rooms
+    fallback function.blocks.any(is_a_counted_test)
+    while _is_jumped_to.count < function.blocks.count {
+        _is_jumped_to.append(false)
+    }
+    function.blocks.each(note_a_jump)
     var block_count = function.blocks.count
     (0..block_count - 1).each(try_the_loop_at)
 }
 
+func note_a_jump(block: LowIntermediaryRepresentation.LowBlock) {
+    var last = block.instructions.last
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Jump
+    _is_jumped_to[last.block] = true
+}
+
+# ../../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func is_a_counted_test(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    fallback block.instructions.count == 2
+    var first = block.instructions.first
+    fallback first.class == LowIntermediaryRepresentation.Instructions.Compare
+    return first.comparison == 'less' and first.is_signed
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
 func try_the_loop_at(block_index: Integer) {
+    fallback _is_jumped_to[block_index] == true
+    var header = function.blocks[block_index]
+    crash header
+    fallback is_a_counted_test(header)
     var loop = KeyedLoop(program, function, block_index)
     fallback loop.looks_right() and loop.is_inside_a_counted_loop() and loop.adds_to_one_total_by_key()
     var walked = WalkedBody(function, loop)

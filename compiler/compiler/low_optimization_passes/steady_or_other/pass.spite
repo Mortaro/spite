@@ -49,45 +49,68 @@ func transform() {
 }
 
 func find_the_steady_loads() {
-    while definition_counts.count < function.register_count {
-        definition_counts.append(0)
-    }
     var loads = List<LowIntermediaryRepresentation.Instructions.Load>()
-    var index = 0
     var block_index = 0
     while block_index < function.blocks.count {
         var block = function.blocks[block_index]
-        index = 0
-        while index < block.instructions.count {
-            var instruction = block.instructions[index]
-            operands.read(instruction)
-            operands.defines.each(count_a_definition)
-            lets_this_go = lets_this_go or gives_this_away(instruction)
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-                copies.append(instruction)
-            } else if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
-                retained[instruction.object] = true
-            }
-            if instruction.class == LowIntermediaryRepresentation.Instructions.Load and may_be_steady(instruction) {
-                loads.append(instruction)
-            }
-            index = index + 1
-        }
+        note_what_may_matter(block.instructions, loads)
         block_index = block_index + 1
     }
+    fallback not loads.is_empty and not retained.is_empty
+    count_the_definitions()
     var found = steady.count
     take_the_steady_ones(loads)
     while steady.count > found {
         found = steady.count
         take_the_steady_ones(loads)
     }
-    index = 0
+    var index = 0
     while index < loads.count {
         var loaded = loads[index]
         if gives_a_steady_one(loaded) and not starts.contains(loaded.target) {
             starts.append(loaded.target)
         }
         index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func note_what_may_matter(
+    instructions: List<Compiler.Instruction>,
+    loads: List<LowIntermediaryRepresentation.Instructions.Load>,
+) {
+    var index = 0
+    while index < instructions.count {
+        var instruction = instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+            if may_be_steady(instruction) {
+                loads.append(instruction)
+            }
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+            copies.append(instruction)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
+            retained[instruction.object] = true
+        }
+        index = index + 1
+    }
+}
+
+func count_the_definitions() {
+    while definition_counts.count < function.register_count {
+        definition_counts.append(0)
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            operands.read(instruction)
+            operands.defines.each(count_a_definition)
+            lets_this_go = lets_this_go or gives_this_away(instruction)
+            index = index + 1
+        }
+        block_index = block_index + 1
     }
 }
 
