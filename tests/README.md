@@ -84,7 +84,8 @@ A program without flags is built like the tests themselves: optimised with `--te
 them says so with `--release` or `--development`.
 What it reads from the console stands in its `input.txt`. It runs in its own folder, so a path in it starts there.
 
-Two tests may start the same program. Tests run at the same time, so the second one takes a copy of its own with `program.copies_in = ".copies/second"`.
+Two tests may start the same program. Tests run at the same time, so the second one takes a copy of its own with `program.copies_in = ".copies/second"`. The test
+`style/two_tests_never_share_a_copy` names two that forgot it.
 
 ## A test that reads the optimised code
 

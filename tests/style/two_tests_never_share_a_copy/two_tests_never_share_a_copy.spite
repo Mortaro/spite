@@ -1,0 +1,95 @@
+uses build = Build()
+
+var _starts = ["= Started(\"", "= Compiled(\""]
+var _own_folder = "copies_in = \""
+var _places = List<String>()
+var _shared = List<String>()
+
+# ../../README.md#a-test-that-runs-a-program
+func test_two_tests_never_share_a_copy() {
+    look_at_the_topics()
+    crash _places.count > 1000
+    crash _shared == List<String>()
+}
+
+func look_at_the_topics() {
+    var folder = Directory(build.program)
+    var topics = folder.entries()
+    crash topics
+    var index = 0
+    while index < topics.count {
+        var topic = topics[index]
+        if topic.class == Directory {
+            look_at_the_files(topic)
+        }
+        index = index + 1
+    }
+}
+
+func look_at_the_files(topic: Directory) {
+    var files = topic.entries()
+    crash files
+    var index = 0
+    while index < files.count {
+        var file = files[index]
+        if file.class == File {
+            look_at_the_tests(file)
+        }
+        index = index + 1
+    }
+}
+
+func look_at_the_tests(file: File) {
+    fallback file.file_name.ends_with("_tests.spite")
+    var text = file.read_as_string()
+    crash text != null
+    var tests = text.replace("\r", "").split("\nfunc ")
+    tests.each(note_its_copies)
+}
+
+func note_its_copies(test: String) {
+    var lines = test.split("\n")
+    var copies = List<String>()
+    var folder = ""
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.contains(_own_folder) {
+            folder = line
+        }
+        if starts_a_program(line) {
+            var started = program_of(line)
+            copies.append(started)
+        }
+        index = index + 1
+    }
+    note(copies, folder)
+}
+
+func starts_a_program(line: String): Boolean {
+    return _starts.any(line.contains)
+}
+
+func program_of(line: String): String {
+    var words = line.split("(")
+    crash words.last != null
+    return words.last
+}
+
+func note(copies: List<String>, folder: String) {
+    var noted = List<String>()
+    var index = 0
+    while index < copies.count {
+        var place = "{copies[index]}{folder}"
+        if _places.contains(place) and not noted.contains(place) {
+            _shared.append(place)
+        }
+        noted.append(place)
+        index = index + 1
+    }
+    noted.each(keep)
+}
+
+func keep(place: String) {
+    _places.append(place)
+}
