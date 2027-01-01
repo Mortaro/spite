@@ -1,0 +1,61 @@
+singleton
+
+type Pair {
+    left: Card
+    right: Card
+}
+
+var hand = List<Card>()
+var discard = List<Card>()
+
+func Desk() {
+    while hand.count < 5 {
+        var card = Card("card {hand.count}", hand.count)
+        hand.append(card)
+        var thrown = Card("thrown {hand.count}", 0)
+        discard.append(thrown)
+    }
+}
+
+func deal_again(_value: Integer) {
+    var fresh = Card("dealt again", 7)
+    hand[0] = fresh
+    hand[1] = fresh
+}
+
+func played(rounds: Integer, depth: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < rounds and index < hand.count {
+        var card = hand[index]
+        throw_away(depth)
+        total = total * 3 + card.worth + card.title.length
+        index = index + 1
+    }
+    return total
+}
+
+func throw_away(depth: Integer) {
+    var fresh = Card("fresh {depth}", depth)
+    discard[0] = fresh
+    fallback depth > 0
+    throw_away(depth - 1)
+    throw_away(depth - 2)
+}
+
+func matched(rounds: Integer, depth: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < rounds and index + 1 < hand.count {
+        total = total * 3 + worth_of({left: hand[index], right: hand[index + 1]}, depth)
+        index = index + 1
+    }
+    return total
+}
+
+func worth_of(pair: Pair, depth: Integer): Integer {
+    if depth <= 0 {
+        return pair.left.worth + pair.right.worth
+    }
+    return worth_of(pair, depth - 1) + worth_of(pair, depth - 2)
+}

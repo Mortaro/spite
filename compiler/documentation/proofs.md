@@ -4418,7 +4418,8 @@ refuses nothing (D1781).
   where another thread may write the list.
 - **Lives in**: the speed proof `proofs/items_held_apart`, and the lowering, `statements.spite` (`is_held_apart`).
 - **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written,
-  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted).
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
+  tests/optimizing/items_another_thread_may_take_are_counted.
 
 ### A row made for a call borrows its items
 
@@ -4435,7 +4436,8 @@ refuses nothing (D1781).
 - **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
   `lent_rows.spite`.
 - **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
-  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted).
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
+  tests/optimizing/items_another_thread_may_take_are_counted.
 
 ### A list item read only to test it is not counted
 
