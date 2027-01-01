@@ -1329,7 +1329,7 @@ later tree.
 The compiler knows its systems in one place, `generators/systems.spite`: an enum with a value for each, and beside it what every other place asks. `target_of`
 answers the target, or nothing when the compiler writes no program for that system. `executable_ending_of` says how a program's file name ends, and `namespace_of`
 what its C libraries are called in Spite. `calls_that_come_back` and `calls_that_end` gather what each target says of its system's functions: which answer at once, and which
-end the program. The proofs about endless loops and calls ask for them. The library's folder of a system is named like the system. The target and the namespace are a `switch` over the enum, so a
+end the program. The proofs about endless loops and calls read both from `SystemCalls`, which gathers them once. The library's folder of a system is named like the system. The target and the namespace are a `switch` over the enum, so a
 system without them refuses the build of the compiler. A name that is no system, or a system without a target, is an error for whoever asks for it, and never
 another system (mortaro/spite#1678). The test `the_compiler_asks_for_the_system_in_one_place` finds a file of the compiler or the workbench that names a system anywhere else.
 
