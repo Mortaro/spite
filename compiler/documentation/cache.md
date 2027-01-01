@@ -48,6 +48,26 @@ A build that is refused must not leave an older program that looks like its resu
 and the new one written. After a refused build it waits there for the next one. A program that runs can't be moved aside: it is removed as far as the system allows it, so on
 Windows the build is refused. A program that `--executable-path` puts outside `.spite/` is removed and written anew at each build, so that nothing is left in a folder of yours.
 
+## What a first build spends
+
+The first build in an empty cache folder reads the library from its text, and one that finds the entries of another program doesn't. A
+[tried idea](https://github.com/mortaro/spite/issues/1544) was to let the compiler carry those entries, so that every first build finds them. Measured on Linux with a program that
+prints one line, on 2026-12-31, middle of five builds each:
+
+| | development, empty | development, filled | release, empty | release, filled |
+|---|---|---|---|---|
+| reading the program | 258 ms | 137 ms | 251 ms | 138 ms |
+| names, building and proofs | 429 ms | 409 ms | 425 ms | 408 ms |
+| cleaning and lowering | 228 ms | 223 ms | 682 ms | 667 ms |
+| writing the executable | 204 ms | 167 ms | 85 ms | 85 ms |
+| the whole build | 1130 ms | 936 ms | 1451 ms | 1298 ms |
+
+So a filled cache saves about a sixth of a first development build, not half. Even a reading that took no time would leave more than two thirds of it,
+because everything after reading works on the whole program and is done on every build. A program with an HTTP server gains the same sixth
+(1714 ms to 1438 ms), and a plain `spite` a twentieth (1979 ms to 1877 ms until the first line is printed).
+
+The entries of the whole library for both systems take 5.2 MB, where its text takes 1.4 MB. Carrying them pays once they also hold what comes after reading.
+
 ## Packs
 
 An entry is often smaller than 1 KB, and a file of its own costs the disk at least 4 KB, a folder entry and a rename. So a build keeps its new entries in memory and writes them
