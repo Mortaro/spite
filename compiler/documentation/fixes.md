@@ -115,6 +115,10 @@ The setting stays a text when:
 - only the default is ever named, since an enum of one value could never be set
 - a file that the compile doesn't read uses it in one of these ways
 
+The functions that the compiler writes into a settings class itself, such as its getters and `copy`, say nothing about how the program uses a setting, so they don't
+count. A `_:` in a `switch` over the setting stays and is then [refused](../../documentation/control_flow.md#switch-over-values), as in a `switch` over any enum: only the author knows what the
+values without a case mean.
+
 When `Level` is taken, the enum is called `LevelKind` (`tests/settings/a_compared_setting_is_an_enum`).
 
 ### A getter and a function change places
@@ -212,7 +216,7 @@ A line that does the same in every pass of a `while` is written before the loop,
 - a `fallback` at the top of a loop that ends a function without an answer, since leaving before the loop then does the same as a loop that never runs
 
 An attribute, a call, a getter and a text with a hole stay, because a called function or another thread may change what they give. What moves out of an inner
-loop goes on out of the loop around it. What stays is still asked once where the machine code can show that it doesn't change
+loop goes on out of the loop around it. What stays is asked in every pass. The machine code only works out some of its values once
 ([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)).
 
 ### A line in `drop()` that only lets go
