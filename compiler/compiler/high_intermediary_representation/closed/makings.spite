@@ -678,12 +678,23 @@ func called(call: HighIntermediaryRepresentation.Values.Call): Value {
     if not call.function.has_a_body {
         return intrinsic_answer(call, receiver, arguments)
     }
-    var is_another_class = receiver.object and call.function.owner != receiver.object.class_key
-    if is_another_class or receiver.kind != 'object' and receiver.kind != 'unknown' {
+    if not is_called_on(call, receiver) {
         return failed()
     }
     run(key, receiver, arguments)
     return run_answer
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func is_called_on(call: HighIntermediaryRepresentation.Values.Call, receiver: Value): Boolean {
+    if receiver.object {
+        return call.function.owner == receiver.object.class_key
+    }
+    if receiver.kind == 'number' and call.receiver {
+        var given = call.receiver.value_type
+        return given.kind == 'scalar' and not given.is_nullable and given.name == call.function.owner
+    }
+    return receiver.kind == 'unknown' or receiver.kind == 'object'
 }
 
 # ../../../documentation/proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing
