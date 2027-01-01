@@ -9707,8 +9707,11 @@ Checked by `tests/optimizing/calls_that_write_apart_run_at_once`, `tests/optimiz
 ### A size known only while the program runs is asked for first
 
 ```gdscript piece
-var left = walked(rounds)
-var right = walked(rounds)
+func walk_twice(rounds: Integer) {
+    var left = walked(rounds)
+    var right = walked(rounds)
+    console.print(left, right)
+}
 ```
 
 How much `walked(rounds)` does depends on a number that the compiler doesn't know (mortaro/spite#221). It knows what one round weighs, though. So it works
@@ -9960,11 +9963,14 @@ is built as if this were written:
 ```gdscript piece
 func rare_ones(numbers: List<Integer>): List<Integer> {
     var rare = List<Integer>()
-    numbers.each((number) {
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
         if is_rare(number) {
             rare.append(number)
         }
-    })
+        index = index + 1
+    }
     return rare
 }
 ```
