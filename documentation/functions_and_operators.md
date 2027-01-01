@@ -231,6 +231,8 @@ var mass = 1
 '_keep(null)' is a call: it runs '_keep' here and gives what it answers, nothing, but a Spite.Function<CallAsValueError.Body, Nothing> is needed, and a function value is written without its arguments, '_keep'
 ```
 
+The same goes for a function that takes a [`type`](values_and_types.md#what-fits-a-type) the value fits, or a union it belongs to. With `func name_of(named: Named): String`, `dogs.map(name_of)` collects the names of a `List<Dog>` when every `Dog` has what `Named` asks for.
+
 ### A function read without its call is not its answer
 
 It is the same the other way round. A function named without `()` is the function and not what it answers, so its answer can't be read from it:
