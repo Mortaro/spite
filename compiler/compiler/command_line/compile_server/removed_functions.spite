@@ -9,6 +9,8 @@ var running_parents = Model.ParentPairs()
 var spent = ""
 
 var _links_written = 0
+var _noted = List<String>()
+var _running_count = 0
 
 func RemovedFunctions(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -70,6 +72,16 @@ func note_the_running_links() {
     high.model.back_references.read_what_is_asked_late()
     _links_written = high.model.links_written
     note_the_answers()
+    _running_count = _noted.count
+}
+
+# ../../../documentation/hot_reload.md#a-refused-line-leaves-nothing-behind
+func forget_what_was_refused() {
+    while _noted.count > _running_count {
+        var key = _noted.remove_last()
+        crash key != null
+        running_answers.remove_at(key)
+    }
 }
 
 func note_the_answers() {
@@ -89,6 +101,7 @@ func note_counted(key: String) {
 func note_an_answer(key: String, holds_no_count: Boolean) {
     fallback not running_answers.contains(key)
     running_answers[key] = holds_no_count
+    _noted.append(key)
 }
 
 # ../../../documentation/hot_reload.md#a-save-that-links-objects-otherwise-studies-the-links-again

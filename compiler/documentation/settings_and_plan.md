@@ -253,6 +253,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `first_fills` | with `reflection_fills`: compares the first fill of each class, so the check must name those made again |
 | `small_executables` | [an executable holds 100,000 bytes](architecture.md#an-executable-that-grows-too-large) instead of 2,000,000,000, so a test meets the error with a small program |
 | `split_gains` | [walks a value's blocks again for every loop depth and compares](architecture.md#checking-the-split-gains) |
+| `numbered_data` | in a build that swaps code: [names each digest that holds the number of a piece of data](hot_reload.md#a-reload-writes-only-the-functions-whose-lowered-code-changed), which would change with every new text |
 
 A check changes no output, fix or executable. It writes only its own lines to the error stream. `drop_a_read` changes
 only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names

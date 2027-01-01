@@ -1,0 +1,137 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_minutes = 3
+var _most_looks = 30000
+var _between_looks = 2
+
+# ../../../../compiler/documentation/hot_reload.md#a-save-during-a-start-is-loaded-after-it
+func HotReloadAProgramThatStartsLateHearsOfASave() {
+    var child: Path? = "{build.program}/started"
+    crash child
+    var built = child.joined(".spite/build")
+    make_a_folder(child)
+    var made = child.joined(".spite")
+    make_a_folder(made)
+    make_a_folder(built)
+    var started_file = child.joined("started.spite")
+    write_a_text(started_file, _started_text)
+    save_the_number(child, "1")
+    var watch_path = built.joined("started.compile_server_watch_LATE")
+    write_a_text(watch_path, "LATE")
+    start_the_server(child)
+    var ready_path = built.joined("started.development_start")
+    wait_for_a_file(ready_path)
+    crash answer_of_the_server(built, "program 0 id=nobody") == "elsewhere"
+    save_the_number(child, "2")
+    run_the_program(child, built)
+    var stop_path = built.joined("started.compile_server_stop_LATE")
+    write_a_text(stop_path, "LATE")
+    var ended = answer_of_the_server(built, "stop LATE")
+    console.print("the server answers its end with", ended)
+}
+
+func start_the_server(child: Path) {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = [
+        "--hot-reload"
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/started.exe"
+        "--writes-the-start"
+        "--compile-server=LATE"
+    ]
+    var serving = Process(compiler, words)
+    serving.working_directory = child
+    crash serving.start()
+}
+
+func run_the_program(child: Path, built: Path) {
+    var executable = built.joined("started.exe")
+    var no_arguments = List<String>()
+    var starting = Process(executable, no_arguments)
+    starting.working_directory = child
+    starting.with_errors = true
+    starting.environment_variables["SPITE_COMPILE_SERVER"] = "LATE"
+    starting.time_limit = Duration(_most_minutes, 'minutes')
+    var code = starting.run()
+    console.print("the program was stopped:", starting.was_stopped)
+    console.print("exit", code)
+    var printed = starting.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("the program runs")
+    console.print(trimmed)
+}
+
+# ../../../../compiler/documentation/hot_reload.md#the-program-asks-the-compile-server-itself
+func answer_of_the_server(built: Path, question: String): String? {
+    var port_path = built.joined("started.compile_server")
+    var port_file = File(port_path)
+    var told = port_file.read_as_string()
+    crash told != null
+    var parts = told.trimmed.split(" ")
+    var port_part = parts[0]
+    crash port_part != null
+    var port: Integer? = port_part
+    crash port != null
+    var socket = Tcp.Client()
+    crash socket.connect_locally(port)
+    crash socket.write_line(question)
+    var answered = socket.read_line()
+    socket.close()
+    return answered
+}
+
+func save_the_number(child: Path, number: String) {
+    var counter_file = child.joined("counter.spite")
+    write_a_text(counter_file, "func numbered(word: String): String \{\n    return \"\{word\} {number}\"\n\}\n")
+}
+
+func wait_for_a_file(path: Path) {
+    var file = File(path)
+    var pause = Duration(_between_looks, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not file.exists() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    crash file.exists()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func _get_started_text(): String {
+    var lines = [
+        "uses console = Console()"
+        "uses program = Program()"
+        ""
+        "var counter = Counter()"
+        ""
+        "func Started() \{"
+        "    var pause = Duration(20, 'milliseconds')"
+        "    while counter.numbered(\"number\") != \"number 2\" \{"
+        "        program.sleep(pause)"
+        "    \}"
+        "    console.print(\"the program runs the saved number\")"
+        "\}"
+        ""
+    ]
+    return lines.join("\n")
+}

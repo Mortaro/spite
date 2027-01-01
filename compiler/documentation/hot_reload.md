@@ -405,8 +405,9 @@ reaches it.
 A first start compiles for seconds, and a file may be saved meanwhile. The program's watcher runs only from the program's start, so it never hears of that save
 (mortaro/spite#1461). So the server tells it:
 
-1. The program watches its folders, and only then marks itself as running (`<program>.running_<id>`).
-2. Once that mark is there, the server looks once whether [a save is newer](#the-content-decides-whether-a-save-is-newer) than what runs (`tell_a_save_during_the_start`). A save
+1. The program watches its folders, and only then marks itself as running (`<program>.running_<id>`). Then it reads the server's port, and if the server listens already, tells it
+   `watches id=<id>`.
+2. The server writes its port and then looks for the mark. So one of the two always finds what the other wrote, however late the program starts. Once the server knows of the mark, it looks once whether [a save is newer](#the-content-decides-whether-a-save-is-newer) than what runs (`tell_a_save_during_the_start`). A save
    before the mark shows in that comparison, a later one reaches the watcher.
 3. If one is, the server writes a line into `<program>.compile_server_says`, which the program looks at anyway. The program then asks for the new code,
    as after any save.
@@ -531,7 +532,9 @@ The seal is checked before any path in those files is read, since a planted list
 
 Nothing stays in memory when the program ends, however it ends. The run starts the compiler twice more beside the program, in the same way on every system:
 
-- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again each time it ends, after a pause. It asks whether the run is over before it pauses;
+- the **keeper** (`--keeps-the-compile-server=<id>`) runs the server, and runs it again each time it ends, until the run is over. A server that ended as it should, such as after a
+  full compile, is followed at once. After one that failed or was killed the keeper rests first, so that a server that can't start doesn't keep the computer busy, and it looks for the
+  end of the run meanwhile;
 - the **watcher** (`--watches-the-program=<id>`) waits for the program, then writes `<program>.compile_server_stop_<id>` and tells the server to stop, so the keeper
   starts no other.
 
@@ -543,6 +546,7 @@ The watcher counts no tries. It waits for locks, which the system lets go of whe
 | `<program>.running_<id>_<number>.lock` | the program, and every copy of it that it starts with the same id | as it starts, before its own code | it ends |
 | `<program>.running_<id>.lock` (the gate) | a program while it takes its own lock, the watcher while it looks for them | | a moment |
 | `<program>.development_start.lock` | the server that writes a start | before `development_start` says ready | the kept build is written |
+| `<program>.compile_server_keeper_<id>.lock` | the keeper | before it starts a server | it ends |
 
 The watcher waits for the run's lock (the run names it in `SPITE_RUN_LOCK`), so a program that starts late keeps its server: nobody has given up on it. Then it waits for
 the kept build, then for each lock of a program, and looks again, until there is none. A program killed before it took its lock leaves nothing to wait for. While it
@@ -551,9 +555,9 @@ one whose run was killed before it got this far, finds that file gone and [start
 nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
-lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. The program looks once a second, without waiting
-(`_is_held_by_another`). The keeper has gone when the program has seen it and it holds the lock no longer, or when its file is there and nobody holds it, two looks in a
-row, since the keeper makes the file a moment before it locks it. A keeper that has not made the file yet has only not started. A server that has only ended is told by no more than the line above, since the keeper starts the next one.
+lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. Once it holds the lock, it writes its mark,
+`<program>.compile_server_keeper_<id>`. The program looks once a second, without waiting (`_is_held_by_another`). The keeper has gone when nobody holds the lock and the mark is there, or
+the program has seen the lock held before. One such look is enough, because the mark comes after the lock. A keeper without a mark has only not started. A server that has only ended is told by no more than the line above, since the keeper starts the next one.
 
 A program that waits ten seconds for the code of a function's first call says that it waits for its server. No check point is reached meanwhile.
 
@@ -567,6 +571,16 @@ A program may end before its server has written the kept build. The watcher then
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
 not used.
 
+A run can also be killed while its first build is still being written. Its lock is free then and nothing marked itself, so the watcher writes the stop file at once. A server that is
+about to write a start asks for that file again once it holds the lock of the start, and writes nothing for a run that is over.
+
+### A start whose keeper is killed ends
+
+The run you start waits until its start is ready or refused. The keeper tells a refusal, so nobody would tell it once the keeper is killed. The keeper's mark therefore names a port on
+which it listens and never answers, as long as it lives. When the run can listen there itself, the keeper is gone: the run tells the server to stop, waits until nobody writes the
+start any more, and builds the program itself. The lock can't tell this here, because asking for it would mean to wait for it.
+A keeper that is killed before it wrote its mark is not noticed.
+
 ### A kept server ends with its keeper
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
@@ -579,13 +593,13 @@ program whose keeper was killed still [says so](#a-compile-server-ends-with-its-
 
 ### A start whose folder is taken away ends
 
-`.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so nobody waits for them alone: the run
-that starts the program writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The watcher then
-stops the start's server and ends, and the run you started builds the program itself, as it does when a start was refused. What writes one of these files makes the
+`.spite` may be deleted or moved while a start is still being written. The files that would say how it went never come then, so the run doesn't wait for them alone: it
+writes the watcher's own file before it starts the watcher, and only the watcher removes it. When it is gone, the folder was taken. The run then
+tells the start's server to stop and builds the program itself, as it does when a start was refused. The watcher waits for the run's lock, as always. What writes one of these files makes the
 folder again first, or the server would never be told (`tests/compiling/a_watcher_ends_when_its_folder_is_taken_away`, `tests/compiling/a_start_goes_on_when_its_folder_is_taken_away`).
 
 The program's whole folder can go as well, on Linux even while its keeper runs. The file that tells the keeper to stop goes with it, so the keeper also ends once the
-folder is gone, instead of starting servers for it (`tests/compiling/a_keeper_ends_when_its_folder_is_taken_away`).
+folder is gone, instead of starting servers for it. It writes its mark only into a folder that is still there, so it never brings the folder back (`tests/compiling/a_keeper_ends_when_its_folder_is_taken_away`).
 
 ## What a quick reload compiles
 
@@ -604,7 +618,7 @@ The digest names data by what it is, not by its number, since a line or a new te
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
 into itself (a text) by its bytes (`UnchangedFunctions.data_said`). A ready-made object that points only into itself (a text of the fault report) goes in with its bytes and
 its pointers (`is_ready_made`). Other data keeps its number: data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build
-which swaps code leaves out (`HighPassList.whole`), so no digest ever follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
+which swaps code leaves out (`HighPassList.whole`), so no digest ever holds such a number (`tests/compiling/a_digest_names_no_data_by_its_number` counts them) or follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
 refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
@@ -933,7 +947,9 @@ A line that keeps a `var` writes a `get_` and a `set_` of it into the next line'
 server pairs the fresh file with the kept one function by function (`TreePairs.pairs_a_tree`), reads what has no pair as a new function of the class
 (`read_the_new_functions`), and builds what the line calls of it together with the line.
 
-A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line.
+A typed function is built by its own line, called or not, so a mistake in it is told there (`QuickReload.read_the_typed_functions`). It is taken back with a refused line. That
+also holds for a function typed before any line, when the session has no line to run yet, and for a whole compile: its `serve` names every typed function
+(`Session.need_the_typed_functions`). Otherwise a whole compile would accept a mistake that the quick answer refuses, and every later line would be compiled whole.
 
 If the fresh file no longer has a function, the line goes `full`: a `var` typed again has no accessors while its line runs, and nothing takes a function out of the kept
 class. `tests/reloading/repl_variable_and_function_are_answered_quickly`.
@@ -960,6 +976,12 @@ server doesn't count its functions as code the program runs. The kept program th
 after a later line or a later save never tell the refused line's mistake again, and a line that asks for the same names
 builds them anew. A refused line that came while the checks after a swap were running starts them again, as every
 answer does. `tests/reloading/a_refused_line_leaves_nothing_behind`.
+
+What the server worked out about the links between the classes while it built the line goes as well, since a link that only the refused line made would otherwise look to the
+next line like one the program has, and that line would be compiled in full. A class that only the refused line named is withdrawn: its file stays read, but
+nothing in the program uses the class any more (`Instances.withdraw_what_was_read_after`). The next line that names it brings it back with every class that was read for it
+(`bring_back`), and only a file that changed meanwhile is read again. So one refused line costs the lines after it nothing
+(`tests/reloading/repl_lines_after_a_refused_line_are_quick` counts the whole compiles).
 
 ### A refused save leaves nothing behind
 

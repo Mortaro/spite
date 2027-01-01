@@ -3,7 +3,9 @@ uses program = Program()
 
 var taker = Taker()
 
-var _most_seconds = 30
+var _most_seconds = 120
+var _most_looks = 6000
+var _between_looks = 10
 
 # ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
 func AWatcherEndsWhenItsFolderIsTakenAway() {
@@ -20,6 +22,8 @@ func AWatcherEndsWhenItsFolderIsTakenAway() {
     var quick_file = child_path.joined("quick.spite")
     write_a_text(quick_file, "func Quick() \{ }\n")
     start_the_taker()
+    var held = child_path.joined("held")
+    wait_for_a_file(held)
     var here = program.working_directory()
     var compiler = program.environment("SPITE_COMPILER")
     crash here != null and compiler != null
@@ -33,6 +37,7 @@ func AWatcherEndsWhenItsFolderIsTakenAway() {
     var watching = Process(compiler, words)
     watching.working_directory = child_path
     watching.with_errors = true
+    watching.environment_variables["SPITE_RUN_LOCK"] = taker.run_lock_path()
     watching.time_limit = Duration(_most_seconds, 'seconds')
     var code = watching.run()
     console.print("the watcher ended by itself:", not watching.was_stopped)
@@ -49,6 +54,17 @@ func start_the_taker() {
     var taking = Process(own, no_arguments)
     taking.environment_variables[taker.request_name] = "yes"
     crash taking.start()
+}
+
+func wait_for_a_file(path: Path) {
+    var file = File(path)
+    var pause = Duration(_between_looks, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not file.exists() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    crash file.exists()
 }
 
 func make_a_folder(path: Path) {

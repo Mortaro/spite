@@ -45,10 +45,14 @@ func starts_through_a_server(): Boolean {
     var waits = true
     while waits {
         waits = is_a_file(watching_path) and not is_a_file(ready_path) and not is_a_file(ended_path)
+        waits = waits and not has_lost_its_keeper(started_id)
         if waits {
             awaited.look()
             program.sleep(pause)
         }
+    }
+    if has_lost_its_keeper(started_id) {
+        leave_the_start_behind(ready_path)
     }
     if is_a_file(ready_path) {
         var said = text_of(said_path)
@@ -68,6 +72,26 @@ func starts_through_a_server(): Boolean {
     write_a_file(stop_path, started_id)
     started_id = ""
     return false
+}
+
+# ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
+func has_lost_its_keeper(id: String): Boolean {
+    var mark_path = keeper_mark_of(id)
+    var port: Integer? = text_of(mark_path)
+    fallback port != null and port > 0
+    var probe = Tcp.Server()
+    fallback probe.listen_locally(port)
+    probe.close()
+    return is_a_file(mark_path)
+}
+
+# ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
+func leave_the_start_behind(ready_path: Path) {
+    var stop_path = stop_path_of(started_id)
+    write_a_file(stop_path, started_id)
+    wait_until_the_start_is_written()
+    stop_the_server_of(started_id)
+    remove_a_file(ready_path)
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
@@ -238,6 +262,11 @@ func watching_path_of(id: String): Path {
 
 func keeper_path_of(id: String): Path {
     return command_line.beside_the_executable("compile_server_keeper_{id}.lock")
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func keeper_mark_of(id: String): Path {
+    return command_line.beside_the_executable("compile_server_keeper_{id}")
 }
 
 func running_path_of(id: String): Path {
