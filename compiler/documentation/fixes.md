@@ -13,7 +13,7 @@ made only in the program's own files.
 
 Files and folders are named in `snake_case`. When one isn't, the compiler renames it on the disk, corrects every `load` that names it, and compiles again:
 
-    ToolHelper.spite: fixed: 'ToolHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'; renamed it 'tool_helper.spite'
+    ToolHelper.spite: fixed: renamed it 'tool_helper.spite': 'ToolHelper.spite' was not named in snake_case, every file is lowercase words joined by '_'
 
 `toolHelper`, `tool-helper`, `tool helper` and `tool__helper` all become `tool_helper` as well. It is an error instead
 
@@ -29,7 +29,7 @@ The program's own folder is never renamed, and neither is its entry file. `x_y.s
 When a fix moves or renames a file, it also corrects every path that this changes: links to a page in comments, `load` and `preload` lines, and links in
 markdown pages. The line about the move counts them:
 
-    game/BadFolder: fixed: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'bad_folder'; 3 links and 1 load follow it
+    game/BadFolder: fixed: renamed it 'bad_folder'; 3 links and 1 load follow it: the folder 'BadFolder' was not named in snake_case, every folder is lowercase words joined by '_'
 
 It looks at the files of the program, and at the markdown pages in its folder and in the same repository. In the rest of the repository it leaves
 out hidden folders, any folder with a `.git` of its own, and every file or folder that the repository's top `.gitignore` names plainly (`output`, `output/`,
@@ -190,7 +190,7 @@ whether a value is there becomes a `fallback`.
 `owner = null`, `items = List<Item>()` and `items.clear()` go out of a `drop()`, and so does an `if` of only such lines whose condition calls nothing. A
 `drop()` with nothing left in it goes as a whole:
 
-    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it
+    team.spite: fixed: removed it: this 'drop' gave nothing back to C, and what an object holds goes by itself
 
 `items.clear()` stays, and is [an error](proofs.md#a-drop-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
 So does a line whose attribute has a `set_` function of its own, which runs code.

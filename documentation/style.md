@@ -333,7 +333,7 @@ A function that only passes on something of one of its attributes hides where th
 was called:
 
 ```text
-token.spite:3: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called
+token.spite:3: fixed: removed it and wrote 'owner.name' where it was called: 'get_name' only handed on 'owner.name'
 ```
 
 Where a caller can't be rewritten, for example because a `type` asks for the function, it is an error that shows what to write.

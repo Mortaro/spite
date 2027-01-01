@@ -82,7 +82,7 @@ func quoted(): List<String> {
 
 # ../../../documentation/compiler.md#a-fix-says-the-new-code-first
 func get_with_the_new_code_first(): String {
-    var at = last_reason_mark
+    var at = first_reason_mark
     if at < 0 {
         return text
     }
@@ -95,18 +95,17 @@ func get_with_the_new_code_first(): String {
     return "{action}{_advice_mark}{reason}"
 }
 
-func get_last_reason_mark(): Integer {
-    var found = -1
+func get_first_reason_mark(): Integer {
     var at = 0
     var index = 0
     while index < spans.count {
         var span = spans[index]
-        var in_span = span.last_index_of(_reason_mark)
+        var in_span = span.index_of(_reason_mark)
         if quoted_spans[index] == false and in_span != null {
-            found = at + in_span
+            return at + in_span
         }
         at = at + span.length
         index = index + 1
     }
-    return found
+    return -1
 }

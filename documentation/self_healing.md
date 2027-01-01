@@ -51,7 +51,7 @@ You don't have to know every rule before your first program works. You learn the
 Each repair prints one line with its place, what was wrong and what was written, so nothing changes behind your back:
 
 ```text
-shop/shop.spite:6: fixed: 'idx' abbreviated, and Spite has no abbreviations outside its own keywords; renamed it 'index'
+shop/shop.spite:6: fixed: renamed it 'index': 'idx' abbreviated, and Spite has no abbreviations outside its own keywords
 ```
 
 There is nothing to switch on. It happens each time you compile, also while a program runs and you save a file.

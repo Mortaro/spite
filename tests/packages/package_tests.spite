@@ -81,7 +81,7 @@ func test_a_mac_build_that_checks_a_file_is_refused_up_front() {
 
 func test_a_moved_build_file_keeps_its_links() {
     var program = Compiled("packages", "a_moved_build_file_keeps_its_links")
-    crash program.is_healed(["a_moved_build_file_keeps_its_links/build.spite: fixed: 1 link follows it: 'build.spite' was the program's own class 'AMovedBuildFileKeepsItsLinks.Build', so its settings were never read, since a file named like a class of the standard library makes a class of its own; moved it to '../spite/build.spite', beside the program's folder, which reopens Build once loaded", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:2: fixed: wrote 'uses build = Build()': 'build' names a singleton, which the object doesn't hold itself (in AMovedBuildFileKeepsItsLinks.)"])
+    crash program.is_healed(["a_moved_build_file_keeps_its_links/build.spite: fixed: moved it to '../spite/build.spite', beside the program's folder, which reopens Build once loaded; 1 link follows it: 'build.spite' was the program's own class 'AMovedBuildFileKeepsItsLinks.Build', so its settings were never read, since a file named like a class of the standard library makes a class of its own", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded", "a_moved_build_file_keeps_its_links/a_moved_build_file_keeps_its_links.spite:2: fixed: wrote 'uses build = Build()': 'build' names a singleton, which the object doesn't hold itself (in AMovedBuildFileKeepsItsLinks.)"])
     crash program.is_changed("spite/build.spite", ["+ # ../a_moved_build_file_keeps_its_links/pages.md#notes", "+ ", "+ var flavour = \"plain\"", "+ "])
 }
 
@@ -1231,20 +1231,20 @@ func test_namespace_objects() {
 
 func test_a_moved_reopening_keeps_its_links() {
     var program = Compiled("packages", "a_moved_reopening_keeps_its_links")
-    crash program.is_healed(["patches/kit/texture.spite: fixed: 1 link follows it: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'; moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture"])
+    crash program.is_healed(["patches/kit/texture.spite: fixed: moved it to patches/kit/kit/texture.spite, which reopens Kit.Texture; 1 link follows it: this file made a second class 'Kit.Texture' beside the one in .packages/kit/kit/texture.spite, since 'Kit' keeps its classes in its folder 'kit'"])
     crash program.is_changed("patches/kit/kit/texture.spite", ["+ # ../../../pages.md#notes", "+ func get_doubled(): Integer \{", "+     return width * 2", "+ }", "+ "])
 }
 
 func test_a_moved_spite_folder_keeps_its_links() {
     var program = Compiled("packages", "a_moved_spite_folder_keeps_its_links")
-    crash program.is_healed(["spite: fixed: 2 links and 1 load follow it: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'; moved it to '../spite'", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
+    crash program.is_healed(["spite: fixed: moved it to '../spite'; 2 links and 1 load follow it: 'spite' inside the program's folder is a folder like any other, and the standard library is reopened from a 'spite' folder beside the program's folder, loaded with 'load \"../spite\"'", "a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite:6: fixed: added 'load \"../spite\"': the standard library is reopened from the 'spite' folder beside the program's folder once it is loaded"])
     crash program.is_changed("a_moved_spite_folder_keeps_its_links/a_moved_spite_folder_keeps_its_links.spite", ["- # spite/inside.md#notes", "+ # ../spite/inside.md#notes", "+     load \"../spite\""])
     crash program.is_changed("spite/integer.spite", ["+ # ../pages.md#notes", "+ ", "+ # inside.md#notes", "+ func get_multiplied(): Integer \{", "+     load \"../kit\"", "+     var part = Kit.Part()", "+     return this * part.size", "+ }", "+ "])
 }
 
 func test_a_renamed_folder_keeps_its_links() {
     var program = Compiled("packages", "a_renamed_folder_keeps_its_links")
-    crash program.is_healed(["OldParts: fixed: 2 links follow it: the folder 'OldParts' was not named in snake_case, every folder is lowercase words joined by '_'; renamed it 'old_parts'"])
+    crash program.is_healed(["OldParts: fixed: renamed it 'old_parts'; 2 links follow it: the folder 'OldParts' was not named in snake_case, every folder is lowercase words joined by '_'"])
     crash program.is_changed("a_renamed_folder_keeps_its_links.spite", ["- # OldParts/pages.md#notes", "+ # old_parts/pages.md#notes"])
     crash program.is_changed("sign.spite", ["- # OldParts/pages.md#notes", "+ # old_parts/pages.md#notes"])
 }
@@ -1256,7 +1256,7 @@ func test_final_classes_link_to_a_missing_spite_file() {
 
 func test_moved_files_keep_their_links() {
     var program = Compiled("packages", "moved_files_keep_their_links")
-    crash program.is_healed(["shop/walls/brick_four.spite: fixed: 8 links follow it: 'BrickFour', 'BrickOne' and 'BrickThree' (and 1 more) in 'shop/walls/' all started with 'Brick': a word every name repeats is a folder; moved them into the folder 'shop/walls/brick/', named them 'Four', 'One', 'Three' and renamed every use"])
+    crash program.is_healed(["shop/walls/brick_four.spite: fixed: moved them into the folder 'shop/walls/brick/', named them 'Four', 'One', 'Three' and renamed every use; 8 links follow it: 'BrickFour', 'BrickOne' and 'BrickThree' (and 1 more) in 'shop/walls/' all started with 'Brick': a word every name repeats is a folder"])
     crash program.is_changed("moved_files_keep_their_links.spite", ["-     var one = Shop.Walls.BrickOne(1)", "-     var two = Shop.Walls.BrickTwo()", "-     var three = Shop.Walls.BrickThree()", "-     var four = Shop.Walls.BrickFour()", "+     var one = Shop.Walls.Brick.One(1)", "+     var two = Shop.Walls.Brick.Two()", "+     var three = Shop.Walls.Brick.Three()", "+     var four = Shop.Walls.Brick.Four()"])
     crash program.is_changed("walls.md", ["- [The longest one](shop/walls/brick_one.spite) has a [size](shop/walls/size.md#size), as here:", "+ [The longest one](shop/walls/brick/one.spite) has a [size](shop/walls/size.md#size), as here:"])
 }

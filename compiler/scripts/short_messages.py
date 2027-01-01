@@ -84,9 +84,10 @@ def with_the_new_code_first(text):
     at = -1
     position = 0
     for span, is_quoted in spans(text):
-        inside = span.rfind("; ")
+        inside = span.find("; ")
         if not is_quoted and inside >= 0:
             at = position + inside
+            break
         position += len(span)
     if at < 0:
         return text

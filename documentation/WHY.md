@@ -177,7 +177,7 @@ fuses the chain into one loop with no list in between. A hand-written `while` th
 is rewritten to the template, with a line saying so:
 
 ```text
-fixed: this 'while' walked every element of 'monsters' only to add up 'health'; wrote 'var total = monsters.sum_health()'
+fixed: wrote 'var total = monsters.sum_health()': this 'while' walked every element of 'monsters' only to add up 'health'
 ```
 
 Classes are ordinary objects too: every class is an instance of `Class`, so `Monster.attributes.each(show)`
