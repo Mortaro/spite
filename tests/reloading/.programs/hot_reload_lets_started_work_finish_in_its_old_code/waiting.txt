@@ -15,7 +15,13 @@ func Waiting() {
     var told = ""
     var began_again = false
     while rounds < _most_rounds and worker.ended < 2 {
-        if rounds == 1 {
+        var starts = rounds == 1
+        if worker.ended == 1 and not began_again {
+            began_again = true
+            worker.stop = false
+            starts = true
+        }
+        if starts {
             worker.run()
         }
         if rounds == _save_round {
@@ -29,13 +35,7 @@ func Waiting() {
         }
         if version == 2 and not worker.stop and not began_again {
             worker.stop = true
-        }
-        if worker.ended == 1 and not began_again {
-            began_again = true
-            worker.stop = false
-            worker.run()
-        }
-        if began_again and worker.seen == "new" {
+        } else if began_again and worker.seen == "new" {
             worker.stop = true
         }
         program.sleep(pause)
