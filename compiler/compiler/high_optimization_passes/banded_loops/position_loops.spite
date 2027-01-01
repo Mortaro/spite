@@ -33,6 +33,7 @@ var least_weight = 0
 var most_in_order = 0
 var listed_weight = 0
 var noted_path = ""
+var keeps_items = false
 var is_in_rounds = false
 var counted_rounds: CountedRounds? = null
 var rounds_name = "band$rounds"
@@ -182,7 +183,9 @@ func banded_as_passed(
 ): HighIntermediaryRepresentation.Statements.Block? {
     walk_shown = passed_walks.shown
     answer_slot = passed_walks.answer_slot
+    keeps_items = passed_walks.kept_made != null
     var banded = banded_loop(loop)
+    keeps_items = false
     walk_shown = ""
     answer_slot = null
     if banded {
@@ -363,6 +366,12 @@ func banded_loop(
     }
     if names.names.contains(index_name) or names.assigned_times(index_name) != 1 {
         note_in_order(loop, list_class, "it assigns its counter `{index_name}` more than once")
+        return null
+    }
+    if weight < weights.lightest_banded and (keeps_items or items.names.count > 1) {
+        exact_weights.is_rough = false
+        var light = exact_weights.weight_of_block(middle)
+        note_a_light_guess(loop, list_class, light < weights.lightest_banded and exact_weights.is_rough)
         return null
     }
     var parted = PartedLists()

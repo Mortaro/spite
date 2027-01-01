@@ -9390,7 +9390,8 @@ all of them:
 ([a walk is known by its loop](#a-walk-is-known-by-its-loop)).
 
 **When it does not apply:** an item that may be null or a number, or one class among them that is a singleton. The report says so
-(`its items are not all objects that are there, nor all numbers that are there`).
+(`its items are not all objects that are there, nor all numbers that are there`). Nor does it for a light pass, one that weighs less than 256, however long the
+list is. Most loops over such a list are light, so they are weighed before they are studied, which keeps the compiler quick.
 
 **What a program can observe:** the time.
 
