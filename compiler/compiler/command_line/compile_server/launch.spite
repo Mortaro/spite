@@ -78,11 +78,16 @@ func starts_through_a_server(): Boolean {
 func has_lost_its_keeper(id: String): Boolean {
     var mark_path = keeper_mark_of(id)
     var port: Integer? = text_of(mark_path)
-    fallback port != null and port > 0
+    fallback port != null and port > 0 and is_free(port)
+    return is_a_file(mark_path)
+}
+
+# ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
+func is_free(port: Integer): Boolean {
     var probe = Tcp.Server()
     fallback probe.listen_locally(port)
     probe.close()
-    return is_a_file(mark_path)
+    return true
 }
 
 # ../../../documentation/hot_reload.md#a-start-whose-keeper-is-killed-ends
@@ -385,12 +390,13 @@ func tell_the_console(text: String) {
 }
 
 # ../../../documentation/hot_reload.md#a-program-started-alone-starts-its-compile-server
-func watch_the_program_for(id: String) {
+func watch_the_program_for(id: String, port: Integer) {
     var watching_path = watching_path_of(id)
     fallback not is_a_file(watching_path)
     var words = argument_words()
     var executable = executable_text()
     words.append("--executable-path={executable}")
     words.append("--watches-the-program={id}")
+    words.append("--ends-the-server-at={port}")
     start_in_the_background(words)
 }

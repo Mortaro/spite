@@ -593,11 +593,19 @@ A keeper that is killed before it wrote its mark is not noticed.
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
 (`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
-couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
-lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
-server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
-free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
-program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
+couldn't start leaves none behind, however often the keeper tries again. Once a second that process looks for three things, and ends the server at the first or the second:
+
+- the stop file of the run is there, or the program's folder is gone. The keeper can't act on that itself, because it waits for its server;
+- nobody listens at the port that the keeper's mark names, so the keeper ended, killed included;
+- nobody listens at the server's port, so the server is gone and the process ends too.
+
+It sends `stop <id>` to the port, which a server waiting for a question hears at once and a busy one after its work. The id in the line keeps it from stopping another run's
+server that got the same port. Without a mark it waits for the lock of `<program>.compile_server_keeper_<id>.lock` instead. The system frees that when the keeper ends, and a lock it
+cannot take because the folder is gone counts as free. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program).
+
+A server that a program started alone has no keeper. It starts its own watcher, and hands it its port the same way, so the watcher needs no file to reach it. Before, a folder deleted
+right after its program ended left either kind of server in memory for good (`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
 
 ### A start whose folder is taken away ends
 

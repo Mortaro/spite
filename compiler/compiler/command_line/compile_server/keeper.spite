@@ -9,6 +9,7 @@ var told_the_console = false
 
 var _rests_after_a_failure = 15
 var _rest_milliseconds = 200
+var _look_milliseconds = 1000
 
 func Keeper(starting_command_line: CommandLine) {
     command_line = starting_command_line
@@ -139,14 +140,33 @@ func served_well(id: String, launch: Launch): Boolean {
 # ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
 func end_the_server_with_its_keeper(id: String) {
     var launch = Launch(command_line)
+    var mark_path = launch.keeper_mark_of(id)
+    var keeper_port: Integer? = launch.text_of(mark_path)
+    if keeper_port != null and keeper_port > 0 {
+        look_until_the_run_or_the_keeper_ends(id, keeper_port, launch)
+        fallback not launch.is_free(environment.ends_the_server_at)
+        launch.tell_to_stop(environment.ends_the_server_at, id)
+    }
     var lock_path = launch.keeper_path_of(id)
     launch.wait_for_the_holder(lock_path)
     launch.tell_to_stop(environment.ends_the_server_at, id)
     var stop_path = launch.stop_path_of(id)
     fallback launch.is_a_file(stop_path)
-    var mark_path = launch.keeper_mark_of(id)
     launch.remove_a_file(mark_path)
     launch.remove_a_file(lock_path)
+}
+
+# ../../../documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func look_until_the_run_or_the_keeper_ends(id: String, keeper_port: Integer, launch: Launch) {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var waits = true
+    while waits {
+        waits = not launch.is_stopped(id) and not launch.is_free(keeper_port)
+        waits = waits and not launch.is_free(environment.ends_the_server_at)
+        if waits {
+            program.sleep(pause)
+        }
+    }
 }
 
 # ../../../documentation/hot_reload.md#a-compile-server-ends-with-its-program
@@ -224,4 +244,6 @@ func stop_the_server(id: String, launch: Launch) {
     launch.stop_the_server_of(id)
     var watching_path = launch.watching_path_of(id)
     launch.remove_a_file(watching_path)
+    fallback environment.ends_the_server_at > 0
+    launch.tell_to_stop(environment.ends_the_server_at, id)
 }
