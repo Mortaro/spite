@@ -1,0 +1,45 @@
+uses console = Console()
+uses environment = Environment()
+
+var numbers = [5, -3, 700, 41]
+
+var _lowest = -2000
+var _each_time_less = 1000
+var _far_up = 2147480000
+var _far_down = -2147479300
+
+# ../../../../../compiler/documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func AChainOfCheckedSumsStopsAsBefore() {
+    load "../spite"
+    var falls_at = environment.falls_at
+    if falls_at == 1 {
+        numbers[2] = _far_up
+        numbers[3] = _far_up
+    } else if falls_at == 2 {
+        numbers[3] = _far_down
+    }
+    var added = added_up(1)
+    console.print("added:", added)
+    var multiplied = multiplied_up(falls_at)
+    console.print("multiplied:", multiplied)
+}
+
+func added_up(each: Integer): Integer {
+    var total = _lowest
+    var index = 0
+    while index < numbers.count {
+        total = total + numbers[index] * each - index * _each_time_less
+        index = index + 1
+    }
+    return total
+}
+
+func multiplied_up(falls_at: Integer): Integer {
+    var total = -2
+    var index = 0
+    while index < falls_at * 4 {
+        total = total * 7 - index
+        index = index + 1
+    }
+    return total
+}

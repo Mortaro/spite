@@ -1,0 +1,151 @@
+uses console = Console()
+uses program = Program()
+
+var numbers = [5, -3, 700, 41, -900, 12, 7, -64]
+var kept = [0, 0, 0, 0, 0, 0, 0, 0]
+
+var _steps = 7
+var _most = 2000
+
+# ../../../../compiler/documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func AChainOfCheckedSumsExtendsOnce() {
+    var begun = numbers.count
+    var up = chained(begun)
+    var down = chained(-begun)
+    console.print("chained:", up, down)
+    var nested = in_a_loop_inside_a_loop(begun)
+    console.print("a loop inside a loop:", nested)
+    var listed = kept_in_a_list(begun)
+    console.print("kept in a list:", listed, kept)
+    var picked = picked_at_the_end(begun)
+    var picked_below = picked_at_the_end(-4)
+    console.print("picked at the end:", picked, picked_below)
+    var summed = as_a_long(begun)
+    console.print("as a long:", summed)
+    var stopped = when_it_stops_early(begun)
+    console.print("when it stops early:", stopped)
+    var not_once = for_no_pass(-begun)
+    var some = for_no_pass(begun)
+    console.print("for no pass:", not_once, some)
+    show_the_extensions()
+}
+
+func chained(begun: Integer): Integer {
+    var total = begun * 3
+    var index = 0
+    while index < numbers.count {
+        total = total + numbers[index] * 3 - index % _steps
+        index = index + 1
+    }
+    return total
+}
+
+func in_a_loop_inside_a_loop(begun: Integer): Integer {
+    var total = begun * 3
+    var round = 0
+    while round < begun {
+        var index = 0
+        while index < numbers.count {
+            total = total + numbers[index] * 2 - round % _steps
+            index = index + 1
+        }
+        crash numbers[round] != null
+        total = total - round * numbers[round]
+        round = round + 1
+    }
+    return total
+}
+
+func kept_in_a_list(begun: Integer): Integer {
+    var total = begun * 3
+    var index = 0
+    while index < numbers.count {
+        total = total + numbers[index] * 3 - index % _steps
+        kept[index] = total
+        index = index + 1
+    }
+    return total
+}
+
+func picked_at_the_end(begun: Integer): Integer {
+    var total = begun * 3
+    var index = 0
+    while index < numbers.count {
+        total = total - numbers[index] * 3 - index % _steps
+        index = index + 1
+    }
+    if total < 0 {
+        return -total
+    }
+    return total / 2
+}
+
+func as_a_long(begun: Integer): Long {
+    var total = begun * 3
+    var summed: Long = 0
+    var index = 0
+    while index < numbers.count {
+        total = total + numbers[index] * 3 - index % _steps
+        summed = summed + total
+        index = index + 1
+    }
+    return summed
+}
+
+func when_it_stops_early(begun: Integer): Integer {
+    var total = begun * 3
+    var index = 0
+    while index < numbers.count {
+        total = total + numbers[index] * 3 - index % _steps
+        if total > _most {
+            return -total
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func for_no_pass(begun: Integer): Integer {
+    var total = begun * 3
+    var index = begun
+    while index > 0 {
+        crash numbers[index - 1] != null
+        total = total + numbers[index - 1] * 3 - index % _steps
+        index = index - 1
+    }
+    return total
+}
+
+func show_the_extensions() {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var text_path: Path? = "{stem}.machine_code.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    tell_about(text, "chained")
+    tell_about(text, "in_a_loop_inside_a_loop")
+    tell_about(text, "kept_in_a_list")
+    tell_about(text, "picked_at_the_end")
+    tell_about(text, "as_a_long")
+    tell_about(text, "when_it_stops_early")
+    tell_about(text, "for_no_pass")
+}
+
+func tell_about(text: String, name: String) {
+    var functions = text.split("\nfunction AChainOfCheckedSumsExtendsOnce.{name}: ")
+    crash functions[1] != null
+    var function = functions[1].split("\nfunction ").first
+    crash function != null
+    var extensions = function.split("\n").count_where(extends_a_checked_sum)
+    console.print("{name} extends its checked sums:", extensions)
+}
+
+func extends_a_checked_sum(line: String): Boolean {
+    var parts = line.split(" 0f 80 ")
+    fallback parts.count == 2
+    var bytes = parts[1].split(" | ").first
+    fallback bytes != null
+    return bytes.contains(" 63 ")
+}

@@ -1,0 +1,136 @@
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+
+var reaches: HighOptimizationPasses.RepeatedCalls.Reaches? = null
+var library = Mapping.LibraryFile()
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var writes_back = Dictionary<String, Boolean>()
+var left_behind = Dictionary<String, Places>()
+var being_read = List<String>()
+var high: HighIntermediaryRepresentation.HighProgram
+var same: HighOptimizationPasses.RepeatedCalls.SameValues
+
+func Slots(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    same = HighOptimizationPasses.RepeatedCalls.SameValues(high.model)
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    bodies[key] = built
+}
+
+func reaches_of_the_program(): HighOptimizationPasses.RepeatedCalls.Reaches {
+    if reaches == null {
+        reaches = HighOptimizationPasses.RepeatedCalls.Reaches(high)
+    }
+    crash reaches
+    return reaches
+}
+
+func body_of(function: Model.FunctionModel): HighIntermediaryRepresentation.Statements.Block? {
+    var built = bodies[function.key]
+    fallback built
+    return built.body
+}
+
+func without_proof(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        var is_proven = value.kind == 'proven' or value.kind == 'present'
+        if value.converted and is_proven {
+            return value.converted
+        }
+    }
+    return value
+}
+
+func item_read_by(value: Compiler.Value): HighIntermediaryRepresentation.Values.Call? {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var name = value.function.name
+    fallback name == language_names.get_at_name or name == library_members.list_read_value
+    fallback value.receiver and value.arguments.count == 1 and is_a_list(value.function.owner)
+    return value
+}
+
+func is_a_list(key: String): Boolean {
+    var model = high.model.class_named(key)
+    fallback model
+    var written = model.file.path.replace("\\", "/")
+    fallback library.holds(written) and written.ends_with("/common/spite/list.spite")
+    var element = model.bound_types["$element_type"]
+    fallback element and not element.is_nullable
+    return element.kind == 'scalar' or element.kind == 'enumeration' or element.kind == 'object'
+}
+
+func is_a_store(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == language_names.set_at_name and call.arguments.count == 2
+    return call.receiver and is_a_list(call.function.owner)
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func may_write_back(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    if is_a_store(call) {
+        return true
+    }
+    var key = call.function.key
+    if writes_back.contains(key) {
+        return writes_back[key] == true
+    }
+    writes_back[key] = false
+    var body = body_of(call.function)
+    fallback body
+    var only_stores = body.statements.all(only_stores_in) and body.statements.any(stores_an_item_in)
+    writes_back[key] = only_stores
+    return only_stores
+}
+
+func only_stores_in(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute {
+        return true
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
+    return statement.value.class == HighIntermediaryRepresentation.Values.Call
+}
+
+func stores_an_item_in(statement: Compiler.Statement): Boolean {
+    var call = call_made_by(statement)
+    fallback call
+    return may_write_back(call)
+}
+
+func call_made_by(statement: Compiler.Statement): HighIntermediaryRepresentation.Values.Call? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
+    var made = statement.value
+    fallback made.class == HighIntermediaryRepresentation.Values.Call
+    return made
+}
+
+# ../../../documentation/proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from
+func left_by(function: Model.FunctionModel): Places? {
+    var key = function.key
+    if left_behind.contains(key) {
+        return left_behind[key]
+    }
+    var body = body_of(function)
+    fallback body and not being_read.contains(key)
+    being_read.append(key)
+    var places = Places(this)
+    var returns = HighOptimizationPasses.LentAttributes.Pass()
+    if not returns.returns_anywhere(body) {
+        body.statements.each(places.step_over)
+    }
+    being_read.remove(key)
+    left_behind[key] = places
+    return places
+}
+
+func names_assigned_in(function: Model.FunctionModel): List<String> {
+    var reached = reaches_of_the_program()
+    var effects = HighOptimizationPasses.RepeatedCalls.Effects(reached)
+    effects.stays_in_one_function = true
+    var body = body_of(function)
+    effects.note_a_block(body)
+    return effects.assigned
+}

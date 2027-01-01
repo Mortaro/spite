@@ -182,7 +182,20 @@ func emit_a_cold_stop(
     } else if kind == 3 {
         undo_narrow_in_place(arithmetic, target, source, immediate)
     }
+    if arithmetic.reads_without_the_top {
+        extend_an_operand(arithmetic.left)
+        extend_an_operand(arithmetic.right)
+    }
     stop_not_fitting(arithmetic, check)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func extend_an_operand(operand: Integer) {
+    fallback not state.allocation.answers.constant_of(operand)
+    var frames = Frames(state)
+    var held = frames.register_of(operand, encoder.rax)
+    encoder.sign_extend_double_word(held, held)
+    frames.write_from(operand, held)
 }
 
 func stop_not_fitting(

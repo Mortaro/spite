@@ -1,0 +1,28 @@
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+
+func Pass(
+    starting_program: LowIntermediaryRepresentation.LoweredProgram,
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+) {
+    program = starting_program
+    function = starting_function
+}
+
+func transform() {
+    fallback not function.is_resumable and function.gets_further_rooms
+    var block_count = function.blocks.count
+    (0..block_count - 1).each(try_the_loop_at)
+}
+
+func try_the_loop_at(block_index: Integer) {
+    var loop = KeyedLoop(program, function, block_index)
+    fallback loop.looks_right() and loop.is_inside_a_counted_loop() and loop.adds_to_one_total_by_key()
+    var walked = WalkedBody(function, loop)
+    fallback walked.leaves_the_total_to_other_keys() and walked.adds_for_its_key()
+    var table = SumTable(function, loop, walked)
+    fallback table.has_room()
+    table.put_in_front()
+}

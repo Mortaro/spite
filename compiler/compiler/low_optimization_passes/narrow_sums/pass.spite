@@ -1,0 +1,349 @@
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var operands = LowOptimizationPasses.Operands()
+var checks = LowIntermediaryRepresentation.Checks()
+var flow = LowOptimizationPasses.Flow()
+var dominance = LowOptimizationPasses.Dominance()
+var inside = List<Boolean>()
+var members = List<Integer>()
+var summed = List<Integer>()
+var read_whole = Dictionary<Integer, Boolean>()
+var holds_more = Dictionary<Integer, Boolean>()
+var copies = List<LowIntermediaryRepresentation.Instructions.Copy>()
+var seen = List<Boolean>()
+
+var _largest_function = 400
+var _largest_number: Long = 2147483647
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+func transform() {
+    fallback not function.is_resumable and function.blocks.count <= _largest_function
+    fallback function.blocks.any(holds_a_checked_sum)
+    find_what_holds_more()
+    take_every_block()
+    narrow_inside()
+    flow.find_the_edges(function)
+    dominance.read_the_edges(flow.successors, flow.predecessors)
+    var block_count = function.blocks.count
+    (0..block_count - 1).each(narrow_the_loops_ending_at)
+}
+
+func holds_a_checked_sum(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        if is_a_narrow_sum_at(block, index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func is_a_narrow_sum_at(block: LowIntermediaryRepresentation.LowBlock, index: Integer): Boolean {
+    var instruction = block.instructions[index]
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    fallback instruction.width == 'bits_32' and instruction.is_signed
+    var sums = instruction.operator == 'add' or instruction.operator == 'subtract'
+    fallback sums or instruction.operator == 'multiply'
+    return checks.is_checked_at(block.instructions, index)
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func find_what_holds_more() {
+    var parameter = 0
+    while parameter < function.parameter_count {
+        holds_more[parameter] = true
+        parameter = parameter + 1
+    }
+    var block_index = 0
+    while block_index < function.blocks.count {
+        var block = function.blocks[block_index]
+        block.instructions.each(note_what_it_sets)
+        block_index = block_index + 1
+    }
+    var known = -1
+    while known != holds_more.count {
+        known = holds_more.count
+        copies.each(follow_a_copy)
+    }
+}
+
+func note_what_it_sets(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
+        copies.append(instruction)
+        return
+    }
+    fallback not sets_a_narrow_number(instruction)
+    operands.read(instruction)
+    operands.defines.each(note_a_wide_one)
+}
+
+func sets_a_narrow_number(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+        return instruction.number <= _largest_number and instruction.number >= -_largest_number
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.width == 'bits_32' and instruction.is_signed and not instruction.is_swapped
+    }
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return instruction.width == 'bits_32' and instruction.is_signed
+}
+
+func note_a_wide_one(register: Integer) {
+    holds_more[register] = true
+}
+
+func follow_a_copy(copied: LowIntermediaryRepresentation.Instructions.Copy) {
+    fallback holds_more.contains(copied.source)
+    holds_more[copied.target] = true
+}
+
+func take_every_block() {
+    inside.clear()
+    members.clear()
+    var index = 0
+    while index < function.blocks.count {
+        inside.append(true)
+        members.append(index)
+        index = index + 1
+    }
+}
+
+func narrow_the_loops_ending_at(latch: Integer) {
+    var onward = flow.successors[latch]
+    crash onward != null
+    var index = 0
+    while index < onward.count {
+        var header = onward[index]
+        if dominance.dominates(header, latch) {
+            take_the_loop(header, latch)
+            narrow_inside()
+        }
+        index = index + 1
+    }
+}
+
+func take_the_loop(header: Integer, latch: Integer) {
+    inside = none_of_the_blocks()
+    members.clear()
+    inside[header] = true
+    members.append(header)
+    var waiting = [latch]
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken != null
+        if inside[taken] != true {
+            inside[taken] = true
+            members.append(taken)
+            var coming = flow.predecessors_of(taken)
+            coming.each(waiting.append)
+        }
+    }
+}
+
+func none_of_the_blocks(): List<Boolean> {
+    var none = List<Boolean>()
+    var index = 0
+    while index < function.blocks.count {
+        none.append(false)
+        index = index + 1
+    }
+    return none
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func narrow_inside() {
+    summed.clear()
+    read_whole.clear()
+    members.each(note_the_sums_of)
+    fallback not summed.is_empty
+    members.each(note_the_reads_of)
+    summed.remove_where(is_read_whole)
+    fallback not summed.is_empty
+    members.each(leave_out_the_extensions_of)
+    fallback members.count < function.blocks.count
+    members.each(extend_behind)
+}
+
+func note_the_sums_of(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        if is_a_narrow_sum_at(block, index) {
+            var sum = block.instructions[index]
+            note_a_sum(sum)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_sum(sum: Compiler.Instruction) {
+    fallback sum.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    fallback not sum.leaves_the_top and not summed.contains(sum.target)
+    summed.append(sum.target)
+}
+
+func note_the_reads_of(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        if not is_a_narrow_sum_at(block, index) {
+            var instruction = block.instructions[index]
+            note_the_whole_reads(instruction)
+        }
+        index = index + 1
+    }
+}
+
+func note_the_whole_reads(instruction: Compiler.Instruction) {
+    fallback not is_an_extension(instruction)
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and (instruction.width == 'bits_32' and not instruction.is_swapped) {
+        read_whole[instruction.address] = true
+        return
+    }
+    operands.read(instruction)
+    operands.uses.each(note_a_whole_read)
+}
+
+func note_a_whole_read(register: Integer) {
+    read_whole[register] = true
+}
+
+func is_read_whole(register: Integer): Boolean {
+    return read_whole.contains(register) or holds_more.contains(register)
+}
+
+func is_an_extension(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    return instruction.operator == 'bits_or' and instruction.extends_the_sign
+}
+
+func leave_out_the_extensions_of(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        if is_a_narrow_sum_at(block, index) {
+            var sum = block.instructions[index]
+            mark(sum)
+        }
+        index = index + 1
+    }
+}
+
+func mark(sum: Compiler.Instruction) {
+    fallback sum.class == LowIntermediaryRepresentation.Instructions.Arithmetic
+    if summed.contains(sum.target) {
+        sum.leaves_the_top = true
+    }
+    fallback summed.contains(sum.left) or summed.contains(sum.right)
+    sum.reads_without_the_top = true
+}
+
+# ../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
+func extend_behind(block_index: Integer) {
+    var onward = flow.successors[block_index]
+    crash onward != null
+    var index = 0
+    while index < onward.count {
+        var target = onward[index]
+        if inside[target] != true {
+            extend_what_is_read_from(target)
+        }
+        index = index + 1
+    }
+}
+
+func extend_what_is_read_from(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < summed.count {
+        var register = summed[index]
+        seen = none_of_the_blocks()
+        if not is_extended_first(block, register) and is_read_from(block_index, register) {
+            var extension = LowIntermediaryRepresentation.Instructions.Arithmetic(
+                register,
+                'bits_or',
+                register,
+                register,
+                'bits_32',
+                true,
+                false,
+            )
+            extension.extends_the_sign = true
+            block.instructions.insert(0, extension)
+        }
+        index = index + 1
+    }
+}
+
+func is_extended_first(block: LowIntermediaryRepresentation.LowBlock, register: Integer): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        fallback is_an_extension(instruction)
+        operands.read(instruction)
+        if operands.defines.contains(register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_read_from(start: Integer, register: Integer): Boolean {
+    var waiting = [start]
+    while not waiting.is_empty {
+        var taken = waiting.remove_last()
+        crash taken != null
+        if seen[taken] != true {
+            seen[taken] = true
+            if reads_first(taken, register) {
+                return true
+            }
+            if not is_written_in(taken, register) {
+                var onward = flow.successors[taken]
+                crash onward != null
+                onward.each(waiting.append)
+            }
+        }
+    }
+    return false
+}
+
+func reads_first(block_index: Integer, register: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        operands.read(block.instructions[index])
+        if operands.uses.contains(register) {
+            return true
+        }
+        fallback not operands.defines.contains(register)
+        index = index + 1
+    }
+    return false
+}
+
+func is_written_in(block_index: Integer, register: Integer): Boolean {
+    var block = function.blocks[block_index]
+    crash block
+    var index = 0
+    while index < block.instructions.count {
+        operands.read(block.instructions[index])
+        if operands.defines.contains(register) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

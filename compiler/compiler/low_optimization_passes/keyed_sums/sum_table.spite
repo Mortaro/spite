@@ -1,0 +1,248 @@
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+
+var _least_keys = 16
+var _least_items = 16
+var _most_keys = 512
+var _keys_of_an_unknown_limit = 256
+var _bytes_of_a_sum = 8
+var _bits_of_an_integer = 32
+var _keys = 0
+var _made = List<Compiler.Instruction>()
+var _function: LowIntermediaryRepresentation.LowFunction
+var _loop: KeyedLoop
+var _walked: WalkedBody
+
+func SumTable(
+    starting_function: LowIntermediaryRepresentation.LowFunction,
+    starting_loop: KeyedLoop,
+    starting_walked: WalkedBody,
+) {
+    _function = starting_function
+    _loop = starting_loop
+    _walked = starting_walked
+}
+
+func has_room(): Boolean {
+    var limit = _loop.constants[_loop.outer_limit]
+    if limit == null {
+        _keys = _keys_of_an_unknown_limit
+        return true
+    }
+    fallback limit >= _least_keys and limit <= _most_keys
+    _keys = limit
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func put_in_front() {
+    var keys_tested = _function.blocks.count
+    var items_tested = keys_tested + 1
+    var emptied = keys_tested + 2
+    var emptying = keys_tested + 3
+    var starting = keys_tested + 4
+    var walking = keys_tested + 5
+    var adding = keys_tested + 6
+    var following = keys_tested + 7
+    var finished = keys_tested + 8
+    var answering = keys_tested + 9
+    var is_filled = _walked.fresh()
+    var first = _walked.fresh()
+    var room = _walked.fresh()
+    var count = _walked.fresh()
+    _write_constant(is_filled, 0)
+    _write_copy(first, _loop.turned)
+    var reserved = LowIntermediaryRepresentation.Instructions.FrameRoom(room, _keys * _bytes_of_a_sum, 0)
+    reserved.leaves_the_rest_unwritten = true
+    _made.append(reserved)
+    _write_into(count, 'subtract', _loop.outer_limit, first)
+    var past_the_least = _written_with('subtract', count, _least_keys)
+    var span = _constant(_keys - _least_keys)
+    _branch_on('less_or_equal', past_the_least, span, false, items_tested, _loop.outer_header)
+    _end_the_block(keys_tested)
+    var start = _constant(_loop.counter_start)
+    var items = _written('subtract', _loop.limit, start)
+    var least = _constant(_least_items)
+    _branch_on('greater_or_equal', items, least, true, emptied, _loop.outer_header)
+    _end_the_block(items_tested)
+    var at = _walked.fresh()
+    _write_copy(at, room)
+    var taken = _written_with('multiply', count, _bytes_of_a_sum)
+    var end = _written('add', room, taken)
+    var nothing = _constant(_loop.total_start)
+    _jump_to(emptying)
+    _end_the_block(emptied)
+    _write_store(at, nothing)
+    var step = _constant(_bytes_of_a_sum)
+    _write_into(at, 'add', at, step)
+    _branch_on('less', at, end, false, emptying, starting)
+    _end_the_block(emptying)
+    _write_constant(_walked.counter_place, _loop.counter_start)
+    _write_constant(_walked.spoiled_place, 0)
+    _jump_to(walking)
+    _end_the_block(starting)
+    _walked.finding.each(_made.append)
+    var key = _written('subtract', _walked.key_place, first)
+    _branch_on('less', key, count, false, adding, following)
+    _end_the_block(walking)
+    var place = _place_of_a_sum(room, key)
+    _write_load(_walked.held_place, place)
+    _walked.adding.each(_made.append)
+    _write_store(place, _walked.total_place)
+    _jump_to(following)
+    _end_the_block(adding)
+    var one = _constant(1)
+    _write_into(_walked.counter_place, 'add', _walked.counter_place, one)
+    _branch_on('less', _walked.counter_place, _loop.limit, true, walking, finished)
+    _end_the_block(following)
+    var width = _constant(_bits_of_an_integer)
+    var above = _walked.fresh()
+    var is_signed = false
+    var shifting = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        above,
+        'shift_right',
+        _walked.spoiled_place,
+        width,
+        'bits_64',
+        is_signed,
+        false,
+    )
+    _made.append(shifting)
+    var zero = _constant(0)
+    var comparing = LowIntermediaryRepresentation.Instructions.Compare(is_filled, 'equal', above, zero, true)
+    _made.append(comparing)
+    _jump_to(_loop.outer_header)
+    _end_the_block(finished)
+    var turned_by = _written('subtract', _loop.turned, first)
+    var answer = _place_of_a_sum(room, turned_by)
+    _write_load(_loop.total, answer)
+    _jump_to(_loop.after)
+    _end_the_block(answering)
+    _lead_into_the_table(keys_tested)
+    _ask_the_table_first(is_filled, answering)
+    _function.register_count = _walked.next_register
+}
+
+func _lead_into_the_table(table: Integer) {
+    var index = 0
+    while index < _loop.outer_entries.count {
+        var entry = _loop.outer_entries[index]
+        var last = _loop.block_at(entry).instructions.last
+        crash last
+        if last.class == LowIntermediaryRepresentation.Instructions.Jump {
+            last.block = table
+        } else if last.class == LowIntermediaryRepresentation.Instructions.Branch {
+            if last.when_true == _loop.outer_header {
+                last.when_true = table
+            }
+            if last.when_false == _loop.outer_header {
+                last.when_false = table
+            }
+        }
+        index = index + 1
+    }
+}
+
+func _ask_the_table_first(is_filled: Integer, answering: Integer) {
+    var block = _loop.block_at(_loop.outside)
+    var asking = LowIntermediaryRepresentation.Instructions.Branch(is_filled, answering, _loop.header)
+    block.instructions[block.instructions.count - 1] = asking
+}
+
+func _end_the_block(index: Integer) {
+    crash index == _function.blocks.count
+    var block = LowIntermediaryRepresentation.LowBlock()
+    block.place = _loop.block_at(_loop.header).place
+    block.instructions = _made
+    _function.blocks.append(block)
+    _made = List<Compiler.Instruction>()
+}
+
+func _constant(number: Long): Integer {
+    var target = _walked.fresh()
+    _write_constant(target, number)
+    return target
+}
+
+func _write_constant(target: Integer, number: Long) {
+    var constant = LowIntermediaryRepresentation.Instructions.Constant(target, number)
+    _made.append(constant)
+}
+
+func _write_copy(target: Integer, source: Integer) {
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(target, source)
+    _made.append(copied)
+}
+
+func _written(
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+): Integer {
+    var target = _walked.fresh()
+    _write_into(target, operator, left, right)
+    return target
+}
+
+func _written_with(
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    number: Integer,
+): Integer {
+    var right = _constant(number)
+    return _written(operator, left, right)
+}
+
+func _write_into(
+    target: Integer,
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+) {
+    var is_signed = true
+    var wraps = false
+    var arithmetic = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        target,
+        operator,
+        left,
+        right,
+        'bits_64',
+        is_signed,
+        wraps,
+    )
+    _made.append(arithmetic)
+}
+
+func _place_of_a_sum(room: Integer, key: Integer): Integer {
+    var offset = _written_with('multiply', key, _bytes_of_a_sum)
+    return _written('add', room, offset)
+}
+
+func _write_load(target: Integer, address: Integer) {
+    var loaded = LowIntermediaryRepresentation.Instructions.Load(target, address, 0, 'bits_64', true, "", false)
+    _made.append(loaded)
+}
+
+func _write_store(address: Integer, source: Integer) {
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, source, 'bits_64', "", false)
+    _made.append(stored)
+}
+
+func _branch_on(
+    comparison: LowIntermediaryRepresentation.Instructions.Compare.Comparison,
+    left: Integer,
+    right: Integer,
+    is_signed: Boolean,
+    when_true: Integer,
+    when_false: Integer,
+) {
+    var condition = _walked.fresh()
+    var comparing = LowIntermediaryRepresentation.Instructions.Compare(condition, comparison, left, right, is_signed)
+    _made.append(comparing)
+    var branch = LowIntermediaryRepresentation.Instructions.Branch(condition, when_true, when_false)
+    _made.append(branch)
+}
+
+func _jump_to(block: Integer) {
+    var jumped = LowIntermediaryRepresentation.Instructions.Jump(block)
+    _made.append(jumped)
+}

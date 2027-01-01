@@ -299,7 +299,7 @@ func check_an_instruction(instruction: Compiler.Instruction, bases: List<Integer
         LowIntermediaryRepresentation.Instructions.Check: return
         LowIntermediaryRepresentation.Instructions.Compare: rule_out()
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: rule_out()
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: rule_out()
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return
         LowIntermediaryRepresentation.Instructions.Store: rule_out()
         LowIntermediaryRepresentation.Instructions.Call: rule_out()
         LowIntermediaryRepresentation.Instructions.CallAt: rule_out()
@@ -390,11 +390,24 @@ func check_a_definition(side: LowIntermediaryRepresentation.LowBlock, register: 
         return
     }
     fallback not accumulates_in(side, instruction, register, defining)
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
+    if makes_a_decimal_from(side, register) {
         rule_out()
         return
     }
     check_a_temporary(side, defining)
+}
+
+# ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
+func makes_a_decimal_from(side: LowIntermediaryRepresentation.LowBlock, held: Integer): Boolean {
+    var index = 0
+    while index < side.instructions.count {
+        var instruction = side.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and (is_the_value_on_entry(instruction.left, held) or is_the_value_on_entry(instruction.right, held)) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func accumulates_in(

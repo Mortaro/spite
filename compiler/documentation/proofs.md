@@ -4376,10 +4376,17 @@ refuses nothing (D1781).
 
 ### A value followed through calls is the slot it was read from
 
-- **Status**: missing.
-- **Rule**: a call made as a statement that only stores back what each slot already holds is dropped.
-- **Falls back**: the call runs.
-- **Checked by**: tests/attributes/mirrored_write_backs (output only).
+- **Status**: built for stores into lists and assignments of attributes.
+- **Rule**: a place (a name or an attribute) is known to hold what it was last set to: another place, a number, or the item read from `list[index]`. A
+  called function is walked the same way from nothing known, and what its attributes hold at its end is known after the call, with its
+  parameters replaced by the arguments. Whatever a statement may change is forgotten, by the same reading as for
+  [two equal calls](#two-equal-calls-with-nothing-between-them-answer-the-same). A call made as a statement that only stores back what each slot already holds
+  is dropped.
+- **Falls back**: the call runs. So it does after a function that may return early, for an argument that is more than a name, an attribute or a constant, and when
+  a place is reached through more than three others.
+- **Lives in**: `high_optimization_passes/written_back_items` (`places.spite` holds what is known, `slots.spite` what each function leaves, `renaming.spite` puts
+  the arguments in).
+- **Checked by**: tests/optimizing/a_call_that_changes_nothing_is_not_made, tests/attributes/mirrored_write_backs (output only).
 
 ### An item a name holds from its list is not counted
 
