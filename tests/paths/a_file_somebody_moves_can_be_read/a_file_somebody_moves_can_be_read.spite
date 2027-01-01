@@ -1,0 +1,21 @@
+uses build = Build()
+
+var path: Path = ".spite/a_file_somebody_moves.txt"
+var new_path: Path = ".spite/a_file_somebody_moved.txt"
+
+# ../../../standard_library/documentation/files.md
+func test_a_file_somebody_moves_can_be_read() {
+    fallback build.target_operating_system == "windows"
+    var file = File(path)
+    crash file.write_string("still here")
+    var somebody = Somebody()
+    crash somebody.opens(path)
+    var text = file.read_as_string()
+    crash text == "still here"
+    crash file.write_string("written meanwhile")
+    crash file.read_as_string() == "written meanwhile"
+    crash file.move_to(new_path)
+    crash file.read_as_string() == "written meanwhile"
+    crash somebody.lets_go()
+    crash file.remove()
+}

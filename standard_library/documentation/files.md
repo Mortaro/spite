@@ -136,8 +136,11 @@ too. If it matters, write to a new file, then remove the old one and move the ne
 
 On Windows a file can be moved to another drive. On Linux `move_to` answers `false` for another disk.
 
-While another program has the file open, Windows usually refuses to move or remove it: you get `false`. Linux does it anyway, and that program
-goes on with the file it has.
+To hand a finished file to another program, write it beside its place and move it there. The other program then finds nothing or the whole file, and it can read it at
+once, on both systems.
+
+A Spite program that reads or writes a file keeps nobody from moving or removing it. Other programs may: while one of them has the file open, Windows often refuses, and
+you get `false`. Linux does it anyway, and that program goes on with the file it has.
 
 ```gdscript title=rename_a_file/rename_a_file.spite entry
 uses console = Console()

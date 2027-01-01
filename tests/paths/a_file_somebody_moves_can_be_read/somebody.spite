@@ -1,0 +1,51 @@
+var kernel = DynamicLibrary()
+
+var _handle: Long = 0
+var _deleting: Long = 65536
+var _sharing_everything = 7
+var _open_existing = 3
+var _normal = 128
+
+func Somebody() {
+    crash kernel.load_file("kernel32.dll")
+    kernel.declarations["create_file"] = DynamicLibrary.FunctionDeclaration(
+        "CreateFileW",
+        [
+            DynamicLibrary.Argument("path", DynamicLibrary.CWideString)
+            DynamicLibrary.Argument("access", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("sharing", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("security", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("disposition", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("template", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    kernel.declarations["close_handle"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        DynamicLibrary.CBool,
+    )
+}
+
+# ../../../standard_library/documentation/files.md
+func opens(path: Path): Boolean {
+    var nothing: Long = 0
+    var written: String = path
+    var call = DynamicLibrary.Call(kernel.declarations["create_file"])
+    call.arguments["path"] = written
+    call.arguments["access"] = _deleting
+    call.arguments["sharing"] = _sharing_everything
+    call.arguments["security"] = nothing
+    call.arguments["disposition"] = _open_existing
+    call.arguments["flags"] = _normal
+    call.arguments["template"] = nothing
+    _handle = call.call()
+    return _handle > 0
+}
+
+func lets_go(): Boolean {
+    var call = DynamicLibrary.Call(kernel.declarations["close_handle"])
+    call.arguments["handle"] = _handle
+    return call.call()
+}
