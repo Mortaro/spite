@@ -10906,10 +10906,10 @@ func total_of(points: List<Point>): Long {
 
 A list whose objects are made only for it and are only read keeps them inside its storage, one after the other. Then `x` lies at
 `index * size + offset`, and the size of a `Point` is larger than the 4 bytes read. One `gather` reads the four `x` at once: each lane holds the
-place of its pass, the counter times the size.
+place of its pass, the counter times the size, worked out in 64 bits so that no long list makes it wrong.
 
-- **When it applies:** a read of 4 or 8 bytes, where the object's size is a power of two up to 4096 bytes.
-- **When it does not:** a processor without AVX2, and an object whose size isn't a power of two, such as one of 12 bytes.
+- **When it applies:** a read of 4 or 8 bytes, where the object takes at most 4096 bytes.
+- **When it does not:** a processor without AVX2.
 - **What a program can observe:** only time.
 
 Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.

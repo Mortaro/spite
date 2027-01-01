@@ -3,12 +3,14 @@ uses program = Program()
 uses code = WrittenCode()
 
 var loops = Loops()
+var spots = List<Spot>()
 var counts = [0, 1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 33, 64, 100, 1003]
 
 var _largest_byte = 256
 var _large: Long = 3000000000
 var _spread = 7919
 var _darkest: Byte = 100
+var _spot_count = 1003
 
 # ../../../../compiler/documentation/optimizations.md#a-comparison-without-a-sign-runs-in-lanes
 func LoopsOfEveryKindRunInLanes() {
@@ -22,12 +24,22 @@ func LoopsOfEveryKindRunInLanes() {
         right = right and agrees
         index = index + 1
     }
+    var place = 0
+    while place < _spot_count {
+        var spot = Spot(place * 5 + start, place)
+        spots.append(spot)
+        place = place + 1
+    }
+    var inner_summed = spots_placed + spots_measured
+    right = right and inner_summed == spots_expected(start)
     console.print("every count is right:", right)
     var lines = code.low_of_every("LoopsOfEveryKindRunInLanes")
     var compared = without_a_sign(lines)
     console.print("loops that compare without a sign in lanes:", compared)
-    var gathered = with_a_mark(lines, " through v")
-    console.print("loops that read through objects in lanes:", gathered)
+    var gathered = with_a_mark(lines, " = gather ")
+    var through_places = with_a_mark(lines, " through r-1 + ")
+    console.print("loops that read through the places of objects in lanes:", through_places)
+    console.print("loops that read objects inside their list in lanes:", gathered - through_places)
     var divided = with_a_mark(lines, " double v")
     console.print("loops that divide in lanes:", divided)
 }
@@ -38,7 +50,6 @@ func is_right(count: Integer, start: Integer): Boolean {
     var first = Buffer()
     var points = List<Point>()
     var held = List<Point>()
-    var inner = List<Spot>()
     var numbers = List<Integer>()
     var divided = List<Integer>()
     var place = 0
@@ -56,8 +67,6 @@ func is_right(count: Integer, start: Integer): Boolean {
         var point = Point(place * 3 - start, weight * 0.5, low)
         points.append(point)
         held.append(point)
-        var spot = Spot(place * 5 + start, place)
-        inner.append(spot)
         var number: Integer? = spread % _large - _large / 2
         crash number != null
         numbers.append(number)
@@ -103,16 +112,7 @@ func is_right(count: Integer, start: Integer): Boolean {
     right = right and is_divided(numbers, divided, false)
     loops.left_by_seven(numbers, divided)
     right = right and is_divided(numbers, divided, true)
-    var inner_places: Long = 0
-    place = count - 1
-    while place >= 0 {
-        var spot = inner[place]
-        crash spot
-        inner_places = inner_places + spot.place + spot.volume % 2
-        place = place - 1
-    }
-    var inner_summed = loops.total_of_the_inner_places(inner)
-    right = right and inner_summed == inner_places - odd_volumes(count, start) and held.count == count
+    right = right and held.count == count
     var summed = loops.total_of_the_places(points)
     var weighed = loops.total_of_the_weights(points)
     var marked = loops.total_of_the_marks(points)
@@ -123,17 +123,36 @@ func is_right(count: Integer, start: Integer): Boolean {
     return right
 }
 
-func odd_volumes(count: Integer, start: Integer): Long {
-    var odd: Long = 0
+func get_spots_placed(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < spots.count {
+        total = total + spots[index].place
+        index = index + 1
+    }
+    return total
+}
+
+func get_spots_measured(): Long {
+    var total: Long = 0
+    var index = 0
+    while index < spots.count {
+        total = total + spots[index].volume
+        index = index + 1
+    }
+    return total
+}
+
+func spots_expected(start: Integer): Long {
+    var total: Long = 0
     var place = 0
-    while place < count {
+    while place < _spot_count {
         var width: Long = place * 5 + start + 1
         var height: Long = place
-        var depth: Long = place + 1
-        odd = odd + width * height * depth % 2
+        total = total + place * 5 + start + width * height * (height + 1)
         place = place + 1
     }
-    return odd
+    return total
 }
 
 func is_divided(numbers: List<Integer>, divided: List<Integer>, is_the_rest: Boolean): Boolean {

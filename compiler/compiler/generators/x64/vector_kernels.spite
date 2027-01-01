@@ -26,6 +26,8 @@ var call_shape: CallShape
 
 var _compare_greater_doublewords_opcode = 102
 var _gather_by_doublewords_opcode = 144
+var _multiply_signed_doublewords_to_quadwords_opcode = 40
+var _multiply_doublewords_opcode = 64
 var _gather_by_quadwords_opcode = 145
 var _pack_words_opcode = 103
 var _pack_doublewords_opcode = 107
@@ -1033,10 +1035,11 @@ func emit_a_whole(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
     var right = physical_of(step.right, copy)
     var adding = added_code(wide)
     var subtracting = subtracted_code(wide)
+    var multiplying = multiplied_code(wide)
     switch step.arithmetic {
         'add': encoder.vector_registers(1, 1, false, long, adding, target, left, right)
         'subtract': encoder.vector_registers(1, 1, false, long, subtracting, target, left, right)
-        'multiply': encoder.vector_registers(2, 1, false, long, 64, target, left, right)
+        'multiply': encoder.vector_registers(2, 1, false, long, multiplying, target, left, right)
         'bits_and': encoder.vector_registers(1, 1, false, long, _packed_and_opcode, target, left, right)
         'bits_or': encoder.vector_registers(1, 1, false, long, _packed_or_opcode, target, left, right)
         'divide': crash
@@ -1047,6 +1050,14 @@ func emit_a_whole(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
         'rotate_right': crash
         'square_root': crash
     }
+}
+
+# ../../../documentation/optimizations.md#an-object-inside-its-list-is-read-in-lanes
+func multiplied_code(wide: Boolean): Integer {
+    if wide {
+        return _multiply_signed_doublewords_to_quadwords_opcode
+    }
+    return _multiply_doublewords_opcode
 }
 
 func added_code(wide: Boolean): Integer {

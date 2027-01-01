@@ -79,14 +79,23 @@ func gather_across(loaded: LowIntermediaryRepresentation.Instructions.Load, scal
     var size = widths.size_of_width(loaded.width)
     var moved = lanes.long_at(state.shifts, loaded.address)
     var offset = moved + loaded.offset
-    var is_a_power = scale > size and scale.bits_and(scale - 1) == 0
-    if not is_a_power or scale > _widest_stride or offset < -1000000 or offset > 1000000 or not counting.fits(state.counter) {
+    if scale <= size or scale > _widest_stride {
+        state.failed = true
+        return
+    }
+    if offset < -1000000 or offset > 1000000 or not counting.fits(state.counter) {
         state.failed = true
         return
     }
     var lane = counting.counted_lane()
     lane = lanes.widened(lane, true)
-    lane = counting.scaled(lane, scale, 'whole_64')
+    if scale.bits_and(scale - 1) == 0 {
+        lane = counting.scaled(lane, scale, 'whole_64')
+    } else {
+        var translating = Translating(state)
+        var size_lane = lanes.number_lane(scale, 'whole_64')
+        lane = translating.whole_step('multiply', 'whole_64', lane, size_lane)
+    }
     fallback not state.failed
     var base = lanes.integer_at(state.bases, loaded.address)
     var placed: Integer = offset
