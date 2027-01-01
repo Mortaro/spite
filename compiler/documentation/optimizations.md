@@ -5359,7 +5359,7 @@ a closure the copy hands on, stores, compares or counts. What a moron can observ
 
 ```gdscript piece
 var total = 0
-var is_squared: Boolean
+var is_squared = false
 
 func add(value: Integer) {
     if is_squared {
