@@ -3,6 +3,7 @@
 var works = List<Work>()
 var needing_a_check = List<Work>()
 var clash = ""
+var shared_texts: SharedTexts
 
 var _high: HighIntermediaryRepresentation.HighProgram
 var _built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
@@ -14,11 +15,13 @@ func RunOfWork(
     starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
     starting_owner: Model.ClassModel,
     starting_body: HighIntermediaryRepresentation.Statements.Block,
+    weights: Proofs.WorkWeights,
 ) {
     _high = starting_high
     _built_by_key = starting_built
     _owner = starting_owner
     _body = starting_body
+    shared_texts = SharedTexts(starting_high, weights)
 }
 
 func takes(next: Work): Boolean {
@@ -26,18 +29,28 @@ func takes(next: Work): Boolean {
         clash = next.refusal
         return false
     }
+    var asked = List<Work>()
     var index = 0
     while index < works.count {
         var earlier = works[index]
         fallback not reads_its_answer(next, earlier) and not writes_an_operand(earlier, next)
         if not is_apart_by_place(earlier, next) {
             fallback is_apart_by_owner(earlier, next)
-            note_a_check(earlier)
-            note_a_check(next)
+            asked.append(earlier)
+            asked.append(next)
         }
+        fallback not would_wait_for_a_text(earlier, next)
         index = index + 1
     }
+    asked.each(note_a_check)
     works.append(next)
+    return true
+}
+
+# ../../../documentation/proofs.md#two-calls-that-keep-one-constant-text-stay-in-order
+func would_wait_for_a_text(earlier: Work, next: Work): Boolean {
+    fallback shared_texts.outweigh(earlier, next)
+    clash = "both keep the same constant text so often that two threads would mostly wait for each other to count it"
     return true
 }
 

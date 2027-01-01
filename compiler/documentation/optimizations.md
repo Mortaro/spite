@@ -9695,7 +9695,8 @@ or an object that the function made, is handed only what's already there, and we
 [independent calls](#independent-calls-in-a-row-run-at-once) do. Between two of them only numbers may be worked out.
 
 **When it does not apply:** the work prints, reads a file or calls a library; it uses a singleton; it takes a `fallback` whose place a crash report would show;
-it may let go of an object whose end runs code (a `drop()`); it is handed what an earlier call writes or answers. The report names each pair of heavy calls that
+it may let go of an object whose end runs code (a `drop()`); it is handed what an earlier call writes or answers; or both calls
+[keep one constant text](proofs.md#two-calls-that-keep-one-constant-text-stay-in-order) every few steps, which two threads do slower than one. The report names each pair of heavy calls that
 stay in order, with the reason, under "Calls run one after the other", and each run that was split under "Calls run at once".
 
 **What a program can observe:** the time, and which of two crashing calls reports

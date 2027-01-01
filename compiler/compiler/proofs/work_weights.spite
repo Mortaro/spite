@@ -15,6 +15,8 @@ var is_rough = false
 var may_skip = false
 var rough_functions = List<String>()
 var skipping_functions = List<String>()
+var weight_of_a_step = 1
+var kept_texts: KeptTexts? = null
 var model = Model.ProgramModel()
 var numbers_nothing_writes: Dictionary<String, Compiler.Value>
 
@@ -30,12 +32,22 @@ func WorkWeights(high: HighIntermediaryRepresentation.HighProgram) {
     }
 }
 
+# ../../documentation/proofs.md#two-calls-that-keep-one-constant-text-stay-in-order
+func count_the_texts(counting: KeptTexts) {
+    kept_texts = counting
+    weight_of_a_step = 0
+}
+
 func weight_of_call(call: HighIntermediaryRepresentation.Values.Call): Integer {
     var key = call.function.key
     var body_weight = weight_of_function(key)
     var arguments_weight = weight_of_values(call.arguments)
     var receiver_weight = weight_of_value(call.receiver)
-    return capped(body_weight + arguments_weight + receiver_weight)
+    var texts_weight = 0
+    if kept_texts {
+        texts_weight = kept_texts.count_in_a_call(call.function, call.arguments)
+    }
+    return capped(body_weight + arguments_weight + receiver_weight + texts_weight)
 }
 
 # ../../documentation/optimizations.md#a-call-through-a-type-weighs-what-its-heaviest-class-does
@@ -185,22 +197,31 @@ func weight_of_statement(statement: Compiler.Statement): Integer {
         HighIntermediaryRepresentation.Statements.Assign: return weight_of_a_line(statement.value)
         HighIntermediaryRepresentation.Statements.Evaluate: return weight_of_a_line(statement.value)
         HighIntermediaryRepresentation.Statements.Return: return weight_of_a_line(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: return weight_of_a_line(statement.value)
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return weight_of_a_line(statement.value)
-        HighIntermediaryRepresentation.Statements.Stop: return 1
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return weight_of_a_kept_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return weight_of_a_kept_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: return weight_of_a_step
     }
 }
 
 func weight_of_a_line(value: Compiler.Value?): Integer {
     var inside = weight_of_value(value)
-    return capped(1 + inside)
+    return capped(weight_of_a_step + inside)
+}
+
+func weight_of_a_kept_value(value: Compiler.Value?): Integer {
+    var line = weight_of_a_line(value)
+    if kept_texts {
+        var stored = kept_texts.count_stored(value)
+        return capped(line + stored)
+    }
+    return line
 }
 
 func weight_of_a_loop(loop: HighIntermediaryRepresentation.Statements.While): Integer {
     var body = weight_of_block(loop.body)
     var tested = weight_of_value(loop.condition)
     var bound = bound_of(loop.condition)
-    var each_pass = capped(body + tested + 1)
+    var each_pass = capped(body + tested + weight_of_a_step)
     return capped_product(each_pass, bound)
 }
 
@@ -297,7 +318,7 @@ func weight_of_an_if(branch: HighIntermediaryRepresentation.Statements.If): Inte
             note_a_choice(then_weight, weight)
         }
         stops = false
-        weight = capped(1 + tested + heavier)
+        weight = capped(weight_of_a_step + tested + heavier)
     }
     return weight
 }

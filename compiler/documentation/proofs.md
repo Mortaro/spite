@@ -4862,6 +4862,22 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 - **Lives in**: `banded_loops/owned/walks.spite`.
 - **Checked by**: tests/optimizing/what_a_union_holds_is_asked_for_too.
 
+### Two calls that keep one constant text stay in order
+
+- **Status**: built (mortaro/spite#109).
+- **Rule**: a constant text lies in the program once, and its count tells how many places hold it. Each time a call puts `"data"` into an attribute or a list, it
+  counts the text up, and down again when the place is given something else. When two calls do that at once with the same text, both processors want the same few
+  bytes. So each call is weighed a second time, by how many constant texts it keeps (`WorkWeights.count_the_texts`). When one kept text comes for less than 128
+  steps in both calls, and both keep the same text, they stay in order.
+- **Kept** is a text given to an attribute, or handed to a function that puts it into one or into a list (`proofs/kept_texts.spite` follows the parameter, so
+  `append`, `insert` and a constructor are all seen). A text that is only compared, joined or answered costs nothing extra.
+- **Why**: two searches that each list 22 words three million times took 1.5 s in order and 4.9 s at once. Storing one text costs about 80 ns when two
+  threads do it, as much as 130 steps.
+- **Falls back**: the calls run in order, as written, and the optimisation report says so.
+- **Missing**: an object that both calls only read but keep again and again in an attribute costs the same and isn't asked about, nor are the bands of a loop.
+- **Lives in**: `calls_apart/shared_texts.spite`.
+- **Checked by**: tests/optimizing/calls_that_may_meet_run_in_order, tests/loops/small_set_searched_in_a_loop.
+
 ### Calls in a row that write apart
 
 - **Status**: built (mortaro/spite#109, mortaro/spite#218).
@@ -4882,6 +4898,7 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   let go of an object whose end runs code (`CallsApart.Endings`) is never apart.
   A call may still end the program. Then the crash that comes first is the one that is told, as with any two threads (D1747).
 - **Buys**: [calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once).
+- **Asked last**: whether it pays, since [two calls that keep one constant text stay in order](#two-calls-that-keep-one-constant-text-stay-in-order).
 - **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
 - **Lives in**: the high pass `calls_apart`, right after `smallest_lists`, so that a list which one call alone reaches keeps its index, its queue or its heap (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
   writes the question).
