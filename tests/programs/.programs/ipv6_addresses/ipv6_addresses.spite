@@ -1,16 +1,18 @@
 uses console = Console()
+uses ports = FreePort()
 
 var ipv4 = Tcp.Server()
 var ipv6 = Tcp.Server()
 
-var _ipv4_tcp_port = 47321
-var _ipv6_tcp_port = 47322
-var _unused_port = 47323
-var _ipv6_udp_port = 47324
-var _ipv4_udp_port = 47325
+var _ipv4_tcp_port = ports.take_for("first")
+var _ipv6_tcp_port = ports.take_for("second")
+var _unused_port = ports.take_for("third")
+var _ipv6_udp_port = ports.take_for("fourth")
+var _ipv4_udp_port = ports.take_for("fifth")
 
 # ../../../../tests/README.md#a-test-that-listens
 func Ipv6Addresses() {
+    load "../../../.shared/free_port"
     var loopback6 = address_of("::1")
     var loopback4 = address_of("127.0.0.1")
     if not ipv6.listen_at(loopback6, _ipv6_tcp_port) {
@@ -23,7 +25,7 @@ func Ipv6Addresses() {
     reach(ipv4, "localhost", _ipv4_tcp_port)
     var unknown = Tcp.Client()
     var refused = unknown.connect(loopback6, _unused_port)
-    console.print("nobody on ::1 port 47323:", refused)
+    console.print("nobody on ::1 at a port nobody holds:", refused)
     ipv4.close()
     ipv6.close()
     datagrams(loopback4, loopback6)

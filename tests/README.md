@@ -301,7 +301,19 @@ starts them. The test `the_repository_holds_no_script_for_one_system` looks thro
 ### A test that listens
 
 Listen on `127.0.0.1` or `::1`. When a new program listens on every address, Windows asks the person at the computer whether it may, so a
-test about that runs only on Linux. Take no port from 47400 to 47799: the compiler listens there itself.
+test about that runs only on Linux.
+
+### A test names no port
+
+No file of the tests holds a port number, since two runs of the tests on one computer, such as the release and the development run of one commit,
+would meet at it. A program that listens asks for a free port: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its
+first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
+starts with `--repl-port` gets its port from the test: `Started` takes a free one for each program, so the test writes
+`program.flags = ["--repl-port={program.port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
+port in an environment variable. What a program prints about a port says whether it is the one asked for, not its number.
+
+The test `no_test_names_a_fixed_port` looks through every file and fails at a line that names a number of a port in a file that listens. A test about the
+number itself is on its list, with the reason.
 
 ### What the compiler says
 

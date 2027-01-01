@@ -1,10 +1,11 @@
 uses console = Console()
+uses ports = FreePort()
 
 var http = Http.Server()
 var sockets = WebSocket.Server(http)
 var clients = List<Tcp.Client>()
 
-var _port = 47931
+var _port = ports.take_for("first")
 var _sample_key = "dGhlIHNhbXBsZSBub25jZQ=="
 var _medium_size = 300
 var _large_size = 70000
@@ -31,6 +32,7 @@ var _half_bytes: List<Integer> = [136, 129, 0, 0, 0, 0, 3]
 var _reserved_bytes: List<Integer> = [136, 130, 0, 0, 0, 0, 3, 237]
 
 func WebSocketServerSide() {
+    load "../../../.shared/free_port"
     crash http.listen_locally(_port)
     handshake()
     refusals()
