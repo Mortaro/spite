@@ -4,7 +4,7 @@ The syntax tree says what was written. The high representation says what it mean
 names the one function it reaches. The [proofs](proofs.md) and most [optimisations](optimizations.md) read it, because "may
 this be null?" has no answer in the tree.
 
-`spite --release --high-ir` writes it to `.spite/build/<name>.high_ir.txt`. This is `sum_price()`, which the compiler wrote
+`spite --release --inspect=high-ir` writes it to `.spite/build/<name>.high_ir.txt`. This is `sum_price()`, which the compiler wrote
 for a `List` of items with a `price` (each line goes on with every field of the statement, left out here):
 
     function List_of_Shop_Item.sum_price(): Integer
@@ -138,7 +138,7 @@ can't write it into your file, and two copies of a generic function each get the
 a rule about what the program wrote does not judge it, and errors speak about the written form.
 
 Nothing of it is cached. It is made again for each copy on every build, so what it reads from the build's settings (the
-short site names of `--optimized`, the `--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
+`--trace-fallbacks` flag a fallback hands `failed`) is always this build's.
 
 ### A fallback is an if that notes and returns
 
@@ -384,7 +384,7 @@ and no more:
 - **It may read the private members** of `Json` and `Buffer` (`_members_or_null`, `_append_flag`, `_append_bytes`), as the members a class is given do. The
   privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
 - **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
-  and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--final-classes`
+  and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--inspect=classes`
   (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
   (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
 

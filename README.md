@@ -108,7 +108,7 @@ second after you save it. And it's machine code: nothing is interpreted, before 
 **For an agent, this is the whole loop.** Save a file, send one line, read one line back:
 
 ```text
-$ spite --connect --command="hero.health = 1000"
+$ spite --eval="hero.health = 1000"
 {"ok":true,"value":"","type":""}
 ```
 
@@ -241,10 +241,10 @@ with a link to the next.
 
 **Tooling**
 
-21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--final-classes`,
-    `--development`, and which build to measure.
+21. [compiler.md](documentation/compiler.md): every command and flag, the outputs and where they go, `--inspect`,
+    the development and the release build, and which one to measure.
 22. [repl.md](documentation/repl.md): the REPL, a console of Spite lines run in the running program, the same lines over a
-    socket with `spite --connect`, and live reload.
+    socket with `spite --eval`, and live reload.
 23. [testing.md](documentation/testing.md): a test is a function that crashes; `spite --test` finds and runs them, each on its own.
 24. [optimizations.md](documentation/optimizations.md): everything the compiler optimises without being asked, and what (if
     anything) you could notice.

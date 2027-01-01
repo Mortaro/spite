@@ -184,7 +184,7 @@ func PatchedRepository() {
 4
 ```
 
-To see how a class ended up, use [`--final-classes`](#final-classes).
+To see how a class ended up, use [`--inspect=classes`](#final-classes).
 
 ### The `spite` folder beside the program
 
@@ -475,7 +475,7 @@ Those paths are on the machine that built the program. This is good while you de
 
 ## Final classes
 
-When several mods change a class, `--final-classes=folder` shows what came out. It writes every class as it is after all loads, and marks each function and
+When several mods change a class, `--inspect=classes` shows what came out. It writes every class as it is after all loads, and marks each function and
 attribute with the file it came from. What it writes is a program that you can compile ([compiler.md](compiler.md#inspect-merged-classes)).
 
 In there you also see functions without a body. Those are written by the compiler, such as the reading of a byte in a `Buffer`. In your own code, a

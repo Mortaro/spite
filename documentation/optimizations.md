@@ -28,8 +28,7 @@ real surprise, so every cost that remains is written down on this page, under th
 `--optimization-report` lists every place in your program where one of them fell back
 ([compiler.md](compiler.md#read-what-was-not-optimised)).
 
-**Internals stay ordinary objects where you inspect them.** A `--repl`, `--repl-port`, `--hot-reload` or
-`--development` build is an *inspectable* build: every attribute of your classes keeps its
+**Internals stay ordinary objects where you inspect them.** A development build is an *inspectable* build: every attribute of your classes keeps its
 declared place, and the optimisations that hide something (tree shaking, static singletons, folded dictionaries,
 shrunk layouts) are not applied, because code added later may read any of it. Everything
 else on this page changes how fast the program runs, not what it is made of.
@@ -231,7 +230,7 @@ func greet(kind: String) {
 
 A program that only ever calls `greet("plain")` has no `shout` in it. A function taken as a value, called through a
 shape or by the compiler, a constructor, and a condition that calls something are left as written, and a build
-that holds the program for a reload (`--hot-reload`, `--development`, the REPL) does not do this, so a save that
+that holds the program for a reload (every development build) does not do this, so a save that
 calls `greet("loud")` runs `shout`. What you can observe: a smaller executable and the time, and nothing else.
 
 ### A function only a replaced call reached is not compiled
@@ -245,7 +244,7 @@ code the program can run. A constructor and `drop` are always compiled.
 
 A small function is written into the code that calls it. When no call of it is left, and nothing holds it as a value,
 a callback or the start of a thread, the function itself is left out of the executable. A build that holds the program
-for a reload (`--hot-reload`, `--development`, the REPL) keeps it, since a save or a line may call it. What you can
+for a reload (every development build) keeps it, since a save or a line may call it. What you can
 observe: a smaller executable, by half for a program that prints one line. A crash in such code still names the
 function you wrote, with its file and line; the `.functions` file beside the executable has no line for it.
 
@@ -798,7 +797,7 @@ assigned again: `keeper.held.name` is `"Monster"`); the names and counts of `att
 ([reflection.md](reflection.md#known-while-compiling)). The other dictionaries, a class object read from a list, from
 an attribute something else writes, or from a parameter of a function not compiled for one class, are read at run
 time, and so is every read of a class object code a `drop()` can reach reads, which at exit halts as usual when the
-class object was already let go. Builds that keep everything (`--development`, `--repl`, `--hot-reload`) read them at
+class object was already let go. Builds that keep everything (every development build) read them at
 run time too. What you can observe: the time and a smaller executable.
 
 ### A class object is static data
@@ -809,7 +808,7 @@ thread reads it first. One that holds only texts, numbers, flags and other class
 holds a collection (an enum's `values`, a class's `functions`) gets it once, before the entry runs, and lets go of it
 at exit as usual. A class object a `drop()` run at exit can reach is still made on its first read, so a read after
 it was let go halts as usual; so is every class object of a program whose `drop()` asks the class of a value, and
-every one in a build that keeps everything (`--development`, `--repl`, `--hot-reload`). What you can observe: under
+every one in a build that keeps everything (every development build). What you can observe: under
 `--debug-memory`, no allocation for the class object itself, and its collections counted from the start even when
 the path that reads it never runs.
 
@@ -1074,7 +1073,7 @@ list, a dictionary key, a fallback's report). This holds when the compiler prove
 only while one local holds it (true of every program that writes text through the library), and it does not apply
 to a literal that starts a text the function then writes into through a private function of `String` (the library's
 own code, or a program reopening `String`), which is made each time as usual: no public function writes into a text. Appending in place (`text = "{text}more"`) copies the literal at the first
-append. It is off in `--development`, `--repl` and `--hot-reload` builds. What you can observe: fewer allocations
+append. It is off in development builds. What you can observe: fewer allocations
 under `--debug-memory`, and two evaluations of one literal answer the same object. `--optimization-report` lists
 each literal still made, and why, under "Text literals made on each evaluation"
 ([compiler.md](compiler.md#read-what-was-not-optimised)).
@@ -1864,8 +1863,7 @@ its name: a function a reopening of `List` writes as the same loop (a new list, 
 appends the given function's answer, the list returned) runs in bands the same way.
 
 **What a program can observe:** the time, and the same output and the same list. As in any band, a crash reports
-its band's frames, and of two calls that would crash either may be the one reported. Not in `--hot-reload`, `--repl`
-or `--development` builds.
+its band's frames, and of two calls that would crash either may be the one reported. Not in development builds.
 
 ### A band that finishes early takes the next chunk
 
@@ -1946,7 +1944,7 @@ the same way. Passes that do little beside asking run in order: they would only 
 A loop whose passes name a singleton runs in bands only when that singleton is already made as the loop starts;
 otherwise it runs in order, so the bands never make one.
 
-What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+What you can observe: the time and the same output. Not in development builds.
 
 ### A pass may append to a list its function made
 
@@ -1976,7 +1974,7 @@ made, or a place outside the loop (a local, `this`, or an attribute of one that 
 starts, it runs as one band if one of those places holds the very list it appends to. A list held by an attribute,
 or appended to by a function the pass calls, still keeps the loop in order.
 
-What you can observe: the time and the same output. Not in `--hot-reload`, `--repl` or `--development` builds.
+What you can observe: the time and the same output. Not in development builds.
 
 ### A loop in a locked singleton runs in bands under its lock
 

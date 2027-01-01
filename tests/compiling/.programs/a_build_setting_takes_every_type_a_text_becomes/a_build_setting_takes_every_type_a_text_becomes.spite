@@ -16,13 +16,13 @@ func ABuildSettingTakesEveryTypeATextBecomes() {
     show("a class of the program", ["--size=small"], nothing_given)
     show(
         "a development build",
-        ["--development", "--hot-reload=false", "--mood=angry", "--paint=#ff0000"],
+        ["--hot-reload=false", "--mood=angry", "--paint=#ff0000"],
         nothing_given,
     )
     show("fields that may be null", ["--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"], nothing_given)
     show(
         "fields that may be null in a development build",
-        ["--development", "--hot-reload=false", "--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"],
+        ["--hot-reload=false", "--limit=4", "--temper=angry", "--tint=#00ff00", "--title=mine"],
         nothing_given,
     )
     var variables = Dictionary<String, String>()
@@ -58,14 +58,15 @@ func ABuildSettingTakesEveryTypeATextBecomes() {
 func show(name: String, given: List<String>, variables: Dictionary<String, String>) {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var flags = ["--build", "--high-ir"]
-    if not given.contains("--development") {
+    var flags = ["--inspect=high-ir"]
+    if not given.contains("--hot-reload=false") {
         flags.append("--release")
     }
     given.each(flags.append)
     var compiling = Process(compiler, flags)
     compiling.working_directory = folder
     compiling.environment_variables = variables
+    compiling.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     compiling.with_errors = true
     var code = compiling.run()
     var said = compiling.read_output_as_string()

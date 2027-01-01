@@ -517,7 +517,7 @@ between, the server knows that it doesn't hold the program that runs (`runs_the_
 advice to start the program again.
 
 `<program>.build_kept` says what happened: `started the kept build`, or `built again:` and why. A run that asks for something only a compile writes, such as
-`--low-ir`, always builds.
+`--inspect=low-ir`, always builds.
 
 ### The kept build is sealed
 
@@ -545,6 +545,7 @@ The watcher counts no tries. It waits for locks, which the system lets go of whe
 | `<program>.compile_server_run_<stamp>.lock` | the run you started | before it starts a watcher | its program has ended |
 | `<program>.running_<id>_<number>.lock` | the program, and every copy of it that it starts with the same id | as it starts, before its own code | it ends |
 | `<program>.running_<id>.lock` (the gate) | a program while it takes its own lock, the watcher while it looks for them | | a moment |
+| `<program>.repl_port_<port>.lock` | the program that listens there | before it writes `<program>.repl_port` | it ends |
 | `<program>.development_start.lock` | the server that writes a start | before `development_start` says ready | the kept build is written |
 | `<program>.compile_server_keeper_<id>.lock` | the keeper | before it starts a server | it ends |
 
@@ -580,6 +581,13 @@ The run you start waits until its start is ready or refused. The keeper tells a 
 which it listens and never answers, as long as it lives. When the run can listen there itself, the keeper is gone: the run tells the server to stop, waits until nobody writes the
 start any more, and builds the program itself. The lock can't tell this here, because asking for it would mean to wait for it.
 A keeper that is killed before it wrote its mark is not noticed.
+
+### A port file is believed while its program runs
+
+A program that was stopped leaves `<program>.repl_port` behind, and the next free port is often the same one. So a program of another folder may listen
+there, and a line would run in the wrong one. The program therefore holds the lock of `<program>.repl_port_<port>.lock` as long as it listens. `ServedPort`
+(`command_line/served_port.spite`) answers the port only while somebody holds that lock. `--eval` and `--repl` ask it, and a start that finds the
+lock free removes the file and takes a free port. The port is part of the lock's name, so two runs of one program never wait for each other.
 
 ### A kept server ends with its keeper
 

@@ -27,22 +27,23 @@ func HotReloadAddsAndRemovesFunctions() {
     var here = program.working_directory()
     crash here != null
     var given = "\"--pattern=a\\b\" --standard-library-path={here}/../../../../standard_library"
-    run("{compiler} --repl --hot-reload=false --build {given}")
+    run("{compiler} --repl --hot-reload=false {given}", "true")
     copy_a_text("changed.txt", greeter_file)
     var started = "./.spite/build/lines <../typed.txt"
     if build.target_operating_system == "windows" {
         started = ".spite\\build\\lines.exe <..\\typed.txt"
     }
-    run(started)
+    run(started, "")
     var build_folder = child.joined(".spite/build")
     stop_the_compile_server(build_folder)
-    run("{compiler} --hot-reload {given}")
+    run("{compiler} --hot-reload {given}", "")
 }
 
-func run(command: String) {
+func run(command: String, only_builds: String) {
     var no_arguments = List<String>()
     var running = Process(command, no_arguments)
     running.working_directory = child
+    running.environment_variables["SPITE_ONLY_BUILDS"] = only_builds
     running.with_errors = true
     var code = running.run()
     crash code != null

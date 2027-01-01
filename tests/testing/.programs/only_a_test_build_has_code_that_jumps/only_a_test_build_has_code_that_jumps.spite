@@ -17,7 +17,8 @@ func OnlyATestBuildHasCodeThatJumps() {
 func low_ir_of(flag: String, name: String): String {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler
-    var running = Process(compiler, [flag, "--build", "--low-ir"])
+    var running = Process(compiler, [flag, "--inspect=low-ir"])
+    running.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     running.working_directory = "{build.program}/nap"
     var code = running.run()
     crash code == 0

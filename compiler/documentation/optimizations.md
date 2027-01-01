@@ -565,8 +565,7 @@ themselves, are not singletons, and nothing in the whole program asks which obje
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
 copy answers like the original, so it does not stop the sharing. No code on another thread
 (a loop in bands, a callback handed to C) can reach one of the copied classes, so a loop in bands elsewhere changes
-nothing; the program has no frame work, the function does not wait, and the build is not a `--repl`, `--repl-port`,
-`--development` or `--hot-reload` one.
+nothing; the program has no frame work, the function does not wait, and the build is not a development build.
 
 **When it does not apply:** a copy that is changed, kept or answered, or of a class compared by identity anywhere,
 is made as written (one `===` on the class anywhere in the program keeps every copy of it, which is why
@@ -751,7 +750,7 @@ What a moron can observe: nothing but the time; the message of a read outside it
 `"{first} meets {second} at the gate."` is one join, not a chain of pairs. The compiler works out every piece
 first, left to right as written, adds up their lengths (a written piece's length is known while compiling, a
 hole's is read from its text, a number's is counted), makes the text once with exactly that room, and copies each
-piece's bytes into it with one block copy (`copy r<n> bytes from r<a> to r<b>` in `--low-ir`, a `rep movsb` in the
+piece's bytes into it with one block copy (`copy r<n> bytes from r<a> to r<b>` in `--inspect=low-ir`, a `rep movsb` in the
 machine code). A written piece is copied straight from the executable's data, with no text made for it; a hole's
 text is let go once the join is written. A hole's text the join only borrows (an attribute's, a singleton's) is
 counted until the join is written when a later piece calls a function, since that call may let it go
@@ -1037,7 +1036,7 @@ it](proofs.md#a-text-is-written-only-while-nothing-else-holds-it), in a program 
 **When it does not apply:** a literal that starts a local the function then writes into (`var made = ""` followed by
 `made._append_code(code)`, which only the library and a program reopening `String` can write, since every public
 function of `String` answers a new text, D4090) is made on each evaluation, as before, and so is every literal of a program that breaks
-the proof, of a `--development`, `--repl` or `--hot-reload` build, or whose texts are not held whole. Text appended
+the proof, of a development build, or whose texts are not held whole. Text appended
 in place (`text = "{text}more"`) starts from the literal in the data and copies it at the first append, since
 its count is never 1. The compile-time evaluation reads such a text as a copy with the same count, so it copies it
 at the first append too.
@@ -1141,7 +1140,7 @@ where literals live in the data and texts are held whole.
 
 **When it does not apply:** a side that may hold a text made at run time (a join, a slice, a `String()`, a text read
 from a file or the command line), one that went through a union, a shape, a function value, a foreign call or a
-function the proof does not follow, and every comparison of a `--development`, `--repl` or `--hot-reload` build.
+function the proof does not follow, and every comparison of a development build.
 There the texts are compared byte by byte as before.
 
 **What a program can observe:** the time. Every answer, every text printed and every count under `--debug-memory`
@@ -1337,7 +1336,7 @@ runs as written for fewer than 32 bytes, since a block copy takes longer to star
 When it applies: the loop reads one byte with `[ ]` at a start plus the index, leaves by a `crash` or a `fallback` when there is
 none, appends it and steps the index by one up to an end; the buffers, the start and the end are names it doesn't
 assign. The byte may have a name or be written twice (`crash source[index] != null`, then `output.append(source[index])`).
-A `--development` build keeps the loop. What a moron can observe: the time.
+A development build keeps the loop. What a moron can observe: the time.
 
 ## A number's own value is its register
 
@@ -2248,7 +2247,7 @@ in programs with such a loop. The first try asked at every free where the block 
 **What a moron can observe:** only the time.
 
 **Lives in:** `low_optimization_passes/grouped_blocks` finds the loops (`objects_that_stay.spite`) and writes the question (`pass.spite`).
-`--low-ir` shows it as `group the next free blocks for r7 bytes, after r8 objects made`.
+`--inspect=low-ir` shows it as `group the next free blocks for r7 bytes, after r8 objects made`.
 
 ## A thread keeps the large blocks it lets go of
 
@@ -2311,7 +2310,7 @@ takes no lock; a block another thread let go and the owner has not taken back ye
 
 So a phase that made a few gigabytes of small objects and let go of them (a whole-program study, the lowering's
 scratch) gives them back as it ends, instead of the program keeping its peak of each size
-until it ends. Measured on the compiler's own `--build` (mortaro/spite#684): about 3 GB of free blocks were held
+until it ends. Measured on the compiler's own build (mortaro/spite#684): about 3 GB of free blocks were held
 from the low passes on.
 
 A program that lets go of everything and makes the same again would give its chunks back every round and fetch them again
@@ -2484,7 +2483,7 @@ reflection names, `String`, `Buffer`, the `Spite.` classes, the scalar classes a
 The passes that took the store at offset 0 for the class number (the known headers, the frame placement, unread
 objects) take it from the allocation instead.
 
-**When it does not apply:** a build that keeps every layout (`--repl`, `--hot-reload`, `--development`), and a
+**When it does not apply:** a build that keeps every layout (every development build), and a
 program with more than 30000 classes. What a moron can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
 
@@ -2691,8 +2690,8 @@ them, as an entity system's systems do. The program's code is the same either wa
 ### What a moron can observe
 
 Only memory and time: an object is smaller, and a read through a union takes one load. Reflection still lists
-every declared attribute, because it lists the declaration, not the slots. A program built for the REPL, with
-hot reload or with `--development` keeps every attribute of its own classes in its declared place, because code
+every declared attribute, because it lists the declaration, not the slots. A development build
+keeps every attribute of its own classes in its declared place, because code
 added later may read any of them; only `String` is shrunk there too (see the section on `String`'s words below).
 
 Every layout is decided by the high pass `high_optimization_passes/layouts_by_use`, which records it as
@@ -3259,7 +3258,7 @@ When it does not apply: an attribute that is a list or a dictionary (`attributes
 fill works out from a late answer (`is_stateful` of a program class), a class object read from a list, an
 attribute something else writes or a parameter of a function that is not a copy for one class, a class object a `drop()` can reach (which may run at exit after the object is let go,
 and must halt as it did, so the object is made where it was: `tests/lists/class_object_read_in_a_drop_at_exit`), and builds that keep everything
-(`--development`, `--repl`, `--hot-reload`). What a moron can observe: nothing but the time; `--high-ir` shows the
+(every development build). What a moron can observe: nothing but the time; `--inspect=high-ir` shows the
 constants where the calls were (`tests/optimizing/class_object_reads_fold`).
 
 ## A class object nothing reads is never filled
@@ -3289,7 +3288,7 @@ func Parts() {
 
 `Parts`'s class object is read, so its fill stays; the fill no longer hands on its attributes' classes once nothing
 reads `attributes`, so `Console`'s fill, and the fills only that one reached, are not compiled. Builds that keep
-everything (`--development`, `--repl`, `--hot-reload`) keep every fill. What a moron can observe: a smaller
+everything (every development build) keep every fill. What a moron can observe: a smaller
 executable (`tests/unused/unread_fills_are_left_out`).
 
 ## A class object is static data
@@ -3321,8 +3320,7 @@ that nothing reads.
 
 **When it does not apply:** a class object a `drop()` run at exit can reach (it is filled on its first read and let
 go at exit in the order it was made, as before: `tests/lists/class_object_read_in_a_drop_at_exit`), every class object of a
-program with a `drop()` that asks the class of a value, and builds that keep everything (`--development`, `--repl`,
-`--hot-reload`).
+program with a `drop()` that asks the class of a value, and builds that keep everything (every development build).
 
 **What a program can observe:** one allocation fewer under `--debug-memory` for each class object, and the
 collections a fill makes are made at start-up, so a class object the program reads only on a path that does not run
@@ -3331,7 +3329,7 @@ as before (`tests/classes/static_class_objects`).
 
 ## What a class says about itself is a table in the data
 
-A build that keeps everything (`--development`, `--repl`, `--hot-reload`) keeps the fill of every class object. A release
+A build that keeps everything (every development build) keeps the fill of every class object. A release
 keeps the fills its program reads, and that is every one of them when it calls something it only knows while it runs. A
 fill is one long list of the same few statements: make an `Argument`, make a `FunctionDeclaration`, append it, put it
 under its name. Such a fill is a table in the executable's data instead of code. Each row names a function that does one
@@ -3368,7 +3366,7 @@ a class writes that class's table again and fills the object the program already
 
 mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each
 answer, of the owner. Filling one class object used to fill every one it names, those filled the ones they name, and so
-on through the library. So in a build that keeps everything (`--development`, `--repl`, `--hot-reload`), a class
+on through the library. So in a build that keeps everything (every development build), a class
 object, and an enum, union or `type` that a program can ask, has two moments:
 
 - **Placed:** the first time anything names it, `_place_<kind>_<name>` makes the object, empty, and puts it in its slot.
@@ -4976,7 +4974,7 @@ the hand-written `skeleton.add(face)` made.
 the function, and passed as an argument of a call statement whose receiver and other arguments are plain too, to a
 function of a class that is not a singleton, answering nothing, whose body is only walks of that parameter. A callee
 that also counts, indexes, keeps or hands on the list, a walker that is a function value it was given, or more items
-keep the list. A build that can be inspected or reloaded (`--repl`, `--development`, `--hot-reload`) keeps every call
+keep the list. A build that can be inspected or reloaded (every development build) keeps every call
 as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`, and the copy, named
@@ -6212,7 +6210,7 @@ halt, so a check they carried has nothing to report.
 in place of the call, and `unreached_functions` drops the parsing when nothing else reaches it. `Float` and `Double`
 read through `strtof` and `strtod`, which the low evaluation never runs, so this is what takes them out of the
 executable. A cast that answers an object (`Color`, `Date`) stays a call, which the low evaluation folds where it
-can. A build that inspects the running program (`--development`, `--hot-reload`, `--repl`) keeps the call.
+can. A build that inspects the running program (every development build) keeps the call.
 
 ## A call that is repeated is made once
 
@@ -6295,7 +6293,7 @@ What the call was handed is still worked out when that does anything (`[first, s
 **When it does not apply:** a function that does something before the condition is reached keeps its name, since it still
 runs. One that is held as a value, called through a `type` or asked for by reflection stays callable; it has no place in
 the table a crash report reads, so its name is in the executable only where the program itself asks for it. A
-`--development`, `--hot-reload` or `--repl` build decides no `Build` setting and keeps every call.
+development build decides no `Build` setting and keeps every call.
 
 ## A lookup at one distance reads its parents
 
@@ -6350,7 +6348,7 @@ before observers existed: the same layout and the same code, only the library's 
 moved. The functions a later pass builds go through the same
 pass (`FunctionBuilding.build_the_needed`). It is decided per `Observer` class, so one subscription to a
 `List<Integer>` keeps the telling in every `List<Integer>`. A build that inspects the running program
-(`--development`, `--hot-reload`, `--repl`) keeps every observer, made at its first subscription
+(every development build) keeps every observer, made at its first subscription
 ([below](#a-list-makes-its-observer-at-its-first-subscription)). What runs before the pass reads such an
 observer the same way: a call through a function value inside it reaches nothing, for what a call may assign
 (`Assignments`) and whether it waits (`Building.Facts`), since nothing was ever stored for it to call
@@ -6392,7 +6390,7 @@ When no reached function calls that `Observer`'s `subscribe`, no node can have a
 places lose the four observers and both counts: a move does nothing for a listener, not even a test. It is decided while
 compiling. The calls stay when the program
 replaces a function of `Tree.Place`, which may do more than tell, and in a build a later save or a prompt can add a listener
-to (`--development`, `--hot-reload`, `--repl`).
+to (every development build).
 
 ## A change is made only for an observer someone subscribed to
 
@@ -6405,7 +6403,7 @@ func append(value: $element_type) {
 }
 ```
 
-A build that inspects the running program (`--hot-reload`, `--repl`, `--development`) keeps every observer, since a
+A build that inspects the running program (every development build) keeps every observer, since a
 save or a typed line may subscribe later. There, `unsubscribed_observers/told_when_subscribed.spite` makes the change
 only when someone will hear it (mortaro/spite#965). Each `notify` of a library `Observer`, read without effects, that
 tells a local made from a library class whose making does nothing else, and that only such tellings read, becomes
@@ -6940,7 +6938,7 @@ tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing, tests/bytes/a
 ## An attribute a loop updates lives in a register until the loop ends
 
 Every load and store of an attribute through an object whose class is known exactly where it is read (not a union,
-a shape or a type parameter) carries the attribute it reads, its region (`Tally.total`; `--low-ir` prints it as
+a shape or a type parameter) carries the attribute it reads, its region (`Tally.total`; `--inspect=low-ir` prints it as
 `in Tally.total`). Two regions never share memory: an object has one class, and two attributes of one class have
 their own slots, so a store to `Tally.calls` cannot change what a load of `Tally.total` or `Counter.rounds` reads,
 whichever objects the registers hold. A load or store the compiler wrote itself (a count, a list's buffer, a
@@ -7293,7 +7291,7 @@ in the outer loop. One walk over the value's blocks and the edges between them f
 depth, so nested loops cost no walk each (mortaro/spite#1370).
 
 **When it does not apply:** a build that swaps code (`--hot-reload`, `--repl`, `--repl-port`) or holds its
-functions (`--development`), which splits no value: every value lives in its own slot, and neither this nor [a value
+functions (every development build), which splits no value: every value lives in its own slot, and neither this nor [a value
 that leaves a scratch register around a call](#a-value-leaves-a-scratch-register-only-around-a-call) runs (D3746).
 Such a build also runs no low pass at all ([architecture.md](architecture.md#the-low-passes-in-order)).
 
@@ -7807,7 +7805,7 @@ address as before. A loop inside a rare arm still starts on its 32-byte boundary
 usual path doesn't make its target a loop's head, so no padding lands there.
 
 **When it does not apply:** a block some other way also reaches stays in place, and so does everything in a function that always ends the program.
-Development builds run no pass over the lowered program, so their code keeps its order. `--low-ir` shows `rarely runs` beside each such block.
+Development builds run no pass over the lowered program, so their code keeps its order. `--inspect=low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
 
 ## A jump to a place already written takes two bytes when it is near
@@ -8226,8 +8224,7 @@ func points_for(golds: Integer, silvers: Integer): Integer {
 `points_for` makes no dictionary and hashes nothing. A read of a key the literal does not have is known to be
 `null` (the proof `literal_dictionaries`), so a `crash` asking it is not `null` is a compile error, and the dictionary of such a read is
 kept. When it does not apply: a key or a value that is not a literal (`-5` included), any other mention of the local
-(a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (`--repl`,
-`--repl-port`, `--development`, `--hot-reload`), which keep the dictionary a reader can inspect. What a moron can
+(a key in a variable, a write, `count()`, passing it), a dictionary held in an attribute, and the interactive builds (every development build), which keep the dictionary a reader can inspect. What a moron can
 observe: no dictionary, no allocation and no hashing for the folded ones, and nothing else.
 
 ## A type crosses into C as its struct, in the frame
@@ -8255,7 +8252,7 @@ the lock that guards the list of loops.
     var second = slow_read()
 
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
-join; `--low-ir` shows them.
+join; `--inspect=low-ir` shows them.
 
 ## Pool work runs on a thread the program keeps
 
@@ -8328,9 +8325,9 @@ bands start, never an answer.
 What runs at once, how work is split, the pool, the scheduler and their queues are decided once for every system
 (D4431): the high passes choose what runs in parallel, and the shared lowering writes the pool and the scheduler.
 What a system does differently is only the primitives they are made of, and each is an instruction of the low
-representation (D4432), so `--low-ir` shows where a program goes parallel and what its threads wait on:
+representation (D4432), so `--inspect=low-ir` shows where a program goes parallel and what its threads wait on:
 
-| instruction | `--low-ir` | Windows | Linux |
+| instruction | `--inspect=low-ir` | Windows | Linux |
 |---|---|---|---|
 | `StartThread` | `r5 = a thread running _pool_worker(r3)` | `CreateThread` | `clone` on a stack of its own |
 | `JoinThread` | `join the thread r5` | `WaitForSingleObject` | a futex wait on the thread's identity |
@@ -8399,7 +8396,7 @@ run on a thread shows, in `_pool_submit`, a `lock`, the queue's stores, a `wake 
 `a thread running _pool_worker`, and an `unlock`; `_pool_worker` waits with `wait on the condition`.
 
 **What a program can observe:** nothing; the same machine code is written as before (`spite_spec` test
-`thread_primitives_are_named_in_the_low_ir` reads its own `--low-ir`).
+`thread_primitives_are_named_in_the_low_ir` reads its own `--inspect=low-ir`).
 
 ## A thread's slot is read where the system keeps it
 
@@ -8509,8 +8506,7 @@ nothing and do nothing (or none at all). If it's no singleton, nothing in the pr
 is](proofs.md#which-classes-are-asked-for-their-identity), since two of them are now one.
 
 **When it does not apply:** a singleton with an attribute (even one that has no slot), a constructor that takes arguments
-or has any statement left, the entry class, and every build made with `--development`, `--repl`, `--repl-port` or
-`--hot-reload`, since the next save may give the class a slot.
+or has any statement left, the entry class, and every development build, since the next save may give the class a slot.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. Nothing else: making it did nothing a program
 sees, and it is never let go.
@@ -8981,7 +8977,7 @@ it, so there are never more trails than threads that ran at once. A thread that 
 keeps the trail it had. A callback from C on a thread of its own does the same.
 
 **When it does not apply:** a build that keeps every line (`--trace-fallbacks`), a program whose text literals are made
-on each evaluation, and a `--development`, `--repl` or `--hot-reload` build call the library as written.
+on each evaluation, and a development build call the library as written.
 
 **What a program can observe:** the time. Inside bands a place goes to the [log of the
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
@@ -9082,7 +9078,7 @@ it.
 **What a program can observe:** the time, and the same output. A pass whose checked arithmetic overflows still
 halts the program with the same message, but the frames it reports are those of its band (the function the band
 runs), and when several passes would overflow, the one reported may be another
-than the first in the list's order. Not in `--hot-reload`, `--repl` or `--development` builds.
+than the first in the list's order. Not in development builds.
 
 ## A call through a type weighs what its heaviest class does
 
@@ -9438,7 +9434,7 @@ was nearly every loop over a compiler's or a page's objects.
 
 **What a program can observe:** the time, and the same output and bytes. A pass that crashes reports its band's
 frames; when several would crash, the one reported may be another than the first in the list's order. Not in
-`--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+development builds, and not in the standard library.
 
 **When it does not band**, `--optimization-report` lists the loop under "Loops run in order" with what refused it
 (`` a loop over the positions of a `List<Shape>` runs in order: it writes into a `List<Integer>` it does not own (in
@@ -9491,7 +9487,7 @@ runs the positions in order, after measuring the first when the weight is a gues
 and of two calls that would crash either may be the one reported. When it does not band, `--optimization-report`
 lists the walk under "Loops run in order" with what refused it (`` a `map` over a `List<Shape>` runs in order: it
 writes into a `List<Integer>` it does not own (in `List_of_Integer._reserve`, reached from `Worker.tallied`) ``).
-Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+Not in development builds, and not in the standard library.
 
 ## A walk of the program's own given a named function runs in bands
 
@@ -9556,8 +9552,7 @@ own storage, and a range's `from`, `step`, `_reaches`, `_final` and `_after` are
 
 ## A fixed-point loop revisits only the passes whose inputs changed
 
-Built in production builds (mortaro/spite#421); a build that can be inspected (`--development`, `--hot-reload`,
-`--repl`) or traces fallbacks runs the loop as written, so a debugging build shows every pass. A loop that repeats one
+Built in production builds (mortaro/spite#421); a build that can be inspected (every development build) or traces fallbacks runs the loop as written, so a debugging build shows every pass. A loop that repeats one
 pass over a list until no pass changes anything
 
 ```gdscript piece
@@ -9631,7 +9626,7 @@ already ask for, and they leave at worst one eighth of a band's share, or the he
 the other threads wait for.
 
 **What a program can observe:** the time. As in any band, a crash reports its band's frames, and of two passes that
-would crash, either may be the one reported. Not in `--hot-reload`, `--repl` or `--development` builds.
+would crash, either may be the one reported. Not in development builds.
 
 ## Independent calls in a row run at once
 
@@ -9697,7 +9692,7 @@ so of two pieces of work that would both crash, either one's report may be the o
 cannot show runs in order.
 
 **What a program can observe:** the time, threads the pool starts, and which of two crashing pieces of work
-reports. Not in `--hot-reload`, `--repl` or `--development` builds, and not in the standard library.
+reports. Not in development builds, and not in the standard library.
 
 ## The first crash stops every thread
 
@@ -9963,8 +9958,8 @@ A condition may put its constants in order (`_listeners > 0`), and one side alon
 other side is not known. So a `ForeignCallback` made only behind such an `if` is not compiled, and the singleton it
 would have reached from another thread takes no lock (mortaro/spite#198).
 
-**When it does not apply:** a build that holds the program for a reload (`--hot-reload`, `--development`, a
-session), a parameter of a function taken as a value, called through a shape or by the compiler, and a condition
+**When it does not apply:** a build that holds the program for a reload (every development
+build), a parameter of a function taken as a value, called through a shape or by the compiler, and a condition
 that calls something. **What a program can observe:** a smaller executable, the studies after it finding more, and
 nothing else.
 
@@ -10072,8 +10067,7 @@ run leaves the list cleared, as written.
 that does more than make and append, a list made with arguments or of another class than the items, a list of a
 union or a shape, and a list or items whose class something [subscribes
 to](#an-observer-nothing-subscribes-to-is-never-told), since every change is told, and, when the list, the counter or the
-bound is an attribute, items that may run a `drop()`, which could write it. The items may be `Dictionary`s too, unless what they hold may run a `drop()`. Not in `--hot-reload`, `--repl` or
-`--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
+bound is an attribute, items that may run a `drop()`, which could write it. The items may be `Dictionary`s too, unless what they hold may run a `drop()`. Not in development builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
 is let go at the same moment as before (the items of each emptied list in order, then the items past `wanted`), so
 every `drop()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
 one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_of_lists_filled_again_tells_its_subscriber`.
@@ -10103,8 +10097,7 @@ It runs after the loops are split into bands, so a loop whose passes each write 
 
 **When it does not apply:** a list made with arguments or for a room of its own, anything between making the list and
 writing it into the slot, a receiver or an index that calls something, items that may run a `drop()`, and a list or items whose class
-something [subscribes to](#an-observer-nothing-subscribes-to-is-never-told). Not in `--hot-reload`, `--repl` or
-`--development` builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. A list that was once large keeps its room, as it does after
+something [subscribes to](#an-observer-nothing-subscribes-to-is-never-told). Not in development builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. A list that was once large keeps its room, as it does after
 `clear()`. Tested by `a_new_list_in_a_slot_keeps_the_old_lists_room`.
 
 ## An object let go before anything reads it is never made
@@ -10812,8 +10805,8 @@ program runs.
 **When it applies:** to a `Boolean`, number, `String` or enum field, read through a `Build` binding
 (`uses build = Build()`), whose value is given on the command line or whose default is a literal or arithmetic on
 literals (`-3`, `0.5`, `2 * 60`, D1406) or another field of the same type (`var attempts = retries`, the other
-field's constant, D1664), in every build but a `--hot-reload`, `--repl`, `--repl-port` or
-`--development` one, where the program reads the field while it runs, so that a reload can change it. The
+field's constant, D1664), in every build but a
+development build, where the program reads the field while it runs, so that a reload can change it. The
 standard library's own reads of a field its own `Build` declares (`build.hot_reload` in `Reload`) stay constants
 in those builds too (`tests/reloading/hot_reload_keeps_library_options`), and so does every read of `target_operating_system`,
 `operating_system` and `development`, which no reload can change: a part for the other system is in no build
@@ -10837,8 +10830,8 @@ uses console = Console()
 uses build = Build()
 
 func Serve() {
-    if build.optimized {
-        console.print("an optimized build")
+    if build.trace_fallbacks {
+        console.print("a traced build")
     } else {
         console.print("an ordinary build")
     }
@@ -10868,7 +10861,7 @@ development build keep every function they build, since a later line may call an
 **What a program can observe:** nothing it prints. A crash inside code written into its caller still names the function
 it was written in, with its file and line
 ([failure.md](../../documentation/failure.md#what-a-crash-reports)). The
-function is not in the `.functions` map either, nor in `--low-ir`; `--optimization-report` still lists its drops. The
+function is not in the `.functions` map either, nor in `--inspect=low-ir`; `--optimization-report` still lists its drops. The
 executable is smaller: what nothing reaches is half the code of a program that prints one line, a third of the test
 runner's and an eighth of the compiler's.
 
@@ -10999,7 +10992,7 @@ written (`Pass.refine`, `tests/classes/typed_copies_that_call_each_other_are_one
 
 A function's text is written again only when a function it calls left its group in the round before, so a chain of
 functions that call each other, where one leaves in each round, writes each text a few times and not once a round. The
-last line of `--low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
+last line of `--inspect=low-ir` says how many texts were written (`tests/classes/a_long_chain_of_calls_is_compared_once_each`).
 
 ### Functions that differ in where equal data sits
 

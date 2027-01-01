@@ -1,7 +1,7 @@
 # How tags become plain Spite
 
 [markup.md](../../documentation/markup.md) in the language's documentation says what tags do. This page says how the compiler does it, for reading what
-`--final-classes` prints and for changing the code.
+`--inspect=classes` prints and for changing the code.
 
 There is one idea behind it. A file with tags is rewritten into a file without tags, right after it was read. The rest of the compiler never sees a tag.
 Everything a tag can do is therefore something that you could write by hand, and each part below is a private attribute or function added to the
@@ -55,7 +55,7 @@ the class gets
 - a call of `_live_0()` at the end of `set_label` and `set_count`. A setter that the class doesn't have is written.
 
 These calls run only when the write changed something. The builder puts them in an `if` (`building/renewals.spite`), so the text of the setter, as
-`--final-classes` shows it, holds only the store and the calls. A setter the compiler wrote compares the attribute with the value before it stores it. One the
+`--inspect=classes` shows it, holds only the store and the calls. A setter the compiler wrote compares the attribute with the value before it stores it. One the
 class wrote may store something else, so there the value before is kept and compared with the one after; if the class also writes a getter that does more
 than answer the attribute, the calls always run.
 

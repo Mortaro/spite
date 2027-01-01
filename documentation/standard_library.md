@@ -1,7 +1,7 @@
 # The standard library
 
 Every program has the standard library without a `load`: you write `List`, `File` or `Console` and it is there. Its classes are written in Spite like yours, so you can
-read them, and `--final-classes` prints them as your program uses them.
+read them, and `--inspect=classes` prints them as your program uses them.
 
 **The library has [pages of its own](../standard_library/documentation/README.md)**, with everything that each class can do. This is their index.
 

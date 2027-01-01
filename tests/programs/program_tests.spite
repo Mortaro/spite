@@ -49,15 +49,15 @@ func test_computed_receiver() {
     crash program.is_refused(["computed_receiver.spite:6: error: '(start + offset).maximum(...)' calls a function on a value computed in place: name it first ('var named = start + offset') and call 'named.maximum(...)', since only a name calls a function (in ComputedReceiver.ComputedReceiver)"])
 }
 
-func test_connect_finds_no_running_program() {
-    var program = Compiled("programs", "connect_finds_no_running_program")
-    program.flags = ["--connect", "--command=1"]
-    crash program.is_refused(["error: no program run in this folder listens for lines (.spite/build/connect_finds_no_running_program.repl_port is not there): start it with 'spite' in this folder, or give the port, spite --connect=4000"])
+func test_eval_finds_no_running_program() {
+    var program = Compiled("programs", "eval_finds_no_running_program")
+    program.flags = ["--eval=1"]
+    crash program.is_refused(["error: no program runs in this folder: start it with 'spite', or name the port of one that runs elsewhere, with --repl-port=4000"])
 }
 
-func test_connect_finds_nothing_listening() {
-    var program = Compiled("programs", "connect_finds_nothing_listening")
-    program.flags = ["--connect=1"]
+func test_eval_finds_nothing_listening() {
+    var program = Compiled("programs", "eval_finds_nothing_listening")
+    program.flags = ["--repl-port=1", "--eval=1"]
     crash program.is_refused(["error: nothing is listening on 127.0.0.1:1"])
 }
 
@@ -373,13 +373,13 @@ func test_shared_across_counter_blocks() {
 
 func test_a_goodbye_in_a_cycle_comes_in_development() {
     var program = Started("programs", "a_goodbye_in_a_cycle_comes_in_development")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["elm 1", "elm is freed", "after an assignment", "oak 1", "oak is freed", "after a call", "ash 1", "ash is freed", "after another one took its place", "in a box: fir", "fir is freed", "after its box", "in the list: 2", "yew is freed", "birch is freed", "after a clear", "in the list: 2", "larch is freed", "after the first was removed", "pine is freed", "after the second was removed", "mine is gone: false", "cedar is freed", "mine is gone: true", "willow 0 1", "willow 0 is freed", "in round 0", "willow 1 1", "willow 1 is freed", "in round 1"])
 }
 
 func test_a_guest_stays_until_its_block_ends_in_development() {
     var program = Started("programs", "a_guest_stays_until_its_block_ends_in_development")
-    program.flags = ["--development", "--hot-reload=false"]
+    program.flags = ["--hot-reload=false"]
     crash program.answers(["lone: 1, guest 1", "made: 1 in a room of 0", "the block goes on", "dropped lamp", "after"])
 }
 
@@ -420,7 +420,7 @@ func test_cycles_across_threads() {
     crash program.answers(["root is freed", "leaf is freed", "1"])
     program.flags = ["--release", "--debug-memory"]
     if build.development {
-        program.flags = ["--development", "--hot-reload=false", "--debug-memory"]
+        program.flags = ["--hot-reload=false", "--debug-memory"]
     }
     crash program.answers(["root is freed", "leaf is freed", "1", "allocations: A frees: A"])
 }
@@ -640,7 +640,7 @@ func test_web_socket_server_side() {
 
 func test_a_priority_queue_taken_another_way_is_kept_as_a_heap() {
     var program = Started("programs", "a_priority_queue_taken_another_way_is_kept_as_a_heap")
-    program.flags = ["--release", "--low-ir"]
+    program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["the last of equal keys same: true true kept as a heap: true", "a key kept in a name same: true true kept as a heap: true", "a key read through a method same: true true kept as a heap: true", "a key read through a function same: true true kept as a heap: true", "ties broken by the smaller id same: true true kept as a heap: true"])
 }
 

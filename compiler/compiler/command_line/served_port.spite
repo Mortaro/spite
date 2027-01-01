@@ -1,0 +1,33 @@
+# ../../documentation/hot_reload.md#a-port-file-is-believed-while-its-program-runs
+
+var _executable: String
+
+func ServedPort(executable: String) {
+    _executable = executable
+}
+
+# ../../documentation/hot_reload.md#a-port-file-is-believed-while-its-program-runs
+func port(): Integer {
+    var file = port_file()
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text != null
+    var written: Integer? = text.trimmed
+    fallback written != null
+    var lock_path = beside_it("repl_port_{written}.lock")
+    var lock_file = File(lock_path)
+    fallback lock_file.is_locked_by_another()
+    return written
+}
+
+func port_file(): File {
+    var path = beside_it("repl_port")
+    return File(path)
+}
+
+func beside_it(extension: String): Path {
+    var executable_name = ExecutableName()
+    var path: Path? = executable_name.beside(_executable, extension)
+    crash path
+    return path
+}

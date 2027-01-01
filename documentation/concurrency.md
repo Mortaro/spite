@@ -266,10 +266,10 @@ stopped
 ```
 
 ```text
-$ spite --connect=4000 --command="running"
+$ spite --repl-port=4000 --eval="running"
 {"ok":true,"value":"true","type":"Boolean"}
 
-$ spite --connect=4000 --command="running = false"
+$ spite --repl-port=4000 --eval="running = false"
 {"ok":true,"value":"","type":""}
 ```
 
@@ -295,7 +295,7 @@ stopped after at least one pass: true
 ```
 
 ```text
-$ spite --connect=4000 --command="running = false"
+$ spite --repl-port=4000 --eval="running = false"
 {"ok":true,"value":"","type":""}
 ```
 

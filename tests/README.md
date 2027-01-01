@@ -8,7 +8,7 @@ Build the compiler of this repository, and let that one run the tests:
 
 ```bash
 $ cd compiler/compiler
-$ spite --release --build --standard-library-path=../../standard_library
+$ spite --release --standard-library-path=../../standard_library
 $ cd ../../tests
 $ ../compiler/compiler/.spite/build/compiler --test --standard-library-path=../standard_library
 ```
@@ -86,7 +86,7 @@ objects freed as made, whatever the number. The program must compile without a w
 or with exactly the lines in `program.fixes`.
 
 A program without flags is built like the tests themselves: optimised with `--test --release`, and for hot reload without it. So both builds have to give the same answer. A program that is about one of
-them says so with `--release` or `--development`.
+them says so with `--release` or `--hot-reload=false`.
 What it reads from the console stands in its `input.txt`. It runs in its own folder, so a path in it starts there.
 
 Two tests may start the same program. Tests run at the same time, so the second one takes a copy of its own with `program.copies_in = ".copies/second"`. The test
@@ -94,7 +94,7 @@ Two tests may start the same program. Tests run at the same time, so the second 
 
 ## A test that reads the optimised code
 
-A program can read what the compiler wrote for it. With `--low-ir` and `--machine-code` two text files stand beside the executable, and the class
+A program can read what the compiler wrote for it. With `--inspect=low-ir,machine-code` two text files stand beside the executable, and the class
 `WrittenCode` finds one function in them:
 
 ```gdscript piece
@@ -118,7 +118,7 @@ func Meadow() {
 | `unknown(number)` | the number, in a way the compiler can't work out beforehand |
 
 Ask for what matters: "no call is left in the loop", never a whole line. The program also needs something that isn't optimised, or the test may pass
-because it read the wrong function. Build it with `--development`, where no optimisation runs: each answer that is about one must turn around.
+because it read the wrong function. Build it with `--hot-reload=false`, where no optimisation runs: each answer that is about one must turn around.
 
 A small function disappears into the one that calls it. Three functions of one shape in a list, called through the list, each stay a function.
 

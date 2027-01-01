@@ -130,7 +130,7 @@ func test_interactive_templates() {
 
 func test_optimized_repl_build_builds_a_function_a_line_calls() {
     var program = Started("reloading", "optimized_repl_build_builds_a_function_a_line_calls")
-    program.flags = ["--optimized", "--repl", "--hot-reload=false"]
+    program.flags = ["--repl", "--hot-reload=false"]
     crash program.answers(["spite> 2", "unused kept false", "6", "spite> "])
 }
 
@@ -356,26 +356,26 @@ func test_a_walk_over_attributes_lists_what_the_file_writes_hot_reload() {
 
 func test_build_field_folds_in_the_high_ir() {
     var program = Started("reloading", "build_field_folds_in_the_high_ir")
-    program.flags = ["--serve=true", "--high-ir"]
+    program.flags = ["--serve=true", "--inspect=high-ir"]
     crash program.answers(["serving", "reads build.serve while it runs false", "holds the branch it did not take false"])
 }
 
 func test_build_flag_beats_build_spite_default() {
     var program = Started("reloading", "build_flag_beats_build_spite_default")
-    program.flags = ["--optimized=false", "--hot-reload"]
-    crash program.answers(["optimized false hot_reload true"])
+    program.flags = ["--trace-fallbacks=false", "--hot-reload"]
+    crash program.answers(["trace_fallbacks false hot_reload true"])
 }
 
 func test_build_option_flag_beside_program_fields() {
     var program = Started("reloading", "build_option_flag_beside_program_fields")
-    program.flags = ["--optimized", "--serve", "--workers=3"]
-    crash program.answers(["serve true", "workers 3", "optimized true", "repl port 0"])
+    program.flags = ["--trace-fallbacks", "--serve", "--workers=3"]
+    crash program.answers(["serve true", "workers 3", "trace_fallbacks true", "repl port 0"])
 }
 
-func test_build_spite_optimized_default() {
-    var program = Started("reloading", "build_spite_optimized_default")
+func test_build_spite_option_default() {
+    var program = Started("reloading", "build_spite_option_default")
     program.flags = ["--hot-reload"]
-    crash program.answers(["optimized true hot_reload true"])
+    crash program.answers(["trace_fallbacks true hot_reload true"])
 }
 
 func test_crash_under_a_resumable_function_hot_reload() {
@@ -392,7 +392,7 @@ func test_deep_recursion_with_many_values_in_a_development_build() {
 
 func test_final_classes_keep_build_defaults() {
     var program = Started("reloading", "final_classes_keep_build_defaults")
-    program.flags = ["--serve=true", "--final-classes=.spite/final_classes_build_defaults"]
+    program.flags = ["--serve=true", "--inspect=classes"]
     crash program.answers(["this build folded serve to true", "printed: var serve = false", "printed: func get_serve(): Boolean \{", "printed: return attributes[\"serve\"].value", "printed: func set_serve(value: Boolean) \{", "printed: attributes[\"serve\"].value = value"])
 }
 
@@ -542,7 +542,7 @@ func test_hot_reload_reads_a_singleton_a_thread_holds() {
 
 func test_hot_reload_reads_program_build_fields() {
     var program = Started("reloading", "hot_reload_reads_program_build_fields")
-    program.flags = ["--hot-reload", "--serve=true", "--high-ir"]
+    program.flags = ["--hot-reload", "--serve=true", "--inspect=high-ir"]
     crash program.answers(["serving", "reads build.serve while it runs true", "holds the branch it did not take true"])
 }
 
@@ -1091,7 +1091,7 @@ func test_hot_reload_keeps_a_save_once_its_loop_came_round() {
 
 func test_hot_reload_keeps_library_options() {
     var program = Started("reloading", "hot_reload_keeps_library_options")
-    program.flags = ["--hot-reload", "--high-ir"]
+    program.flags = ["--hot-reload", "--inspect=high-ir"]
     crash program.answers(["generation 0", "a hot reload build", "Reload.generation has build.hot_reload as a constant", "HotReloadKeepsLibraryOptions.HotReloadKeepsLibraryOptions reads build.hot_reload while it runs"])
 }
 
@@ -1475,8 +1475,8 @@ func test_plane() {
     crash program.answers(["old", "spite: rebuilt Plane.Wing", "which: new"])
 }
 
-func test_repl_connect_sends_a_line_and_prints_the_answer() {
-    var program = Started("reloading", "repl_connect_sends_a_line_and_prints_the_answer")
+func test_eval_sends_a_line_and_prints_the_answer() {
+    var program = Started("reloading", "eval_sends_a_line_and_prints_the_answer")
     crash program.answers(["found by the folder: \{\"ok\":true,\"value\":\"Ada\",\"type\":\"String\"} 0", "given the port: \{\"ok\":true,\"value\":\"\",\"type\":\"\"} 0", "the line before it ran in the program: \{\"ok\":true,\"value\":\"Aria\",\"type\":\"String\"} 0", "a number: \{\"ok\":true,\"value\":\"4\",\"type\":\"Integer\"} 0", "a mistake: \{\"ok\":false,\"error\":\"livs: error: 'livs' is not a local, an attribute or a function of 'Spite.Session'\"} 0", "after the mistake: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"} 0"])
 }
 
@@ -1578,9 +1578,14 @@ func test_a_save_of_tags_beside_other_work_is_refused() {
     crash program.answers(["spite> 1 1", "spite> error: the reload was refused, and the program keeps all of its code: the reload changes the tags of ASaveOfTagsBesideOtherWorkIsRefused.Board (_live_site_row_keyed_kb is new), and what its tags made would be made again beside what the program holds: start the program again to take the new tags", "spite> 1", "spite> 1", "spite> "])
 }
 
-func test_repl_connect_typed_by_hand_sends_each_line() {
-    var program = Started("reloading", "repl_connect_typed_by_hand_sends_each_line")
-    crash program.answers(["typed 0:", "spite> Ada (String)", "spite> spite> Aria (String)", "spite> 4 (Integer)", "spite> 3 (Integer)", "spite> error: livs: error: 'livs' is not a local, an attribute or a function of 'Spite.Session'", "spite> 3 (Integer)", "spite>"])
+func test_a_port_file_left_behind_names_no_program() {
+    var program = Started("reloading", "a_port_file_left_behind_names_no_program")
+    crash program.answers(["a line finds nobody:", "error: no program runs in this folder: start it with 'spite', or name the port of one that runs elsewhere, with --repl-port=4000", "exit 1", "the prompt starts the program:", "Ada", "exit 0", "it listens on a port of its own: true"])
+}
+
+func test_repl_goes_into_the_running_program() {
+    var program = Started("reloading", "repl_goes_into_the_running_program")
+    crash program.answers(["typed 0:", "spite: the program of this folder runs already, so the prompt is in that one", "spite> Ada (String)", "spite> spite> Aria (String)", "spite> 4 (Integer)", "spite> 3 (Integer)", "spite> error: livs: error: 'livs' is not a local, an attribute or a function of 'Spite.Session'", "spite> 3 (Integer)", "spite>"])
 }
 
 func test_repl_keeps_every_value() {

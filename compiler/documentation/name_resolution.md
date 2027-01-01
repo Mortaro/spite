@@ -18,7 +18,7 @@ Every later stage asks the model and never looks at a name again.
 
 A file with a `generic $name` line is a template. Nothing of it is compiled as it stands. When a type `List<Integer>` or a
 call `List<Integer>()` is found, the compiler makes a copy of the template in which `$element_type` is `Integer`, and calls
-it `List_of_Integer`. You meet those names in the text of `--high-ir`.
+it `List_of_Integer`. You meet those names in the text of `--inspect=high-ir`.
 
 The same types always give the same copy. A new copy has types of its own, which may ask for more copies: a
 `List<List<Integer>>` asks for `List_of_List_of_Integer`, which asks for `List_of_Integer`. So the work is a queue, and it is

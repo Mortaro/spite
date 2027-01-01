@@ -69,15 +69,23 @@ func test_printed_classes_pass_as_the_tests_do() {
     crash not last_run.exists() or last_run.remove_all()
     copy_the_shared_types()
     sources.each(copy_a_test)
-    var printed = "{here()}/{_root}/printed/tests"
+    var printed: Path = ".copies/printed_classes/tests/.spite/build/classes/tests"
     var printing = said_by(
         ".copies/printed_classes/tests",
-        ["--validate-unreached", "--release", "--final-classes={printed}"],
+        ["--validate-unreached", "--release", "--inspect=classes"],
     )
     crash not printing.contains(": error: ")
-    var ran = said_by(".copies/printed_classes/printed/tests", ["--release"])
-    crash not ran.contains(": fixed: ")
-    crash ran.contains("every printed test passed")
+    var building = said_by(printed, ["--release"])
+    crash not building.contains(": fixed: ")
+    var built = Compiled("printed_classes/tests/.spite/build/classes", "tests")
+    var no_arguments = List<String>()
+    var executable = built.executable()
+    var running = Process(executable, no_arguments)
+    running.working_directory = printed
+    running.time_limit = Duration(_minutes_at_most, 'minutes')
+    crash running.run() == 0
+    var ran = running.read_output_as_string()
+    crash ran != null and ran.contains("every printed test passed")
 }
 
 func said_by(folder: Path, flags: List<String>): String {

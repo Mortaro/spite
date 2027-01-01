@@ -4,21 +4,19 @@ var program = Program()
 var _largest_port = 65535
 
 # ../../../../../documentation/repl.md#remote---repl-port
-func check(port: Integer?) {
-    fallback port == null or port < 1 or port > _largest_port
-    console.error("error: --connect takes a port number from 1 to 65535: spite --connect=4000")
-    program.exit(1)
+func is_a_port(port: Integer): Boolean {
+    return port > 0 and port <= _largest_port
 }
 
 # ../../../../../documentation/repl.md#remote---repl-port
-func check_the_port_file(path: String, written: String, port: Integer?) {
-    if written.is_empty {
+func check(port: Integer) {
+    fallback not is_a_port(port)
+    if port == 0 {
         console.error(
-            "error: no program run in this folder listens for lines ({path} is not there): start it with 'spite' in this folder, or give the port, spite --connect=4000",
+            "error: no program runs in this folder: start it with 'spite', or name the port of one that runs elsewhere, with --repl-port=4000",
         )
-        program.exit(1)
+    } else {
+        console.error("error: --repl-port takes a port number from 1 to 65535: spite --repl-port=4000")
     }
-    fallback port == null or port < 1 or port > _largest_port
-    console.error("error: {path} holds '{written}', which is not a port: start the program again with 'spite'")
     program.exit(1)
 }

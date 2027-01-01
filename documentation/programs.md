@@ -347,11 +347,11 @@ func UnknownFlagError() {
 What to know about the fields:
 
 - **Every option of the compiler is a field too** ([compiler.md](compiler.md#build-options)), so `spite/build.spite` can change its default.
-  `var final_classes = ".spite/final"` writes the final classes on every build. Such a default has to be written out: `true`, a number or
+  `var optimization_report = ".spite/report.md"` writes the report on every build. Such a default has to be written out: `true`, a number or
   a text.
 - **Your own fields** may also be worked out from literals or from another field: `var seconds: Integer = 2 * 60`.
 - **`target_operating_system`** is only set by its flag. `operating_system` and `program` are only read.
-- **What a flag asks of one compile**, such as `--low-ir`, isn't what the program reads: `build.low_ir` is the default.
+- **What a flag asks of one compile**, such as `--validate-unreached`, isn't what the program reads: `build.validate_unreached` is the default.
 - **A package may add fields** in a `spite/build.spite` of its own ([packages.md](packages.md#a-package-declares-its-own-build-fields)).
   It should name them after itself:
 

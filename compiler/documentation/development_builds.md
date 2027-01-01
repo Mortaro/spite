@@ -28,7 +28,7 @@ a program has, is settled before the program starts.
 Two processes share the work. The one you started waits, and the **compile server**, which it starts beside the program,
 does the building and stays there to answer questions.
 
-1. The server reads, builds and proves the program. It is given every setting of the run, so it also writes what a flag such as `--low-ir` asks for.
+1. The server reads, builds and proves the program. It is given every setting of the run, so it also writes what a flag such as `--inspect=low-ir` asks for.
 2. It writes an executable in which most functions are still missing, and says that it is ready. The program starts now.
 3. While the program runs, the server works out what a later reload needs to know about it. A save made meanwhile waits
    for that and is then a change like any other.
@@ -43,7 +43,7 @@ what runs is always what is on the disk. A file the formatter or a fix rewrote w
 tree read back from the text it wrote, so its lines and its digest are those on the disk (`ReadDigests.note_the_written`,
 `tests/compiling/a_start_builds_a_formatted_file_once`).
 
-With `--build` or `--release`, and for another system than the compiler's, nothing starts this way, and the executable is whole.
+With `--release`, in [a build that is not run](settings_and_plan.md#a-build-that-is-not-run), and for another system than the compiler's, nothing starts this way, and the executable is whole.
 
 ### What is written whole at the start
 

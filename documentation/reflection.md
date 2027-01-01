@@ -2617,7 +2617,7 @@ func fresh(attribute: AttributeDeclaration): attribute.class {
 ```
 
 One function body serves both: called with a constant it is typed and unrolled, and called from the REPL with a
-live object it takes the run-time path. An inspectable build (`--development`, `--hot-reload`, `--repl` or `--repl-port`) keeps the tables for
+live object it takes the run-time path. An inspectable build (every development build) keeps the tables for
 every class, so the prompt can ask anything the program can. Outside those builds the tables hold only what some code
 reads. A run-time function's `.reads` and `.writes` come from a table of the functions the program makes an object
 for: a standard library function and every function of a `--hot-reload` build are not in it and asking them halts,
@@ -2791,7 +2791,7 @@ is a constant that names one instance of `Class`; a class file's functions are i
 its class object's, so no class answers a class question its own way. Reopening `Class` is the one way to
 add to what a class object answers, and it adds it for every class in the program. It adds functions and may change a
 default, but it cannot replace a function `Class` already has: `is_singleton`, `name` and the others stay the
-library's ([packages.md](packages.md#the-spite-class-is-reserved)). What it adds shows in `--final-classes`: the
+library's ([packages.md](packages.md#the-spite-class-is-reserved)). What it adds shows in `--inspect=classes`: the
 class is printed with the function or default you wrote, and a comment above it names the root it came from. The compiler has no warnings, so visible output is the whole
 mitigation.
 

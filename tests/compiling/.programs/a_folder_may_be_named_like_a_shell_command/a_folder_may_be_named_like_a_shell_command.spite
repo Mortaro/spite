@@ -27,7 +27,7 @@ func AFolderMayBeNamedLikeAShellCommand() {
     var no_flags = List<String>()
     run_the_child(child, "a first run", no_flags)
     run_the_child(child, "a kept run", no_flags)
-    run_the_child(child, "a build for the REPL", ["--repl", "--build"])
+    run_the_child(child, "a build for the REPL", ["--repl"])
     var other_words_path = child.joined("words.spite")
     copy_a_text("changed.txt", other_words_path)
     var typed_path = child.joined("typed.txt")
@@ -39,6 +39,9 @@ func run_the_child(child: Path, title: String, flags: List<String>) {
     var words = flags.copy()
     words.append("--standard-library-path={library}")
     var running = Process(compiler, words)
+    if not flags.is_empty {
+        running.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    }
     running.working_directory = child
     running.with_errors = true
     var code = running.run()

@@ -3,7 +3,7 @@
 The high representation still talks about lists and objects. A processor knows neither: it has registers, memory and jumps.
 The lowering writes every function again in those words, but for no processor in particular.
 
-`spite --release --low-ir` writes it to `.spite/build/<name>.low_ir.txt`. This is the loop of `sum_price()` from
+`spite --release --inspect=low-ir` writes it to `.spite/build/<name>.low_ir.txt`. This is the loop of `sum_price()` from
 [the page before](high_representation.md), with the fields after each line left out. `rN` is a register, of which there
 are as many as needed:
 

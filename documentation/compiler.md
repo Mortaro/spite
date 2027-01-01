@@ -12,22 +12,22 @@ This compiles `game/game.spite` and the classes it uses, and runs the result. Th
 ```bash
 spite                               the development build, run: save a file and it changes while it runs
 spite --help                        lists every flag and how it is written, then ends
-spite --release                     the optimised build, run: what you ship and measure
-spite --build                       build without running (add --release for the optimised executable)
+spite --release                     build what you ship, optimised, and print its path. Runs nothing
 spite --test                        build, start the program once and run its tests
 spite --test=CartTests              run the tests of a folder, a class or one test
 spite --validate-unreached          look for mistakes in everything, build nothing
-spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
+spite --eval="x"                    run a line of Spite in the program that runs in this folder
+spite --repl                        the same with a prompt. Starts the program first if it does not run
 spite --executable-path=out/game.exe    put the executable there
-spite --target-operating-system=linux --build    build for Linux
+spite --target-operating-system=linux    build for Linux
 spite --optimization-report=report.md   write down what could not be made faster, and why
-spite --final-classes=.spite/final  write every class out as Spite, with all its files merged
+spite --inspect=classes            write every class out as Spite, with all its files merged
 spite --debug-memory                count what is allocated and freed
 spite --player-count=4               set a field of the program's own Build
 ```
 
 A flag is the name of a setting in kebab-case. `--executable-path=build/game.exe` sets `Build.executable_path`. A setting that
-is true or false may be given bare: `--build`. Flags can be combined and come in any order. A word that is not a flag is
+is true or false may be given bare: `--release`. Flags can be combined and come in any order. A word that is not a flag is
 an error.
 
 ## Development and release builds
@@ -37,16 +37,21 @@ you save ([live reload](repl.md#live-reload---hot-reload)) and listens for lines
 It accepts and refuses the same programs as a release build, with the same words, and the program answers the same. Only the
 speed differs.
 
-`--release` makes the **optimised build**. It never listens and never changes. `--release` can't be combined with
-`--development`, `--hot-reload`, `--repl` or `--repl-port`.
+`--release` makes the **optimised build**. It never listens and never changes, so `--release` can't be combined with `--hot-reload`, `--repl`
+or `--repl-port`. It is built and not run: `spite` prints where the executable is, and you start it yourself.
+
+```text
+$ spite --release
+.spite/build/game.exe
+```
 
 About the development build:
 
 - **The port.** The program takes the first free port from 41000 on and says which:
 
-      spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in this folder
+      spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --eval="..." in this folder
 
-  The port is also written to `.spite/build/<name>.repl_port`, where `spite --connect` finds it. Only programs on your own
+  The port is also written to `.spite/build/<name>.repl_port`, where `spite --eval` and `spite --repl` find it. Only programs on your own
   machine can reach the port, but any of them can run code through it.
 - **The end.** The program still ends when its constructor returns. With `--repl`, or a port you name with `--repl-port`, it
   stays until a line ends it: `Program().exit(0)`.
@@ -55,7 +60,8 @@ About the development build:
 
 A Linux program built on Windows is always the optimised one: a compiler for Windows can't run it or talk to it.
 
-A program can ask which build it is: `Build.development` and `Build.hot_reload` are true in a development build.
+A program can ask which build it is: `Build.development` and `Build.hot_reload` are true in a development build. The compiler sets
+`Build.development`, and nobody can give it.
 
 ## Where the standard library comes from
 
@@ -89,18 +95,17 @@ from flags when you start the executable yourself ([programs.md](programs.md#run
 
 ## Choose the outputs
 
-`spite` builds the executable and runs it. `--build` stops before running, `--validate-unreached` before building:
+`spite` builds the executable and runs it. `--release` stops before running, `--validate-unreached` before building:
 
 ```bash
 spite                         # build .spite/build/game.exe and run it
-spite --build                 # build it, run nothing
+spite --release               # build the optimised one, run nothing
 spite --validate-unreached    # find the mistakes, write no executable
 ```
 
-A build checks what your program uses. `--validate-unreached` checks [every file and every function](#every-function-is-checked). Given
-together with `--build`, it checks everything and builds too.
+A build checks what your program uses. `--validate-unreached` checks [every file and every function](#every-function-is-checked).
 
-Alone, it never touches an executable that is there, so you can use it while the program runs. A build does the opposite: it
+It never touches an executable that is there, so you can use it while the program runs. A build does the opposite: it
 first removes the old executable. If the build fails, nothing is left that runs old code. Only a development run whose files,
 compiler and flags are the same as last time starts the executable that is there.
 
@@ -110,10 +115,8 @@ These flags write something in addition, and can be combined with each other and
 
 | Flag | What it writes |
 |---|---|
-| `--final-classes=<folder>` | [every class as compiled](#inspect-merged-classes), as Spite. `--desugar` writes them with every operator as a call |
+| `--inspect=<what>` | [what the compiler made of your program](#see-what-the-compiler-made) |
 | `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
-| `--high-ir`, `--low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
-| `--machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)). It needs a build |
 
 ## Where the outputs go
 
@@ -126,7 +129,7 @@ can delete at any time.
 | `.spite/build/<name>_test.exe` | the executable of `spite --test`, so the program itself may go on running |
 | `.spite/build/<name>.functions` | which function each address belongs to. A crash report reads it to name the functions of a [native fault](failure.md#what-a-native-fault-reports) |
 | `.spite/build/<name>.crashes` | the condition behind each `crash` and `fallback` ([failure.md](failure.md#what-a-crash-reports)) |
-| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt` | written with `--high-ir`, `--low-ir` and `--machine-code` |
+| `.spite/build/<name>.high_ir.txt`, `.low_ir.txt`, `.machine_code.txt`, `classes/`, `desugared_classes/` | written with [`--inspect`](#see-what-the-compiler-made) |
 | `.spite/git/` | the repositories a `load` pins to a commit ([packages.md](packages.md#loading-a-repository-pinned-to-a-commit)) |
 | `.spite/cache/` | [the content cache](#the-content-cache) |
 
@@ -158,7 +161,7 @@ be sent to somebody else and used there. The compiler cleans it up itself: it re
 ## Linux builds
 
 ```bash
-spite --build --target-operating-system=linux
+spite --target-operating-system=linux
 ```
 
 This writes `.spite/build/<name>`, a file that runs on any x86-64 Linux as it is. It needs no C library, because it asks the
@@ -172,7 +175,7 @@ reports. The exceptions:
   C library included ([foreign_libraries.md](foreign_libraries.md#a-library-that-needs-the-c-library)).
 - **Exit codes** keep only their lowest 8 bits, as Linux does.
 
-From Windows you can only build for Linux, so give `--build` or `--validate-unreached`. A compiler built for Linux builds and runs Linux
+From Windows you can only build for Linux: a program for another system is never started, and `spite` prints where it is. A compiler built for Linux builds and runs Linux
 programs there, itself included.
 
 A program chooses its own code for a system with
@@ -181,20 +184,14 @@ build, so the compiler refuses it at once.
 
 ## Build options
 
-Every option is a field of the class `Build`:
+Every option but `--inspect`, `--eval` and `--help` is a field of the class `Build`:
 
 | Option | Default | What it does |
 |---|---|---|
-| `build` | `false` | builds without running |
 | `test` | `""` | [runs the tests of the program](testing.md#run-the-tests-of-a-program), or those that `--test=name` names, and ends. Only the flag sets it |
-| `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too. Without `build`, it builds nothing |
+| `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too, and builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
-| `final_classes` | `""` | writes the merged classes to this folder |
-| `desugar` | `false` | writes them with every operator as the call it makes |
 | `optimization_report` | `""` | writes what could not be made faster to this file |
-| `high_ir`, `low_ir` | `false` | write the compiler's inner forms of the program |
-| `optimized` | `false` | something for your own code to read, to mark a build. It changes nothing about how the program is compiled |
-| `development` | `true` without `--release` | the [development build](#development-and-release-builds) |
 | `hot_reload` | `true` without `--release` | swaps saved changes into the running program and listens for lines |
 | `repl` | `false` | opens a REPL in the terminal beside the running program |
 | `repl_port` | `0` | the port to listen on, from 1 to 65535. `0` takes a free one |
@@ -202,7 +199,7 @@ Every option is a field of the class `Build`:
 | `trace_fallbacks` | `false` | writes a line for each `fallback` taken, when it is taken ([failure.md](failure.md#what-a-crash-reports)) |
 | `target_operating_system` | the compiler's own | `windows` or `linux`. Only the flag sets it |
 | `standard_library_path` | the copy in the compiler | [the standard library](#where-the-standard-library-comes-from) |
-| `operating_system`, `program` | | the system the compiler runs on and the program's folder. You can read them, not set them |
+| `development`, `operating_system`, `program` | | whether this is the [development build](#development-and-release-builds), the system the compiler runs on and the program's folder. You can read them, not set them |
 
 A program sets its own defaults, and adds options of its own, in [`spite/build.spite`](programs.md#compile-time-settings-build):
 
@@ -228,7 +225,7 @@ A default there is a number, a text or `true` or `false`, written out. In the bu
 
 ### A place the program's files name
 
-`executable_path`, `final_classes` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
+`executable_path` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
 place inside the program's folder. So compiling a program you got from somebody else never writes over a file of yours. What counts is
 where the place ends up: `..` and links are followed first.
 
@@ -248,7 +245,14 @@ A source file that is a link to a place outside is read, but never rewritten: wh
 
 ### Measure only a production build
 
-Use `--release` for every benchmark, without `--debug-memory`. In a development build every function can be replaced while the
+Build with `--release`, without `--debug-memory`, then start the file and measure that:
+
+```bash
+spite --release
+time .spite/build/game
+```
+
+In a development build every function can be replaced while the
 program runs, and nothing is optimised. A number measured there says something about the tools and nothing about your program.
 
 ## Pass settings to the program
@@ -262,7 +266,7 @@ spite --player-count=2        # sets Build.player_count
 ```
 
 Without the flag, the variable `PLAYER_COUNT` is read, then a line `PLAYER_COUNT=2` in the folder's `.env` file, then the default
-in `spite/build.spite`. The compiler's own options work the same way: `OPTIMIZED=true` is `--optimized`.
+in `spite/build.spite`. The compiler's own options work the same way: `TRACE_FALLBACKS=true` is `--trace-fallbacks`.
 
 **Settings of the run** are fields of the program's `Environment`. They are given to the running program:
 
@@ -356,7 +360,7 @@ nothing else can be run in it.
 ## Counting memory: `--debug-memory`
 
 ```bash
-spite --release --debug-memory
+spite --debug-memory
 ```
 
 When the program ends, it prints `allocations: N frees: N`. If the two differ, something was never let go, and the lines after
@@ -369,10 +373,30 @@ time and doesn't pass by luck.
 Beside the executable it writes `<name>.classes`, a number and a name for each class. The same number stands in front of every
 object in memory, for tools that read the memory of a running program.
 
-## Inspect merged classes
+## See what the compiler made
+
+`--inspect` names what to write, several separated by commas. Each goes into `.spite/build`, and `spite` prints where:
+
+```text
+$ spite --release --inspect=classes,low-ir
+.spite/build/classes/game
+.spite/build/game.low_ir.txt
+.spite/build/game.exe
+```
+
+| `--inspect=` | What it writes |
+|---|---|
+| `classes` | [every class as compiled](#inspect-merged-classes), as Spite |
+| `desugared-classes` | the same with [every operator as the call it makes](#see-the-classes-desugared) |
+| `high-ir`, `low-ir` | the program in the compiler's two inner forms ([how to read them](../compiler/documentation/executable.md#the-files-beside-it)) |
+| `machine-code` | the bytes of every function ([how to read them](../compiler/documentation/executable.md#how-the-machine-code-is-printed)) |
+
+`low-ir` and `machine-code` need a build, so they can't be combined with `--validate-unreached`.
+
+### Inspect merged classes
 
 ```bash
-spite --final-classes=.spite/final --validate-unreached
+spite --inspect=classes --validate-unreached
 ```
 
 This writes every class the program ends up with, as Spite you can read, format and compile. It shows what is otherwise
@@ -390,13 +414,13 @@ spread over several files. After a `load` or a [reopening](packages.md) you see 
 - **A line that names a singleton**, such as `uses console = Console()`, has no `get_console` or `set_console` there and
   is not compared in `equals`, since it is [no attribute](reflection.md#a-singleton-a-class-uses-is-not-an-attribute).
 
-The folder is a program: compile it, and it does what yours does. It is never read as part of the program around it, so it
-may lie inside. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are
+The folder, `.spite/build/classes/<name>`, is a program: compile it, and it does what yours does. Each compile that asks for it
+empties it first. A class the program doesn't use after all can still be in it, since unused code is dropped after the classes are
 written. What the compiler writes for itself, such as the REPL's prompt, is not there.
 
 ### See the classes desugared
 
-Add `--desugar` to see [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
+`--inspect=desugared-classes` shows [the function behind every operator](functions_and_operators.md#every-operator-is-a-function):
 
 ```gdscript piece
 func shrink_the_first(sizes: List<Integer>, step: Integer): Integer {
@@ -462,7 +486,7 @@ couldn't, each with a link to the line and the reason:
 - [game/game.spite:23](game/game.spite#L23): `badge` (`Badge`) is made on the heap: line 24 lets it go: `badges.append(badge)`
 ```
 
-With `--build` beside it, the report says what the build really made on the heap. Alone, `--validate-unreached` takes the time of a
+With `--release` in place of `--validate-unreached`, the report says what the build really made on the heap. `--validate-unreached` takes the time of a
 check and can only say what a line may let go: a build may still keep some of those objects in the frame.
 
 | Section | What it lists | What may help |

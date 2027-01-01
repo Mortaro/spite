@@ -13,8 +13,6 @@ var build_values = Dictionary<String, String>()
 var decided_by_the_program = List<String>()
 var written_flags = List<String>()
 var bare_flags = List<String>()
-var writes_high_ir = false
-var writes_low_ir = false
 var program_folder = ""
 var program_name = ""
 var only_checks = false
@@ -22,7 +20,6 @@ var reloads = false
 var reload_host: Model.ReloadHost? = null
 
 var _deepest_kept_folder = 4
-var _deepest_final_class = 100
 
 func run() {
     var settings = Settings()
@@ -30,8 +27,6 @@ func run() {
     build_values = settings.build_values
     written_flags = settings.written_flags
     bare_flags = settings.bare_flags
-    writes_high_ir = settings.writes_high_ir
-    writes_low_ir = settings.writes_low_ir
     program_folder = resolved_folder(folder)
     program_name = entry_name_of(program_folder)
     check_the_spite_folder()
@@ -42,7 +37,7 @@ func run() {
         environment.target_operating_system = compiling_build.target_operating_system
     }
     choose_the_build()
-    only_checks = environment.validate_unreached and not environment.build
+    only_checks = not environment.is_lowered
     take_the_watching()
     reloads = environment.reloads
     choose_the_standard_library()
@@ -77,17 +72,10 @@ func choose_the_build() {
         environment.repl = false
         environment.repl_port = 0
     }
-    var develops_here = compiling_build.target_operating_system == environment.target_operating_system
-    if not environment.release and develops_here {
-        if not is_decided("development") {
-            environment.development = true
-        }
-        if not runs_the_tests and not is_decided("hot_reload") {
-            environment.hot_reload = true
-        }
-    }
-    fallback environment.hot_reload and not is_decided("development")
-    environment.development = true
+    fallback environment.may_develop
+    environment.build_for_development()
+    fallback environment.is_for_this_system and not runs_the_tests and not is_decided("hot_reload")
+    environment.hot_reload = true
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -106,6 +94,10 @@ func build_constants(): Dictionary<String, String> {
     if not build_values.contains("operating_system") {
         constants["operating_system"] = compiling_build.target_operating_system
     }
+    constants["development"] = "false"
+    if environment.is_a_development_build {
+        constants["development"] = "true"
+    }
     return constants
 }
 
@@ -116,23 +108,13 @@ func is_decided(name: String): Boolean {
 
 # ../../../documentation/repl.md#remote---repl-port
 func remove_a_left_port_file() {
-    var path = beside_the_executable("repl_port")
-    var left = File(path)
-    fallback left.exists()
-    var text = left.read_as_string()
-    var written = ""
-    if text != null {
-        written = text.trimmed
-    }
-    var left_port: Integer? = written
-    if left_port != null {
-        var probe = Tcp.Server()
-        fallback probe.listen_locally(left_port)
-        probe.close()
-    }
+    var executable = executable_path()
+    var served = ServedPort(executable)
+    var left = served.port_file()
+    fallback left.exists() and served.port() == 0
     var removed = left.remove()
     var writable = Validators.CommandLine.WritableFile.Validator()
-    var writing = Attempt(path, removed)
+    var writing = Attempt(left.path, removed)
     var writable_answer = writable.check(writing)
     writable_answer.tell()
 }
@@ -268,10 +250,8 @@ func take_the_build(model: Model.ProgramModel) {
         take_from_the_environment(model, field)
         field_index = field_index + 1
     }
-    writes_high_ir = writes_high_ir or environment.high_ir
-    writes_low_ir = writes_low_ir or environment.low_ir
     choose_the_build()
-    only_checks = environment.validate_unreached and not environment.build
+    only_checks = not environment.is_lowered
     var command_line_rules = Validators.CommandLine.EveryRule()
     command_line_rules.check()
     if reloads {
@@ -328,13 +308,9 @@ func take_an_option(build: Model.ClassModel, name: String) {
 
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
 func check_what_is_written_there(name: String, place: String?) {
-    fallback place
+    fallback place and name == "executable_path"
     var linked = LinkedPlaces(program_folder)
-    if name == "final_classes" {
-        linked.check_a_folder(place, _deepest_final_class)
-    } else if name == "executable_path" {
-        linked.check_beside(place)
-    }
+    linked.check_beside(place)
 }
 
 func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration?): String {
@@ -345,7 +321,7 @@ func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribute
 }
 
 func get_runs_the_program(): Boolean {
-    return not only_checks and not reloads and not environment.build
+    return environment.runs_what_it_builds
 }
 
 # ../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has

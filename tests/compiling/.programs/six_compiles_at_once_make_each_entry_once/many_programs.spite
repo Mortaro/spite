@@ -36,12 +36,13 @@ func start(index: Integer, cache: Path) {
     var ended = ended_file_of(index)
     _files.remove(ended)
     var folder = folder_of(index)
-    var flags = "--build --development --hot-reload=false --cache-path=\"{_place}/{cache}\""
+    var flags = "--hot-reload=false --cache-path=\"{_place}/{cache}\""
     var library = "--standard-library-path=\"{_place}/../../../../../../standard_library\""
     var command = "(\"{compiler}\" {flags} {library} > \"{folder}.txt\" 2>&1 && echo 0 > \"{ended}\" || echo 1 > \"{ended}\")"
     var no_arguments = List<String>()
     var compiling = Process(command, no_arguments)
     compiling.working_directory = folder
+    compiling.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     compiling.environment_variables["SPITE_COMPILER_CHECKS"] = "made_entries"
     crash compiling.start()
 }

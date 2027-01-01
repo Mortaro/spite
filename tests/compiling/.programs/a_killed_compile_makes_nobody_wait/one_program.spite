@@ -21,10 +21,11 @@ func write() {
 func entries_made(cache: Path): Integer {
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var flags = ["--build", "--development", "--hot-reload=false", "--cache-path={_place}/{cache}"]
+    var flags = ["--hot-reload=false", "--cache-path={_place}/{cache}"]
     flags.append("--standard-library-path={_place}/../../../../../../standard_library")
     var compile = Process(compiler, flags)
     compile.working_directory = _place.joined("shop")
+    compile.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     compile.environment_variables["SPITE_COMPILER_CHECKS"] = "made_entries"
     compile.with_errors = true
     var code = compile.run()

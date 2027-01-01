@@ -44,7 +44,7 @@ player Hero age 20
 monster count 2
 ```
 
-Start it with `spite --repl`:
+Open the prompt with `spite --repl`. It starts the program, or goes into it if it already runs in this folder:
 
 ```text
 spite> monsters.count
@@ -191,21 +191,22 @@ spite --repl-port=4000
 Send it a line from another window, in the same folder:
 
 ```bash
-spite --connect --command="player_name"
+spite --eval="player_name"
 ```
 
 | | |
 |---|---|
-| `spite --connect` | a prompt. Finds the port of the program of this folder |
-| `spite --connect=4000` | the same for a given port, from any folder |
-| `spite --connect --command="..."` | sends one line, prints the answer as JSON and ends |
+| `spite --eval="..."` | sends one line, prints the answer as JSON and ends |
+| `spite --repl` | a prompt in the program that runs in this folder. When none runs, it starts the program |
+
+Both find the port of this folder's program by themselves. Add `--repl-port=4000` for a program that runs elsewhere.
 
 The lines are the ones you would type at the prompt, in the same session.
 
 - **When the program ends.** With `--repl-port=N` or `--repl`, the program stays open after its last line until a line calls `Program().exit(0)`. Without
   them it ends as written, unless somebody is connected just then.
 - **One at a time.** The program talks to one client at a time. A client that has not sent a whole first line ten seconds after the program took it is
-  dropped, so a connection left open without a word never holds the port. A `spite --connect` without a command sends an empty line as it connects.
+  dropped, so a connection left open without a word never holds the port. The prompt sends an empty line as it connects.
 - **There is no password.** Whoever can reach the port can run any code in your program. It listens on `127.0.0.1` only, so that is your own computer. Never
   make it reachable from elsewhere. A web page open in a browser reaches `127.0.0.1` too, so a connection that starts like a
   browser's request (`POST / HTTP/1.1`, a WebSocket handshake, a TLS handshake) is closed before any line of it runs
@@ -216,13 +217,13 @@ The lines are the ones you would type at the prompt, in the same session.
 You send one line of text and get one line of JSON:
 
 ```text
-$ spite --connect=4000 --command="monsters.count"
+$ spite --repl-port=4000 --eval="monsters.count"
 {"ok":true,"value":"2","type":"Integer"}
 
-$ spite --connect=4000 --command="player_name = \"Aria\""
+$ spite --repl-port=4000 --eval="player_name = \"Aria\""
 {"ok":true,"value":"","type":""}
 
-$ spite --connect=4000 --command="monstrs"
+$ spite --repl-port=4000 --eval="monstrs"
 {"ok":false,"error":"monstrs: error: 'monstrs' is not a local, an attribute or a function of 'Spite.Session'"}
 ```
 

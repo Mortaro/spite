@@ -39,7 +39,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
    written (a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--validate-unreached`, no fresh build.
-3. **Send a line and read its answer:** `spite --connect --command="..."` in the program's folder (it finds the
+3. **Send a line and read its answer:** `spite --eval="..."` in the program's folder (it finds the
    port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
    compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
 4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
@@ -93,14 +93,14 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
    a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
    program can be copied to another machine (Windows or Linux, same compiler version) and used there.
-   A place the program's files name (`executable_path`, `final_classes`, `optimization_report` in `spite/build.spite`,
+   A place the program's files name (`executable_path`, `optimization_report` in `spite/build.spite`,
    `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
    environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
    is read but never rewritten (its fixes are errors).
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
-   run alone: it needs its server (use `--build` for an executable that runs alone).
-2. **Ask the program instead of printing**, with lines of Spite: `spite --connect --command="goblin.roar()"`.
+   run alone: it needs its server (`spite --release` builds an executable that runs alone).
+2. **Ask the program instead of printing**, with lines of Spite: `spite --eval="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
@@ -116,7 +116,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
      `String`, numbers and `Boolean` for what you drive often.
-   - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
+   - A line never rewrites a file of the program; `spite --eval` passes `\"` inside a quoted argument through as `"`.
 3. **A function may take or answer something else after a save.** Code that starts after the save calls the new one.
    Code that still runs (a loop in the entry) and a function value taken before keep the old one, until the
    program starts again. If the same or a later save also removes or retypes an attribute that this old code reads
@@ -138,20 +138,20 @@ Leave the loop only when you need to:
 
 - `spite --help` lists every compiler flag and how it is written (`--name` or `--name=<value>`), then ends without touching the program's folder.
 - `spite --validate-unreached` formats and compiles every file and every function of the program and of everything it
-  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --build` writes the executable without running it.
+  loads, reached or not (constructors too; a `generic` class only as far as your program calls it), without building or running (every build and reload already checks what the program reaches): for a program that cannot stay running, or a whole-tree proof before a merge, never to validate one edit, (on a terminal it shows a progress line while it reruns, gone before the list); `spite --release` writes the optimised executable, prints its path and never runs it.
   Every compile formats first; there is no `spite format`.
 - A full run from a fresh start, and the tests (`spite --test` in their folder, one with `--test=name`, [documentation/testing.md](https://github.com/mortaro/spite/blob/master/documentation/testing.md)),
   before you call the work done.
 - A development build proves only locals present, never attributes (a running object may hold a
   `null` an older version stored), so an attribute a normal build proves present is narrowed as usual there.
-- Measure speed only on `spite --release` (and no `--debug-memory`): a plain `spite` is the development build.
-  `--optimized` only sets `Build.optimized`; it does not make the program faster.
-- To see what a program runs, sugar included, write its final classes: `spite --final-classes=.spite/final --validate-unreached`
+- Measure speed only on a release (and no `--debug-memory`): `spite --release`, then start the file whose path it prints. A plain
+  `spite` is the development build.
+- To see what a program runs, sugar included, write its final classes: `spite --inspect=classes --validate-unreached` (in `.spite/build/classes/<program>`, and the path is printed)
   prints every class as written, summed (reopenings merged with a link to the file that supplied each member, markup
   kept as written, plus what the compiler generates besides it, such as the setter a live block's attribute gets, as
-  it is), the library's classes under `library/` for reading; add `--desugar` for the view with no markup and no
+  it is), the library's classes under `library/` for reading; `--inspect=desugared-classes` for the view with no markup and no
   sugar: tags as their calls, live blocks as their `_live_*` members, every operator as the call it makes (`a + b`
-  as `a.sum(b)`, `a[x]` as `a.get_at(x)`); both views print the accessors, `equals`, `copy` and `deep_copy` the compiler wrote into each class (or set `var final_classes = ".spite/final"` and `var desugar = true` in `spite/build.spite`). The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
+  as `a.sum(b)`, `a[x]` as `a.get_at(x)`); both views print the accessors, `equals`, `copy` and `deep_copy` the compiler wrote into each class. The printed folder builds and runs as the same program, tags and live blocks included, and compiling it
   rewrites nothing (it is printed by the formatter's own printer).
 - A loaded package may reopen `Build` in its own `spite/build.spite`; a field both it and the program declare is the one
   loaded last's (the package's), so a package names its fields after itself (`assets_cooked`, never `production`).
@@ -398,7 +398,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `Seat.functions["_spark"]`, is refused outside `Seat`; `.visibility` of a function or attribute declaration is `'public'` or `'private'`) and the `equals` the compiler gives, and a call by name (`thing.set_age(3)`, a bare
   `get_age()`) is fixed to the write or read it stands for, as a written one's is. The same holds for the `equals`,
   `copy()` and `deep_copy()` every class is given: the compiler writes them into the class as plain Spite right
-  after reading it, so a wrapper on any of them runs, reflection lists them and `--final-classes` prints them.
+  after reading it, so a wrapper on any of them runs, reflection lists them and `--inspect=classes` prints them.
   A write or read through a `type` or a union runs the setter or getter of the class the value really is; through a union
   a write must be one every class takes. A read (attribute or function) whose classes answer different types, `Integer` in
   `Cat` and `String` in `Dog`, gives each class's own value: a place that takes either (`console.print`, a hole) takes it,
@@ -430,7 +430,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   running, keeps the declared answer. Any copy keeps what it proved: `first_item(items: List<Console.Shown>):
   Console.Shown?` returning `items[0]` answers a `Crate?` when handed a `List<Crate>` (and an `Integer?` for
   `[4, 5]`), so write the function once for the widest type, never as a generic. A build reads only the files something names, packages' included, so a file
-  nothing names is not checked by `--build`, development or release, until a save or a typed line names it, nor is a function nothing calls (`--validate-unreached` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
+  nothing names is not checked by a build, development or release, until a save or a typed line names it, nor is a function nothing calls (`--validate-unreached` reads and checks every file of the program and its packages, and every function in them), and a walk reads only what its next step keeps (`Theme.nested_classes["Dark"]`
   reads `dark.spite` alone). An instance's attributes are typed by what they hold,
   `Attribute<Integer>`, and reached by a name written in the code (`troll.attributes["health"]`, a name the class
   lacks is a compile error), a declaration kept in a `var`, or a walk: `held.attributes.each(set_integers)` with

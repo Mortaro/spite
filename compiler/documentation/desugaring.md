@@ -69,7 +69,7 @@ collects lines while it writes makes a `Writer` for each form.
 
 ## See the plain forms
 
-`--final-classes=<folder> --desugar` writes each file of the written half as it is after its tags, its conversions and its members. For the typed half
+`--inspect=desugared-classes` writes each file of the written half as it is after its tags, its conversions and its members. For the typed half
 it writes `plain_forms.txt` in the same folder, with each written form of the program beside its plain one:
 
 ```text
@@ -97,7 +97,7 @@ What each class writes is plain Spite. Where a later stage still asks, the plain
 
 | Form | Its plain form | Written by | After building | Who still asks, and why |
 |---|---|---|---|---|
-| a tag | calls that make and place objects | `written/tags/` | 5 / 20 | passes that find an object by its tag name, and `--final-classes` |
+| a tag | calls that make and place objects | `written/tags/` | 5 / 20 | passes that find an object by its tag name, and `--inspect=classes` |
 | a getter, a setter, `equals`, `copy`, `deep_copy` nobody wrote | the function, written out | `written/members.spite` | 4 / 6 | proofs that let a made member do what a written one may not |
 | an enum from a text or a number | a chain of `if` | `written/enum_conversions.spite` | 0 / 0 | |
 | `"a {x}"` | `"a ".sum(String(x))` | `typed/text_templates.spite` | 15 / 29 | passes that make joins faster. They [read the shape](architecture.md#a-join-is-read-from-its-shape), so a hand-written sum gains the same |

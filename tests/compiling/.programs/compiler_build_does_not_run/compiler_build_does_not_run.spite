@@ -13,28 +13,30 @@ func CompilerBuildDoesNotRun() {
     }
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
-    var arguments = ["--build", "--release"]
+    var arguments = ["--release"]
     var building = Process(compiler, arguments)
     building.working_directory = folder
     var code = building.run()
     crash code != null
+    var told = told_by(building)
     var executable_path: Path? = "{folder}/.spite/build/built_only{executable_ending}"
     crash executable_path
     var executable = File(executable_path)
     var is_built = executable.exists()
     var has_run = marker.exists()
-    console.print("--build", code, "built", is_built, "ran", has_run)
+    console.print("--release", code, "built", is_built, "ran", has_run, "told", told)
     crash executable.remove()
     var target_path = folder.joined("placed")
     var target_folder = Directory(target_path)
     if not target_folder.exists() {
         crash target_folder.create()
     }
-    var placed = ["--build", "--executable-path=placed/elsewhere.exe", "--release"]
+    var placed = ["--executable-path=placed/elsewhere.exe", "--release"]
     var placing = Process(compiler, placed)
     placing.working_directory = folder
     var placed_code = placing.run()
     crash placed_code != null
+    var placed_told = told_by(placing)
     var placed_path = folder.joined("placed/elsewhere.exe")
     var at_path = File(placed_path)
     var is_at_path = at_path.exists()
@@ -49,14 +51,32 @@ func CompilerBuildDoesNotRun() {
         is_at_default,
         "ran",
         has_run_again,
+        "told",
+        placed_told,
     )
-    var release_arguments = ["--release"]
-    var running = Process(compiler, release_arguments)
+    var target = "linux"
+    if compiled_for.target_operating_system == "linux" {
+        target = "windows"
+    }
+    var crossing = Process(compiler, ["--target-operating-system={target}", "--executable-path=crossed"])
+    crossing.working_directory = folder
+    var crossed_code = crossing.run()
+    var crossed_told = told_by(crossing)
+    var has_crossed = marker.exists()
+    console.print("for another system", crossed_code, "ran", has_crossed, "told", crossed_told)
+    var development = ["--hot-reload=false"]
+    var running = Process(compiler, development)
     running.working_directory = folder
     var run_code = running.run()
     crash run_code != null
     var has_run_now = marker.exists()
-    console.print("no flag", run_code, "ran", has_run_now)
+    console.print("no --release", run_code, "ran", has_run_now)
+}
+
+func told_by(building: Process): String {
+    var printed = building.read_output_as_string()
+    crash printed != null
+    return printed.trimmed.replace(".exe", "")
 }
 
 func write_the_program() {

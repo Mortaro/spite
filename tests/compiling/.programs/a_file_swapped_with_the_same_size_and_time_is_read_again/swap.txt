@@ -12,21 +12,21 @@ function Put([string]$name) {
 function Printed([string[]]$arguments) {
   Push-Location $folder
   $out = & $compiler @arguments "--standard-library-path=$library" 2>&1 | Out-String
-  if ($arguments -contains '--build') { $out = & (Join-Path $folder '.spite\build\swapped.exe') 2>&1 | Out-String }
+  if ($arguments -contains '--release') { $out = & (Join-Path $folder '.spite\build\swapped.exe') 2>&1 | Out-String }
   Pop-Location
   $line = ($out -split "`r?`n") | Where-Object { $_.StartsWith('number') } | Select-Object -First 1
   return "$line"
 }
 Put 'palette.txt'
 (Get-Item -LiteralPath (Join-Path $folder 'changed.txt')).LastWriteTime = $time
-'release before the swap: ' + (Printed @('--build'))
+'release before the swap: ' + (Printed @('--release'))
 Put 'changed.txt'
-'release after the swap: ' + (Printed @('--build'))
+'release after the swap: ' + (Printed @('--release'))
 $kept = Join-Path $folder '.spite\file_digests'
 $whole = [IO.File]::ReadAllText($kept)
 [IO.File]::WriteAllText($kept, $whole.Substring(0, [Math]::Min(40, $whole.Length)))
 Put 'palette.txt'
-'release after a damaged digest list: ' + (Printed @('--build'))
+'release after a damaged digest list: ' + (Printed @('--release'))
 'development before the swap: ' + (Printed @())
 Put 'changed.txt'
 'development after the swap: ' + (Printed @())

@@ -27,12 +27,12 @@ func HotReloadALineWaitsForTheSaveThatAsks() {
     remove_a_file("./.spite/build/talking.repl_port")
     var library = "--standard-library-path={here}/../../../../standard_library"
     var by_hand = "\"{child}/.spite/build/talking\""
-    start_in_the_folder("{compiler} --build --hot-reload {library} >built.txt 2>&1 && {by_hand} >out.txt 2>&1")
+    start_in_the_folder("{compiler} --hot-reload {library} >built.txt 2>&1 && {by_hand} >out.txt 2>&1")
     wait_for_the_word("out.txt", "it says first")
     wait_for_the_file("./.spite/build/talking.repl_port")
     copy_a_text("second_piece.txt", "piece.spite")
     wait_until_it_asks()
-    start_in_the_folder("{compiler} --connect --command=piece.name >answer.txt 2>&1")
+    start_in_the_folder("{compiler} --eval=piece.name >answer.txt 2>&1")
     tell_the_answer("answer.txt")
     write_a_text("enough", "enough")
     wait_for_the_word("out.txt", "the program ends by itself")
@@ -47,6 +47,7 @@ func start_in_the_folder(command: String) {
     var no_arguments = List<String>()
     var started = Process("({command})", no_arguments)
     started.working_directory = child
+    started.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     crash started.start()
 }
 

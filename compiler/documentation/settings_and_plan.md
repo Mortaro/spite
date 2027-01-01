@@ -4,7 +4,7 @@ Before the compiler reads a line of your program, it answers two questions: what
 of that kind go? Both answers are given by one class, the compiler's own `Environment`.
 
     spite                    a development build: starts fast, swaps in what you save
-    spite --release          a release build: every optimisation
+    spite --release          a release build: every optimisation, and nothing is run
     spite --validate-unreached    no executable: every function is checked
 
 ## The settings
@@ -14,7 +14,7 @@ The compiler reads its own settings the way any Spite program does
 each one as a `var` with its default, and that line is the whole declaration of a flag.
 
 ```gdscript title=spite/environment.spite
-var high_ir = false
+var inspect = ""
 var cache_path = ""
 ```
 ```gdscript title=a_flag_is_a_setting/a_flag_is_a_setting.spite entry vars=cache-path:kept
@@ -23,11 +23,11 @@ uses environment = Environment()
 
 func AFlagIsASetting() {
     load "../spite"
-    console.print("cache in", environment.cache_path, "high representation", environment.high_ir)
+    console.print("cache in", environment.cache_path, "inspects nothing:", environment.inspect.is_empty)
 }
 ```
 ```output
-cache in kept high representation false
+cache in kept inspects nothing: true
 ```
 
 The library fills each from its flag or its variable (`--cache-path=...`, `CACHE_PATH`), checks its type, and refuses a
@@ -41,7 +41,7 @@ given by position.
 `CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
 (the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
 
-`test` is the one setting read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
+`test` and `eval` are read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
 bare `--test` means the same as `--test=true`: every test.
 
 ### What it answers
@@ -61,14 +61,14 @@ A setting is a build option, one the program's `spite/build.spite` may decide, w
 of the same name. The few settings that need more said about them are named once, in `command_line/setting_kinds.spite`:
 
 - the ones the compiler supplies to `Build` itself, never taken from the program: `target_operating_system` and
-  `standard_library_path`;
+  `standard_library_path`, and `development`, `operating_system` and `program`, which are no settings at all;
 - the outputs, which only choose what is written: a reload leaves them out, the program's `Build` reads their declared
   value, and a start given one builds again instead of running the kept build;
-- `build` and `executable_path`, outputs that a start leaves out too, since whoever starts the compile writes them;
+- `executable_path`, an output that a start leaves out too, since whoever starts the compile writes it;
 - `reload_at`, `compile_server`, `keeps_the_compile_server`, `watches_the_program`, `writes_the_start`, `is_kept_by_a_keeper`,
   `ends_with_its_keeper` and `ends_the_server_at`, given only to
   a process the compiler starts;
-- the places a program's files may name, `executable_path`, `final_classes`, `optimization_report` and `cache_path`, which
+- the places a program's files may name, `executable_path`, `optimization_report` and `cache_path`, which
   must end up inside the program's folder when the program decides them
   ([a place the program's files name](../../documentation/compiler.md#a-place-the-programs-files-name)).
 
@@ -89,7 +89,8 @@ start, a reload, the kept build's key and the reload code written into a develop
 
 Some runs are answered before any stage starts, each by a class in `command_line/`:
 
-- `spite --connect` sends a line to a running program and prints its answer (`connect.spite`).
+- `spite --eval` sends a line to the program that runs in the folder and prints its answer, and `spite --repl` goes into that program when there is
+  one (`connect.spite`).
 - A typed line that only calls a function of the entry with plain values is run as it is (`quick_call.spite`).
 - A development run whose program has not changed starts the last build again (`compile_server/kept_build.spite`).
 - The compile server, started beside a development build, stays up and answers questions
@@ -111,7 +112,11 @@ func get_swaps_code(): Boolean {
 | `optimizes_the_program` | a release build |
 | `swaps_code` | `--hot-reload`, `--repl`, `--repl-port` |
 | `calls_quickly` | `--repl`, `--repl-port` |
-| `is_lowered` | everything but `--validate-unreached` without `--build` |
+| `is_a_development_build` | a build for this system without `--release` |
+| `is_lowered` | everything but `--validate-unreached` |
+| `runs_what_it_builds` | a build for this system that is no release, and a test run |
+| `tells_the_executable` | a release and a build for another system, which print the path |
+| `is_launched` | a process the compiler starts beside a development program |
 | `reloads` | code for a program that already runs |
 | `has_a_running_program` | the same, once that program runs |
 | `starts_a_development_program` | a build that swaps code, when it starts a program |
@@ -121,6 +126,22 @@ A getter reads the settings each time it is asked. So it is right after the prog
 times and changes `reload_at` in between.
 
 Two answers come from outside, for the tests that watch every count: `watches_the_counts` and `forgotten_class`, set by `watch_the_counts`.
+
+### A build that is not run
+
+A development build runs its program, and a release never does. The tests and the workbench need more: a development executable
+they start themselves, and a program that is checked whole and built by one compile. No flag asks for that, since a program's author has no use
+for it. It is the process variable `SPITE_ONLY_BUILDS=true`, read once by `Environment`:
+
+```bash
+SPITE_ONLY_BUILDS=true spite --hot-reload=false
+```
+
+Such a compile builds, runs nothing and prints no path. With `--validate-unreached` it checks every function and builds too. `tests/compiled.spite`
+sets it for every program it compiles, and `Checkout.only_builds` in the workbench.
+
+`SPITE_ONLY_BUILDS=development` does the same, and without `--release` it makes the development build for another system too, where a user always gets the
+optimised one. Only the test that [compares both systems](systems.md#one-program-is-lowered-alike-for-every-system) asks for it.
 
 ### No stage tests the mode
 
@@ -225,7 +246,7 @@ tests becomes several programs of 200 tests each, and several of them are compil
 - **What the parts tell is told once**, each line where it came first, and the errors are counted together. One program stops at the first stage that
   found a mistake, and each part stops at its own, so parts can tell more mistakes at once.
 
-A run stays one program when its parts could differ from it: when the program runs tests itself with `Test`, with `--build`, `--validate-unreached` or an own
+A run stays one program when its parts could differ from it: when the program runs tests itself with `Test`, when nothing runs, with an own
 place for the executable, and when a report of the build is asked for. `SPITE_TESTS_IN_A_PART` gives another size, so a test of the compiler
 needs only a few tests to have several parts.
 
@@ -290,7 +311,7 @@ compile fails.
 
 Older test hooks have process variables of their own and could move here: `SPITE_WATCHES_THE_COUNTS`
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
-`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
+`SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_ONLY_BUILDS` (`../spite/environment.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
 
 ## Where to look

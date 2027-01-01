@@ -1,5 +1,6 @@
 uses console = Console()
 uses program = Program()
+uses compiled_for = Build()
 
 var folder: Path = ".spite/every_kind_of_tag/lamps"
 var lamps_text = "uses console = Console()\n\nfunc Lamps() \{\n    var lamp = Lamp()\n    lamp.selected = false\n    lamp.tree_node.find_all_children(Label).each(show)\n    var boxes = lamp.tree_node.find_all_children(Box)\n    crash boxes.first\n    console.print(boxes.count, boxes.first.title)\n}\n\nfunc show(label: Label) \{\n    console.print(label.text)\n}\n"
@@ -19,8 +20,34 @@ func APropFromAGetterPassesOnEveryKindOfTag() {
     var box_path = folder.joined("box.spite")
     write_file(box_path, box_text)
     run_the_compiler("--validate-unreached")
-    run_the_compiler("--build")
-    run_the_compiler("--release")
+    build_and_run("--hot-reload=false")
+    build_and_run("--release")
+}
+
+func build_and_run(flag: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var building = Process(compiler, [flag])
+    building.working_directory = folder
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    var code = building.run()
+    crash code != null
+    console.print(flag, "exit", code)
+    var executable: Path? = "{folder}/.spite/build/lamps{executable_ending}"
+    crash executable
+    var no_arguments = List<String>()
+    var running = Process(executable, no_arguments)
+    crash running.run() == 0
+    var printed = running.read_output_as_string()
+    crash printed != null
+    console.print(printed.trimmed)
+}
+
+func get_executable_ending(): String {
+    if compiled_for.target_operating_system == "windows" {
+        return ".exe"
+    }
+    return ""
 }
 
 func run_the_compiler(flag: String) {

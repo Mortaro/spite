@@ -66,7 +66,6 @@ func builds(step: String, compiler: Path, made: Path, system: String): Boolean {
     disk.make_folder(folder)
     var words = [
         "--release"
-        "--build"
         "--hot-reload=false"
         "--target-operating-system={system}"
         "--standard-library-path={checkout.library}"
@@ -102,6 +101,9 @@ func does(step: String, compiler: Path, words: List<String>, folder: Path): Bool
     var running = Process(compiler, words)
     running.working_directory = folder
     running.with_errors = true
+    if not words.contains("--validate-unreached") {
+        checkout.only_builds(running)
+    }
     var started = clock.elapsed()
     var code = running.run()
     var taken = clock.elapsed() - started

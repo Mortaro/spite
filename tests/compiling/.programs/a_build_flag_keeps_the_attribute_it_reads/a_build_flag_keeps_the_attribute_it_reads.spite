@@ -10,11 +10,11 @@ func ABuildFlagKeepsTheAttributeItReads() {
     make_a_folder(root)
     write_a_file("spite", "build.spite", "var serve = false\n")
     write_a_file("app", "app.spite", app_text)
-    compiled("off", ["--release", "--serve=false", "--build"])
+    compiled("off", ["--release", "--serve=false"])
     ran("off")
-    compiled("off in development", ["--hot-reload=false", "--serve=false", "--build"])
+    compiled("off in development", ["--hot-reload=false", "--serve=false"])
     compiled("off checked", ["--serve=false", "--validate-unreached"])
-    compiled("on", ["--release", "--serve=true", "--build"])
+    compiled("on", ["--release", "--serve=true"])
     ran("on")
 }
 
@@ -24,6 +24,9 @@ func compiled(name: String, arguments: List<String>) {
     var process = Process(compiler, arguments)
     process.working_directory = root.joined("app")
     process.with_errors = true
+    if not arguments.contains("--validate-unreached") {
+        process.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    }
     var code = process.run()
     crash code != null
     var source_path = root.joined("app/app.spite")

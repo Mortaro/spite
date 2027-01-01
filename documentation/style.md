@@ -288,7 +288,7 @@ outermost one that has it, so a package with a `documentation` folder of its own
 folders has a `documentation`, the link is an error; without such a folder it isn't checked. The standard library links only this way. Links in packages
 you load are not checked.
 
-In the folder that `--final-classes` writes, the comments link to the `.spite` file each part came from. That is allowed only there.
+In the folder that `--inspect=classes` writes, the comments link to the `.spite` file each part came from. That is allowed only there.
 
 ## A number gets a name
 

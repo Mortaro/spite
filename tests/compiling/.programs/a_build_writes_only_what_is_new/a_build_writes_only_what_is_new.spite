@@ -20,8 +20,8 @@ func ABuildWritesOnlyWhatIsNew() {
     var second = holder.joined("second_words")
     write_a_program(first, "first_words", "FirstWords", "one")
     write_a_program(second, "second_words", "SecondWords", "two")
-    var development = ["--build", "--hot-reload=false"]
-    var release = ["--build", "--release"]
+    var development = ["--hot-reload=false"]
+    var release = ["--release"]
     tell("a first build", first, development, _files_at_first, _bytes_at_first)
     tell("the same again", first, development, 0, 0)
     write_a_program(first, "first_words", "FirstWords", "six")
@@ -36,10 +36,10 @@ func ABuildWritesOnlyWhatIsNew() {
 # ../../../../compiler/documentation/cache.md#the-last-program-is-moved-aside
 func tell_a_refused_build(folder: Path) {
     write_a_program(folder, "second_words", "SecondWords", "\" + missing_words + \"")
-    var code = answered(folder, ["--build", "--release"])
+    var code = answered(folder, ["--release"])
     var there = has_a_program(folder, "second_words")
     write_a_program(folder, "second_words", "SecondWords", "two")
-    var code_after = answered(folder, ["--build", "--release"])
+    var code_after = answered(folder, ["--release"])
     var there_after = has_a_program(folder, "second_words")
     console.print("a refused build answers {code} and leaves a program: {there}")
     console.print("the next one answers {code_after} and leaves a program: {there_after}")
@@ -90,6 +90,7 @@ func answered(folder: Path, flags: List<String>): Integer {
     ]
     flags.each(arguments.append)
     var building = Process(compiler, arguments)
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     building.working_directory = folder
     building.with_errors = true
     var code = building.run()
