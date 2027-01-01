@@ -1,12 +1,18 @@
 singleton
 
 uses console = Console()
+uses clock = Clock()
 
 var _tests_are_awaited = false
 var _a_test_has_run = false
 var _running_beside = 0
 var _megabytes_beside: Long = 0
 var _own_claim: Path? = null
+var _claim_written = ""
+var _claim_step: Long = 256
+var _claims_are_stale = true
+var _claims_read_at: Long = 0
+var _milliseconds_between_reads: Long = 250
 
 func live_allocations(): Long {
     return _live_allocations()
@@ -76,6 +82,11 @@ func _is_running_process(number: Integer): Boolean
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _claim(running: Integer, megabytes: Long) {
+    _claims_are_stale = true
+    var steps = (megabytes + _claim_step - 1) / _claim_step
+    var rounded = steps * _claim_step
+    var text = "{running} {rounded}"
+    fallback text != _claim_written
     var folder = _claims_folder()
     fallback folder != null
     if _own_claim == null {
@@ -88,11 +99,17 @@ func _claim(running: Integer, megabytes: Long) {
     }
     var own = _own_claim
     var file = File(own)
-    fallback file.write_string("{running} {megabytes}")
+    fallback file.write_string(text)
+    _claim_written = text
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _read_the_claims() {
+    var since_start = clock.elapsed()
+    var now = since_start.total('milliseconds')
+    fallback _claims_are_stale or now - _claims_read_at >= _milliseconds_between_reads
+    _claims_are_stale = false
+    _claims_read_at = now
     _running_beside = 0
     _megabytes_beside = 0
     var folder = _claims_folder()
@@ -140,6 +157,7 @@ func _end_the_claim() {
     var own = _own_claim
     fallback own != null
     _own_claim = null
+    _claim_written = ""
     var file = File(own)
     fallback file.remove()
 }

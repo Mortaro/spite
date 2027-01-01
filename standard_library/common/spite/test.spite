@@ -285,7 +285,6 @@ func _has_room(most: Integer): Boolean {
     fallback beside + program._running_beside < most
     var need = _need_of_one()
     var promised = _promised(need)
-    program._claim(beside, promised)
     var free = program._free_megabytes()
     return free - promised - program._megabytes_beside - _reserve > need
 }
@@ -331,8 +330,12 @@ func _tell_the_claim() {
 }
 
 func _note_a_peak(megabytes: Long) {
-    fallback megabytes > 0
-    _peaks.append(megabytes)
+    var peak = megabytes
+    if peak < 0 {
+        peak = _first_guess
+    }
+    fallback peak > 0
+    _peaks.append(peak)
     if _peaks.count > _peaks_kept {
         var oldest = _peaks.remove_first()
         crash oldest != null

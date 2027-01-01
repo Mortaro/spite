@@ -260,15 +260,20 @@ whose programs were replaced by another run can't count such a test as passed.
 A run decides before each start whether another test, or another part of its compile, has room (`Test._has_room` in the library,
 `PartsAtOnce.has_room` in the compiler). Nothing is set for it (D5672):
 
-- **What one takes is learned.** A process that ended tells the most memory it held (`Process._peak_megabytes`): on Linux `wait4` answers it
-  for the process and the children it waited for, such as a compiler a test starts; on Windows `K32GetProcessMemoryInfo` for the process. The
-  next one is expected to take the most of the last eight. Before the first one ends the run guesses 1500 MB.
+- **What one takes is learned.** A process that ended tells the most memory it held (`Process._peak_megabytes`), with the programs it started,
+  such as a compiler a test starts: on Linux `wait4` answers it for the process and the children it waited for; on Windows each test and each
+  compile of a part is put into a job object of its own before it runs its first instruction, and the job answers `PeakJobMemoryUsed`. The job
+  only counts: it ends nothing, and jobs of the test's own nest inside it. The next one is expected to take the most of the last eight. Before
+  the first one ends the run guesses 1500 MB. One the system refuses a job counts as 1500 MB.
 - **What is promised counts.** A test that has just started holds little yet. So the run counts, for each one it runs, what is expected less what
-  its processes hold now (`Process._megabytes_held`), and starts another only when the free memory, less that, less what the other runs
+  its processes hold now (`Process._megabytes_held`, on Windows the job's `JobMemory`, which Windows 10 and newer tell), and starts another only when the free memory, less that, less what the other runs
   promised and less a reserve of a sixteenth of the memory, at most 1 GB, still holds one more.
-- **The runs tell each other.** Each run writes how many it runs and what they promised into a file named by its process number, in
+- **The runs tell each other.** Each run writes how many it runs and what they promised, rounded up to steps of 256 MB, into a file named by
+  its process number, in
   `/dev/shm/spite_runs` on Linux, which is memory, and `%TEMP%\spite_runs` on Windows (`Program._claim`, `Program._read_the_claims`). The
-  file of a process that is gone is removed by the next run that reads it. All runs together keep a quarter of the processors free, and each
+  file of a process that is gone is removed by the next run that reads it. The file is written only when a test or a part starts or ends and the
+  text differs from the one written before, so a run that waits writes nothing. The others' files are read again when one of the run's own
+  starts or ends, and otherwise at most every 250 ms. All runs together keep a quarter of the processors free, and each
   one always runs at least one.
 - **What the system allows is what counts.** On Linux the free memory and the processors are those of the run's memory group (cgroup v1 or v2,
   up to the root) and the processors it may run on.
@@ -276,7 +281,8 @@ A run decides before each start whether another test, or another part of its com
   (`oom_kill` in `/proc/vmstat`) went up. The run starts nothing beside it, and tells `ran again alone: ...` under its line. Stopped once more,
   it fails and says that too. A test that ran out of time fails as any other (D5674).
 
-- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take.
+- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take on Linux, tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold
+  and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends on Windows.
 
 ### A test jumps over its sleeps
 

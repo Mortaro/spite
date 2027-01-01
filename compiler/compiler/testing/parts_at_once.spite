@@ -107,6 +107,7 @@ func start_what_has_room() {
         var stop_file = File(stops_at)
         crash not stop_file.exists() or stop_file.remove()
         _alone.start(true, stops_at)
+        tell_the_claim()
         return
     }
     var next = next_waiting
@@ -129,7 +130,6 @@ func has_room(running: Integer): Boolean {
     fallback running < _most and running + program.running_beside < _most
     var need = need_of_one
     var promised = promised_by_the_running(need)
-    program.claim(running, promised)
     var free = program.free_megabytes()
     return free - promised - program.megabytes_beside - _reserve > need
 }
@@ -197,8 +197,16 @@ func get_next_waiting(): CompiledPart? {
 # ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
 func collect(compiled: CompiledPart) {
     fallback compiled.is_running and compiled.has_ended()
+    take_what_ended(compiled)
+    tell_the_claim()
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func take_what_ended(compiled: CompiledPart) {
     if compiled.peak > 0 {
         _peaks.append(compiled.peak)
+    } else if compiled.peak < 0 {
+        _peaks.append(_first_guess)
     }
     var request_path = compiled.request_path()
     var told = _restarts.told_by_the_compile(request_path)

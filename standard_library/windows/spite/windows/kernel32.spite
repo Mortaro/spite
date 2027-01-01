@@ -539,12 +539,14 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
-    _library.declarations["process_memory"] = DynamicLibrary.FunctionDeclaration(
-        "K32GetProcessMemoryInfo",
+    _library.declarations["query_job_information"] = DynamicLibrary.FunctionDeclaration(
+        "QueryInformationJobObject",
         [
-            DynamicLibrary.Argument("process", DynamicLibrary.CPointer),
-            DynamicLibrary.Argument("counters", Buffer),
+            DynamicLibrary.Argument("job", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("information", Buffer),
             DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("returned", DynamicLibrary.CPointer),
         ],
         DynamicLibrary.CInt,
     )
@@ -1363,11 +1365,13 @@ func procedure_address(module: Long, name: String): Long {
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
-func _process_memory(process: Long, counters: Buffer, size: Integer): Integer {
-    var call = DynamicLibrary.Call(_library.declarations["process_memory"])
-    call.arguments["process"] = process
-    call.arguments["counters"] = counters
+func _query_job_information(job: Long, kind: Integer, information: Buffer, size: Integer, returned: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["query_job_information"])
+    call.arguments["job"] = job
+    call.arguments["kind"] = kind
+    call.arguments["information"] = information
     call.arguments["size"] = size
+    call.arguments["returned"] = returned
     return call.call()
 }
 
