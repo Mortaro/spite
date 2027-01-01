@@ -2985,7 +2985,7 @@ With a place that only the run knows, the test of the bound stays, against a num
 be in the table (`round % 4` of four items), the test goes too, and what is left is one load from a known address.
 
 **When it applies:** to each load whose address is a table of constants plus a distance known while compiling. A number becomes
-the number, and a pointer the address it leads to. The counts inside a table are left alone, since holding the table writes them.
+the number, and a pointer the address it leads to, so a test whether it's `null` is answered as well. The counts inside a table are left alone, since holding the table writes them.
 
 **What a program can observe:** nothing but time.
 

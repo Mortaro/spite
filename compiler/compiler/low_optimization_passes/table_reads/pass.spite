@@ -136,6 +136,9 @@ func read_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
 }
 
 func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compiler.Instruction>): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return is_a_known_presence(instruction, made)
+    }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
     var label = labels[instruction.address]
     var place = place_read_by(instruction)
@@ -151,6 +154,21 @@ func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compi
     var number = tables.number_at(label, place, instruction)
     fallback number != null
     var known = LowIntermediaryRepresentation.Instructions.Constant(instruction.target, number)
+    made.append(known)
+    return true
+}
+
+func is_a_known_presence(
+    compared: LowIntermediaryRepresentation.Instructions.Compare,
+    made: List<Compiler.Instruction>,
+): Boolean {
+    fallback compared.comparison == 'equal' or compared.comparison == 'not_equal'
+    fallback labels.contains(compared.left) and constants[compared.right] == 0
+    var answer: Long = 0
+    if compared.comparison == 'not_equal' {
+        answer = 1
+    }
+    var known = LowIntermediaryRepresentation.Instructions.Constant(compared.target, answer)
     made.append(known)
     return true
 }
