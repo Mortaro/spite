@@ -6177,7 +6177,10 @@ func odd_ones(from: List<Integer>): Integer {
 
 - **Which calls.** A function of the program that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), with a number, a
   `Boolean` or an enum's value, and that holds a loop or calls something that does. A short function costs less than the thought.
-- **Where.** In one block, and in the blocks inside it: a call before an `if` is known in both branches, one inside a branch isn't known after it.
+- **Where.** In one block, and in the blocks inside it: a call before an `if` is known in both branches. One inside a branch is known after the `if`
+  when every other branch leaves (`if ready { var found = at_least(numbers, 3) } else { return 0 }`): the answer is kept in a name declared before
+  the `if` (`repeated$joined1`), and the branch gives it `found` at its end. A branch without an `else` is a way on where nothing was asked, so there
+  the call is made again. The same call in two branches that both go on is never written: the compiler asks for it once before the `if`.
 - **In a loop.** A call at the top of a loop whose arguments and reads the loop doesn't change is made before it, inside an `if` with the loop's own
   condition. So a loop that makes no pass makes no call, and a crash comes when it came before.
 

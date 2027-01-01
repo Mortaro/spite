@@ -1,13 +1,20 @@
 # ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
 
+uses scalars = Model.Scalars()
+
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var reaches: Reaches? = null
 var same = SameValues(no_program)
 var library = Mapping.LibraryFile()
 var asked = Dictionary<String, Integer>()
+var endings = HighIntermediaryRepresentation.Building.Endings()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var last_known = List<KnownCall>()
+var joined = List<Joined>()
 var loops_around = 0
 var hoisted_count = 0
+var joined_count = 0
 
 # ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
 func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
@@ -166,9 +173,19 @@ func share_in(block: HighIntermediaryRepresentation.Statements.Block?, known_bef
                 statement = lifted
             }
         }
+        joined = List<Joined>()
         share_in_a_statement(statement, known)
+        var before = joined_before(statement, known)
+        var put = 0
+        while put < before.count {
+            var declared = before[put]
+            block.statements.insert(index, declared)
+            index = index + 1
+            put = put + 1
+        }
         index = index + 1
     }
+    last_known = known
 }
 
 func share_in_a_statement(statement: Compiler.Statement, known: List<KnownCall>) {
@@ -228,16 +245,155 @@ func share_inside(statement: Compiler.Statement, known: List<KnownCall>) {
 # ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func share_in_branches(branch: HighIntermediaryRepresentation.Statements.If, known_before: List<KnownCall>) {
     var known = known_before.copy()
+    var falling = List<HighIntermediaryRepresentation.Statements.Block>()
+    var endings_known = List<List<KnownCall>>()
+    var every_way_is_written = true
     var link: HighIntermediaryRepresentation.Statements.If? = branch
     while link {
         var current = link
         forget_what_a_value_changes(current.condition, known)
         share_in(current.then_branch, known)
+        note_a_way(current.then_branch, falling, endings_known)
         link = current.else_if
         if link == null {
             share_in(current.else_branch, known)
+            if current.else_branch {
+                note_a_way(current.else_branch, falling, endings_known)
+            } else {
+                every_way_is_written = false
+            }
         }
     }
+    joined = List<Joined>()
+    fallback every_way_is_written
+    joined = joins_of(falling, endings_known)
+}
+
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func note_a_way(
+    branch: HighIntermediaryRepresentation.Statements.Block,
+    falling: List<HighIntermediaryRepresentation.Statements.Block>,
+    endings_known: List<List<KnownCall>>,
+) {
+    fallback not endings.always_leaves(branch)
+    falling.append(branch)
+    endings_known.append(last_known)
+}
+
+func joins_of(
+    falling: List<HighIntermediaryRepresentation.Statements.Block>,
+    endings_known: List<List<KnownCall>>,
+): List<Joined> {
+    var found = List<Joined>()
+    var first = endings_known.first
+    fallback first
+    var declared = names_declared_in(falling)
+    var index = 0
+    while index < first.count {
+        var candidate = first[index]
+        var made = joined_over(candidate, falling, endings_known, declared)
+        if made {
+            found.append(made)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func joined_over(
+    candidate: KnownCall,
+    falling: List<HighIntermediaryRepresentation.Statements.Block>,
+    endings_known: List<List<KnownCall>>,
+    declared: List<String>,
+): Joined? {
+    fallback answers_a_whole_number(candidate.call)
+    fallback not reads_a_name_of(candidate, declared)
+    var made = Joined(candidate.call)
+    var way = 0
+    while way < falling.count {
+        var ending = endings_known[way]
+        var branch = falling[way]
+        crash ending != null
+        var same_call = made_before_as(candidate.call, ending)
+        fallback same_call
+        made.names.append(same_call.name)
+        made.branches.append(branch)
+        way = way + 1
+    }
+    return made
+}
+
+func answers_a_whole_number(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.value_type.kind == 'scalar' and not call.value_type.is_nullable
+    var scalar = scalars.of(call.value_type.name)
+    fallback scalar
+    return not scalar.is_decimal
+}
+
+func reads_a_name_of(candidate: KnownCall, declared: List<String>): Boolean {
+    var index = 1
+    while index < candidate.names.count {
+        var name = candidate.names[index]
+        if declared.contains(name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func names_declared_in(falling: List<HighIntermediaryRepresentation.Statements.Block>): List<String> {
+    var declared = List<String>()
+    var way = 0
+    while way < falling.count {
+        var statements = walk.statements_in(falling[way])
+        var index = 0
+        while index < statements.count {
+            var statement = statements[index]
+            if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+                declared.append(statement.name)
+            }
+            index = index + 1
+        }
+        way = way + 1
+    }
+    return declared
+}
+
+# ../../../documentation/optimizations.md#a-call-that-is-repeated-is-made-once
+func joined_before(statement: Compiler.Statement, known: List<KnownCall>): List<Compiler.Statement> {
+    var declarations = List<Compiler.Statement>()
+    fallback statement.class == HighIntermediaryRepresentation.Statements.If
+    var index = 0
+    while index < joined.count {
+        var join = joined[index]
+        if made_before_as(join.call, known) == null {
+            var declared = joined_as(join, statement.line)
+            declarations.append(declared)
+            var noted = known_as(declared.name, join.call)
+            known.append(noted)
+        }
+        index = index + 1
+    }
+    return declarations
+}
+
+func joined_as(join: Joined, line: Integer): HighIntermediaryRepresentation.Statements.Declare {
+    joined_count = joined_count + 1
+    var name = "repeated$joined{joined_count}"
+    var answer_type = join.call.value_type
+    var nothing_yet = HighIntermediaryRepresentation.Values.WholeNumber(answer_type, 0, false)
+    var way = 0
+    while way < join.branches.count {
+        var branch = join.branches[way]
+        var given = join.names[way]
+        crash given != null
+        var read = HighIntermediaryRepresentation.Values.LocalRead(answer_type, given)
+        var kept = HighIntermediaryRepresentation.Statements.Assign(name, read, line)
+        branch.statements.append(kept)
+        way = way + 1
+    }
+    return HighIntermediaryRepresentation.Statements.Declare(name, answer_type, nothing_yet, line, "")
 }
 
 func forget_what_changes(statement: Compiler.Statement, known: List<KnownCall>) {
