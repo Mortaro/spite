@@ -933,8 +933,16 @@ func test_an_argument_cast_becomes_a_call() {
     var program = Started("compiling", "plain_forms")
     program.copies_in = ".copies/argument_casts"
     program.flags = ["--final-classes=.spite/plain", "--desugar"]
-    program.arguments = ["--shown=Casts:"]
+    program.arguments = ["--shown=Casts: PlainForms.Shop"]
     crash program.answers(["Casts: PlainForms.Shop.open, line 14", "prices.count", "is written as", "Spite.String(prices.count)"])
+}
+
+func test_a_cast_becomes_a_call_at_every_place() {
+    var program = Started("compiling", "plain_casts")
+    program.copies_in = ".copies/every_cast"
+    program.flags = ["--final-classes=.spite/plain", "--desugar"]
+    program.arguments = ["--shown=Casts: PlainCasts.Ticket"]
+    crash program.answers(["Casts: PlainCasts.Ticket.open, line 14", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 15", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 16", "seat", "is written as", "PlainCasts.Ticket.Row(seat)", "Casts: PlainCasts.Ticket.open, line 17", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 18", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket.open, line 20", "name", "is written as", "PlainCasts.Owner(name)", "Casts: PlainCasts.Ticket.get_numbered, line 28", "seat", "is written as", "Spite.String(seat)", "Casts: PlainCasts.Ticket._attribute_defaults, line 9", "seat", "is written as", "Spite.String(seat)"])
 }
 
 func test_a_fallback_of_two_parts_becomes_two() {
