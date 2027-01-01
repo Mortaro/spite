@@ -101,6 +101,26 @@ func steps_below(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression)
     return member.name
 }
 
+# ../../../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func watch_the_list(value: Compiler.Expression) {
+    var root = pieces.chain_of(value)
+    if root.is_empty {
+        root = pieces.held_root_of(value)
+    }
+    if not root.is_empty {
+        pieces.watch(root, "[]")
+        return
+    }
+    root = local_below(value)
+    fallback not root.is_empty
+    var steps = "[]"
+    if value.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        var above = steps_below(value)
+        steps = "{above}.[]"
+    }
+    pieces.watch(root, steps)
+}
+
 # ../../../../../documentation/markup.md#a-lookup-read-by-a-live-piece-runs-again
 func counts_what_is_found(
     member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,

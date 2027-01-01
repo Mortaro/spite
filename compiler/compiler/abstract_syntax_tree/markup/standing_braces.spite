@@ -25,7 +25,7 @@ func mark_a_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.IfStatement: mark_the_branches(statement)
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: mark_a_block(statement.body)
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: statement.cases.each(mark_a_case)
-        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: mark_an_element(statement.markup)
         AbstractSyntaxTree.Shapes.Statements.VariableStatement: return
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: return
         AbstractSyntaxTree.Shapes.Statements.AssignmentStatement: return
@@ -33,6 +33,18 @@ func mark_a_statement(statement: Compiler.WrittenStatement) {
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
         AbstractSyntaxTree.Shapes.Statements.LoadStatement: return
     }
+}
+
+# ../../../../documentation/markup.md#statements-among-the-children
+func mark_an_element(element: AbstractSyntaxTree.Shapes.Markup.Element?) {
+    fallback element
+    element.children.each(mark_a_child)
+}
+
+func mark_a_child(child: AbstractSyntaxTree.Shapes.Markup.Child) {
+    mark_an_element(child.element)
+    fallback child.statement
+    mark_a_statement(child.statement)
 }
 
 func mark_the_branches(statement: AbstractSyntaxTree.Shapes.Statements.IfStatement) {
@@ -54,7 +66,7 @@ func mark_a_brace(statement: AbstractSyntaxTree.Shapes.Statements.Block) {
     var only = statement.statements[0]
     fallback only.class == AbstractSyntaxTree.Shapes.Statements.ExpressionStatement and only.value
     fallback only.markup == null
-    fallback beside_tags or names_a_value(only.value)
+    fallback beside_tags or names_a_value(only.value) or asks_an_own_function(only.value)
     statement.is_a_brace = true
 }
 
@@ -63,6 +75,21 @@ func names_a_value(written: Compiler.Expression): Boolean {
         return true
     }
     return written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+}
+
+# ../../../../documentation/markup.md#a-brace-at-the-top-of-a-constructor
+func asks_an_own_function(written: Compiler.Expression): Boolean {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression and written.callee
+    fallback written.callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var index = 0
+    while index < file.declarations.count {
+        var declaration = file.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and declaration.name == written.callee.name {
+            return declaration.result != null
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func holds_a_tag(statement: Compiler.WrittenStatement): Boolean {

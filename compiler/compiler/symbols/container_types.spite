@@ -1,0 +1,99 @@
+var asked_by: AbstractSyntaxTree.Shapes.SourceFile
+var operations: Live.Operations
+var symbols: SymbolTable
+var watches: Live.Watches
+var whole: WholeTypes
+
+# ../../../documentation/markup.md#a-list-in-a-brace-is-followed
+func ContainerTypes(
+    starting_symbols: SymbolTable,
+    starting_whole: WholeTypes,
+    asking: AbstractSyntaxTree.Shapes.SourceFile,
+) {
+    symbols = starting_symbols
+    whole = starting_whole
+    asked_by = asking
+    watches = Live.Watches(starting_symbols)
+    operations = Live.Operations(watches)
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func container_in(written: String, where: AbstractSyntaxTree.Shapes.SourceFile): String {
+    fallback written.contains("<")
+    var known = whole.known_type_of(written, where)
+    fallback watches.is_a_container(known)
+    return known
+}
+
+func entry_of(container: String): String {
+    var item = watches.item_of(container, "List<")
+    if not item.is_empty {
+        return item
+    }
+    var pair = watches.item_of(container, "Dictionary<")
+    var key_names = Model.KeyNames()
+    return key_names.last_piece_of(pair, ", ")
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func answer_of(
+    container: String,
+    where: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+    handed: Compiler.Expression?,
+): String {
+    if not operations.is_declared(container, where, name) {
+        return answer_of_a_template(container, where, name)
+    }
+    if name == "map" or name == "map_with_index" {
+        return list_answered_by(handed)
+    }
+    return operations.answer_of(container, where, name)
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func list_answered_by(handed: Compiler.Expression?): String {
+    fallback handed and handed.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    var holds = Live.Holds(watches)
+    var function = holds.function_named(asked_by, handed.name)
+    fallback function and function.result
+    var printer = Printers.Spite.TypePrinter(function.result)
+    var printed = printer.text()
+    var answered = whole.qualified_type_of(printed, asked_by)
+    return "List<{answered}>"
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func answer_of_a_template(container: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var tree = operations.tree_of(container, where)
+    fallback tree
+    var template = operations.template_of(tree, name)
+    fallback template and template.result
+    var printer = Printers.Spite.TypePrinter(template.result)
+    var answered = printer.text()
+    if answered == "List<member.class>" {
+        return list_of_what_each_holds(container, where, name)
+    }
+    return operations.filled_in(answered, tree, container)
+}
+
+# ../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func list_of_what_each_holds(container: String, where: AbstractSyntaxTree.Shapes.SourceFile, name: String): String {
+    var item = entry_of(container)
+    var class_file = symbols.find(item, where.namespace)
+    fallback class_file
+    var tree = whole.read_tree_of(class_file)
+    fallback tree
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration and name == "map_{declaration.name.plural}" {
+            var held = whole.type_of_an_attribute(declaration, tree)
+            fallback not held.is_empty
+            var qualified = whole.qualified_type_of(held, tree)
+            return "List<{qualified}>"
+        }
+        index = index + 1
+    }
+    return ""
+}

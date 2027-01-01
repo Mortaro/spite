@@ -100,15 +100,27 @@ func changes_it(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, na
     if called {
         return tells(tree, called)
     }
+    var template = template_of(tree, name)
+    if template == null {
+        return true
+    }
+    return tells(tree, template)
+}
+
+# ../../../documentation/markup.md#the-type-of-a-list-in-a-brace
+func template_of(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    name: String,
+): AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration? {
     var index = 0
     while index < tree.declarations.count {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration and stands_for(declaration, name) {
-            return tells(tree, declaration)
+            return declaration
         }
         index = index + 1
     }
-    return true
+    return null
 }
 
 func stands_for(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration, name: String): Boolean {
@@ -160,6 +172,12 @@ func answer_of(written: String, where: AbstractSyntaxTree.Shapes.SourceFile, nam
         var printer = Printers.Spite.TypePrinter(called.result)
         answered = printer.text()
     }
+    return filled_in(answered, tree, written)
+}
+
+# ../../../../documentation/markup.md#what-a-list-is-asked
+func filled_in(answer: String, tree: AbstractSyntaxTree.Shapes.SourceFile, written: String): String {
+    var answered = answer
     var given = given_types(written)
     var place = 0
     var index = 0
