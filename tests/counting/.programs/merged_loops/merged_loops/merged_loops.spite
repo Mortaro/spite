@@ -7,10 +7,11 @@ func MergedLoops() {
     load "../spite"
     var index = 0
     while index < environment.rounds {
-        teams.append(Team(index))
+        var team = Team(index)
+        teams.append(team)
         index = index + 1
     }
-    var asked: List<Function<Integer, Integer>> = [size_found_in_two_functions]
+    var asked: List<Function<Integer, Integer>> = [size_found_in_two_functions, size_found_in_one_function]
     var place = 0
     while place < asked.count {
         var finding = asked[place]
@@ -26,6 +27,24 @@ func size_found_in_two_functions(wanted: Integer): Integer {
     return own.size
 }
 
+func size_found_in_one_function(wanted: Integer): Integer {
+    var own = own_team(teams, wanted)
+    crash own
+    return own.size
+}
+
+func own_team(all: List<Team>, wanted: Integer): Team? {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large.find_by_size(wanted)
+}
+
 func larger_than_one(all: List<Team>): List<Team> {
     var large = List<Team>()
     var index = 0
@@ -39,13 +58,5 @@ func larger_than_one(all: List<Team>): List<Team> {
 }
 
 func first_of_size(all: List<Team>, wanted: Integer): Team? {
-    var index = 0
-    while index < all.count {
-        var team = all[index]
-        if team.size == wanted {
-            return team
-        }
-        index = index + 1
-    }
-    return null
+    return all.find_by_size(wanted)
 }

@@ -6,6 +6,7 @@ var members = Dictionary<String, Model.FunctionModel>()
 var originals = Dictionary<String, Model.FunctionModel>()
 var answered = Dictionary<String, HighIntermediaryRepresentation.Values.Call>()
 var refused = List<String>()
+var loop_members = List<String>()
 var is_waiting = false
 var high: HighIntermediaryRepresentation.HighProgram
 var building: HighOptimizationPasses.FunctionBuilding
@@ -35,8 +36,26 @@ func original_of(function: Model.FunctionModel): Model.FunctionModel {
     return function
 }
 
-func is_a_member(function: Model.FunctionModel): Boolean {
-    return originals.contains(function.key)
+func get_is_asked(): Boolean {
+    return _is_asked
+}
+
+func is_a_loop_member(function: Model.FunctionModel): Boolean {
+    return loop_members.contains(function.key)
+}
+
+# ../../../documentation/optimizations.md#two-loops-in-one-function-are-one-loop-too
+func add_a_member(
+    member: Model.FunctionModel,
+    body: HighIntermediaryRepresentation.Statements.Block,
+    shown: Model.FunctionModel,
+) {
+    var made = HighIntermediaryRepresentation.HighFunction(member, body)
+    made.is_from_the_source = true
+    made.placed_as = shown
+    building.plain_bodies[member.key] = made
+    loop_members.append(member.key)
+    chain.program_members.append(member.key)
 }
 
 # ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
@@ -101,7 +120,7 @@ func expanded(
     first: Compiler.Value,
     rest: List<Compiler.Value>,
 ): HighIntermediaryRepresentation.Values.Call? {
-    fallback rest.all(chain.is_held)
+    fallback rest.all(is_plain)
     var first_type = first.value_type
     var rule = ListParameterCopy("", first_type)
     rule.stands_for_this = true
@@ -112,6 +131,12 @@ func expanded(
     fallback made.class == HighIntermediaryRepresentation.Values.Call
     fallback placed_at_the_bottom(made, rule.given_list, first)
     return made
+}
+
+func is_plain(value: Compiler.Value): Boolean {
+    var is_a_number = value.class == HighIntermediaryRepresentation.Values.WholeNumber or value.class == HighIntermediaryRepresentation.Values.DecimalNumber
+    var is_a_constant = is_a_number or value.class == HighIntermediaryRepresentation.Values.TextConstant or value.class == HighIntermediaryRepresentation.Values.NullConstant
+    return is_a_constant or chain.is_held(value)
 }
 
 func name_of_a_parameter(parameter: Model.ParameterModel): String {

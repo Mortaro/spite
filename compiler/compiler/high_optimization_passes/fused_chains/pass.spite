@@ -23,6 +23,7 @@ var maps_apart = MapsApart(no_high, chain, proving)
 var program_steps = ProgramSteps(no_high, building, chain)
 var in_order = InOrder(no_high)
 var given_lists = GivenLists(chain, program_steps, in_order)
+var gathering_loops = GatheringLoops(given_lists, program_steps)
 var changing_member = ""
 var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
@@ -102,6 +103,7 @@ func start_on(high: HighIntermediaryRepresentation.HighProgram) {
     program_steps = ProgramSteps(high, building, chain)
     in_order = InOrder(high)
     given_lists = GivenLists(chain, program_steps, in_order)
+    gathering_loops = GatheringLoops(given_lists, program_steps)
     built = List<HighIntermediaryRepresentation.HighFunction>()
 }
 
@@ -128,6 +130,7 @@ func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     if function.function.declaration {
         in_order.path = function.function.declaration.path
     }
+    gathering_loops.take_out_of(function)
     given_lists.hand_on_in(function.body)
     rewriting.rewrite_block(function.body)
     is_waiting = is_waiting or program_steps.is_waiting or given_lists.is_waiting
@@ -175,8 +178,10 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     while index < chain.calls.count {
         var step = chain.calls[index]
         step.arguments.each(arguments.append)
-        var replaced = program_steps.original_of(step.function)
-        building.replaced(replaced)
+        if not program_steps.is_a_loop_member(step.function) {
+            var replaced = program_steps.original_of(step.function)
+            building.replaced(replaced)
+        }
         index = index + 1
     }
     chain.functions_opened.each(building.replaced)

@@ -11029,6 +11029,27 @@ A chain a program writes this way runs in the order it is written, each function
 it is merged only where [nobody can notice](#loops-a-program-writes-stay-in-their-order-where-it-shows). A build that swaps
 code keeps every function apart, since a reload swaps each alone.
 
+## Two loops in one function are one loop too
+
+The same holds for two loops that stand in one function, when the first fills a new list and the next line walks it:
+
+```gdscript piece
+var large = List<Team>()
+var index = 0
+while index < all.count {
+    if all[index].size > 1 {
+        large.append(all[index])
+    }
+    index = index + 1
+}
+return large.find_by_size(wanted)
+```
+
+`fused_chains/gathering_loops.spite` takes the three lines that make the list, start the position and walk a local list out into
+a step of their own, which is the body of a function of the walked list: the other locals the loop reads are its parameters.
+Then the list is [handed on](#a-function-a-program-writes-joins-a-chain) and merged as a chain. Where that is not done, the lines
+stay as they were. The loop may not write a local that it does not declare, and the position may not be read after it.
+
 ## Loops a program writes stay in their order where it shows
 
 A chain of `List`'s own functions calls its steps interleaved, and that order is the rule (D3350). Functions a program writes
