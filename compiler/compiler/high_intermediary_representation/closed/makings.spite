@@ -121,7 +121,7 @@ func remember_a_refusal(question: String) {
 }
 
 func question_of(made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    var defaults_key = defaults_of_a_making(made)
+    var defaults_key = made.implicit_defaults_key
     var question = "{made.value_type.name} {defaults_key}"
     if made.constructor {
         var constructor_key = made.constructor.key
@@ -163,13 +163,6 @@ func shown_argument(argument: Compiler.Value): String {
     var is_named = object.class == HighIntermediaryRepresentation.Values.LocalRead
     fallback is_named or object.class == HighIntermediaryRepresentation.Values.ThisRead
     return "unknown"
-}
-
-# ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
-# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
-func defaults_of_a_making(made: HighIntermediaryRepresentation.Values.MakeObject): String {
-    fallback made.constructor == null and not made.skips_the_defaults
-    return "{made.value_type.name}._attribute_defaults"
 }
 
 func unknown(): Value {
@@ -568,10 +561,7 @@ func comes_to_an_end_alone(put_off: PutOffDefault): Boolean {
 }
 
 func run_the_making(made: HighIntermediaryRepresentation.Values.MakeObject, held: Value, arguments: List<Value>) {
-    var key = defaults_of_a_making(made)
-    if made.constructor {
-        key = made.constructor.key
-    }
+    var key = made.key_it_runs
     fallback not key.is_empty
     run_with_its_defaults(key, held, arguments)
 }

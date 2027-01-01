@@ -23,3 +23,18 @@ func MakeObject(
     foreign_place = starting_foreign_place
     skips_the_defaults = starting_skips_the_defaults
 }
+
+# ../../../documentation/optimizations.md#any-call-the-frame-reaches-that-waits-is-started
+func get_key_it_runs(): String {
+    if constructor {
+        return constructor.key
+    }
+    return implicit_defaults_key
+}
+
+# ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
+# ../../../../documentation/classes_and_files.md#defaults-run-first-in-every-constructor
+func get_implicit_defaults_key(): String {
+    fallback constructor == null and not skips_the_defaults
+    return "{value_type.name}._attribute_defaults"
+}

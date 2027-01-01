@@ -5690,6 +5690,9 @@ waits in its read, and `Client.dial` itself runs plainly. Waiting in place is se
 not held cut: a site whose function waits only through other sites does not wait in place, and every path from it
 to a wait crosses a started site, so cutting only the started ones settles to the same functions.
 
+Making an object runs its constructor, and without one its defaults (`MakeObject.key_it_runs`). Both count as called there: `var door = Door()` runs
+`uses shop = Shop()` of `door.spite`, and with it a wait or a loop in the constructor of `Shop` (mortaro/spite#1956).
+
 ## A started call holds the object it is called on
 
 mortaro/spite#1464. `var request = Request("https")` and then `request.send()` is how anybody writes a request: make it, send it, forget it. The

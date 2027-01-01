@@ -423,7 +423,7 @@ func summary_of(key: String): Accesses {
     crash high
     var made = Accesses(program)
     made.function_key = key
-    made.in_a_constructor = high.function.is_a_constructor
+    made.in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
     made.gather_block(high.body)
     summaries[key] = made
     return made
@@ -478,7 +478,7 @@ func note_the_called(key: String) {
 func walk_function(key: String) {
     var high = bodies[key]
     fallback high
-    in_a_constructor = high.function.is_a_constructor
+    in_a_constructor = high.function.is_a_constructor or high.runs_only_its_defaults
     walked_key = key
     in_a_frame = reach.frame_keys.contains(key)
     in_the_loop_itself = false
@@ -697,8 +697,7 @@ func is_only_the_call(value: Compiler.Value?, summary: Accesses): Boolean {
         return filling.contains(target_callee)
     }
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
-        fallback value.constructor
-        return value.constructor.key == target_callee
+        return value.key_it_runs == target_callee
     }
     fallback value.class == HighIntermediaryRepresentation.Values.Function.ValueCall
     var arguments = Accesses(program)
