@@ -1,6 +1,7 @@
 var counted_since = Dictionary<String, String>()
 var open_stores = Dictionary<String, List<OpenStore>>()
-var followed_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
+var known_stores = Dictionary<String, Boolean>()
+var followed_calls = Dictionary<String, Dictionary<AbstractSyntaxTree.Shapes.Expressions.CallExpression, Boolean>>()
 var written_calls = Dictionary<String, List<AbstractSyntaxTree.Shapes.Expressions.CallExpression>>()
 var names_taken_as_values = Dictionary<String, Boolean>()
 var is_walked = false
@@ -14,23 +15,24 @@ func count(slot: String, function_key: String) {
 }
 
 func ask_the_callers(store: OpenStore) {
+    var key = "{store.slot}|{store.function_key}|{store.constructor_position}"
+    fallback not known_stores.contains(key)
+    known_stores[key] = true
     var stores = open_stores[store.slot]
-    if not stores {
+    if stores == null {
         open_stores[store.slot] = [store]
         return
-    }
-    var index = 0
-    while index < stores.count {
-        var known = stores[index]
-        var is_the_same = known.function_key == store.function_key and known.constructor_position == store.constructor_position
-        fallback not is_the_same
-        index = index + 1
     }
     stores.append(store)
 }
 
 func note_a_followed_call(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
-    add_a_call(followed_calls, name, call)
+    var followed = followed_calls[name]
+    if followed == null {
+        followed = Dictionary<AbstractSyntaxTree.Shapes.Expressions.CallExpression, Boolean>()
+        followed_calls[name] = followed
+    }
+    followed[call] = true
 }
 
 func add_a_call(
@@ -116,16 +118,8 @@ func every_call_answers(study: BackReferences, store: OpenStore): Boolean {
 
 func is_followed(name: String, call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
     var followed = followed_calls[name]
-    fallback followed
-    var index = 0
-    while index < followed.count {
-        var known = followed[index]
-        if known === call {
-            return true
-        }
-        index = index + 1
-    }
-    return false
+    fallback followed != null
+    return followed.contains(call)
 }
 
 func gives_nothing(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, position: Integer): Boolean {
