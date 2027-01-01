@@ -7,7 +7,7 @@ var uses = HighIntermediaryRepresentation.AttributeUses()
 var lasting_texts = Dictionary<String, Boolean>()
 var fresh_texts = Dictionary<String, Boolean>()
 var worthy_classes = Dictionary<String, Boolean>()
-var known = Dictionary<String, HighIntermediaryRepresentation.ConstantObject?>()
+var known = Dictionary<String, Boolean>()
 var found = List<HighIntermediaryRepresentation.Values.MakeObject>()
 var questions: Proofs.IdentityQuestions.Proof
 var program: HighIntermediaryRepresentation.HighProgram
@@ -76,9 +76,10 @@ func mark(made: HighIntermediaryRepresentation.Values.MakeObject) {
     fallback is_worthy
     var question = makings.question_of(made)
     if not known.contains(question) {
-        known[question] = made_while_compiling(made, question)
+        known[question] = is_made_while_compiling(made, question)
     }
-    made.constant = known[question]
+    fallback known[question] == true
+    made.constant_key = question
 }
 
 func is_a_worthy_class(class_key: String): Boolean {
@@ -100,13 +101,11 @@ func keeps_what_its_making_gave(attribute: Model.AttributeModel): Boolean {
     return not program.layout.is_back(attribute)
 }
 
-func made_while_compiling(
-    made: HighIntermediaryRepresentation.Values.MakeObject,
-    question: String,
-): HighIntermediaryRepresentation.ConstantObject? {
+func is_made_while_compiling(made: HighIntermediaryRepresentation.Values.MakeObject, question: String): Boolean {
     makings.start_afresh()
     var held = makings.value_of(made)
-    fallback held.object and held.object.class_key == made.value_type.name
+    var object = held.object
+    fallback object and object.class_key == made.value_type.name
     var model = program.model.class_named(made.value_type.name)
     crash model and program.layout
     var constant = HighIntermediaryRepresentation.ConstantObject("made {question}")
@@ -114,14 +113,15 @@ func made_while_compiling(
     while index < model.declared_attributes.count {
         var attribute = model.declared_attributes[index]
         if program.layout.has_a_slot(attribute) {
-            var value = value_kept_by(held.object, attribute)
+            var value = value_kept_by(object, attribute)
             fallback value
             constant.values[attribute.name] = value
         }
         index = index + 1
     }
     fallback not makings.has_failed and makings.singletons_made.is_empty
-    return constant
+    program.constant_objects[question] = constant
+    return true
 }
 
 func value_kept_by(
@@ -130,7 +130,7 @@ func value_kept_by(
 ): Compiler.Value? {
     var put_off = object.put_off[attribute.name]
     if put_off {
-        makings.value_put_off(object, attribute.name, put_off)
+        object.held_values[attribute.name] = makings.value_put_off(object, attribute.name, put_off)
     }
     var held = object.held_values[attribute.name]
     fallback held

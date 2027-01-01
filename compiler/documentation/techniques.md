@@ -7,7 +7,8 @@ plain code and choose nothing.
 This page is for people who want to know what helps when. Each line is one case, with what it gained in the program
 it was measured with. How a technique works, and when it doesn't apply, stands on the page it links to.
 
-> The two times of a line come from the same program and the same machine, before and after. The lines were measured on
+> The two times of a line come from the same program and the same machine, before and after. Newer lines count work instead, such as
+> jumps or allocations, because a count is the same on every machine. The lines were measured on
 > different days with different programs, so don't compare one line with another, and don't expect the same gain in
 > your program.
 
@@ -20,6 +21,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |
 | many objects let go in any order, then a loop makes many new ones that are linked to each other | [Scattered free memory is grouped while a loop fills it with objects that stay](optimizations.md#scattered-free-memory-is-grouped-while-a-loop-fills-it-with-objects-that-stay) | each walk 80 ms to 5.5 ms, making them once 82 ms to 156 ms |
+| the same object made from constants again and again | [An object made from constants alone is made once](optimizations.md#an-object-made-from-constants-alone-is-made-once) | 1,000 allocations to none |
 | a constructor that replaces what the attributes start with | [Defaults the constructor replaces are never made](optimizations.md#defaults-the-constructor-replaces-are-never-made) | 3.1 s to 1.5 s |
 
 ## Counting who holds an object
@@ -41,6 +43,9 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 
 | What the program does | Technique | Measured |
 |---|---|---|
+| a loop that asks the same yes or no question for each item | [A question the loop cannot change is asked before it](optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it) | 2 jumps for each item to 1 |
+| a loop of a few rounds around another one, which asks for the round | [A loop around another loop](optimizations.md#a-loop-around-another-loop) | no question for each item, in three loops |
+| a function that looks up a fixed place of a table | [A constant table is read while compiling](optimizations.md#a-constant-table-is-read-while-compiling) | 4 loads and 1 test to a number |
 | a table filled once with values known while compiling | [What a function knows is followed through all its paths](optimizations.md#what-a-function-knows-is-followed-through-all-its-paths) | 90 ms to 27 ms |
 | a function handed to `each`, `map` and the like | [A call given a known closure gets its own copy of the callee](optimizations.md#a-call-given-a-known-closure-gets-its-own-copy-of-the-callee) | 60 ms to 21 ms |
 | a division and a remainder of the same two numbers | [A division and a remainder of the same two numbers are one division](optimizations.md#a-division-and-a-remainder-of-the-same-two-numbers-are-one-division) | 56.9 ms to 29.0 ms |

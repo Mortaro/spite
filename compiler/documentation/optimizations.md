@@ -2825,7 +2825,7 @@ and makes the default where the attribute is read, when that cannot be told apar
 - any other object: only when every read is the receiver of a call that does not change its receiver and does
   not answer it (the facts the compiler keeps on every function say which), or is the value of a local used only
   that way, and none of those reads is inside a loop. Its default must also be one making without items, such as `List<String>()`. A
-  table with items in it (`[[1, 2], [3, 4]]`) keeps its slot, because filling it again at each read costs far more than a load
+  table with items in it that can't stand in the data (`[7, null, 3]`) keeps its slot, because filling it again at each read costs far more than a load
   (mortaro/spite#71).
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
