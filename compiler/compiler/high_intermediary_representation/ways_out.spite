@@ -1,12 +1,15 @@
 # ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
 
 uses system_calls = Generators.SystemCalls()
+uses work = CommandLine.WorkCounts()
 
 var leaving = Dictionary<String, Boolean>()
 var leaves_here = false
 var ending = Dictionary<String, Boolean>()
 var ends_here = false
 var has_returned = false
+var places_that_leave: Reached? = null
+var places_that_end: Reached? = null
 
 func begin() {
     leaves_here = false
@@ -17,16 +20,24 @@ func begin() {
 func keep_the_function(key: String) {
     leaving[key] = leaves_here
     ending[key] = ends_here
+    places_that_leave = null
+    places_that_end = null
     begin()
 }
 
 func note(statement: Compiler.Statement, is_in_the_library: Boolean) {
     if statement.class == Statements.Return {
         has_returned = true
-    } else if statement.class == Statements.Stop and not is_in_the_library {
-        leaves_here = true
-        ends_here = true
+    } else if statement.class == Statements.Stop {
+        note_an_end(is_in_the_library)
     }
+}
+
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func note_an_end(is_in_the_library: Boolean) {
+    fallback not is_in_the_library
+    leaves_here = true
+    ends_here = true
 }
 
 func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
@@ -38,25 +49,24 @@ func note_a_foreign_call(name: String, is_in_the_library: Boolean) {
 }
 
 func may_leave(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
-    return reaches_a_way_out(statements, function_key, study, leaving, false)
+    return reaches_a_way_out(statements, function_key, study, false)
 }
 
 # ../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
 func may_end(statements: List<Compiler.Statement>, function_key: String, study: Assignments): Boolean {
-    return reaches_a_way_out(statements, function_key, study, ending, true)
+    return reaches_a_way_out(statements, function_key, study, true)
 }
 
 # ../../documentation/proofs.md#a-loop-that-waits-for-something-nothing-changes-is-an-error
 func started_work_may_end(study: Assignments): Boolean {
     fallback not study.started_work.is_empty
-    return leads_out("$work", study, ending)
+    return leads_out("$work", study, true)
 }
 
 func reaches_a_way_out(
     statements: List<Compiler.Statement>,
     function_key: String,
     study: Assignments,
-    by: Dictionary<String, Boolean>,
     is_for_an_end: Boolean,
 ): Boolean {
     study.logged_function_key = function_key
@@ -80,7 +90,7 @@ func reaches_a_way_out(
     var index = 0
     while index < calls.count {
         var key = calls[index]
-        if leads_out(key, study, by) {
+        if leads_out(key, study, is_for_an_end) {
             return true
         }
         index = index + 1
@@ -88,7 +98,7 @@ func reaches_a_way_out(
     return false
 }
 
-func leads_out(key: String, study: Assignments, by: Dictionary<String, Boolean>): Boolean {
+func leads_out(key: String, study: Assignments, is_for_an_end: Boolean): Boolean {
     if key == "$unknown" or not study.indices.contains(key) and key.starts_with("$") {
         return true
     }
@@ -96,19 +106,49 @@ func leads_out(key: String, study: Assignments, by: Dictionary<String, Boolean>)
     var reached = study.reach_of(key)
     var unknown = study.indices["$unknown"]
     crash unknown != null
-    return reached.holds(unknown) or is_in_reach(reached, study.indices, by)
+    if reached.holds(unknown) {
+        return true
+    }
+    if is_for_an_end {
+        var ends = ends_in(study)
+        return reached.meets(ends)
+    }
+    var leaves = leaves_in(study)
+    return reached.meets(leaves)
 }
 
-func is_in_reach(reached: Reached, indices: Dictionary<String, Integer>, by: Dictionary<String, Boolean>): Boolean {
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func leaves_in(study: Assignments): Reached {
+    if places_that_leave and places_that_leave.count == study.keys.count {
+        return places_that_leave
+    }
+    var made = places_of(leaving, study)
+    places_that_leave = made
+    return made
+}
+
+# ../../documentation/proofs.md#a-loop-that-can-never-end-is-an-error
+func ends_in(study: Assignments): Reached {
+    if places_that_end and places_that_end.count == study.keys.count {
+        return places_that_end
+    }
+    var made = places_of(ending, study)
+    places_that_end = made
+    return made
+}
+
+func places_of(by: Dictionary<String, Boolean>, study: Assignments): Reached {
+    var places = Reached(study.keys.count)
     var keys = by.keys()
+    work.ways_out_looked_up = work.ways_out_looked_up + keys.count
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        var place = indices[key]
-        if by[key] == true and place != null and reached.holds(place) {
-            return true
+        var place = study.indices[key]
+        if by[key] == true and place != null {
+            places.add(place)
         }
         index = index + 1
     }
-    return false
+    return places
 }

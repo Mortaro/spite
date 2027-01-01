@@ -394,6 +394,7 @@ these lines when it ends, so a compile that starts again writes them twice:
 | `work: ranges asked 20511` | registers asked [for their bounds](proofs.md#a-round-looks-only-where-something-was-learned) |
 | `work: blocks walked 14` | blocks walked back through [to an earlier test](proofs.md#a-test-a-dominating-test-already-made-is-answered) |
 | `work: stretches compared 73020` | values asked for their register, and steps taken to see [whether two of them meet there](optimizations.md#a-stretch-is-looked-up-not-walked-to) |
+| `work: ways out looked up 824` | functions asked whether [a loop may leave or end through them](proofs.md#a-loop-that-can-never-end-is-an-error) |
 | `work: the compile ended` | one line for each compile |
 
 The numbers are the same each time for the same program, flags and compiler, when its cache starts empty. A test compares the numbers of a program with those
