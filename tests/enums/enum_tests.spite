@@ -384,12 +384,14 @@ func test_a_switch_with_two_fixes_is_fixed_at_once_in_the_file() {
     var program = Compiled("enums", "a_switch_with_two_fixes_is_fixed_at_once")
     program.copies_in = ".copies/changed"
     crash program.is_healed(_two_fixes_of_a_switch)
-    crash program.is_changed("a_switch_with_two_fixes_is_fixed_at_once.spite", ["-         _: return 4", "+     if level == 'low' {", "+     return level == 'low'"])
+    crash program.is_changed("a_switch_with_two_fixes_is_fixed_at_once.spite", ["-         \"low\": return 1", "-         \"middle\": return 2", "-         \"high\": return 3", "-         _: return 4", "+         'low': return 1", "+         'middle': return 2", "+         'high': return 3", "-     switch level \{", "-         \"low\": return \"down\"", "-         \"middle\": return \"up\"", "-         \"high\": return \"up\"", "+     if level == 'low' \{", "+         return \"down\"", "+     return \"up\"", "-     switch level \{", "-         \"low\": return true", "-         _: return false", "-     }", "+     return level == 'low'"])
 }
 
 func test_a_switch_on_a_text_with_one_case_is_an_if() {
     var program = Started("enums", "a_switch_on_a_text_with_one_case_is_an_if")
-    program.fixes = ["a_switch_on_a_text_with_one_case_is_an_if.spite:10: fixed: a switch with one case and '_:' is an if; wrote 'if name == \"low\"', returning early, and then what '_:' did"]
+    program.fixes = [
+        "a_switch_on_a_text_with_one_case_is_an_if.spite:10: fixed: a switch with one case and '_:' is an if; wrote 'if name == \"low\"', returning early, and then what '_:' did"
+    ]
     crash program.answers(["1 2"])
 }
 
