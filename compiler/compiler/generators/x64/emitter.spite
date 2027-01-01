@@ -111,7 +111,11 @@ func emitted(): Buffer {
     var counts = LowIntermediaryRepresentation.AskingCounts(state.program)
     counts.find()
     state.asking_functions = counts.asking
-    emit_in_stretches(state.program.lowered_functions)
+    if first_calls.waits_for_first_calls {
+        state.program.lowered_functions.each(emit_function)
+    } else {
+        emit_in_stretches(state.program.lowered_functions)
+    }
     state.functions_end = encoder.position
     if state.value_allocation.checks_the_split_gains {
         var told = split_checks.told
@@ -150,32 +154,18 @@ func emit_in_stretches(functions: List<LowIntermediaryRepresentation.LowFunction
 }
 
 func emit_a_stretch(stretch: List<LowIntermediaryRepresentation.LowFunction>) {
-    var written = stretch.filter(is_written_now)
-    var allocations = written.map(with_its_registers)
-    state.program.given_registers_ahead = state.program.given_registers_ahead + allocations.count
+    var allocations = stretch.map(with_its_registers)
     if state.value_allocation.checks_the_split_gains {
         allocations.each(add_its_split_checks)
     }
-    var ahead = 0
     var index = 0
     while index < stretch.count {
         var function = stretch[index]
-        if is_written_now(function) {
-            var allocation = allocations[ahead]
-            emit_as(function, allocation)
-            ahead = ahead + 1
-        } else {
-            emit_function(function)
-        }
+        var allocation = allocations[index]
+        emit_as(function, allocation)
         index = index + 1
     }
     stretch.each(state.call_shape.let_go_of_the_written)
-}
-
-# ../../../documentation/development_builds.md#a-function-waits-for-its-first-call
-func is_written_now(function: LowIntermediaryRepresentation.LowFunction): Boolean {
-    var first_calls = FirstCalls(state, system)
-    return not first_calls.waits_for_its_first_call(function.key)
 }
 
 # ../../../documentation/architecture.md#checking-the-split-gains
@@ -261,11 +251,6 @@ func write_the_body(function: LowIntermediaryRepresentation.LowFunction, allocat
     if allocated_ahead == null {
         var allocation = with_its_registers(function)
         write_the_body_once(function, allocation)
-        return
-    }
-    var first_calls = FirstCalls(state, system)
-    if first_calls.waits_for_first_calls {
-        write_the_body_once(function, allocated_ahead)
         return
     }
     var marks = WritingMarks(state)
