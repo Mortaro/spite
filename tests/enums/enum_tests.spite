@@ -361,6 +361,11 @@ func test_a_misspelled_operating_system_is_refused() {
     crash program.is_refused(["a_misspelled_operating_system_is_refused.spite:10: error: the literal \"widnows\" does not convert: 'OperatingSystem' has no such value, only 'windows', 'linux'", "a_misspelled_operating_system_is_refused.spite:14: error: 'mac' is not a value of the enum 'OperatingSystem', whose values are 'windows', 'linux'"])
 }
 
+func test_a_misspelled_operating_system_in_a_switch_is_refused() {
+    var program = Compiled("enums", "a_misspelled_operating_system_in_a_switch_is_refused")
+    crash program.is_refused(["a_misspelled_operating_system_in_a_switch_is_refused.spite:13: error: '\"linx\"' is an expression, and a case of a switch over an OperatingSystem is one of its values written out, like 'windows': to choose by what '\"linx\"' holds, compare with an 'if'"])
+}
+
 func test_the_operating_system_is_an_enum() {
     var program = Started("enums", "the_operating_system_is_an_enum")
     program.fixes = _names_of_systems
@@ -397,12 +402,7 @@ func test_a_switch_on_a_text_with_one_case_is_an_if() {
 
 func test_an_enum_has_no_order() {
     var program = Compiled("enums", "an_enum_has_no_order")
-    crash program.is_refused([
-        "an_enum_has_no_order.spite:23: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'"
-        "an_enum_has_no_order.spite:27: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'"
-        "an_enum_has_no_order.spite:31: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'"
-        "an_enum_has_no_order.spite:35: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'"
-    ])
+    crash program.is_refused(["an_enum_has_no_order.spite:23: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'", "an_enum_has_no_order.spite:27: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:31: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:35: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'"])
 }
 
 func test_a_list_is_not_sorted_by_an_enum() {
