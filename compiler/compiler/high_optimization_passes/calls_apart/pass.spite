@@ -285,7 +285,8 @@ func add_as_written(written: List<Compiler.Statement>, run: RunOfWork) {
     var index = 0
     while index < run.works.count {
         var work = run.works[index]
-        written.append(finished(work, work.call, true))
+        var in_order = finished(work, work.call, true)
+        written.append(in_order)
         index = index + 1
     }
 }
@@ -311,20 +312,26 @@ func add_at_once(written: List<Compiler.Statement>, run: RunOfWork, is_declared:
     var index = 0
     while index < started {
         var work = run.works[index]
-        handles.append(started_work(written, work, index))
+        crash work
+        var handle = started_work(written, work, index)
+        handles.append(handle)
         index = index + 1
     }
     if started < run.works.count {
         var last = run.works[started]
+        crash last
         var called = copying.value_of(last.call)
-        written.append(finished(last, called, is_declared))
+        var run_here = finished(last, called, is_declared)
+        written.append(run_here)
     }
     index = 0
     while index < started {
         var work = run.works[index]
         var running = handles[index]
+        crash work and running
         var joined = HighIntermediaryRepresentation.Values.Conversion(work.call.value_type, 'join', running, "")
-        written.append(finished(work, joined, is_declared))
+        var joining = finished(work, joined, is_declared)
+        written.append(joining)
         index = index + 1
     }
 }

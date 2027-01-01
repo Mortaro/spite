@@ -1,0 +1,40 @@
+uses console = Console()
+uses program = Program()
+
+var sieve = Sieve()
+var nursery = Nursery()
+
+# ../../../../compiler/documentation/optimizations.md#a-heavy-filter-runs-in-bands
+func AHeavyFilterRunsInBands() {
+    sieve.answer()
+    nursery.answer()
+    var names = [
+        "Sieve.keep_the_rare"
+        "Sieve.keep_in_a_loop"
+        "Nursery.keep_the_tall"
+        "Nursery.keep_and_add"
+        "Sieve.keep_and_count"
+        "Sieve.keep_while_it_grows"
+        "Sieve.keep_up_to_the_last_seen"
+        "Sieve.keep_the_even"
+    ]
+    var high = high_ir()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var is_banded = high.contains("function AHeavyFilterRunsInBands.{name}$band")
+        console.print("{name} in bands: {is_banded}")
+        index = index + 1
+    }
+}
+
+func high_ir(): String {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.high_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    return written
+}

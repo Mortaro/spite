@@ -196,7 +196,8 @@ func studied_with(
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        origins.append(origin_handed(argument, handed))
+        var origin = origin_handed(argument, handed)
+        origins.append(origin)
         index = index + 1
     }
     if not proof.proves_a_call(call.function, _owned, origins) {
@@ -245,7 +246,8 @@ func origin_handed(argument: Compiler.Value, handed: Integer): Integer {
 func is_of_a_singleton(function_key: String): Boolean {
     var parts = function_key.split(".")
     crash parts.remove_last() != null
-    var model = _high.model.class_named(parts.join("."))
+    var owner_key = parts.join(".")
+    var model = _high.model.class_named(owner_key)
     fallback model
     return model.is_singleton
 }

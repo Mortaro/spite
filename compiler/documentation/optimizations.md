@@ -9386,6 +9386,9 @@ all of them:
 - **The weight** is known when every class does enough for a band, whichever it is. Otherwise
   [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
 
+`voices.each_sing()`, `voices.each(sing_one)` and a `map` run in bands the same way, since each of them is such a loop
+([a walk is known by its loop](#a-walk-is-known-by-its-loop)).
+
 **When it does not apply:** an item that may be null or a number, or one class among them that is a singleton. The report says so
 (`its items are not all objects that are there, nor all numbers that are there`).
 
@@ -9908,7 +9911,7 @@ if numbers.count > 134 {
   loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
 
 **Which maps.** The last step is a map by its loop, given a function named where the chain is written or [a member](#a-map-by-a-member-is-such-a-walk-too), and the chain is the
-value of a `var`, as for any walk in bands. The steps before it have to be such that
+value of a `var` or is returned at once, as for any walk in bands. The steps before it have to be such that
 [no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
 and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
 
@@ -9928,9 +9931,45 @@ none:
 between from three items on, also when its first item then turns out to be light.
 
 **When it does not apply:** a step before the map that may be seen, such as a `filter` that prints; there the chain is one
-loop. So is a chain that isn't the value of a `var`, and every chain of a
+loop. So is a chain that is handed straight to another call, and every chain of a
 build that swaps code. **What a program can observe:** the time. Checked by
 `tests/optimizing/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/optimizing/a_map_waits_only_for_steps_nobody_sees`.
+
+### A heavy filter runs in bands
+
+`numbers.filter(is_rare)` and `plants.filter_is_tall()` read each item, ask it one question and append the ones to keep. When
+that question is heavy, the answers can be worked out on every processor (mortaro/spite#220):
+
+```gdscript piece
+func rare_ones(numbers: List<Integer>): List<Integer> {
+    return numbers.filter(is_rare)
+}
+```
+
+is built as if this were written:
+
+```gdscript piece
+func rare_ones(numbers: List<Integer>): List<Integer> {
+    var rare = List<Integer>()
+    numbers.each((number) {
+        if is_rare(number) {
+            rare.append(number)
+        }
+    })
+    return rare
+}
+```
+
+and that loop [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) like any other, each band appending
+[to a list of its own](proofs.md#a-list-the-function-made-is-appended-to-by-chunks). The lists are joined in the order of the
+items, so the answer is the same list. The same proof and the same weights decide, so a light question stays in order.
+
+**Which filters.** One known by its loop (`WalkShapes.is_a_filter`), given a function named where it is called or a member, whose
+list is the value of a `var` or is returned at once. A walk that makes its list with a `map`, and a chain that ends in one, may be
+returned at once too: the value gets a name first.
+
+**When it does not apply:** a question that changes something another item's question may read, such as a counter, and a list
+handed straight to another call. There the filter is called as it was. **What a program can observe:** the time. Checked by `tests/optimizing/a_heavy_filter_runs_in_bands`.
 
 ### A chain that stays in order is in the report
 
@@ -9938,7 +9977,7 @@ build that swaps code. **What a program can observe:** the time. Checked by
 the optimization report lists such a chain under "Loops run in order", with the reason (mortaro/spite#220):
 
 - `` `filter_is_awake.sum_energy` over a `List<Particle>` runs in order: only a chain that ends in an `each` or a `map` runs in bands ``;
-- or, when it ends in a `map`, that its list isn't given to a `var`, or that somebody could see the steps before it run first.
+- or, when it ends in a `map`, that its list isn't given to a `var` or returned, or that somebody could see the steps before it run first.
 
 A chain whose map was tried and refused is listed with what refused the map, as any walk is. A chain that ends in an `each` isn't built as one loop: the steps before it make their list,
 and the `each` [runs in bands over it](#a-walk-given-a-named-function-runs-in-bands).
