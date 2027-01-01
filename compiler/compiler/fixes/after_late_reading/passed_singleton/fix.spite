@@ -3,28 +3,28 @@ uses writer = Fixes()
 var rule = Validators.Mapping.PassedSingleton.Validator()
 var fixable = List<Symbols.PassedSingletons.Group>()
 
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
+
+func after_a_late_read(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['late']
+}
+
 func must_run_after(): List<Class> {
     return [Fixes.AfterReading.UnionOfOne.Fix, RepeatedDeclaration.Fix]
 }
 
-func runs_after_a_late_read(): Boolean {
-    return true
-}
-
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named' or being_fixed.moment == 'late'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     var finding = Symbols.PassedSingletons(being_fixed.symbols)
     var groups = finding.run(being_fixed.paths)
-    fixed(groups)
+    fixable = List<Symbols.PassedSingletons.Group>()
+    groups.each(keep_a_fixable)
+    return not fixable.is_empty
 }
 
 # ../../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
-func fixed(groups: List<Symbols.PassedSingletons.Group>) {
-    fixable = List<Symbols.PassedSingletons.Group>()
-    groups.each(keep_a_fixable)
+func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     fixable.each(drop_the_arguments)
     fixable.each(drop_the_parameters)
 }

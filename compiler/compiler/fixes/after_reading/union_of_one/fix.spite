@@ -4,52 +4,62 @@ var code = Printers.Spite.WrittenCode()
 var empty_map = Mapping.FolderMap()
 var table = Symbols.SymbolTable(empty_map)
 var rule = Validators.NameResolution.UnionOfOne.Validator()
+var fixable = List<Fixes.FoundUnion>()
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
 
 func must_run_after(): List<Class> {
     return [Fixes.AfterLateReading.RepeatedDeclaration.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     table = being_fixed.symbols
-    fixed()
-}
-
-# ../../../../documentation/fixes.md#a-union-of-one-class
-func fixed() {
+    fixable = List<Fixes.FoundUnion>()
     var index = 0
     while index < table.paths_read.count {
         var path = table.paths_read[index]
         var tree = table.files[path]
         if tree and table.may_fix_later(path) {
-            fix_a_file(tree)
+            keep_a_file(tree)
         }
         index = index + 1
     }
+    return not fixable.is_empty
 }
 
-func fix_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile) {
+func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
+    fixable.each(fix_a_union)
+}
+
+func keep_a_file(tree: AbstractSyntaxTree.Shapes.SourceFile) {
     var index = tree.declarations.count - 1
     while index >= 0 {
         var declaration = tree.declarations[index]
         if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
-            fix_a_union(tree, declaration, index)
+            keep_a_union(tree, declaration, index)
         }
         index = index - 1
     }
 }
 
-# ../../../../documentation/fixes.md#a-union-of-one-class
-func fix_a_union(
+func keep_a_union(
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration,
     place: Integer,
 ) {
     var answer = rule.check_a_declaration(declaration)
     fallback answer.is_fixable
+    var found = Fixes.FoundUnion(tree, declaration, place)
+    fixable.append(found)
+}
+
+# ../../../../documentation/fixes.md#a-union-of-one-class
+func fix_a_union(found: Fixes.FoundUnion) {
+    var tree = found.tree
+    var declaration = found.declaration
+    var place = found.index
     var naming = Symbols.OutsideNames(table, tree, declaration.name)
     var others = naming.files_naming_it()
     var member = declaration.member_types[0]

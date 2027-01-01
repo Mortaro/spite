@@ -3,30 +3,37 @@ uses writer = Fixes()
 var rule = Validators.Mapping.TextSetting.Validator()
 var empty_map = Mapping.FolderMap()
 var table = Symbols.SymbolTable(empty_map)
+var fixable = List<Symbols.TextSettings.Setting>()
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
 
 func must_run_after(): List<Class> {
     return [Fixes.AfterLateReading.PassedSingleton.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
+    table = being_fixed.symbols
+    fixable = List<Symbols.TextSettings.Setting>()
+    var finding = Symbols.TextSettings(table)
+    var settings = finding.run()
+    settings.each(keep_a_fixable)
+    return not fixable.is_empty
 }
 
 func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    table = being_fixed.symbols
-    fixed()
+    fixable.each(fix_a_setting)
+}
+
+func keep_a_fixable(setting: Symbols.TextSettings.Setting) {
+    var answer = rule.check(setting)
+    fallback answer.is_fixable
+    fixable.append(setting)
 }
 
 # ../../../../documentation/fixes.md#a-text-setting-that-is-compared-becomes-an-enum
-func fixed() {
-    var finding = Symbols.TextSettings(table)
-    var settings = finding.run()
-    settings.each(fix_when_fixable)
-}
-
-func fix_when_fixable(setting: Symbols.TextSettings.Setting) {
-    var answer = rule.check(setting)
-    fallback answer.is_fixable
+func fix_a_setting(setting: Symbols.TextSettings.Setting) {
     declare_the_enum(setting)
     var index = 0
     while index < setting.parameters.count {

@@ -8,34 +8,43 @@ var old_name = ""
 var new_name = ""
 var was = List<String>()
 var now = List<String>()
+var answers = List<Validators.Answer>()
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['read']
+}
 
 func must_run_after(): List<Class> {
     return List<Class>()
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'read'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
+    table = being_fixed.symbols
+    waiting.is_open = false
+    answers = List<Validators.Answer>()
+    waiting.renames.each(ask_about_a_rename)
+    return not answers.is_empty
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
-func fixed(starting_table: Symbols.SymbolTable) {
-    table = starting_table
-    waiting.is_open = false
+func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     var index = 0
     while index < waiting.renames.count {
         var rename = waiting.renames[index]
-        fix_or_refuse(rename)
+        var answer = answers[index]
+        crash answer
+        fix_or_refuse(rename, answer)
         index = index + 1
     }
 }
 
-func fix_or_refuse(rename: WaitingRename) {
-    var problem = rename.problem
+func ask_about_a_rename(rename: WaitingRename) {
     var answer = rule.check_a_rename(table, rename)
+    answers.append(answer)
+}
+
+func fix_or_refuse(rename: WaitingRename, answer: Validators.Answer) {
+    var problem = rename.problem
     if not answer.is_fixable {
         if answer.mistakes.is_empty {
             answer.mistakes.append(problem)

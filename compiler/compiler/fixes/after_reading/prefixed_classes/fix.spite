@@ -6,23 +6,31 @@ var table = Symbols.SymbolTable(no_folders)
 var rule = Validators.Mapping.ClassNames.Validator(no_folders)
 var word = ""
 
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
+
 func must_run_after(): List<Class> {
     return [UnneededLoad.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
+    table = being_fixed.symbols
+    rule = Validators.Mapping.ClassNames.Validator(table.map)
+    rule.find_the_moves(table)
+    var index = 0
+    while index < rule.moved_answers.count {
+        var answer = rule.moved_answers[index]
+        if answer.is_fixable {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../../documentation/classes_and_files.md#a-word-every-name-repeats-is-a-folder
-func fixed(starting_table: Symbols.SymbolTable) {
-    table = starting_table
-    rule = Validators.Mapping.ClassNames.Validator(table.map)
-    rule.find_the_moves(table)
+func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     var index = 0
     while index < rule.moved_folders.count {
         fix_a_word(index)
