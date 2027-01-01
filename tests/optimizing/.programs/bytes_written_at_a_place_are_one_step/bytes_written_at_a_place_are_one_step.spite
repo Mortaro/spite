@@ -1,0 +1,79 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _room = 200
+
+# ../../../../compiler/documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+func BytesWrittenAtAPlaceAreOneStep() {
+    load "../../../.shared/written_code"
+    var record = Buffer()
+    var room = code.unknown(_room)
+    while record.filled_bytes < room {
+        record.append(7)
+    }
+    var measured: List<Function<Buffer, Integer>> = [repeated, filled, every_second]
+    var index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(record)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "BytesWrittenAtAPlaceAreOneStep"
+    var repeating = code.low("{name}.repeated")
+    code.tell("block copies that go forwards, of a run that repeats", repeating, "goes_forwards=true")
+    var filling = code.low("{name}.filled")
+    code.tell("of a whole buffer", filling, "goes_forwards=true")
+    var skipping = code.low("{name}.every_second")
+    code.tell("of every second byte", skipping, "goes_forwards=true")
+}
+
+func repeated(record: Buffer): Integer {
+    record[0] = 1
+    var index = 0
+    while index < 100 {
+        var byte = record[index]
+        crash byte != null
+        record[3 + index] = byte
+        index = index + 1
+    }
+    return sum_of(record)
+}
+
+func filled(record: Buffer): Integer {
+    var from = Buffer()
+    while from.filled_bytes < 50 {
+        from.append(2)
+    }
+    var index = 0
+    while index < from.filled_bytes {
+        record[100 + index] = from[index]
+        index = index + 1
+    }
+    return sum_of(record)
+}
+
+func every_second(record: Buffer): Integer {
+    var index = 0
+    while index < 60 {
+        var byte = record[index]
+        crash byte != null
+        record[60 + index * 2] = byte
+        index = index + 1
+    }
+    return sum_of(record)
+}
+
+func sum_of(record: Buffer): Integer {
+    var total = 0
+    var index = 0
+    while index < record.filled_bytes {
+        total = total + record[index]
+        index = index + 1
+    }
+    return total
+}

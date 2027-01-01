@@ -1339,6 +1339,28 @@ none, appends it and steps the index by one up to an end; the buffers, the start
 assign. The byte may have a name or be written twice (`crash source[index] != null`, then `output.append(source[index])`).
 A `--development` build keeps the loop. What a moron can observe: the time.
 
+### Bytes written at a place one by one are copied in one block
+
+The same pass takes a loop that writes each byte at a place of its own instead of appending it:
+
+```gdscript piece
+func repeat_from(output: Buffer, from: Integer, at: Integer, length: Integer) {
+    var index = 0
+    while index < length {
+        var copied = output[from + index]
+        crash copied != null
+        output[at + index] = copied
+        index = index + 1
+    }
+}
+```
+
+It asks once whether every byte to read and every place to write is there (`Buffer._holds_both_runs`), and then copies forwards
+(`Buffer._copy_forward`). So a run written over what it still has to read repeats, as in the loop. Writing at a place changes no length,
+so the end may also be an attribute, as in `while index < from.filled_bytes`, and the read needs no `crash` where the compiler has proven it. A
+loop that steps two counters, or reads or writes every second byte, stays as written. Checked by `tests/bytes/bytes_written_at_a_place_one_by_one` and
+`test_bytes_written_at_a_place_are_one_step`.
+
 ## A number's own value is its register
 
 Inside a number's class, `get_this()` reads the number from the `Buffer` the class declares as `_buffer`. The

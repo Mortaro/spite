@@ -50,27 +50,53 @@ func run_at(statement: Compiler.Statement): Run? {
     fallback statement.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
     fallback statement.condition.operator == 'less'
     var index = statement.condition.left
-    fallback index.class == HighIntermediaryRepresentation.Values.LocalRead
-    fallback statement.condition.right and runs.is_steady(statement.condition.right, index.name)
+    fallback index.class == HighIntermediaryRepresentation.Values.LocalRead and statement.condition.right
+    fallback statement.body.statements.count > 1
     fallback statement.body.statements.last and runs.is_a_step(statement.body.statements.last, index.name)
-    var read = read_in(statement.body.statements)
+    var written = statement.body.statements[statement.body.statements.count - 2]
+    fallback written.class == HighIntermediaryRepresentation.Statements.Evaluate and written.waited == null
+    var writing = written.value
+    fallback writing.class == HighIntermediaryRepresentation.Values.Call
+    fallback writing.receiver and runs.is_a_steady_buffer(writing.receiver, index.name)
+    var place = place_written(writing, index.name)
+    if place {
+        fallback stays_the_same(statement.condition.right, index.name)
+    } else {
+        fallback is_a_call_of(writing, library_members.buffer_append) and writing.arguments.count == 1
+        fallback runs.is_steady(statement.condition.right, index.name)
+    }
+    var read = read_in(statement.body.statements, writing.arguments.last)
     fallback read and is_a_call_of(read, language_names.get_at_name) and read.arguments.count == 1
     var source = read.receiver
     fallback source and runs.is_a_steady_buffer(source, index.name)
     var start = runs.start_of(read.arguments[0], index.name)
     fallback start
-    var written = statement.body.statements[statement.body.statements.count - 2]
-    fallback written.class == HighIntermediaryRepresentation.Statements.Evaluate and written.waited == null
-    var appending = written.value
-    fallback appending.class == HighIntermediaryRepresentation.Values.Call
-    fallback is_a_call_of(appending, library_members.buffer_append) and appending.arguments.count == 1
-    fallback appending.receiver and runs.is_a_steady_buffer(appending.receiver, index.name)
-    fallback hands_on_what_was_read(statement.body.statements, appending.arguments[0], read)
-    return Run(statement, index, statement.condition.right, source, start, appending.receiver)
+    fallback hands_on_what_was_read(statement.body.statements, writing.arguments.last, read)
+    return Run(statement, index, statement.condition.right, source, start, writing.receiver, place)
+}
+
+# ../../../documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+func place_written(writing: HighIntermediaryRepresentation.Values.Call, index_name: String): Compiler.Value? {
+    fallback is_a_call_of(writing, language_names.set_at_name) and writing.arguments.count == 2
+    return runs.start_of(writing.arguments[0], index_name)
+}
+
+# ../../../documentation/optimizations.md#bytes-written-at-a-place-one-by-one-are-copied-in-one-block
+func stays_the_same(end: Compiler.Value, index_name: String): Boolean {
+    if end.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return runs.is_a_steady_buffer(end, index_name)
+    }
+    return runs.is_steady(end, index_name)
 }
 
 # ../../../documentation/optimizations.md#bytes-appended-one-by-one-are-copied-in-one-block
-func read_in(statements: List<Compiler.Statement>): HighIntermediaryRepresentation.Values.Call? {
+func read_in(
+    statements: List<Compiler.Statement>,
+    handed: Compiler.Value?,
+): HighIntermediaryRepresentation.Values.Call? {
+    if statements.count == 2 {
+        return read_behind(handed)
+    }
     var asked = 0
     if statements.count == 4 {
         asked = 1
@@ -78,6 +104,9 @@ func read_in(statements: List<Compiler.Statement>): HighIntermediaryRepresentati
         fallback statements.count == 3
     }
     var asking = statements[asked]
+    if asked == 0 and asking.class == HighIntermediaryRepresentation.Statements.Declare {
+        return read_behind(asking.value)
+    }
     fallback asking.class == HighIntermediaryRepresentation.Statements.If and asking.else_branch == null
     fallback endings.always_leaves(asking.then_branch)
     fallback asking.condition.class == HighIntermediaryRepresentation.Values.Negation
@@ -94,16 +123,26 @@ func read_in(statements: List<Compiler.Statement>): HighIntermediaryRepresentati
     return reading.value
 }
 
+func read_behind(value: Compiler.Value?): HighIntermediaryRepresentation.Values.Call? {
+    var read = without_its_proof(value)
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    return read
+}
+
+func without_its_proof(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback value.kind == 'present' or value.kind == 'proven'
+        return value.converted
+    }
+    return value
+}
+
 func hands_on_what_was_read(
     statements: List<Compiler.Statement>,
     argument: Compiler.Value?,
     read: HighIntermediaryRepresentation.Values.Call,
 ): Boolean {
-    var handed = argument
-    if handed.class == HighIntermediaryRepresentation.Values.Conversion {
-        fallback handed.kind == 'present' or handed.kind == 'proven'
-        handed = handed.converted
-    }
+    var handed = without_its_proof(argument)
     if handed.class == HighIntermediaryRepresentation.Values.Call {
         fallback handed.function.key == read.function.key
         return runs.are_the_same(handed.receiver, read.receiver) and runs.are_the_same(handed.arguments[0], read.arguments[0])
@@ -121,14 +160,8 @@ func is_a_call_of(call: HighIntermediaryRepresentation.Values.Call, name: String
 func appended_at_once(run: Run): HighIntermediaryRepresentation.Statements.Block {
     var buffer = program.model.class_named("Buffer")
     crash buffer
-    var holds = needed(buffer, library_members.buffer_holds_the_run)
-    var appends = needed(buffer, library_members.buffer_append_the_run)
-    var asked = [run.target_again(), run.first_read(), run.bytes_left()]
-    var asked_of = run.source_again()
-    var holding = HighIntermediaryRepresentation.Values.Call(holds, asked_of, asked, "", "")
-    var handed = [run.source_again(), run.first_read(), run.bytes_left()]
-    var grown = run.target_again()
-    var appending = HighIntermediaryRepresentation.Values.Call(appends, grown, handed, "", "")
+    var holding = holding_all_of(run, buffer)
+    var appending = copying_all_of(run, buffer)
     var line = run.loop.line
     var appended = HighIntermediaryRepresentation.Statements.Evaluate(appending, line)
     var end = run.end_again()
@@ -145,6 +178,32 @@ func appended_at_once(run: Run): HighIntermediaryRepresentation.Statements.Block
     made.statements.append(asking_first)
     made.statements.append(run.loop)
     return made
+}
+
+func holding_all_of(run: Run, buffer: Model.ClassModel): HighIntermediaryRepresentation.Values.Call {
+    var asked_of = run.source_again()
+    var first_written = run.first_written()
+    if first_written {
+        var holds_both = needed(buffer, library_members.buffer_holds_both_runs)
+        var both = [run.target_again(), run.first_read(), first_written, run.bytes_left()]
+        return HighIntermediaryRepresentation.Values.Call(holds_both, asked_of, both, "", "")
+    }
+    var holds = needed(buffer, library_members.buffer_holds_the_run)
+    var asked = [run.target_again(), run.first_read(), run.bytes_left()]
+    return HighIntermediaryRepresentation.Values.Call(holds, asked_of, asked, "", "")
+}
+
+func copying_all_of(run: Run, buffer: Model.ClassModel): HighIntermediaryRepresentation.Values.Call {
+    var written_to = run.target_again()
+    var first_written = run.first_written()
+    if first_written {
+        var copies = needed(buffer, library_members.buffer_copy_forward)
+        var given = [first_written, run.source_again(), run.first_read(), run.bytes_left()]
+        return HighIntermediaryRepresentation.Values.Call(copies, written_to, given, "", "")
+    }
+    var appends = needed(buffer, library_members.buffer_append_the_run)
+    var handed = [run.source_again(), run.first_read(), run.bytes_left()]
+    return HighIntermediaryRepresentation.Values.Call(appends, written_to, handed, "", "")
 }
 
 func needed(buffer: Model.ClassModel, name: String): Model.FunctionModel {
