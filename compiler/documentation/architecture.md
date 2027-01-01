@@ -2233,8 +2233,8 @@ A fix's fourth function answers the kinds of place it is for, and its name says 
 | `at_a_name` | `NamedFix` | while a written type or an attribute is resolved | `run_at_a_name` |
 | `at_a_value` | `ValueFix` | while a value is built | `run_at_a_value` |
 | `at_a_statement` | `StatementFix` | before or while a statement is built | `run_at_a_statement` |
-| `after_the_walk` | `ProvenFix` | at a place a proof judges | `run_after_the_walk` |
-| `over_whole_files` | `FileFix` | over each file of the built program, before and after its rules | `run_over_whole_files` |
+| `at_a_recorded_site` | `RecordedFix` | at a place the builder recorded for the proofs, judged after the walk and before an error is told | `run_at_a_recorded_site` |
+| `over_the_built_program` | `FinishedFix` | when the whole program is built: over each file, or at a declaration every use of is known | `run_over_the_built_program` |
 
 A fix for places of two times has both functions (`pseudo_literal`). The five are apart for the reason above: a call
 through a type may run any class that fits it, so with one type for all, resolving a name or telling an error would be taken to run
