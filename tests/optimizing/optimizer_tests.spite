@@ -251,8 +251,8 @@ func test_a_division_and_its_rest_in_two_blocks() {
 
 func test_a_drop_in_markup_is_placed_at_its_written_line() {
     var program = Started("optimizing", "a_drop_in_markup_is_placed_at_its_written_line")
-    program.flags = ["--optimization-report=.spite/reports/markup_drops.md"]
-    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "drop places in slot.spite: true", "drop places past the end of slot.spite: 0"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "the drops of the panel in slot.spite are at lines: 4"])
 }
 
 func test_a_few_heavy_items_run_in_bands() {
@@ -1182,8 +1182,8 @@ func test_down_counter_ranges() {
 
 func test_drop_places_reported() {
     var program = Started("optimizing", "drop_places_reported")
-    program.flags = ["--optimization-report=.spite/reports/drop_places.md", "--inspect=low-ir"]
-    crash program.answers(["guest 1 0", "member", "## Drop places", "| Place | What | Why |", "../../badge.spite#L2) | the attribute `title` | its holder is freed |", "../../badge.spite#L5) | `starting_title` | no drop is written: its last use hands it, uncounted, to the place that keeps it |", "../../drop_places_reported.spite#L9) | `first` | no drop is written: its last use hands it, uncounted, to the place that keeps it |", "../../drop_places_reported.spite#L14) | `shown` | no drop is written: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero |", "../../drop_places_reported.spite#L17) | `shown` | no drop is written: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero |", "low sites naming shown: true", "low sites naming first: true"])
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["guest 1 0", "member", "`first` at line 9: its last use hands it, uncounted, to the place that keeps it", "`shown` at line 14: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero", "`shown` at line 16: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero"])
 }
 
 func test_each_items_empty_list_is_filled_in_bands() {

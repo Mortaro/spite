@@ -633,3 +633,64 @@ func mentions_without(text: String, left_out: String): Integer {
     }
     return found
 }
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func drop_notes(function: String, name: String): List<String> {
+    var lines = low(function)
+    var notes = List<String>()
+    var index = 0
+    while index < lines.count {
+        var note = drop_note_in(lines[index], "`{name}` at line ")
+        if not note.is_empty and not notes.contains(note) {
+            notes.append(note)
+        }
+        index = index + 1
+    }
+    return notes
+}
+
+func drop_note_in(line: String, named: String): String {
+    var parts = line.split(" | ")
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var is_a_note = part.starts_with("site: ") or part.starts_with("  proven, no drop written: ")
+        if is_a_note and part.contains(named) {
+            var note = part.split(named).last
+            crash note != null
+            return "{named}{note}"
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func tell_drop_notes(function: String, name: String) {
+    var notes = drop_notes(function, name)
+    crash not notes.is_empty
+    var index = 0
+    while index < notes.count {
+        console.print(notes[index])
+        index = index + 1
+    }
+}
+
+# ../../README.md#a-test-that-reads-the-optimised-code
+func drop_lines(function: String, name: String): String {
+    var notes = drop_notes(function, name)
+    var lines = List<String>()
+    var index = 0
+    while index < notes.count {
+        var note = notes[index]
+        var after = note.split(" at line ").last
+        crash after != null
+        var line = after.split(":").first
+        crash line != null
+        if not lines.contains(line) {
+            lines.append(line)
+        }
+        index = index + 1
+    }
+    return lines.join(" ")
+}
