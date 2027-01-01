@@ -4417,7 +4417,8 @@ refuses nothing (D1781).
   function value), one in a list that holds its objects inside its storage, one in a function that waits, and one in a program
   where another thread may write the list.
 - **Lives in**: the speed proof `proofs/items_held_apart`, and the lowering, `statements.spite` (`is_held_apart`).
-- **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written.
+- **Checked by**: tests/optimizing/an_item_is_held_uncounted_while_another_list_is_written,
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted).
 
 ### A row made for a call borrows its items
 
@@ -4433,7 +4434,8 @@ refuses nothing (D1781).
   value, an item of a list that the call may write, an item that lies inside its list's storage, and a name.
 - **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
   `lent_rows.spite`.
-- **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items.
+- **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
+  tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted).
 
 ### A list item read only to test it is not counted
 

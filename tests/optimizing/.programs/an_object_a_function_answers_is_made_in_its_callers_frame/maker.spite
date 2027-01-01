@@ -1,0 +1,60 @@
+func spot_of(amount: Integer, depth: Integer): Spot {
+    if depth <= 0 {
+        return Spot(amount, depth)
+    }
+    var below = spot_of(amount + 1, depth - 1)
+    var other = spot_of(amount, depth - 2)
+    return Spot(below.left + other.right, below.right + other.left)
+}
+
+func label_of(text: String, depth: Integer): Label {
+    if depth <= 0 {
+        return Label(text, depth)
+    }
+    var size = label_of("{text}.", depth - 1).size + label_of(text, depth - 2).size
+    return Label("{text}{depth}", size + 1)
+}
+
+func coin_of(amount: Integer, depth: Integer): Coin {
+    if depth <= 0 {
+        return Coin(amount)
+    }
+    var size = coin_of(amount, depth - 1).size + coin_of(amount, depth - 2).size
+    return Coin(size + 1)
+}
+
+func step_of(amount: Integer, depth: Integer): Step {
+    if depth <= 0 {
+        return Step(amount)
+    }
+    var size = step_of(amount, depth - 1).size + step_of(amount, depth - 2).size
+    return Step(size + 1)
+}
+
+func find_of(amount: Integer, depth: Integer): Find? {
+    fallback amount > 0
+    if depth <= 0 {
+        return Find(amount)
+    }
+    var size = 1
+    var nearer = find_of(amount, depth - 1)
+    if nearer {
+        size = size + nearer.size
+    }
+    var further = find_of(amount, depth - 2)
+    if further {
+        size = size + further.size
+    }
+    return Find(size)
+}
+
+func handed_on(amount: Integer, depth: Integer): Parcel {
+    if depth > 2 {
+        return handed_on(amount, depth - 2)
+    }
+    if depth <= 0 {
+        return Parcel(amount)
+    }
+    var size = handed_on(amount, depth - 1).size + handed_on(amount + 1, depth - 2).size
+    return Parcel(size)
+}

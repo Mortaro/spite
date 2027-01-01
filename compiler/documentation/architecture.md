@@ -592,7 +592,8 @@ object placement) and the cleaning (thirty-five function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
 one per write and joined again once copies are read through); then direct calls and the late inlining, the placement
 and the cleaning again on the functions it changed, and
-[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next); then, on every function again, lending rooms to the short texts
+[once more where a placed object held another](optimizations.md#what-a-placed-object-held-is-placed-next) or where
+[a caller makes the object a function answers](optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame); then, on every function again, lending rooms to the short texts
 functions answer, leaving out the counts of data constants, releasing in place, taking out
 [the shares of a lock that gain nothing](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock),
 vector loops,

@@ -248,7 +248,7 @@ func is_a_borrowed_item_or_null(
     fallback reads.gets.is_a_plain_get(call) and not reads.holds_its_items_inside(call)
     var watched = List<String>()
     fallback gather_the_sources(call, watched)
-    fallback no_other_thread_writes
+    fallback no_other_thread_writes()
     return state.assignments.leaves_alone(state.block_statements, state.statement_index + 1, watched)
 }
 
@@ -272,12 +272,12 @@ func is_held_apart(
     fallback declare.is_held_apart and not state.program.settings.runs_swapped_code
     var lowering = FunctionLowering(state)
     var reads = ListReads(lowering)
-    fallback not reads.holds_its_items_inside(read) and no_other_thread_writes
+    fallback not reads.holds_its_items_inside(read) and no_other_thread_writes()
     var watched = List<String>()
     return gather_the_sources(read, watched)
 }
 
-func get_no_other_thread_writes(): Boolean {
+func no_other_thread_writes(): Boolean {
     var reads_shared = state.exclusive_hold >= 0 or state.skips_the_lock and state.coarse_class != ""
     fallback state.waits
     return reads_shared or not state.waits.may_be_joined_by_a_thread(state.function.key)

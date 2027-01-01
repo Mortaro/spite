@@ -1,0 +1,26 @@
+uses console = Console()
+uses program = Program()
+
+var player = Player()
+var frames = 0
+
+var _most_frames = 5000
+
+# ../../../../compiler/documentation/proofs.md#an-item-held-while-another-list-is-written
+func ItemsHeldOverAWaitOutliveTheirList() {
+    var one_millisecond = Duration(1, 'milliseconds')
+    while frames < _most_frames and player.told.is_empty {
+        frames = frames + 1
+        if frames == 1 {
+            player.play()
+        } else if frames == 3 {
+            player.hand.clear()
+            var other = Card("a card in the old one's place")
+            player.discard.append(other)
+        }
+        player.frames_seen = frames
+        program.sleep(one_millisecond)
+    }
+    console.print("held over the wait:", player.told)
+    console.print("cards left:", player.hand.count, player.discard.count, frames > 3)
+}

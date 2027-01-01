@@ -1,0 +1,80 @@
+# ../../../documentation/optimizations.md#an-object-a-function-answers-is-made-in-its-callers-frame
+
+var made: LowIntermediaryRepresentation.Instructions.Allocate? = null
+var size: Long = 0
+var operands = LowOptimizationPasses.Operands()
+var constants = Dictionary<Integer, Long>()
+var definitions = Dictionary<Integer, Integer>()
+var is_always_made = true
+var function: LowIntermediaryRepresentation.LowFunction
+
+func AnsweredObject(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+    function.blocks.each(read_the_numbers)
+    function.blocks.each(read_an_answer)
+    if not is_always_made {
+        made = null
+    }
+}
+
+func read_the_numbers(block: LowIntermediaryRepresentation.LowBlock) {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
+            constants[instruction.target] = instruction.number
+        }
+        operands.read(instruction)
+        operands.defines.each(count_a_definition)
+        index = index + 1
+    }
+}
+
+func count_a_definition(register: Integer) {
+    var earlier = definitions[register]
+    if earlier == null {
+        definitions[register] = 1
+        return
+    }
+    definitions[register] = earlier + 1
+}
+
+func read_an_answer(block: LowIntermediaryRepresentation.LowBlock) {
+    var returning = block.instructions.last
+    fallback returning.class == LowIntermediaryRepresentation.Instructions.Return
+    var allocate = allocation_answered(block, returning)
+    if allocate == null or not is_like_the_others(allocate) {
+        is_always_made = false
+        return
+    }
+    made = allocate
+}
+
+func allocation_answered(
+    block: LowIntermediaryRepresentation.LowBlock,
+    returning: LowIntermediaryRepresentation.Instructions.Return,
+): LowIntermediaryRepresentation.Instructions.Allocate? {
+    fallback returning.source >= 0 and returning.presence < 0 and not returning.is_a_suspension
+    var index = block.instructions.count - 1
+    while index > 0 {
+        index = index - 1
+        var instruction = block.instructions[index]
+        operands.read(instruction)
+        if operands.defines.contains(returning.source) {
+            fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
+            return instruction
+        }
+    }
+    return null
+}
+
+func is_like_the_others(allocate: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
+    var bytes = constants[allocate.size]
+    fallback bytes != null and definitions[allocate.size] == 1
+    if made == null {
+        size = bytes
+        return true
+    }
+    fallback made.class_id == allocate.class_id and made.zeroed_bytes == allocate.zeroed_bytes
+    return size == bytes
+}
