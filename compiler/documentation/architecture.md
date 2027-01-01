@@ -140,7 +140,7 @@ proof and lets it prove.
 `HighOptimizationPasses` and `LowOptimizationPasses` each walk their own folder with `nested_classes`: each folder's classes that have one of a pass's functions are passes, so a
 pass nobody lists still runs. A new pass says its place itself:
 
-```
+```gdscript
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.LayoutsByUse.Pass]
 }
