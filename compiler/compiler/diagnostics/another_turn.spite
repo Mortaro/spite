@@ -17,6 +17,11 @@ var _first_changed = ""
 var _first_line_before = ""
 var _first_line_after = ""
 var _low_checks = LowIntermediaryRepresentation.Checks()
+var _operands = LowOptimizationPasses.Operands()
+var _uncounted = 0
+var _first_uncounted = ""
+var _longest_shown_line = 160
+var _shown_before_a_difference = 40
 
 # ../../documentation/architecture.md#another-turn-for-every-pass
 func note_the_high(high: HighIntermediaryRepresentation.HighProgram) {
@@ -52,6 +57,9 @@ func found(measure: String): String {
     var shown = "changes {_changed} of {_functions} functions, {_kept_their_size} of them keeping their size"
     var growth = "{measure} {_size_before} to {_size}, functions {_functions_before} to {_functions}"
     var first = "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
+    if _uncounted > 0 {
+        return "{shown}; {growth}; {first}; {uncounted_text()}"
+    }
     return "{shown}; {growth}; {first}"
 }
 
@@ -74,7 +82,30 @@ func tell_a_pass_that_asks_not_to_run(pass: String) {
     error_lines.tell("another turn: {pass} asks not to run")
 }
 
+# ../../documentation/architecture.md#a-pass-that-adds-a-register-counts-it
+func settle_the_register_count(function: LowIntermediaryRepresentation.LowFunction) {
+    var most = _operands.most_register_of(function)
+    fallback most > function.register_count
+    _uncounted = _uncounted + 1
+    if _first_uncounted.is_empty {
+        _first_uncounted = function.key
+    }
+    function.register_count = most
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func tell_the_uncounted_before() {
+    fallback _uncounted > 0
+    error_lines.tell("another turn: before the turns, {uncounted_text()}")
+}
+
+func uncounted_text(): String {
+    return "{_uncounted} functions name a register past their count, first {_first_uncounted}"
+}
+
 func start_over() {
+    _uncounted = 0
+    _first_uncounted = ""
     _written = Dictionary<String, String>()
     _sizes = Dictionary<String, Integer>()
     _size_before = _size
@@ -91,6 +122,7 @@ func note_a_high_function(built: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func note_a_low_function(function: LowIntermediaryRepresentation.LowFunction) {
+    settle_the_register_count(function)
     var printer = Printers.LowIntermediaryRepresentation.Printer(function)
     var own_size = 0
     var index = 0
@@ -118,7 +150,6 @@ func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<
     var index = 0
     while index < keys.count {
         var key = keys[index]
-        crash key
         compare_a_function(key, before[key], sizes_before[key])
         index = index + 1
     }
@@ -126,7 +157,6 @@ func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<
     index = 0
     while index < earlier_keys.count {
         var key = earlier_keys[index]
-        crash key
         if not _written.contains(key) {
             note_a_change(key, before[key], "")
         }
@@ -161,13 +191,32 @@ func note_a_change(key: String, written_before: String?, written: String) {
     while index < lines_before.count and index < lines.count and lines_before[index] == lines[index] {
         index = index + 1
     }
-    _first_line_before = line_at(lines_before, index)
-    _first_line_after = line_at(lines, index)
+    var line_before = line_at(lines_before, index)
+    var line = line_at(lines, index)
+    var first_difference = 0
+    while first_difference < line_before.length and first_difference < line.length and line_before.byte_at(first_difference) == line.byte_at(first_difference) {
+        first_difference = first_difference + 1
+    }
+    _first_line_before = around(line_before, first_difference)
+    _first_line_after = around(line, first_difference)
+}
+
+func around(line: String, place: Integer): String {
+    var start = place - _shown_before_a_difference
+    if start < 0 {
+        start = 0
+    }
+    var end = start + _longest_shown_line
+    if end > line.length {
+        end = line.length
+    }
+    var shown = line.slice(start, end)
+    crash shown != null
+    return shown
 }
 
 func line_at(lines: List<String>, index: Integer): String {
     fallback index < lines.count
     var line = lines[index]
-    crash line
     return line.trimmed
 }
