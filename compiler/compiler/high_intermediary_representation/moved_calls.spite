@@ -5,6 +5,11 @@ var assignments: Assignments? = null
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var accessor_names = Model.AccessorNames()
+var getter_rule = Validators.HighIntermediaryRepresentation.GetterAnswer.Validator()
+var purity: Building.Purity? = null
+var origins: Building.AnswerOrigins? = null
+var getters_are_asked_later = false
+var has_a_waiting_call = false
 var gathered = List<Compiler.Statement>()
 var first_line = 0
 var last_line = 0
@@ -81,6 +86,56 @@ func may_go_first(
         place = place + 1
     }
     return true
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func may_become_a_getter(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+    from_line: Integer,
+    to_line: Integer,
+    called: String,
+): Boolean {
+    fallback getters_are_asked_later
+    first_line = from_line
+    last_line = to_line
+    var functions = built_from(declaration)
+    fallback not functions.is_empty
+    var function = functions[0]
+    read_the_lines_of(function)
+    var study = the_study()
+    var place = 0
+    while place < called_keys.count {
+        var key = called_keys[place]
+        var built = study.bodies[key]
+        if built and asked_name_of(built) == called and gives_what_is_there(built.function) {
+            has_a_waiting_call = true
+            return true
+        }
+        place = place + 1
+    }
+    return false
+}
+
+func gives_what_is_there(function: Model.FunctionModel): Boolean {
+    fallback function.declaration and high.context and getter_rule.may_be_a_getter(function)
+    fallback high.context.resolver.state.symbols.may_write_a_later_fix(function.declaration.path)
+    if purity == null or origins == null {
+        study_the_answers(high.context.program)
+    }
+    fallback purity and origins
+    var studied = [function]
+    purity.study(studied)
+    var copies = Building.DeclaredCopies(function.declaration)
+    copies.copied.append(function)
+    var reason = getter_rule.reason_to_be_a_function(copies, origins, purity)
+    return reason.is_empty
+}
+
+func study_the_answers(program: Model.ProgramModel) {
+    var no_exclusions = List<String>()
+    var facts = Building.Facts(program, high.built_functions, no_exclusions)
+    purity = Building.Purity(facts)
+    origins = Building.AnswerOrigins(program, high.built_functions)
 }
 
 func built_from(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): List<HighFunction> {

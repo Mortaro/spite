@@ -368,10 +368,22 @@ func reason_of(
     if before_the_call == 'a_call' {
         return 'a_call_before'
     }
-    if before_the_call == 'nothing' or may_go_first(call, before_the_call, read_before) {
-        return 'none'
+    if before_the_call != 'nothing' and not may_go_first(call, before_the_call, read_before) {
+        return 'a_change'
     }
-    return 'a_change'
+    if waits_for_a_getter(call) {
+        return 'a_getter'
+    }
+    return 'none'
+}
+
+# ../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func waits_for_a_getter(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    fallback judge and call.arguments.is_empty
+    var function = walked.function_named(function_name)
+    fallback function
+    var called = walked.called_name(call.callee)
+    return judge.may_become_a_getter(function, first_line, last_line, called)
 }
 
 func may_go_first(

@@ -178,6 +178,9 @@ statement in the order it runs and decides, for the error and the fix alike, and
 be asked about. The moved calls are written at once and the compile starts again, before a later proof reads the tree. A file that another fix still waits
 to write is left to the next round. A line typed into a running program is never rewritten, and its error only asks for a `var`.
 
+A call of a function that `getters_give_what_is_there` may make a getter waits for it, since `Bank(lake.wide())` then only has to become `Bank(lake.wide)`. The
+proof `calls_that_wait` comes right after and moves what is still a call.
+
 ### A loop over a list another object holds
 
 The list may be reached through attributes, as in `team.ages`, which becomes `team.ages.sum()`. The path holds plain attributes only, none of which can be

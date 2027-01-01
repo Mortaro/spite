@@ -52,6 +52,7 @@ var pinned_copies = Mapping.PinnedCopies()
 var walks = List<AbstractSyntaxTree.Walk>()
 var readings = List<MentionReading>()
 var walked_classes = List<String>()
+var has_a_waiting_call = false
 var generated_texts = Dictionary<String, String>()
 var typed_texts = Dictionary<String, String>()
 var markup_paths = List<String>()
@@ -367,6 +368,28 @@ func check_after_building(
         }
         var rules = Validators.AbstractSyntaxTree.EveryRule()
         rules.check_after_building(moved, class_name, replacing_functions, this, judge)
+        index = index + 1
+    }
+    has_a_waiting_call = judge.has_a_waiting_call
+    fallback has_moved
+    fixes.run()
+}
+
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func move_the_waiting_calls(judge: HighIntermediaryRepresentation.MovedCalls) {
+    fallback has_a_waiting_call and fixes.later_problems.is_empty
+    has_a_waiting_call = false
+    var has_moved = false
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        var class_name = walked_classes[index]
+        crash class_name != null
+        var fixing = Fixes.AfterBuilding.EveryFix()
+        var moved = fixing.fixed_the_inner_calls(walk, class_name, judge, this)
+        if moved !== walk {
+            has_moved = true
+        }
         index = index + 1
     }
     fallback has_moved

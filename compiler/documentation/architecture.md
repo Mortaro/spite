@@ -183,9 +183,11 @@ A proof whose marks several passes or a later stage read is still a step of its 
    since the running program's manifest; none answers `unchanged` before anything is lowered.
 16. `pure_boolean_casts`: every `Boolean(from:)` the program writes only reads, since conditions run it (D5010);
    see `proofs.md`.
-17. `calls_that_never_end`: a function whose every path calls itself again, directly or through others, is a compile
+17. `calls_that_wait`: a call in an index or an argument that no fix made a getter moves to a line of its own;
+   see `fixes.md`.
+18. `calls_that_never_end`: a function whose every path calls itself again, directly or through others, is a compile
    error; see `proofs.md`.
-18. `loops_that_never_end`: a loop whose condition nothing in it can change and nothing in it can leave is a compile
+19. `loops_that_never_end`: a loop whose condition nothing in it can change and nothing in it can leave is a compile
    error, through the calls it makes; see `proofs.md`.
 The sites `recorded_sites` judges hold what the builder resolved where it recorded them (the names in scope with
 their narrowed types, the block and the statement's place in it); `proofs.md` lists them.
