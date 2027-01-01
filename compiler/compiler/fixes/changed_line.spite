@@ -1,5 +1,7 @@
 # ../../../documentation/compiler.md#a-fix-says-the-new-code-first
 
+singleton
+
 uses error_lines = Diagnostics.ErrorLines()
 uses standard = Mapping.StandardLibrary()
 uses paths_from_here = Mapping.PathsFromHere()
@@ -9,25 +11,11 @@ var paths = List<String>()
 var _mark = "changed: "
 var _between = ", "
 
-func ChangedLine(saved: List<String>, moves: List<Move>) {
-    saved.each(add)
-    moves.each(follow)
-}
-
 # ../../../documentation/compiler.md#a-fix-says-the-new-code-first
 func add(path: String) {
     var library_path = standard.shown(path)
     var shown = paths_from_here.shown(library_path)
     fallback not paths.contains(shown)
-    var index = 0
-    while index < paths.count {
-        var earlier = paths[index]
-        if shown < earlier {
-            paths.insert(index, shown)
-            return
-        }
-        index = index + 1
-    }
     paths.append(shown)
 }
 
@@ -58,6 +46,9 @@ func follow(move: Move) {
 # ../../../documentation/compiler.md#a-fix-says-the-new-code-first
 func tell() {
     fallback not paths.is_empty
-    var named = paths.join(_between)
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(paths)
+    paths = List<String>()
+    var named = sorted.join(_between)
     error_lines.tell("{_mark}{named}")
 }

@@ -209,10 +209,26 @@ test about that runs only on Linux. Take no port from 47400 to 47799: the compil
 
 ### What the compiler says
 
-These lines don't count: how many errors there are, what was formatted or fetched, and an error that a later fix took back.
+These lines don't count: how many errors there are, what was formatted, fetched or changed, and an error that a later fix took back.
 
 The compiler doesn't name the class and the function any more, since the file and the line say them. A test that still writes
 ` (in Shop.sell)` or ` (as above)` at the end of a line is right without it.
+
+### A fix names the files it changed
+
+```gdscript piece
+crash program.changes(["shop.spite"])
+```
+
+The line `changed: shop.spite` after a round of fixes names the files in the order of their names.
+
+### The last line alone
+
+```gdscript piece
+crash program.last_line_is("shop.spite:9: error: 'others[0]' may be missing ...")
+```
+
+The last line the compiler says, the count left out, has to be clear by itself.
 
 ### A program the compiler rewrites
 

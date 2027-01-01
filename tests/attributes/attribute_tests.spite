@@ -5,13 +5,13 @@ func test_a_walker_taking_no_attribute() {
 
 func test_a_written_form_names_the_librarys_class_beside_a_namesake() {
     var program = Compiled("attributes", "a_written_form_names_the_librarys_class_beside_a_namesake")
-    crash program.is_healed(["packed/packer.spite:5: fixed: these items are bytes, and there is no List<Byte>: bytes are a Buffer; made 'bytes' a 'Spite.Buffer()' and appended each byte (in AWrittenFormNamesTheLibrarysClassBesideANamesake.Packed.Packer.get_pack)"])
+    crash program.is_healed(["packed/packer.spite:5: fixed: made 'bytes' a 'Spite.Buffer()' and appended each byte: these items are bytes, and there is no List<Byte>: bytes are a Buffer (in AWrittenFormNamesTheLibrarysClassBesideANamesake.Packed.Packer.get_pack)"])
     crash program.is_changed("packed/packer.spite", ["-     var bytes = [_first_byte, _second_byte]", "+     var bytes = Spite.Buffer()", "+     bytes.append(_first_byte)", "+     bytes.append(_second_byte)"])
 }
 
 func test_attribute_asks_its_class() {
     var program = Compiled("attributes", "attribute_asks_its_class")
-    crash program.is_healed(["attribute_asks_its_class.spite:5: fixed: Spite.AttributeDeclaration has no 'is_singleton' of its own, and its class has it; wrote 'held.class.is_singleton' (in AttributeAsksItsClass.AttributeAsksItsClass)"])
+    crash program.is_healed(["attribute_asks_its_class.spite:5: fixed: wrote 'held.class.is_singleton': Spite.AttributeDeclaration has no 'is_singleton' of its own, and its class has it (in AttributeAsksItsClass.AttributeAsksItsClass)"])
     crash program.is_changed("attribute_asks_its_class.spite", ["-     console.print(held.is_singleton)", "+     console.print(held.class.is_singleton)"])
 }
 
@@ -32,7 +32,7 @@ func test_attribute_named_unknown() {
 
 func test_attribute_only_written() {
     var program = Compiled("attributes", "attribute_only_written")
-    crash program.is_healed(["attribute_only_written.spite:3: fixed: the default of 'score' was made and then replaced by the constructor on every path; removed it, 'var score: Integer' (in AttributeOnlyWritten)", "attribute_only_written.spite:3: fixed: the attribute 'score' was never read, and nothing written to it does anything; removed it and every write (in AttributeOnlyWritten.)"])
+    crash program.is_healed(["attribute_only_written.spite:3: fixed: removed it, 'var score: Integer': the default of 'score' was made and then replaced by the constructor on every path (in AttributeOnlyWritten)", "attribute_only_written.spite:3: fixed: removed it and every write: the attribute 'score' was never read, and nothing written to it does anything (in AttributeOnlyWritten.)"])
 }
 
 func test_attribute_without_equals() {
@@ -82,7 +82,7 @@ func test_classes_private_name_written_no_reader() {
 
 func test_classes_private_name_written_through_a_check() {
     var program = Compiled("attributes", "classes_private_name_written_through_a_check")
-    crash program.is_refused(["classes_private_name_written_through_a_check.spite:1: fixed: the default of 'secret' was made and then replaced by the constructor on every path; removed it, 'var secret: Secret?' (in ClassesPrivateNameWrittenThroughACheck)", "classes_private_name_written_through_a_check.spite:6: error: '_hidden' is private to 'ClassesPrivateNameWrittenThroughACheck.Secret': a name starting with '_' is used only inside its own class (in ClassesPrivateNameWrittenThroughACheck.ClassesPrivateNameWrittenThroughACheck)"])
+    crash program.is_refused(["classes_private_name_written_through_a_check.spite:1: fixed: removed it, 'var secret: Secret?': the default of 'secret' was made and then replaced by the constructor on every path (in ClassesPrivateNameWrittenThroughACheck)", "classes_private_name_written_through_a_check.spite:6: error: '_hidden' is private to 'ClassesPrivateNameWrittenThroughACheck.Secret': a name starting with '_' is used only inside its own class (in ClassesPrivateNameWrittenThroughACheck.ClassesPrivateNameWrittenThroughACheck)"])
 }
 
 func test_every_attribute() {
@@ -107,7 +107,7 @@ func test_lost_write_answered_elsewhere() {
 
 func test_lost_writes() {
     var program = Compiled("attributes", "lost_writes")
-    crash program.is_refused(["lost_writes.spite:7: error: 'resized.width' is written here and 'resized' is never read after it: 'resized' is a 'LostWrites.Layout' only this function holds, so the write is lost when it is let go. Use what was written, return 'resized', keep it in an attribute or a list, or drop the write (in LostWrites.LostWrites)", "lost_writes.spite:10: error: 'made.height' is written here and 'made' is never read after it: 'made' is a 'LostWrites.Layout' only this function holds, so the write is lost when it is let go. Use what was written, return 'made', keep it in an attribute or a list, or drop the write (in LostWrites.LostWrites)"])
+    crash program.is_refused(["lost_writes.spite:7: error: 'resized.width' is written here and 'resized' is never read after it: 'resized' is a 'LostWrites.Layout' only this function holds, so the write is lost when it is let go. Use what was written, return 'resized', keep it in an attribute or a list, or drop the write (in LostWrites.LostWrites)", "lost_writes.spite:10: error: 'made.height' is written here and 'made' is never read after it (in LostWrites.LostWrites)"])
 }
 
 func test_lost_writes_copy_kept() {
@@ -132,7 +132,7 @@ func test_private_attribute_named_outside() {
 
 func test_same_item_write_falls_through() {
     var program = Compiled("attributes", "same_item_write_falls_through")
-    crash program.is_refused(["item.spite:5: fixed: 'read_next' only copied 'next' so it could be narrowed; narrowed 'next' itself and used it directly (in SameItemWriteFallsThrough.Item.get_read_it)", "same_item_write_falls_through.spite:8: fixed: the attribute 'held' was never read, and nothing written to it does anything; removed it and every write (in SameItemWriteFallsThrough.)", "same_item_write_falls_through.spite:57: error: 'things[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a SameItemWriteFallsThrough.Item?), so 'number' cannot be read from it yet: narrow it first with 'crash things[0]', 'fallback things[0]' or 'if things[0] \{ }', or prove the count first, 'crash things.count > 0' (in SameItemWriteFallsThrough.show)"])
+    crash program.is_refused(["item.spite:5: fixed: narrowed 'next' itself and used it directly: 'read_next' only copied 'next' so it could be narrowed (in SameItemWriteFallsThrough.Item.get_read_it)", "same_item_write_falls_through.spite:8: fixed: removed it and every write: the attribute 'held' was never read, and nothing written to it does anything (in SameItemWriteFallsThrough.)", "same_item_write_falls_through.spite:57: error: 'things[0]' may be missing, since every '[ ]' answers a 'T?' (this one is a SameItemWriteFallsThrough.Item?), so 'number' cannot be read from it yet: narrow it first with 'crash things[0]', 'fallback things[0]' or 'if things[0] \{ }', or prove the count first, 'crash things.count > 0' (in SameItemWriteFallsThrough.show)"])
 }
 
 func test_tcp_connection_private_line() {
@@ -224,5 +224,5 @@ func test_a_child_from_a_list_of_a_type_keeps_its_parent() {
 
 func test_an_attribute_only_a_crash_report_shows() {
     var program = Compiled("attributes", "an_attribute_only_a_crash_report_shows")
-    crash program.is_healed(["an_attribute_only_a_crash_report_shows.spite:3: fixed: the attribute 'left_over' was never read, and making it does nothing; removed it (in AnAttributeOnlyACrashReportShows.)", "counter.spite:2: fixed: the attribute 'forgotten' was never read, and making it does nothing; removed it (in Counter.)"])
+    crash program.is_healed(["an_attribute_only_a_crash_report_shows.spite:3: fixed: removed it: the attribute 'left_over' was never read, and making it does nothing (in AnAttributeOnlyACrashReportShows.)", "counter.spite:2: fixed: removed it ('forgotten') (in Counter.)"])
 }

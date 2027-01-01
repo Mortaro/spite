@@ -2,7 +2,7 @@ uses build = Build()
 
 func test_a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads() {
     var program = Compiled("bytes", "a_class_with_its_own_constructor_from_bytes_is_judged_by_what_it_reads")
-    crash program.is_healed(["plank.spite:1: fixed: the attribute 'score' was never read, and making it does nothing; removed it (in Plank.)"])
+    crash program.is_healed(["plank.spite:1: fixed: removed it: the attribute 'score' was never read, and making it does nothing (in Plank.)"])
 }
 
 func test_a_value_that_may_be_null_becomes_no_bytes_alone() {
@@ -37,7 +37,7 @@ func test_byte_order_mark_inside_a_file() {
 
 func test_byte_order_mark_is_removed() {
     var program = Compiled("bytes", "byte_order_mark_is_removed")
-    crash program.is_healed(["byte_order_mark_is_removed.spite: fixed: the file started with a byte order mark (U+FEFF), which a Spite file does not hold; removed it (in ByteOrderMarkIsRemoved)", "byte_order_mark_is_removed.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in ByteOrderMarkIsRemoved.)"])
+    crash program.is_healed(["byte_order_mark_is_removed.spite: fixed: removed it: the file started with a byte order mark (U+FEFF), which a Spite file does not hold (in ByteOrderMarkIsRemoved)", "byte_order_mark_is_removed.spite:1: fixed: wrote 'uses console = Console()': 'console' names a singleton, which the object doesn't hold itself (in ByteOrderMarkIsRemoved.)"])
     crash program.is_changed("byte_order_mark_is_removed.spite", ["- ﻿var console = Console()", "+ uses console = Console()"])
 }
 
@@ -63,7 +63,7 @@ func test_from_bytes_unwritable() {
 
 func test_list_of_bytes_beside_a_class_named_buffer() {
     var program = Compiled("bytes", "list_of_bytes_beside_a_class_named_buffer")
-    crash program.is_healed(["list_of_bytes_beside_a_class_named_buffer.spite:7: fixed: these items are bytes, and there is no List<Byte>: bytes are a Buffer; made 'bytes' a 'Spite.Buffer()' and appended each byte (in ListOfBytesBesideAClassNamedBuffer.ListOfBytesBesideAClassNamedBuffer)"])
+    crash program.is_healed(["list_of_bytes_beside_a_class_named_buffer.spite:7: fixed: made 'bytes' a 'Spite.Buffer()' and appended each byte: these items are bytes, and there is no List<Byte>: bytes are a Buffer (in ListOfBytesBesideAClassNamedBuffer.ListOfBytesBesideAClassNamedBuffer)"])
     crash program.is_changed("list_of_bytes_beside_a_class_named_buffer.spite", ["-     var bytes = [_first_byte, _second_byte]", "+     var bytes = Spite.Buffer()", "+     bytes.append(_first_byte)", "+     bytes.append(_second_byte)"])
 }
 
@@ -79,7 +79,7 @@ func test_list_of_bytes_dictionary() {
 
 func test_list_of_bytes_literal() {
     var program = Compiled("bytes", "list_of_bytes_literal")
-    crash program.is_healed(["list_of_bytes_literal.spite:7: fixed: these items are bytes, and there is no List<Byte>: bytes are a Buffer; made 'bytes' a 'Buffer()' and appended each byte (in ListOfBytesLiteral.ListOfBytesLiteral)"])
+    crash program.is_healed(["list_of_bytes_literal.spite:7: fixed: made 'bytes' a 'Buffer()' and appended each byte: these items are bytes, and there is no List<Byte>: bytes are a Buffer (in ListOfBytesLiteral.ListOfBytesLiteral)"])
     crash program.is_changed("list_of_bytes_literal.spite", ["-     var bytes = [_first_byte, _second_byte]", "+     var bytes = Buffer()", "+     bytes.append(_first_byte)", "+     bytes.append(_second_byte)"])
 }
 
@@ -271,8 +271,8 @@ func test_a_text_takes_the_room_its_bytes_need() {
 func test_byte_order_mark() {
     var program = Started("bytes", "byte_order_mark")
     program.fixes = [
-        "byte_order_mark.spite: fixed: the file started with a byte order mark (U+FEFF), which a Spite file does not hold; removed it (in ByteOrderMark)"
-        "byte_order_mark.spite:1: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in ByteOrderMark.)"
+        "byte_order_mark.spite: fixed: removed it: the file started with a byte order mark (U+FEFF), which a Spite file does not hold (in ByteOrderMark)"
+        "byte_order_mark.spite:1: fixed: wrote 'uses console = Console()': 'console' names a singleton, which the object doesn't hold itself (in ByteOrderMark.)"
     ]
     crash program.answers(["a file that starts with a byte order mark still compiles"])
 }

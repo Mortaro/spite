@@ -2,7 +2,7 @@ uses build = Build()
 
 func test_a_c_function_name_known_only_while_running() {
     var program = Compiled("foreign", "a_c_function_name_known_only_while_running")
-    crash program.is_refused(["a_c_function_name_known_only_while_running.spite:9: error: 'changing' names a C function, and is known only while the program runs: write the name as a text, or take the function from 'library.exports()' (in AcFunctionNameKnownOnlyWhileRunning.AcFunctionNameKnownOnlyWhileRunning)", "a_c_function_name_known_only_while_running.spite:23: error: 'name' names a C function, and is known only while the program runs: write the name as a text, or take the function from 'library.exports()' (in AcFunctionNameKnownOnlyWhileRunning.declared_with)"])
+    crash program.is_refused(["a_c_function_name_known_only_while_running.spite:9: error: 'changing' names a C function, and is known only while the program runs: write the name as a text, or take the function from 'library.exports()' (in AcFunctionNameKnownOnlyWhileRunning.AcFunctionNameKnownOnlyWhileRunning)", "a_c_function_name_known_only_while_running.spite:23: error: 'name' names a C function, and is known only while the program runs (in AcFunctionNameKnownOnlyWhileRunning.declared_with)"])
 }
 
 func test_a_foreign_functions_declaration_is_not_asked_through_a_value() {
@@ -38,7 +38,7 @@ func test_a_root_file_named_like_a_library_class_is_its_own() {
 
 func test_attribute_hidden_by_a_library_template() {
     var program = Compiled("foreign", "attribute_hidden_by_a_library_template")
-    crash program.is_healed(["gauge.spite:1: fixed: the attribute 'value_type' was never read, and making it does nothing; removed it (in Gauge.)", "gauge.spite:3: fixed: the attribute 'filled_bytes' was never read, and nothing written to it does anything; removed it and every write (in Gauge.)"])
+    crash program.is_healed(["gauge.spite:1: fixed: removed it: the attribute 'value_type' was never read, and making it does nothing (in Gauge.)", "gauge.spite:3: fixed: removed it and every write: the attribute 'filled_bytes' was never read, and nothing written to it does anything (in Gauge.)"])
 }
 
 func test_attribute_hidden_by_an_uncalled_library_read() {
@@ -53,7 +53,7 @@ func test_attribute_without_default_reopened_library_constructor() {
 
 func test_classes_prefix_namespace_hides_the_library() {
     var program = Compiled("foreign", "classes_prefix_namespace_hides_the_library")
-    crash program.is_healed(["reading/path_change.spite: fixed: 'PathChange', 'PathLength' and 'PathWidth' in 'reading/' all started with 'Path': a word every name repeats is a folder; moved them into the folder 'reading/path/', named them 'Change', 'Length', 'Width' and renamed every use"])
+    crash program.is_healed(["reading/path_change.spite: fixed: moved them into the folder 'reading/path/', named them 'Change', 'Length', 'Width' and renamed every use: 'PathChange', 'PathLength' and 'PathWidth' in 'reading/' all started with 'Path': a word every name repeats is a folder"])
     crash program.is_changed("classes_prefix_namespace_hides_the_library.spite", ["-     var change = Reading.PathChange()", "-     var width = Reading.PathWidth()", "-     var length = Reading.PathLength()", "+     var change = Reading.Path.Change()", "+     var width = Reading.Path.Width()", "+     var length = Reading.Path.Length()"])
     crash program.is_changed("reading/reader.spite", ["-     var path: Path? = text", "+     var path: Spite.Path? = text"])
     crash program.is_changed("reading/shown.spite", [])
@@ -71,7 +71,7 @@ func test_foreign_call_mistakes() {
 
 func test_foreign_call_outside_its_declaration() {
     var program = Compiled("foreign", "foreign_call_outside_its_declaration")
-    crash program.is_refused(["foreign_call_outside_its_declaration.spite:11: error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'c_runtime.declarations[\"strlen\"] = DynamicLibrary.FunctionDeclaration(\"strlen\", [DynamicLibrary.Argument(\"text\", String)], Integer)' where 'c_runtime' is loaded, with C's arguments and answer, and call it with 'var call = DynamicLibrary.Call(c_runtime.declarations[\"strlen\"])', 'call.arguments[\"text\"] = ...', 'call.call()' (in ForeignCallOutsideItsDeclaration.ForeignCallOutsideItsDeclaration)", "foreign_call_outside_its_declaration.spite:19: error: 'kernel.GetCurrentDirectoryW' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'kernel.declarations[\"current_directory\"] = DynamicLibrary.FunctionDeclaration(\"GetCurrentDirectoryW\", [DynamicLibrary.Argument(\"size\", Integer), DynamicLibrary.Argument(\"room\", Buffer)], Integer)' where 'kernel' is loaded, with C's arguments and answer, and call it with 'var call = DynamicLibrary.Call(kernel.declarations[\"current_directory\"])', 'call.arguments[\"size\"] = ..., call.arguments[\"room\"] = ...', 'call.call()' (in ForeignCallOutsideItsDeclaration.working_directory_length)"])
+    crash program.is_refused(["foreign_call_outside_its_declaration.spite:11: error: 'c_runtime.strlen' calls a foreign function by its C name, and a foreign function is called only through its declaration: write 'c_runtime.declarations[\"strlen\"] = DynamicLibrary.FunctionDeclaration(\"strlen\", [DynamicLibrary.Argument(\"text\", String)], Integer)' where 'c_runtime' is loaded, with C's arguments and answer, and call it with 'var call = DynamicLibrary.Call(c_runtime.declarations[\"strlen\"])', 'call.arguments[\"text\"] = ...', 'call.call()' (in ForeignCallOutsideItsDeclaration.ForeignCallOutsideItsDeclaration)", "foreign_call_outside_its_declaration.spite:19: error: 'kernel.GetCurrentDirectoryW' calls a foreign function by its C name, and a foreign function is called only through its declaration ('kernel.declarations[\"current_directory\"] = DynamicLibrary.FunctionDeclaration(\"GetCurrentDirectoryW\", [DynamicLibrary.Argument(\"size\", Integer), DynamicLibrary.Argument(\"room\", Buffer)], Integer)', 'kernel', 'var call = DynamicLibrary.Call(kernel.declarations[\"current_directory\"])', 'call.arguments[\"size\"] = ..., call.arguments[\"room\"] = ...') (in ForeignCallOutsideItsDeclaration.working_directory_length)"])
 }
 
 func test_foreign_call_through_parameter() {
@@ -91,7 +91,7 @@ func test_foreign_callback_copied_through_a_value() {
 
 func test_foreign_callback_mistakes() {
     var program = Compiled("foreign", "foreign_callback_mistakes")
-    crash program.is_refused(["foreign_callback_mistakes.spite:34: error: ForeignCallback(...) takes a function named directly, like 'mixer.voice_ended', and where C passes it back its context: 'no_context', 'context_first' or 'context_last' (in ForeignCallbackMistakes.through_a_variable)", "foreign_callback_mistakes.spite:39: error: 'somewhere' is not where C passes a callback its context: write 'no_context', 'context_first' or 'context_last' (in ForeignCallbackMistakes.nowhere)", "foreign_callback_mistakes.spite:44: error: 'ForeignCallback(counted, 'no_context')' gives C no context to find its 'ForeignCallbackMistakes' by, so 'counted' must belong to a singleton: move it into a singleton that tells them apart by what C passes, or hand C the context with 'context_first' or 'context_last' (in ForeignCallbackMistakes.not_a_singleton)", "foreign_callback_mistakes.spite:49: error: 'ForeignCallback(named, 'context_last')' is called by C, which passes numbers and addresses: 'name' is a String, so take it as a number or a Boolean: a callback cannot take text or a struct by value yet, so where C passes the address of either, take that address, a Long, which it can keep or hand back to C (in ForeignCallbackMistakes.text_from_c)", "foreign_callback_mistakes.spite:54: error: 'ForeignCallback(marked, 'context_first')' may be called by C on a thread of its own, so 'marked' may reach only the attributes of its own 'ForeignCallbackMistakes' that hold values, its locals and singletons: 'marks' holds a List<Integer>, which another thread may share. Keep it in a singleton the callback calls, which is made safe for threads, or give the callback numbers and text of its own (in ForeignCallbackMistakes.shared_list)", "foreign_callback_mistakes.spite:86: error: 'each' is called by C, which passes numbers and addresses: 'argument 1' is a String, so take it as a number or a Boolean: a callback cannot take text or a struct by value yet, so where C passes the address of either, take that address, a Long, which it can keep or hand back to C (in ForeignCallbackMistakes.each_name)"])
+    crash program.is_refused(["foreign_callback_mistakes.spite:34: error: ForeignCallback(...) takes a function named directly, like 'mixer.voice_ended', and where C passes it back its context: 'no_context', 'context_first' or 'context_last' (in ForeignCallbackMistakes.through_a_variable)", "foreign_callback_mistakes.spite:39: error: 'somewhere' is not where C passes a callback its context: write 'no_context', 'context_first' or 'context_last' (in ForeignCallbackMistakes.nowhere)", "foreign_callback_mistakes.spite:44: error: 'ForeignCallback(counted, 'no_context')' gives C no context to find its 'ForeignCallbackMistakes' by, so 'counted' must belong to a singleton: move it into a singleton that tells them apart by what C passes, or hand C the context with 'context_first' or 'context_last' (in ForeignCallbackMistakes.not_a_singleton)", "foreign_callback_mistakes.spite:49: error: 'ForeignCallback(named, 'context_last')' is called by C, which passes numbers and addresses: 'name' is a String, so take it as a number or a Boolean: a callback cannot take text or a struct by value yet, so where C passes the address of either, take that address, a Long, which it can keep or hand back to C (in ForeignCallbackMistakes.text_from_c)", "foreign_callback_mistakes.spite:54: error: 'ForeignCallback(marked, 'context_first')' may be called by C on a thread of its own, so 'marked' may reach only the attributes of its own 'ForeignCallbackMistakes' that hold values, its locals and singletons: 'marks' holds a List<Integer>, which another thread may share. Keep it in a singleton the callback calls, which is made safe for threads, or give the callback numbers and text of its own (in ForeignCallbackMistakes.shared_list)", "foreign_callback_mistakes.spite:86: error: 'each' is called by C, which passes numbers and addresses ('argument 1') (in ForeignCallbackMistakes.each_name)"])
 }
 
 func test_foreign_callback_named_directly() {
@@ -211,7 +211,7 @@ func test_library_function_mistakes() {
 
 func test_library_local_singleton() {
     var program = Compiled("foreign", "library_local_singleton")
-    crash program.is_refused(["standard_library/common/reporter.spite:2: error: 'Build' is a singleton, bound here as a local: write 'uses build = Build()' at the top of the file (in Reporter.report)", "standard_library/common/reporter.spite:3: error: 'Console' is a singleton, bound here as a local: write 'uses console = Console()' at the top of the file (in Reporter.report)"])
+    crash program.is_refused(["standard_library/common/reporter.spite:2: error: 'Build' is a singleton, bound here as a local: write 'uses build = Build()' at the top of the file (in Reporter.report)", "standard_library/common/reporter.spite:3: error: 'Console' is a singleton, bound here as a local ('uses console = Console()') (in Reporter.report)"])
 }
 
 func test_library_terminal_if() {
@@ -264,7 +264,7 @@ func test_standard_library_flag_names_no_library() {
 
 func test_standard_library_load_alone_in_a_constructor() {
     var program = Compiled("foreign", "standard_library_load_alone_in_a_constructor")
-    crash program.is_healed(["helpers/tool.spite:4: fixed: 'load \"../../../../../standard_library/windows\"' loaded the standard library, which every program has without a load; removed it, and the constructor it was alone in, since a class without one is made from its defaults (in Tool.Tool)"])
+    crash program.is_healed(["helpers/tool.spite:4: fixed: removed it, and the constructor it was alone in, since a class without one is made from its defaults: 'load \"../../../../../standard_library/windows\"' loaded the standard library, which every program has without a load (in Tool.Tool)"])
     crash program.is_changed("helpers/tool.spite", ["- func Tool() \{", "-     load \"../../../../../standard_library/windows\"", "- }", "- "])
 }
 
@@ -275,7 +275,7 @@ func test_standard_library_load_elsewhere() {
 
 func test_standard_library_load_is_removed() {
     var program = Compiled("foreign", "standard_library_load_is_removed")
-    crash program.is_healed(["standard_library_load_is_removed.spite:4: fixed: 'load \"../../../../standard_library/windows\"' loaded the standard library, which every program has without a load; removed it (in StandardLibraryLoadIsRemoved.StandardLibraryLoadIsRemoved)"])
+    crash program.is_healed(["standard_library_load_is_removed.spite:4: fixed: removed it: 'load \"../../../../standard_library/windows\"' loaded the standard library, which every program has without a load (in StandardLibraryLoadIsRemoved.StandardLibraryLoadIsRemoved)"])
     crash program.is_changed("standard_library_load_is_removed.spite", ["-     load \"../../../../standard_library/windows\""])
 }
 

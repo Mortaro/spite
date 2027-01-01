@@ -2,12 +2,12 @@ uses build = Build()
 
 func test_a_call_where_a_function_value_is_needed() {
     var program = Compiled("functions", "a_call_where_a_function_value_is_needed")
-    crash program.is_refused(["a_call_where_a_function_value_is_needed.spite:7: error: 'forget_body(null)' is a call: it runs 'forget_body' here and gives what it answers, nothing, but a Spite.Function<ACallWhereAFunctionValueIsNeeded.Body, Nothing> is needed, and a function value is written without its arguments, 'forget_body' (in ACallWhereAFunctionValueIsNeeded.ACallWhereAFunctionValueIsNeeded)", "a_call_where_a_function_value_is_needed.spite:14: error: 'remember(body)' is a call: it runs 'remember' here and gives what it answers, nothing, but a Spite.Function<ACallWhereAFunctionValueIsNeeded.Body, Nothing> is needed, and a function value is written without its arguments, 'remember' (in ACallWhereAFunctionValueIsNeeded.kept)", "a_call_where_a_function_value_is_needed.spite:18: error: 'count()' is a call: it runs 'count' here and gives what it answers, an Integer, but a Spite.Function<Integer> is needed, and a function value is written without its arguments, 'count' (in ACallWhereAFunctionValueIsNeeded.counted)"])
+    crash program.is_refused(["a_call_where_a_function_value_is_needed.spite:7: error: 'forget_body(null)' is a call: it runs 'forget_body' here and gives what it answers, nothing, but a Spite.Function<ACallWhereAFunctionValueIsNeeded.Body, Nothing> is needed, and a function value is written without its arguments, 'forget_body' (in ACallWhereAFunctionValueIsNeeded.ACallWhereAFunctionValueIsNeeded)", "a_call_where_a_function_value_is_needed.spite:14: error: 'remember(body)' is a call ('remember') (in ACallWhereAFunctionValueIsNeeded.kept)", "a_call_where_a_function_value_is_needed.spite:18: error: 'count()' is a call: it runs 'count' here and gives what it answers, an Integer, but a Spite.Function<Integer> is needed, and a function value is written without its arguments, 'count' (in ACallWhereAFunctionValueIsNeeded.counted)"])
 }
 
 func test_a_fix_inside_a_call_laid_out_in_rows() {
     var program = Compiled("functions", "a_fix_inside_a_call_laid_out_in_rows")
-    crash program.is_healed(["a_fix_inside_a_call_laid_out_in_rows.spite:6: fixed: the number 3.1415927 is Float.Pi(), digit for digit; wrote Float.Pi() (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)", "a_fix_inside_a_call_laid_out_in_rows.spite:4: fixed: 'Float.Pi()' was constructed inside an argument of 'Circle', and a constructor call is never an argument; made it first on a line of its own, 'var pi = Float.Pi()', and passed 'pi' (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)"])
+    crash program.is_healed(["a_fix_inside_a_call_laid_out_in_rows.spite:6: fixed: wrote Float.Pi(): the number 3.1415927 is Float.Pi(), digit for digit (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)", "a_fix_inside_a_call_laid_out_in_rows.spite:4: fixed: made it first on a line of its own, 'var pi = Float.Pi()', and passed 'pi': 'Float.Pi()' was constructed inside an argument of 'Circle', and a constructor call is never an argument (in AFixInsideACallLaidOutInRows.AFixInsideACallLaidOutInRows)"])
     crash program.is_changed("a_fix_inside_a_call_laid_out_in_rows.spite", ["+     var pi = Float.Pi()", "-         3.1415927,", "+         pi,"])
 }
 
@@ -18,7 +18,7 @@ func test_a_function_always_calls_itself() {
 
 func test_a_function_handed_on_hides_no_endless_cycle() {
     var program = Compiled("functions", "a_function_handed_on_hides_no_endless_cycle")
-    crash program.is_refused(["a_function_handed_on_hides_no_endless_cycle.spite:22: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in AFunctionHandedOnHidesNoEndlessCycle.ping)", "a_function_handed_on_hides_no_endless_cycle.spite:32: error: 'walk_there' always calls 'walk_back', which always calls 'walk_there', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in AFunctionHandedOnHidesNoEndlessCycle.walk_there)"])
+    crash program.is_refused(["a_function_handed_on_hides_no_endless_cycle.spite:22: error: 'ping' always calls 'pong', which always calls 'ping', so none of them returns: return before one of these calls on some path, or repeat with a 'while' (in AFunctionHandedOnHidesNoEndlessCycle.ping)", "a_function_handed_on_hides_no_endless_cycle.spite:32: error: 'walk_there' always calls 'walk_back', which always calls 'walk_there', so none of them returns (in AFunctionHandedOnHidesNoEndlessCycle.walk_there)"])
 }
 
 func test_a_function_taking_a_class_nothing_calls_is_checked() {
@@ -86,7 +86,7 @@ func test_a_walker_taking_two_parameters() {
 
 func test_after_return_error() {
     var program = Compiled("functions", "after_return_error")
-    crash program.is_healed(["after_return_error.spite:10: fixed: this statement came after a 'return', so it never ran; removed it and whatever followed it (in AfterReturnError.double)"])
+    crash program.is_healed(["after_return_error.spite:10: fixed: removed it and whatever followed it: this statement came after a 'return', so it never ran (in AfterReturnError.double)"])
 }
 
 func test_an_error_in_a_live_piece_names_no_written_function() {
@@ -127,19 +127,19 @@ func test_attribute_hidden_by_an_uncalled_call() {
 
 func test_bare_accessor_call() {
     var program = Compiled("functions", "bare_accessor_call")
-    crash program.is_healed(["bare_accessor_call.spite:6: fixed: 'set_turns(3)' is what writing it calls; wrote 'turns = 3' (in BareAccessorCall.BareAccessorCall)"])
+    crash program.is_healed(["bare_accessor_call.spite:6: fixed: wrote 'turns = 3': 'set_turns(3)' is what writing it calls (in BareAccessorCall.BareAccessorCall)"])
     crash program.is_changed("bare_accessor_call.spite", ["-     set_turns(3)", "+     turns = 3"])
 }
 
 func test_bare_operator_call() {
     var program = Compiled("functions", "bare_operator_call")
-    crash program.is_healed(["span.spite:12: fixed: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this'; rewrote it (in BareOperatorCall.Span.reversed)"])
+    crash program.is_healed(["span.spite:12: fixed: rewrote it: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this' (in BareOperatorCall.Span.reversed)"])
     crash program.is_changed("bare_operator_call.spite", [])
 }
 
 func test_bit_operator_in_a_call() {
     var program = Compiled("functions", "bit_operator_in_a_call")
-    crash program.is_refused(["bit_operator_in_a_call.spite:5: fixed: Spite has no '<<': bits are functions on the whole numbers; wrote 'value.shifted_left(3)' (in BitOperatorInACall.BitOperatorInACall)", "bit_operator_in_a_call.spite:5: error: 'value.shifted_left(3)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in BitOperatorInACall.BitOperatorInACall)"])
+    crash program.is_refused(["bit_operator_in_a_call.spite:5: fixed: wrote 'value.shifted_left(3)': Spite has no '<<': bits are functions on the whole numbers (in BitOperatorInACall.BitOperatorInACall)", "bit_operator_in_a_call.spite:5: error: 'value.shifted_left(3)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in BitOperatorInACall.BitOperatorInACall)"])
 }
 
 func test_bodiless_function() {
@@ -149,7 +149,7 @@ func test_bodiless_function() {
 
 func test_call_as_argument() {
     var program = Compiled("functions", "call_as_argument")
-    crash program.is_refused(["call_as_argument.spite:29: fixed: 'word_text_kept' only copied 'word.text' so it could be narrowed; narrowed 'word.text' itself and used it directly (in CallAsArgument.allowed)", "call_as_argument.spite:13: error: 'count_words(source)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:14: error: 'count_words(source)' is called inside an argument of 'counts.append': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:15: error: 'source.split(\" \").join(\"+\")' is called inside an argument of 'Text': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:16: error: 'source.split(\" \").join(\"-\")' is called inside an argument of 'Token': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:17: error: 'count_words(source)' is called inside an argument of 'console.print' (as above)"])
+    crash program.is_refused(["call_as_argument.spite:29: fixed: narrowed 'word.text' itself and used it directly: 'word_text_kept' only copied 'word.text' so it could be narrowed (in CallAsArgument.allowed)", "call_as_argument.spite:13: error: 'count_words(source)' is called inside an argument of 'console.print': compute it first into a named 'var' and pass the name (in CallAsArgument.rejected)", "call_as_argument.spite:14: error: 'count_words(source)' is called inside an argument of 'counts.append' (in CallAsArgument.rejected)", "call_as_argument.spite:15: error: 'source.split(\" \").join(\"+\")' is called inside an argument of 'Text' (in CallAsArgument.rejected)", "call_as_argument.spite:16: error: 'source.split(\" \").join(\"-\")' is called inside an argument of 'Token' (in CallAsArgument.rejected)", "call_as_argument.spite:17: error: 'count_words(source)' is called inside an argument of 'console.print' (as above)"])
 }
 
 func test_call_inside_argument_expression() {
@@ -211,7 +211,7 @@ func test_calls_that_stand_still_are_told() {
 
 func test_check_of_a_returned_local() {
     var program = Compiled("functions", "check_of_a_returned_local")
-    crash program.is_healed(["check_of_a_returned_local.spite:5: fixed: this value cannot be null here (it is a CheckOfAReturnedLocal.Tracker), so 'crash' on it proved nothing; removed the check (in CheckOfAReturnedLocal.CheckOfAReturnedLocal)"])
+    crash program.is_healed(["check_of_a_returned_local.spite:5: fixed: removed the check: this value cannot be null here (it is a CheckOfAReturnedLocal.Tracker), so 'crash' on it proved nothing (in CheckOfAReturnedLocal.CheckOfAReturnedLocal)"])
 }
 
 func test_class_as_value_type_argument() {
@@ -246,7 +246,7 @@ func test_classes_private_function_by_its_public_name() {
 
 func test_console_called_directly() {
     var program = Compiled("functions", "console_called_directly")
-    crash program.is_healed(["console_called_directly.spite:2: fixed: 'Console()' is a singleton, and was made here; wrote 'uses console = Console()' at the top of the file, and used 'console' (in ConsoleCalledDirectly.ConsoleCalledDirectly)"])
+    crash program.is_healed(["console_called_directly.spite:2: fixed: wrote 'uses console = Console()' at the top of the file, and used 'console': 'Console()' is a singleton, and was made here (in ConsoleCalledDirectly.ConsoleCalledDirectly)"])
     crash program.is_changed("console_called_directly.spite", ["+ uses console = Console()", "+ ", "-     Console().print(\"hello\")", "+     console.print(\"hello\")"])
 }
 
@@ -262,55 +262,55 @@ func test_falling_end_unreached_function() {
 
 func test_function_ampersand_bit_operator() {
     var program = Compiled("functions", "fn_ampersand_bit_operator")
-    crash program.is_healed(["fn_ampersand_bit_operator.spite:7: fixed: Spite has no '&': bits are functions on the whole numbers; wrote 'flags.bits_and(4)' (in FnAmpersandBitOperator.FnAmpersandBitOperator)"])
+    crash program.is_healed(["fn_ampersand_bit_operator.spite:7: fixed: wrote 'flags.bits_and(4)': Spite has no '&': bits are functions on the whole numbers (in FnAmpersandBitOperator.FnAmpersandBitOperator)"])
     crash program.is_changed("fn_ampersand_bit_operator.spite", ["-     var masked = flags & 4", "+     var masked = flags.bits_and(4)"])
 }
 
 func test_function_direct_equals() {
     var program = Compiled("functions", "fn_direct_equals")
-    crash program.is_healed(["fn_direct_equals.spite:9: fixed: 'equals' is what an operator calls, so 'first.equals(second)' is written 'first == second'; rewrote it (in FnDirectEquals.FnDirectEquals)"])
+    crash program.is_healed(["fn_direct_equals.spite:9: fixed: rewrote it: 'equals' is what an operator calls, so 'first.equals(second)' is written 'first == second' (in FnDirectEquals.FnDirectEquals)"])
     crash program.is_changed("fn_direct_equals.spite", ["-     var result = first.equals(second)", "+     var result = first == second"])
 }
 
 func test_function_direct_greater_than() {
     var program = Compiled("functions", "fn_direct_greater_than")
-    crash program.is_healed(["fn_direct_greater_than.spite:9: fixed: 'greater_than' is what an operator calls, so 'first.greater_than(second)' is written 'first > second'; rewrote it (in FnDirectGreaterThan.FnDirectGreaterThan)"])
+    crash program.is_healed(["fn_direct_greater_than.spite:9: fixed: rewrote it: 'greater_than' is what an operator calls, so 'first.greater_than(second)' is written 'first > second' (in FnDirectGreaterThan.FnDirectGreaterThan)"])
     crash program.is_changed("fn_direct_greater_than.spite", ["-     var result = first.greater_than(second)", "+     var result = first > second"])
 }
 
 func test_function_direct_less_than() {
     var program = Compiled("functions", "fn_direct_less_than")
-    crash program.is_healed(["fn_direct_less_than.spite:9: fixed: 'less_than' is what an operator calls, so 'first.less_than(second)' is written 'first < second'; rewrote it (in FnDirectLessThan.FnDirectLessThan)"])
+    crash program.is_healed(["fn_direct_less_than.spite:9: fixed: rewrote it: 'less_than' is what an operator calls, so 'first.less_than(second)' is written 'first < second' (in FnDirectLessThan.FnDirectLessThan)"])
     crash program.is_changed("fn_direct_less_than.spite", ["-     var result = first.less_than(second)", "+     var result = first < second"])
 }
 
 func test_function_direct_multiply() {
     var program = Compiled("functions", "fn_direct_multiply")
-    crash program.is_healed(["fn_direct_multiply.spite:9: fixed: 'multiply' is what an operator calls, so 'first.multiply(second)' is written 'first * second'; rewrote it (in FnDirectMultiply.FnDirectMultiply)"])
+    crash program.is_healed(["fn_direct_multiply.spite:9: fixed: rewrote it: 'multiply' is what an operator calls, so 'first.multiply(second)' is written 'first * second' (in FnDirectMultiply.FnDirectMultiply)"])
     crash program.is_changed("fn_direct_multiply.spite", ["-     var result = first.multiply(second)", "+     var result = first * second"])
 }
 
 func test_function_direct_negate_bare_in_class() {
     var program = Compiled("functions", "fn_direct_negate_bare_in_class")
-    crash program.is_healed(["debt.spite:12: fixed: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this'; rewrote it (in FnDirectNegateBareInClass.Debt.flipped)"])
+    crash program.is_healed(["debt.spite:12: fixed: rewrote it: 'get_negated' is what an operator calls, so 'get_negated()' is written '-this' (in FnDirectNegateBareInClass.Debt.flipped)"])
     crash program.is_changed("fn_direct_negate_bare_in_class.spite", [])
 }
 
 func test_function_direct_negate_own_class() {
     var program = Compiled("functions", "fn_direct_negate_own_class")
-    crash program.is_healed(["fn_direct_negate_own_class.spite:5: fixed: 'get_negated' is what an operator calls, so 'debt.get_negated()' is written '-debt'; rewrote it (in FnDirectNegateOwnClass.FnDirectNegateOwnClass)"])
+    crash program.is_healed(["fn_direct_negate_own_class.spite:5: fixed: rewrote it: 'get_negated' is what an operator calls, so 'debt.get_negated()' is written '-debt' (in FnDirectNegateOwnClass.FnDirectNegateOwnClass)"])
     crash program.is_changed("fn_direct_negate_own_class.spite", ["-     var flipped = debt.get_negated()", "+     var flipped = -debt"])
 }
 
 func test_function_direct_remainder() {
     var program = Compiled("functions", "fn_direct_remainder")
-    crash program.is_healed(["fn_direct_remainder.spite:9: fixed: 'remainder' is what an operator calls, so 'first.remainder(second)' is written 'first % second'; rewrote it (in FnDirectRemainder.FnDirectRemainder)"])
+    crash program.is_healed(["fn_direct_remainder.spite:9: fixed: rewrote it: 'remainder' is what an operator calls, so 'first.remainder(second)' is written 'first % second' (in FnDirectRemainder.FnDirectRemainder)"])
     crash program.is_changed("fn_direct_remainder.spite", ["-     var result = first.remainder(second)", "+     var result = first % second"])
 }
 
 func test_function_direct_subtract() {
     var program = Compiled("functions", "fn_direct_subtract")
-    crash program.is_healed(["fn_direct_subtract.spite:9: fixed: 'subtract' is what an operator calls, so 'first.subtract(second)' is written 'first - second'; rewrote it (in FnDirectSubtract.FnDirectSubtract)"])
+    crash program.is_healed(["fn_direct_subtract.spite:9: fixed: rewrote it: 'subtract' is what an operator calls, so 'first.subtract(second)' is written 'first - second' (in FnDirectSubtract.FnDirectSubtract)"])
     crash program.is_changed("fn_direct_subtract.spite", ["-     var result = first.subtract(second)", "+     var result = first - second"])
 }
 
@@ -336,7 +336,7 @@ func test_function_variadic_value_is_a_call() {
 
 func test_function_variadic_value_is_a_construction() {
     var program = Compiled("functions", "fn_variadic_value_is_a_construction")
-    crash program.is_refused(["fn_variadic_value_is_a_construction.spite:4: fixed: 'Badge(\"Aria\")' was constructed inside an argument of 'greet', and a constructor call is never an argument; made it first on a line of its own, 'var badge = Badge(\"Aria\")', and passed 'badge' (in FnVariadicValueIsAConstruction.FnVariadicValueIsAConstruction)", "badge.spite:1: error: the attribute 'name' is never read: remove it (in Badge.)"])
+    crash program.is_refused(["fn_variadic_value_is_a_construction.spite:4: fixed: made it first on a line of its own, 'var badge = Badge(\"Aria\")', and passed 'badge': 'Badge(\"Aria\")' was constructed inside an argument of 'greet', and a constructor call is never an argument (in FnVariadicValueIsAConstruction.FnVariadicValueIsAConstruction)", "badge.spite:1: error: the attribute 'name' is never read: remove it (in Badge.)"])
 }
 
 func test_function_value_handed_to_a_function_that_calls_it() {
@@ -376,13 +376,13 @@ func test_functions_class_function_value() {
 
 func test_functions_direct_get_attribute() {
     var program = Compiled("functions", "functions_direct_get_attribute")
-    crash program.is_healed(["functions_direct_get_attribute.spite:5: fixed: 'person.get_attribute('age')' names the attribute it reads; wrote 'person.age' (in FunctionsDirectGetAttribute.FunctionsDirectGetAttribute)"])
+    crash program.is_healed(["functions_direct_get_attribute.spite:5: fixed: wrote 'person.age': 'person.get_attribute('age')' names the attribute it reads (in FunctionsDirectGetAttribute.FunctionsDirectGetAttribute)"])
     crash program.is_changed("functions_direct_get_attribute.spite", ["-     var age = person.get_attribute('age')", "+     var age = person.age"])
 }
 
 func test_functions_direct_set_attribute() {
     var program = Compiled("functions", "functions_direct_set_attribute")
-    crash program.is_healed(["functions_direct_set_attribute.spite:5: fixed: 'person.set_attribute('age', 2)' names the attribute it writes; wrote 'person.age = 2' (in FunctionsDirectSetAttribute.FunctionsDirectSetAttribute)"])
+    crash program.is_healed(["functions_direct_set_attribute.spite:5: fixed: wrote 'person.age = 2': 'person.set_attribute('age', 2)' names the attribute it writes (in FunctionsDirectSetAttribute.FunctionsDirectSetAttribute)"])
     crash program.is_changed("functions_direct_set_attribute.spite", ["-     person.set_attribute('age', 2)", "+     person.age = 2"])
 }
 
@@ -423,7 +423,7 @@ func test_listed_function_has_no_instance() {
 
 func test_lone_carriage_returns_become_line_feeds() {
     var program = Compiled("functions", "lone_carriage_returns_become_line_feeds")
-    crash program.is_healed(["lone_carriage_returns_become_line_feeds.spite: fixed: a line ended with '/r', and a Spite file ends every line with '/n' alone; wrote '/n' at the end of every line (in LoneCarriageReturnsBecomeLineFeeds)", "lone_carriage_returns_become_line_feeds.spite:3: fixed: 'console' names a singleton, which the object doesn't hold itself; wrote 'uses console = Console()' (in LoneCarriageReturnsBecomeLineFeeds.)"])
+    crash program.is_healed(["lone_carriage_returns_become_line_feeds.spite: fixed: wrote '/n' at the end of every line: a line ended with '/r', and a Spite file ends every line with '/n' alone (in LoneCarriageReturnsBecomeLineFeeds)", "lone_carriage_returns_become_line_feeds.spite:3: fixed: wrote 'uses console = Console()': 'console' names a singleton, which the object doesn't hold itself (in LoneCarriageReturnsBecomeLineFeeds.)"])
     crash program.is_changed("lone_carriage_returns_become_line_feeds.spite", ["- # notes.md#notesvar console = Console()func LoneCarriageReturnsBecomeLineFeeds() \{    console.print(\"a file written with carriage returns alone\")    show()}# notes.md#notesfunc show() \{    console.print(\"a text\\tkeeps its escapes\")}", "+ # notes.md#notes", "+ ", "+ uses console = Console()", "+ ", "+ func LoneCarriageReturnsBecomeLineFeeds() \{", "+     console.print(\"a file written with carriage returns alone\")", "+     show()", "+ }", "+ ", "+ # notes.md#notes", "+ func show() \{", "+     console.print(\"a text\\tkeeps its escapes\")", "+ }", "+ "])
 }
 
@@ -439,19 +439,19 @@ func test_maths_function_on_class() {
 
 func test_operator_call_on_a_class() {
     var program = Compiled("functions", "operator_call_on_a_class")
-    crash program.is_healed(["operator_call_on_a_class.spite:6: fixed: 'sum' is what an operator calls, so 'price.sum(tip)' is written 'price + tip'; rewrote it (in OperatorCallOnAClass.OperatorCallOnAClass)"])
+    crash program.is_healed(["operator_call_on_a_class.spite:6: fixed: rewrote it: 'sum' is what an operator calls, so 'price.sum(tip)' is written 'price + tip' (in OperatorCallOnAClass.OperatorCallOnAClass)"])
     crash program.is_changed("operator_call_on_a_class.spite", ["-     var total = price.sum(tip)", "+     var total = price + tip"])
 }
 
 func test_operator_call_on_a_type() {
     var program = Compiled("functions", "operator_call_on_a_type")
-    crash program.is_healed(["operator_call_on_a_type.spite:10: fixed: 'less_than' is what an operator calls, so 'light.less_than(heavy)' is written 'light < heavy'; rewrote it (in OperatorCallOnAType.OperatorCallOnAType)"])
+    crash program.is_healed(["operator_call_on_a_type.spite:10: fixed: rewrote it: 'less_than' is what an operator calls, so 'light.less_than(heavy)' is written 'light < heavy' (in OperatorCallOnAType.OperatorCallOnAType)"])
     crash program.is_changed("operator_call_on_a_type.spite", ["-     var lighter = light.less_than(heavy)", "+     var lighter = light < heavy"])
 }
 
 func test_operator_function_call() {
     var program = Compiled("functions", "operator_function_call")
-    crash program.is_healed(["operator_function_call.spite:5: fixed: 'point.set_height(4)' is what writing it calls; wrote 'point.height = 4' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:6: fixed: 'point.get_height()' is what reading it calls; wrote 'point.height' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:8: fixed: 'equals' is what an operator calls, so 'point.equals(other)' is written 'point == other'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:9: fixed: 'get_negated' is what an operator calls, so 'point.get_negated()' is written '-point'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:11: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:12: fixed: 'get_at' is what an operator calls, so 'shelf.get_at(0)' is written 'shelf[0]'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:14: fixed: 'get_at' is what an operator calls, so 'ages.get_at(\"ann\")' is written 'ages[\"ann\"]'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:15: fixed: 'set_at' is what '[] =' calls, so 'ages.set_at(\"bea\", 7)' is written 'ages[\"bea\"] = 7'; rewrote it (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:19: fixed: 'first' cannot be null here (it is an Integer), so this test proved nothing; removed the check (in OperatorFunctionCall.OperatorFunctionCall)"])
+    crash program.is_healed(["operator_function_call.spite:5: fixed: wrote 'point.height = 4': 'point.set_height(4)' is what writing it calls (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:6: fixed: wrote 'point.height': 'point.get_height()' is what reading it calls (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:8: fixed: rewrote it: 'equals' is what an operator calls, so 'point.equals(other)' is written 'point == other' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:9: fixed: rewrote it ('get_negated', 'point.get_negated()', '-point') (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:11: fixed: rewrote it: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3' (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:12: fixed: rewrote it ('get_at', 'shelf.get_at(0)', 'shelf[0]') (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:14: fixed: rewrote it ('get_at', 'ages.get_at(\"ann\")', 'ages[\"ann\"]') (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:15: fixed: rewrote it ('ages.set_at(\"bea\", 7)', 'ages[\"bea\"] = 7') (in OperatorFunctionCall.OperatorFunctionCall)", "operator_function_call.spite:19: fixed: removed the check: 'first' cannot be null here (it is an Integer), so this test proved nothing (in OperatorFunctionCall.OperatorFunctionCall)"])
     crash program.is_changed("operator_function_call.spite", ["-     point.set_height(4)", "-     var height = point.get_height()", "+     point.height = 4", "+     var height = point.height", "-     var same = point.equals(other)", "-     var flipped = point.get_negated()", "+     var same = point == other", "+     var flipped = -point", "-     shelf.set_at(0, 3)", "-     var first = shelf.get_at(0)", "+     shelf[0] = 3", "+     var first = shelf[0]", "-     var found = ages.get_at(\"ann\")", "-     ages.set_at(\"bea\", 7)", "+     var found = ages[\"ann\"]", "+     ages[\"bea\"] = 7", "-     crash first != null"])
 }
 
@@ -519,24 +519,24 @@ func test_refusals_of_calls_leave_the_other_errors_told() {
 
 func test_return_type_colon() {
     var program = Compiled("functions", "return_type_colon")
-    crash program.is_healed(["return_type_colon.spite:8: fixed: a function's answer is written after a ':', as in 'func total(): Integer'; wrote ': Integer' (in ReturnTypeColon)"])
+    crash program.is_healed(["return_type_colon.spite:8: fixed: wrote ': Integer': a function's answer is written after a ':', as in 'func total(): Integer' (in ReturnTypeColon)"])
     crash program.is_changed("return_type_colon.spite", ["- func add_one(value: Integer) Integer \{", "+ func add_one(value: Integer): Integer \{"])
 }
 
 func test_returned_local() {
     var program = Compiled("functions", "returned_local")
-    crash program.is_refused(["returned_local.spite:12: fixed: 'greeting' was declared only to be returned on the next line; wrote 'return \"hello \{name}\"' (in ReturnedLocal.named)", "returned_local.spite:23: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback wanted' and moved the code it ran left (in ReturnedLocal.maybe)", "returned_local.spite:16: error: this value is an Integer, which may not fit in a Short: write 'var converted: Short? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in ReturnedLocal.widened)"])
+    crash program.is_refused(["returned_local.spite:12: fixed: wrote 'return \"hello \{name}\"': 'greeting' was declared only to be returned on the next line (in ReturnedLocal.named)", "returned_local.spite:23: fixed: wrote 'fallback wanted' and moved the code it ran left: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns (in ReturnedLocal.maybe)", "returned_local.spite:16: error: this value is an Integer, which may not fit in a Short: write 'var converted: Short? = value' on its own line, which is null when it does not fit, and narrow that, or bound the value first with a condition ('if value >= smallest and value <= largest \{ }') (in ReturnedLocal.widened)"])
 }
 
 func test_returned_local_untyped() {
     var program = Compiled("functions", "returned_local_untyped")
-    crash program.is_healed(["returned_local_untyped.spite:9: fixed: 'result' was declared only to be returned on the next line; wrote 'return amount * 2' (in ReturnedLocalUntyped.double)"])
+    crash program.is_healed(["returned_local_untyped.spite:9: fixed: wrote 'return amount * 2': 'result' was declared only to be returned on the next line (in ReturnedLocalUntyped.double)"])
     crash program.is_changed("returned_local_untyped.spite", ["-     var result = amount * 2", "-     return result", "+     return amount * 2"])
 }
 
 func test_shadowed_function() {
     var program = Compiled("functions", "shadowed_function")
-    crash program.is_refused(["shadowed_function.spite:3: error: the attribute 'greeting' has the name of a function of this class, and a function is a value passed by its name: give the attribute a name of its own (in ShadowedFunction.)", "shadowed_function.spite:19: error: the parameter 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the parameter a name of its own (in ShadowedFunction.shout)", "shadowed_function.spite:6: error: the variable 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in ShadowedFunction.ShadowedFunction)", "shadowed_function.spite:21: error: the variable 'shout' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in ShadowedFunction.shout)", "shadowed_function.spite:27: error: 'ShadowedFunction' declares 'greeting' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in ShadowedFunction)"])
+    crash program.is_refused(["shadowed_function.spite:3: error: the attribute 'greeting' has the name of a function of this class, and a function is a value passed by its name: give the attribute a name of its own (in ShadowedFunction.)", "shadowed_function.spite:19: error: the parameter 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the parameter a name of its own (in ShadowedFunction.shout)", "shadowed_function.spite:6: error: the variable 'file_stem' has the name of a function of this class, and a function is a value passed by its name: give the variable a name of its own (in ShadowedFunction.ShadowedFunction)", "shadowed_function.spite:21: error: the variable 'shout' has the name of a function of this class, and a function is a value passed by its name (in ShadowedFunction.shout)", "shadowed_function.spite:27: error: 'ShadowedFunction' declares 'greeting' twice: a later file may reopen a class and replace a declaration, but one file declares each name once (in ShadowedFunction)"])
 }
 
 func test_shape_function_mismatch() {
@@ -586,7 +586,7 @@ func test_type_value_function_without_one() {
 
 func test_unknown_class_in_a_call() {
     var program = Compiled("functions", "unknown_class_in_a_call")
-    crash program.is_healed(["unknown_class_in_a_call.spite:4: fixed: unknown type 'Server.Component.Eye'; wrote 'UnknownClassInACall.Component.Eye' (in UnknownClassInACall.UnknownClassInACall)", "unknown_class_in_a_call.spite:4: fixed: 'UnknownClassInACall.Component.Eye' is written inside the class 'UnknownClassInACall', where 'Component.Eye' already names it; wrote 'Component.Eye' (in UnknownClassInACall)"])
+    crash program.is_healed(["unknown_class_in_a_call.spite:4: fixed: wrote 'UnknownClassInACall.Component.Eye': unknown type 'Server.Component.Eye' (in UnknownClassInACall.UnknownClassInACall)", "unknown_class_in_a_call.spite:4: fixed: wrote 'Component.Eye': 'UnknownClassInACall.Component.Eye' is written inside the class 'UnknownClassInACall', where 'Component.Eye' already names it (in UnknownClassInACall)"])
     crash program.is_changed("unknown_class_in_a_call.spite", ["-     var eye = Server.Component.Eye()", "+     var eye = Component.Eye()"])
 }
 
@@ -939,42 +939,42 @@ func test_what_a_started_call_reaches_is_seen_by_the_next() {
 
 func test_bits_or_sign() {
     var program = Compiled("functions", "bits_or_sign")
-    crash program.is_healed(["bits_or_sign.spite:7: fixed: Spite has no '|': bits are functions on the whole numbers; wrote 'flags.bits_or(4)' (in BitsOrSign)"])
+    crash program.is_healed(["bits_or_sign.spite:7: fixed: wrote 'flags.bits_or(4)': Spite has no '|': bits are functions on the whole numbers (in BitsOrSign)"])
 }
 
 func test_bits_xor_sign() {
     var program = Compiled("functions", "bits_xor_sign")
-    crash program.is_healed(["bits_xor_sign.spite:7: fixed: Spite has no '^': bits are functions on the whole numbers; wrote 'flags.bits_exclusive_or(4)' (in BitsXorSign)"])
+    crash program.is_healed(["bits_xor_sign.spite:7: fixed: wrote 'flags.bits_exclusive_or(4)': Spite has no '^': bits are functions on the whole numbers (in BitsXorSign)"])
 }
 
 func test_bits_not_sign() {
     var program = Compiled("functions", "bits_not_sign")
-    crash program.is_healed(["bits_not_sign.spite:7: fixed: Spite has no '~': bits are functions on the whole numbers; wrote 'flags.bits_inverted' (in BitsNotSign)"])
+    crash program.is_healed(["bits_not_sign.spite:7: fixed: wrote 'flags.bits_inverted': Spite has no '~': bits are functions on the whole numbers (in BitsNotSign)"])
 }
 
 func test_double_ampersand_sign() {
     var program = Compiled("functions", "double_ampersand_sign")
-    crash program.is_healed(["double_ampersand_sign.spite:7: fixed: Spite writes 'and' as a word, and has no '&&'; wrote 'and' (in DoubleAmpersandSign)"])
+    crash program.is_healed(["double_ampersand_sign.spite:7: fixed: wrote 'and': Spite writes 'and' as a word, and has no '&&' (in DoubleAmpersandSign)"])
 }
 
 func test_double_bar_sign() {
     var program = Compiled("functions", "double_bar_sign")
-    crash program.is_healed(["double_bar_sign.spite:7: fixed: Spite writes 'or' as a word, and has no '||'; wrote 'or' (in DoubleBarSign)"])
+    crash program.is_healed(["double_bar_sign.spite:7: fixed: wrote 'or': Spite writes 'or' as a word, and has no '||' (in DoubleBarSign)"])
 }
 
 func test_increment_sign() {
     var program = Compiled("functions", "increment_sign")
-    crash program.is_healed(["increment_sign.spite:7: fixed: Spite has no '++'; wrote 'count = count + 1' (in IncrementSign)"])
+    crash program.is_healed(["increment_sign.spite:7: fixed: wrote 'count = count + 1': Spite has no '++' (in IncrementSign)"])
 }
 
 func test_decrement_sign() {
     var program = Compiled("functions", "decrement_sign")
-    crash program.is_healed(["decrement_sign.spite:7: fixed: Spite has no '--'; wrote 'count = count - 1' (in DecrementSign)"])
+    crash program.is_healed(["decrement_sign.spite:7: fixed: wrote 'count = count - 1': Spite has no '--' (in DecrementSign)"])
 }
 
 func test_switch_three_ifs_on_enum() {
     var program = Compiled("functions", "switch_three_ifs_on_enum")
-    crash program.is_healed(["switch_three_ifs_on_enum.spite:15: fixed: these 3 'if's each compared 'colour' with one of its enum values and returned; wrote 'switch colour' with a case for each value (in SwitchThreeIfsOnEnum.name_of)"])
+    crash program.is_healed(["switch_three_ifs_on_enum.spite:15: fixed: wrote 'switch colour' with a case for each value: these 3 'if's each compared 'colour' with one of its enum values and returned (in SwitchThreeIfsOnEnum.name_of)"])
 }
 
 func test_equals_called_by_name_on_two_objects() {

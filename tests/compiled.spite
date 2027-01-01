@@ -16,6 +16,7 @@ var _formatted = List<String>()
 var _exit_code: Integer? = null
 var _fix_mark = ": fixed: "
 var _format_mark = "formatted "
+var _changed_mark = "changed: "
 var _placing_flag = "--executable-path="
 var _own_builds = ["--development", "--hot-reload", "--repl", "--release"]
 
@@ -74,6 +75,34 @@ func formats(files: List<String>): Boolean {
     }
     console.print("the compiler formatted:")
     _formatted.each(show)
+    return false
+}
+
+# README.md#a-fix-names-the-files-it-changed
+func changes(files: List<String>): Boolean {
+    var told = _printed.filter(is_a_change)
+    var named = files.join(", ")
+    var wanted = ["{_changed_mark}{named}"]
+    if _answers.are_in_order(told, wanted) {
+        return true
+    }
+    console.print("the compiler named as changed:")
+    told.each(show)
+    return false
+}
+
+func is_a_change(line: String): Boolean {
+    return line.starts_with(_changed_mark)
+}
+
+# README.md#the-last-line-alone
+func last_line_is(wanted: String): Boolean {
+    var told = _answers.without_what_does_not_count(_printed)
+    var last = told.last
+    if last != null and _answers.line_matches(last, wanted) {
+        return true
+    }
+    console.print("the last line the compiler said:", last)
     return false
 }
 

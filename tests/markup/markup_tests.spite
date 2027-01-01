@@ -1,6 +1,6 @@
 func test_a_chain_of_ifs_beside_a_tag() {
     var program = Compiled("markup", "a_chain_of_ifs_beside_a_tag")
-    crash program.is_healed(["shelf.spite:13: fixed: 'height.class == Float' only asked whether the value is there; wrote 'height != null' (in AChainOfIfsBesideATag.Shelf.Shelf)", "shelf.spite:24: fixed: these 2 'if's can never both be true; wrote one chain, 'if name == \"best\" \{ } else if name == \"worst\" \{ }' (in AChainOfIfsBesideATag.Shelf.one)"])
+    crash program.is_healed(["shelf.spite:13: fixed: wrote 'height != null': 'height.class == Float' only asked whether the value is there (in AChainOfIfsBesideATag.Shelf.Shelf)", "shelf.spite:24: fixed: wrote one chain, 'if name == \"best\" \{ } else if name == \"worst\" \{ }': these 2 'if's can never both be true (in AChainOfIfsBesideATag.Shelf.one)"])
 }
 
 func test_a_comment_after_a_tag_is_a_comment() {
@@ -10,18 +10,18 @@ func test_a_comment_after_a_tag_is_a_comment() {
 
 func test_a_decided_if_holding_a_tag_gives_way_to_it() {
     var program = Compiled("markup", "a_decided_if_holding_a_tag_gives_way_to_it")
-    crash program.is_healed(["board.spite:4: fixed: '_count' was an Integer here, so this test was decided while compiling; removed the 'if' and kept the code it runs (in ADecidedIfHoldingATagGivesWayToIt.Board.Board)"])
+    crash program.is_healed(["board.spite:4: fixed: removed the 'if' and kept the code it runs: '_count' was an Integer here, so this test was decided while compiling (in ADecidedIfHoldingATagGivesWayToIt.Board.Board)"])
     crash program.is_changed("board.spite", ["-     if _count.class == Integer \{", "-         <Label text=\"count \{_count}\" />", "-     }", "+     <Label text=\"count \{_count}\" />"])
 }
 
 func test_a_file_that_names_a_closing_tag_is_fixed() {
     var program = Compiled("markup", "a_file_that_names_a_closing_tag_is_fixed")
-    crash program.is_healed(["a_file_that_names_a_closing_tag_is_fixed.spite:7: fixed: 'found.class == Integer' only asked whether the value is there; wrote 'found != null' (in AFileThatNamesAClosingTagIsFixed.AFileThatNamesAClosingTagIsFixed)"])
+    crash program.is_healed(["a_file_that_names_a_closing_tag_is_fixed.spite:7: fixed: wrote 'found != null': 'found.class == Integer' only asked whether the value is there (in AFileThatNamesAClosingTagIsFixed.AFileThatNamesAClosingTagIsFixed)"])
 }
 
 func test_a_getter_compared_through_beside_tags_is_held_first() {
     var program = Compiled("markup", "a_getter_compared_through_beside_tags_is_held_first")
-    crash program.is_healed(["shelf.spite:4: fixed: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns; wrote 'fallback holds' and moved the code it ran left (in AGetterComparedThroughBesideTagsIsHeldFirst.Shelf.get_box)", "a_getter_compared_through_beside_tags_is_held_first.spite:11: fixed: 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through; wrote 'var box = shelf.box()' (in AGetterComparedThroughBesideTagsIsHeldFirst.made)", "shelf.spite:3: fixed: 'get_box' makes a new object, so it is the function 'box()': renamed it and wrote 1 of its reads as calls (in AGetterComparedThroughBesideTagsIsHeldFirst.Shelf.get_box)"])
+    crash program.is_healed(["shelf.spite:4: fixed: wrote 'fallback holds' and moved the code it ran left: nothing followed this 'if' but the empty answer, which is what a 'fallback' returns (in AGetterComparedThroughBesideTagsIsHeldFirst.Shelf.get_box)", "a_getter_compared_through_beside_tags_is_held_first.spite:11: fixed: wrote 'var box = shelf.box()': 'shelf.box()' may answer null, so it is asked on a line of its own before it is compared through (in AGetterComparedThroughBesideTagsIsHeldFirst.made)", "shelf.spite:3: fixed: 'get_box' makes a new object, so it is the function 'box()': renamed it and wrote 1 of its reads as calls (in AGetterComparedThroughBesideTagsIsHeldFirst.Shelf.get_box)"])
     crash program.is_changed("a_getter_compared_through_beside_tags_is_held_first.spite", ["-     var is_three = shelf.box.size == 3", "+     var box = shelf.box()", "+     var is_three = box and box.size == 3"])
 }
 
@@ -37,31 +37,31 @@ func test_a_list_whose_class_does_not_fit_the_children_of_its_tag() {
 
 func test_a_literal_type_on_an_attribute_in_a_file_with_tags() {
     var program = Compiled("markup", "a_literal_type_on_an_attribute_in_a_file_with_tags")
-    crash program.is_healed(["a_literal_type_on_an_attribute_in_a_file_with_tags.spite:3: fixed: '1' where a Float is wanted is the Float '1.0', which says its type itself; wrote 'var scale = 1.0' (in ALiteralTypeOnAnAttributeInAFileWithTags)"])
+    crash program.is_healed(["a_literal_type_on_an_attribute_in_a_file_with_tags.spite:3: fixed: wrote 'var scale = 1.0': '1' where a Float is wanted is the Float '1.0', which says its type itself (in ALiteralTypeOnAnAttributeInAFileWithTags)"])
     crash program.is_changed("a_literal_type_on_an_attribute_in_a_file_with_tags.spite", ["- var scale: Float = 1", "+ var scale = 1.0"])
 }
 
 func test_a_local_that_only_returns_its_tag() {
     var program = Compiled("markup", "a_local_that_only_returns_its_tag")
-    crash program.is_healed(["a_local_that_only_returns_its_tag.spite:9: fixed: 'badge' was declared only to be returned on the next line; wrote its tag after 'return' (in ALocalThatOnlyReturnsItsTag.made)"])
+    crash program.is_healed(["a_local_that_only_returns_its_tag.spite:9: fixed: wrote its tag after 'return': 'badge' was declared only to be returned on the next line (in ALocalThatOnlyReturnsItsTag.made)"])
     crash program.is_changed("a_local_that_only_returns_its_tag.spite", ["-     var badge = <Badge text=\"kept\" />", "-     return badge", "+     return <Badge text=\"kept\" />"])
 }
 
 func test_a_preset_number_in_a_file_with_tags() {
     var program = Compiled("markup", "a_preset_number_in_a_file_with_tags")
-    crash program.is_healed(["a_preset_number_in_a_file_with_tags.spite:6: fixed: the number 3.1415927 is Float.Pi(), digit for digit; wrote Float.Pi() (in APresetNumberInAFileWithTags.APresetNumberInAFileWithTags)"])
+    crash program.is_healed(["a_preset_number_in_a_file_with_tags.spite:6: fixed: wrote Float.Pi(): the number 3.1415927 is Float.Pi(), digit for digit (in APresetNumberInAFileWithTags.APresetNumberInAFileWithTags)"])
     crash program.is_changed("a_preset_number_in_a_file_with_tags.spite", ["-     var area = _radius * _radius * 3.1415927", "+     var area = _radius * _radius * Float.Pi()"])
 }
 
 func test_a_proven_check_inside_a_tags_loop_is_removed() {
     var program = Compiled("markup", "a_proven_check_inside_a_tags_loop_is_removed")
-    crash program.is_healed(["board.spite:7: fixed: this value cannot be null here (it is an AProvenCheckInsideATagsLoopIsRemoved.Item), so 'crash' on it proved nothing; removed the check (in AProvenCheckInsideATagsLoopIsRemoved.Board.Board)"])
+    crash program.is_healed(["board.spite:7: fixed: removed the check: this value cannot be null here (it is an AProvenCheckInsideATagsLoopIsRemoved.Item), so 'crash' on it proved nothing (in AProvenCheckInsideATagsLoopIsRemoved.Board.Board)"])
     crash program.is_changed("board.spite", ["-             crash item"])
 }
 
 func test_a_rest_case_beside_cases_returning_tags_goes() {
     var program = Compiled("markup", "a_rest_case_beside_cases_returning_tags_goes")
-    crash program.is_healed(["board.spite:18: fixed: every value of 'Kind' already had a case, so '_:' answered for nothing; removed it (in ARestCaseBesideCasesReturningTagsGoes.Board.badge_of)"])
+    crash program.is_healed(["board.spite:18: fixed: removed it: every value of 'Kind' already had a case, so '_:' answered for nothing (in ARestCaseBesideCasesReturningTagsGoes.Board.badge_of)"])
     crash program.is_changed("board.spite", ["-         _: return <Label text=\"c\" />"])
 }
 
@@ -72,7 +72,7 @@ func test_a_spite_folder_inside_a_markup_entry() {
 
 func test_a_switch_whose_cases_make_the_same_tag_becomes_one() {
     var program = Compiled("markup", "a_switch_whose_cases_make_the_same_tag_becomes_one")
-    crash program.is_healed(["card.spite:8: fixed: the cases made the same 'Row', differing only in 'title'; wrote one tag whose 'title' reads 'row_title', computed by 'get_row_title': 'row_title' is only made up from the tag and the prop, so give it a name that says what it is (in Card.Card)", "card.spite:8: fixed: the cases made the same 'Row', differing only in 'shade'; wrote one tag whose 'shade' reads 'row_shade', computed by 'get_row_shade': 'row_shade' is only made up from the tag and the prop, so give it a name that says what it is (in Card.Card)"])
+    crash program.is_healed(["card.spite:8: fixed: wrote one tag whose 'title' reads 'row_title', computed by 'get_row_title': 'row_title' is only made up from the tag and the prop, so give it a name that says what it is: the cases made the same 'Row', differing only in 'title' (in Card.Card)", "card.spite:8: fixed: wrote one tag whose 'shade' reads 'row_shade', computed by 'get_row_shade' (in Card.Card)"])
     crash program.is_changed("a_switch_whose_cases_make_the_same_tag_becomes_one.spite", [])
     crash program.is_changed("card.spite", ["-     switch mood \{", "-         'calm': <Row title=\{_rest_title} shade=\{1} />", "-         'busy': <Row title=\{_busy_title} shade=\{2} />", "-         'quiet': <Row title=\{_rest_title} shade=\{3} />", "-     }", "+     <Row title=\{row_title} shade=\{row_shade} />", "+ func get_row_title(): String \{", "+     if mood == 'busy' \{", "+         return _busy_title", "+     }", "+     return _rest_title", "+ }", "+ ", "+ func get_row_shade(): Integer \{", "+     switch mood \{", "+         'calm': return 1", "+         'busy': return 2", "+         'quiet': return 3", "+     }", "+ }", "+ "])
 }
@@ -99,32 +99,32 @@ func test_a_tag_whose_class_does_not_fit_its_tree() {
 
 func test_an_ignored_parameter_in_a_file_with_tags() {
     var program = Compiled("markup", "an_ignored_parameter_in_a_file_with_tags")
-    crash program.is_healed(["second/first/game/hero.spite:1: fixed: the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps its parameters; renamed it '_damage' (in Hero.hit)"])
+    crash program.is_healed(["second/first/game/hero.spite:1: fixed: renamed it '_damage': the parameter 'damage' was never read, and 'hit' replaces the function of the class it reopens, so it keeps its parameters (in Hero.hit)"])
     crash program.is_changed("second/first/game/hero.spite", ["- func hit(damage: Integer): Integer \{", "+ func hit(_damage: Integer): Integer \{"])
 }
 
 func test_an_unread_attribute_in_a_file_with_tags() {
     var program = Compiled("markup", "an_unread_attribute_in_a_file_with_tags")
-    crash program.is_healed(["an_unread_attribute_in_a_file_with_tags.spite:3: fixed: the attribute 'spare' was never read, and making it does nothing; removed it (in AnUnreadAttributeInAFileWithTags.)"])
+    crash program.is_healed(["an_unread_attribute_in_a_file_with_tags.spite:3: fixed: removed it: the attribute 'spare' was never read, and making it does nothing (in AnUnreadAttributeInAFileWithTags.)"])
     crash program.is_changed("an_unread_attribute_in_a_file_with_tags.spite", ["- var spare = 3", "- "])
 }
 
 func test_an_unread_local_in_a_file_with_tags() {
     var program = Compiled("markup", "an_unread_local_in_a_file_with_tags")
-    crash program.is_healed(["an_unread_local_in_a_file_with_tags.spite:11: fixed: 'spare' was never read, and making it does nothing; removed it (in AnUnreadLocalInAFileWithTags.get_counted)"])
+    crash program.is_healed(["an_unread_local_in_a_file_with_tags.spite:11: fixed: removed it: 'spare' was never read, and making it does nothing (in AnUnreadLocalInAFileWithTags.get_counted)"])
     crash program.is_changed("an_unread_local_in_a_file_with_tags.spite", ["-     var spare = \"unused\""])
 }
 
 func test_branches_joined_into_one_tag_name_its_types_as_the_file_must() {
     var program = Compiled("markup", "branches_joined_into_one_tag_name_its_types_as_the_file_must")
-    crash program.is_healed(["tab.spite:7: fixed: the branches made the same 'Text', differing only in 'tone'; wrote one tag whose 'tone' reads 'text_tone', computed by 'get_text_tone': 'text_tone' is only made up from the tag and the prop, so give it a name that says what it is (in Tab.Tab)", "tab.spite:7: fixed: the branches made the same 'Text', differing only in 'tones'; wrote one tag whose 'tones' reads 'text_tones', computed by 'get_text_tones': 'text_tones' is only made up from the tag and the prop, so give it a name that says what it is (in Tab.Tab)", "tab.spite:7: fixed: the branches made the same 'Text', differing only in 'size'; wrote one tag whose 'size' reads 'text_size', computed by 'get_text_size': 'text_size' is only made up from the tag and the prop, so give it a name that says what it is (in Tab.Tab)"])
+    crash program.is_healed(["tab.spite:7: fixed: wrote one tag whose 'tone' reads 'text_tone', computed by 'get_text_tone': 'text_tone' is only made up from the tag and the prop, so give it a name that says what it is: the branches made the same 'Text', differing only in 'tone' (in Tab.Tab)", "tab.spite:7: fixed: wrote one tag whose 'tones' reads 'text_tones', computed by 'get_text_tones' (in Tab.Tab)", "tab.spite:7: fixed: wrote one tag whose 'size' reads 'text_size', computed by 'get_text_size' (in Tab.Tab)"])
     crash program.is_changed("branches_joined_into_one_tag_name_its_types_as_the_file_must.spite", [])
     crash program.is_changed("tab.spite", ["+     <Text tone=\{text_tone} tones=\{text_tones} size=\{text_size} />", "+ }", "+ ", "+ func get_text_tone(): Text.Tone \{", "-         <Text tone='accent' tones=\{_bright} size='large' />", "-     } else \{", "-         <Text tone='muted' tones=\{_quiet} size='small' />", "+         return 'accent'", "+     return 'muted'", "+ func get_text_tones(): List<Text.Tone> \{", "+     if active \{", "+         return _bright", "+     }", "+     return _quiet", "+ }", "+ ", "+ func get_text_size(): Size \{", "+     if active \{", "+         return 'large'", "+     }", "+     return 'small'", "+ }", "+ "])
 }
 
 func test_branches_that_make_the_same_tag_become_one() {
     var program = Compiled("markup", "branches_that_make_the_same_tag_become_one")
-    crash program.is_healed(["card.spite:8: fixed: the branches made the same 'Row', differing only in 'title'; wrote one tag whose 'title' reads 'row_title', computed by 'get_row_title': 'row_title' is only made up from the tag and the prop, so give it a name that says what it is (in Card.Card)", "card.spite:8: fixed: the branches made the same 'Row', differing only in 'shade'; wrote one tag whose 'shade' reads 'row_shade', computed by 'get_row_shade': 'row_shade' is only made up from the tag and the prop, so give it a name that says what it is (in Card.Card)"])
+    crash program.is_healed(["card.spite:8: fixed: wrote one tag whose 'title' reads 'row_title', computed by 'get_row_title': 'row_title' is only made up from the tag and the prop, so give it a name that says what it is: the branches made the same 'Row', differing only in 'title' (in Card.Card)", "card.spite:8: fixed: wrote one tag whose 'shade' reads 'row_shade', computed by 'get_row_shade' (in Card.Card)"])
     crash program.is_changed("branches_that_make_the_same_tag_become_one.spite", [])
     crash program.is_changed("card.spite", ["+     <Row title=\{row_title} shade=\{row_shade} />", "+ }", "+ ", "+ func get_row_title(): String \{", "-         <Row title=\{_selected_title} shade=\{3} />", "-     } else if selected \{", "-         <Row title=\{_selected_title} shade=\{2} />", "-     } else \{", "-         <Row title=\{_rest_title} shade=\{2} />", "+         return _selected_title", "+     if selected \{", "+         return _selected_title", "+     }", "+     return _rest_title", "+ func get_row_shade(): Integer \{", "+     if selected and hovered \{", "+         return 3", "+     }", "+     if selected \{", "+         return 2", "+     }", "+     return 2", "+ }", "+ "])
 }
@@ -136,25 +136,25 @@ func test_call_in_hole_argument() {
 
 func test_constructor_argument_in_hole() {
     var program = Compiled("markup", "constructor_argument_in_hole")
-    crash program.is_healed(["constructor_argument_in_hole.spite:4: fixed: 'Counter(1)' was constructed inside an argument of 'reads', and a constructor call is never an argument; made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter' (in ConstructorArgumentInHole.ConstructorArgumentInHole)"])
+    crash program.is_healed(["constructor_argument_in_hole.spite:4: fixed: made it first on a line of its own, 'var counter = Counter(1)', and passed 'counter': 'Counter(1)' was constructed inside an argument of 'reads', and a constructor call is never an argument (in ConstructorArgumentInHole.ConstructorArgumentInHole)"])
     crash program.is_changed("constructor_argument_in_hole.spite", ["-     console.print(\"\{reads(Counter(1))} read\")", "+     var counter = Counter(1)", "+     console.print(\"\{reads(counter)} read\")"])
 }
 
 func test_fixes_inside_a_function_with_tags() {
     var program = Compiled("markup", "fixes_inside_a_function_with_tags")
-    crash program.is_healed(["fixes_inside_a_function_with_tags.spite:13: fixed: 'item.price < _beyond_an_integer' called on an Integer, which a Long on the right may not fit; swapped the sides to '_beyond_an_integer > item.price' (in FixesInsideAFunctionWithTags.made)", "fixes_inside_a_function_with_tags.spite:12: fixed: this value cannot be null here (it is a FixesInsideAFunctionWithTags.Item), so 'fallback' on it proved nothing; removed the check (in FixesInsideAFunctionWithTags.made)"])
+    crash program.is_healed(["fixes_inside_a_function_with_tags.spite:13: fixed: swapped the sides to '_beyond_an_integer > item.price': 'item.price < _beyond_an_integer' called on an Integer, which a Long on the right may not fit (in FixesInsideAFunctionWithTags.made)", "fixes_inside_a_function_with_tags.spite:12: fixed: removed the check: this value cannot be null here (it is a FixesInsideAFunctionWithTags.Item), so 'fallback' on it proved nothing (in FixesInsideAFunctionWithTags.made)"])
     crash program.is_changed("fixes_inside_a_function_with_tags.spite", ["-     fallback item", "-     var smaller = item.price < _beyond_an_integer", "+     var smaller = _beyond_an_integer > item.price"])
 }
 
 func test_generic_arguments_on_an_attribute_default_in_a_file_with_tags() {
     var program = Compiled("markup", "generic_arguments_on_an_attribute_default_in_a_file_with_tags")
-    crash program.is_healed(["generic_arguments_on_an_attribute_default_in_a_file_with_tags.spite:3: fixed: 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing; wrote 'Vector3(...)' (in GenericArgumentsOnAnAttributeDefaultInAFileWithTags.GenericArgumentsOnAnAttributeDefaultInAFileWithTags)"])
+    crash program.is_healed(["generic_arguments_on_an_attribute_default_in_a_file_with_tags.spite:3: fixed: wrote 'Vector3(...)': 'Vector3<Float>(...)' makes a 'Vector3<Float>' from its arguments alone, so the '<>' says nothing (in GenericArgumentsOnAnAttributeDefaultInAFileWithTags.GenericArgumentsOnAnAttributeDefaultInAFileWithTags)"])
     crash program.is_changed("generic_arguments_on_an_attribute_default_in_a_file_with_tags.spite", ["- var still = Vector3<Float>(0.0, 0.0, 0.0)", "+ var still = Vector3(0.0, 0.0, 0.0)"])
 }
 
 func test_generic_arguments_on_an_attribute_in_a_file_with_tags() {
     var program = Compiled("markup", "generic_arguments_on_an_attribute_in_a_file_with_tags")
-    crash program.is_healed(["generic_arguments_on_an_attribute_in_a_file_with_tags.spite:8: fixed: 'Phase' is not a generic class, so it takes no type in '<>'; wrote 'Phase' alone (in GenericArgumentsOnAnAttributeInAFileWithTags)"])
+    crash program.is_healed(["generic_arguments_on_an_attribute_in_a_file_with_tags.spite:8: fixed: wrote 'Phase' alone: 'Phase' is not a generic class, so it takes no type in '<>' (in GenericArgumentsOnAnAttributeInAFileWithTags)"])
     crash program.is_changed("generic_arguments_on_an_attribute_in_a_file_with_tags.spite", ["- var held: Phase<Integer>? = null", "+ var held: Phase? = null"])
 }
 
@@ -235,7 +235,7 @@ func test_jsx_constructor_with_parameters() {
 
 func test_jsx_file_takes_no_fix_found_after_building() {
     var program = Compiled("markup", "jsx_file_takes_no_fix_found_after_building")
-    crash program.is_healed(["jsx_file_takes_no_fix_found_after_building.spite:5: fixed: this value cannot be null here (it is a JsxFileTakesNoFixFoundAfterBuilding.View), so 'crash' on it proved nothing; removed the check (in JsxFileTakesNoFixFoundAfterBuilding.JsxFileTakesNoFixFoundAfterBuilding)"])
+    crash program.is_healed(["jsx_file_takes_no_fix_found_after_building.spite:5: fixed: removed the check: this value cannot be null here (it is a JsxFileTakesNoFixFoundAfterBuilding.View), so 'crash' on it proved nothing (in JsxFileTakesNoFixFoundAfterBuilding.JsxFileTakesNoFixFoundAfterBuilding)"])
     crash program.is_changed("jsx_file_takes_no_fix_found_after_building.spite", ["-     crash plain"])
 }
 
@@ -296,67 +296,67 @@ func test_jsx_unseen_list_child() {
 
 func test_later_fixes_in_a_file_with_tags() {
     var program = Compiled("markup", "later_fixes_in_a_file_with_tags")
-    crash program.is_healed(["shelf.spite:12: fixed: 'item.price < _beyond_an_integer' called on an Integer, which a Long on the right may not fit; swapped the sides to '_beyond_an_integer > item.price' (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:14: fixed: 'item.get_largest()' is what reading it calls; wrote 'item.largest' (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:18: fixed: this 'while' walked every element of 'items' only to collect each one's 'name'; wrote 'var names = items.map_name()' (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:10: fixed: this value cannot be null here (it is a LaterFixesInAFileWithTags.Item), so 'fallback' on it proved nothing; removed the check (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:11: fixed: 'crash Item.has_function(\"label\")' was decided while compiling and always held here; removed it (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:28: fixed: this value cannot be null here (it is a LaterFixesInAFileWithTags.Item), so 'fallback' on it proved nothing; removed the check (as above)"])
+    crash program.is_healed(["shelf.spite:12: fixed: swapped the sides to '_beyond_an_integer > item.price': 'item.price < _beyond_an_integer' called on an Integer, which a Long on the right may not fit (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:14: fixed: wrote 'item.largest': 'item.get_largest()' is what reading it calls (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:18: fixed: wrote 'var names = items.map_name()': this 'while' walked every element of 'items' only to collect each one's 'name' (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:10: fixed: removed the check: this value cannot be null here (it is a LaterFixesInAFileWithTags.Item), so 'fallback' on it proved nothing (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:11: fixed: removed it: 'crash Item.has_function(\"label\")' was decided while compiling and always held here (in LaterFixesInAFileWithTags.Shelf.show)", "shelf.spite:28: fixed: removed the check (as above)"])
     crash program.is_changed("shelf.spite", ["-     fallback item", "-     crash Item.has_function(\"label\")", "-     var smaller = item.price < _beyond_an_integer", "+     var smaller = _beyond_an_integer > item.price", "-     var largest_seen = item.get_largest()", "+     var largest_seen = item.largest", "-     var names = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var each = items[index]", "-         names.append(each.name)", "-         index = index + 1", "-     }", "+     var names = items.map_name()", "-     fallback item"])
 }
 
 func test_lone_hole() {
     var program = Compiled("markup", "lone_hole")
-    crash program.is_healed(["lone_hole.spite:6: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; assigned the value directly, 'counter.label.text = counter.click_count.clicks' (in LoneHole.LoneHole)", "lone_hole.spite:7: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; declared the value directly, 'var shown: String = counter.click_count.clicks' (in LoneHole.LoneHole)", "lone_hole.spite:8: fixed: '\"\{counter.label.text}\"' was a text of one value and nothing else; declared the value directly, 'var named: String = counter.label.text' (in LoneHole.LoneHole)", "lone_hole.spite:9: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; declared the value directly, 'var typed: String = counter.click_count.clicks' (in LoneHole.LoneHole)", "lone_hole.spite:10: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; passed the value directly, 'show(counter.click_count.clicks)' (in LoneHole.LoneHole)", "lone_hole.spite:12: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; looked it up by the value directly, 'keyed[counter.click_count.clicks]' (in LoneHole.LoneHole)", "lone_hole.spite:14: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; joined the value directly, 'line + counter.click_count.clicks' (in LoneHole.LoneHole)", "lone_hole.spite:23: fixed: '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else; returned the value directly, 'return counter.click_count.clicks' (in LoneHole.get_clicks_text)"])
+    crash program.is_healed(["lone_hole.spite:6: fixed: assigned the value directly, 'counter.label.text = counter.click_count.clicks': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.LoneHole)", "lone_hole.spite:7: fixed: declared the value directly, 'var shown: String = counter.click_count.clicks': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.LoneHole)", "lone_hole.spite:8: fixed: declared the value directly, 'var named: String = counter.label.text' ('\"\{counter.label.text}\"') (in LoneHole.LoneHole)", "lone_hole.spite:9: fixed: declared the value directly, 'var typed: String = counter.click_count.clicks' (in LoneHole.LoneHole)", "lone_hole.spite:10: fixed: passed the value directly, 'show(counter.click_count.clicks)': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.LoneHole)", "lone_hole.spite:12: fixed: looked it up by the value directly, 'keyed[counter.click_count.clicks]': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.LoneHole)", "lone_hole.spite:14: fixed: joined the value directly, 'line + counter.click_count.clicks': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.LoneHole)", "lone_hole.spite:23: fixed: returned the value directly, 'return counter.click_count.clicks': '\"\{counter.click_count.clicks}\"' was a text of one value and nothing else (in LoneHole.get_clicks_text)"])
     crash program.is_changed("lone_hole.spite", ["-     counter.label.text = \"\{counter.click_count.clicks}\"", "-     var shown = \"\{counter.click_count.clicks}\"", "-     var named = \"\{counter.label.text}\"", "-     var typed: String = \"\{counter.click_count.clicks}\"", "-     show(\"\{counter.click_count.clicks}\")", "+     counter.label.text = counter.click_count.clicks", "+     var shown: String = counter.click_count.clicks", "+     var named: String = counter.label.text", "+     var typed: String = counter.click_count.clicks", "+     show(counter.click_count.clicks)", "-     keyed[\"\{counter.click_count.clicks}\"] = 1", "+     keyed[counter.click_count.clicks] = 1", "-     line = line + \"\{counter.click_count.clicks}\"", "+     line = line + counter.click_count.clicks", "-     return \"\{counter.click_count.clicks}\"", "+     return counter.click_count.clicks"])
 }
 
 func test_lone_hole_declare() {
     var program = Compiled("markup", "lone_hole_declare")
-    crash program.is_healed(["lone_hole_declare.spite:5: fixed: '\"\{clicks}\"' was a text of one value and nothing else; declared the value directly, 'var shown: String = clicks' (in LoneHoleDeclare.LoneHoleDeclare)"])
+    crash program.is_healed(["lone_hole_declare.spite:5: fixed: declared the value directly, 'var shown: String = clicks': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHoleDeclare.LoneHoleDeclare)"])
     crash program.is_changed("lone_hole_declare.spite", ["-     var shown = \"\{clicks}\"", "+     var shown: String = clicks"])
 }
 
 func test_lone_hole_declare_attribute() {
     var program = Compiled("markup", "lone_hole_declare_attribute")
-    crash program.is_healed(["lone_hole_declare_attribute.spite:6: fixed: '\"\{label}\"' was a text of one value and nothing else; declared the value directly, 'var shown: String = label' (in LoneHoleDeclareAttribute.LoneHoleDeclareAttribute)"])
+    crash program.is_healed(["lone_hole_declare_attribute.spite:6: fixed: declared the value directly, 'var shown: String = label': '\"\{label}\"' was a text of one value and nothing else (in LoneHoleDeclareAttribute.LoneHoleDeclareAttribute)"])
     crash program.is_changed("lone_hole_declare_attribute.spite", ["-     var shown = \"\{label}\"", "+     var shown: String = label"])
 }
 
 func test_lone_hole_declare_call() {
     var program = Compiled("markup", "lone_hole_declare_call")
-    crash program.is_healed(["lone_hole_declare_call.spite:5: fixed: '\"\{name.upper_case}\"' was a text of one value and nothing else; declared the value directly, 'var shown: String = name.upper_case' (in LoneHoleDeclareCall.LoneHoleDeclareCall)"])
+    crash program.is_healed(["lone_hole_declare_call.spite:5: fixed: declared the value directly, 'var shown: String = name.upper_case': '\"\{name.upper_case}\"' was a text of one value and nothing else (in LoneHoleDeclareCall.LoneHoleDeclareCall)"])
     crash program.is_changed("lone_hole_declare_call.spite", ["-     var shown = \"\{name.upper_case}\"", "+     var shown: String = name.upper_case"])
 }
 
 func test_lone_hole_declare_keeps_type() {
     var program = Compiled("markup", "lone_hole_declare_keeps_type")
-    crash program.is_healed(["lone_hole_declare_keeps_type.spite:5: fixed: '\"\{clicks}\"' was a text of one value and nothing else; declared the value directly, 'var shown: String = clicks' (in LoneHoleDeclareKeepsType.LoneHoleDeclareKeepsType)"])
+    crash program.is_healed(["lone_hole_declare_keeps_type.spite:5: fixed: declared the value directly, 'var shown: String = clicks': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHoleDeclareKeepsType.LoneHoleDeclareKeepsType)"])
     crash program.is_changed("lone_hole_declare_keeps_type.spite", ["-     var shown: String = \"\{clicks}\"", "+     var shown: String = clicks"])
 }
 
 func test_lone_hole_declare_parameter() {
     var program = Compiled("markup", "lone_hole_declare_parameter")
-    crash program.is_healed(["lone_hole_declare_parameter.spite:8: fixed: '\"\{name}\"' was a text of one value and nothing else; declared the value directly, 'var shown = name' (in LoneHoleDeclareParameter.show)"])
+    crash program.is_healed(["lone_hole_declare_parameter.spite:8: fixed: declared the value directly, 'var shown = name': '\"\{name}\"' was a text of one value and nothing else (in LoneHoleDeclareParameter.show)"])
     crash program.is_changed("lone_hole_declare_parameter.spite", ["-     var shown = \"\{name}\"", "+     var shown = name"])
 }
 
 func test_lone_hole_declare_text() {
     var program = Compiled("markup", "lone_hole_declare_text")
-    crash program.is_healed(["lone_hole_declare_text.spite:5: fixed: '\"\{name}\"' was a text of one value and nothing else; declared the value directly, 'var shown = name' (in LoneHoleDeclareText.LoneHoleDeclareText)"])
+    crash program.is_healed(["lone_hole_declare_text.spite:5: fixed: declared the value directly, 'var shown = name': '\"\{name}\"' was a text of one value and nothing else (in LoneHoleDeclareText.LoneHoleDeclareText)"])
     crash program.is_changed("lone_hole_declare_text.spite", ["-     var shown = \"\{name}\"", "+     var shown = name"])
 }
 
 func test_lone_hole_join() {
     var program = Compiled("markup", "lone_hole_join")
-    crash program.is_healed(["lone_hole_join.spite:6: fixed: '\"\{clicks}\"' was a text of one value and nothing else; joined the value directly, 'line + clicks' (in LoneHoleJoin.LoneHoleJoin)"])
+    crash program.is_healed(["lone_hole_join.spite:6: fixed: joined the value directly, 'line + clicks': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHoleJoin.LoneHoleJoin)"])
     crash program.is_changed("lone_hole_join.spite", ["-     line = line + \"\{clicks}\"", "+     line = line + clicks"])
 }
 
 func test_lone_hole_key() {
     var program = Compiled("markup", "lone_hole_key")
-    crash program.is_healed(["lone_hole_key.spite:6: fixed: '\"\{clicks}\"' was a text of one value and nothing else; looked it up by the value directly, 'keyed[clicks]' (in LoneHoleKey.LoneHoleKey)"])
+    crash program.is_healed(["lone_hole_key.spite:6: fixed: looked it up by the value directly, 'keyed[clicks]': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHoleKey.LoneHoleKey)"])
     crash program.is_changed("lone_hole_key.spite", ["-     keyed[\"\{clicks}\"] = 1", "+     keyed[clicks] = 1"])
 }
 
 func test_lone_hole_pass() {
     var program = Compiled("markup", "lone_hole_pass")
-    crash program.is_healed(["lone_hole_pass.spite:5: fixed: '\"\{clicks}\"' was a text of one value and nothing else; passed the value directly, 'show(clicks)' (in LoneHolePass.LoneHolePass)"])
+    crash program.is_healed(["lone_hole_pass.spite:5: fixed: passed the value directly, 'show(clicks)': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHolePass.LoneHolePass)"])
     crash program.is_changed("lone_hole_pass.spite", ["-     show(\"\{clicks}\")", "+     show(clicks)"])
 }
 
@@ -367,7 +367,7 @@ func test_lone_hole_pass_call() {
 
 func test_lone_hole_return() {
     var program = Compiled("markup", "lone_hole_return")
-    crash program.is_healed(["lone_hole_return.spite:9: fixed: '\"\{clicks}\"' was a text of one value and nothing else; returned the value directly, 'return clicks' (in LoneHoleReturn.clicks_text)"])
+    crash program.is_healed(["lone_hole_return.spite:9: fixed: returned the value directly, 'return clicks': '\"\{clicks}\"' was a text of one value and nothing else (in LoneHoleReturn.clicks_text)"])
     crash program.is_changed("lone_hole_return.spite", ["-     return \"\{clicks}\"", "+     return clicks"])
 }
 
@@ -383,7 +383,7 @@ func test_nested_if_else_placing_no_tag_in_markup() {
 
 func test_own_namespace_tag_is_fixed() {
     var program = Compiled("markup", "own_namespace_tag_is_fixed")
-    crash program.is_healed(["sidebar/outfit_editor.spite:3: fixed: 'Sidebar.ClassPicker' is written inside the class 'Sidebar', where 'ClassPicker' already names it; wrote 'ClassPicker' (in OutfitEditor)", "sidebar/outfit_editor.spite:7: fixed: 'Sidebar.ClassPicker' is written inside the class 'Sidebar', where 'ClassPicker' already names it; wrote 'ClassPicker' (as above)", "sidebar/outfit_editor.spite:8: fixed: 'Sidebar.ClassPicker' is written inside the class 'Sidebar', where 'ClassPicker' already names it; wrote 'ClassPicker' (as above)"])
+    crash program.is_healed(["sidebar/outfit_editor.spite:3: fixed: wrote 'ClassPicker': 'Sidebar.ClassPicker' is written inside the class 'Sidebar', where 'ClassPicker' already names it (in OutfitEditor)", "sidebar/outfit_editor.spite:7: fixed: wrote 'ClassPicker' (as above)", "sidebar/outfit_editor.spite:8: fixed: wrote 'ClassPicker' (as above)"])
     crash program.is_changed("sidebar/outfit_editor.spite", ["-         <Sidebar.ClassPicker label=\"class\" />", "+         <ClassPicker label=\"class\" />", "- func render_alone(): Sidebar.ClassPicker \{", "-     return <Sidebar.ClassPicker label=\"alone\" />", "+ func render_alone(): ClassPicker \{", "+     return <ClassPicker label=\"alone\" />"])
 }
 
@@ -419,25 +419,25 @@ func test_vector_component_text() {
 
 func test_walk_map_with_index_in_a_file_with_tags() {
     var program = Compiled("markup", "walk_map_with_index_in_a_file_with_tags")
-    crash program.is_healed(["walk_map_with_index_in_a_file_with_tags.spite:18: fixed: this 'while' walked every element of 'ready' only to collect what 'shortcut_of' answers for each and its index; wrote 'var shown = ready.map_with_index(shortcut_of)' (in WalkMapWithIndexInAFileWithTags.quick_bar)", "walk_map_with_index_in_a_file_with_tags.spite:16: fixed: 'shown' was declared only to be returned on the next line; wrote 'return ready.map_with_index(shortcut_of)' (in WalkMapWithIndexInAFileWithTags.quick_bar)"])
+    crash program.is_healed(["walk_map_with_index_in_a_file_with_tags.spite:18: fixed: wrote 'var shown = ready.map_with_index(shortcut_of)': this 'while' walked every element of 'ready' only to collect what 'shortcut_of' answers for each and its index (in WalkMapWithIndexInAFileWithTags.quick_bar)", "walk_map_with_index_in_a_file_with_tags.spite:16: fixed: wrote 'return ready.map_with_index(shortcut_of)': 'shown' was declared only to be returned on the next line (in WalkMapWithIndexInAFileWithTags.quick_bar)"])
     crash program.is_changed("walk_map_with_index_in_a_file_with_tags.spite", ["-     var shown = List<String>()", "-     var index = 0", "-     while index < ready.count \{", "-         var one = ready[index]", "-         var shortcut = shortcut_of(one, index)", "-         shown.append(shortcut)", "-         index = index + 1", "-     }", "-     return shown", "+     return ready.map_with_index(shortcut_of)"])
 }
 
 func test_walked_index_in_a_hole() {
     var program = Compiled("markup", "walked_index_in_a_hole")
-    crash program.is_healed(["walked_index_in_a_hole.spite:9: fixed: '[attribute]' read the attribute 'attribute' stands for, and '[]' is 'get_at' on the value itself; wrote '.attributes[attribute].value' (in WalkedIndexInAHole.show_attribute)"])
+    crash program.is_healed(["walked_index_in_a_hole.spite:9: fixed: wrote '.attributes[attribute].value': '[attribute]' read the attribute 'attribute' stands for, and '[]' is 'get_at' on the value itself (in WalkedIndexInAHole.show_attribute)"])
     crash program.is_changed("walked_index_in_a_hole.spite", ["-     console.print(\"value \{shown[attribute]}\")", "+     console.print(\"value \{shown.attributes[attribute].value}\")"])
 }
 
 func test_walks_in_markup_are_told_together() {
     var program = Compiled("markup", "walks_in_markup_are_told_together")
-    crash program.is_healed(["walks_in_markup_are_told_together.spite:18: fixed: this 'while' walked every element of 'items' only to collect what 'length_of' answers for each; wrote 'var result = items.map(length_of)' (in WalksInMarkupAreToldTogether.lengths_of)", "walks_in_markup_are_told_together.spite:29: fixed: this 'while' walked every element of 'items' only to collect what 'shouted' answers for each; wrote 'var result = items.map(shouted)' (in WalksInMarkupAreToldTogether.shouted_items)", "walks_in_markup_are_told_together.spite:16: fixed: 'result' was declared only to be returned on the next line; wrote 'return items.map(length_of)' (in WalksInMarkupAreToldTogether.lengths_of)", "walks_in_markup_are_told_together.spite:21: fixed: 'result' was declared only to be returned on the next line; wrote 'return items.map(shouted)' (in WalksInMarkupAreToldTogether.shouted_items)"])
+    crash program.is_healed(["walks_in_markup_are_told_together.spite:18: fixed: wrote 'var result = items.map(length_of)': this 'while' walked every element of 'items' only to collect what 'length_of' answers for each (in WalksInMarkupAreToldTogether.lengths_of)", "walks_in_markup_are_told_together.spite:29: fixed: wrote 'var result = items.map(shouted)' ('shouted') (in WalksInMarkupAreToldTogether.shouted_items)", "walks_in_markup_are_told_together.spite:16: fixed: wrote 'return items.map(length_of)': 'result' was declared only to be returned on the next line (in WalksInMarkupAreToldTogether.lengths_of)", "walks_in_markup_are_told_together.spite:21: fixed: wrote 'return items.map(shouted)' (in WalksInMarkupAreToldTogether.shouted_items)"])
     crash program.is_changed("walks_in_markup_are_told_together.spite", ["-     var result = List<Integer>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         result.append(length_of(item))", "-         index = index + 1", "-     }", "-     return result", "+     return items.map(length_of)", "-     var result = List<String>()", "-     var index = 0", "-     while index < items.count \{", "-         var item = items[index]", "-         result.append(shouted(item))", "-         index = index + 1", "-     }", "-     return result", "+     return items.map(shouted)"])
 }
 
 func test_what_is_left_over_in_a_hole_is_told() {
     var program = Compiled("markup", "what_is_left_over_in_a_hole_is_told")
-    crash program.is_refused(["what_is_left_over_in_a_hole_is_told.spite:4: error: 'two' is left over in this hole: a '\{...}' in a text holds one value, and a brace that is only text is written '/\{'", "what_is_left_over_in_a_hole_is_told.spite:7: error: ':' is left over in this hole: a '\{...}' in a text holds one value, and a brace that is only text is written '/\{'", "what_is_left_over_in_a_hole_is_told.spite:8: error: 'weight' is left over in this hole: a '\{...}' in a text holds one value, and a brace that is only text is written '/\{'"])
+    crash program.is_refused(["what_is_left_over_in_a_hole_is_told.spite:4: error: 'two' is left over in this hole: a '\{...}' in a text holds one value, and a brace that is only text is written '/\{'", "what_is_left_over_in_a_hole_is_told.spite:7: error: ':' is left over in this hole", "what_is_left_over_in_a_hole_is_told.spite:8: error: 'weight' is left over in this hole"])
 }
 
 func test_a_crash_in_a_tags_block_names_the_constructor() {
@@ -499,7 +499,7 @@ func test_registry_finds_components() {
 func test_a_lone_hole_in_a_getter_is_fixed_once() {
     var program = Started("markup", "a_lone_hole_in_a_getter_is_fixed_once")
     program.fixes = [
-        "badge.spite:4: fixed: '\"\{name}\"' was a text of one value and nothing else; returned the value directly, 'return name' (in Badge.get_name)"
+        "badge.spite:4: fixed: returned the value directly, 'return name': '\"\{name}\"' was a text of one value and nothing else (in Badge.get_name)"
         "badge.spite:4: fixed: 'name' inside 'get_name' would run 'get_name' again: wrote 'attributes[\"name\"].value', which reaches the storage (in Badge.get_name)"
     ]
     crash program.answers(["ada"])
@@ -508,9 +508,9 @@ func test_a_lone_hole_in_a_getter_is_fixed_once() {
 func test_a_nested_guard_beside_a_lone_hole_keeps_both_tests() {
     var program = Started("markup", "a_nested_guard_beside_a_lone_hole_keeps_both_tests")
     program.fixes = [
-        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: this 'if' only contained another 'if' and neither had an 'else'; wrote one condition, 'if first == 1 and second == 2' (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
-        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: this 'if' only returned '\"\"', which is what 'fallback' returns when its condition fails; wrote 'fallback first != 1 or second != 2' in its place (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
-        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:14: fixed: '\"\{second}\"' was a text of one value and nothing else; returned the value directly, 'return second' (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: wrote one condition, 'if first == 1 and second == 2': this 'if' only contained another 'if' and neither had an 'else' (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:13: fixed: wrote 'fallback first != 1 or second != 2' in its place: this 'if' only returned '\"\"', which is what 'fallback' returns when its condition fails (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
+        "a_nested_guard_beside_a_lone_hole_keeps_both_tests.spite:14: fixed: returned the value directly, 'return second': '\"\{second}\"' was a text of one value and nothing else (in ANestedGuardBesideALoneHoleKeepsBothTests.labelled)"
     ]
     crash program.answers(["label ''", "5", "2"])
 }
@@ -532,7 +532,7 @@ func test_tag_spacing_is_rewritten() {
 func test_a_loop_fix_reads_the_cast_a_hole_fix_leaves() {
     var program = Started("markup", "a_loop_fix_reads_the_cast_a_hole_fix_leaves")
     program.fixes = [
-        "a_loop_fix_reads_the_cast_a_hole_fix_leaves.spite:6: fixed: '\"\{index}\"' was a text of one value and nothing else; passed the value directly, 'show(index)' (in ALoopFixReadsTheCastAHoleFixLeaves.ALoopFixReadsTheCastAHoleFixLeaves)"
+        "a_loop_fix_reads_the_cast_a_hole_fix_leaves.spite:6: fixed: passed the value directly, 'show(index)': '\"\{index}\"' was a text of one value and nothing else (in ALoopFixReadsTheCastAHoleFixLeaves.ALoopFixReadsTheCastAHoleFixLeaves)"
     ]
     crash program.answers(["0", "1", "2"])
 }
@@ -540,8 +540,8 @@ func test_a_loop_fix_reads_the_cast_a_hole_fix_leaves() {
 func test_a_default_prop_on_branches_of_one_tag_is_removed_once() {
     var program = Started("markup", "a_default_prop_on_branches_of_one_tag_is_removed_once")
     program.fixes = [
-        "lamp.spite:4: fixed: the branches made the same 'Label', differing only in 'text'; wrote one tag whose 'text' reads 'label_text', computed by 'get_label_text': 'label_text' is only made up from the tag and the prop, so give it a name that says what it is (in Lamp.Lamp)"
-        "lamp.spite:5: fixed: 'size=\{1}' gives 'size' the default 'Label' already has; removed it (in Lamp.Lamp)"
+        "lamp.spite:4: fixed: wrote one tag whose 'text' reads 'label_text', computed by 'get_label_text': 'label_text' is only made up from the tag and the prop, so give it a name that says what it is: the branches made the same 'Label', differing only in 'text' (in Lamp.Lamp)"
+        "lamp.spite:5: fixed: removed it: 'size=\{1}' gives 'size' the default 'Label' already has (in Lamp.Lamp)"
     ]
     crash program.answers(["on 1", "off 1"])
 }
@@ -549,15 +549,15 @@ func test_a_default_prop_on_branches_of_one_tag_is_removed_once() {
 func test_a_fix_of_one_value_in_a_prop_keeps_the_tag() {
     var program = Started("markup", "a_fix_of_one_value_in_a_prop_keeps_the_tag")
     program.fixes = [
-        "board.spite:9: fixed: 'sum' is what an operator calls, so '_count.sum(1)' is written '_count + 1'; rewrote it (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:10: fixed: 'calm' in single quotes is an enum value literal, and text is wanted here; wrote \"calm\" (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:11: fixed: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated; renamed it (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:11: fixed: '_angle.square_root()' calls what Float answers as an attribute; wrote '_angle.square_root' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:12: fixed: a special value of a class is a preset constructor, called on the class, so '_angle.Pi' is 'Float.Pi()'; wrote it (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:13: fixed: '_count < _total' called on an Integer, which a Long on the right may not fit; swapped the sides to '_total > _count' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:14: fixed: '_item.get_name()' is what reading it calls; wrote '_item.name' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:15: fixed: '_item.is_same_instance(_other)' is what '===' calls; wrote '_item === _other' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
-        "board.spite:16: fixed: the number 2 stands for a Float here, and a decimal is always written with its point; wrote 2.0 (in Board.Board)"
+        "board.spite:9: fixed: rewrote it: 'sum' is what an operator calls, so '_count.sum(1)' is written '_count + 1' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:10: fixed: wrote \"calm\": 'calm' in single quotes is an enum value literal, and text is wanted here (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:11: fixed: renamed it: Float has no function 'sqrt': Spite spells it 'square_root', since no name is abbreviated (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:11: fixed: wrote '_angle.square_root': '_angle.square_root()' calls what Float answers as an attribute (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:12: fixed: wrote it: a special value of a class is a preset constructor, called on the class, so '_angle.Pi' is 'Float.Pi()' (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:13: fixed: swapped the sides to '_total > _count': '_count < _total' called on an Integer, which a Long on the right may not fit (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:14: fixed: wrote '_item.name': '_item.get_name()' is what reading it calls (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:15: fixed: wrote '_item === _other': '_item.is_same_instance(_other)' is what '===' calls (in AFixOfOneValueInAPropKeepsTheTag.Board.Board)"
+        "board.spite:16: fixed: wrote 2.0: the number 2 stands for a Float here, and a decimal is always written with its point (in Board.Board)"
     ]
     crash program.answers(["- 4 false false false", "calm 0 false false false", "- 0 true false false", "- 0 true true false", "- 0 false false true", "ink 0 false false false", "- 0 false false false", "- 0 true false false"])
 }
@@ -612,7 +612,7 @@ func test_a_moved_child_is_heard_by_a_third_class() {
 func test_an_error_beside_a_fix_in_a_tag_is_told_on_a_hot_reload_start() {
     var program = Compiled("markup", "an_error_beside_a_fix_in_a_tag")
     program.flags = ["--hot-reload"]
-    crash program.is_refused(["board.spite:8: fixed: a special value of a class is a preset constructor, called on the class, so '_angle.Pi' is 'Float.Pi()'; wrote it (in AnErrorBesideAFixInATag.Board.Board)", "board.spite:9: fixed: '_count < _total' called on an Integer, which a Long on the right may not fit; swapped the sides to '_total > _count' (in AnErrorBesideAFixInATag.Board.Board)", "board.spite:10: error: text is not a Float until it is read as one, and text that is not a number has none to give: declare the value 'Float?', which reads the text through 'Float(from: String)' and is null when the text is not a number that fits, and narrow it (in AnErrorBesideAFixInATag.Board.Board)"])
+    crash program.is_refused(["board.spite:8: fixed: wrote it: a special value of a class is a preset constructor, called on the class, so '_angle.Pi' is 'Float.Pi()' (in AnErrorBesideAFixInATag.Board.Board)", "board.spite:9: fixed: swapped the sides to '_total > _count': '_count < _total' called on an Integer, which a Long on the right may not fit (in AnErrorBesideAFixInATag.Board.Board)", "board.spite:10: error: text is not a Float until it is read as one, and text that is not a number has none to give: declare the value 'Float?', which reads the text through 'Float(from: String)' and is null when the text is not a number that fits, and narrow it (in AnErrorBesideAFixInATag.Board.Board)"])
 }
 
 func test_a_list_that_may_hold_null_is_not_placed() {
@@ -623,7 +623,7 @@ func test_a_list_that_may_hold_null_is_not_placed() {
 # ../README.md#a-test-that-compiles-a-program
 func test_a_tree_that_cannot_take_its_holder() {
     var program = Compiled("markup", "a_tree_that_cannot_take_its_holder")
-    crash program.is_refused(["shelf.spite:7: error: 'ATreeThatCannotTakeItsHolder.Shelf' holds what is placed under it, so it stands in this tree too, and 'TreeNode<ATreeThatCannotTakeItsHolder.Crate>' takes only an ATreeThatCannotTakeItsHolder.Crate: declare 'type Piece \{ tree_node: TreeNode<ATreeThatCannotTakeItsHolder.Shelf.Piece> }' and write 'TreeNode<ATreeThatCannotTakeItsHolder.Shelf.Piece>'", "a_tree_that_cannot_take_its_holder.spite:9: error: 'ATreeThatCannotTakeItsHolder' holds what is placed under it, so it stands in this tree too, and 'TreeNode<ATreeThatCannotTakeItsHolder.Crate>' takes only an ATreeThatCannotTakeItsHolder.Crate: declare 'type Piece \{ tree_node: TreeNode<ATreeThatCannotTakeItsHolder.Piece> }' and write 'TreeNode<ATreeThatCannotTakeItsHolder.Piece>'"])
+    crash program.is_refused(["shelf.spite:7: error: 'ATreeThatCannotTakeItsHolder.Shelf' holds what is placed under it, so it stands in this tree too, and 'TreeNode<ATreeThatCannotTakeItsHolder.Crate>' takes only an ATreeThatCannotTakeItsHolder.Crate: declare 'type Piece \{ tree_node: TreeNode<ATreeThatCannotTakeItsHolder.Shelf.Piece> }' and write 'TreeNode<ATreeThatCannotTakeItsHolder.Shelf.Piece>'", "a_tree_that_cannot_take_its_holder.spite:9: error: 'ATreeThatCannotTakeItsHolder' holds what is placed under it, so it stands in this tree too, and 'TreeNode<ATreeThatCannotTakeItsHolder.Crate>' takes only an ATreeThatCannotTakeItsHolder.Crate ('type Piece \{ tree_node: TreeNode<ATreeThatCannotTakeItsHolder.Piece> }', 'TreeNode<ATreeThatCannotTakeItsHolder.Piece>')"])
 }
 
 # ../README.md#a-test-that-runs-a-program

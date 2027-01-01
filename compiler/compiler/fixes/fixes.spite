@@ -10,6 +10,7 @@ uses gathering = Diagnostics.Gathering()
 uses generated = Diagnostics.GeneratedLines()
 uses replacements = Printers.Spite.Replacements()
 uses error_lines = Diagnostics.ErrorLines()
+uses changed_line = ChangedLine()
 uses paths_from_here = Mapping.PathsFromHere()
 uses test_part = Testing.Part()
 var program = Program()
@@ -133,6 +134,7 @@ func rewritten(
         var shown_path = paths_from_here.shown(path)
         error_lines.tell("formatted {shown_path}")
     } else {
+        changed_line.add(path)
         tell(problems)
     }
     return text
@@ -817,11 +819,11 @@ func wrote_what_was_found(): Boolean {
     trees_as_written = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     built_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     kept_as_written = List<Compiler.Declaration>()
-    var changed = ChangedLine(paths, later_moves)
+    paths.each(changed_line.add)
+    later_moves.each(changed_line.follow)
     move_the_paths()
     wrote_after_reading = true
     tell(problems)
-    changed.tell()
     fallback not goes_on
     crash problems.first
     restart_cause = problems.first.text
@@ -920,6 +922,7 @@ func text_to_write(text: String): String {
 
 # ../../documentation/architecture.md#one-compiler-runs-the-restarts
 func start_over() {
+    changed_line.tell()
     later_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
     read_texts = Dictionary<String, String>()
     read_backs = Dictionary<String, ReadBack>()
