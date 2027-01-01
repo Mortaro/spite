@@ -10,8 +10,32 @@ var rule = Validators.Mapping.RepeatedDeclaration.Validator()
 var moving = List<Symbols.Repetition>()
 var copy_texts = List<String>()
 
-func Fix(starting_table: Symbols.SymbolTable) {
-    table = starting_table
+func must_run_after(): List<Class> {
+    return [PrefixedClasses.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'named' or being_fixed.moment == 'late'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    crash being_fixed.symbols
+    table = being_fixed.symbols
+    var repeats = being_fixed.repeats
+    if being_fixed.moment == 'named' {
+        var finding = Symbols.RepeatedDeclarations(table)
+        table.repeated_declarations = finding.run()
+        repeats = table.repeated_declarations
+    }
+    var problems = fixed(repeats)
+    var index = 0
+    while index < problems.count {
+        var problem = problems[index]
+        var tree = changed_trees[index]
+        crash tree
+        writer.found_later(tree, problem)
+        index = index + 1
+    }
 }
 
 # ../../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
@@ -119,7 +143,7 @@ func land(repeat: Symbols.Repetition) {
     var holder = repeat.trees[0]
     var landing = repeat.declarations[0]
     crash holder and landing
-    var rewriter = Rewriter()
+    var rewriter = DeclarationRewriter()
     var written = name_for_the_entry(repeat, holder, entry)
     rewriter.rewrite_for_the_entry(landing, written)
     entry.declarations.append(landing)
@@ -150,7 +174,7 @@ func name_for_the_entry(
 }
 
 func members_of(declaration: Compiler.Declaration): List<String> {
-    var rewriter = Rewriter()
+    var rewriter = DeclarationRewriter()
     return rewriter.names_written_in(declaration)
 }
 
@@ -216,7 +240,7 @@ func rewrite_the_names() {
         var moved = moved_names[path]
         crash tree and moved != null
         var written = names_written_by(tree, moved)
-        var rewriter = Rewriter()
+        var rewriter = DeclarationRewriter()
         rewriter.rewrite(tree, written)
         var rewriting = rewriter.rewriting(path)
         writer.later_rewritings.append(rewriting)

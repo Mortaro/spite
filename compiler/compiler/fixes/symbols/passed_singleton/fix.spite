@@ -3,6 +3,21 @@ uses writer = Fixes()
 var rule = Validators.Mapping.PassedSingleton.Validator()
 var fixable = List<Symbols.PassedSingletons.Group>()
 
+func must_run_after(): List<Class> {
+    return [UnionOfOne.Fix]
+}
+
+func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
+    return being_fixed.moment == 'named' or being_fixed.moment == 'late'
+}
+
+func rewrite(being_fixed: Fixes.FileBeingFixed) {
+    crash being_fixed.symbols
+    var finding = Symbols.PassedSingletons(being_fixed.symbols)
+    var groups = finding.run(being_fixed.paths)
+    fixed(groups)
+}
+
 # ../../../../../documentation/classes_and_files.md#a-singleton-is-never-passed
 func fixed(groups: List<Symbols.PassedSingletons.Group>) {
     fixable = List<Symbols.PassedSingletons.Group>()
