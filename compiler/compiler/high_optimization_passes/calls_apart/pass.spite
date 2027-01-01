@@ -159,7 +159,7 @@ func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index
     var statement = block.statements[index]
     fallback statement and holds_a_call(statement)
     var work = Work(high, statement)
-    fallback work.is_a_call
+    fallback work.is_a_call and not is_on_a_library_singleton(work.call.function)
     if weights.weight_of_call(work.call) < least_weight {
         work.size_asked = sizes.question_for(work.call)
         fallback work.size_asked
@@ -167,6 +167,12 @@ func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index
     var key = work.call.function.key
     fallback not starters.reaches_a_start(key)
     return work
+}
+
+func is_on_a_library_singleton(function: Model.FunctionModel): Boolean {
+    var model = high.model.class_named(function.owner)
+    fallback model and model.is_singleton
+    return library.holds(model.file.path)
 }
 
 func holds_a_call(statement: Compiler.Statement): Boolean {
