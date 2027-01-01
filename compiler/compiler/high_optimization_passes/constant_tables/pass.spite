@@ -38,6 +38,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         look_for_tables()
         shared = shared_tables()
     }
+    fold_the_reads_through_objects()
     fallback not tables.is_empty
     fold_the_reads_of(shared)
     rebuilding = HighOptimizationPasses.RebuiltDefaults(high)
@@ -84,6 +85,12 @@ func fold_the_reads_of(shared: Dictionary<String, HighIntermediaryRepresentation
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+func fold_the_reads_through_objects() {
+    var entries = ObjectEntries(program, uses, handed)
+    entries.fold()
 }
 
 func note_the_tables_of(model: Model.ClassModel) {

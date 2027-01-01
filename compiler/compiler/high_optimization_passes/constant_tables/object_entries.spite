@@ -1,0 +1,207 @@
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+
+var tables = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
+var known_values: HighIntermediaryRepresentation.Closed.KnownValues? = null
+var named = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var program: HighIntermediaryRepresentation.HighProgram
+var uses: HighIntermediaryRepresentation.AttributeUses
+var handed: HandedLists
+var building: HighOptimizationPasses.FunctionBuilding
+
+func ObjectEntries(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_uses: HighIntermediaryRepresentation.AttributeUses,
+    starting_handed: HandedLists,
+) {
+    program = starting_program
+    uses = starting_uses
+    handed = starting_handed
+    building = HighOptimizationPasses.FunctionBuilding(starting_program)
+}
+
+func fold() {
+    program.model.order.each(note_the_tables_of)
+    fallback not tables.is_empty
+    known_values = HighIntermediaryRepresentation.Closed.KnownValues(program)
+    program.built_functions.each(fold_in_a_function)
+}
+
+func note_the_tables_of(model: Model.ClassModel) {
+    fallback model.declared_attributes.any(may_hold_objects) and not uses.keeps_its_declared_layout(model)
+    var defaults = uses.defaults[model.key]
+    fallback defaults
+    var spans = uses.spans_of(model, defaults.body)
+    fallback spans.count == model.declared_attributes.count
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        var span = spans[index]
+        crash span != null
+        if may_hold_objects(attribute) {
+            note_a_table(attribute.key, span)
+        }
+        index = index + 1
+    }
+}
+
+func may_hold_objects(attribute: Model.AttributeModel): Boolean {
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and not held.is_nullable and held.name.starts_with("List_of_")
+    fallback uses.is_never_written(attribute) and not uses.through_shapes.contains(attribute.key)
+    var list = program.model.class_named(held.name)
+    fallback list
+    var element = list.bound_types["$element_type"]
+    fallback element and element.kind == 'object' and not element.is_nullable and element.name != "String"
+    return true
+}
+
+func note_a_table(key: String, span: List<Compiler.Statement>) {
+    fallback uses.read_keys.contains(key) and span.count > 2
+    var making = span.first
+    fallback making.class == HighIntermediaryRepresentation.Statements.Declare
+    var made = making.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.arguments.is_empty
+    var items = List<HighIntermediaryRepresentation.Values.MakeObject>()
+    var last = span.count - 1
+    var index = 1
+    while index < last {
+        var item = item_appended_by(span[index], making.name)
+        fallback item
+        items.append(item)
+        index = index + 1
+    }
+    fallback handed.is_only_read(key)
+    tables[key] = items
+}
+
+func item_appended_by(statement: Compiler.Statement?, name: String): HighIntermediaryRepresentation.Values.MakeObject? {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
+    var call = statement.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    fallback call.function.name == library_members.list_append and call.arguments.count == 1
+    fallback call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead and call.receiver.name == name
+    var item = call.arguments[0]
+    fallback item.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback item.arguments.all(is_a_constant)
+    return item
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    var is_text = value.class == HighIntermediaryRepresentation.Values.TextConstant
+    return is_text or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func fold_in_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    note_the_locals_of(function)
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(function.body)
+}
+
+func note_the_locals_of(function: HighIntermediaryRepresentation.HighFunction) {
+    named = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
+    var taken = List<String>()
+    var index = 0
+    while index < function.function.parameters.count {
+        taken.append(function.function.parameters[index].name)
+        index = index + 1
+    }
+    var statements = walk.statements_in(function.body)
+    index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            named.remove_at(statement.name)
+            taken.append(statement.name)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            note_a_local(statement, taken)
+        }
+        index = index + 1
+    }
+}
+
+func note_a_local(declared: HighIntermediaryRepresentation.Statements.Declare, taken: List<String>) {
+    var item = item_read_by(declared.value)
+    if item == null or taken.contains(declared.name) {
+        named.remove_at(declared.name)
+    } else {
+        named[declared.name] = item
+    }
+    taken.append(declared.name)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        var item = item_of(value.object)
+        if item {
+            return folded_read(value, item)
+        }
+    } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest and item_of(value.tested) {
+        return HighIntermediaryRepresentation.Values.WholeNumber(value.value_type, 1, false)
+    }
+    return value
+}
+
+func folded_read(
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+    item: HighIntermediaryRepresentation.Values.MakeObject,
+): Compiler.Value {
+    crash known_values
+    var key = read.attribute.key
+    var of_type = read.value_type
+    var is_plain = of_type.kind == 'scalar' or of_type.kind == 'enumeration' or of_type.name == "String"
+    if not is_plain or of_type.is_nullable or uses.through_shapes.contains(key) {
+        return read
+    }
+    if not known_values.outside.is_kept_after_making(read.attribute) {
+        return read
+    }
+    var constant = known_values.constant_in(item, read.attribute)
+    if constant {
+        return constant
+    }
+    return read
+}
+
+func item_of(value: Compiler.Value?): HighIntermediaryRepresentation.Values.MakeObject? {
+    var held = plain(value)
+    if held.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return named[held.name]
+    }
+    return item_read_by(held)
+}
+
+func plain(value: Compiler.Value?): Compiler.Value? {
+    var held = value
+    while held.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback held.kind == 'proven' or held.kind == 'present'
+        held = held.converted
+    }
+    return held
+}
+
+func item_read_by(value: Compiler.Value?): HighIntermediaryRepresentation.Values.MakeObject? {
+    var call = plain(value)
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    var held = call.receiver
+    fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead and is_read_quietly(held.object)
+    var items = tables[held.attribute.key]
+    fallback items
+    var place = call.arguments[0]
+    fallback place.class == HighIntermediaryRepresentation.Values.WholeNumber
+    fallback place.number >= 0 and place.number < items.count
+    var index: Integer? = place.number
+    fallback index != null
+    return items[index]
+}
+
+func is_read_quietly(value: Compiler.Value?): Boolean {
+    var object = plain(value)
+    while object.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        object = plain(object.object)
+    }
+    return object.class == HighIntermediaryRepresentation.Values.ThisRead or object.class == HighIntermediaryRepresentation.Values.LocalRead
+}

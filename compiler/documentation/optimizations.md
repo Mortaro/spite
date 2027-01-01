@@ -2951,6 +2951,43 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A read through a constant list of objects is its constant
+
+mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
+
+```gdscript piece
+singleton
+
+var all: List<Color> = [Color("red"), Color("green"), Color("blue")]
+```
+
+```gdscript piece
+func third_name(): String {
+    var chosen = colors.all[2]
+    crash chosen
+    return chosen.name
+}
+```
+
+`third_name` answers the constant "blue": the list isn't read, the `crash` is decided, and no object of it is looked at. The compiler runs
+`Color("blue")` [the way a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) and takes what
+`name` holds then. When no other read is left, the list and its colours aren't made either.
+
+**When it applies**, in a release build:
+
+- the list is the default of an attribute nothing writes, each item is an object made there from numbers and texts written out, and [every read of the
+  list is a plain one](proofs.md#a-list-of-constants-nothing-changes), so nothing appends to it or takes from it;
+- the place is written out and inside the list. It is read directly, or through a local that is declared once and never assigned;
+- the attribute read holds a number, a `Boolean`, an enum's value or a text, and no line of the program writes it after its object is made, of any object of that class.
+
+**When it does not apply** the read stays as written: `door.layers` when some line says `door.layers = 2`, a place past the end, a list something is
+appended to, and an attribute that holds another object, a decimal or `null`.
+
+**What a program can observe:** fewer allocations, and the time.
+
+- **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
+- **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects
+
 ## A table the program fills by itself is worked out
 
 ```gdscript piece
