@@ -8,6 +8,7 @@ var fresh_classes = List<String>()
 var held_types = List<Model.Type>()
 var held_keys = List<String>()
 var walked_edges = List<String>()
+var owned_ways = List<String>()
 var answers = Dictionary<String, Integer>()
 var studying = List<String>()
 var element_class = ""
@@ -157,6 +158,7 @@ func proves_a_loop(
         guarded_places = List<Compiler.Value>()
         guarded_keys = List<String>()
         walked_edges = List<String>()
+        owned_ways = List<String>()
         followed_types = List<Model.Type>()
         made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
         shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
@@ -702,6 +704,7 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
+        add_once(owned_ways, attribute.key)
     }
     fallback has(object_origin, fresh) or has(object_origin, owned)
     store(attribute.key, value_origin)
@@ -1056,6 +1059,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     }
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
+        add_once(owned_ways, place)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }
