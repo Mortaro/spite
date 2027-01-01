@@ -6205,7 +6205,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   no object and no text but one written in the source. So `console.print("sold {name}")` in a pass keeps the loop in
   order, and what it prints is there when a later pass crashes.
 - **Costs**: what the log holds stays until its call is made after the join: a million passes that each hand over a text
-  they made hold about 60 MB more than before the loop on Linux, the log's 40 bytes for each call and the text. After the
+  they made hold about 80 MB more than before the loop on Linux, the log's 40 bytes for each call and the text. After the
   join it is let go and used again: three more such loops keep the program within 16 MB of where the first three left it.
 - **Falls back**: the loop in order, listed under "Loops run in order".
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`is_a_handed_object`,
