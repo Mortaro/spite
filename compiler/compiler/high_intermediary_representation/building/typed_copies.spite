@@ -350,6 +350,8 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     var joined = named.join("_and_")
     var copy_name = "{function.name}_typed_{joined}"
     var copy_key = "{function.owner}.{copy_name}"
+    var call = CopyCall(copy_key, context.current_class, context.current_function, context.line)
+    context.first_callers.note_a_copy(call)
     var known = context.known_function_copies[copy_key]
     if known {
         return known
@@ -385,10 +387,13 @@ func copy_for(function: Model.FunctionModel, arguments: List<Compiler.Value>): M
     made.bound_type_name = function.bound_type_name
     made.bound_type = function.bound_type
     var shown_types = shown.join(", ")
-    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
-    var caller_class = rules.plain_class_name(context.current_class.shown)
-    var caller_function = rules.shown_function_name(context.current_function)
-    var copy = Model.TypedCopy(function.name, "({shown_types})", "{caller_class}.{caller_function}", context.line)
+    var copy = Model.TypedCopy(
+        copy_key,
+        function.name,
+        "({shown_types})",
+        call.shown_caller,
+        call.line,
+    )
     copy.declared_parameters = function.parameters
     if context.current_function.typed_copy {
         copy.passed = context.current_function.typed_copy.passed.copy()

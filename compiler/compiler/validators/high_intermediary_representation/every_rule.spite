@@ -80,7 +80,9 @@ func fix_in_the_writing(context: HighIntermediaryRepresentation.Building.Context
 func text_in_its_copy(context: HighIntermediaryRepresentation.Building.Context, text: String): String {
     var told = text_under_its_test(context, text)
     if context.current_function.typed_copy {
-        return text_in_the_copy(told, context.current_function.typed_copy)
+        var copy = context.current_function.typed_copy
+        var first_call = context.first_callers.first_call_of(copy)
+        return text_in_the_copy(told, copy, first_call)
     }
     var walked = walked_function_shown(context)
     if walked.is_empty {
@@ -114,7 +116,15 @@ func text_under_its_test(context: HighIntermediaryRepresentation.Building.Contex
     return "{test}, so the copy of '{copy}' it guards is made for it too, and there: {text}"
 }
 
-func text_in_the_copy(text: String, copy: Model.TypedCopy): String {
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+func text_in_the_copy(
+    text: String,
+    copy: Model.TypedCopy,
+    first_call: HighIntermediaryRepresentation.Building.CopyCall?,
+): String {
+    if first_call {
+        return "{text}, in its copy for {copy.shown_types} that the call at line {first_call.line} in {first_call.shown_caller} makes"
+    }
     return "{text}, in its copy for {copy.shown_types} that the call at line {copy.called_at} in {copy.called_in} makes"
 }
 

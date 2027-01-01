@@ -1,0 +1,33 @@
+# ../../../documentation/high_representation.md#checking-the-first-callers
+
+uses error_lines = Diagnostics.ErrorLines()
+
+var compared = 0
+var differing = List<String>()
+var context: Context
+
+func FirstCallersCheck(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/high_representation.md#checking-the-first-callers
+func tell() {
+    var copies = context.known_function_copies.values()
+    copies.each(compare)
+    differing.each(error_lines.tell)
+    error_lines.tell("first callers: {compared} compared, {differing.count} replayed as another")
+}
+
+func compare(made: Model.FunctionModel) {
+    var copy = made.typed_copy
+    fallback copy and copy.key == made.key
+    compared = compared + 1
+    var kept = "line {copy.called_at} in {copy.called_in}"
+    var replayed = "nobody"
+    var call = context.first_callers.replayed_call_of(copy)
+    if call {
+        replayed = "line {call.line} in {call.shown_caller}"
+    }
+    fallback kept != replayed
+    differing.append("the first call of {copy.key} is at {kept}, and the lists say {replayed}")
+}

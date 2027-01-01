@@ -567,6 +567,10 @@ hears it over its port, and someone who connects there and says nothing for five
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
 
+One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
+run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
+(`tests/reloading/a_start_right_after_a_session_keeps_its_server`).
+
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
 not used.
@@ -879,8 +883,8 @@ file that isn't saved yet.
 
 ### An unread attribute is told while a session runs
 
-So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
-read it.
+So during a session nothing is removed. An attribute that nobody reads is told as an error right after the save, and the save goes in, whether the attribute is public or private
+(`tests/reloading/hot_reload_tells_a_private_attribute_a_save_adds`).
 
 The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`), from the start it writes itself on, and
 replaces that for what a save built again. The start is judged as a release build is. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
