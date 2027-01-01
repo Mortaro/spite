@@ -9,14 +9,16 @@ var _sum_seen = 0
 
 # ../../../../compiler/documentation/optimizations.md#a-part-that-is-only-read-is-read-where-it-stands
 func APartIsCopiedWhenAWaitChangesBytes() {
-    var long_enough = Duration(40, 'milliseconds')
+    var moment = Duration(5, 'milliseconds')
     while frame < _frames_to_run {
         frame = frame + 1
         painter.paint()
         var part = painter.bytes.read_buffer_at(2, 4)
         crash part != null
         var before = first_of(part)
-        program.sleep(long_enough)
+        while painter.painted < frame {
+            program.sleep(moment)
+        }
         var after = first_of(part)
         var now = painter.bytes[2]
         console.print("frame {frame}: {before} {after} now {now}")
