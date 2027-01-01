@@ -1,0 +1,144 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var teams = List<Team>()
+
+# ../../../../../compiler/documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func LoopsAProgramWritesStayInOrderWhereItShows() {
+    var index = 0
+    while index < 8 {
+        teams.append(Team(index))
+        index = index + 1
+    }
+    var merged = first_of_size(larger_than_one(teams), 5)
+    var printed = first_of_size(printed_larger_than_one(teams), 5)
+    var marked = first_of_size(marked_larger_than_one(teams), 5)
+    var waited = first_of_size(waited_larger_than_one(teams), 5)
+    var stopped = first_of_size(stopped_larger_than_one(teams), 5)
+    crash merged and printed and marked and waited and stopped
+    console.print("found:", merged.size, printed.size, marked.size, waited.size, stopped.size)
+    var seen = teams.filter_seen()
+    console.print("marked before the first was found:", seen.count)
+    show_what_the_report_says()
+    show_the_merged_loops()
+}
+
+func larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func printed_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            console.print("large:", all[index].size)
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func marked_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            all[index].seen = true
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func waited_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var a_moment = Duration(1, 'milliseconds')
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            program.sleep(a_moment)
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func stopped_larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        crash all[index].size < 100
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func first_of_size(all: List<Team>, wanted: Integer): Team? {
+    var index = 0
+    while index < all.count {
+        var team = all[index]
+        if team.size == wanted {
+            return team
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func show_what_the_report_says() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var lines = report.split("\n")
+    var is_in_the_section = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("## ") {
+            is_in_the_section = line.starts_with("## Loops that stay one after the other")
+        }
+        if is_in_the_section and not line.is_empty {
+            console.print(line)
+        }
+        index = index + 1
+    }
+}
+
+func show_the_merged_loops() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ")
+    var merged = 0
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        var heading = function.split(": ").first
+        crash heading != null
+        if heading.contains("._fused_") and heading.contains("larger_than_one") {
+            merged = merged + 1
+        }
+        index = index + 1
+    }
+    console.print("merged loops of own functions:", merged)
+}

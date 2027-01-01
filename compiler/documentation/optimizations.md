@@ -10999,6 +10999,52 @@ loop. So is a chain that isn't the value of a `var`, and every chain of a
 build that swaps code. **What a program can observe:** the time. Checked by
 `tests/optimizing/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/optimizing/a_map_waits_only_for_steps_nobody_sees`.
 
+## A function a program writes joins a chain
+
+Two functions of a program that loop over a list are one loop too, when the first only gathers a list that the second
+only walks (D5681). The example of mortaro/spite#1943:
+
+```gdscript piece
+var large = larger_than_one(teams)
+var own = first_of_size(large, wanted)
+```
+
+`larger_than_one` appends the teams larger than one to a new list and answers it, and `first_of_size` answers the first one
+of the size asked. Built as written, the first loop makes a list of every large team and the second looks for one in it.
+`fused_chains` makes one loop of them that makes no list and ends at the first team that fits.
+
+It asks what the functions do, never who wrote them or what they are called:
+
+- **A function that walks its first parameter** is a step like a function of `List`, when that parameter is a list it
+  never assigns, and the body never names the object the function belongs to. `fused_chains/program_steps.spite` copies the
+  body onto the list's class, with the parameter read as the list, and `Step` asks the two questions of the section above of
+  that copy. The copy is never built: only its body stands in the merged loop, and a crash in it names the function as written.
+- **A function that answers one call on its list**, as `first_of_size` does once the compiler has written
+  `return all.find_by_size(wanted)` for its loop, is opened where it is called, when every other argument is a name or a
+  constant, so that nothing runs in another order.
+- **A local given once** to the call on the next line is handed on to it (`fused_chains/given_lists.spite`), when the
+  local is read nowhere else and the chain that results is merged.
+
+A chain a program writes this way runs in the order it is written, each function to its end before the next one starts, so
+it is merged only where [nobody can notice](#loops-a-program-writes-stay-in-their-order-where-it-shows). A build that swaps
+code keeps every function apart, since a reload swaps each alone.
+
+## Loops a program writes stay in their order where it shows
+
+A chain of `List`'s own functions calls its steps interleaved, and that order is the rule (D3350). Functions a program writes
+one after the other run in that order. So when such a chain holds a function a program wrote, or a local was handed on to it,
+`fused_chains/in_order.spite` asks every step, with `fused_chains/quiet_step.spite`, whether running it interleaved could be
+seen. A step can be seen when it
+
+- calls a function other than reading its list, since that may print or write what another step reads,
+- writes an attribute or through a shape,
+- waits,
+- or may stop the program, by a `crash`, a number that may not fit, or a division by what may be 0: the merged loop may have
+  left that item out, or have done another step's work first.
+
+Then the functions run as written, and the optimisation report (`--optimization-report`) names the first reason under
+"Loops that stay one after the other", with the line of the call.
+
 ## A parameter every call passes the same constant is that constant
 
 A function every call of which hands a parameter the same constant runs as if the constant were written there,

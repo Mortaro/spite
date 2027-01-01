@@ -12,6 +12,7 @@ var checks = Section("Overflow checks kept")
 var waits = Section("Waits that hold the frame")
 var later_work = Section("Frame work that may end in a later frame")
 var chains = Section("Chains that walk a copy")
+var kept_orders = Section("Loops that stay one after the other")
 var literals = Section("Text literals made on each evaluation")
 var unset_rooms = Section("Loops whose room grows as they fill")
 var ordered_loops = Section("Loops run in order")
@@ -69,6 +70,7 @@ func text(): String {
     add_the_held_waits()
     add_the_later_work()
     add_the_copied_chains()
+    add_the_kept_orders()
     add_the_fresh_literals()
     add_the_unset_rooms()
     add_the_ordered_loops()
@@ -91,6 +93,7 @@ func text(): String {
     add_a_section(written, waits)
     add_a_section(written, later_work)
     add_a_section(written, chains)
+    add_a_section(written, kept_orders)
     add_a_section(written, literals)
     add_a_section(written, unset_rooms)
     add_a_section(written, ordered_loops)
@@ -972,6 +975,23 @@ func add_the_copied_chains() {
         if not symbols.is_library_path(path) {
             var shown = resolved(path)
             chains.add(shown, line, kept_text)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func add_the_kept_orders() {
+    var index = 0
+    while index < high.kept_order_texts.count {
+        var kept_text = high.kept_order_texts[index]
+        var path = high.kept_order_paths[index]
+        var line = high.kept_order_lines[index]
+        crash path != null
+        crash line != null
+        if not symbols.is_library_path(path) {
+            var shown = resolved(path)
+            kept_orders.add(shown, line, kept_text)
         }
         index = index + 1
     }

@@ -1,0 +1,41 @@
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+
+var path = ""
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _noted = List<String>()
+
+func InOrder(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func may_merge(steps: List<Step>, line: Integer): Boolean {
+    var index = 0
+    while index < steps.count {
+        var step = steps[index]
+        var looked = QuietStep(step, high)
+        if not looked.is_quiet() {
+            note(steps, step, looked.reason, line)
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func note(steps: List<Step>, loud: Step, reason: String, line: Integer) {
+    fallback not path.is_empty
+    var names = steps.map(shown_name_of)
+    var text = "{names.join(" and ")} run one after the other: in {shown_name_of(loud)} {reason}"
+    var key = "{path}:{line}:{text}"
+    fallback not _noted.contains(key)
+    _noted.append(key)
+    high.kept_order_paths.append(path)
+    high.kept_order_lines.append(line)
+    high.kept_order_texts.append(text)
+}
+
+func shown_name_of(step: Step): String {
+    return "'{step.shown_function.written_name}'"
+}

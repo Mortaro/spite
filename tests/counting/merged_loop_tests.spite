@@ -1,0 +1,28 @@
+# ../../compiler/documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func test_two_functions_that_loop_are_one_loop() {
+    var program = CountedProgram("merged_loops")
+    var executable = program.built()
+    var few = program.count(executable, 40)
+    var many = program.count(executable, 4000)
+    var blocks = 0
+    var allocations = 3
+    var asked_of_few = work_after_the_teams(few)
+    var asked_of_many = work_after_the_teams(many)
+    crash asked_of_few.amount_at(blocks) > 0
+    crash asked_of_many.amount_at(blocks) == asked_of_few.amount_at(blocks)
+    crash asked_of_many.amount_at(allocations) == 0
+}
+
+func work_after_the_teams(works: List<Work>): Work {
+    var total = Work()
+    total.function = "after the teams"
+    var index = 0
+    while index < works.count {
+        var work = works[index]
+        if work.function != "MergedLoops.MergedLoops" and work.function != "Team.Team" {
+            total.add(work)
+        }
+        index = index + 1
+    }
+    return total
+}

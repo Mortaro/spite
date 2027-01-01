@@ -1,0 +1,47 @@
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+
+var stands_for_this = false
+var given_list = "$given_list"
+var name: String
+var list_type: Model.Type
+var given: List<Compiler.Value>
+var given_names: List<String>
+
+func ListParameterCopy(starting_name: String, starting_list_type: Model.Type) {
+    name = starting_name
+    list_type = starting_list_type
+    given = List<Compiler.Value>()
+    given_names = List<String>()
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead and value.name == name {
+        return HighIntermediaryRepresentation.Values.ThisRead(list_type)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead and stands_for_this {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, given_list)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var place = given_names.index_of(value.name)
+        if place != null {
+            var argument = given[place]
+            crash argument
+            var copy = HighOptimizationPasses.BodyCopy(this)
+            return copy.own_node(argument)
+        }
+    }
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    return copy.own_node(value)
+}
+
+func name_in_the_copy(written: String): String {
+    return written
+}
+
+func line_in_the_copy(written: Integer): Integer {
+    return written
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}

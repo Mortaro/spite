@@ -1,0 +1,185 @@
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+
+var reason = ""
+var step: Step
+var high: HighIntermediaryRepresentation.HighProgram
+
+var _library_members = Symbols.LibraryMembers()
+var _language_names = Model.LanguageNames()
+
+func QuietStep(starting_step: Step, starting_high: HighIntermediaryRepresentation.HighProgram) {
+    step = starting_step
+    high = starting_high
+}
+
+func is_quiet(): Boolean {
+    reason = ""
+    look_at_the_block(step.body)
+    return reason.is_empty
+}
+
+func note(found: String) {
+    fallback reason.is_empty
+    reason = found
+}
+
+func look_at_the_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(look_at_a_statement)
+}
+
+func look_at_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: look_at_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: look_at_a_local_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: look_at_an_evaluation(statement)
+        HighIntermediaryRepresentation.Statements.If: look_at_a_branch(statement)
+        HighIntermediaryRepresentation.Statements.While: look_at_a_loop(statement)
+        HighIntermediaryRepresentation.Statements.Return: look_at_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Block: look_at_the_block(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note("it writes '{statement.attribute.name}'")
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: note("it writes through a shape")
+        HighIntermediaryRepresentation.Statements.Stop: note("it may stop the program at an item the merged loop would leave out")
+    }
+}
+
+func look_at_a_local_write(assigned: HighIntermediaryRepresentation.Statements.Assign) {
+    fallback not step.walks_its_list or assigned.name != step.position
+    look_at_a_value(assigned.value)
+}
+
+func look_at_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
+    if evaluated.waited {
+        note("it waits")
+        return
+    }
+    if step.gathers(evaluated) {
+        var call = evaluated.value
+        crash call.class == HighIntermediaryRepresentation.Values.Call
+        call.arguments.each(look_at_a_value)
+        return
+    }
+    look_at_a_value(evaluated.value)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func look_at_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_at_a_value(current.condition)
+        look_at_the_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            look_at_the_block(current.else_branch)
+        }
+    }
+}
+
+func look_at_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
+    look_at_a_value(loop.condition)
+    look_at_the_block(loop.body)
+}
+
+func look_at_a_value(value: Compiler.Value?) {
+    fallback value and reason.is_empty
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: look_at_a_value(value.object)
+        HighIntermediaryRepresentation.Values.Call: look_at_a_call(value)
+        HighIntermediaryRepresentation.Values.Conversion: look_at_a_conversion(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: look_at_an_operation(value)
+        HighIntermediaryRepresentation.Values.Negation: look_at_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.PresenceTest: look_at_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.MakeObject: look_at_a_making(value)
+        HighIntermediaryRepresentation.Values.ForeignCall: note("it calls a C function")
+        HighIntermediaryRepresentation.Values.ShapeCall: note("it calls through a shape")
+        HighIntermediaryRepresentation.Values.Function.ValueCall: note("it calls a function it was given")
+        HighIntermediaryRepresentation.Values.NumberRoom: note("it asks for room")
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Class.OfValue: look_at_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: look_at_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.Function.Value: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    fallback not step.reads_the_item(call) and not step.is_the_length(call)
+    var name = call.function.name
+    var reads = name == _library_members.list_read_value or name == _language_names.get_at_name
+    if reads or name == _library_members.list_count {
+        look_at_a_value(call.receiver)
+        call.arguments.each(look_at_a_value)
+        return
+    }
+    if high.waits and high.waits.waits(call.function.key) {
+        note("it waits in '{call.function.written_name}'")
+        return
+    }
+    note("it calls '{call.function.written_name}', which may print or write")
+}
+
+func look_at_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
+    if making.constructor {
+        note("it calls '{making.constructor.written_name}', which may print or write")
+        return
+    }
+    making.arguments.each(look_at_a_value)
+}
+
+func look_at_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
+    var is_the_item = conversion.kind == 'proven' and conversion.converted and step.reads_the_item(conversion.converted)
+    if not is_the_item and not conversion.never_halts() {
+        note("it may stop the program at an item the merged loop would leave out")
+        return
+    }
+    look_at_a_value(conversion.converted)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func look_at_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    fallback operation.folded == null
+    var links = [operation]
+    var lowest = operation
+    var left = lowest.left
+    while left.class == HighIntermediaryRepresentation.Values.MachineOperation and left.folded == null {
+        links.append(left)
+        lowest = left
+        left = lowest.left
+    }
+    look_at_a_value(lowest.left)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        crash link
+        look_at_a_value(link.right)
+        if may_stop(link) {
+            note("it may stop the program at an item the merged loop would leave out")
+        }
+        index = index - 1
+    }
+}
+
+func may_stop(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var operator = operation.operator
+    var divides = operator == 'divide' or operator == 'remainder'
+    var counts = operator == 'add' or operator == 'subtract' or operator == 'multiply'
+    fallback counts or divides
+    crash operation.left
+    fallback not is_a_decimal(operation.left.value_type)
+    if divides {
+        return not operation.is_divisor_proven
+    }
+    return not operation.is_proven_to_fit
+}
+
+func is_a_decimal(of_type: Model.Type): Boolean {
+    return of_type.kind == 'scalar' and (of_type.name == "Float" or of_type.name == "Double")
+}

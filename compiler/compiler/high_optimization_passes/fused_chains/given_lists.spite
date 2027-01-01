@@ -1,0 +1,133 @@
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+
+var body = HighIntermediaryRepresentation.Statements.Block(0)
+var is_waiting = false
+var chain: Chain
+var program_steps: ProgramSteps
+var in_order: InOrder
+
+var _uses = HighIntermediaryRepresentation.Ownership.Uses()
+
+func GivenLists(starting_chain: Chain, starting_program_steps: ProgramSteps, starting_in_order: InOrder) {
+    chain = starting_chain
+    program_steps = starting_program_steps
+    in_order = starting_in_order
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func hand_on_in(function_body: HighIntermediaryRepresentation.Statements.Block) {
+    body = function_body
+    hand_on_in_the_block(function_body)
+}
+
+func hand_on_in_the_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if index + 1 < block.statements.count and hands_on(block.statements, index) {
+            block.statements.remove_at(index)
+        } else {
+            inner_blocks_of(statement).each(hand_on_in_the_block)
+            index = index + 1
+        }
+    }
+}
+
+func inner_blocks_of(statement: Compiler.Statement): List<HighIntermediaryRepresentation.Statements.Block> {
+    var inner = List<HighIntermediaryRepresentation.Statements.Block>()
+    if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        inner.append(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        inner.append(statement.body)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+        var link: HighIntermediaryRepresentation.Statements.If? = statement
+        while link {
+            var current = link
+            inner.append(current.then_branch)
+            link = current.else_if
+            if link == null and current.else_branch {
+                inner.append(current.else_branch)
+            }
+        }
+    }
+    return inner
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func hands_on(statements: List<Compiler.Statement>, index: Integer): Boolean {
+    var declared = statements[index]
+    fallback declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.hides.is_empty
+    var given = declared.value
+    fallback given.class == HighIntermediaryRepresentation.Values.Call
+    fallback program_steps.list_class_of(given.value_type)
+    var name = declared.name
+    fallback _uses.in_block(body, name) == _uses.many + 1
+    var next = statements[index + 1]
+    crash next
+    var taking = value_of(next)
+    fallback taking.class == HighIntermediaryRepresentation.Values.Call
+    var handed = with_given(taking, name, given)
+    fallback handed.class == HighIntermediaryRepresentation.Values.Call
+    var asked = program_steps.converted(handed)
+    chain.read_from(asked)
+    if program_steps.is_waiting or chain.is_waiting_for_a_body {
+        is_waiting = true
+        return false
+    }
+    fallback chain.is_a_chain
+    fallback in_order.may_merge(chain.steps, next.line)
+    set_the_value(next, handed)
+    return true
+}
+
+func value_of(statement: Compiler.Statement): Compiler.Value? {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return statement.value
+        HighIntermediaryRepresentation.Statements.Assign: return statement.value
+        HighIntermediaryRepresentation.Statements.Evaluate: return evaluated_value(statement)
+        HighIntermediaryRepresentation.Statements.Return: return statement.value
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return null
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return null
+        HighIntermediaryRepresentation.Statements.If: return null
+        HighIntermediaryRepresentation.Statements.While: return null
+        HighIntermediaryRepresentation.Statements.Stop: return null
+        HighIntermediaryRepresentation.Statements.Block: return null
+    }
+}
+
+func evaluated_value(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Compiler.Value? {
+    fallback evaluated.waited == null
+    return evaluated.value
+}
+
+func set_the_value(statement: Compiler.Statement, value: Compiler.Value) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        statement.value = value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        statement.value = value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        statement.value = value
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
+        statement.value = value
+    }
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func with_given(value: Compiler.Value?, name: String, given: Compiler.Value): Compiler.Value? {
+    if _uses.is_the_local(value, name) {
+        return given
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var first = program_steps.first_list_of(value)
+    var inner = with_given(first, name, given)
+    fallback inner
+    var made = value.copy()
+    made.arguments = value.arguments.copy()
+    if program_steps.walks_its_first_argument(value) {
+        made.arguments[0] = inner
+    } else {
+        made.receiver = inner
+    }
+    return made
+}

@@ -1,0 +1,257 @@
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+
+uses environment = Environment()
+
+var members = Dictionary<String, Model.FunctionModel>()
+var originals = Dictionary<String, Model.FunctionModel>()
+var answered = Dictionary<String, HighIntermediaryRepresentation.Values.Call>()
+var refused = List<String>()
+var is_waiting = false
+var high: HighIntermediaryRepresentation.HighProgram
+var building: HighOptimizationPasses.FunctionBuilding
+var chain: Chain
+
+var _library = Mapping.LibraryFile()
+var _uses = HighIntermediaryRepresentation.Ownership.Uses()
+var _reads_of_its_object = 0
+var _is_asked: Boolean
+
+func ProgramSteps(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_building: HighOptimizationPasses.FunctionBuilding,
+    starting_chain: Chain,
+) {
+    high = starting_high
+    building = starting_building
+    chain = starting_chain
+    _is_asked = not environment.translates_alone
+}
+
+func original_of(function: Model.FunctionModel): Model.FunctionModel {
+    var found = originals[function.key]
+    if found {
+        return found
+    }
+    return function
+}
+
+func is_a_member(function: Model.FunctionModel): Boolean {
+    return originals.contains(function.key)
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func has_one_in(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback _is_asked
+    var found = false
+    var calls = 0
+    var next: Compiler.Value? = call
+    while next and next.class == HighIntermediaryRepresentation.Values.Call {
+        var current = next
+        found = found or walks_its_first_argument(current)
+        calls = calls + 1
+        next = first_list_of(current)
+    }
+    return found and calls > 1
+}
+
+func walks_its_first_argument(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback is_a_program_function(call.function) and not call.arguments.is_empty
+    return chain.is_held(call.receiver)
+}
+
+func first_list_of(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    if walks_its_first_argument(call) {
+        return call.arguments.first
+    }
+    return call.receiver
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func converted(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call {
+    var made = as_a_step(call)
+    var outer = call.copy()
+    if made {
+        outer = made
+    }
+    var inner = outer.receiver
+    if inner.class == HighIntermediaryRepresentation.Values.Call {
+        outer.receiver = converted(inner)
+    }
+    return outer
+}
+
+func as_a_step(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
+    fallback walks_its_first_argument(call)
+    var member = member_for(call.function)
+    fallback member
+    var rest = call.arguments.copy()
+    var first = rest.remove_first()
+    crash first
+    var answering = answered[member.key]
+    if answering {
+        return expanded(answering, member, first, rest)
+    }
+    return HighIntermediaryRepresentation.Values.Call(member, first, rest, "", "")
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func expanded(
+    answering: HighIntermediaryRepresentation.Values.Call,
+    member: Model.FunctionModel,
+    first: Compiler.Value,
+    rest: List<Compiler.Value>,
+): HighIntermediaryRepresentation.Values.Call? {
+    fallback rest.all(chain.is_held)
+    var first_type = first.value_type
+    var rule = ListParameterCopy("", first_type)
+    rule.stands_for_this = true
+    rule.given = rest
+    rule.given_names = member.parameters.map(name_of_a_parameter)
+    var copy = HighOptimizationPasses.BodyCopy(rule)
+    var made = copy.value_of(answering)
+    fallback made.class == HighIntermediaryRepresentation.Values.Call
+    fallback placed_at_the_bottom(made, rule.given_list, first)
+    return made
+}
+
+func name_of_a_parameter(parameter: Model.ParameterModel): String {
+    return parameter.name
+}
+
+func placed_at_the_bottom(
+    call: HighIntermediaryRepresentation.Values.Call,
+    name: String,
+    first: Compiler.Value,
+): Boolean {
+    var current = call
+    while current.receiver.class == HighIntermediaryRepresentation.Values.Call {
+        current = current.receiver
+    }
+    fallback _uses.is_the_local(current.receiver, name)
+    current.receiver = first
+    return true
+}
+
+func is_a_program_function(function: Model.FunctionModel): Boolean {
+    fallback function.declaration and not function.is_synthetic and not function.is_written_by_the_compiler
+    fallback function.declaration.body and not _library.holds(function.declaration.path)
+    fallback function.parameters.first and not function.parameters.first.is_variadic
+    fallback list_class_of(function.parameters.first.parameter_type)
+    var owner = high.model.class_named(function.owner)
+    fallback owner
+    return owner.file.namespace != "List"
+}
+
+func list_class_of(of_type: Model.Type?): Model.ClassModel? {
+    fallback of_type and not of_type.is_nullable
+    var found = high.model.class_named(of_type.name)
+    fallback found and found.file.namespace == "List" and _library.holds(found.file.path)
+    return found
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func member_for(function: Model.FunctionModel): Model.FunctionModel? {
+    var key = function.key
+    var known = members[key]
+    if known {
+        return known
+    }
+    fallback not refused.contains(key)
+    var plain = building.plain_bodies[key]
+    if plain == null {
+        building.need_a_plain_body(function)
+        is_waiting = true
+        return null
+    }
+    var first = function.parameters.first
+    crash first
+    var list_class = list_class_of(first.parameter_type)
+    crash list_class
+    if reads_its_object(plain.body) or _uses.in_block(plain.body, first.name) >= _uses.many {
+        refused.append(key)
+        return null
+    }
+    var made = member_of(function, plain, list_class)
+    members[key] = made
+    originals[made.key] = function
+    chain.program_members.append(made.key)
+    return made
+}
+
+func member_of(
+    function: Model.FunctionModel,
+    plain: HighIntermediaryRepresentation.HighFunction,
+    list_class: Model.ClassModel,
+): Model.FunctionModel {
+    var owner_name = function.owner.replace(".", "_")
+    var member = Model.FunctionModel(
+        "_{function.name}$of_{owner_name}",
+        list_class.key,
+        function.answer,
+        function.declaration,
+        null,
+        null,
+        null,
+        true,
+        false,
+        false,
+        false,
+    )
+    var index = 1
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        var copy_value = parameter.copy()
+        member.parameters.append(copy_value)
+        index = index + 1
+    }
+    crash function.parameters.first
+    var list_type = list_class.type_of_an_instance()
+    var rule = ListParameterCopy(function.parameters.first.name, list_type)
+    var copy = HighOptimizationPasses.BodyCopy(rule)
+    var body = copy.block_of(plain.body)
+    var made = HighIntermediaryRepresentation.HighFunction(member, body)
+    made.is_from_the_source = true
+    made.placed_as = function
+    plain.dropped_reads.each(made.dropped_reads.append)
+    building.plain_bodies[member.key] = made
+    var answering = call_it_answers(body)
+    if answering {
+        answered[member.key] = answering
+    }
+    return member
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func call_it_answers(
+    body: HighIntermediaryRepresentation.Statements.Block,
+): HighIntermediaryRepresentation.Values.Call? {
+    fallback body.statements.count == 1
+    var answering = body.statements[0]
+    fallback answering.class == HighIntermediaryRepresentation.Statements.Return
+    var call = answering.value
+    fallback call.class == HighIntermediaryRepresentation.Values.Call
+    _reads_of_its_object = 0
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(body)
+    fallback _reads_of_its_object == 1
+    var bottom = call
+    while bottom.receiver.class == HighIntermediaryRepresentation.Values.Call {
+        bottom = bottom.receiver
+    }
+    fallback bottom.receiver.class == HighIntermediaryRepresentation.Values.ThisRead
+    return call
+}
+
+func reads_its_object(body: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    _reads_of_its_object = 0
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    rewriting.rewrite_block(body)
+    return _reads_of_its_object > 0
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        _reads_of_its_object = _reads_of_its_object + 1
+    }
+    return value
+}
