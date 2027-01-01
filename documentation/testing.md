@@ -69,6 +69,20 @@ These places are a habit, not a rule. A program can hold its tests itself, and t
   status 1. A `program.exit(0)` that ends the program before its tests, in its constructor or in the constructor of a test class, fails in the
   same way. `--release` runs the tests in a [release build](compiler.md#development-and-release-builds).
 
+### Read the library once for the program and its tests
+
+A program and its tests are two programs, and each keeps a cache of its own. Name one folder for both, and the library and every file they share are read once:
+
+```bash
+cd shop
+spite --cache-path=D:/caches/spite
+
+cd ../tests
+spite --test --cache-path=D:/caches/spite
+```
+
+To type it never again, set `CACHE_PATH` in your environment. [The cache](compiler.md#the-content-cache) never changes a result, only how long a build takes.
+
 ## Run some of the tests
 
 Name a folder, a class or one test after `--test=`:

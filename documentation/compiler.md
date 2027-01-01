@@ -145,6 +145,9 @@ once between them:
 spite --cache-path=D:/caches/spite
 ```
 
+It works for every kind of run: with hot reload, where a save is kept there too, for a release build and for
+[the tests of a program](testing.md#read-the-library-once-for-the-program-and-its-tests).
+
 `CACHE_PATH` in the environment does the same, and in a `.env` file it names
 [a folder inside the program's](#a-place-the-programs-files-name). The folder may be used by many compiles at once and deleted. A cache
 inside the program is sealed with a key only your user on this machine holds, so a `.spite` folder copied to another person is made
