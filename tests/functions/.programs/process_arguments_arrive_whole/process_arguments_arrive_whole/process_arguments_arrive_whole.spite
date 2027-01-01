@@ -6,8 +6,6 @@ uses environment = Environment()
 var folder: Path = ".spite/process_arguments_arrive_whole"
 var odd_name = "SPITE_ODD&echo injected>marker"
 
-var _most_waits = 400
-
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func ProcessArgumentsArriveWhole() {
     load "../spite"
@@ -118,17 +116,14 @@ func by_start() {
     starting.arguments.append("--into={working}/{folder}/started.txt")
     var started = starting.start()
     console.print("start answered", started)
-    var waited = 0
     var other_started_path = folder.joined("started.txt")
     var written = File(other_started_path)
     var pause = Duration(50, 'milliseconds')
-    while not written.exists() and waited < _most_waits {
-        program.sleep(pause)
-        waited = waited + 1
-    }
-    program.sleep(pause)
     var text = written.read_as_string()
-    crash text != null
+    while text == null {
+        program.sleep(pause)
+        text = written.read_as_string()
+    }
     var trimmed = text.trimmed
     console.print(trimmed)
 }
@@ -315,9 +310,11 @@ func write_the_lines() {
     var lines = child_lines()
     var into: Path? = environment.into
     crash into
-    var file = File(into)
+    var beside = into.parent().joined("started_beside.txt")
+    var file = File(beside)
     var text = lines.join("\n")
     crash file.write_string(text)
+    crash file.move_to(into)
 }
 
 func remove(path: Path) {
