@@ -1,0 +1,21 @@
+func limit_of(resource: Integer, wanted: Buffer, before: Buffer): Integer {
+    _library.declarations["limit"] = DynamicLibrary.FunctionDeclaration(
+        "prlimit64",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("resource", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("wanted", Buffer)
+            DynamicLibrary.Argument("before", Buffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    var own_process = 0
+    var declared = _library.declarations["limit"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["process"] = own_process
+    call.arguments["resource"] = resource
+    call.arguments["wanted"] = wanted
+    call.arguments["before"] = before
+    return call.call()
+}

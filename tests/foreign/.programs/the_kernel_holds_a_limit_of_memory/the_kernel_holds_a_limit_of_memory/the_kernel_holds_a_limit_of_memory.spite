@@ -1,0 +1,33 @@
+uses console = Console()
+uses kernel = Linux.Kernel()
+
+var _address_space = 9
+var _room: Long = 268435456
+var _more_than_the_room = 536870912
+
+# ../../../../../compiler/documentation/architecture.md#the-linux-target
+func TheKernelHoldsALimitOfMemory() {
+    load "../spite"
+    var unlimited: Long = -1
+    var wanted = limits(_room, unlimited)
+    var before = limits(0, 0)
+    var answered = kernel.limit_of(_address_space, wanted, before)
+    console.print("the limit is set:", answered == 0)
+    answered = kernel.limit_of(_address_space, wanted, before)
+    var held = before.read_long_little_endian_at(0)
+    console.print("and read back:", held == _room)
+    var eaten = Buffer()
+    eaten.append_long_little_endian(_room)
+    while eaten.filled_bytes < _more_than_the_room {
+        var twice = eaten.copy()
+        eaten.append_buffer(twice, 0, twice.filled_bytes)
+    }
+    console.print("more than the limit was given:", eaten.filled_bytes)
+}
+
+func limits(soft: Long, hard: Long): Buffer {
+    var made = Buffer()
+    made.append_long_little_endian(soft)
+    made.append_long_little_endian(hard)
+    return made
+}

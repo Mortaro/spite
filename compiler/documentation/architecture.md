@@ -1471,8 +1471,22 @@ Nothing else in the compiler's shared code asks which system it is, apart from t
 A value without a register may take one inside a loop only, and what that saves is asked for every loop depth it is used at. `depth_gains.spite` answers all depths
 with [one walk over the value's blocks](optimizations.md#a-value-spilled-outside-a-loop-lives-in-a-register-inside-it). The `split_gains`
 [check](settings_and_plan.md#checks-for-whoever-works-on-the-compiler) also walks the blocks again for each depth, the plain way, and compares the two. It ends with
-`split gains: 5120 values walked once each, 8210 depths, 0 differ`. With 0 the registers are given out as the plain way gives them, so the machine code is the same.
+`split gains: 5120 values, 5120 walks, 8210 depths, 0 differ`. As many walks as values means that no value was walked again for a further
+depth. When 0 differ, the registers are given out as the plain way gives them, so the machine code is the same.
 The test `one_walk_finds_what_a_split_saves_at_every_depth` runs it.
+
+### Counting what each pass adds
+
+A large program takes the compiler's memory where it has grown, and that is seldom where it shows. With `SPITE_COMPILER_CHECKS=program_growth` a build prints
+a line after every pass that changed the number of functions or their size:
+
+```text
+program growth: 5120 functions, 36937 instructions, 512 in Shop.restock, after Compiler.LowOptimizationPasses.Inlining
+```
+
+The high passes count statements and the low ones instructions, without the checks beside them
+([why](#a-checked-operation-is-two-instructions)). The function with the most of them is named, since giving out registers takes memory by the largest functions
+and not by the whole program. `diagnostics/program_growth.spite` counts. The test `a_program_grows_in_a_line_with_its_functions` holds a limit with it.
 
 ### A file beside the executable
 

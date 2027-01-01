@@ -6,6 +6,7 @@ type LowOptimizationPass {
 }
 
 uses awaited = Diagnostics.Awaited()
+uses growth = Diagnostics.ProgramGrowth()
 
 var passes = List<LowOptimizationPass>()
 var running = false
@@ -22,11 +23,13 @@ func run(low: LowIntermediaryRepresentation.LoweredProgram): LowIntermediaryRepr
         return low
     }
     low.lowered_functions.each(count_the_registers)
+    growth.look_at_the_low(low, "the lowering")
     while not passes.is_empty {
         var pass = passes.remove_first()
         crash pass
         if pass.should_run(low) {
             pass.optimized(low)
+            growth.look_at_the_low(low, pass.class.name_with_outer_classes)
         }
         awaited.look()
     }

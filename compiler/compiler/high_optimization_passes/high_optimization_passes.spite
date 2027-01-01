@@ -6,6 +6,7 @@ type HighOptimizationPass {
 }
 
 uses awaited = Diagnostics.Awaited()
+uses growth = Diagnostics.ProgramGrowth()
 
 var passes = List<HighOptimizationPass>()
 var running = false
@@ -18,12 +19,14 @@ func register(pass: HighOptimizationPass) {
 # ../../documentation/architecture.md#passes
 func run(high: HighIntermediaryRepresentation.HighProgram): HighIntermediaryRepresentation.HighProgram {
     running = true
+    growth.look_at_the_high(high, "the building")
     while not passes.is_empty {
         var pass = passes.remove_first()
         crash pass
         var built_before = high.built_functions.count
         if pass.should_run(high) {
             pass.optimized(high)
+            growth.look_at_the_high(high, pass.class.name_with_outer_classes)
         }
         awaited.look()
         if high.built_functions.count < built_before {
