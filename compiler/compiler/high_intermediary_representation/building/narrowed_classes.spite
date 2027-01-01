@@ -40,7 +40,17 @@ func note_a_compared_class(
     fallback binary.operator == 'equal_equal'
     var path = made_path_of(binary.left)
     fallback not path.is_empty
-    var written = binary.right
+    var key = class_compared_with(binary.right)
+    fallback key != null
+    var model = context.program.class_named(key)
+    fallback model and not values.scalars.is_a_scalar(key)
+    paths.append(path)
+    var instance_type = model.type_of_an_instance()
+    types.append(instance_type)
+}
+
+# ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func class_compared_with(written: Compiler.Expression?): String? {
     var names_a_class = written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression or written.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
     fallback names_a_class
     if written.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
@@ -50,13 +60,7 @@ func note_a_compared_class(
     fallback not class_path.is_empty
     var arguments = values.type_arguments_of(written)
     var questions = Questions(context, values)
-    var key = questions.class_key_of_path(class_path, arguments)
-    fallback key != null
-    var model = context.program.class_named(key)
-    fallback model and not values.scalars.is_a_scalar(key)
-    paths.append(path)
-    var instance_type = model.type_of_an_instance()
-    types.append(instance_type)
+    return questions.class_key_of_path(class_path, arguments)
 }
 
 # ../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first

@@ -32,6 +32,31 @@ func test_a_handed_class_narrowed_in_every_way() {
     crash found_while_running == "if meow, no Fish, stayed meow, left Fish, else meow, other Fish, crash meow, loop meow, loop meow"
 }
 
+func test_a_handed_class_narrowed_to_a_type() {
+    crash sound_of(Cat) == "meow"
+    crash sound_of(Fish) == ""
+    crash sound_of_a_cat(Cat) == "meow"
+    crash sound_of_a_cat(Fish) == ""
+    crash Cat.name == name_of(Cat)
+}
+
+func sound_of(given: Class): String {
+    fallback given.satisfies_type(Sounding)
+    var made = given()
+    return made.sound
+}
+
+func sound_of_a_cat(given: Class): String {
+    fallback given == Cat
+    var made = given()
+    return made.sound
+}
+
+func name_of(given: Class): String {
+    var made = given()
+    return made.class.name
+}
+
 func told_so_far(): String {
     var joined = _told.join(", ")
     _told = List<String>()

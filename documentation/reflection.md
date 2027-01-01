@@ -1355,6 +1355,14 @@ needs no check: `given.name`, `given.functions`, and making the object. Without 
 calling a function of `made` or handing it where a type is wanted is an error that names the line to write:
 `'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type:
 write 'fallback given.satisfies_type(Sounding)' before 'given()', or 'fallback given == Cat' for that class alone`.
+Handed on, returned or kept where a `Sounding` is wanted, it is `'given' is a class handed over, so what 'given()'
+makes is not known to be a Sounding until the class is narrowed: write 'fallback given.satisfies_type(Sounding)' before
+'given()'`. What every value fits, such as `console.print(made)` or a `Console.Shown`, takes it as it is.
+
+The rule is the same in every copy the compiler makes for one class, in a generic class and in a template, so a
+function is right or wrong whatever class it is called with. An `if` narrows its own branch, and the code after it when
+its other branch leaves. A check behind `given()` comes too late for what was made before it: make the object after the
+check.
 
 The check works the same when the class is known only while running, as for the items of a `List<Class>` the program
 fills. There the class carries its fingerprint, a number worked out while compiling, and the check compares it with
