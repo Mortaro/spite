@@ -1,0 +1,122 @@
+uses console = Console()
+uses program = Program()
+
+var watched = WatchedCompile()
+
+var _folder: Path = ".spite/chains"
+var _classes = 400
+var _letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]
+var _capitals = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
+var _kilobyte: Long = 1024
+
+# ../../../../compiler/documentation/proofs.md#what-a-function-reads-and-writes
+func AskingWhatFunctionsReadCompilesInLittleMemory() {
+    load "../../../../compiler/workbench/spite"
+    load "../../../../compiler/workbench/workbench"
+    load "../../../.shared/watched_compile"
+    var without = megabytes_of_the_compile("silent", "")
+    var with_reads = megabytes_of_the_compile("asking", ", function.reads.count")
+    var were_seen = without > 0 and with_reads > 0
+    var limit = without * 2
+    var is_little = with_reads < limit
+    console.print("memory was seen: {were_seen}, and with the reads asked it stayed below twice as much: {is_little}")
+    if not is_little {
+        console.print("it took {with_reads} MB, and {without} MB without")
+    }
+}
+
+func megabytes_of_the_compile(kind: Path, asked: String): Long {
+    var chain = _folder.joined(kind)
+    var folder = chain.joined("chain")
+    make_a_folder(_folder)
+    make_a_folder(chain)
+    write_the_program(folder, asked)
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--release", "--hot-reload=false", "--executable-path=built.exe"])
+    compiling.working_directory = folder
+    compiling.with_errors = true
+    crash compiling.start()
+    var most = watched.most_memory_seen()
+    var built = folder.joined("built.exe")
+    crash File(built).exists()
+    return most / _kilobyte / _kilobyte
+}
+
+func make_a_folder(place: Path) {
+    var folder = Directory(place)
+    crash folder.exists() or folder.create()
+}
+
+func write_the_program(folder: Path, asked: String) {
+    var directory = Directory(folder)
+    crash not directory.exists() or directory.remove_all()
+    crash directory.create()
+    var index = 0
+    while index < _classes {
+        write_a_link(folder, index)
+        index = index + 1
+    }
+    var first = class_of(0)
+    var lines = [
+        "uses console = Console()"
+        ""
+        "func Chain() \{"
+        "    var first = {first}()"
+        "    var total = first.run(0)"
+        "    console.print(total)"
+        "    {first}.functions.each(show)"
+        "}"
+        ""
+        "func show(function: FunctionDeclaration) \{"
+        "    console.print(function.name{asked})"
+        "}"
+        ""
+    ]
+    var text = lines.join("\n")
+    var path = folder.joined("chain.spite")
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func write_a_link(folder: Path, index: Integer) {
+    var lines = ["var value = 1", "", "func run(so_far: Integer): Integer \{"]
+    var after = index + 1
+    if after < _classes {
+        var following = class_of(after)
+        lines.append("    var next = {following}()")
+        lines.append("    var answered = next.run(so_far + value)")
+        lines.append("    return answered")
+    } else {
+        lines.append("    return so_far + value")
+    }
+    lines.append("}")
+    lines.append("")
+    var text = lines.join("\n")
+    var letters = letters_of(index, _letters)
+    var name: Path? = "link_{letters}.spite"
+    crash name
+    var path = folder.joined(name)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func class_of(index: Integer): String {
+    var letters = letters_of(index, _letters)
+    var capital = letters_of(index, _capitals)
+    var first = capital.slice(0, 1)
+    var rest = letters.slice(1, letters.length)
+    crash first != null and rest != null
+    return "Link{first}{rest}"
+}
+
+func letters_of(index: Integer, among: List<String>): String {
+    var hundreds = index / 100
+    var tens = index / 10 % 10
+    var ones = index % 10
+    var first = among[hundreds]
+    var second = among[tens]
+    var third = among[ones]
+    crash first and second and third
+    return "{first}{second}{third}"
+}
