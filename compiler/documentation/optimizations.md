@@ -2754,7 +2754,7 @@ A default can also call other functions and still do nothing that anybody notice
 such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
 makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
 outside of what it makes leaves together with the attribute. The items of a list written out are judged one by one the same way, so
-`[Color("red"), Color("blue")]` leaves when nothing reads it, and stays when a `Color` has a `drop` or prints.
+`[Color("red", 1), Color("blue", 3)]` leaves when nothing reads it, and stays when a `Color` has a `drop` or prints.
 
 A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
 attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
@@ -2959,7 +2959,7 @@ mortaro/spite#764. A list written out of objects that are made with constants ho
 ```gdscript piece
 singleton
 
-var all: List<Color> = [Color("red"), Color("green"), Color("blue")]
+var all: List<Color> = [Color("red", 1), Color("green", 2), Color("blue", 3)]
 ```
 
 ```gdscript piece
@@ -2971,7 +2971,7 @@ func third_name(): String {
 ```
 
 `third_name` answers the constant "blue": the list isn't read, the `crash` is decided, and no object of it is looked at. The compiler runs
-`Color("blue")` [the way a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) and takes what
+`Color("blue", 3)` [the way a making is run](proofs.md#a-making-that-runs-to-its-end-on-what-it-makes-changes-nothing) and takes what
 `name` holds then. When no other read is left, the list and its colours aren't made either.
 
 **When it applies**, in a release build:
