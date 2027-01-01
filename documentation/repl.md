@@ -264,11 +264,11 @@ var visits: Integer
 
 func HotCounter() {
     visits = 1
-    var welcome = greeting()
+    var welcome = greeting
     console.print(welcome)
 }
 
-func greeting(): String {
+func get_greeting(): String {
     return "hello, visit {visits}"
 }
 

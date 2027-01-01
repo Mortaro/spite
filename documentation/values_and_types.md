@@ -252,7 +252,7 @@ In a comparison, too, the wider number stands on the left.
 [any class](classes_and_files.md#reopening-a-class). `this` is the number:
 
 ```gdscript title=spite/integer.spite
-func doubled(): Integer {
+func get_doubled(): Integer {
     return this * 2
 }
 ```
@@ -262,7 +262,7 @@ uses console = Console()
 func NumberMethods() {
     load "../spite"
     var count = 21
-    var doubled = count.doubled()
+    var doubled = count.doubled
     var count_text: String = count
     console.print(doubled, count_text)
     var third: Double = 1.0 / 3.0
@@ -408,7 +408,7 @@ func mean(values: List<$number_type>): Double {
 ```gdscript title=number_type_doc/describe.spite
 generic $value_type
 
-func kind(): String {
+func get_kind(): String {
     if $value_type.satisfies_type(Number) {
         return "a number"
     }
@@ -430,8 +430,8 @@ func NumberTypeDoc() {
     console.print(heaviest)
     var byte_kind = Describe<Byte>()
     var flag_kind = Describe<Boolean>()
-    var byte_text = byte_kind.kind()
-    var flag_text = flag_kind.kind()
+    var byte_text = byte_kind.kind
+    var flag_text = flag_kind.kind
     console.print(byte_text, flag_text)
 }
 ```
@@ -795,7 +795,7 @@ func Player(starting_job: Job) {
     job = starting_job
 }
 
-func is_knight(): Boolean {
+func get_is_knight(): Boolean {
     return job == 'knight'
 }
 ```
@@ -805,7 +805,7 @@ uses console = Console()
 func EnumBasics() {
     var hero = Player('mage')
     console.print("job", hero.job)
-    var hero_is_knight = hero.is_knight()
+    var hero_is_knight = hero.is_knight
     console.print("is knight", hero_is_knight)
 }
 ```
@@ -997,7 +997,7 @@ func Player(starting_health: Integer) {
     health = starting_health
 }
 
-func is_alive(): Boolean {
+func get_is_alive(): Boolean {
     return health > 0
 }
 ```
@@ -1008,7 +1008,7 @@ func Monster(starting_health: Integer) {
     health = starting_health
 }
 
-func is_alive(): Boolean {
+func get_is_alive(): Boolean {
     return health > 0
 }
 ```

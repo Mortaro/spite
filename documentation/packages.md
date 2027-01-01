@@ -65,22 +65,22 @@ A folder can change a class of another package. For that it holds a folder with 
 `mods/package/monster.spite` opens `Package.Monster` again:
 
 ```gdscript title=package_demo/package/monster.spite
-func describe(): String {
+func get_describe(): String {
     return "a wild monster"
 }
 ```
 ```gdscript title=package_demo/package/engine/renderer.spite
-func render(): String {
+func get_render(): String {
     return "rendering the scene"
 }
 ```
 
 ```gdscript title=package_demo/mods/package/monster.spite
-func describe(): String {
+func get_describe(): String {
     return "a modded monster"
 }
 
-func taunt(): String {
+func get_taunt(): String {
     return "the modded monster taunts you"
 }
 ```
@@ -91,12 +91,12 @@ func PackageDemo() {
     load "package"
     load "mods"
     var renderer = Engine.Renderer()
-    var rendered = renderer.render()
+    var rendered = renderer.render
     console.print(rendered)
     var monster = Monster()
-    var description = monster.describe()
+    var description = monster.describe
     console.print(description)
-    var taunt = monster.taunt()
+    var taunt = monster.taunt
     console.print(taunt)
 }
 ```
@@ -124,16 +124,16 @@ func add_body() {
     bodies = bodies + 1
 }
 
-func describe(): String {
+func get_describe(): String {
     return "the package's world of {bodies} bodies"
 }
 
-func gravity(): String {
+func get_gravity(): String {
     return "bodies fall"
 }
 ```
 ```gdscript title=patched_world/patches/physics_3_d/world.spite
-func describe(): String {
+func get_describe(): String {
     return "the patched world of {bodies} bodies"
 }
 ```
@@ -145,9 +145,9 @@ func PatchedWorld() {
     load "patches/physics_3_d"
     var world = Physics3D.World()
     world.add_body()
-    var description = world.describe()
+    var description = world.describe
     console.print(description)
-    var gravity = world.gravity()
+    var gravity = world.gravity
     console.print(gravity)
 }
 ```
@@ -165,7 +165,7 @@ If the repository keeps its classes in [a folder named like itself](#a-repositor
 var width = 2
 ```
 ```gdscript title=patched_repository/patches/kit/kit/texture.spite
-func doubled(): Integer {
+func get_doubled(): Integer {
     return width * 2
 }
 ```
@@ -176,7 +176,7 @@ func PatchedRepository() {
     load ".packages/kit"
     load "patches"
     var texture = Kit.Texture()
-    var doubled = texture.doubled()
+    var doubled = texture.doubled
     console.print(doubled)
 }
 ```
@@ -201,7 +201,7 @@ your_repository/
 ```
 
 ```gdscript title=spite/string.spite
-func shouted(): String {
+func get_shouted(): String {
     var upper = upper_case
     return "{upper}!"
 }
@@ -212,7 +212,7 @@ uses console = Console()
 func ReopenString() {
     load "../spite"
     var greeting = "hello"
-    var shouted = greeting.shouted()
+    var shouted = greeting.shouted
     console.print(shouted)
 }
 ```
@@ -309,7 +309,7 @@ other. In a class of yours named `Boolean`, a comparison still answers the libra
 You can add functions to the library's classes, the ones for [reflection](reflection.md) included:
 
 ```gdscript title=spite/class.spite
-func dotted_name(): String {
+func get_dotted_name(): String {
     if _outer_class {
         return "{_outer_class.name_with_outer_classes}.{_name}"
     }
@@ -321,7 +321,7 @@ uses console = Console()
 
 func ReopenSpiteClass() {
     load "../spite"
-    var console_class_name = console.class.dotted_name()
+    var console_class_name = console.class.dotted_name
     console.print(console_class_name)
 }
 ```

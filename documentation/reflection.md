@@ -1445,7 +1445,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values().keys().join(" ")
+    var names = described.values.keys().join(" ")
     console.print(names)
 }
 ```
@@ -1721,7 +1721,7 @@ var health = 10
 var armor = 2
 var log = List<String>()
 
-func describe(): String {
+func get_describe(): String {
     return "{name} ({health})"
 }
 
@@ -1735,7 +1735,7 @@ var character = Character()
 var color = "white"
 
 func render(): String {
-    var described = character.describe()
+    var described = character.describe
     return "{described} in {color}"
 }
 

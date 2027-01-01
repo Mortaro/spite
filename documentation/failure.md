@@ -729,11 +729,11 @@ uses console = Console()
 var names = List<String>()
 
 func DefaultGuardFixed() {
-    var first = first_name()
+    var first = first_name
     console.print(first == "ada")
 }
 
-func first_name(): String? {
+func get_first_name(): String? {
     fallback not names.is_empty
     return names.first
 }
@@ -774,13 +774,13 @@ func TerminalIfFixed() {
     announce()
 }
 
-func try_get_name(): String? {
+func get_try_get_name(): String? {
     var names = ["Aria"]
     return names.first
 }
 
 func announce() {
-    var name = try_get_name()
+    var name = try_get_name
     fallback name != null
     console.print(name)
 }
