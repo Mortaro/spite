@@ -33,7 +33,7 @@ too, so the library is read once for everything ([how the run tells them](../com
 ### On a small computer
 
 It is the same command. The compiler [splits the tests into parts](../compiler/documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts) and compiles as many at once as the processors
-and the free memory allow, one after the other if it has to. One part needs up to about 1.5 GB.
+and the free memory allow, one after the other if it has to, and the tests [run the same way](../documentation/testing.md#each-test-runs-on-its-own).
 
 ## Where things stand
 
