@@ -8,6 +8,37 @@ var class_name = ""
 var function_name = ""
 var line = 0
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['inner_calls']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.walk and being_fixed.judge and being_fixed.symbols
+    var path = being_fixed.walk.file.path
+    fallback not being_fixed.judge.checks_a_swap and not writer.waits_to_write(path)
+    return being_fixed.symbols.may_write_a_later_fix(path)
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.walk and being_fixed.judge and being_fixed.symbols
+    var file = being_fixed.walk.file
+    var holds_markup = being_fixed.symbols.holds_markup(file.path)
+    rule = Validators.TreeRules.CallArgument.Validator()
+    var moved = fixed(being_fixed.walk, being_fixed.class_name, being_fixed.judge, holds_markup)
+    fallback not moved.is_empty
+    var index = 0
+    while index < moved.count {
+        var problem = moved[index]
+        writer.found_later(file, problem)
+        index = index + 1
+    }
+    being_fixed.walk = AbstractSyntaxTree.Walk(file)
+}
+
 # ../../../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
 func fixed(
     walk: AbstractSyntaxTree.Walk,

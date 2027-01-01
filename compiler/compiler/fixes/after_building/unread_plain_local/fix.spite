@@ -1,3 +1,5 @@
+uses writer = Fixes()
+
 var code = Printers.Spite.WrittenCode()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
@@ -6,6 +8,33 @@ var function_name = ""
 var removed_texts = List<String>()
 var rule = Validators.TreeRules.UnusedNames.Validator()
 var found_problems = List<Diagnostics.Problem>()
+
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['functions']
+}
+
+func must_run_after(): List<Class> {
+    return [IgnoredParameter.Fix]
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.walk
+    return not being_fixed.walk.function_declarations.is_empty
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.walk and being_fixed.tree
+    rule = Validators.TreeRules.UnusedNames.Validator()
+    rule.table = being_fixed.symbols
+    var removed = fixed(being_fixed.walk, being_fixed.class_name)
+    var index = 0
+    while index < removed.count {
+        var problem = removed[index]
+        writer.found_later(being_fixed.tree, problem)
+        index = index + 1
+    }
+    being_fixed.holds_fewer_statements = not removed.is_empty
+}
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Diagnostics.Problem> {

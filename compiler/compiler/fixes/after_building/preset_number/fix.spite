@@ -1,13 +1,31 @@
 uses writer = Fixes()
 uses replacements = Printers.Spite.Replacements()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['preset_numbers']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.preset_numbers
+    return not being_fixed.preset_numbers.exact_literals.is_empty
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.symbols and being_fixed.preset_numbers
+    fixed(being_fixed.symbols, being_fixed.preset_numbers)
+}
+
 # ../../../../../documentation/values_and_types.md#named-numbers
 func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.EsotericNumbers.Validator) {
     var index = 0
     while index < rule.exact_literals.count {
         var answer = rule.check_a_rewrite(table, index)
         if answer.is_fixable {
-            rewrite(table, rule, index)
+            write_the_preset(table, rule, index)
         } else {
             answer.tell()
         }
@@ -15,7 +33,7 @@ func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.Esote
     }
 }
 
-func rewrite(
+func write_the_preset(
     table: Symbols.SymbolTable,
     rule: Validators.AbstractSyntaxTree.EsotericNumbers.Validator,
     index: Integer,

@@ -1,12 +1,30 @@
 uses writer = Fixes()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['decimal_points']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.decimal_points
+    return not being_fixed.decimal_points.point_literals.is_empty or not being_fixed.decimal_points.fraction_literals.is_empty
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.symbols and being_fixed.decimal_points
+    fixed(being_fixed.symbols, being_fixed.decimal_points)
+}
+
 # ../../../../../documentation/values_and_types.md#a-decimal-is-written-with-its-point
 func fixed(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator) {
     var index = 0
     while index < rule.point_literals.count {
         var answer = rule.check_a_rewrite(table, index)
         if answer.is_fixable {
-            rewrite(table, rule, index)
+            write_the_decimal(table, rule, index)
         } else {
             answer.tell()
         }
@@ -66,7 +84,11 @@ func write_a_whole(literal: AbstractSyntaxTree.Shapes.Expressions.LiteralExpress
     literal.written = written
 }
 
-func rewrite(table: Symbols.SymbolTable, rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator, index: Integer) {
+func write_the_decimal(
+    table: Symbols.SymbolTable,
+    rule: Validators.AbstractSyntaxTree.DecimalPoint.Validator,
+    index: Integer,
+) {
     var walk = rule.point_walks[index]
     var literal = rule.point_literals[index]
     var decimal = rule.point_types[index]

@@ -3,6 +3,25 @@ uses writer = Fixes()
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.TreeRules.SingletonUse.Validator()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['singletons']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.walk
+    return not being_fixed.walk.attribute_declarations.is_empty
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.walk and being_fixed.symbols
+    rule = Validators.TreeRules.SingletonUse.Validator()
+    fixed(being_fixed.walk, being_fixed.class_name, being_fixed.symbols)
+}
+
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed(walk: AbstractSyntaxTree.Walk, class_name: String, table: Symbols.SymbolTable) {
     var index = 0
