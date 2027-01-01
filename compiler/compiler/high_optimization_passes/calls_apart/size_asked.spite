@@ -1,0 +1,124 @@
+# ../../../documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first
+
+var _bound: Compiler.Value? = null
+var _least_rounds = 0
+var _deepest = 4
+var _high: HighIntermediaryRepresentation.HighProgram
+var _weights: Proofs.WorkWeights
+var _built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+func SizeAsked(
+    starting_high: HighIntermediaryRepresentation.HighProgram,
+    starting_weights: Proofs.WorkWeights,
+    starting_built: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    _high = starting_high
+    _weights = starting_weights
+    _built_by_key = starting_built
+}
+
+func question_for(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value? {
+    _bound = null
+    _least_rounds = 0
+    read_a_call(call, null, 1, 0)
+    fallback _bound
+    crash _high.context
+    var boolean = _high.context.boolean()
+    var least = HighIntermediaryRepresentation.Values.WholeNumber(_bound.value_type, _least_rounds, false)
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'less_or_equal', least, _bound, null)
+}
+
+func read_a_call(
+    call: HighIntermediaryRepresentation.Values.Call,
+    outer: CalledWith?,
+    rounds: Integer,
+    depth: Integer,
+) {
+    fallback depth < _deepest
+    var key = call.function.key
+    var built = _built_by_key[key]
+    fallback built
+    var called = CalledWith(built, call, outer)
+    read_a_block(called.body, called, rounds, depth)
+}
+
+func read_a_block(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    called: CalledWith,
+    rounds: Integer,
+    depth: Integer,
+) {
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        read_a_statement(statement, called, rounds, depth)
+        index = index + 1
+    }
+}
+
+func read_a_statement(statement: Compiler.Statement, called: CalledWith, rounds: Integer, depth: Integer) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.While: read_a_loop(statement, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Block: read_a_block(statement, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Evaluate: read_a_line(statement.value, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Declare: read_a_line(statement.value, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Assign: read_a_line(statement.value, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: read_a_line(statement.value, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.Return: read_a_line(statement.value, called, rounds, depth)
+        HighIntermediaryRepresentation.Statements.If: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+func read_a_line(value: Compiler.Value?, called: CalledWith, rounds: Integer, depth: Integer) {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.Call
+    read_a_call(value, called, rounds, depth + 1)
+}
+
+func read_a_loop(
+    loop: HighIntermediaryRepresentation.Statements.While,
+    called: CalledWith,
+    rounds: Integer,
+    depth: Integer,
+) {
+    fallback loop.condition and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback loop.condition.operator == 'less' or loop.condition.operator == 'less_or_equal'
+    var counter = _weights.as_counted(loop.condition.left)
+    fallback counter and counter.class == HighIntermediaryRepresentation.Values.LocalRead
+    fallback called.starts_at_a_number(counter.name)
+    var bound = _weights.as_counted(loop.condition.right)
+    fallback bound
+    var known = known_rounds(bound)
+    if known > 0 {
+        read_a_block(loop.body, called, _weights.capped_product(rounds, known), depth)
+        return
+    }
+    var asked = called.outside(bound)
+    fallback asked and is_a_whole_number(asked.value_type)
+    var body_weight = _weights.weight_of_block(loop.body)
+    var condition_weight = _weights.weight_of_value(loop.condition)
+    var each_round = _weights.capped(body_weight + condition_weight + 1)
+    fallback bound.class != HighIntermediaryRepresentation.Values.Call or each_round >= _weights.lightest_banded
+    var together = _weights.capped_product(each_round, rounds)
+    var least = _weights.least_count_of(together, _weights.work_per_band_start)
+    fallback _bound == null or least < _least_rounds
+    _bound = asked
+    _least_rounds = least
+}
+
+func known_rounds(bound: Compiler.Value): Integer {
+    if bound.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return _weights.literal_bound(bound.number)
+    }
+    fallback bound.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var key = bound.attribute.key
+    var number = _weights.numbers_nothing_writes[key]
+    fallback number and number.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return _weights.literal_bound(number.number)
+}
+
+func is_a_whole_number(of_type: Model.Type): Boolean {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable
+    return of_type.name == "Integer" or of_type.name == "Long"
+}

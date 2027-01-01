@@ -157,7 +157,12 @@ func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index
     var statement = block.statements[index]
     fallback statement and holds_a_call(statement)
     var work = Work(high, statement)
-    fallback work.is_a_call and weights.weight_of_call(work.call) >= least_weight
+    fallback work.is_a_call
+    if weights.weight_of_call(work.call) < least_weight {
+        var sizes = SizeAsked(high, weights, built_by_key)
+        work.size_asked = sizes.question_for(work.call)
+        fallback work.size_asked
+    }
     var key = work.call.function.key
     fallback not starters.reaches_a_start(key)
     return work
@@ -203,6 +208,7 @@ func overlapped(
             return end
         }
     }
+    asked = sizes_then(run, asked)
     run.works.each(take_its_lists_out_of_the_frame)
     run.works.each(note_what_its_thread_counts)
     var written = between.copy()
@@ -228,8 +234,29 @@ func overlapped(
         place(block, start + index, statement)
         index = index + 1
     }
-    note_at_once(run, asked != null)
+    note_at_once(run)
     return start + written.count
+}
+
+# ../../../documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first
+func sizes_then(run: RunOfWork, held: Compiler.Value?): Compiler.Value? {
+    var asked = held
+    var boolean = context.boolean()
+    var index = run.works.count - 1
+    while index >= 0 {
+        var work = run.works[index]
+        crash work
+        if work.size_asked {
+            var size = copying.value_of(work.size_asked)
+            if asked {
+                asked = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', size, asked, null)
+            } else {
+                asked = size
+            }
+        }
+        index = index - 1
+    }
+    return asked
 }
 
 func place(block: HighIntermediaryRepresentation.Statements.Block, index: Integer, statement: Compiler.Statement) {
@@ -307,6 +334,7 @@ func searches_what_others_may(work: Work): Boolean {
     return not work.apart.shared_searches.is_empty
 }
 
+# ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 func started_work(written: List<Compiler.Statement>, work: Work, number: Integer): Compiler.Value {
     var handle_type = context.resolver.monomorphiser.handle_of("Parallel", work.call.value_type)
     values.need_the_scheduler(handle_type)
@@ -374,6 +402,7 @@ func take_out_of_the_frame(listed: HighIntermediaryRepresentation.Statements.Dec
 
 func note_in_order(first: Work, second: Work, reason: String) {
     crash owner
+    fallback first.size_asked == null and second.size_asked == null
     high.ordered_call_paths.append(owner.file.path)
     high.ordered_call_lines.append(second.line)
     high.ordered_call_texts.append("`{first.shown}` and `{second.shown}` run one after the other: {reason}")
@@ -390,7 +419,7 @@ func note_all_in_order(run: RunOfWork, reason: String) {
     }
 }
 
-func note_at_once(run: RunOfWork, is_checked: Boolean) {
+func note_at_once(run: RunOfWork) {
     crash owner
     var first = run.works[0]
     crash first
@@ -403,10 +432,17 @@ func note_at_once(run: RunOfWork, is_checked: Boolean) {
     }
     var shown = names.join(", ")
     var reason = "none of them uses what another writes"
-    if is_checked {
+    if not run.needing_a_check.is_empty {
         reason = "each writes only what it alone holds, which is asked first, and when something else holds it too they run one after the other"
+    }
+    if run.works.any(is_asked_for_its_size) {
+        reason = "{reason}. They run one after the other when the program finds them too small"
     }
     high.calls_at_once_paths.append(owner.file.path)
     high.calls_at_once_lines.append(first.line)
     high.calls_at_once_texts.append("{shown} run at once: {reason}")
+}
+
+func is_asked_for_its_size(work: Work): Boolean {
+    return work.size_asked != null
 }

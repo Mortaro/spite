@@ -4474,7 +4474,7 @@ refuses nothing (D1781).
 - **Rule**: only two kinds of work can change a value while a loop reads it: a function a foreign library may call back on a
   thread of its own, and [started work](#a-helper-thread-counts-beside-started-work-only), which runs beside a helper thread.
   The threads the compiler starts by itself can't: a band touches only its own items, and
-  [calls that share nothing written](#calls-that-share-nothing-written) hold numbers only. In a program with
+  [calls that share nothing written](#calls-that-share-nothing-written), or that [write apart](#calls-in-a-row-that-write-apart), read nothing another one writes. In a program with
   neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
   program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
   it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
@@ -4482,7 +4482,9 @@ refuses nothing (D1781).
   writes reads it again.
 - **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
   items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
-  attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
+  attribute at all. [Calls in a row that write apart](#calls-in-a-row-that-write-apart) do write attributes. But only the calls of one run stand between
+  their start and their join, and what one of them writes no other one reads, so a loop inside one never sees another's writes. Every loop around them, and
+  everything else that runs beside the function, still counts their writes: the study takes a started call as a call of the function that starts it. A row of what a function writes can't tell a copy from its original, so this is not asked while
   compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
   tests/loops/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
   someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves

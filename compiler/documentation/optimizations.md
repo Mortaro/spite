@@ -9693,6 +9693,23 @@ stay in order, with the reason, under "Calls run one after the other", and each 
 **What a program can observe:** the time, and which of two crashing calls reports
 ([the first crash stops every thread](#the-first-crash-stops-every-thread)). Not in `--hot-reload`, `--repl` or `--development` builds.
 
+### A size known only while the program runs is asked for first
+
+```gdscript piece
+var left = walked(rounds)
+var right = walked(rounds)
+```
+
+How much `walked(rounds)` does depends on a number that the compiler doesn't know (mortaro/spite#221). It knows what one round weighs, though. So it works
+out from how many rounds on a call weighs a million, and the program compares the number with that before the calls: with rounds of weight 12, `rounds` must be
+at least 83,334. If so, the calls run at once; otherwise they run as written (`calls_apart/size_asked.spite`).
+
+The number may be handed over, be an attribute of the object, or be the count of a list whose items weigh 256 or more each. The loop that counts to it may stand in the
+called function or in one it calls, and inside a loop whose rounds are known. When several loops qualify, the one that needs the fewest rounds is asked about.
+
+**What it costs:** one comparison, and the calls are in the program twice. **When it does not apply:** the loop stands behind an `if`, doesn't start at a written number, or counts to something
+the called function works out itself. **What a program can observe:** the time.
+
 ## The first crash stops every thread
 
 A program that runs threads (the pool, the bands, a foreign callback) halts once, with one report: the first thread
@@ -9914,6 +9931,17 @@ between from three items on, also when its first item then turns out to be light
 loop. So is a chain that isn't the value of a `var`, and every chain of a
 build that swaps code. **What a program can observe:** the time. Checked by
 `tests/optimizing/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/optimizing/a_map_waits_only_for_steps_nobody_sees`.
+
+### A chain that stays in order is in the report
+
+`particles.filter_is_awake().sum_energy()` is one loop that adds as it goes, so it runs in order however heavy `energy` is. When the work of one item weighs 256 or more,
+the optimization report lists such a chain under "Loops run in order", with the reason (mortaro/spite#220):
+
+- `` `filter_is_awake.sum_energy` over a `List<Particle>` runs in order: only a chain that ends in an `each` or a `map` runs in bands ``;
+- or, when it ends in a `map`, that its list isn't given to a `var`, or that somebody could see the steps before it run first.
+
+A chain whose map was tried and refused is listed with what refused the map, as any walk is. A chain that ends in an `each` isn't built as one loop: the steps before it make their list,
+and the `each` [runs in bands over it](#a-walk-given-a-named-function-runs-in-bands).
 
 ## A parameter every call passes the same constant is that constant
 

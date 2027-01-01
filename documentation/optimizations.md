@@ -2039,6 +2039,20 @@ answers is what running the calls one after another gives. If one crashes, the f
 program at once with its report, listing the frames of the thread that crashed, and nothing after it runs; when two
 would crash, either report may be the one you see, and you see exactly one. Not in an inspectable build.
 
+### Calls in a row that change different things run at once
+
+```gdscript piece
+first.work()
+second.work()
+```
+
+Calls that change something run at once too, when none of them changes what another one uses. They may be functions of two classes, two functions of one
+object that use different attributes, or the same function of two objects. For two objects, the program first looks whether anything else holds what they change.
+If so, the calls run in order.
+
+Each call must weigh enough. When that depends on a number known only while the program runs, as in `walker.walk(rounds)`, the number is compared first.
+The [optimization report](compiler.md#read-what-was-not-optimised) names the calls that run at once and, for heavy calls that run in order, why.
+
 ## Registers and the machine code
 
 The compiler places values in registers and shapes the machine code. Nothing of this changes what a program computes;

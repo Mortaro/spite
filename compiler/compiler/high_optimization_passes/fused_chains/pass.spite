@@ -137,6 +137,7 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
         walked = copied(first, first_class)
         note_a_copy(first_class)
     }
+    note_the_chain(call, first_class)
     var fused = fused_function(chain.steps, first_class)
     if not walks_a_copy {
         note_a_map_apart(call, first_class)
@@ -202,6 +203,26 @@ func step_may_change_the_list(index: Integer, first_class: Model.ClassModel): Bo
 }
 
 # ../../../documentation/optimizations.md#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list
+# ../../../documentation/optimizations.md#a-chain-that-stays-in-order-is-in-the-report
+func note_the_chain(call: HighIntermediaryRepresentation.Values.Call, first_class: Model.ClassModel) {
+    crash walking and walked_function
+    fallback walked_function.declaration
+    var names = chain.steps.map(written_name_of)
+    var shown = "`{names.join(".")}` over a `{first_class.shown}`"
+    var path = walked_function.declaration.path
+    var noted = HighIntermediaryRepresentation.FusedChain(call, shown, path, walking.line)
+    crash chain.steps.last
+    noted.ends_in_a_map = chain.steps.last.gathers_a_list and maps_apart.is_a_map(chain.steps.last)
+    chained_program.fused_chains.append(noted)
+}
+
+func written_name_of(step: Step): String {
+    if step.function.name.starts_with("_map_to_") {
+        return "map"
+    }
+    return step.function.name
+}
+
 func note_a_map_apart(call: HighIntermediaryRepresentation.Values.Call, first_class: Model.ClassModel) {
     fallback not keeps_to_its_first_items and maps_apart.may_run_apart()
     var merged_before: Model.FunctionModel? = null

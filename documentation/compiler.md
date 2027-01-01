@@ -477,6 +477,8 @@ check and can only say what a line may let go: a build may still keep some of th
 | Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
 | Loops whose room grows as they fill | loops that add to a list or a `Buffer` and could not [set the room aside once](optimizations.md#a-loop-that-fills-gets-its-room-once) | |
 | Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
+| Calls run one after the other | heavy calls in a row that could not [run at once](concurrency.md#calls-in-a-row-run-at-once), with what one of them changes and the other uses | an object of its own for each |
+| Calls run at once | heavy calls in a row that run at once, and why they may | |
 | Singletons other threads reach | which lock each one has and with which others it shares it, or why it needs none | |
 | Links to a parent | each attribute that names an object which keeps this one, as `Player.team` where `Team.players` holds the player, and whether [a held child keeps its parent](memory.md#a-held-child-keeps-its-parent) | hold the parent as well |
 | Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
