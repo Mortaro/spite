@@ -1,0 +1,90 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+
+var crates = List<Crate>()
+var barrels = List<Barrel>()
+var remembered = List<Barrel>()
+
+var _made = 1000
+
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-may-hold-texts-and-other-objects
+func AnItemHoldingABufferHasItsOwnPlace() {
+    load "../../../.shared/written_code"
+    hold_crates()
+    hold_barrels()
+    var crate_in_the_list = item_is_in_the_list("hold_crates", ".Crate.worth")
+    console.print("a crate lies in its list's storage: {crate_in_the_list}")
+    var barrel_in_the_list = item_is_in_the_list("hold_barrels", ".Barrel.worth")
+    console.print("a barrel kept twice lies in its list's storage: {barrel_in_the_list}")
+}
+
+func item_is_in_the_list(name: String, worth: String): Boolean {
+    var lines = code.low("AnItemHoldingABufferHasItsOwnPlace.{name}")
+    var index = 0
+    var address = ""
+    while index < lines.count and address == "" {
+        var line = lines[index]
+        if line.contains(worth) and line.contains(" = bits_32 at ") {
+            var after = line.split(" at ").last
+            crash after
+            var register = after.split(" ").first
+            crash register
+            address = "    {register} = "
+        }
+        index = index + 1
+    }
+    crash address != ""
+    index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with(address) {
+            return line.contains(" add ")
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func hold_crates() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var crate = Crate(index)
+        crates.append(crate)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a thousand crates:", grown)
+    var worth = 0
+    var bytes = 0
+    index = 0
+    while index < crates.count {
+        worth = worth + crates[index].worth
+        bytes = bytes + crates[index].content.filled_bytes
+        index = index + 1
+    }
+    console.print(worth, bytes)
+}
+
+func hold_barrels() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var barrel = Barrel(index)
+        barrels.append(barrel)
+        remembered.append(barrel)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a thousand barrels kept twice:", grown)
+    var worth = 0
+    var bytes = 0
+    index = 0
+    while index < barrels.count {
+        worth = worth + barrels[index].worth
+        bytes = bytes + barrels[index].content.filled_bytes
+        index = index + 1
+    }
+    console.print(worth, bytes, remembered.count)
+}
