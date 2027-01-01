@@ -3263,8 +3263,8 @@ func authorize_open(): Boolean {
 attributes, which takes no more than its attributes. A walk over `functions` lists them once for each class it walks.
 
 **What a program can observe:** nothing but the time and memory of its build. `SPITE_COMPILER_CHECKS=listings` tells how
-often a whole list was made (`tests/reflection/a_function_looked_up_by_name_lists_no_other`: once, for the walk, where each
-look-up made one before).
+often a whole list was made: as often for a class of 30 functions as for one of 10
+(`tests/reflection/a_function_looked_up_by_name_lists_no_other`), where each look-up made one before.
 
 ## A read of what a class object holds is its answer
 

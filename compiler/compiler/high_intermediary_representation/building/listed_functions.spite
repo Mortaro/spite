@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-class-lists-its-functions-in-one-order
 
+uses checks = CommandLine.AskedChecks()
+
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -15,6 +17,9 @@ func ListedFunctions(starting_context: Context, starting_values: Values) {
 }
 
 func of(model: Model.ClassModel): List<Model.FunctionModel> {
+    if checks.counts_the_listings {
+        context.whole_function_listings = context.whole_function_listings + 1
+    }
     var equality = Equality(context, values)
     equality.list_the_given_equals(model)
     var placed = List<Model.FunctionModel>()
@@ -53,7 +58,8 @@ func written_named(model: Model.ClassModel, name: String): Model.FunctionModel? 
 }
 
 func listed_accessor_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
-    var attribute = model.attribute_named(stored_name_of(name))
+    var stored = stored_name_of(name)
+    var attribute = model.attribute_named(stored)
     fallback attribute and may_list_accessors_of(attribute)
     var names = Model.AccessorNames()
     fallback names.getter_of(attribute.name) == name or names.setter_of(attribute.name) == name

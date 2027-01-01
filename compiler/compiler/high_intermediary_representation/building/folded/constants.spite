@@ -1,6 +1,5 @@
 uses scalars = Model.Scalars()
 uses environment = Environment()
-uses checks = CommandLine.AskedChecks()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -182,6 +181,7 @@ func known_reflection_list(written: Compiler.Expression?): Model.KnownValue? {
 }
 
 func folded_answer(expression: Compiler.Expression): Compiler.Value? {
+    fallback not lists_the_members_of_a_class(expression)
     var known = known_of(expression)
     fallback known
     fallback known.is_reflected
@@ -194,6 +194,12 @@ func folded_answer(expression: Compiler.Expression): Compiler.Value? {
         'function': return null
         'attribute': return null
     }
+}
+
+# ../../../../documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func lists_the_members_of_a_class(expression: Compiler.Expression): Boolean {
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return expression.name == "functions" or expression.name == "attributes"
 }
 
 func truth_value(known: Model.KnownValue): Compiler.Value {
@@ -806,9 +812,6 @@ func attributes_of(model: Model.ClassModel): Model.KnownValue? {
 }
 
 func add_the_functions_of(model: Model.ClassModel, listed: Model.KnownValue) {
-    if checks.counts_the_listings {
-        context.whole_function_listings = context.whole_function_listings + 1
-    }
     var reflection = Reflection(context, values)
     var functions = ListedFunctions(context, values).of(model)
     var index = 0
@@ -1133,6 +1136,10 @@ func known_test(written: Compiler.Expression?): Model.KnownValue? {
 }
 
 func known_presence(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var named = known_function_presence(index)
+    if named {
+        return named
+    }
     var listed = known_of(index.target)
     fallback listed and listed.kind == 'list' and listed.is_reflected
     var name = values.known_key_name_of(index.index)
@@ -1146,6 +1153,23 @@ func known_presence(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression
         position = position + 1
     }
     return truth(false, true)
+}
+
+# ../../../../documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func known_function_presence(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Model.KnownValue? {
+    var name = values.known_key_name_of(index.index)
+    fallback name != null
+    return known_function_named_in(index.target, name)
+}
+
+# ../../../../documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
+func known_function_named_in(listing: Compiler.Expression?, name: String): Model.KnownValue? {
+    fallback listing.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and listing.name == "functions"
+    var described = known_described(listing.target)
+    fallback described and described.kind == 'class'
+    fallback context.program.class_named(described.text)
+    var is_listed = lists_a_function(described.text, name)
+    return truth(is_listed, true)
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-null

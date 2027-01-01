@@ -2,12 +2,23 @@ uses console = Console()
 uses program = Program()
 uses build = Build()
 
-var _functions = 30
 var _folder: Path = ".spite/seat"
+var _counts = List<String>()
 
 # ../../../../compiler/documentation/optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others
 func AFunctionLookedUpByNameListsNoOther() {
-    write_the_program()
+    build_with(10)
+    build_with(30)
+    crash _counts.count == 2
+    var fewer = _counts[0]
+    crash fewer
+    var more = _counts[1]
+    crash more
+    console.print("the same count for 10 and 30 functions:", fewer == more)
+}
+
+func build_with(functions: Integer) {
+    write_the_program(functions)
     var compiler = program.environment("SPITE_COMPILER")
     crash compiler != null
     var here = program.working_directory()
@@ -23,7 +34,7 @@ func AFunctionLookedUpByNameListsNoOther() {
     var printed = building.read_output_as_string()
     crash printed != null
     var lines = printed.split("\n")
-    lines.each(show_the_count)
+    lines.each(keep_the_count)
     var executable = ".\\seat.exe"
     if build.target_operating_system != "windows" {
         executable = "./seat"
@@ -36,12 +47,12 @@ func AFunctionLookedUpByNameListsNoOther() {
     console.print(answered.trimmed)
 }
 
-func show_the_count(line: String) {
+func keep_the_count(line: String) {
     fallback line.starts_with("functions of a known class listed whole: ")
-    console.print(line.trimmed)
+    _counts.append(line.trimmed)
 }
 
-func write_the_program() {
+func write_the_program(functions: Integer) {
     var lines = ["uses console = Console()", "", "func Seat() \{", "    Seat.functions.each(look)", "}", ""]
     lines.append("func look(function: FunctionDeclaration) \{")
     lines.append("    var owner = function.owner_class")
@@ -50,7 +61,7 @@ func write_the_program() {
     lines.append("    }")
     lines.append("}")
     var index = 0
-    while index < _functions {
+    while index < functions {
         lines.append("")
         lines.append("func step_{index}(): Integer \{")
         lines.append("    return {index}")
