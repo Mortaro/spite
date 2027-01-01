@@ -195,14 +195,16 @@ generator gives out registers. It writes each function before and after, so a tu
 and tells one line for each pass:
 
 ```text
-another turn: Compiler.LowOptimizationPasses.DeadCode changes 3 of 120 functions, 1 of them keeping their size; instructions 4100 to 4088, functions 120 to 120; first Shop.restock: 'r4 = r2' became 'r5 = r3'; a second turn changes 0
+another turn: Compiler.LowOptimizationPasses.DeadCode changes 3 of 120 functions, 1 of them keeping their size; instructions 4100 to 4088, functions 120 to 120; 2 of them changed by no turn before, instructions 310 to 302; first Shop.restock: 'r4 = r2' became 'r5 = r3'; a second turn changes 0
 another turn: Compiler.LowOptimizationPasses.LiveValues changes nothing
 another turn: Compiler.LowOptimizationPasses.StaticSingleAssignment takes none: its registers are joined again only by EdgeCopies and VersionCoalescing
 ```
 
-A pass that changes something runs a second time right away, and "a second turn changes" says whether it still found something in its own fresh
+Each line also counts the changed functions that no turn before changed, with their size before and after: what the pass finds on
+the finished program, apart from what it finds in the work of the turns before it. A pass that changes something runs a second time right away, and "a second turn changes" says whether it still found something in its own fresh
 result: then it either has a fault or should go on by itself until nothing changes. A pass whose turn at the end would break what the passes after it
-settle says why with `no_other_turn(): String`, and gets none. The turns stay in the executable, so the program it builds must run and answer as the
+settle says why with `no_other_turn(): String`, and gets none. Before each low turn every function's register count is
+[settled](#a-pass-that-adds-a-register-counts-it), and a pass that named a register past it is told. The turns stay in the executable, so the program it builds must run and answer as the
 one built without the check: where it doesn't, the pass keeps something it shouldn't. `diagnostics/another_turn.spite` compares;
 a build that doesn't ask pays one test at the end of each stage.
 

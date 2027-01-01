@@ -14,6 +14,11 @@ var _functions_before = 0
 var _changed = 0
 var _kept_their_size = 0
 var _first_changed = ""
+var _first_is_untouched = false
+var _touched = Dictionary<String, Boolean>()
+var _untouched = 0
+var _untouched_size_before = 0
+var _untouched_size = 0
 var _first_line_before = ""
 var _first_line_after = ""
 var _low_checks = LowIntermediaryRepresentation.Checks()
@@ -24,12 +29,22 @@ var _longest_shown_line = 160
 var _shown_before_a_difference = 40
 
 # ../../documentation/architecture.md#another-turn-for-every-pass
+func begin_the_high(high: HighIntermediaryRepresentation.HighProgram) {
+    _touched = Dictionary<String, Boolean>()
+    note_the_high(high)
+}
+
+# ../../documentation/architecture.md#another-turn-for-every-pass
+func begin_the_low(low: LowIntermediaryRepresentation.LoweredProgram) {
+    _touched = Dictionary<String, Boolean>()
+    note_the_low(low)
+}
+
 func note_the_high(high: HighIntermediaryRepresentation.HighProgram) {
     start_over()
     high.built_functions.each(note_a_high_function)
 }
 
-# ../../documentation/architecture.md#another-turn-for-every-pass
 func note_the_low(low: LowIntermediaryRepresentation.LoweredProgram) {
     start_over()
     low.lowered_functions.each(note_a_low_function)
@@ -56,11 +71,12 @@ func found(measure: String): String {
     fallback _changed != 0
     var shown = "changes {_changed} of {_functions} functions, {_kept_their_size} of them keeping their size"
     var growth = "{measure} {_size_before} to {_size}, functions {_functions_before} to {_functions}"
+    var untouched = "{_untouched} of them changed by no turn before, {measure} {_untouched_size_before} to {_untouched_size}"
     var first = "first {_first_changed}: '{_first_line_before}' became '{_first_line_after}'"
     if _uncounted > 0 {
-        return "{shown}; {growth}; {first}; {uncounted_text()}"
+        return "{shown}; {growth}; {untouched}; {first}; {uncounted_text}"
     }
-    return "{shown}; {growth}; {first}"
+    return "{shown}; {growth}; {untouched}; {first}"
 }
 
 # ../../documentation/architecture.md#another-turn-for-every-pass
@@ -96,10 +112,10 @@ func settle_the_register_count(function: LowIntermediaryRepresentation.LowFuncti
 # ../../documentation/architecture.md#another-turn-for-every-pass
 func tell_the_uncounted_before() {
     fallback _uncounted > 0
-    error_lines.tell("another turn: before the turns, {uncounted_text()}")
+    error_lines.tell("another turn: before the turns, {uncounted_text}")
 }
 
-func uncounted_text(): String {
+func get_uncounted_text(): String {
     return "{_uncounted} functions name a register past their count, first {_first_uncounted}"
 }
 
@@ -146,6 +162,10 @@ func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<
     _changed = 0
     _kept_their_size = 0
     _first_changed = ""
+    _first_is_untouched = false
+    _untouched = 0
+    _untouched_size_before = 0
+    _untouched_size = 0
     var keys = _written.keys()
     var index = 0
     while index < keys.count {
@@ -157,8 +177,9 @@ func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<
     index = 0
     while index < earlier_keys.count {
         var key = earlier_keys[index]
-        if not _written.contains(key) {
-            note_a_change(key, before[key], "")
+        var size_before = sizes_before[key]
+        if not _written.contains(key) and size_before != null {
+            note_a_change(key, before[key], "", size_before, 0)
         }
         index = index + 1
     }
@@ -167,21 +188,30 @@ func compared_with(before: Dictionary<String, String>, sizes_before: Dictionary<
 
 func compare_a_function(key: String, written_before: String?, size_before: Integer?) {
     var written = _written[key]
-    crash written
-    if written_before == null {
-        note_a_change(key, "", written)
+    var size = _sizes[key]
+    crash written and size != null
+    if written_before == null or size_before == null {
+        note_a_change(key, "", written, 0, size)
         return
     }
     fallback written != written_before
-    note_a_change(key, written_before, written)
-    fallback size_before == _sizes[key]
+    note_a_change(key, written_before, written, size_before, size)
+    fallback size_before == size
     _kept_their_size = _kept_their_size + 1
 }
 
-func note_a_change(key: String, written_before: String?, written: String) {
+func note_a_change(key: String, written_before: String?, written: String, size_before: Integer, size: Integer) {
     _changed = _changed + 1
-    fallback _first_changed.is_empty
+    var is_untouched = not _touched.contains(key)
+    _touched[key] = true
+    if is_untouched {
+        _untouched = _untouched + 1
+        _untouched_size_before = _untouched_size_before + size_before
+        _untouched_size = _untouched_size + size
+    }
+    fallback _first_changed.is_empty or is_untouched and not _first_is_untouched
     _first_changed = key
+    _first_is_untouched = is_untouched
     var lines_before = List<String>()
     if written_before {
         lines_before = written_before.lines()
@@ -220,3 +250,4 @@ func line_at(lines: List<String>, index: Integer): String {
     var line = lines[index]
     return line.trimmed
 }
+
