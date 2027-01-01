@@ -1,0 +1,79 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var compiler = ""
+var library = ""
+var served: Path? = null
+
+var _port = 47383
+
+# ../../../../documentation/repl.md#remote---repl-port
+func APortFileLeftBehindNamesNoProgram() {
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    library = "{build.program}/../../../../standard_library"
+    served = "{build.program}/served"
+    crash served
+    make_a_folder(".")
+    make_a_folder(".spite")
+    make_a_folder(".spite/build")
+    var from: Path? = "{build.program}/served.txt"
+    crash from
+    var text = File(from).read_as_string()
+    crash text != null
+    write_a_text("served.spite", text)
+    var somebody_else = Tcp.Server()
+    crash somebody_else.listen_locally(_port)
+    write_a_text(".spite/build/served.repl_port", _port)
+    console.print("a line finds nobody:")
+    run("--eval=player_name >answer.txt 2>&1")
+    write_a_text("typed.txt", "player_name\nProgram().exit(0)\n")
+    console.print("the prompt starts the program:")
+    run("--repl --hot-reload=false --standard-library-path={library} <typed.txt >answer.txt 2>&1")
+    var written = text_of(".spite/build/served.repl_port")
+    console.print("it listens on a port of its own: {written != _port}")
+    somebody_else.close()
+}
+
+func run(given: String) {
+    crash served
+    var no_arguments = List<String>()
+    var asking = Process("({compiler} {given})", no_arguments)
+    asking.working_directory = served
+    var code = asking.run()
+    crash code != null
+    var answer = text_of("answer.txt")
+    var lines = answer.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func print_a_line(line: String) {
+    var told = line.replace("spite> ", "").trimmed
+    fallback not told.is_empty and not told.starts_with("spite: repl listening on")
+    console.print(told)
+}
+
+func text_of(name: Path): String {
+    crash served
+    var path = served.joined(name)
+    var text = File(path).read_as_string()
+    crash text != null
+    return text
+}
+
+func write_a_text(name: Path, text: String) {
+    crash served
+    var path = served.joined(name)
+    crash File(path).write_string(text)
+}
+
+func make_a_folder(name: Path) {
+    crash served
+    var path = served.joined(name)
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

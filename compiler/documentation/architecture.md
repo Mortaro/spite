@@ -2437,7 +2437,7 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
   `low_intermediary_representation/written_functions`), not a rule with a message.
 - `diagnostics/failure.spite` (`Diagnostics.Failure`) ends the compile; only `Validators.Answer.tell`, an entry or a
   proof builds one. A
-  command-line rule that stops a run with no compile to tell it in (`--connect`, a compiler not handed its flags)
+  command-line rule that stops a run with no compile to tell it in (`--eval`, a compiler not handed its flags)
   prints its `error:` line itself and exits with 1.
 - A validator finds the mistake itself (AGENTS.md): it is handed content and decides from it. No caller decides a
   mistake and hands it the kind, the words or a flag to print (D1975).

@@ -49,15 +49,15 @@ func test_computed_receiver() {
     crash program.is_refused(["computed_receiver.spite:6: error: '(start + offset).maximum(...)' calls a function on a value computed in place: name it first ('var named = start + offset') and call 'named.maximum(...)', since only a name calls a function (in ComputedReceiver.ComputedReceiver)"])
 }
 
-func test_connect_finds_no_running_program() {
-    var program = Compiled("programs", "connect_finds_no_running_program")
-    program.flags = ["--connect", "--command=1"]
-    crash program.is_refused(["error: no program run in this folder listens for lines (.spite/build/connect_finds_no_running_program.repl_port is not there): start it with 'spite' in this folder, or give the port, spite --connect=4000"])
+func test_eval_finds_no_running_program() {
+    var program = Compiled("programs", "eval_finds_no_running_program")
+    program.flags = ["--eval=1"]
+    crash program.is_refused(["error: no program runs in this folder: start it with 'spite', or name the port of one that runs elsewhere, with --repl-port=4000"])
 }
 
-func test_connect_finds_nothing_listening() {
-    var program = Compiled("programs", "connect_finds_nothing_listening")
-    program.flags = ["--connect=1"]
+func test_eval_finds_nothing_listening() {
+    var program = Compiled("programs", "eval_finds_nothing_listening")
+    program.flags = ["--repl-port=1", "--eval=1"]
     crash program.is_refused(["error: nothing is listening on 127.0.0.1:1"])
 }
 
@@ -751,32 +751,7 @@ func test_the_workbench_ends_only_what_it_started() {
 
 func test_the_workbench_names_what_failed_in_a_landing() {
     var program = Started("programs", "the_workbench_names_what_failed_in_a_landing")
-    crash program.answers([
-        "with a bad mood"
-        "tests/moody, development: 0 passed, 1 failed, in ..."
-        "tests/moody, release: 0 passed, 1 failed, in ..."
-        "tests/calm, development: 1 passed, 0 failed, in ..."
-        "tests/calm, release: 1 passed, 0 failed, in ..."
-        "tests/hasty, development: 1 passed, 0 failed, in ..."
-        "tests/hasty, release: 1 passed, 0 failed, in ..."
-        ""
-        "failed:"
-        "  Tests.Moody.MoodyTests.test_mood: ...tests_moody_development.txt"
-        "  Tests.Moody.MoodyTests.test_mood: ...tests_moody_release.txt"
-        ""
-        "corrected while the tests were read, so commit these too:"
-        "  tests/hasty/hasty_tests.spite: ...tests_hasty_development.txt"
-        "the landing is proven: false"
-        "with a good mood"
-        "tests/hasty, development: 1 passed, 0 failed, in ..."
-        "tests/hasty, release: 1 passed, 0 failed, in ..."
-        "tests/moody, development: 1 passed, 0 failed, in ..."
-        "tests/moody, release: 1 passed, 0 failed, in ..."
-        "tests/calm, development: passed before"
-        "tests/calm, release: passed before"
-        "everything passed"
-        "the landing is proven: true"
-    ])
+    crash program.answers(["with a bad mood", "tests/moody, development: 0 passed, 1 failed, in ...", "tests/moody, release: 0 passed, 1 failed, in ...", "tests/calm, development: 1 passed, 0 failed, in ...", "tests/calm, release: 1 passed, 0 failed, in ...", "tests/hasty, development: 1 passed, 0 failed, in ...", "tests/hasty, release: 1 passed, 0 failed, in ...", "", "failed:", "  Tests.Moody.MoodyTests.test_mood: ...tests_moody_development.txt", "  Tests.Moody.MoodyTests.test_mood: ...tests_moody_release.txt", "", "corrected while the tests were read, so commit these too:", "  tests/hasty/hasty_tests.spite: ...tests_hasty_development.txt", "the landing is proven: false", "with a good mood", "tests/hasty, development: 1 passed, 0 failed, in ...", "tests/hasty, release: 1 passed, 0 failed, in ...", "tests/moody, development: 1 passed, 0 failed, in ...", "tests/moody, release: 1 passed, 0 failed, in ...", "tests/calm, development: passed before", "tests/calm, release: passed before", "everything passed", "the landing is proven: true"])
 }
 
 func test_the_workbench_compares_speed() {

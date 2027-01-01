@@ -31,9 +31,9 @@ is given by position.
 ```bash
 spite                                   the development build, run: reloads every save, listens for lines on a free port it prints
 spite --release                         the optimised build, run: what you ship and measure (every pass, no port, no swap)
-spite --connect --command="..."         send a line to the program a plain spite runs in this folder (it finds the port)
+spite --eval="..."                      run a line in the program that runs in this folder and print its answer as JSON (it finds the port; --repl-port=4000 for a program elsewhere; an error when none runs)
 spite --debug-memory                    print the allocation balance at the end; writes <name>.classes (object number, class); a block written after its free stops it (the program wrote memory after freeing it)
-spite --repl                            run with a console of Spite lines (a REPL)
+spite --repl                            a prompt of Spite lines, for a person: in the program that runs in this folder already, else it starts the program with one
 spite --repl-port=4000                  listen on that port, and stay up after the constructor returns until a line ends it
 spite --validate-unreached              check the code nothing reaches too: every file and function, called or not (builds nothing, keeps an old executable; with --build it also builds)
 spite --build                           build .spite/build/program.exe without running it (--release --build: the optimised one) (on Linux: .spite/build/program, no ending, already executable)
@@ -54,7 +54,7 @@ and keep it running. It ends when its constructor returns, unless a client is co
 a run the program starts of its own executable (each test `Test` runs apart) goes on without it (on a given port
 saying `spite: another run of this program serves ...`); a given port another program holds stops the start with
 `error: the REPL could not listen on 127.0.0.1:4000, which another program holds: build with another --repl-port`.
-The listener has no authentication, on `127.0.0.1` only; a connection opening like a browser's request is closed. Save a file, then send a line of Spite: `spite --connect --command="..."` (in the folder; `--connect=4000` from anywhere)
+The listener has no authentication, on `127.0.0.1` only; a connection opening like a browser's request is closed. Save a file, then send a line of Spite: `spite --eval="..."` (in the folder; with `--repl-port=4000` from anywhere)
 first swaps in every save the watcher has seen, then runs the line in the program and answers one JSON line, the
 value and its class or the compiler's error; objects keep their state. A line sent while the constructor still runs
 waits at each check point until every attribute of the program it reads (through the program's functions it calls)

@@ -116,23 +116,13 @@ func is_decided(name: String): Boolean {
 
 # ../../../documentation/repl.md#remote---repl-port
 func remove_a_left_port_file() {
-    var path = beside_the_executable("repl_port")
-    var left = File(path)
-    fallback left.exists()
-    var text = left.read_as_string()
-    var written = ""
-    if text != null {
-        written = text.trimmed
-    }
-    var left_port: Integer? = written
-    if left_port != null {
-        var probe = Tcp.Server()
-        fallback probe.listen_locally(left_port)
-        probe.close()
-    }
+    var executable = executable_path()
+    var served = ServedPort(executable)
+    var left = served.port_file()
+    fallback left.exists() and served.port() == 0
     var removed = left.remove()
     var writable = Validators.CommandLine.WritableFile.Validator()
-    var writing = Attempt(path, removed)
+    var writing = Attempt(left.path, removed)
     var writable_answer = writable.check(writing)
     writable_answer.tell()
 }

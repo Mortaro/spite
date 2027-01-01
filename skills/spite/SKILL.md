@@ -39,7 +39,7 @@ This is the only way to work on a Spite program. Agents that skip it waste minut
    written (a check); to keep such a one open for lines, start it with `spite --repl-port=<port>`.
 2. **Edit and save.** The reload compiles what changed, writes its fixes into your files and swaps the new code into
    the running program. That is the validation: no separate `--validate-unreached`, no fresh build.
-3. **Send a line and read its answer:** `spite --connect --command="..."` in the program's folder (it finds the
+3. **Send a line and read its answer:** `spite --eval="..."` in the program's folder (it finds the
    port). A line first swaps in every save, so its answer is the reload's answer: whether your save compiled (the
    compiler's error, with the fix to write) and what the code now does. Drive the program's own checks this way.
 4. **Read your file back** before editing it again: the reload may have rewritten it with a `fixed:` line.
@@ -100,7 +100,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    That server writes the machine code of what the program reaches, and of a function nothing calls (one a typed
    line or reflection may call) at its first call; behaviour is the same as a full build's. Never run `.spite/build/<program>.exe` of a plain `spite`
    run alone: it needs its server (use `--build` for an executable that runs alone).
-2. **Ask the program instead of printing**, with lines of Spite: `spite --connect --command="goblin.roar()"`.
+2. **Ask the program instead of printing**, with lines of Spite: `spite --eval="goblin.roar()"`.
    A line sent while the constructor still runs waits until what it reads is set, never running against a
    half-built program (`'snapshot' is not set yet at this point` once the constructor has returned without it).
    A line first swaps in every save the watcher has seen, so it runs against the new code: never poll, never sleep.
@@ -116,7 +116,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
      `String`, numbers and `Boolean` for what you drive often.
-   - A line never rewrites a file of the program; `spite --connect` passes `\"` inside a quoted argument through as `"`.
+   - A line never rewrites a file of the program; `spite --eval` passes `\"` inside a quoted argument through as `"`.
 3. **A function may take or answer something else after a save.** Code that starts after the save calls the new one.
    Code that still runs (a loop in the entry) and a function value taken before keep the old one, until the
    program starts again. If the same or a later save also removes or retypes an attribute that this old code reads

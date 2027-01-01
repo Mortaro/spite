@@ -41,7 +41,7 @@ given by position.
 `CommandLine` then finds the program's folder and entry (always the folder the compiler runs in), the standard library
 (the one the compiler carries, or `--standard-library-path`), and removes what the last build left.
 
-`test` is the one setting read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
+`test` and `eval` are read from the command line alone, since a variable named `TEST` stands on many machines for something else. A
 bare `--test` means the same as `--test=true`: every test.
 
 ### What it answers
@@ -89,7 +89,8 @@ start, a reload, the kept build's key and the reload code written into a develop
 
 Some runs are answered before any stage starts, each by a class in `command_line/`:
 
-- `spite --connect` sends a line to a running program and prints its answer (`connect.spite`).
+- `spite --eval` sends a line to the program that runs in the folder and prints its answer, and `spite --repl` goes into that program when there is
+  one (`connect.spite`).
 - A typed line that only calls a function of the entry with plain values is run as it is (`quick_call.spite`).
 - A development run whose program has not changed starts the last build again (`compile_server/kept_build.spite`).
 - The compile server, started beside a development build, stays up and answers questions

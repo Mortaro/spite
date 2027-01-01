@@ -11,7 +11,7 @@ var _most_tries = 600
 var _tenth_of_a_second = 100
 
 # ../../../../documentation/repl.md#remote---repl-port
-func ReplConnectTypedByHandSendsEachLine() {
+func ReplGoesIntoTheRunningProgram() {
     var named = program.environment("SPITE_COMPILER")
     crash named != null
     compiler = named
@@ -32,7 +32,7 @@ func ReplConnectTypedByHandSendsEachLine() {
     var typed_path = served.joined("typed.txt")
     crash File(typed_path).write_string(lines)
     var no_arguments = List<String>()
-    var typing = Process("({compiler} --connect <typed.txt >answer.txt 2>&1)", no_arguments)
+    var typing = Process("({compiler} --repl <typed.txt >answer.txt 2>&1)", no_arguments)
     typing.working_directory = served
     var typed = typing.run()
     crash typed != null
@@ -41,7 +41,7 @@ func ReplConnectTypedByHandSendsEachLine() {
     crash answer != null
     console.print("typed {typed}:")
     console.print(answer.trimmed)
-    var ending = compiling(["--connect", "--command=Program().exit(0)"])
+    var ending = compiling(["--eval=Program().exit(0)"])
     var ended = ending.run()
     crash ended != null
 }

@@ -4,87 +4,58 @@ uses console = Console()
 uses environment = Environment()
 var program = Program()
 
-var port_rule = Validators.CommandLine.ConnectPort.Validator()
 var connection = Validators.CommandLine.Connection.Validator()
-var is_asked = false
-var finds_the_port = false
-var written_port = ""
-
-var _flag = "connect"
+var port_rule = Validators.CommandLine.ConnectPort.Validator()
+var socket = Tcp.Client()
 
 # ../../../documentation/repl.md#remote---repl-port
 func asks(): Boolean {
-    var bare = "--{_flag}"
-    var with_a_port = "{bare}="
-    var given = environment.given_flags
-    var index = 0
-    while index < given.count {
-        var argument = given[index]
-        if argument == bare {
-            is_asked = true
-            finds_the_port = true
-        } else if argument.starts_with(with_a_port) {
-            is_asked = true
-            var start = with_a_port.length
-            var length = argument.length
-            var port_text = argument.slice(start, length)
-            crash port_text != null
-            written_port = port_text
-        }
-        index = index + 1
+    if environment.asks_for_a_line {
+        return true
     }
-    return is_asked
+    var restarts = Fixes.Restarts()
+    fallback environment.opens_a_prompt and not restarts.is_run_by_a_compiler()
+    var port = asked_port()
+    fallback port_rule.is_a_port(port)
+    return socket.connect_locally(port)
 }
 
 func run() {
-    var port = asked_port()
-    var command = environment.command
-    var has_a_command = not command.is_empty
-    var socket = Tcp.Client()
-    var connected = socket.connect_locally(port)
-    var listening = Attempt("127.0.0.1:{port}", connected)
-    if finds_the_port {
-        var path = port_file_path()
-        connection.check_the_found_listener(listening, path)
+    if environment.asks_for_a_line {
+        send_the_line()
     } else {
-        connection.check_the_listener(listening)
+        console.error("spite: the program of this folder runs already, so the prompt is in that one")
+        talk()
     }
-    if has_a_command {
-        var answered = asked(socket, command)
-        console.print(answered)
-        socket.close()
-        return
-    }
-    talk(socket)
     socket.close()
 }
 
 # ../../../documentation/repl.md#remote---repl-port
-func asked_port(): Integer {
-    if not finds_the_port {
-        var given: Integer? = written_port
-        port_rule.check(given)
-        crash given != null
-        return given
-    }
-    var path = port_file_path()
-    var file_path: Path? = path
-    crash file_path
-    var file = File(file_path)
-    var written = ""
-    if file.exists() {
-        var text = file.read_as_string()
-        crash text != null
-        written = text.trimmed
-    }
-    var found: Integer? = written
-    port_rule.check_the_port_file(path, written, found)
-    crash found != null
-    return found
+func send_the_line() {
+    var port = asked_port()
+    port_rule.check(port)
+    var connected = socket.connect_locally(port)
+    var listening = Attempt("127.0.0.1:{port}", connected)
+    connection.check_the_listener(listening)
+    var answered = asked(environment.eval)
+    console.print(answered)
 }
 
 # ../../../documentation/repl.md#remote---repl-port
-func port_file_path(): String {
+func asked_port(): Integer {
+    if environment.repl_port != 0 {
+        return environment.repl_port
+    }
+    var executable = executable_path()
+    var served = ServedPort(executable)
+    return served.port()
+}
+
+# ../../../documentation/repl.md#a-scratch-pad
+func executable_path(): String {
+    if not environment.executable_path.is_empty {
+        return environment.executable_path
+    }
     var working = program.working_directory()
     crash working != null
     var folder = working.replace("\\", "/")
@@ -97,26 +68,26 @@ func port_file_path(): String {
     crash entry_path
     var entry_file = File(entry_path)
     if not entry_file.exists() and pad.exists() {
-        return "{pad.folder}/.spite/build/{pad.name}.repl_port"
+        return "{pad.folder}/.spite/build/{pad.name}"
     }
-    return ".spite/build/{name}.repl_port"
+    return ".spite/build/{name}"
 }
 
-func asked(socket: Tcp.Client, command: String): String {
-    var sent = socket.write_line(command)
-    var sending = Attempt(command, sent)
+func asked(line: String): String {
+    var sent = socket.write_line(line)
+    var sending = Attempt(line, sent)
     connection.check_the_write(sending)
-    var answered = read_an_answer(socket)
-    var lines = command.split("\n")
+    var answered = read_an_answer()
+    var lines = line.split("\n")
     var waiting = lines.count - 1
     while waiting > 0 and continues(answered) {
-        answered = read_an_answer(socket)
+        answered = read_an_answer()
         waiting = waiting - 1
     }
     return answered
 }
 
-func read_an_answer(socket: Tcp.Client): String {
+func read_an_answer(): String {
     var answered = socket.read_line()
     connection.check_the_answer(answered)
     crash answered != null
@@ -128,8 +99,8 @@ func continues(answered: String): Boolean {
     return answered.contains("\"continues\":true")
 }
 
-func talk(socket: Tcp.Client) {
-    greet(socket)
+func talk() {
+    greet()
     var prompt = "spite> "
     var keeps_going = true
     while keeps_going {
@@ -139,7 +110,7 @@ func talk(socket: Tcp.Client) {
             console.print("")
             return
         }
-        var answered = asked(socket, line)
+        var answered = asked(line)
         prompt = "spite> "
         if continues(answered) {
             prompt = "...> "
@@ -153,12 +124,12 @@ func talk(socket: Tcp.Client) {
 }
 
 # ../../../documentation/repl.md#remote---repl-port
-func greet(socket: Tcp.Client) {
+func greet() {
     var sent = socket.write_line("")
     var sending = Attempt("", sent)
     connection.check_the_write(sending)
-    var answered = socket.read_line()
-    connection.check_the_answer(answered)
+    var answered = read_an_answer()
+    connection.check_the_greeting(answered)
 }
 
 func shown_of(answered: String): String {

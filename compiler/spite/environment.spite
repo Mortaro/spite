@@ -29,7 +29,7 @@ var writes_the_start = false
 var is_kept_by_a_keeper = false
 var ends_with_its_keeper = ""
 var ends_the_server_at = 0
-var command = ""
+var eval = ""
 var help = false
 
 var _watches_the_counts = false
@@ -45,6 +45,9 @@ func Environment() {
     _read_settings()
     if not asks_for_the_tests {
         test = ""
+    }
+    if not asks_for_a_line {
+        eval = ""
     }
     _refuse_the_undeclared()
 }
@@ -116,6 +119,13 @@ func get_reads_the_console(): Boolean {
     return repl
 }
 
+# ../../documentation/repl.md#remote---repl-port
+func get_opens_a_prompt(): Boolean {
+    var is_launched = reloads or writes_the_start
+    var runs_nothing = build or validate_unreached or release or asks_for_the_tests
+    return repl and not is_launched and not runs_nothing
+}
+
 func get_keeps_every_fallback(): Boolean {
     return trace_fallbacks
 }
@@ -185,6 +195,12 @@ func get_given_flags(): List<String> {
 # ../../documentation/testing.md#run-the-tests-of-a-program
 func get_asks_for_the_tests(): Boolean {
     var written = _written("test")
+    return written != null
+}
+
+# ../../documentation/repl.md#remote---repl-port
+func get_asks_for_a_line(): Boolean {
+    var written = _written("eval")
     return written != null
 }
 

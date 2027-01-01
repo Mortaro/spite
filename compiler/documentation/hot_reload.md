@@ -542,6 +542,7 @@ The watcher counts no tries. It waits for locks, which the system lets go of whe
 | `<program>.compile_server_run_<stamp>.lock` | the run you started | before it starts a watcher | its program has ended |
 | `<program>.running_<id>_<number>.lock` | the program, and every copy of it that it starts with the same id | as it starts, before its own code | it ends |
 | `<program>.running_<id>.lock` (the gate) | a program while it takes its own lock, the watcher while it looks for them | | a moment |
+| `<program>.repl_port_<port>.lock` | the program that listens there | before it writes `<program>.repl_port` | it ends |
 | `<program>.development_start.lock` | the server that writes a start | before `development_start` says ready | the kept build is written |
 
 The watcher waits for the run's lock (the run names it in `SPITE_RUN_LOCK`), so a program that starts late keeps its server: nobody has given up on it. Then it waits for
@@ -566,6 +567,13 @@ the watcher of the run before still holds. That watcher's own file, `<program>.c
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
 not used.
+
+### A port file is believed while its program runs
+
+A program that was stopped leaves `<program>.repl_port` behind, and the next free port is often the same one. So a program of another folder may listen
+there, and a line would run in the wrong one. The program therefore holds the lock of `<program>.repl_port_<port>.lock` as long as it listens. `ServedPort`
+(`command_line/served_port.spite`) answers the port only while somebody holds that lock. `--eval` and `--repl` ask it, and a start that finds the
+lock free removes the file and takes a free port. The port is part of the lock's name, so two runs of one program never wait for each other.
 
 ### A kept server ends with its keeper
 

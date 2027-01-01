@@ -17,7 +17,8 @@ spite --build                       build without running (add --release for the
 spite --test                        build, start the program once and run its tests
 spite --test=CartTests              run the tests of a folder, a class or one test
 spite --validate-unreached          look for mistakes in everything, build nothing
-spite --connect --command="x"       send a line of Spite to the program a plain spite runs in this folder
+spite --eval="x"                    run a line of Spite in the program that runs in this folder
+spite --repl                        the same with a prompt. Starts the program first if it does not run
 spite --executable-path=out/game.exe    put the executable there
 spite --target-operating-system=linux --build    build for Linux
 spite --optimization-report=report.md   write down what could not be made faster, and why
@@ -44,9 +45,9 @@ About the development build:
 
 - **The port.** The program takes the first free port from 41000 on and says which:
 
-      spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --connect --command="..." in this folder
+      spite: repl listening on 127.0.0.1:41000 (pick one with --repl-port=N); send it a line with spite --eval="..." in this folder
 
-  The port is also written to `.spite/build/<name>.repl_port`, where `spite --connect` finds it. Only programs on your own
+  The port is also written to `.spite/build/<name>.repl_port`, where `spite --eval` and `spite --repl` find it. Only programs on your own
   machine can reach the port, but any of them can run code through it.
 - **The end.** The program still ends when its constructor returns. With `--repl`, or a port you name with `--repl-port`, it
   stays until a line ends it: `Program().exit(0)`.

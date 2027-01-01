@@ -160,15 +160,16 @@ as they are.
 **2. Reach into it.** Open another terminal in the same folder and send the program a line of Spite:
 
 ```bash
-spite --connect --command="hero.health = 1000"
-spite --connect --command="hero.gold"
+spite --eval="hero.health = 1000"
+spite --eval="hero.gold"
 ```
 ```text
 {"ok":true,"value":"","type":""}
 {"ok":true,"value":"7","type":"Integer"}
 ```
 
-The line runs inside the program, so it can read, change and call whatever the program has. `spite --connect` alone opens a prompt.
+The line runs inside the program, so it can read, change and call whatever the program has. `spite --repl` opens a prompt
+in it instead.
 
 **3. Make a mistake.** Write `golt` instead of `gold`, and save:
 

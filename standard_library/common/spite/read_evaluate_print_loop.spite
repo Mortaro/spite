@@ -36,6 +36,7 @@ var _asked_remotely = false
 var _shown_now: String? = null
 var _client_spoke = false
 uses _clock = Clock()
+var _serving_lock: LockedFile? = null
 var _accepted_at = Duration(0, 'milliseconds')
 var _line_crashed = false
 var _opening_brace = 123
@@ -104,7 +105,7 @@ func _holds(port: Integer): Boolean {
     var made = Tcp.Server()
     fallback made.listen_locally(port)
     server = made
-    console.error("spite: repl listening on 127.0.0.1:{port} (pick one with --repl-port=N); send it a line with spite --connect --command=\"...\" in this folder")
+    console.error("spite: repl listening on 127.0.0.1:{port} (pick one with --repl-port=N); send it a line with spite --eval=\"...\" in this folder")
     _say_who_serves(port)
     return true
 }
@@ -135,9 +136,20 @@ func listen(port: Integer) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
 func _say_who_serves(port: Integer) {
+    _hold_the_port(port)
     var said = _served_port_file()
     fallback said
     fallback said.write_string(port)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-port-file-is-believed-while-its-program-runs
+func _hold_the_port(port: Integer) {
+    var said = _served_port_file()
+    fallback said
+    var lock_path: Path? = "{said.path}_{port}.lock"
+    fallback lock_path
+    var lock_file = File(lock_path)
+    _serving_lock = lock_file.lock()
 }
 
 # https://github.com/mortaro/spite/blob/master/documentation/repl.md#remote---repl-port
