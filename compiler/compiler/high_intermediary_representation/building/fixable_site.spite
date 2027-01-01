@@ -223,7 +223,7 @@ func opens_alike(written: Compiler.WrittenStatement, built: Compiler.WrittenStat
 # ../../../documentation/fixes.md#a-fix-of-a-statement-reaches-a-tag
 func statement_as_written(context: Context, statement: Compiler.WrittenStatement): Compiler.WrittenStatement {
     if tree_of(context) {
-        return statement
+        return statement_in_the_block(context, statement)
     }
     var built = tree_holding_markup(context)
     if built == null {
@@ -232,6 +232,19 @@ func statement_as_written(context: Context, statement: Compiler.WrittenStatement
     var written = writer.written_statement_at(built, statement.line)
     if written and opens_alike(written, statement) {
         return written
+    }
+    return statement
+}
+
+# ../../../documentation/fixes.md#two-fixes-of-one-switch
+func statement_in_the_block(context: Context, statement: Compiler.WrittenStatement): Compiler.WrittenStatement {
+    var index = 0
+    while index < context.block_statements.count {
+        var held = context.block_statements[index]
+        if held.line == statement.line and opens_alike(held, statement) {
+            return held
+        }
+        index = index + 1
     }
     return statement
 }

@@ -261,6 +261,12 @@ indented no deeper, since it has no value.
 
 `debt.get_negated()` becomes `-debt`, and isn't also read as the getter of `negated`.
 
+### Two fixes of one switch
+
+A `switch` over an enum can have cases that are written as texts and a `_:` that nothing reaches. The texts become values of the enum and the `_:` goes, both in
+one round: each fix changes the statement of the file, never a copy that an earlier fix made for the checks
+(`tests/enums/a_switch_with_two_fixes_is_fixed_at_once`).
+
 ## In a file with tags
 
 Fixes are made in a file with tags as in any other, also inside a tag. Where one would have to change a statement around a tag, it may be an error instead.
