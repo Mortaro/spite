@@ -1,0 +1,54 @@
+var path = ""
+var namespace = ""
+var class_name = ""
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [UnionMembers.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var file = being_checked.walk.file
+    gathered = Validators.Answer()
+    path = file.path
+    namespace = file.namespace
+    class_name = being_checked.class_name
+    file.declarations.each(check_declaration)
+    return gathered
+}
+
+func check_declaration(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
+        refuse_an_empty_union(declaration)
+    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration
+    refuse_an_empty_type(declaration)
+}
+
+# ../../../../../documentation/values_and_types.md#every-place-names-what-it-holds
+func refuse_an_empty_union(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
+    fallback declaration.member_names.is_empty
+    var names = Model.LanguageNames()
+    var is_the_entry_class = namespace == names.owner
+    fallback not is_the_entry_class or not names.names_a_union(declaration.name)
+    var text = "'union {declaration.name}' lists no members, so no value of it can exist: list the classes it holds; only the language's own 'Nothing' is declared empty"
+    var problem = Diagnostics.Problem(path, declaration.line, text)
+    problem.class_name = class_name
+    gathered.mistakes.append(problem)
+}
+
+# ../../../../../documentation/values_and_types.md#every-place-names-what-it-holds
+func refuse_an_empty_type(declaration: AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration) {
+    fallback declaration.members.is_empty
+    var names = Model.LanguageNames()
+    var library = Mapping.LibraryFile()
+    fallback not library.holds(path) or not names.names_the_printable_type(namespace, declaration.name)
+    var text = "'type {declaration.name}' lists no members, so it says nothing of what its values are: list the functions and attributes they are used through, or name their class, or a union of their classes"
+    var problem = Diagnostics.Problem(path, declaration.line, text)
+    problem.class_name = class_name
+    gathered.mistakes.append(problem)
+}

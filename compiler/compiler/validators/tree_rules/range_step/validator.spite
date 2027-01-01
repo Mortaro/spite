@@ -1,0 +1,59 @@
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
+var namespace = ""
+var path = ""
+var class_name = ""
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [CallArgument.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'built'
+}
+
+# ../../../../../documentation/collections.md#a-range-of-numbers
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var walk = being_checked.walk
+    gathered = Validators.Answer()
+    questions = being_checked.questions
+    path = walk.file.path
+    namespace = walk.file.namespace
+    class_name = being_checked.class_name
+    walk.expressions.each(check_found)
+    return gathered
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    check_a_call(found, expression)
+}
+
+func check_a_call(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    call: AbstractSyntaxTree.Shapes.Expressions.CallExpression,
+) {
+    fallback call.arguments.count == 3 and makes_a_range(call)
+    var step = call.arguments[2]
+    fallback step.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression
+    fallback step.kind == 'integer_literal' and step.text == "0"
+    var nearest = Symbols.NearestNames(questions)
+    fallback nearest.reaches_the_library("Range", namespace)
+    var printer = Printers.Spite.ExpressionPrinter(call)
+    var written = printer.text()
+    var text = "'{written}' has a step of 0, so it would never reach its end: give a step that walks toward it, 1 upward or -1 downward"
+    var problem = Diagnostics.Problem(path, found.line, text)
+    problem.class_name = class_name
+    problem.function_name = found.function_name
+    problem.is_among_the_attributes = found.function_name.is_empty
+    gathered.mistakes.append(problem)
+}
+
+func makes_a_range(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression): Boolean {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return callee.is_a_class_name and callee.name == "Range"
+}

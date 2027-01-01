@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 
 uses gathering = Diagnostics.Gathering()
+uses rules = Validators.TreeRules()
 
 var file_reading = Cache.FileReading()
 var file_shapes = FileShapes()
@@ -41,10 +42,12 @@ func parsed_a_text(
     }
     if not gathering.has_found_something {
         var links = Symbols.LinkedFiles(tree)
-        var rules = Validators.AbstractSyntaxTree.EveryRule()
         var class_name = owner.file.class_name
         var questions = Symbols.FileQuestions(symbols, tree.path)
-        var walk = rules.check(tree, class_name, symbols, questions, links)
+        var walk = AbstractSyntaxTree.Walk(tree)
+        var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'read')
+        being_checked.links = links
+        rules.run(being_checked)
         take_a_fresh_walk(symbols, walk, class_name)
     }
     gathering.goes_on = false

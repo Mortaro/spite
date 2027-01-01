@@ -1,0 +1,56 @@
+var path = ""
+var class_name = ""
+var function_name = ""
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [NullDefault.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    gathered = Validators.Answer()
+    walk = being_checked.walk
+    path = walk.file.path
+    class_name = being_checked.class_name
+    function_name = ""
+    walk.attribute_declarations.each(check_attribute)
+    walk.statements.each(check_found)
+    return gathered
+}
+
+func check_attribute(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    check_declared(attribute.name, attribute.declared_type, attribute.line)
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    function_name = found.function_name
+    check_declared(statement.name, statement.declared_type, statement.line)
+}
+
+# ../../../../../documentation/values_and_types.md#nothing
+func check_declared(name: String, declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?, line: Integer) {
+    fallback names_nothing(declared_type)
+    var text = "'{name}' is declared 'Nothing', the union no value is ever of, so it could never hold anything: remove it, or give it the type of what it holds"
+    var problem = Diagnostics.Problem(path, line, text)
+    problem.class_name = class_name
+    if not function_name.is_empty {
+        problem.function_name = function_name
+    }
+    gathered.mistakes.append(problem)
+}
+
+func names_nothing(declared_type: AbstractSyntaxTree.Shapes.Types.NamedType?): Boolean {
+    fallback declared_type
+    fallback declared_type.path.count == 1 and declared_type.arguments.is_empty
+    var names = Model.LanguageNames()
+    crash declared_type.path.first != null
+    return declared_type.path.first == names.empty
+}

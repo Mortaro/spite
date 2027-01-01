@@ -1,6 +1,7 @@
 # ../../../documentation/hot_reload.md#the-checks-run-after-the-swap
 
 uses gathering = Diagnostics.Gathering()
+uses rules = Validators.TreeRules()
 
 var command_line = CommandLine()
 var checks_were_stopped = false
@@ -98,8 +99,10 @@ func check_the_typed_walk(high: HighIntermediaryRepresentation.HighProgram, type
         var class_name = symbols.walked_classes[index]
         crash class_name != null
         if path == typed_path {
-            var rules = Validators.AbstractSyntaxTree.EveryRule()
-            rules.check_after_building(walk, class_name, replacing, symbols)
+            var questions = Symbols.FileQuestions(symbols, walk.file.path)
+            var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'built')
+            being_checked.replacing = replacing
+            rules.run(being_checked)
         }
         index = index + 1
     }

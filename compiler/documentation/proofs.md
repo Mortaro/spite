@@ -1477,7 +1477,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Falls back**: refused, "'fallback' returns what the answer type builds with no arguments, and a ... has none ...".
 - **Lives in**: `desugaring/fallbacks.spite` (`plain_return`, `is_built_with_no_arguments`), the proof `proofs/guard_asserts`,
   judging every `fallback` whose answer type has no such value and every `if` the builder recorded
-  (`note_a_terminal_if`), and `validators/abstract_syntax_tree/default_guard`.
+  (`note_a_terminal_if`), and `validators/tree_rules/default_guard`.
 - **Checked by**: tests/failure/fallback_answers, tests/enums/default_answer_enum,
   tests/failure/fallback_built_with_arguments, tests/constructors/default_guard, tests/proofs/returning_guard,
   tests/proofs/empty_collection_guard, tests/conditions/terminal_if, tests/foreign/library_terminal_if, tests/constructors/fallback_in_constructor,
@@ -1526,7 +1526,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Lives in**: the proof `proofs/switch_cover`, which judges every switch the builder recorded before writing it as
   `if`s (`context.switch_sites`, from `switches.spite`: `check_the_cover`, `check_the_nullable_cover`) with the
   validator `validators/high_intermediary_representation/switch_cover`; a case of the wrong kind is still refused
-  while building the case, and `validators/abstract_syntax_tree/switch_cases` checks the written cases.
+  while building the case, and `validators/tree_rules/switch_cases` checks the written cases.
   A switch is built as a chain of `if`s, so its cover is judged while it is built.
 - **Checked by**: tests/enums/missing_switch_case, tests/enums/control_switch_enum_missing,
   tests/enums/control_switch_number_no_rest,
@@ -6081,7 +6081,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   a loop with two conditions, one of which may still end it; a condition with a call, a getter, a text or an object in it; a program with a foreign
   callback, which may change an attribute or end the program from another thread; an attribute in a build with a prompt, a
   `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
-- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
+- **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/tree_rules/unchanged_loop`,
   `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
   and the class of each target (`calls_that_come_back`).
 - **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends;
@@ -6216,7 +6216,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
 - **Falls back**: an unread attribute is refused (`the attribute 'label' is never read: remove it`); an unread
   singleton binding's words add the other way out, since its making may do more than set its own attributes
   (D5400): `the attribute 'watcher' is never read: remove it, or read something of it if what making it does must stay`.
-- **Lives in**: `validators/abstract_syntax_tree/unused_names`, and the proof `proofs/every_attribute_is_read`
+- **Lives in**: `validators/tree_rules/unused_names`, and the proof `proofs/every_attribute_is_read`
   for attributes, which hands what it found, and whether its fix removed it, to
   `validators/high_intermediary_representation/read_attribute`.
 - **Checked by**: tests/unused/unused_names, written_not_read, unused_attributes, attribute_read_in_another_class,
@@ -6291,7 +6291,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
 - **Status**: built.
 - **Rule**: a construction written as a statement of its own is refused
   ([classes_and_files.md](../../documentation/classes_and_files.md#a-constructed-object-is-kept-and-used)).
-- **Lives in**: `validators/abstract_syntax_tree/dropped_construction`.
+- **Lives in**: `validators/tree_rules/dropped_construction`.
 - **Checked by**: tests/unused/dropped_construction.
 
 ### A drop only gives things back to C
@@ -6408,7 +6408,7 @@ reads every attribute it fills, in every class it reaches. What only that functi
   setting of the compiler's own is checked once, by the library's `Environment` as it reads it
   ([settings](settings_and_plan.md#what-it-answers)); `known_flag` checks the program's own `Build` fields.
 - **Lives in**: the library's `Environment`, `model/setting_text.spite`, `validators/command_line/known_flag`, `validators/name_resolution/settings`,
-  `validators/abstract_syntax_tree/load_statement`.
+  `validators/tree_rules/load_statement`.
 - **Checked by**: tests/settings/flag_value, build_setting_type, build_setting_enum_value, build_setting_class_value,
   build_setting_decimal, build_setting_too_large, build_setting_no_text_becomes, load_unknown_condition, unknown_compiler_flag, bare_flag_not_boolean,
   flag_given_twice, setting_named_like_flag, program_flag, underscore_flag, repl_port_not_a_number,

@@ -5,6 +5,7 @@ uses gathering = Diagnostics.Gathering()
 uses awaited = Diagnostics.Awaited()
 uses environment = Environment()
 uses tree_fixes = TreeFixes()
+uses tree_rules = Validators.TreeRules()
 var program = Program()
 
 var wraps_functions = false
@@ -338,8 +339,7 @@ func check_after_building(
     lone_holes: List<String>,
     decimal_places: List<String>,
 ) {
-    var number_rules = Validators.AbstractSyntaxTree.EveryRule()
-    number_rules.check_the_numbers(walks, walked_classes, decimal_places, this)
+    check_the_numbers(decimal_places)
     var built_holes = AbstractSyntaxTree.BuiltHoles(lone_holes)
     var index = 0
     while index < walks.count {
@@ -348,8 +348,12 @@ func check_after_building(
         crash class_name != null
         var writing = Fixes.AfterBuilding.EveryFix()
         writing.fixed_the_lone_holes(walk, class_name, built_holes, this)
-        var rules = Validators.AbstractSyntaxTree.EveryRule()
-        rules.check_the_lone_holes(walk, class_name, text_holes, other_holes, built_holes)
+        var questions = FileQuestions(this, walk.file.path)
+        var being_checked = Validators.FileBeingChecked(walk, class_name, questions, 'holes')
+        being_checked.text_holes = text_holes
+        being_checked.other_holes = other_holes
+        being_checked.built_holes = built_holes
+        tree_rules.run(being_checked)
         index = index + 1
     }
     index = 0
@@ -359,10 +363,23 @@ func check_after_building(
         crash class_name != null
         var fixing = Fixes.AfterBuilding.EveryFix()
         var checked = fixing.fixed_a_walk_where_it_may(walk, class_name, replacing_functions, this)
-        var rules = Validators.AbstractSyntaxTree.EveryRule()
-        rules.check_after_building(checked, class_name, replacing_functions, this)
+        var questions = FileQuestions(this, checked.file.path)
+        var being_checked = Validators.FileBeingChecked(checked, class_name, questions, 'built')
+        being_checked.replacing = replacing_functions
+        tree_rules.run(being_checked)
         index = index + 1
     }
+}
+
+func check_the_numbers(decimal_places: List<String>) {
+    var numbers = Validators.AbstractSyntaxTree.EsotericNumbers.Validator()
+    var answer = numbers.check(walks, walked_classes, decimal_places)
+    var fixing = Fixes.AfterBuilding.EveryFix()
+    fixing.fixed_the_preset_numbers(this, numbers)
+    answer.tell()
+    var points = Validators.AbstractSyntaxTree.DecimalPoint.Validator()
+    points.check(walks, walked_classes, decimal_places)
+    fixing.fixed_the_decimal_points(this, points)
 }
 
 func is_library_path(path: String): Boolean {
@@ -1138,7 +1155,7 @@ func merge_the_class(written_files: List<Mapping.ClassFile>) {
             index = index + 1
         }
         if class_files.count > 1 {
-            var without_defaults = Validators.AbstractSyntaxTree.AttributeWithoutDefault.Validator()
+            var without_defaults = Validators.TreeRules.AttributeWithoutDefault.Validator()
             var without_defaults_answer = without_defaults.check_the_merged(merged, winner.namespace)
             without_defaults_answer.tell()
         }
@@ -1160,7 +1177,7 @@ func check_the_reopenings(class_files: List<Mapping.ClassFile>) {
         index = index + 1
     }
     var library_names = library_function_names(class_files)
-    var shadowed = Validators.AbstractSyntaxTree.ShadowedFunction.Validator()
+    var shadowed = Validators.TreeRules.ShadowedFunction.Validator()
     var reflection = Validators.Mapping.ReflectionFunction.Validator()
     index = 0
     while index < class_files.count {

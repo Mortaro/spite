@@ -72,12 +72,26 @@ var misfit_fix = [
     "    return true"
     "}"
 ]
+var misfit_rule = [
+    "func must_run_after(): List<Class> \{"
+    "    return List<Class>()"
+    "}"
+    ""
+    "func check(walk: AbstractSyntaxTree.Walk, class_name: String): Validators.Answer \{"
+    "    return Validators.Answer()"
+    "}"
+]
 var fix_functions = [
     "func must_run_after(): List<Class> \{"
     "func should_run(being_fixed: Fixes.FileBeingFixed): Boolean \{"
     "func rewrite(being_fixed: Fixes.FileBeingFixed) \{"
 ]
-var fix_folders = ["fixes/abstract_syntax_tree/", "fixes/after_reading/"]
+var rule_functions = [
+    "func must_run_after(): List<Class> \{"
+    "func should_run(moment: Validators.FileBeingChecked.Moment): Boolean \{"
+    "func check(being_checked: Validators.FileBeingChecked): Validators.Answer \{"
+]
+var entries = ["validators/answer.spite", "validators/reading/reading.spite", "validators/tree_rules/tree_rules.spite"]
 
 var _lines_from_an_error_to_its_exit = 3
 var _problems_of_the_deciding_validator = 3
@@ -94,51 +108,65 @@ func CompilerRulesAreValidators() {
     refuse_the_deciding_samples()
     refuse_the_stopping_sample()
     refuse_the_misfit_samples()
+    refuse_the_misfit_rules()
 }
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func refuse_the_misfit_samples() {
     var text = misfit_fix.join("\n")
-    var unfit = List<String>()
-    note_the_misfits("fixes/after_reading/sample/fix.spite", "fix.spite", text, unfit)
+    var on_the_tree = List<String>()
+    note_the_misfits("fixes/abstract_syntax_tree/sample/fix.spite", text, on_the_tree)
+    var with_names = List<String>()
+    note_the_misfits("fixes/after_reading/sample/fix.spite", text, with_names)
     var helper = List<String>()
-    note_the_misfits("fixes/after_reading/sample/helper.spite", "helper.spite", text, helper)
-    if unfit.count == 2 and helper.count == 1 {
+    note_the_misfits("fixes/after_reading/sample/helper.spite", text, helper)
+    if on_the_tree.count == 2 and with_names.count == 2 and helper.count == 1 {
         console.print("a fix that does not fit its type is refused, and so is a helper that stands where a fix is looked for")
         return
     }
-    console.print("the misfit samples were not refused as they should be:")
+    console.print("the misfit fixes were not refused as they should be:")
+    on_the_tree.each(print_a_sample_problem)
+    with_names.each(print_a_sample_problem)
+    helper.each(print_a_sample_problem)
+}
+
+# ../../../../compiler/documentation/architecture.md#a-rule-on-the-tree
+func refuse_the_misfit_rules() {
+    var text = misfit_rule.join("\n")
+    var unfit = List<String>()
+    note_the_misfits("validators/tree_rules/sample/validator.spite", text, unfit)
+    var helper = List<String>()
+    note_the_misfits("validators/tree_rules/sample/helper.spite", text, helper)
+    if unfit.count == 2 and helper.count == 1 {
+        console.print("a rule that does not fit its type is refused, and so is a helper that stands where a rule is looked for")
+        return
+    }
+    console.print("the misfit rules were not refused as they should be:")
     unfit.each(print_a_sample_problem)
     helper.each(print_a_sample_problem)
 }
 
-func note_the_misfits(path: String, name: String, text: String, problems: List<String>) {
-    var index = 0
-    while index < fix_folders.count {
-        var folder = fix_folders[index]
-        crash folder
-        var parts = folder.split("/")
-        var folder_name = parts[1]
-        crash folder_name != null
-        if path.starts_with(folder) and path != "{folder}{folder_name}.spite" {
-            note_a_misfit_fix(name, text, problems)
-        }
-        index = index + 1
+# ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
+func note_the_misfits(path: String, text: String, problems: List<String>) {
+    if path.starts_with("fixes/abstract_syntax_tree/") or path.starts_with("fixes/after_reading/") or path.starts_with("fixes/after_late_reading/") {
+        fallback path != "fixes/after_reading/after_reading.spite"
+        note_a_misfit(path, "fix.spite", fix_functions, text, problems)
     }
+    fallback path.starts_with("validators/tree_rules/") and path != "validators/tree_rules/tree_rules.spite"
+    note_a_misfit(path, "validator.spite", rule_functions, text, problems)
 }
 
-func note_a_misfit_fix(name: String, text: String, problems: List<String>) {
-    if name != "fix.spite" {
-        problems.append("stands where a fix is looked for: a class that only helps a fix stands in fixes/")
+func note_a_misfit(path: String, wanted: String, functions: List<String>, text: String, problems: List<String>) {
+    if not path.ends_with("/{wanted}") {
+        problems.append("stands where a '{wanted}' is looked for: a class that only helps one stands outside of this folder")
         return
     }
     var lines = text.split("\n")
     var index = 0
-    while index < fix_functions.count {
-        var declared = fix_functions[index]
-        crash declared
+    while index < functions.count {
+        var declared = functions[index]
         if not lines.contains(declared) {
-            problems.append("does not fit the type of a fix: it has no '{declared}'")
+            problems.append("does not fit the type of its folder: it has no '{declared}'")
         }
         index = index + 1
     }
@@ -232,7 +260,7 @@ func read_a_file(file: File, relative: String) {
 
 func judge(path: String, name: String, text: String) {
     var problems = problems_of(path, name, text)
-    note_the_misfits(path, name, text, problems)
+    note_the_misfits(path, text, problems)
     var index = 0
     while index < problems.count {
         var problem = problems[index]
@@ -258,7 +286,7 @@ func problems_of(path: String, name: String, text: String): List<String> {
         note_the_system_calls(lines, problems)
         note_the_rewrites(lines, problems)
     }
-    var is_an_entry = name == "every_rule.spite" or path == "validators/answer.spite"
+    var is_an_entry = name == "every_rule.spite" or entries.contains(path)
     if is_a_rule and not is_an_entry {
         note_the_stops_in_place(lines, problems)
     }
@@ -679,7 +707,7 @@ func rewrites_a_program(line: String): Boolean {
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func asks_what_its_type_asks(line: String): Boolean {
-    return line.starts_with("func should_run(being_fixed: ") or line.starts_with("func runs_while_reading()") or line.starts_with("func runs_before_asking()")
+    return line.starts_with("func should_run(being_fixed: ") or line.starts_with("func runs_while_reading()") or line.starts_with("func runs_before_asking()") or line.starts_with("func runs_after_a_late_read()")
 }
 
 # ../../../../compiler/skills/compiler/SKILL.md#where-a-change-goes

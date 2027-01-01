@@ -150,7 +150,7 @@ path folder by folder and would find nothing (tests/packages/merged_versions).
 | the library members the compiler names | `symbols/library_members.spite`, `symbols/library_names.spite` |
 | cast constructors that [wait for the class they take](architecture.md#a-cast-constructor-waits-for-the-class-it-takes) | `symbols/waiting_conversions/` |
 | the digest of each file read, for the next start | `symbols/read_digests.spite` |
-| the rules and fixes of a file | `validators/abstract_syntax_tree/`, `fixes/tokens/`, `fixes/abstract_syntax_tree/` |
+| the rules and fixes of a file | `validators/reading/`, `validators/tree_rules/`, `validators/abstract_syntax_tree/`, `fixes/tokens/`, `fixes/abstract_syntax_tree/` |
 
 ---
 

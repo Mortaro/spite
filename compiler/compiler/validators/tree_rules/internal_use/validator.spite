@@ -1,0 +1,132 @@
+var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var walk = AbstractSyntaxTree.Walk(empty_file)
+var line = 0
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [DroppedConstruction.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    gathered = Validators.Answer()
+    walk = being_checked.walk
+    fallback not is_in_the_library
+    walk.expressions.each(check_found)
+    walk.file.declarations.each(check_declaration)
+    walk.function_declarations.each(check_function)
+    walk.statements.each(check_found_statement)
+    return gathered
+}
+
+func get_is_in_the_library(): Boolean {
+    var library = Mapping.LibraryFile()
+    return library.holds(walk.file.path)
+}
+
+func check_found(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        line = found.line
+        check_arguments(expression.generic_arguments)
+        check_member(found, expression)
+    } else if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        line = found.line
+        check_arguments(expression.generic_arguments)
+    }
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    line = found.line
+    check_arguments(expression.generic_arguments)
+}
+
+func check_member(
+    found: AbstractSyntaxTree.Walk.Found.Expression,
+    member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
+) {
+    fallback member.is_a_class_name and stands_in_written_code(found.function_name)
+    var printer = Printers.Spite.ExpressionPrinter(member)
+    var written = printer.text()
+    line = found.line
+    check_written(written)
+}
+
+func stands_in_written_code(function_name: String): Boolean {
+    var function = walk.function_named(function_name)
+    return function == null or function.source == "written"
+}
+
+func check_declaration(declaration: Compiler.Declaration) {
+    if declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration {
+        line = declaration.line
+        check_type(declaration.declared_type)
+    } else if declaration.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+        line = declaration.line
+        declaration.members.each(check_type_member)
+    }
+    fallback declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration
+    check_union_members(declaration)
+}
+
+func check_union_members(declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration) {
+    var index = 0
+    while index < declaration.member_names.count {
+        var written = declaration.member_names[index]
+        var member_line = declaration.member_lines[index]
+        crash member_line != null
+        line = member_line
+        check_written(written)
+        index = index + 1
+    }
+}
+
+func check_type_member(member: AbstractSyntaxTree.Shapes.Types.TypeMember) {
+    check_type(member.result)
+}
+
+func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    line = function.line
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        check_type(parameter.declared_type)
+        index = index + 1
+    }
+    check_type(function.result)
+}
+
+func check_found_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    line = statement.line
+    check_type(statement.declared_type)
+}
+
+func check_type(declared: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback declared
+    var written = declared.path.join(".")
+    check_written(written)
+    check_arguments(declared.arguments)
+}
+
+func check_arguments(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.is_type {
+            check_type(argument.type_reference)
+        }
+        index = index + 1
+    }
+}
+
+func check_written(written: String) {
+    var machinery = Symbols.MachineryNames()
+    var is_internal = written == "Spite.Internal" or written.starts_with("Spite.Internal.")
+    fallback is_internal or machinery.names.contains(written)
+    var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"
+    var problem = Diagnostics.Problem(walk.file.path, line, text)
+    gathered.mistakes.append(problem)
+}

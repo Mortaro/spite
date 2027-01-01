@@ -1,0 +1,93 @@
+# ../../../documentation/architecture.md#validators
+func check_the_spelling(
+    path: String,
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    unread: List<AbstractSyntaxTree.Tokens.Unreadable>,
+    comments: List<AbstractSyntaxTree.Shapes.Comment>,
+) {
+    var found = List<Diagnostics.Problem>()
+    var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
+    spelling.check(path, tokens, unread, comments, found)
+    end_the_reading_with(found)
+}
+
+# ../../../documentation/architecture.md#validators
+func check_the_syntax(
+    path: String,
+    namespace: String,
+    tokens: List<AbstractSyntaxTree.Tokens.Token>,
+    unfit: List<AbstractSyntaxTree.Shapes.Unfit>,
+    holes: List<AbstractSyntaxTree.Parser.Hole>,
+) {
+    var found = List<Diagnostics.Problem>()
+    var no_comments = List<AbstractSyntaxTree.Shapes.Comment>()
+    var spelling = Spelling.Validator()
+    spelling.borrowed.note_the_declared_words(tokens)
+    var syntax = Syntax.Validator()
+    var index = 0
+    while index < holes.count {
+        var hole = holes[index]
+        spelling.check(path, hole.tokens, hole.unread, no_comments, found)
+        index = index + 1
+    }
+    syntax.check(path, namespace, tokens, unfit, found)
+    index = 0
+    while index < holes.count {
+        var hole = holes[index]
+        syntax.check(path, namespace, hole.tokens, hole.unfit, found)
+        index = index + 1
+    }
+    end_the_reading_with(found)
+}
+
+# ../../../../documentation/markup.md#what-the-compiler-refuses
+func check_the_markup(file: AbstractSyntaxTree.Shapes.SourceFile) {
+    var markup = Markup.Validator()
+    var answer = markup.check(file)
+    end_the_reading_with(answer.mistakes)
+}
+
+# ../../../../documentation/style.md#the-file-content-budget
+func check_the_budget(file: AbstractSyntaxTree.Shapes.SourceFile, class_name: String) {
+    var budget = FileContentBudget.Validator()
+    var answer = budget.check(file, class_name)
+    end_the_reading_with(answer.mistakes)
+}
+
+func end_the_reading_with(found: List<Diagnostics.Problem>) {
+    fallback not found.is_empty
+    var told = one_on_each_line(found)
+    var failure = Diagnostics.Failure()
+    failure.stop_every(told)
+}
+
+func one_on_each_line(found: List<Diagnostics.Problem>): List<Diagnostics.Problem> {
+    var told = List<Diagnostics.Problem>()
+    var index = 0
+    while index < found.count {
+        var problem = found[index]
+        tell_in_line_order(told, problem)
+        index = index + 1
+    }
+    return told
+}
+
+func tell_in_line_order(told: List<Diagnostics.Problem>, problem: Diagnostics.Problem) {
+    var place = told.count
+    while place > 0 and comes_after(told, place - 1, problem.line) {
+        place = place - 1
+    }
+    if place > 0 {
+        var before = told[place - 1]
+        crash before
+        fallback before.line != problem.line
+    }
+    told.insert(place, problem)
+}
+
+func comes_after(told: List<Diagnostics.Problem>, index: Integer, line: Integer): Boolean {
+    var earlier = told[index]
+    crash earlier
+    return earlier.line > line
+}

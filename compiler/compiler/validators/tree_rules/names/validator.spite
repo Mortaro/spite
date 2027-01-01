@@ -1,0 +1,482 @@
+uses waiting = Fixes.WaitingRenames()
+
+var path = ""
+var class_name = ""
+var namespace = ""
+var function_name = ""
+var line = 0
+var abbreviations = AbstractSyntaxTree.Names.Abbreviations()
+var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+var lowest_lower_letter = 97
+var highest_lower_letter = 122
+var lowest_upper_letter = 65
+var highest_upper_letter = 90
+var lowest_digit = 48
+var highest_digit = 57
+var underscore = 95
+var gathered = Validators.Answer()
+var no_folders = Mapping.FolderMap()
+var symbols = Symbols.SymbolTable(no_folders)
+var questions = Symbols.FileQuestions(symbols, "")
+
+func must_run_after(): List<Class> {
+    return [DefaultGuard.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var walk = being_checked.walk
+    gathered = Validators.Answer()
+    questions = being_checked.questions
+    path = walk.file.path
+    namespace = walk.file.namespace
+    class_name = being_checked.class_name
+    walk.file.declarations.each(check_declaration)
+    walk.statements.each(check_local)
+    return gathered
+}
+
+func check_declaration(declaration: Compiler.Declaration) {
+    function_name = ""
+    line = declaration.line
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: check_enum(declaration)
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: check_type_name(declaration.name, "union")
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: check_type_name(declaration.name, "type")
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: check_attribute(declaration)
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: check_function(declaration)
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: return
+    }
+}
+
+func check_enum(declaration: AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration) {
+    check_type_name(declaration.name, "enum")
+    declaration.values.each(check_enum_value)
+}
+
+func check_enum_value(value: AbstractSyntaxTree.Shapes.Declarations.EnumValue) {
+    check_value_name(value.name, "enum value")
+}
+
+# ../../../../../documentation/markup.md#generated-names
+func check_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration) {
+    fallback not tree_names.is_made(declaration.name)
+    check_value_name(declaration.name, "attribute")
+    check_reflection_name(declaration.name, "attribute")
+}
+
+# ../../../../../documentation/markup.md#generated-names
+func check_function(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    fallback declaration.source == "written"
+    var is_built_by_name = declaration.is_a_conversion or declaration.is_a_preset_of(class_name)
+    if is_built_by_name and declaration.name != class_name {
+        check_type_name(declaration.name, "preset constructor")
+    } else if declaration.name != class_name and not is_built_by_name {
+        check_value_name(declaration.name, "function")
+        check_reflection_name(declaration.name, "function")
+    }
+    function_name = declaration.name
+    declaration.parameters.each(check_parameter)
+}
+
+func check_parameter(parameter: AbstractSyntaxTree.Shapes.Declarations.Parameter) {
+    check_value_name(parameter.name, "parameter")
+}
+
+# ../../../../../documentation/markup.md#generated-names
+func check_local(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    fallback not statement.is_written_by_the_compiler
+    function_name = found.function_name
+    line = statement.line
+    check_value_name(statement.name, "variable")
+}
+
+func check_value_name(name: String, what: String) {
+    fallback not waits_for_a_rename(name, what)
+    var bare = name
+    if bare.starts_with("_") {
+        var bare_length = bare.length
+        var sliced_bare = bare.slice(1, bare_length)
+        crash sliced_bare != null
+        bare = sliced_bare
+    }
+    if not is_a_lowercase_name(bare) {
+        refuse("the {what} '{name}' must be written in snake_case: lowercase words joined by underscores")
+    }
+    var badly_joined = bare.starts_with("_") or bare.ends_with("_") or bare.contains("__")
+    if badly_joined {
+        refuse(
+            "the {what} '{name}' must be written in snake_case: lowercase words joined by one underscore each, with at most one '_' in front to make it private",
+        )
+    }
+    if bare.length == 1 and not is_an_axis(bare) {
+        refuse("the {what} '{name}' is a single letter: give it a name that says what it holds")
+    }
+    check_abbreviations(name)
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func waits_for_a_rename(name: String, what: String): Boolean {
+    var is_a_member = what == "attribute" or what == "function" or what == "enum value"
+    fallback is_a_member and waiting.is_open
+    fallback questions.may_fix_later()
+    var spelled = respelled(name)
+    fallback spelled != name and is_a_good_value_name(spelled)
+    var text = "the {what} '{name}' must be written in snake_case: lowercase words joined by one underscore each, with at most one '_' in front to make it private"
+    if is_a_good_value_name(name) {
+        text = "'{name}' abbreviates: write '{spelled}' instead of '{name}'. Spite has no abbreviations outside its own keywords"
+    }
+    var problem = Diagnostics.Problem(path, line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    waiting.add(problem, name, spelled)
+    gathered.waits = true
+    return true
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func check_a_rename(table: Symbols.SymbolTable, rename: Fixes.WaitingRename): Validators.Answer {
+    var spelled = rename.new_name
+    var misnamed = rename.old_name
+    var clash = Validators.Answer()
+    var index_of_the_walk = 0
+    while index_of_the_walk < table.walks.count {
+        var walk = table.walks[index_of_the_walk]
+        fallback not declares_an_attribute(walk, spelled)
+        fallback not reads_it_from_a_class(walk, misnamed)
+        var holder = holder_of(walk, misnamed, spelled)
+        if not holder.is_empty {
+            var problem = rename.problem
+            var refused = "'{misnamed}' is not in snake_case, and renaming it '{spelled}' would take the name of {holder}: rename one of them"
+            var clashing = Diagnostics.Problem(problem.file_path, problem.line, refused)
+            clashing.class_name = problem.class_name
+            clashing.function_name = problem.function_name
+            clash.mistakes.append(clashing)
+            return clash
+        }
+        index_of_the_walk = index_of_the_walk + 1
+    }
+    var fixable = Validators.Answer()
+    fixable.fix = "rename it '{spelled}' everywhere"
+    return fixable
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func holder_of(walk: AbstractSyntaxTree.Walk, misnamed: String, spelled: String): String {
+    var enumeration = enum_with_both(walk, misnamed, spelled)
+    if not enumeration.is_empty {
+        return "the value '{spelled}' of the enum '{enumeration}'"
+    }
+    var declared = Validators.TreeRules.CallArgument.Validator()
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if names_the_member(found.expression, misnamed) {
+            if declared.is_a_parameter(walk, spelled, found.function_name) {
+                return "the parameter '{spelled}' of '{found.function_name}'"
+            }
+            if declared.declares_in(walk, found.function_name, spelled) {
+                return "the local '{spelled}' of '{found.function_name}'"
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func names_the_member(expression: Compiler.Expression?, misnamed: String): Boolean {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return expression.name == misnamed or expression.name.starts_with("{misnamed}.")
+}
+
+func enum_with_both(walk: AbstractSyntaxTree.Walk, misnamed: String, spelled: String): String {
+    var declarations = walk.file.declarations
+    var index = 0
+    while index < declarations.count {
+        var declaration = declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration {
+            var names = declaration.values.map_names()
+            if names.contains(misnamed) and names.contains(spelled) {
+                return declaration.name
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func reads_it_from_a_class(walk: AbstractSyntaxTree.Walk, misnamed: String): Boolean {
+    var index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        if is_a_class_member(found.expression, misnamed) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_a_class_member(expression: Compiler.Expression?, misnamed: String): Boolean {
+    fallback expression and expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var target = expression.target
+    fallback expression.name == misnamed and target.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    return starts_with_a_capital(target.name)
+}
+
+func starts_with_a_capital(name: String): Boolean {
+    var first = name.byte_at(0)
+    return is_an_upper_letter(first)
+}
+
+func declares_an_attribute(walk: AbstractSyntaxTree.Walk, name: String): Boolean {
+    var index = 0
+    while index < walk.attribute_declarations.count {
+        var attribute = walk.attribute_declarations[index]
+        if attribute.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    var functions = walk.function_declarations
+    index = 0
+    while index < functions.count {
+        var function = functions[index]
+        if function.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func respelled(name: String): String {
+    var spelling = Fixes.AbstractSyntaxTree.LocalNames.Fix()
+    var prefix = ""
+    var rest = name
+    while rest.starts_with("_") {
+        prefix = "_"
+        var rest_length = rest.length
+        var cut = rest.slice(1, rest_length)
+        crash cut != null
+        rest = cut
+    }
+    var snake = spelling.snake_case_of(rest)
+    fallback not snake.is_empty
+    var joined = spelling.joined_once(snake)
+    var full = spelling.spelled_out(joined)
+    return "{prefix}{full}"
+}
+
+func is_a_good_value_name(spelled: String): Boolean {
+    var bare = spelled
+    if bare.starts_with("_") {
+        var bare_length = bare.length
+        var cut = bare.slice(1, bare_length)
+        crash cut != null
+        bare = cut
+    }
+    fallback bare.length > 1 and is_a_lowercase_name(bare)
+    return not bare.starts_with("_") and not bare.ends_with("_") and not bare.contains("__")
+}
+
+func check_type_name(name: String, what: String) {
+    if not is_a_pascal_name(name) {
+        refuse("the {what} '{name}' must be written in PascalCase: capitalised words with no underscores")
+    }
+    check_abbreviations(name)
+}
+
+func check_abbreviations(name: String) {
+    var words = words_of(name)
+    var spelled = List<String>()
+    var replaced = List<String>()
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        refuse_a_word_of_several_meanings(name, word)
+        var full = abbreviations.full_word_of(word)
+        if full.is_empty {
+            spelled.append(word)
+        } else {
+            spelled.append(full)
+            replaced.append("write '{full}' instead of '{word}'")
+        }
+        index = index + 1
+    }
+    fallback not replaced.is_empty
+    var fix = replaced[0]
+    if replaced.count > 1 {
+        var written = spelled_like(name, spelled)
+        fix = "write '{written}' instead of '{name}'"
+    }
+    refuse("'{name}' abbreviates: {fix}. Spite has no abbreviations outside its own keywords")
+}
+
+# ../../../../../documentation/style.md#names
+func refuse_a_word_of_several_meanings(name: String, word: String) {
+    var meanings = abbreviations.meanings_of(word)
+    fallback not meanings.is_empty
+    var last = meanings.remove_last()
+    crash last != null
+    var listed = meanings.join("', '")
+    refuse(
+        "'{name}' abbreviates '{word}', which could mean '{listed}' or '{last}': write the word you mean. Spite has no abbreviations outside its own keywords",
+    )
+}
+
+func spelled_like(name: String, spelled: List<String>): String {
+    var first = name.byte_at(0)
+    if first == underscore {
+        var private_words = spelled.join("_")
+        return "_{private_words}"
+    }
+    if not is_an_upper_letter(first) {
+        return spelled.join("_")
+    }
+    var capitalised = List<String>()
+    var index = 0
+    while index < spelled.count {
+        var word = spelled[index]
+        var word_length = word.length
+        var head = word.slice(0, 1)
+        crash head != null
+        var upper_head = head.upper_case
+        var rest = word.slice(1, word_length)
+        crash rest != null
+        capitalised.append("{upper_head}{rest}")
+        index = index + 1
+    }
+    return capitalised.join("")
+}
+
+func check_reflection_name(name: String, what: String) {
+    fallback not namespace.starts_with("Spite.")
+    var member = name
+    var accessor = ""
+    if name.starts_with("get_") or name.starts_with("set_") {
+        var name_length = name.length
+        var sliced_member = name.slice(4, name_length)
+        crash sliced_member != null
+        member = sliced_member
+        var sliced_accessor = name.slice(0, 4)
+        crash sliced_accessor != null
+        accessor = sliced_accessor
+    }
+    var meaning = reflection_meaning(member)
+    fallback not meaning.is_empty
+    var names = Mapping.Names()
+    var owner = names.snake_case_of(class_name)
+    var suggestion = "{accessor}{owner}_{member}"
+    if accessor.is_empty {
+        refuse(
+            "the {what} '{name}' has a name reflection gives every object: {meaning}, and one of its own would hide it. Name it something else, like '{suggestion}'",
+        )
+    }
+    refuse(
+        "the {what} '{name}' is read as '{member}', a name reflection gives every object: {meaning}, and one of its own would hide it. Name it something else, like '{suggestion}'",
+    )
+}
+
+func reflection_meaning(member: String): String {
+    if member == "class" {
+        return "'value.class' is its class"
+    }
+    if member == "attributes" {
+        return "'value.attributes' lists its attributes, and the JSON and byte cast constructors and every attribute walk read through it"
+    }
+    if member == "functions" {
+        return "'value.functions' lists its functions"
+    }
+    if member == "instances" {
+        return "'Monster.instances' lists every live instance of a class"
+    }
+    return ""
+}
+
+func words_of(name: String): List<String> {
+    var words = List<String>()
+    var current = ""
+    var index = 0
+    while index < name.length {
+        var code = name.byte_at(index)
+        var starts_a_word = code == underscore or is_an_upper_letter(code)
+        if starts_a_word and not current.is_empty {
+            words.append(current)
+            current = ""
+        }
+        if code != underscore {
+            var letter_rune = name[index]
+            crash letter_rune
+            var letter: String = letter_rune
+            var lowered = letter.lower_case
+            current = "{current}{lowered}"
+        }
+        index = index + 1
+    }
+    if not current.is_empty {
+        words.append(current)
+    }
+    return words
+}
+
+func is_a_lowercase_name(name: String): Boolean {
+    fallback not name.is_empty
+    var first = name.byte_at(0)
+    fallback is_a_lower_letter(first)
+    var index = 1
+    while index < name.length {
+        var code = name.byte_at(index)
+        var fits = is_a_lower_letter(code) or is_a_digit(code) or code == underscore
+        fallback fits
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_pascal_name(name: String): Boolean {
+    fallback not name.is_empty
+    var first = name.byte_at(0)
+    fallback is_an_upper_letter(first)
+    var index = 1
+    while index < name.length {
+        var code = name.byte_at(index)
+        var fits = is_a_lower_letter(code) or is_an_upper_letter(code) or is_a_digit(code)
+        fallback fits
+        index = index + 1
+    }
+    return true
+}
+
+func is_a_lower_letter(code: Integer): Boolean {
+    return code >= lowest_lower_letter and code <= highest_lower_letter
+}
+
+func is_an_upper_letter(code: Integer): Boolean {
+    return code >= lowest_upper_letter and code <= highest_upper_letter
+}
+
+func is_a_digit(code: Integer): Boolean {
+    return code >= lowest_digit and code <= highest_digit
+}
+
+func is_an_axis(name: String): Boolean {
+    return name == "x" or name == "y" or name == "z" or name == "w"
+}
+
+func refuse(text: String) {
+    var problem = Diagnostics.Problem(path, line, text)
+    problem.class_name = class_name
+    if not function_name.is_empty {
+        problem.function_name = function_name
+    }
+    gathered.mistakes.append(problem)
+}

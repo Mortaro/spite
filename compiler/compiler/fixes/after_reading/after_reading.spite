@@ -1,5 +1,12 @@
+type LateFix {
+    should_run: Function<Fixes.FileBeingFixed, Boolean>
+    rewrite: Function<Fixes.FileBeingFixed, Nothing>
+    must_run_after: Function<List<Class>>
+    runs_after_a_late_read: Function<Boolean>
+}
+
 uses writer = Fixes()
-uses fix_order = FixOrder()
+uses running_order = RunningOrder()
 
 var starts_over = false
 
@@ -7,6 +14,10 @@ var _placed = List<TreeFixes.TreeFix>()
 var _made = List<TreeFixes.TreeFix>()
 var _names = List<String>()
 var _waits = List<List<String>>()
+var _late = List<LateFix>()
+var _late_made = List<LateFix>()
+var _late_names = List<String>()
+var _late_waits = List<List<String>>()
 
 # ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_while_reading(table: Symbols.SymbolTable) {
@@ -41,7 +52,7 @@ func fixed_late(table: Symbols.SymbolTable, paths: List<String>, repeats: List<S
     var being_fixed = program_being_fixed(table, 'late')
     being_fixed.paths = paths
     being_fixed.repeats = repeats
-    run(being_fixed)
+    run_late(being_fixed)
     writer.run()
 }
 
@@ -73,7 +84,8 @@ func place_the_fixes() {
     _names = List<String>()
     _waits = List<List<String>>()
     Fixes.AfterReading.nested_classes.each(open)
-    var order = fix_order.placed(_names, _waits)
+    Fixes.AfterLateReading.nested_classes.each(open)
+    var order = running_order.placed(_names, _waits)
     order.each(place)
 }
 
@@ -95,6 +107,50 @@ func place(index: Integer) {
     var fix = _made[index]
     crash fix
     _placed.append(fix)
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func run_late(being_fixed: Fixes.FileBeingFixed) {
+    place_the_late_fixes()
+    var index = 0
+    while index < _late.count {
+        var fix = _late[index]
+        if fix.should_run(being_fixed) {
+            fix.rewrite(being_fixed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#a-fix-on-the-tree
+func place_the_late_fixes() {
+    _late = List<LateFix>()
+    _late_made = List<LateFix>()
+    _late_names = List<String>()
+    _late_waits = List<List<String>>()
+    Fixes.AfterLateReading.nested_classes.each(open_late)
+    var order = running_order.placed(_late_names, _late_waits)
+    order.each(place_late)
+}
+
+func open_late(folder: Class) {
+    folder.nested_classes.each(add_late)
+}
+
+func add_late(part: Class) {
+    var fix = part()
+    _late_made.append(fix)
+    var name = part.name_with_outer_classes
+    _late_names.append(name)
+    var earlier = fix.must_run_after()
+    var waits = earlier.map_name_with_outer_classes()
+    _late_waits.append(waits)
+}
+
+func place_late(index: Integer) {
+    var fix = _late_made[index]
+    crash fix
+    _late.append(fix)
 }
 
 # ../../../../documentation/classes_and_files.md#a-folder-is-a-class

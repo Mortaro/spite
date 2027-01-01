@@ -1,0 +1,171 @@
+var path = ""
+var class_name = ""
+var line = 0
+var function_name = ""
+var found_line = 0
+var found_function = ""
+var found_text = ""
+var value_names = [
+    "Tiny"
+    "Short"
+    "Integer"
+    "Long"
+    "Byte"
+    "UnsignedShort"
+    "UnsignedInteger"
+    "UnsignedLong"
+    "Float"
+    "Double"
+    "Boolean"
+    "String"
+]
+var gathered = Validators.Answer()
+
+func must_run_after(): List<Class> {
+    return [LoadStatement.Validator]
+}
+
+func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
+    return moment == 'read'
+}
+
+func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
+    var walk = being_checked.walk
+    gathered = Validators.Answer()
+    path = walk.file.path
+    class_name = being_checked.class_name
+    found_line = 0
+    found_function = ""
+    found_text = ""
+    walk.file.declarations.each(check_declaration)
+    walk.function_declarations.each(check_function)
+    walk.statements.each(check_found_statement)
+    walk.expressions.each(check_found_expression)
+    if found_line == 0 {
+        return gathered
+    }
+    var problem = Diagnostics.Problem(path, found_line, found_text)
+    problem.class_name = class_name
+    problem.function_name = found_function
+    problem.is_among_the_attributes = found_function.is_empty
+    gathered.mistakes.append(problem)
+    return gathered
+}
+
+func note(text: String) {
+    var is_earlier = found_line == 0 or line < found_line
+    fallback is_earlier
+    found_line = line
+    found_function = function_name
+    found_text = text
+}
+
+func check_declaration(declaration: Compiler.Declaration) {
+    line = declaration.line
+    function_name = ""
+    switch declaration {
+        AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration: check_type(declaration.declared_type)
+        AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration: check_generic(declaration)
+        AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.EnumDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration: return
+        AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration: return
+    }
+}
+
+func check_generic(declaration: AbstractSyntaxTree.Shapes.Declarations.GenericDeclaration) {
+    fallback declaration.bound
+    var written = written_name(declaration.bound)
+    fallback value_names.contains(written)
+    var constraint = Validators.HighIntermediaryRepresentation.GenericConstraint.Validator()
+    var text = constraint.not_a_type_text(declaration.name, written)
+    note(text)
+}
+
+func check_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    line = function.line
+    function_name = function.name
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        check_type(parameter.declared_type)
+        index = index + 1
+    }
+    check_type(function.result)
+}
+
+func check_found_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    var statement = found.statement
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
+    line = statement.line
+    function_name = found.function_name
+    check_type(statement.declared_type)
+}
+
+func check_found_expression(found: AbstractSyntaxTree.Walk.Found.Expression) {
+    var expression = found.expression
+    fallback expression.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    line = found.line
+    function_name = found.function_name
+    check_call(expression)
+}
+
+func check_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var callee = call.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression
+    check_generic_use(callee.name, call.generic_arguments)
+}
+
+func check_type(declared: AbstractSyntaxTree.Shapes.Types.NamedType?) {
+    fallback declared
+    check_named(declared)
+}
+
+func check_named(named: AbstractSyntaxTree.Shapes.Types.NamedType) {
+    var written = named.path.join(".")
+    check_generic_use(written, named.arguments)
+}
+
+func check_generic_use(name: String, arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
+    if name == "Dictionary" {
+        check_dictionary(arguments)
+    }
+    var index = 0
+    while index < arguments.count {
+        var argument = arguments[index]
+        if argument.is_type {
+            check_type(argument.type_reference)
+        }
+        index = index + 1
+    }
+}
+
+func check_dictionary(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgument>) {
+    var given = arguments.count
+    fallback given > 0
+    if given != 2 {
+        note(
+            "a Dictionary names two types, its keys' and then its values', as in 'Dictionary<String, Integer>', and this one names {given}",
+        )
+        return
+    }
+    crash arguments[0]
+    var key = arguments[0]
+    fallback key.is_type
+    fallback key.type_reference
+    check_key(key.type_reference)
+}
+
+func check_key(key_type: AbstractSyntaxTree.Shapes.Types.NamedType) {
+    fallback key_type.is_nullable
+    var shown = written_name(key_type)
+    note(
+        "a Dictionary cannot be keyed by '{shown}': a key is a number, a Boolean, a String, an enum value or an object of a class",
+    )
+}
+
+func written_name(declared: AbstractSyntaxTree.Shapes.Types.NamedType): String {
+    var printer = Printers.Spite.TypePrinter(declared)
+    return printer.text()
+}
