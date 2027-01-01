@@ -5,6 +5,9 @@ var name: String
 
 var _fewest_compared = 500
 var _library: Path = "../standard_library"
+var _function_mark = "\nfunction "
+var _merged_mark = ".made_without$"
+var _merged_end = "$defaults"
 
 func BothSystems(starting_topic: String, starting_name: String) {
     topic = starting_topic
@@ -50,12 +53,18 @@ func lowered_for(system: String): Dictionary<String, String> {
 
 func functions_of(written: String): Dictionary<String, String> {
     var found = Dictionary<String, String>()
-    var parts = without_numbers(written).split("\nfunction ")
+    var named = written.split(_function_mark)
+    var without_numbers_written = without_numbers(written)
+    var parts = without_merged_names(without_numbers_written).split(_function_mark)
+    crash parts.count == named.count
     var index = 1
     while index < parts.count {
         var lines = parts[index].split("\n")
-        crash lines.first != null
-        var key = lines.first.split(":")[0]
+        var whole = named[index]
+        crash whole != null
+        var heading = whole.split("\n").first
+        crash heading != null
+        var key = heading.split(":")[0]
         crash key != null
         var bare = lines.map(what_it_does)
         found[key] = bare.join("\n")
@@ -68,6 +77,25 @@ func what_it_does(line: String): String {
     var said = line.split(" | ")[0]
     crash said != null
     return said
+}
+
+# ../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
+func without_merged_names(written: String): String {
+    var parts = written.split(_merged_mark)
+    var kept = List<String>()
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        var end = part.index_of(_merged_end)
+        if index > 0 and end != null {
+            var rest = part.slice(end, part.length)
+            crash rest != null
+            part = rest
+        }
+        kept.append(part)
+        index = index + 1
+    }
+    return kept.join(_merged_mark)
 }
 
 func without_numbers(written: String): String {

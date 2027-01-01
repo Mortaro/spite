@@ -37,7 +37,11 @@ functions that free an object by its class). Numbers may differ: a class has ano
 
 The test `shared_code_is_lowered_alike` builds one program for both systems on one computer and compares every function that both have, about 900 of them. It uses a development
 build, in which no function is copied into another. A function of the program or of `standard_library/common` that differs is named. Today only
-`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`.
+`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
+(`files_and_folders_are_lowered_alike`) and for started programs, sockets and waiting (`processes_and_sockets_are_lowered_alike`).
+
+A class with a file for each system has attributes of its own there, and the function the compiler merges to make such an object names every attribute it leaves out
+(`IpAddress.made_without$_name$...$defaults`). So a call to it is compared without that list of names.
 
 If the test names another one, a rule of one system has got into shared code: the size of a struct that goes to C by value was one (mortaro/spite#1655). Such a rule
 belongs in a system's file, or into the target the compiler reads.

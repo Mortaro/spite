@@ -1,0 +1,32 @@
+uses console = Console()
+
+# ../../../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
+func FilesAndFoldersAreLoweredAlike() {
+    var folder_path: Path = "made"
+    var folder = Directory(folder_path)
+    crash folder.create()
+    var inside: Path = "made/notes.txt"
+    var notes = File(inside)
+    crash notes.write_string("first\n")
+    crash notes.append_string("second\n")
+    var read = notes.read_as_string()
+    crash read != null
+    console.print(read.trimmed)
+    var count = notes.byte_count()
+    crash count != null
+    console.print("bytes: {count}")
+    var part = notes.read_buffer_at(6, 6)
+    crash part != null
+    console.print("a part of {part.filled_bytes} bytes")
+    var written = notes.last_written()
+    crash written
+    var locked = notes.lock()
+    crash locked
+    var moved: Path = "made/moved.txt"
+    crash notes.move_to(moved)
+    var entries = folder.entries()
+    crash entries != null
+    console.print("entries: {entries.count}")
+    crash folder.remove_all()
+    console.print("still there: {folder.exists()}")
+}
