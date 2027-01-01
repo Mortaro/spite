@@ -1,0 +1,139 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _limit = 60
+var _mark = 70
+var _step = 37
+var _hundred = 100
+
+# ../../../../compiler/documentation/optimizations.md#each-write-of-a-variable-is-a-value-of-its-own
+func AVariableChangedOnSomeWaysIsMovedNowhere() {
+    load "../../../.shared/written_code"
+    var numbers = List<Integer>()
+    var wanted = code.unknown(40)
+    var index = 0
+    while index < wanted {
+        numbers.append(index * _step % _hundred)
+        index = index + 1
+    }
+    var measured: List<Function<List<Integer>, Integer>> = [
+        longest_streak
+        counted_inside
+        doubled_until
+        lengths_of_a_growing_name
+        the_steps_to
+    ]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers)
+        console.print(answer)
+        index = index + 1
+    }
+    tell_the_copies("longest_streak")
+    tell_the_copies("counted_inside")
+    tell_the_copies("doubled_until")
+    tell_what_stands_between("lengths_of_a_growing_name")
+    tell_what_stands_between("the_steps_to")
+}
+
+func longest_streak(numbers: List<Integer>): Integer {
+    var streak = 0
+    var longest = 0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > _limit {
+            streak = streak + 1
+        } else {
+            streak = 0
+        }
+        if streak > longest {
+            longest = streak
+        }
+        index = index + 1
+    }
+    return longest
+}
+
+func counted_inside(numbers: List<Integer>): Integer {
+    var changes = List<Integer>()
+    var is_inside = false
+    var counted = 0
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if number == _mark {
+            is_inside = not is_inside
+            changes.append(index)
+        } else if is_inside and number > _limit {
+            counted = counted + number
+        }
+        index = index + 1
+    }
+    return counted * _hundred + changes.count
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-copys-two-sides-share-a-register-while-they-hold-one-value
+func doubled_until(numbers: List<Integer>): Integer {
+    var before = 0
+    var size = numbers.count
+    while size < _hundred * _hundred {
+        before = size
+        size = size * 2
+    }
+    return size - before
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-joins-copies-go-before-the-comparison-its-branch-reads
+func lengths_of_a_growing_name(numbers: List<Integer>): Integer {
+    var name = "a"
+    var lengths = 0
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if number > _limit {
+            name = "{name}b"
+        }
+        lengths = lengths + name.length
+        index = index + 1
+    }
+    return lengths
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-joins-copies-go-before-the-comparison-its-branch-reads
+func the_steps_to(numbers: List<Integer>): Integer {
+    var place = 0
+    var is_going = true
+    while is_going {
+        var next = place + _step
+        is_going = place < numbers.count
+        place = next
+    }
+    return place
+}
+
+func tell_the_copies(name: String) {
+    var loop = code.low_loop("AVariableChangedOnSomeWaysIsMovedNowhere.{name}")
+    var copies = loop.count_where(is_a_copy)
+    console.print("{name} moves a value in its loop: {copies}")
+}
+
+func tell_what_stands_between(name: String) {
+    var lines = code.low("AVariableChangedOnSomeWaysIsMovedNowhere.{name}")
+    var between = 0
+    var follows_a_copy = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if follows_a_copy and line.starts_with("    if ") {
+            between = between + 1
+        }
+        follows_a_copy = is_a_copy(line)
+        index = index + 1
+    }
+    console.print("{name} moves a value between a comparison and its branch: {between}")
+}
+
+func is_a_copy(line: String): Boolean {
+    return line.contains("| target=") and line.contains(" source=")
+}

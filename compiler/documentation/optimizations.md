@@ -7282,7 +7282,7 @@ head and is one register again, as before.
 It leaves out a function that waits (its values live in its frame), one with a vector loop, and a register some path
 reads before anything writes it.
 
-**What a program can observe:** only the time.
+**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`.
 
 ## A join's copies go before the comparison its branch reads
 
@@ -7292,7 +7292,8 @@ the comparison reads or reads what it writes. The comparison then stays beside i
 compare and jump: a copy in between made the comparison's answer a register of its own, written with `setl` and
 `movzx` on every pass of a loop and holding a register through it.
 
-**What a program can observe:** only the time.
+**What a program can observe:** only the time. Tested by `a_variable_changed_on_some_ways_is_moved_nowhere`, also where
+the copy has to stay after the comparison.
 
 ## A copy's two sides share a register while they hold one value
 
