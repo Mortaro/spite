@@ -40,10 +40,49 @@ func check_a_union_member(
     if holders.count > 1 {
         has = "have"
     }
+    if keeps_a_class_test(context.current_function) {
+        return mistake(
+            context,
+            "a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a later write or call, may undo it too): only {listed} {has} '{name}', and {article} {shown} may be another class",
+        )
+    }
     return mistake(
         context,
-        "a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a later write or call, may undo it too): only {listed} {has} '{name}', and {article} {shown} may be another class",
+        "only {listed} {has} '{name}', and {article} {shown} may be another class: prove which one it is first, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call after the test, undoes it)",
     )
+}
+
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func keeps_a_class_test(function: Model.FunctionModel?): Boolean {
+    fallback function and function.declaration
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(function.declaration)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if keeps_a_test(found.statement) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func keeps_a_test(statement: Compiler.WrittenStatement?): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return is_a_class_test(statement.value)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return is_a_class_test(statement.value)
+}
+
+func is_a_class_test(value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback value.operator == 'equal_equal' or value.operator == 'not_equal'
+    var left = value.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return left.name == "class"
 }
 
 # ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
