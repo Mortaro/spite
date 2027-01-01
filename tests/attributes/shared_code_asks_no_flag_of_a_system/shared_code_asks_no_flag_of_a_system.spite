@@ -1,7 +1,16 @@
 var _contracts: Path = "../compiler/compiler/generators/x64/x64.spite"
-var _asked_of_a_system = ["CallingConvention", "SystemEmitting"]
+var _shared_code: Path = "../compiler/compiler/generators/x64"
+var _asked_of_a_system = ["CallingConvention", "SystemEmitting", "Target", "ExecutableLayout"]
 var _flags = List<String>()
 var _found = 0
+var _own_choices = List<String>()
+var _registers_of_a_convention = [
+    "rax_from_the_first_decimal_register"
+    "decimal_register_from(0"
+    "decimal_register_from(1"
+]
+var _the_programs_own_routines = "import_call.spite"
+var _writer_of_bytes = "encoder.spite"
 
 # ../../../compiler/documentation/architecture.md#the-targets
 func test_shared_code_asks_no_flag_of_a_system() {
@@ -24,6 +33,16 @@ func test_shared_code_asks_no_flag_of_a_system() {
     crash _flags.is_empty
 }
 
+# ../../../compiler/documentation/architecture.md#a-foreign-call-follows-the-convention
+func test_shared_code_chooses_no_decimal_register_of_a_call() {
+    read_a_folder(_shared_code)
+    var instructions: Path = "instructions"
+    var folder = _shared_code.joined(instructions)
+    read_a_folder(folder)
+    crash _found > 0
+    crash _own_choices.is_empty
+}
+
 func name_of(line: String): String {
     var name = line.split(" ")[1]
     crash name
@@ -34,6 +53,39 @@ func judge(contract: String, line: String) {
     var parts = line.trimmed.split(": ")
     fallback parts.count == 2
     _found = _found + 1
-    fallback parts[1] == "Boolean"
-    _flags.append("{contract}.{parts[0]} is a flag that only tells one system from another: make it a function of the system")
+    var asked = "{parts[1]}"
+    fallback asked == "Boolean" or asked.ends_with(" Boolean>") or asked == "Function<Boolean>"
+    _flags.append(
+        "{contract}.{parts[0]} answers yes or no, which only tells one system from another: let the system do it itself",
+    )
+}
+
+func read_a_folder(path: Path) {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_file(file: File) {
+    var name = file.file_name
+    fallback name != _the_programs_own_routines and name != _writer_of_bytes
+    var text = file.read_as_string()
+    crash text != null
+    _found = _found + 1
+    var index = 0
+    while index < _registers_of_a_convention.count {
+        var written = _registers_of_a_convention[index]
+        if text.contains(written) {
+            _own_choices.append("{name}: {written}")
+        }
+        index = index + 1
+    }
 }

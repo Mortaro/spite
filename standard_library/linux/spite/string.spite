@@ -1,5 +1,6 @@
 var _loopback_first_part = 127
 var _datagrams_closed_on_exec = 524290
+var _interrupted = -4
 var _name_server_patience_milliseconds = 2000
 var _name_server_port = 53
 var _question_identifier = 21360
@@ -162,7 +163,13 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
     while attempt < 2 and answers == null {
         var question_size: Long = question.filled_bytes
         var sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
-        fallback sent > 0
+        while sent == _interrupted {
+            sent = system.send_to(socket, question, question_size, 0, server_address, server_length)
+        }
+        if sent <= 0 {
+            system.close(socket)
+            return null
+        }
         var waiting = Buffer(8)
         waiting.append_integer_little_endian(socket)
         waiting.append_integer_little_endian(1)
@@ -173,6 +180,9 @@ func _asked_of(server: IpAddress, record_type: Integer): List<IpAddress>? {
             var room_size: Long = 65536
             var nothing: Long = 0
             var received = system.receive(socket, room, room_size, 0, nothing, nothing)
+            while received == _interrupted {
+                received = system.receive(socket, room, room_size, 0, nothing, nothing)
+            }
             if received > 12 {
                 var received_count: Integer? = received
                 crash received_count != null

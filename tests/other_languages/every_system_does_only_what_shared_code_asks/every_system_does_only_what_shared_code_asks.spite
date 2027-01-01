@@ -5,6 +5,36 @@ var _shared = List<SourceFile>()
 var _listed = List<String>()
 var _asked = List<String>()
 var _told = List<String>()
+var _only_read = [
+    "clock.Clock"
+    "clock.elapsed"
+    "clock.now"
+    "console/console.is_a_terminal"
+    "directory.name_on_disk"
+    "file.get_is_executable"
+    "program.command_line"
+    "program.environment"
+    "program.executable_path"
+    "program.working_directory"
+    "time_zones.find"
+    "time_zones.system"
+    "window/window.get_height"
+    "window/window.get_scale"
+    "window/window.get_width"
+]
+var _calls_that_wait = [
+    "accept"
+    "connect"
+    "lock_file"
+    "random_bytes"
+    "read"
+    "receive"
+    "receive_from"
+    "send"
+    "send_to"
+    "wait_for"
+]
+var _never_wait = ["file._locks_at_once", "process._has_ended_beside", "tcp/server._accept_handle_now"]
 
 # ../../../compiler/documentation/systems.md
 func test_every_system_does_only_what_shared_code_asks() {
@@ -30,13 +60,48 @@ func test_every_system_does_only_what_shared_code_asks() {
     tell("reaches a check point on windows", on_windows)
     var on_linux = linux.ways_to_a_check_point()
     tell("reaches a check point on linux", on_linux)
+    var doing = asked_to_do_something(windows, linux)
+    var doing_on_windows = windows.ways_to(doing)
+    tell("does what another public question is for on windows", doing_on_windows)
+    var doing_on_linux = linux.ways_to(doing)
+    tell("does what another public question is for on linux", doing_on_linux)
+    var calling_on_windows = windows.functions_of_the_program()
+    tell("could call the program on windows", calling_on_windows)
+    var calling_on_linux = linux.functions_of_the_program()
+    tell("could call the program on linux", calling_on_linux)
+    var unseen = linux.interrupted_unseen(_calls_that_wait)
+    var unseen_while_waiting = unseen.filter(may_wait)
+    tell("takes an interrupted call for an answer on linux", unseen_while_waiting)
     note_what_is_asked(windows, linux)
     var left_off = left_out(_asked, _listed)
     tell("asked, but not on the page", left_off)
     var left_over = left_out(_listed, _asked)
     tell("on the page, but not asked", left_over)
-    crash _told == ["declared in common, but only windows has it: none", "declared in common, but only linux has it: dynamic_library/dynamic_library._open_a_system_library, dynamic_library/dynamic_library._open_library, dynamic_library/dynamic_library._close_library", "on both systems, but not declared in common: dynamic_library/c_long.CLong", "public, but only on windows: time_zone.drop", "public, but only on linux: none", "other parameters or another answer: none", "reaches a check point on windows: none", "reaches a check point on linux: none", "asked, but not on the page: none", "on the page, but not asked: none"]
+    crash _told == ["declared in common, but only windows has it: none", "declared in common, but only linux has it: dynamic_library/dynamic_library._open_a_system_library, dynamic_library/dynamic_library._open_library, dynamic_library/dynamic_library._close_library", "on both systems, but not declared in common: dynamic_library/c_long.CLong", "public, but only on windows: time_zone.drop", "public, but only on linux: none", "other parameters or another answer: none", "reaches a check point on windows: none", "reaches a check point on linux: none", "does what another public question is for on windows: none", "does what another public question is for on linux: none", "could call the program on windows: none", "could call the program on linux: none", "takes an interrupted call for an answer on linux: none", "asked, but not on the page: none", "on the page, but not asked: none"]
     crash _asked.count > _fewest_asked
+}
+
+func may_wait(place: String): Boolean {
+    return not _never_wait.contains(place)
+}
+
+func asked_to_do_something(one: OneSystem, other: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < _shared.count {
+        var file = _shared[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var asked = file.written_functions[index]
+            var is_filled = has(one, file.stem, asked.name) and has(other, file.stem, asked.name)
+            if is_filled and not asked.has_a_body and not asked.is_private and not _only_read.contains(asked.place) {
+                found.append(asked.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
 }
 
 func tell(what: String, found: List<String>) {

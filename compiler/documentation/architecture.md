@@ -1331,15 +1331,16 @@ later tree.
 
 The compiler knows its systems in one place, `generators/systems.spite`: an enum with a value for each, and beside it what every other place asks. `target_of`
 answers the target, or nothing when the compiler writes no program for that system. `executable_ending_of` says how a program's file name ends, and `namespace_of`
-what its C libraries are called in Spite. The library's folder of a system is named like the system. The target and the namespace are a `switch` over the enum, so a
+what its C libraries are called in Spite. `calls_that_come_back` and `calls_that_end` gather what each target says of its system's functions: which answer at once, and which
+end the program. The proofs about endless loops and calls read both from `SystemCalls`, which gathers them once. The library's folder of a system is named like the system. The target and the namespace are a `switch` over the enum, so a
 system without them refuses the build of the compiler. A name that is no system, or a system without a target, is an error for whoever asks for it, and never
-another system (mortaro/spite#1678).
+another system (mortaro/spite#1678). The test `the_compiler_asks_for_the_system_in_one_place` finds a file of the compiler or the workbench that names a system anywhere else.
 
 A new system brings this, and nothing else:
 
 1. Its value in that enum, the cases the compiler then asks for, and what ends a program's file name there, if anything does.
 2. A folder in `generators/` with what differs there ([what a target's folder holds](#what-a-targets-folder-holds)): the `X64.Target`, its `SystemEmitting`, the
-   writer of its executables, and which of its calls come back at once. If it passes values to C in a way of its own, a table in
+   writer of its executables, and which of its calls come back at once or end the program. If it passes values to C in a way of its own, a table in
    `generators/x64/conventions/` too.
 3. A folder in `standard_library/` that loads `common` and has a body for [each function shared code asks for](systems.md#the-list).
 4. A folder in `compiler/systems/`, once the compiler itself has to run there, and the branch of `Compiler()` that loads it. Where the compiler runs is
@@ -1367,8 +1368,10 @@ import, what runs right before a foreign call (its arguments follow the conventi
 first (Linux unblocks the fault signals), and for a reload library which library a system function it adds comes
 from, where the running program keeps that function's address (`running_import`, `keep_an_import`: on Linux imports
 and library functions share one table), and the unwinding of its code (`write_the_unwinding`,
-[below](#the-unwind-data-of-swapped-code)). It answers no Boolean that shared code would ask: a flag that is true on
-one system and false on the other is an `if` for a system under another name (mortaro/spite#1682). The emitter holds
+[below](#the-unwind-data-of-swapped-code)). The system also decides how a foreign function is found (`find_a_foreign_function`): it picks one of the ways
+`instructions/foreign_address.spite` offers, or writes an import of its own. No function of the contract answers a Boolean: a flag
+that is true on one system and false on the other is an `if` for a system under another name (mortaro/spite#1682, and the test
+`shared_code_asks_no_flag_of_a_system`). The emitter holds
 the system, never its state, so nothing closes a reference cycle. The program's data is laid out once too (`x64/data_layout.spite`, `DataLayout`):
 its labels (a text the crash reports share written once), the foreign slots and their names, the read-only labels
 from a page on, the pointers and slots filled, and the code's references to them patched. An executable format
@@ -1412,6 +1415,10 @@ for a call between Spite functions (`pass_arguments`) and for what a function th
 - **System V:** the whole numbers take the next whole-number register, the decimals the next of eight `xmm` registers, and
   the rest go on the stack in order.
 
+`places_of_an_answer` answers the same for what comes back, a word or two: with Microsoft x64 in `rax`, or `xmm0` for a decimal, and the second in `rdx`; with System V the
+whole words in `rax` and `rdx` and the decimals in `xmm0` and `xmm1`, each kind counted apart. `frames.spite` brings them to `rax` and `rdx`, where the rest of the emitter
+reads them (`take_an_answer`), and puts a decimal that a function gives back to C where the convention wants it (`give_a_decimal_answer`).
+
 `make_a_foreign_call_ready` writes what the convention needs right before a call: with System V `al` holds the count of
 decimal registers, for a variadic function, and Microsoft x64 needs nothing.
 
@@ -1426,8 +1433,7 @@ the target's convention, so no stage asks which system it builds for:
   is a decimal (`decimal_sizes`), any other a whole number. `CallAt.struct_words` says how many words belong together, and
   `SystemV.places_of` keeps them together: all in registers, or all on the stack when there are more than two or when a
   register for one of them is missing. What follows may still take the registers left. An answer of up to two words comes back
-  in `rax` and `rdx`, its decimal words in `xmm0` and `xmm1`, each kind counted apart (`CallAt.answer_decimal_size` and
-  `second_answer_decimal_size`; the emitter puts the two words in `rax` and `rdx`, where a pair of answers always is). A larger
+  in registers, and `CallAt.answer_decimal_size` and `second_answer_decimal_size` say which of them are decimals. A larger
   one goes through a room whose address is the first whole-number argument.
 
 In a function that waits the room comes from the heap and is freed after the call, since its frame's stack doesn't outlive a wait.
@@ -1464,7 +1470,7 @@ without an answer refuses the build:
 | `leads_to_another_computer(place)` | what begins with two slashes | never |
 | `keep_private(path)` | nothing to do: the user's folder is private | only the owner reads the file |
 
-Nothing else in the compiler's shared code asks which system it is, apart from the `load` of that folder. Which target a program is built for is answered by
+Nothing else in the compiler's shared code asks which system it is, apart from the `load` of that folder. A system without a folder there refuses the build. Which target a program is built for is answered by
 [the one list of systems](#the-systems). The test `the_compiler_asks_for_the_system_in_one_place` holds that (D5659).
 
 ### Checking the split gains

@@ -207,8 +207,8 @@ when everything passed.
 
 1. The compiler in use builds the new one, and the new one builds itself. Everything after that is done with the second. `--new-compiler=<path>` proves a
    compiler you have built already.
-2. The second builds the compiler for the other system.
-3. It checks the whole standard library for Windows and for Linux.
+2. The second builds the compiler for every other system that has a folder in `compiler/systems/`.
+3. It checks the whole standard library for each of them.
 4. It runs [every test](#the-tests-of-a-landing), as a development build and as a release.
 
 A failure in the first three stops it, because the rest would prove nothing. A failed test doesn't: you want to know them all. How fast the new compiler is

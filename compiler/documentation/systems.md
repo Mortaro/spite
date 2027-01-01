@@ -10,11 +10,18 @@ A function that is asked for this way does only what stands here:
 - **It never reaches a check point.** A development build reloads code and runs typed lines at its check points, and `Program.sleep` is one
   ([why it matters](hot_reload.md#one-reload-waits-at-a-time)). If one system's function called it and the other's didn't, a second reload would begin inside the first
   on that system alone. This happened on Linux (mortaro/spite#1505).
+- **It never does what another public question is for.** It may ask one that only reads, such as the folder the program runs in, the clock or a variable. It doesn't open a
+  window, start a program or look up a name on the way to something else.
+- **It never calls the program.** No function of the program is handed to it.
+- **An interrupted call is no answer.** On Linux a signal can end a call that waits before it has done anything. The function makes the call again, so nobody who asks ever sees it.
+  `Program.sleep` and `_pause` go on with the time that is left. Only three may come back early with "nothing yet": `_wait_for_event`, `_first_readable` and
+  `wait_for_events`. Windows has no such calls.
 
 The test `every_system_does_only_what_shared_code_asks` reads the library's sources, for all systems at once. It names a function that only one system has, one that both have
-but `common` doesn't declare, other parameters, a way to a check point, and an entry that is missing here or left over. It follows calls by the types written in the
-source. Where no type is written, it takes every function of that name, so it may name one too many, but misses none that is written as a call. Calls that aren't written,
-such as the `drop` of an object that is let go of, it doesn't see.
+but `common` doesn't declare, other parameters, a way to a check point or to another public question that does more than read, a function of the program that is handed over, a
+call that waits without a look at an interruption, and an entry that is missing here or left over. It follows calls by the types written in the
+source. Where no type is written, it takes every function of that name, so it may name one too many, but misses none that is written as a call. A variable or an attribute that is
+given a new value may let go of an object, so it follows that object's `drop` too. It doesn't see a `drop` of an object that lies in a list or in another object.
 
 To add a function: declare it in `common` without a body, write it for each system, and add its line here.
 
@@ -168,8 +175,7 @@ belongs in a system's file, or into the target the compiler reads.
 
 ### ReadEvaluatePrintLoop
 
-- `leave_the_program_no_input()`: gives the program an empty input, since the prompt reads the real one.
-- `_start_reading()`: takes the input for the prompt.
+- `_start_reading()`: takes the input for the prompt, and gives the program an empty one.
 - `_input_waits()`: whether a line, or the end of the input, can be read now. It never waits.
 - `_read_some()`: adds what is there to `held`, or notes that the input ended.
 

@@ -6,6 +6,7 @@ var scratch_registers: List<Integer> = [10, 9, 8]
 var first_kept_decimal = 16
 var shadow_space = 0
 
+var _answer_registers: List<Integer> = [0, 2]
 var _decimal_registers = 8
 var _words_in_registers = 2
 
@@ -64,6 +65,22 @@ func decimals_among(decimal_sizes: List<Integer>, first: Integer, words: Integer
 
 func is_a_decimal(decimal_sizes: List<Integer>, index: Integer): Boolean {
     return index < decimal_sizes.count and decimal_sizes[index] != 0
+}
+
+# ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention
+func places_of_an_answer(decimal_sizes: List<Integer>): Generators.X64.ArgumentPlaces {
+    var places = Generators.X64.ArgumentPlaces()
+    while places.all.count < decimal_sizes.count {
+        var index = places.all.count
+        if is_a_decimal(decimal_sizes, index) {
+            places.in_a_decimal_register(places.decimal_count)
+        } else {
+            var register = _answer_registers[index - places.decimal_count]
+            crash register != null
+            places.in_a_register(register)
+        }
+    }
+    return places
 }
 
 # ../../../../documentation/architecture.md#a-foreign-call-follows-the-convention

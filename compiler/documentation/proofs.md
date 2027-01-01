@@ -6083,7 +6083,7 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `--repl-port` or hot reload, since a line typed there may write it. Those loops build as before.
 - **Lives in**: `decided_conditions.spite` (`note_a_decided_condition`), `validators/abstract_syntax_tree/unchanged_loop`,
   `proofs/loops_that_never_end`, `ways_out.spite` (`may_leave`),
-  and the class of each target (`calls_that_come_back`).
+  and the class of each target (`calls_that_come_back`, `calls_that_end`).
 - **Checked by**: tests/loops/spinning_loop, tests/loops/unchanged_loop, tests/loops/a_loop_that_calls_and_never_ends;
   tests/loops/loops_ended_by_what_they_call, tests/loops/parallel_loop_that_leaves, tests/reloading/repl_port_check_point_in_a_spin_loop.
 

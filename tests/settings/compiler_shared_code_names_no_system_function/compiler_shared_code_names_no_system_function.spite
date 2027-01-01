@@ -2,7 +2,7 @@
 
 var root: Path = "../compiler/compiler"
 var broken = List<String>()
-var system_folder = "generators/windows_x64/"
+var system_folders = ["generators/windows_x64/", "generators/linux_x64/"]
 var system_functions = [
     "AcquireSRWLockExclusive"
     "AddVectoredExceptionHandler"
@@ -56,11 +56,10 @@ var system_functions = [
     "WakeAllConditionVariable"
     "WakeConditionVariable"
     "WriteFile"
+    "clock_gettime"
+    "exit_group"
+    "ioctl"
     "lstrlenA"
-]
-var named_on_purpose = [
-    "high_intermediary_representation/ways_out.spite ExitProcess"
-    "high_intermediary_representation/ways_out.spite TerminateProcess"
 ]
 
 # ../../../compiler/documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
@@ -88,7 +87,7 @@ func read_a_subfolder(folder: Directory, relative: String) {
     var name = folder.folder_name
     fallback not name.starts_with(".")
     var path = "{relative}{name}/"
-    fallback path != system_folder
+    fallback not system_folders.contains(path)
     read_a_folder(folder, path)
 }
 
@@ -105,13 +104,10 @@ func judge(path: String, text: String) {
     while index < system_functions.count {
         var function = system_functions[index]
         if text.contains("\"{function}\"") {
-            judge_a_place("{path} {function}")
+            broken.append(
+                "{path} {function}: a function of a system named outside that system's folder of generators/; ask a system primitive or the target",
+            )
         }
         index = index + 1
     }
-}
-
-func judge_a_place(place: String) {
-    fallback not named_on_purpose.contains(place)
-    broken.append("{place}: a function of the system named outside generators/windows_x64; ask a system primitive")
 }

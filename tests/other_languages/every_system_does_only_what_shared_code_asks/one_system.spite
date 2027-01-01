@@ -24,10 +24,20 @@ func file_of(stem: String): SourceFile? {
 
 # ../../../compiler/documentation/systems.md
 func ways_to_a_check_point(): List<String> {
+    return ways_to([_check_point])
+}
+
+# ../../../compiler/documentation/systems.md
+func ways_to(ends: List<String>): List<String> {
     var ways = Dictionary<String, String>()
-    ways[_check_point] = _check_point
-    var waiting = [_check_point]
+    var waiting = ends.copy()
     var index = 0
+    while index < ends.count {
+        var end = ends[index]
+        ways[end] = end
+        index = index + 1
+    }
+    index = 0
     while index < waiting.count {
         var place = waiting[index]
         var callers = _callers[place]
@@ -40,7 +50,45 @@ func ways_to_a_check_point(): List<String> {
     var file_index = 0
     while file_index < own.count {
         var file = own[file_index]
-        _tell_the_ways_of(file, ways, told)
+        _tell_the_ways_of(file, ways, ends, told)
+        file_index = file_index + 1
+    }
+    return told
+}
+
+# ../../../compiler/documentation/systems.md
+func functions_of_the_program(): List<String> {
+    var told = List<String>()
+    var file_index = 0
+    while file_index < own.count {
+        var file = own[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            if written.signature.contains("Function<") {
+                told.append(written.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return told
+}
+
+# ../../../compiler/documentation/systems.md
+func interrupted_unseen(waiting_calls: List<String>): List<String> {
+    var told = List<String>()
+    var file_index = 0
+    while file_index < own.count {
+        var file = own[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            if written.calls_one_of(waiting_calls) and not written.names("_interrupted") {
+                told.append(written.place)
+            }
+            index = index + 1
+        }
         file_index = file_index + 1
     }
     return told
@@ -60,12 +108,12 @@ func _note_the_ways(callers: List<String>, place: String, ways: Dictionary<Strin
     }
 }
 
-func _tell_the_ways_of(file: SourceFile, ways: Dictionary<String, String>, told: List<String>) {
+func _tell_the_ways_of(file: SourceFile, ways: Dictionary<String, String>, ends: List<String>, told: List<String>) {
     var index = 0
     while index < file.written_functions.count {
         var written = file.written_functions[index]
         var way = ways[written.place]
-        if way and written.place != _check_point {
+        if way and not ends.contains(written.place) {
             told.append(way)
         }
         index = index + 1
@@ -121,6 +169,7 @@ func _take_the_types_of(file: SourceFile) {
 
 func _follow_a_line(line: String) {
     _file.note_a_type(line, _types)
+    _note_what_is_let_go(line)
     var receiver = ""
     var word = ""
     var has_a_receiver = false
@@ -134,8 +183,9 @@ func _follow_a_line(line: String) {
         if _letters.contains(letter) {
             word = "{word}{letter}"
         } else {
-            if word != "" {
-                _note_a_use(word, receiver, has_a_receiver, letter == "(")
+            var calls_with_nothing = line.slice(index, index + 2) == "()"
+            if word != "" and not (calls_with_nothing and _is_made_from_something(word)) {
+                _note_a_use(word, receiver, has_a_receiver, letter == "(" or letter == "<")
             }
             has_a_receiver = letter == "."
             receiver = word
@@ -145,11 +195,22 @@ func _follow_a_line(line: String) {
     }
 }
 
+# ../../../compiler/documentation/systems.md
+func _note_what_is_let_go(line: String) {
+    var sides = line.trimmed.split(" = ")
+    fallback sides.count > 1
+    var name = "{sides.first}".replace("var ", "").split(": ").first
+    crash name
+    var kind = _types[name]
+    fallback kind
+    _note_calls_into(kind, "drop")
+}
+
 func _note_a_use(word: String, receiver: String, has_a_receiver: Boolean, is_called: Boolean) {
     if not has_a_receiver {
         _note_a_call("{_file.stem}.{word}")
         _note_a_call("{_file.stem}.get_{word}")
-        if _is_a_class(word) {
+        if is_called and _is_a_class(word) {
             _note_calls_into(word, word)
         }
         return
@@ -167,6 +228,19 @@ func _note_a_use(word: String, receiver: String, has_a_receiver: Boolean, is_cal
     var every_one = _places_by_name[word]
     fallback every_one
     every_one.each(_note_a_call)
+}
+
+func _is_made_from_something(word: String): Boolean {
+    fallback _is_a_class(word)
+    var makers = _places_by_name[word]
+    fallback makers
+    var index = 0
+    while index < makers.count {
+        var maker = _places["{makers[index]}"]
+        fallback maker == null or not maker.signature.contains("()")
+        index = index + 1
+    }
+    return true
 }
 
 func _is_a_class(word: String): Boolean {
