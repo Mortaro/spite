@@ -5,17 +5,27 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ListOfBytes.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['byte_list']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.list_literal and being_fixed.answer
+    var answer = rule.check_a_rewrite(being_fixed.context, being_fixed.list_literal, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.list_literal
+    fixed(being_fixed.context, being_fixed.list_literal)
+}
+
 # ../../../../../standard_library/documentation/bytes.md
-func fixed(
-    context: HighIntermediaryRepresentation.Building.Context,
-    literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral,
-    refused: Validators.Answer,
-) {
-    var answer = rule.check_a_rewrite(context, literal, refused)
-    if not answer.is_fixable {
-        context.tell(refused)
-        return
-    }
+func fixed(context: HighIntermediaryRepresentation.Building.Context, literal: AbstractSyntaxTree.Shapes.Expressions.ListLiteral) {
     var made = made_by(context)
     var tree = sites.tree_as_written(context)
     crash tree

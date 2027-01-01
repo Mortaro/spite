@@ -5,16 +5,33 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.ClassTestOnAValue.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['class_test_on_a_value']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.binary and being_fixed.answer
+    crash being_fixed.binary.left
+    var answer = rule.check_a_rewrite(being_fixed.context, being_fixed.binary.left, being_fixed.answer)
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.binary and being_fixed.member
+    fixed(being_fixed.context, being_fixed.binary, being_fixed.member)
+}
+
 # ../../../../../documentation/values_and_types.md#unions
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    refused: Validators.Answer,
     asked: AbstractSyntaxTree.Shapes.Expressions.MemberExpression,
 ) {
     crash binary.left
-    var answer = rule.check_a_rewrite(context, binary.left, refused)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, binary.left)
     crash tree
     sites.reach_the_value(context, binary.left)

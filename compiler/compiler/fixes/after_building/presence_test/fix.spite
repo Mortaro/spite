@@ -4,14 +4,30 @@ uses replacements = Printers.Spite.Replacements()
 var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['presence_test']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.answer and being_fixed.written
+    return being_fixed.answer.is_fixable and replacements.replacement_of(being_fixed.written) == null
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.written and being_fixed.written_anew
+    fixed(being_fixed.context, being_fixed.written, being_fixed.written_anew)
+}
+
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-null
 func fixed(
     context: HighIntermediaryRepresentation.Building.Context,
     asked: Compiler.Expression,
     written_anew: Compiler.Expression,
-    answer: Validators.Answer,
 ) {
-    fallback answer.is_fixable and replacements.replacement_of(asked) == null
     var tree = sites.tree_of_a_value(context, asked)
     crash tree
     sites.reach_the_value(context, asked)

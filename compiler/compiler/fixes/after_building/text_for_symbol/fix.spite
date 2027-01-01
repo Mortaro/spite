@@ -5,6 +5,41 @@ var naming = Validators.HighIntermediaryRepresentation.EveryRule()
 var rule = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
 var sites = HighIntermediaryRepresentation.Building.FixableSite()
 
+func belongs_to(): List<Fixes.PlaceBeingFixed.Kind> {
+    return ['text_beside_an_enum', 'text_for_a_symbol']
+}
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
+    crash being_fixed.context and being_fixed.first_type
+    if being_fixed.kind == 'text_for_a_symbol' {
+        var written_answer = rule.check(being_fixed.context, being_fixed.written, being_fixed.first_type)
+        return written_answer.is_fixable
+    }
+    crash being_fixed.binary and being_fixed.second_type
+    var answer = rule.check_a_comparison(
+        being_fixed.context,
+        being_fixed.binary,
+        being_fixed.first_type,
+        being_fixed.second_type,
+    )
+    return answer.is_fixable
+}
+
+func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
+    crash being_fixed.context and being_fixed.first_type
+    if being_fixed.kind == 'text_for_a_symbol' {
+        crash being_fixed.written
+        fixed(being_fixed.context, being_fixed.written, being_fixed.first_type)
+        return
+    }
+    crash being_fixed.binary and being_fixed.second_type
+    fixed_a_comparison(being_fixed.context, being_fixed.binary, being_fixed.first_type, being_fixed.second_type)
+}
+
 # ../../../../../documentation/values_and_types.md#enums
 func fixed_a_comparison(
     context: HighIntermediaryRepresentation.Building.Context,
@@ -49,8 +84,6 @@ func fixed(
     written: Compiler.Expression,
     compared: Model.Type,
 ) {
-    var answer = rule.check(context, written, compared)
-    fallback answer.is_fixable
     var tree = sites.tree_of_a_value(context, written)
     var name = rule.text_of(written)
     crash tree and name != null

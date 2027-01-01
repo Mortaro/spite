@@ -1,4 +1,5 @@
 uses desugaring = Desugaring()
+uses fixing = Fixes.AfterBuilding()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -323,8 +324,9 @@ func symbol_value(
     var rule = Validators.HighIntermediaryRepresentation.SymbolLiteral.Validator()
     var text_answer = rule.check_a_text(context, literal, expected)
     if text_answer.is_fixable {
-        var fixing = Fixes.AfterBuilding.EveryFix()
-        fixing.fixed_a_symbol_for_text(context, literal)
+        var being_fixed = Fixes.PlaceBeingFixed('symbol_literal', context)
+        being_fixed.literal = literal
+        fixing.run(being_fixed)
         var text = context.text()
         return HighIntermediaryRepresentation.Values.TextConstant(name, text, false)
     }
