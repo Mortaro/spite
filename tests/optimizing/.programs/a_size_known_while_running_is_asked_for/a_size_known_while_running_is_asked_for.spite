@@ -1,0 +1,92 @@
+uses console = Console()
+uses program = Program()
+
+var walker = Walker()
+
+var _many = 400000
+var _few = 50
+var _most_listed = 20000
+
+# ../../../../compiler/documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first
+func ASizeKnownWhileRunningIsAskedFor() {
+    numbers(_many)
+    numbers(_few)
+    numbers(0)
+    objects(_many)
+    objects(_few)
+    lists(_many)
+    lists(_few)
+    lists(0)
+    light_lists(_many)
+    behind_a_question(_many)
+    ["numbers", "objects", "lists", "light_lists", "behind_a_question"].each(show)
+}
+
+func numbers(rounds: Integer) {
+    var left = walker.walked(rounds)
+    var right = walker.walked_twice(rounds)
+    console.print("numbers:", left, right)
+}
+
+func objects(rounds: Integer) {
+    var first = Counter(rounds)
+    var second = Counter(rounds)
+    first.count_up()
+    second.count_up()
+    console.print("objects:", first.total, second.total)
+}
+
+func lists(rounds: Integer) {
+    var listed = List<Integer>()
+    while listed.count < rounds and listed.count < _most_listed {
+        listed.append(listed.count % _few)
+    }
+    var heavy = walker.mixed(listed)
+    var heavier = walker.mixed_again(listed)
+    console.print("lists:", heavy, heavier)
+}
+
+func light_lists(rounds: Integer) {
+    var listed = List<Counter>()
+    while listed.count < rounds {
+        var counter = Counter(1)
+        listed.append(counter)
+    }
+    var light = walker.added(listed)
+    var lighter = walker.added_again(listed)
+    console.print("light lists:", light, lighter)
+}
+
+func behind_a_question(rounds: Integer) {
+    var left = walker.walked_if(rounds)
+    var right = walker.walked_if(rounds + 1)
+    console.print("behind a question:", left, right)
+}
+
+func show(name: String) {
+    var found = starts_in(name)
+    console.print("{name} may start on the pool:", found)
+}
+
+func starts_in(name: String): Boolean {
+    var path = program.executable_path()
+    crash path != null
+    var stem = path.replace(".exe", "")
+    var written_path: Path? = "{stem}.low_ir.txt"
+    crash written_path
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var is_inside = false
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.starts_with("function ASizeKnownWhileRunningIsAskedFor.{name}:")
+        } else if is_inside and line.contains("address of _parallel_") {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}

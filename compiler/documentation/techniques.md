@@ -74,6 +74,10 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | many threads, each in a loop that calls one singleton | [A counted loop of calls to one singleton takes its lock once](optimizations.md#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once) | 136 ms to 6.7 ms |
 | many threads that mostly read a singleton and rarely change it | [A function that changes nothing shares its singleton's lock](optimizations.md#a-function-that-changes-nothing-shares-its-singletons-lock) | 2.23 s to 0.18 s |
 | a loop on several threads that asks a singleton again and again | [A singleton is made on first use, by a function of its own](optimizations.md#a-singleton-is-made-on-first-use-by-a-function-of-its-own) | 0.53 s to 0.016 s |
+| two calls in a row that each change an object of their own | [Calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once) | 1.18 s to 0.70 s on 3 processors |
+| two calls in a row whose work depends on a number known only while running | [A size known only while the program runs is asked for first](optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first) | 1.21 s to 0.72 s on 3 processors |
+| a loop over a list whose objects are of two classes | [A loop over objects of different classes runs in bands](optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands) | 1.05 s to 0.37 s on 3 processors |
+| a `filter` whose question takes long | [A heavy filter runs in bands](optimizations.md#a-heavy-filter-runs-in-bands) | 1.06 s to 0.37 s on 3 processors |
 
 ## Good in one case, bad in another
 

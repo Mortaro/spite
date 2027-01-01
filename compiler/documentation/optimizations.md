@@ -10488,6 +10488,9 @@ share is still held twice itself, and runs the loop in order. Checked by tests/o
 
 ### A check asks what its own loop writes
 
+A list may hold `null` between its objects (`List<Leaf?>`). The walk passes over those, and a list whose items may be numbers isn't walked: its
+loop runs in order.
+
 The walk of a class is a function on that class, `$held_alone<n>`, and loops share it only when their passes write
 the same classes and attributes: `<n>` is the place of that set in `HighProgram.writes_walks_ask_about`. So the walk of
 `pairs.each(touch)`, whose passes write the bodies two pairs share, is never the one made for `pairs.each(weigh)`,
@@ -10510,6 +10513,62 @@ development builds, and not in the standard library.
 `List_of_Integer._reserve`, reached from `Worker.tallied`) ``). A loop that counts over a list's positions in another
 shape is listed as well: one over a list of a `type`, a union or a nullable item, and one whose passes do not begin by
 reading their item into a name (`total = total + voices[index].sing()`). Only loops that weigh enough for bands are listed.
+
+## A loop over objects of different classes runs in bands
+
+```gdscript piece
+type Voice {
+    sing: Function<Nothing>
+}
+
+func sing_all(voices: List<Voice>) {
+    var index = 0
+    while index < voices.count {
+        var voice = voices[index]
+        voice.sing()
+        index = index + 1
+    }
+}
+```
+
+The items of a list may be of several classes, when its element is a `type` or a union. Each of them still writes only what it alone
+reaches, so the loop runs in bands like [any other over a list's positions](#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands).
+The compiler knows the whole program, so it knows every class an item can have (`banded_loops/item_classes.spite`). It asks its questions of
+all of them:
+
+- **The proof** studies the pass once for each class: what `Bass.sing` writes, and what `Tenor.sing` writes. An object of any of these
+  classes that a pass reaches some other way could be another pass's item.
+- **The check** before the bands asks that each item is held once. It then walks from the item to what the passes write, and takes the way
+  of the item's own class.
+- **The weight** is known when every class does enough for a band, whichever it is. Otherwise
+  [the first item is measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
+
+`voices.each_sing()`, `voices.each(sing_one)` and a `map` run in bands the same way, since each of them is such a loop
+([a walk is known by its loop](#a-walk-is-known-by-its-loop)).
+
+**When it does not apply:** an item that may be null or a number, or one class among them that is a singleton. The report says so
+(`its items are not all objects that are there, nor all numbers that are there`). Nor does it for a light pass, one that weighs less than 256, however long the
+list is. Most loops over such a list are light, so they are weighed before they are studied, which keeps the compiler quick.
+
+**What a program can observe:** the time.
+
+### A short list whose objects something else holds too is compared with itself
+
+```gdscript piece
+var bass = Bass()
+voices.append(bass)
+var tenor = Tenor()
+voices.append(tenor)
+```
+
+Here the function still holds `bass` and `tenor` in names, so each object is held twice, and a band that only asks whether its item is held once
+leaves all of them for later. But the count is only asked because one object could stand in the list twice. So when an item is held more
+than once and the list has at most 64 items, the band compares it with every other item (`banded_loops/lone_items.spite`). An object that stands
+in the list once runs in its band; one that stands there twice is left for the program's own thread, as before.
+
+It is asked where [each item is asked as it is run](#a-light-pass-runs-in-as-many-bands-as-its-items-pay-for): the pass writes its item and nothing
+behind it. A longer list doesn't compare, since each item would be read once for every other. Checked by
+`tests/optimizing/a_short_list_is_compared_with_itself`.
 
 ## A walk given a named function runs in bands
 
@@ -10761,7 +10820,8 @@ A light call between two heavy ones is such a declaration as well, if it can't h
 **When it pays.** Each call is weighed as the bands weigh a pass, on the high representation (`proofs/work_weights.spite`:
 each statement 1, a loop's body times its bound, the literal it is counted to, the number a named constant nothing
 writes holds, or 8, a call what its function weighs), and the run is overlapped only when every call weighs at least a million, the work the bands ask of each
-band they start. Otherwise the run stays in order, as written.
+band they start. Otherwise the run stays in order, as written, unless
+[its size can be asked for while the program runs](#a-size-known-only-while-the-program-runs-is-asked-for-first).
 
 **Why the output cannot change (mortaro/spite#222, D1747).** Quiet work shows nothing but its halt: it prints
 nothing, touches no file, socket or process, records no fallback (a fallback writes the fallback ring and goes on),
@@ -10776,6 +10836,64 @@ cannot show runs in order.
 
 **What a program can observe:** the time, threads the pool starts, and which of two crashing pieces of work
 reports. Not in development builds, and not in the standard library.
+
+## Calls in a row that write apart run at once
+
+```gdscript piece
+var first = Worker(3)
+var second = Worker(5)
+first.work()
+second.work()
+```
+
+`work` writes the object it's called on, and what that object holds. So two such calls can run at once when neither can see what the other
+writes (mortaro/spite#109, mortaro/spite#218). All but the last are started on the pool, the last runs on the calling thread, and all are joined
+right after it, before anything else happens. The pass is `high_optimization_passes/calls_apart`, and
+[its proof](proofs.md#calls-in-a-row-that-write-apart) finds two reasons for calls to be apart:
+
+- **By what they name.** `terrain.grow()` writes `Terrain.height` and `music.play()` writes `Music.beat`. Nothing one writes has the same class
+  and the same attribute as anything the other reads or writes, so nothing is asked while the program runs. The same goes for two functions of one
+  object that use different attributes of it: `grow()` and `play()` of one `Game`, in the entry class too. What both only read is never in the way.
+- **By who holds it.** Two `Worker`s write the same attribute, but of two objects. There the program asks first: each of the two objects, and
+  each object on the way to what they write, must be held once. Then neither can reach what the other writes. Otherwise the calls run as written. Two functions
+  of one object that fill two lists of it are asked the same about the lists. A list used as [a set, a queue or a heap](#a-list-used-as-a-set-keeps-a-hash-index)
+  keeps that form, since the pass runs after the ones that give it: building an index is then a write like any other. The question is
+  the one [the bands ask of their items](proofs.md#passes-that-write-only-what-they-alone-reach).
+
+A call takes part when it is a statement of its own or gives a number to a new name, is called on the function's own object, an attribute of it
+or an object that the function made, is handed only what's already there, and weighs at least a million, as
+[independent calls](#independent-calls-in-a-row-run-at-once) do. Between two of them only numbers may be worked out.
+
+**When it does not apply:** the work prints, reads a file or calls a library; it uses a singleton; it takes a `fallback` whose place a crash report would show;
+it may let go of an object whose end runs code (a `drop()`); it is handed what an earlier call writes or answers; or both calls
+[keep one constant text](proofs.md#two-calls-that-keep-one-constant-text-stay-in-order) every few steps, which two threads do slower than one. The report names each pair of heavy calls that
+stay in order, with the reason, under "Calls run one after the other", and each run that was split under "Calls run at once".
+
+**What a program can observe:** the time, and which of two crashing calls reports
+([the first crash stops every thread](#the-first-crash-stops-every-thread)). Not in `--hot-reload`, `--repl` or `--development` builds.
+Checked by `tests/optimizing/calls_that_write_apart_run_at_once`, `tests/optimizing/calls_that_may_meet_run_in_order` and
+`tests/optimizing/objects_shared_deep_down_are_written_in_order`, and `tests/optimizing/calls_at_once_keep_the_form_of_a_list` for the lists.
+
+### A size known only while the program runs is asked for first
+
+```gdscript piece
+func walk_twice(rounds: Integer) {
+    var left = walked(rounds)
+    var right = walked(rounds)
+    console.print(left, right)
+}
+```
+
+How much `walked(rounds)` does depends on a number that the compiler doesn't know (mortaro/spite#221). It knows what one round weighs, though. So it works
+out from how many rounds on a call weighs a million, and the program compares the number with that before the calls: with rounds of weight 12, `rounds` must be
+at least 83,334. If so, the calls run at once; otherwise they run as written (`calls_apart/size_asked.spite`).
+
+The number may be handed over, be an attribute of the object, or be the count of a list whose items weigh 256 or more each. The loop that counts to it may stand in the
+called function or in one it calls, and inside a loop whose rounds are known. When several loops qualify, the one that needs the fewest rounds is asked about.
+
+**What it costs:** one comparison, and the calls are in the program twice. **When it does not apply:** the loop stands behind an `if`, doesn't start at a written number, or counts to something
+the called function works out itself. Nor does it for the loop of a `copy()` or a `deep_copy()`, since [a copy that nothing changes](#a-deep-copy-nothing-changes-is-the-original)
+costs nothing as long as no thread reads its original. **What a program can observe:** the time.
 
 ## The first crash stops every thread
 
@@ -10975,7 +11093,7 @@ if numbers.count > 134 {
   loop at every length (`weight_of_a_kept_item` in `banded_loops/maps_by_length.spite`).
 
 **Which maps.** The last step is a map by its loop, given a function named where the chain is written or [a member](#a-map-by-a-member-is-such-a-walk-too), and the chain is the
-value of a `var`, as for any walk in bands. The steps before it have to be such that
+value of a `var` or is returned at once, as for any walk in bands. The steps before it have to be such that
 [no program can see them run first](proofs.md#a-map-may-wait-for-the-steps-before-it). `fused_chains/maps_apart.spite` asks that
 and keeps both forms in `HighProgram.merged_maps`, which `banded_loops` reads.
 
@@ -10995,9 +11113,59 @@ none:
 between from three items on, also when its first item then turns out to be light.
 
 **When it does not apply:** a step before the map that may be seen, such as a `filter` that prints; there the chain is one
-loop. So is a chain that isn't the value of a `var`, and every chain of a
+loop. So is a chain that is handed straight to another call, and every chain of a
 build that swaps code. **What a program can observe:** the time. Checked by
 `tests/optimizing/a_map_that_ends_a_chain_runs_in_bands_over_a_long_list` and `tests/optimizing/a_map_waits_only_for_steps_nobody_sees`.
+
+### A heavy filter runs in bands
+
+`numbers.filter(is_rare)` and `plants.filter_is_tall()` read each item, ask it one question and append the ones to keep. When
+that question is heavy, the answers can be worked out on every processor (mortaro/spite#220):
+
+```gdscript piece
+func rare_ones(numbers: List<Integer>): List<Integer> {
+    return numbers.filter(is_rare)
+}
+```
+
+is built as if this were written:
+
+```gdscript piece
+func rare_ones(numbers: List<Integer>): List<Integer> {
+    var rare = List<Integer>()
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        if is_rare(number) {
+            rare.append(number)
+        }
+        index = index + 1
+    }
+    return rare
+}
+```
+
+and that loop [runs in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) like any other, each band appending
+[to a list of its own](proofs.md#a-list-the-function-made-is-appended-to-by-chunks). The lists are joined in the order of the
+items, so the answer is the same list. The same proof and the same weights decide, so a light question stays in order.
+
+**Which filters.** One known by its loop (`WalkShapes.is_a_filter`), given a function named where it is called or a member, whose
+list is the value of a `var` or is returned at once. A walk that makes its list with a `map`, and a chain that ends in one, may be
+returned at once too: the value gets a name first.
+
+**When it does not apply:** a question that changes something another item's question may read, such as a counter, and a list
+handed straight to another call. There the filter is called as it was. **What a program can observe:** the time. Checked by `tests/optimizing/a_heavy_filter_runs_in_bands`.
+
+### A chain that stays in order is in the report
+
+`particles.filter_is_awake().sum_energy()` is one loop that adds as it goes, so it runs in order however heavy `energy` is. When the work of one item weighs 256 or more,
+the optimization report lists such a chain under "Loops run in order", with the reason (mortaro/spite#220):
+
+- `` `filter_is_awake.sum_energy` over a `List<Particle>` runs in order: only a chain that ends in an `each` or a `map` runs in bands ``;
+- or, when it ends in a `map`, that its list isn't given to a `var` or returned, or that somebody could see the steps before it run first.
+
+A chain whose map was tried and refused is listed with what refused the map, as any walk is. A chain that ends in an `each` isn't built as one loop: the steps before it make their list,
+and the `each` [runs in bands over it](#a-walk-given-a-named-function-runs-in-bands).
 
 ## A parameter every call passes the same constant is that constant
 

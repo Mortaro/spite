@@ -15,6 +15,8 @@ var chains = Section("Chains that walk a copy")
 var literals = Section("Text literals made on each evaluation")
 var unset_rooms = Section("Loops whose room grows as they fill")
 var ordered_loops = Section("Loops run in order")
+var ordered_calls = Section("Calls run one after the other")
+var calls_at_once = Section("Calls run at once")
 var list_forms = Section("Lists code run at once keeps as written")
 var singletons = Section("Singletons other threads reach")
 var fixpoint_loops = Section("Fixed-point loops that run every pass")
@@ -72,6 +74,8 @@ func text(): String {
     add_the_fresh_literals()
     add_the_unset_rooms()
     add_the_ordered_loops()
+    add_the_noted(ordered_calls, high.ordered_call_paths, high.ordered_call_lines, high.ordered_call_texts)
+    add_the_noted(calls_at_once, high.calls_at_once_paths, high.calls_at_once_lines, high.calls_at_once_texts)
     add_the_list_forms()
     add_the_singleton_forms()
     add_the_fixpoint_loops()
@@ -94,6 +98,8 @@ func text(): String {
     add_a_section(written, literals)
     add_a_section(written, unset_rooms)
     add_a_section(written, ordered_loops)
+    add_a_section(written, ordered_calls)
+    add_a_section(written, calls_at_once)
     add_a_section(written, list_forms)
     add_a_section(written, singletons)
     add_a_section(written, fixpoint_loops)
@@ -1043,16 +1049,20 @@ func shown_literal(literal_text: String): String {
 }
 
 func add_the_ordered_loops() {
+    add_the_noted(ordered_loops, high.ordered_loop_paths, high.ordered_loop_lines, high.ordered_loop_texts)
+}
+
+func add_the_noted(section: Section, noted_paths: List<String>, lines: List<Integer>, texts: List<String>) {
     var index = 0
-    while index < high.ordered_loop_texts.count {
-        var kept_text = high.ordered_loop_texts[index]
-        var path = high.ordered_loop_paths[index]
-        var line = high.ordered_loop_lines[index]
+    while index < texts.count {
+        var kept_text = texts[index]
+        var path = noted_paths[index]
+        var line = lines[index]
         crash path != null
         crash line != null
         if not symbols.is_library_path(path) {
             var shown = resolved(path)
-            ordered_loops.add(shown, line, kept_text)
+            section.add(shown, line, kept_text)
         }
         index = index + 1
     }

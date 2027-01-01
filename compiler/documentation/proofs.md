@@ -4586,7 +4586,7 @@ refuses nothing (D1781).
 - **Rule**: only two kinds of work can change a value while a loop reads it: a function a foreign library may call back on a
   thread of its own, and [started work](#a-helper-thread-counts-beside-started-work-only), which runs beside a helper thread.
   The threads the compiler starts by itself can't: a band touches only its own items, and
-  [calls that share nothing written](#calls-that-share-nothing-written) hold numbers only. In a program with
+  [calls that share nothing written](#calls-that-share-nothing-written), or that [write apart](#calls-in-a-row-that-write-apart), read nothing another one writes. In a program with
   neither kind a loop reads an attribute it can't change once, on whichever thread it runs, as in a program with one thread. In a
   program with either, a loop outside that work reads an attribute once when none of that work, nor any `drop()`, may write
   it. The study of [what calls write](#a-loop-keeps-what-its-calls-cannot-write) answers both questions: what that work
@@ -4594,7 +4594,9 @@ refuses nothing (D1781).
   writes reads it again.
 - **Rests on**: work the compiler starts in parallel writing nothing another loop reads. A band writes its own copies and
   items, and the same attribute of the original is written by nobody while the bands run; overlapped work writes no
-  attribute at all. A row of what a function writes can't tell a copy from its original, so this is not asked while
+  attribute at all. [Calls in a row that write apart](#calls-in-a-row-that-write-apart) do write attributes. But only the calls of one run stand between
+  their start and their join, and what one of them writes no other one reads, so a loop inside one never sees another's writes. Every loop around them, and
+  everything else that runs beside the function, still counts their writes: the study takes a started call as a call of the function that starts it. A row of what a function writes can't tell a copy from its original, so this is not asked while
   compiling. Instead, every file that starts work in parallel (`handle_of("Parallel"...)`) is listed by
   tests/loops/work_started_in_parallel_writes_nothing_the_loop_rule_trusts and links here. A new one fails that test until
   someone proves it writes nothing shared and lists it. The same test checks that `note_what_runs_beside` still leaves
@@ -5002,9 +5004,8 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   may [stand between two calls](optimizations.md#independent-calls-run-at-once-wherever-they-stand) the pass asks itself
   (tests/optimizing/overlapped_work_wherever_it_stands).
 - **Buys**: [independent calls in a row run at once](optimizations.md#independent-calls-in-a-row-run-at-once).
-- **Missing**: every other kind of statement (calls answering nothing, attribute and list writes kept apart, output
-  kept in order) and work found by the data it touches rather than by call
-  (mortaro/spite#242).
+- **Missing**: statements that aren't calls (a loop beside another in one body), and output kept in order. Calls that answer nothing and
+  calls that write are proved apart [below](#calls-in-a-row-that-write-apart).
 - **Falls back**: the calls run in order, as written.
 - **Lives in**: the speed proof `proofs/independent_work`, registered among the high passes right after
   `banded_loops`; the high pass `overlapped_work` right after it only acts on its marks.
@@ -5012,9 +5013,86 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
   tests/optimizing/overlapped_work_counted_to_a_name, tests/failure/overlapped_work_crashes,
   tests/programs/overlapped_work_halts.
 
+### What a union or a type holds is walked by its class
+
+- **Status**: built (mortaro/spite#131).
+- **Rule**: an attribute, a list item or a loop's item whose type is a union or a `type` may hold an object of each class in it
+  (`ProgramModel.classes_inside`). So the question whether everything that leads to a write is held once follows each of them: it tests the class and walks that class.
+  One that may also hold a number has no count to ask, and the loop runs in order.
+- **Why**: two pots that share one tree through `var _plant: Plant` wrote it from two bands, and the answer changed from run to run.
+- **Falls back**: the work runs in order.
+- **Lives in**: `banded_loops/owned/walks.spite`.
+- **Checked by**: tests/optimizing/what_a_union_holds_is_asked_for_too.
+
+### An object the function still uses is not asked about
+
+```gdscript piece
+var ledger = Ledger()
+var worker = Worker(ledger)
+worker.work()
+other.work()
+console.print(ledger.total)
+```
+
+- **Status**: built (mortaro/spite#109).
+- **Rule**: `ledger` is held by `worker` and, as it's read after the calls, by this function. So the question whether it is held once always gets the answer no. The
+  calls stay in order without being asked about, and the report says so. It follows what each `make` was handed (`calls_apart/held_here.spite`), also through
+  an object made with another one.
+- **Buys**: the calls are copied into the function and keep their numbers in registers, as before. Asking in vain made such a loop 8 to 20 % slower.
+- **Missing**: these calls could run at once, since the function does nothing with the object meanwhile. That needs a count that knows which names of the
+  function hold it. An object handed over by a call that isn't a `make` is asked about as it runs.
+- **Lives in**: `calls_apart/held_here.spite`.
+- **Checked by**: tests/optimizing/calls_that_may_meet_run_in_order.
+
+### Two calls that keep one constant text stay in order
+
+- **Status**: built (mortaro/spite#109).
+- **Rule**: a constant text lies in the program once, and its count tells how many places hold it. Each time a call puts `"data"` into an attribute or a list, it
+  counts the text up, and down again when the place is given something else. When two calls do that at once with the same text, both processors want the same few
+  bytes. So each call is weighed a second time, by how many constant texts it keeps (`WorkWeights.count_the_texts`). When one kept text comes for less than 128
+  steps in both calls, and both keep the same text, they stay in order.
+- **Kept** is a text given to an attribute, or handed to a function that puts it into one or into a list (`proofs/kept_texts.spite` follows the parameter, so
+  `append`, `insert` and a constructor are all seen). A text that is only compared, joined or answered costs nothing extra.
+- **Why**: two searches that each list 22 words three million times took 1.5 s in order and 4.9 s at once. Storing one text costs about 80 ns when two
+  threads do it, as much as 130 steps.
+- **Falls back**: the calls run in order, as written, and the optimisation report says so.
+- **Missing**: an object that both calls only read but keep again and again in an attribute costs the same and isn't asked about, nor are the bands of a loop.
+- **Lives in**: `calls_apart/shared_texts.spite`.
+- **Checked by**: tests/optimizing/calls_that_may_meet_run_in_order, tests/loops/small_set_searched_in_a_loop.
+
+### Calls in a row that write apart
+
+- **Status**: built (mortaro/spite#109, mortaro/spite#218).
+- **Rule**: each call is studied alone with the rules for
+  [passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach) (`Writes.proves_a_call`): which places it may write and
+  which it uses, a place being an attribute of a class or the items of one kind of list. Two calls are apart
+  1. **by place**, when no place that one writes is used by the other. This needs nothing about which objects they are. Here the call may write
+     its own object and what it is handed; or
+  2. **by owner**, when both write the same place of objects that only one of them reaches. Here a call may write only what it reaches from its root:
+     the object it is called on, when that is an attribute of `this` or an object made once in this function, and, for a call on `this` itself, each
+     attribute of `this` that it uses and that leads to something written. Two calls on `this` may share `this`, and no such attribute. No two calls share a root otherwise, no call on `this` writes an attribute of `this` that the other uses, and
+     nothing one writes is read by the other through an object that isn't its own. Whether the roots and every step from them to what is written are held once is
+     asked when the program runs (`CallsApart.HeldApart`, with the same `Walks` as the bands). If so, each written object has one holder, and a chain of
+     holders leads to one root.
+
+  In both cases, what a call is handed is worked out when the call starts. So it reads no name that an earlier call gives a value to, and no place that an earlier
+  call may write. A call that uses a singleton, leaves work for after the join (a taken `fallback` and its place are written down that way), makes a foreign call or may
+  let go of an object whose end runs code (`CallsApart.Endings`) is never apart.
+  A call may still end the program. Then the crash that comes first is the one that is told, as with any two threads (D1747).
+- **Buys**: [calls in a row that write apart run at once](optimizations.md#calls-in-a-row-that-write-apart-run-at-once).
+- **Asked last**: whether it pays, since [two calls that keep one constant text stay in order](#two-calls-that-keep-one-constant-text-stay-in-order).
+- **Falls back**: the calls run in order, as written, and the optimisation report names the pair and the reason.
+- **Lives in**: the high pass `calls_apart`, right after `smallest_lists`, so that a list which one call alone reaches keeps its index, its queue or its heap (`work.spite` studies one call, `run_of_work.spite` compares two, `held_apart.spite`
+  writes the question).
+- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once, tests/optimizing/calls_that_may_meet_run_in_order,
+  tests/optimizing/objects_shared_deep_down_are_written_in_order.
+
 ### Classes in a list that share nothing written
 
-- **Status**: missing. **Falls back**: a plain loop. **Checked by**: tests/classes/row_of_classes (output only).
+- **Status**: built (mortaro/spite#131): the pass is studied once for each class an item can have.
+- **Buys**: [a loop over objects of different classes runs in bands](optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands).
+- **Falls back**: a plain loop.
+- **Checked by**: tests/optimizing/items_of_different_classes_run_in_bands.
 
 ### A pass whose inputs did not change is skipped in a fixed-point loop
 
@@ -5283,7 +5361,11 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### An object made for its owner is told apart
 
-- **Status**: missing. **Falls back**: nothing runs at once, so nothing depends on it. **Checked by**: none.
+- **Status**: built (mortaro/spite#109): a loop's item and everything that leads from it to what its pass writes
+  ([passes that write only what they alone reach](#passes-that-write-only-what-they-alone-reach)), and the object each of several calls in a row is called on
+  ([calls in a row that write apart](#calls-in-a-row-that-write-apart)). Which object belongs to whom is asked when the program runs, by its count.
+- **Falls back**: the work runs in order.
+- **Checked by**: tests/optimizing/items_of_different_classes_run_in_bands, tests/optimizing/calls_that_write_apart_run_at_once.
 
 ### No other thread counts a class
 
@@ -5460,7 +5542,10 @@ The rules are in [concurrency.md](../../documentation/concurrency.md) and, for t
 
 ### What one of the calls run at once counts
 
-- **Status**: missing. **Falls back**: atomic counts once threads exist. **Checked by**: none.
+- **Status**: built for [calls that write apart](#calls-in-a-row-that-write-apart): each is asked as a band is ([no other thread counts a class](#no-other-thread-counts-a-class)),
+  so a class of which the work only makes its own objects is counted plainly, and one that the calling thread alone uses is too.
+- **Falls back**: an atomic count.
+- **Checked by**: tests/optimizing/calls_that_write_apart_run_at_once.
 
 ### Objects of a class made on one thread
 
