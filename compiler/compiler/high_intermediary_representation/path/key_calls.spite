@@ -1,0 +1,184 @@
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+
+var path_parts = Parts()
+var lists = Building.ShrunkLists()
+var library = Mapping.LibraryFile()
+var purity: Building.Purity? = null
+var high: HighProgram
+
+func KeyCalls(starting_high: HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func gather(way: Compiler.Value?, found: List<Compiler.Value>) {
+    fallback way
+    if way.class == Values.Call and not way.index_path.is_empty {
+        gather_what_a_key_runs(way, found)
+    }
+    var parts = path_parts.of(way)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather(part, found)
+        index = index + 1
+    }
+}
+
+func gather_what_a_key_runs(read: Values.Call, found: List<Compiler.Value>) {
+    var index = 0
+    while index < read.arguments.count {
+        var argument = read.arguments[index]
+        gather_every_call(argument, found)
+        index = index + 1
+    }
+    gather_the_called_holders(read.receiver, found)
+}
+
+func gather_the_called_holders(holder: Compiler.Value?, found: List<Compiler.Value>) {
+    fallback holder
+    if holder.class == Values.Call and holder.index_path.is_empty and not is_a_getter_call(holder) {
+        found.append(holder)
+    }
+    var parts = path_parts.of(holder)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather_the_called_holders(part, found)
+        index = index + 1
+    }
+}
+
+func is_a_getter_call(call: Values.Call): Boolean {
+    var names = Model.AccessorNames()
+    var read_name = names.read_by(call.function.name)
+    return call.arguments.is_empty and not read_name.is_empty
+}
+
+func gather_every_call(value: Compiler.Value, found: List<Compiler.Value>) {
+    if runs_code(value) {
+        found.append(value)
+    }
+    var parts = path_parts.of(value)
+    var index = 0
+    while index < parts.count {
+        var part = parts[index]
+        gather_every_call(part, found)
+        index = index + 1
+    }
+}
+
+func runs_code(value: Compiler.Value): Boolean {
+    if value.class == Values.Call {
+        return not value.is_a_join and not value.is_worked_out_while_compiling
+    }
+    if value.class == Values.MakeObject {
+        return value.constructor != null
+    }
+    var calls = value.class == Values.ShapeCall
+    calls = calls or value.class == Values.Function.ValueCall
+    return calls or value.class == Values.ForeignCall
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func functions_run_by(value: Compiler.Value): List<Model.FunctionModel> {
+    var found = List<Model.FunctionModel>()
+    if value.class == Values.Call {
+        found.append(value.function)
+    } else if value.class == Values.MakeObject and value.constructor {
+        found.append(value.constructor)
+    } else if value.class == Values.ShapeCall {
+        gather_the_fillers(value, found)
+    }
+    return found
+}
+
+func gather_the_fillers(call: Values.ShapeCall, found: List<Model.FunctionModel>) {
+    var getters = Getters(high.model)
+    var fillers = high.model.fillers_of(call.shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        var function = getters.getter_of(filler.name, call.member)
+        if function {
+            found.append(function)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func changes_something(value: Compiler.Value, function: Model.FunctionModel): Boolean {
+    var study = the_purity()
+    if value.class == Values.MakeObject or is_called_on_a_made_value(value) {
+        var past_its_object = study.impurity_past_its_object(function)
+        return not past_its_object.is_empty
+    }
+    var does = study.impurity_of(function)
+    return not does.is_empty
+}
+
+func is_called_on_a_made_value(value: Compiler.Value): Boolean {
+    fallback value.class == Values.Call and value.receiver
+    var receiver = value.receiver
+    if receiver.class == Values.Call {
+        return receiver.is_a_join
+    }
+    return receiver.class == Values.MakeObject or receiver.class == Values.TextConstant
+}
+
+func the_purity(): Building.Purity {
+    if purity {
+        return purity
+    }
+    var no_exclusions = List<String>()
+    var facts = Building.Facts(high.model, high.built_functions, no_exclusions)
+    var made = Building.Purity(facts)
+    purity = made
+    return made
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func attributes_that_decide(
+    function: Model.FunctionModel,
+    every: List<Model.AttributeModel>,
+): List<Model.AttributeModel> {
+    var kept = List<Model.AttributeModel>()
+    var is_the_librarys = is_in_the_library(function.owner)
+    fallback not is_the_librarys or lists.holds_items(function.owner)
+    var reads_a_list = is_the_librarys or function.parameters.any(takes_a_list)
+    var index = 0
+    while index < every.count {
+        var attribute = every[index]
+        if not is_the_librarys and not is_in_the_library(attribute.owner) {
+            kept.append(attribute)
+            reads_a_list = reads_a_list or lists.holds_items(attribute.attribute_type.name)
+        }
+        index = index + 1
+    }
+    if reads_a_list {
+        keep_the_items(every, kept)
+    }
+    return kept
+}
+
+func takes_a_list(parameter: Model.ParameterModel): Boolean {
+    return lists.holds_items(parameter.parameter_type.name)
+}
+
+func keep_the_items(every: List<Model.AttributeModel>, kept: List<Model.AttributeModel>) {
+    var index = 0
+    while index < every.count {
+        var attribute = every[index]
+        if attribute.name == lists.items {
+            kept.append(attribute)
+        }
+        index = index + 1
+    }
+}
+
+func is_in_the_library(class_key: String): Boolean {
+    var owner = high.model.class_named(class_key)
+    fallback owner
+    return library.holds(owner.file.path)
+}
