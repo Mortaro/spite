@@ -2522,6 +2522,31 @@ program on under its own name, is never judged.
 - **A `crash` is no obstacle**: if the first call didn't stop the program, the second wouldn't either.
 - **Lives in**: `high_optimization_passes/repeated_calls` (`reaches.spite`, `effects.spite`).
 
+### A kept answer is marked old after every write to what it read
+
+- **Status**: built (mortaro/spite#1609).
+- **Rule**: a function of the entry class that [keeps its last answer](optimizations.md#a-function-asked-often-keeps-its-last-answer)
+  reads the attributes and the items that `Reaches.everything_read_by` finds. Every statement of a function of the entry class whose effects,
+  with everything it calls, may write one of them is followed by the mark. Every other write happens inside such a statement, since the
+  program runs from the entry's constructor and nothing else starts work.
+- **In one statement**: a statement that asks the function and may also write what it reads through a function of another class, a
+  function value or C is refused, and the function keeps nothing: the order of the two inside the statement is not followed. A write
+  through a function of the entry class is no obstacle, since that function is marked inside. A condition of an `if` or a `while` that
+  writes is refused too.
+- **Who asks**: a function asks the kept one when a chain of calls leads there. The chains are found once for the whole program
+  (`askers.spite`), from every value of every function, defaults and other classes too; a function value or a call through a type
+  doesn't end the walk. A function that asks and is taken as a function value anywhere, or has the name of a function of a type, may
+  be asked where no call shows it, so the function keeps nothing: `Bell.watch(main)` keeping `main.told` is enough. A call to C asks
+  nothing, since a program that C calls back keeps nothing at all.
+- **A loop** that writes and whose condition and body never reach the function is marked once, before it: nothing asks between the mark and
+  the end of the loop. A `return` that writes keeps its answer in a name, is marked and then answers the name.
+- **The defaults** of the entry class run before anything can ask, and other passes count on their shape, so nothing is added to them:
+  the flag starts as `false` because an object is made with every byte 0.
+- **One object**: the flag is an attribute of the entry object, so a program that makes its entry class again keeps nothing.
+- **Other threads**: a program that starts calls, that C may call back, or with a `drop()` of its own keeps nothing. Loops are split over
+  threads after this pass, and a kept function writes its object, so no split loop asks it.
+- **Lives in**: `high_optimization_passes/kept_answers` (`marks.spite`, `askers.spite`).
+
 ### Whether a function is pure
 
 - **Status**: built.

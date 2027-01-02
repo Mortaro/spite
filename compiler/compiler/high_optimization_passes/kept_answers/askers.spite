@@ -1,0 +1,85 @@
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var callers = Dictionary<String, List<String>>()
+var taken_as_values = Dictionary<String, Boolean>()
+var shape_members = Dictionary<String, Boolean>()
+var named = Dictionary<String, String>()
+var caller_key = ""
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func Askers(high: HighIntermediaryRepresentation.HighProgram) {
+    high.built_functions.each(note_a_body)
+}
+
+func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
+    caller_key = built.function.key
+    named[caller_key] = built.function.name
+    var values = walk.values_in(built.body)
+    values.each(note_a_value)
+}
+
+func note_a_value(value: Compiler.Value) {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        note_a_call(value.function.key)
+    } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
+        note_a_making(value)
+    } else if value.class == HighIntermediaryRepresentation.Values.Function.Value {
+        taken_as_values[value.function.key] = true
+        note_a_call(value.function.key)
+    } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
+        shape_members[value.member.name] = true
+    }
+}
+
+func note_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    var defaults = "{made.value_type.name}._attribute_defaults"
+    note_a_call(defaults)
+    fallback made.constructor
+    note_a_call(made.constructor.key)
+}
+
+func note_a_call(callee: String) {
+    var known = callers[callee]
+    if known == null {
+        known = List<String>()
+        callers[callee] = known
+    }
+    known.append(caller_key)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func askers_of(key: String): Dictionary<String, Boolean> {
+    var found = Dictionary<String, Boolean>()
+    var waiting = [key]
+    while not waiting.is_empty {
+        var next = waiting.remove_last()
+        crash next != null
+        if not found.contains(next) {
+            found[next] = true
+            var calling = callers[next]
+            if calling != null {
+                calling.each(waiting.append)
+            }
+        }
+    }
+    return found
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func is_asked_unseen(askers: Dictionary<String, Boolean>): Boolean {
+    var keys = askers.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if taken_as_values.contains(key) {
+            return true
+        }
+        var name = named[key]
+        if name != null and shape_members.contains(name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
