@@ -1243,6 +1243,11 @@ func write(value: $value_type): String {
 fit, what it told is taken back, and the build starts again as it does for a late wrapper, this time without that body: `Declarations.can_be_built` answers false, a class that has it is
 judged by its other functions, it reads, writes, changes and calls nothing, and calling it through its declaration stops the program and says so. When a body does call it, it isn't only asked about, and its mistake is told.
 
+Every call takes a function off the list of the ones only asked about (`Context.need`), also after the queue of what is
+to be built was cut back, and being asked about again puts none on it as called (`Context.queue`). So a function on that
+list runs nowhere, and the proof that an attribute is never null reads none of them
+([proofs.md](proofs.md#a-value-proven-present-is-a-t)).
+
 A function of an ordinary class has one form, so a mistake in it is always told.
 
 ### Which classes stand in a tree

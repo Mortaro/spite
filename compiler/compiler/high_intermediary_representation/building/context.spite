@@ -763,15 +763,18 @@ func note_where_it_was_taken(index: Integer) {
     slots.append(slot)
 }
 
+# ../../../documentation/architecture.md#a-function-the-program-only-asks-about
 func need(function: Model.FunctionModel) {
+    asked.note_a_called(function.key)
+    queue(function)
+}
+
+func queue(function: Model.FunctionModel) {
     note_a_handed_on_need(function)
     hand_on_an_undecided_fallback(function)
     var key = function.key
     first_callers.note_a_need(key)
-    if queued_keys.contains(key) {
-        asked.note_a_called(key)
-        return
-    }
+    fallback not queued_keys.contains(key)
     queued.append(key)
     queued_keys[key] = true
     waiting.append(function)
@@ -781,7 +784,7 @@ func need(function: Model.FunctionModel) {
 func need_to_describe(function: Model.FunctionModel) {
     var key = function.key
     fallback not queued_keys.contains(key)
-    need(function)
+    queue(function)
     if asked.does_not_fit(key) {
         asked.note_a_call_of_what_does_not_fit(key)
         return
