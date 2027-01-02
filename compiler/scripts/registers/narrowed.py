@@ -17,8 +17,9 @@ READ = re.compile(r"^(\s*)var ([a-z_][a-z_0-9]*) = (.*\])\.number$")
 def guard_of(line, name):
     stripped = line.strip()
     for word in ("crash ", "fallback "):
-        if stripped.startswith(word) and re.search(r"\b" + name + r"\b", stripped):
-            return True
+        if stripped.startswith(word):
+            tests = stripped[len(word):].split(" and ")
+            return name in tests or name + " != null" in tests
     return False
 
 
@@ -39,8 +40,10 @@ def narrowed(lines, path, by_hand):
             line = lines[at]
             if line.strip() and not line.startswith(indent):
                 break
-            if guard_of(line, name):
-                guard = at
+            if guard_of(line, name) and line[: len(line) - len(line.lstrip())] == indent:
+                others = [test for test in line.strip().split(" ", 1)[1].split(" and ") if test not in (name, name + " != null")]
+                if not any(uses.search(test) for test in others):
+                    guard = at
                 break
             if uses.search(line):
                 break
@@ -49,8 +52,9 @@ def narrowed(lines, path, by_hand):
             by_hand.append(f"{path}:{index + 1}: {lines[index].strip()}")
             index += 1
             continue
-        test = re.sub(r"\b" + name + r" != null\b", held, lines[guard])
-        test = re.sub(r"\b" + name + r"\b", held, test)
+        word, tested = lines[guard].strip().split(" ", 1)
+        tests = [held if test in (name, name + " != null") else test for test in tested.split(" and ")]
+        test = f"{indent}{word} " + " and ".join(tests)
         lines[index] = f"{indent}var {held} = {read}"
         lines[guard] = test
         lines.insert(guard + 1, f"{indent}var {name} = {held}.number")
