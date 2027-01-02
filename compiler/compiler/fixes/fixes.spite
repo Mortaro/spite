@@ -739,8 +739,11 @@ func wrote_what_was_found(): Boolean {
     leave_out_the_running_files()
     fallback not later_problems.is_empty
     var met = written_reads.met_by_a_later_read()
-    met.tell()
-    fallback not met.is_a_mistake
+    if met.is_a_mistake {
+        later_problems = List<Diagnostics.Problem>()
+        met.tell()
+        return false
+    }
     wait_to_be_alone()
     var found = later_problems
     later_problems = List<Diagnostics.Problem>()
