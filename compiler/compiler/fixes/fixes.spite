@@ -9,6 +9,7 @@ type FixedFiles {
 uses gathering = Diagnostics.Gathering()
 uses generated = Diagnostics.GeneratedLines()
 uses replacements = Printers.Spite.Replacements()
+uses after_building = AfterBuilding()
 uses error_lines = Diagnostics.ErrorLines()
 uses paths_from_here = Mapping.PathsFromHere()
 uses test_part = Testing.Part()
@@ -834,13 +835,17 @@ func remove_what_only_they_read(problems: List<Diagnostics.Problem>) {
         var tree = trees[index]
         var fixed_there = problems.find_by_file_path(tree.path)
         if fixed_there {
-            var locals = AfterBuilding.UnreadPlainLocal.Fix()
             replacements.start_a_file()
             var printed = printed_tree(tree)
             replacements.look_at_a_file(tree.path)
-            var removed = locals.fixed_after_a_fix(printed, fixed_there.class_name)
-            removed.each(problems.append)
-            removed.each(says_its_rewritings)
+            var locals = PlaceBeingFixed('worked_out_locals', null)
+            locals.tree = printed
+            locals.class_name = fixed_there.class_name
+            after_building.run_after_the_fixes(locals)
+            if locals.found {
+                locals.found.each(problems.append)
+                locals.found.each(says_its_rewritings)
+            }
         }
         index = index + 1
     }
