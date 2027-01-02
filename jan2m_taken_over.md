@@ -33,3 +33,15 @@ Nothing is written yet. Much of it may exist: look first at what bands do today 
 ## whole_items: mortaro/spite#2076
 
 Nothing is written yet. One proof (every list of the class gets its room before it is filled) and the limit that asks it. The issue's boxes are the plan. Landing 53 changed how rows hold objects and lists (D5854, D5855): read those first, the limit may stand in another place now.
+
+## other_files_refuse_nothing: mortaro/spite#2187 and #2188
+
+Two correct programs that are refused only because of what other, unrelated files of the same program hold. Both stand complete in the issues; `--inspect=high-ir` with the released compiler shows a lot before any build. Look for what makes a file's answer depend on the rest of the program, and repair that rather than the two examples. For #2187: reading `is_resumable` or `class.is_singleton` probably changes what is known about calls, or when it is asked. Landing 53 added "a call no name shows ends what a condition proved" (#2162): none of the 13 refusals of `a_call_no_name_shows_ends_what_a_condition_proved` may get through after your repair. For #2188: which classes the walk of `console.print` is built for. One commit for each.
+
+## started_programs_end: mortaro/spite#2030
+
+The reload tests on Linux leave programs and compile servers running. Your machine is a Linux machine, so you see it yourself: count the processes before and after `spite --test=Tests.Reloading`. Find first whether stopping a started program ends it or only the shell around it. Pull request 2125 (not joined yet) gives `Process` ways to stop a program: read it, don't wait for it. A server that nobody can use any more must end by itself. Stop programs only by their number, never by a name pattern.
+
+## large_builds: mortaro/spite#1521, continues #2132
+
+Little is written yet: read the old pull request's text. The program is one of the public repository mortaro/slop (`audio_check`). Measure first, with numbers in the pull request: the compiler's memory at each stage and the number of low functions and instructions before and after each pass that copies code. Then repair the one place that grows most, for programs of any kind (D5722: no memory handling by hand in the compiler's source, no setting). Landing 52's numbers for all tests as one program stand on #1709: 2.5 GB after the functions are built, 3.5 to 3.7 GB while the copies are written, 4.3 to 5.2 GB and rising while the reflection is filled in. They probably share the cause. Keep a limit on memory for every run.
