@@ -6069,8 +6069,7 @@ everywhere, each for a reason:
 - **Buys**: bands for passes whose items hold a function chosen when they are made.
 - **Missing**: a function value read from a local the pass did not bind.
 - **Falls back**: when something flows into the value that the compiler cannot follow (a parameter of a function handed
-  to C, say) or one of its functions has no body, the pass runs in order and the optimization report says
-  `it calls a function value it cannot name`.
+  to C, say) or one of its functions has no body, the pass runs in order.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_reached_call`),
   `owned/reached_values.spite`.
 - **Checked by**: tests/optimizing/a_pass_calls_each_function_a_value_may_hold.
@@ -6216,8 +6215,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   local (`band$held0`), and the appends of the loop go to that local, so the bands keep their parts by chunk and join
   them in the order of the items, as [above](#a-list-the-function-made-is-appended-to-by-chunks). It holds when the
   loop reads the attribute only to append to it, assigns it nowhere in its body, the object is not a singleton, and no
-  pass writes the attribute, directly or through a function it calls: a pass that replaces the list would append to
-  the new one where the local still holds the old (`its passes write the attribute that holds a list they append to`).
+  pass writes the attribute, directly, through a function it calls or through its item, which may be that very object
+  (`node.texts = List<String>()` in a loop of `Node` over nodes): a pass that replaces the list would append to the new
+  one where the local still holds the old.
 - **Missing**: an attribute of another object, and a list a function the pass calls appends to.
 - **Falls back**: the appends stay as written, and the loop is refused as any loop that appends to a list it does
   not own.

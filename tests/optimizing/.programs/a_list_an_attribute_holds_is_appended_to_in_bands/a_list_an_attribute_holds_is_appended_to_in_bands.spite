@@ -2,6 +2,7 @@ uses console = Console()
 uses code = WrittenCode()
 
 var _count = 20000
+var _middle = 12000
 
 # ../../../../compiler/documentation/proofs.md#a-list-an-attribute-holds-is-appended-to-as-a-local
 func AListAnAttributeHoldsIsAppendedToInBands() {
@@ -20,8 +21,21 @@ func AListAnAttributeHoldsIsAppendedToInBands() {
     var restarting = RestartingMeter()
     restarting.measure_all(cars)
     console.print("kept after the last start:", restarting.texts.count)
+    var nodes = List<Node>()
+    index = 0
+    while index < _count {
+        var node = Node(index)
+        nodes.append(node)
+        index = index + 1
+    }
+    var middle = nodes[_middle]
+    crash middle
+    middle.gather(nodes)
+    console.print("kept after its own pass:", middle.texts.count)
     var banded = code.has_function("AListAnAttributeHoldsIsAppendedToInBands.Meter.measure_all$band1")
     console.print("a pass that appends to its own list runs in bands:", banded)
     var restarted = code.has_function("AListAnAttributeHoldsIsAppendedToInBands.RestartingMeter.measure_all$band1")
     console.print("a pass that replaces its own list runs in bands:", restarted)
+    var gathered = code.has_function("AListAnAttributeHoldsIsAppendedToInBands.Node.gather$band1")
+    console.print("a pass whose item may be the object that holds the list runs in bands:", gathered)
 }

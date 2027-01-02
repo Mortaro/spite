@@ -6,18 +6,19 @@ var calls = List<HighIntermediaryRepresentation.Values.Call>()
 var receivers = List<Compiler.Value>()
 var taken_keys = List<String>()
 var held_names = List<String>()
+var held_keys = List<String>()
 var declarations = List<Compiler.Statement>()
 var named = 0
 
-func take_out_of(body: HighIntermediaryRepresentation.Statements.Block, may_take: Boolean) {
+func take_out_of(loop: HighIntermediaryRepresentation.Statements.While, may_take: Boolean) {
     calls = List<HighIntermediaryRepresentation.Values.Call>()
     receivers = List<Compiler.Value>()
     taken_keys = List<String>()
-    held_names = List<String>()
     declarations = List<Compiler.Statement>()
-    fallback may_take
-    var values = walk.values_in(body)
-    var statements = walk.statements_in(body)
+    forget_what_is_held()
+    fallback may_take and counts_up_to_a_list(loop)
+    var values = walk.values_in(loop.body)
+    var statements = walk.statements_in(loop.body)
     var index = 0
     while index < values.count {
         var value = values[index]
@@ -26,6 +27,17 @@ func take_out_of(body: HighIntermediaryRepresentation.Statements.Block, may_take
         }
         index = index + 1
     }
+}
+
+func counts_up_to_a_list(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    fallback loop.condition and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
+    return loop.condition.right.function.name == library_members.list_count
+}
+
+func forget_what_is_held() {
+    held_names = List<String>()
+    held_keys = List<String>()
 }
 
 func is_an_append_to_its_own(call: HighIntermediaryRepresentation.Values.Call): Boolean {
@@ -61,6 +73,7 @@ func take_one_out(
     var name = "band$held{named}"
     named = named + 1
     held_names.append(receiver.attribute.name)
+    held_keys.append(key)
     index = 0
     while index < appending.count {
         var call = appending[index]
@@ -97,8 +110,8 @@ func is_the_attribute(assigned: HighIntermediaryRepresentation.Statements.Assign
     return assigned.attribute.key == key
 }
 
-func is_written_by(own_written: List<String>): Boolean {
-    return held_names.any(own_written.contains)
+func is_written_by(proof: Owned.Writes): Boolean {
+    return held_names.any(proof.own_written.contains) or held_keys.any(proof.written_places.contains)
 }
 
 func declare_in(banded: HighIntermediaryRepresentation.Statements.Block) {
@@ -109,6 +122,7 @@ func declare_in(banded: HighIntermediaryRepresentation.Statements.Block) {
         banded.statements.insert(0, declared)
         index = index - 1
     }
+    forget_what_is_held()
 }
 
 func put_back() {
@@ -118,4 +132,5 @@ func put_back() {
         call.receiver = receivers[index]
         index = index + 1
     }
+    forget_what_is_held()
 }
