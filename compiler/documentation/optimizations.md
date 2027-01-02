@@ -674,7 +674,7 @@ so a list whose objects nothing else hands out still holds them [inside its stor
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
-`Dictionary` has. From the copy to the end of its block nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
+`Dictionary` has. From the copy to the last statement of its block that reads it, or a name given something of it, nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
 copy holds no object of (`tally.total = tally.total + copies.sum_total()`): no other attribute, no list, no bytes of
 a buffer, in the statements or in any function they call (or any `drop()` a release could run), and nothing calls a
 function value or a foreign function or makes a function value; a name declared before the copy is assigned only
@@ -3519,6 +3519,46 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A dictionary that never changes is looked up by its keys
+
+mortaro/spite#2097, D5814. When [one table in the data](#a-list-of-constants-nothing-changes-is-made-once) stands for a dictionary
+attribute, the compiler knows every key it holds. A read by a key only known while the program runs is then a call of a function
+made for exactly these keys, `_known$<attribute>(key)`, which answers what the dictionary would, `null` for a key it lacks:
+
+```gdscript piece
+var _worths: Dictionary<Integer, Integer> = {2: 3, 4: 4, 6: 5}
+
+func worth_of(chosen: Integer): Integer? {
+    return _worths[chosen]
+}
+```
+
+Nothing is hashed. The function asks:
+
+- for up to 8 numbers or enum values, each in turn;
+- for 9 to 64, whether the key is below the middle one, again and again, and then each of the 4 or fewer left. An `UnsignedLong`
+  above the largest `Long` is held as a negative number while compiling, so such keys are put last, where the comparison of the run expects them;
+- for up to 8 texts, each in turn, its length before its bytes;
+- for more texts, first the length, and then each text of that length.
+
+When more than 4 texts have one length, the dictionary is asked as before: comparing them one by one was slower than hashing.
+So is one with more than 64 numbers: the function grows with every key, and nothing larger was measured.
+
+When no other read of the dictionary is left, the dictionary isn't made at all. A read such as `keys()`, `values()` or `count` keeps it, with
+its order.
+
+**When it does not apply:** where the attribute is no such table, a key that may be `null`, and a read inside a function the
+table was handed to.
+
+**What a moron can observe:** only the time and the size of the executable. Measured with 20 million lookups, the middle of five runs: 2
+to 64 numbers took 47 to 93 ms in place of 150 to 205, as many enum values 20 to 89 in place of 97 to 142, 2 and 4 texts 90 and 130 in
+place of 277 and 318, and 8 and 16 texts of different lengths 137 and 188 in place of 347 and 313.
+
+**Checked by**: tests/dictionaries/a_dictionary_that_never_changes_is_looked_up_by_its_keys,
+tests/dictionaries/the_largest_numbers_are_found_in_a_constant_dictionary, tests/dictionaries/a_large_constant_dictionary_is_hashed.
+
+**Where:** `high_optimization_passes/constant_tables/known_lookups.spite`, before the reads by a constant key are folded.
+
 ## A read through a constant list of objects is its constant
 
 mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
@@ -4964,6 +5004,69 @@ fill a list in a `while` of their own are read like any other.
 
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
+
+## A list starts with the room its tests needed
+
+`spite --test` notes how many items each list a line of the program makes comes to hold, and a release build made in the same
+folder gives a list made there that room at once, instead of growing it by doubling on the way (D5433, mortaro/spite#1379).
+Only a count decides, never a time, so the same tests give the same notes and the same bytes (D5674).
+
+```gdscript piece
+func long_words(words: List<String>): List<String> {
+    var kept = List<String>()
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if word.length > 3 {
+            kept.append(word)
+        }
+        index = index + 1
+    }
+    return kept
+}
+```
+
+No loop says how many words are long, so [the loop](#a-loop-that-fills-sets-its-room-aside-once) sets no room aside. A
+test that hands it a hundred words, sixty of them long, five times, notes for `Shelf.long_words 2` five lists that grew to a
+room of 64, and the release build writes `kept._reserve(64)` right after the list is made.
+
+**In a development test build** (`spite --test`) `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
+end of the block it is declared in, that notes its count under the function and the line it is made on. What it notes is
+the room the list reached: a list grows from 4 items by doubling, so its count falls into one of 15 steps, 4, 8, 16 and on
+to 65,536, and the note adds one to that step. The notes go to a singleton the compiler writes for the test run (`testing/tested_rooms.spite`). The pass gives each line a slot
+while it compiles, and the test run makes all of them before anything else, so noting allocates nothing and a test that
+counts its own allocations counts the same. Each test runs as a process of its own, and one that passes writes what it
+noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the executable, only when that file says something
+else (D5577): a second run of the same tests writes nothing. A test that passes and notes nothing removes its file. A list
+made in a `test_` function is never noted: it doesn't exist in a release build.
+
+`spite --test --release` notes nothing and leaves the folder as it is, since its calls into the singleton would make the
+functions it tests other code than the release build has. It reads the notes like a release build, so it tests the code
+that ships.
+
+**In a release build** `high_optimization_passes/rooms_from_tests` runs after the loops have set their rooms aside. It
+reads every file of `.spite/build/tested_rooms` of the program's folder and adds up the steps of each line. The room is
+the largest step that at least three quarters of the lists made there reached, and `_reserve` is called with it right
+after the list is made. So one test that fills a list once with 40,000 items doesn't give that room to the thirty calls
+that hold ten: they get 16, and the large one grows as before. Where most lists hold three items and one holds 60,000, the
+room is 4, and nothing is reserved. The counts are added up as `Long`, so no number of tests makes them overflow.
+
+**When it applies:** to a local of the program's own files, not of the library and not of a `test_` function, that is made as an empty list
+(`List<String>()`) in its declaration, declared once and never assigned again, and not kept in the frame; when
+that room is more than four items, the room every list gets at its first item. The room is at most 65,536 items. A local whose room a loop sets aside already gets nothing more: what the code proves comes first.
+
+**What a program can observe:** the time, the room (`reserved_bytes`) and the bytes it holds (`program.live_bytes()`). The count under
+`--debug-memory` stays, since a list that grows isn't counted as an allocation. A note is a guess, never a
+promise: a list that is given more grows as before, and one that is given less holds the room its tests needed until it
+goes. A build that finds no notes, such as one of a program without tests, is the same as before.
+
+**Not yet:** a file that a test which is gone or now fails left behind stays and counts, until the folder is removed;
+a dictionary, a `Buffer` or a text; a list that is held in an attribute or handed on before it is filled;
+objects that are made and freed together taken from one block; and tests that are a program of their own, which loads
+the program it tests: they write their notes beside their own build, where the release build of that program doesn't
+look.
+
+Checked by: tests/optimizing/a_list_starts_with_the_room_its_tests_needed.
 
 ## A loop that adds pieces sets their room aside
 
@@ -6721,9 +6824,12 @@ The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `
 | the count known from `if items.count > n` (`read_a_counted_member`) | 64 items | each item known to be there is a fact of its own, looked through at every read |
 | `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
 | `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
+| `_most_instructions` of a sum per key (`keyed_sums/keyed_loop.spite`) | 24 instructions on one way through the loop | the pass only recognises the small body of a sum per key and follows each way through it; a longer one does other work too |
+| `_largest_function` of narrow sums (`narrow_sums/pass.spite`) | 400 blocks | the blocks of each loop are looked through again for its chains, so an inner block is read once for every loop around it |
+| `largest_function` of the limits before the loop (`limits_before_the_loop/study.spite`) | 400 blocks | each loop is held to every block, and what lives where is kept for every register and block |
 | `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
 
-The last three rows, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
+The rows of `largest_function`, `_largest_function` and `largest_cells`, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
 budget isn't taken from another's.
 
 ### Two whole passes repeat until a round changes nothing
@@ -7403,7 +7509,37 @@ Lives in `high_optimization_passes/repeated_calls`, before loops are split over 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
 anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
 **What a program can observe:** the time. Checked by
-`tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
+`tests/optimizing/a_repeated_call_is_made_once`, `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again` and
+`tests/optimizing/two_equal_lookups_are_made_once`, whose lookup in a dictionary of numbers is asked once.
+
+## A call given a copy nothing changes is the same call
+
+```gdscript piece
+func get_both(): Long {
+    var beside = numbers.copy()
+    var first = weight_of(numbers)
+    var second = weight_of(beside)
+    return first * 2 + second
+}
+```
+
+`weight_of` runs once: [the copy is the original](#a-deep-copy-nothing-changes-is-the-original), so `second` is `first`. A program
+doesn't have to know that a copy it makes is never told apart from what it copied (mortaro/spite#2089).
+
+- **How.** Once `shared_copies` has declared `beside` from `numbers`, the pass that [makes a repeated call once](#a-call-that-is-repeated-is-made-once) runs
+  again, over the functions that give such a name to a call they make twice. A name declared from a local, `this` or an attribute read from one of them, that is declared once and
+  never assigned, stands for what it was declared from; when it was an attribute, nothing in the whole function may write that attribute, and it is no back reference.
+- **The same goes** for a copied object whose function is called on both, and for a copy written straight into the argument, which the compiler first
+  declares on a line of its own.
+
+Lives in `high_optimization_passes/repeated_calls` (`after_shared_copies.spite`, and `SameValues.note_the_aliases_in`), after `shared_copies` and
+`kept_copies`, whose originals it reads the same way.
+
+**When it does not apply:** where the copy is made, and where [a repeated call is made again](#a-call-that-is-repeated-is-made-once). A copy changed
+before either call, or between them, keeps both calls.
+**What a program can observe:** the time, and fewer allocations under `--debug-memory`. Checked by
+`tests/optimizing/a_call_given_an_untouched_copy_is_made_once` (the calls and the copies, read from the high representation) and
+`tests/memory/a_copy_read_before_a_print_makes_no_object` (the allocations).
 
 ## A call that does nothing is left out
 
@@ -11737,6 +11873,9 @@ nothing but a retain, a release, a copy, a comparison, a read through it, a stor
 a call that is passed it uses it. Storing it, answering it, freeing it or touching its count any other way keeps
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
 program runs, with or without these, so its `drop()` runs at the same moment.
+
+Checked by tests/optimizing/an_object_that_outlives_the_function_is_not_counted_in_it: a loop that only reads such an object takes no count up and none down beside a call that
+may write, the same loop over an attribute that is replaced takes one, and so does a function that stores the object.
 
 ## A local that sometimes holds such an object counts only the others
 

@@ -1,0 +1,397 @@
+# ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+
+uses scalars = Model.ScalarAnswers()
+
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var made = Dictionary<String, Model.FunctionModel>()
+var program: HighIntermediaryRepresentation.HighProgram
+var tables: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>
+var entries: EntryReads
+var building: HighOptimizationPasses.FunctionBuilding
+
+var _asked_one_after_another = 8
+var _asked_in_one_half = 4
+var _most_numbers_told_apart = 64
+
+func KnownLookups(
+    starting_program: HighIntermediaryRepresentation.HighProgram,
+    starting_tables: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>,
+) {
+    program = starting_program
+    tables = starting_tables
+    entries = EntryReads(starting_program, starting_tables)
+    building = HighOptimizationPasses.FunctionBuilding(starting_program)
+}
+
+func write() {
+    var rewriting = HighOptimizationPasses.Rewriting(this)
+    var index = 0
+    while index < program.built_functions.count {
+        var function = program.built_functions[index]
+        rewriting.rewrite_block(function.body)
+        index = index + 1
+    }
+    building.build_the_needed()
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var held = value.receiver
+        if held.class == HighIntermediaryRepresentation.Values.AttributeRead {
+            return looked_up(value, held)
+        }
+    }
+    return value
+}
+
+func looked_up(
+    call: HighIntermediaryRepresentation.Values.Call,
+    held: HighIntermediaryRepresentation.Values.AttributeRead,
+): Compiler.Value {
+    var lookup = lookup_for(call, held)
+    if lookup == null {
+        return call
+    }
+    building.replaced(call.function)
+    var asked = call.arguments[0]
+    crash asked
+    var arguments = List<Compiler.Value>()
+    arguments.append(asked)
+    return HighIntermediaryRepresentation.Values.Call(lookup, held.object, arguments, call.index_path, call.index_hint)
+}
+
+func lookup_for(
+    call: HighIntermediaryRepresentation.Values.Call,
+    held: HighIntermediaryRepresentation.Values.AttributeRead,
+): Model.FunctionModel? {
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    fallback call.value_type.is_nullable
+    var table = tables[held.attribute.key]
+    fallback table and table.is_a_dictionary and table.class_key == call.function.owner
+    var asked = call.arguments[0]
+    fallback not is_a_constant(asked) and asks_plain_keys(table, asked.value_type)
+    return lookup_of(held.attribute, table, asked.value_type, call.value_type)
+}
+
+func is_a_constant(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.TextConstant or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func asks_plain_keys(table: HighIntermediaryRepresentation.ConstantTable, key_type: Model.Type): Boolean {
+    fallback not key_type.is_nullable
+    var keys = table.keys()
+    fallback not keys.is_empty
+    if is_a_text(key_type) {
+        return keys.all(is_a_text_constant)
+    }
+    fallback key_type.kind == 'scalar' or key_type.kind == 'enumeration'
+    return keys.all(is_a_number_constant)
+}
+
+func is_a_text(of_type: Model.Type): Boolean {
+    return of_type.kind == 'object' and of_type.name == "String"
+}
+
+func is_a_text_constant(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.TextConstant
+}
+
+func is_a_number_constant(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func lookup_of(
+    attribute: Model.AttributeModel,
+    table: HighIntermediaryRepresentation.ConstantTable,
+    key_type: Model.Type,
+    answer: Model.Type,
+): Model.FunctionModel? {
+    var key = attribute.key
+    var known = made[key]
+    if known {
+        return known
+    }
+    var owner = program.model.class_named(attribute.owner)
+    fallback owner
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var pairs = pairs_of(table)
+    if is_a_text(key_type) {
+        fallback tell_texts_apart(body.statements, pairs, key_type, answer)
+    } else {
+        fallback pairs.count <= _most_numbers_told_apart
+        tell_numbers_apart(body.statements, pairs, key_type, answer)
+    }
+    var missing = HighIntermediaryRepresentation.Values.NullConstant(answer)
+    var answered_null = HighIntermediaryRepresentation.Statements.Return(missing, 0)
+    body.statements.append(answered_null)
+    var is_synthetic = true
+    var lookup = Model.FunctionModel(
+        "_known${attribute.name}",
+        owner.key,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    var parameter = Model.ParameterModel("key", key_type, false)
+    lookup.parameters.append(parameter)
+    owner.declared_functions.append(lookup)
+    var function = HighIntermediaryRepresentation.HighFunction(lookup, body)
+    program.built_functions.append(function)
+    made[key] = lookup
+    return lookup
+}
+
+func pairs_of(table: HighIntermediaryRepresentation.ConstantTable): List<KnownEntry> {
+    var pairs = List<KnownEntry>()
+    var keys = table.keys()
+    var values = table.values()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var value = values[index]
+        crash key and value
+        var entry = KnownEntry(key, value)
+        pairs.append(entry)
+        index = index + 1
+    }
+    return pairs
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+func tell_numbers_apart(
+    statements: List<Compiler.Statement>,
+    pairs: List<KnownEntry>,
+    key_type: Model.Type,
+    answer: Model.Type,
+) {
+    var ordered = in_the_order_compared(pairs, key_type)
+    ask_numbers_in(statements, ordered, 0, ordered.count, key_type, answer)
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+func in_the_order_compared(pairs: List<KnownEntry>, key_type: Model.Type): List<KnownEntry> {
+    var ordered = pairs.sort_by(number_of)
+    if not is_unsigned(key_type) {
+        return ordered
+    }
+    var placed = List<KnownEntry>()
+    var largest = List<KnownEntry>()
+    var index = 0
+    while index < ordered.count {
+        var entry = ordered[index]
+        var number = number_of(entry)
+        if number < 0 {
+            largest.append(entry)
+        } else {
+            placed.append(entry)
+        }
+        index = index + 1
+    }
+    largest.each(placed.append)
+    return placed
+}
+
+func is_unsigned(key_type: Model.Type): Boolean {
+    fallback key_type.kind == 'scalar'
+    var scalar = scalars.of(key_type.name)
+    fallback scalar
+    return not scalar.is_signed
+}
+
+func number_of(entry: KnownEntry): Long {
+    var key = entry.key
+    crash key.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return key.number
+}
+
+func ask_numbers_in(
+    statements: List<Compiler.Statement>,
+    ordered: List<KnownEntry>,
+    from: Integer,
+    until: Integer,
+    key_type: Model.Type,
+    answer: Model.Type,
+) {
+    var count = until - from
+    if count <= _asked_in_one_half or ordered.count <= _asked_one_after_another {
+        var index = from
+        while index < until {
+            var entry = ordered[index]
+            crash entry
+            var asked = key_read(key_type)
+            var known = number_like(entry.key, key_type)
+            var is_it = compared('equal', asked, known)
+            answer_when(statements, is_it, entry.value, answer)
+            index = index + 1
+        }
+        return
+    }
+    var middle = from + count / 2
+    var pivot = ordered[middle]
+    crash pivot
+    var lower = HighIntermediaryRepresentation.Statements.Block(0)
+    ask_numbers_in(lower.statements, ordered, from, middle, key_type, answer)
+    var missing = HighIntermediaryRepresentation.Values.NullConstant(answer)
+    var lower_missing = HighIntermediaryRepresentation.Statements.Return(missing, 0)
+    lower.statements.append(lower_missing)
+    var asked = key_read(key_type)
+    var known = number_like(pivot.key, key_type)
+    var is_below = compared('less', asked, known)
+    var halving = HighIntermediaryRepresentation.Statements.If(is_below, lower, null, 0, "")
+    statements.append(halving)
+    ask_numbers_in(statements, ordered, middle, until, key_type, answer)
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+func tell_texts_apart(
+    statements: List<Compiler.Statement>,
+    pairs: List<KnownEntry>,
+    key_type: Model.Type,
+    answer: Model.Type,
+): Boolean {
+    var text = program.model.class_named(key_type.name)
+    fallback text
+    var equals = text.function_named(language_names.equals_name)
+    fallback equals
+    var length = text.attribute_named(library_members.length)
+    fallback length
+    var by_length = grouped_by_length(pairs)
+    var lengths = by_length.keys()
+    fallback has_few_texts_of_each_length(by_length)
+    building.need(equals)
+    if pairs.count <= _asked_one_after_another {
+        ask_texts_in(statements, pairs, equals, length, key_type, answer)
+        return true
+    }
+    var index = 0
+    while index < lengths.count {
+        var counted = lengths[index]
+        var same = by_length[counted]
+        crash same
+        var inside = HighIntermediaryRepresentation.Statements.Block(0)
+        ask_texts_in(inside.statements, same, equals, null, key_type, answer)
+        var missing = HighIntermediaryRepresentation.Values.NullConstant(answer)
+        var none_of_them = HighIntermediaryRepresentation.Statements.Return(missing, 0)
+        inside.statements.append(none_of_them)
+        var telling = length_test(inside, length, counted, key_type)
+        statements.append(telling)
+        index = index + 1
+    }
+    return true
+}
+
+func length_test(
+    inside: HighIntermediaryRepresentation.Statements.Block,
+    length: Model.AttributeModel,
+    counted: Integer,
+    key_type: Model.Type,
+): HighIntermediaryRepresentation.Statements.If {
+    var asked = key_read(key_type)
+    var asked_length = HighIntermediaryRepresentation.Values.AttributeRead(asked, length)
+    var known = HighIntermediaryRepresentation.Values.WholeNumber(length.attribute_type, counted, false)
+    var is_that_long = compared('equal', asked_length, known)
+    return HighIntermediaryRepresentation.Statements.If(is_that_long, inside, null, 0, "")
+}
+
+func has_few_texts_of_each_length(by_length: Dictionary<Integer, List<KnownEntry>>): Boolean {
+    var groups = by_length.values()
+    var index = 0
+    while index < groups.count {
+        var same = groups[index]
+        crash same
+        fallback same.count <= _asked_in_one_half
+        index = index + 1
+    }
+    return true
+}
+
+func grouped_by_length(pairs: List<KnownEntry>): Dictionary<Integer, List<KnownEntry>> {
+    var by_length = Dictionary<Integer, List<KnownEntry>>()
+    var index = 0
+    while index < pairs.count {
+        var entry = pairs[index]
+        var key = entry.key
+        crash key.class == HighIntermediaryRepresentation.Values.TextConstant
+        var counted = key.text.length
+        var same = by_length[counted]
+        if same == null {
+            same = List<KnownEntry>()
+            by_length[counted] = same
+        }
+        same.append(entry)
+        index = index + 1
+    }
+    return by_length
+}
+
+func ask_texts_in(
+    statements: List<Compiler.Statement>,
+    pairs: List<KnownEntry>,
+    equals: Model.FunctionModel,
+    guarded_by: Model.AttributeModel?,
+    key_type: Model.Type,
+    answer: Model.Type,
+) {
+    var index = 0
+    while index < pairs.count {
+        var entry = pairs[index]
+        var key = entry.key
+        crash key.class == HighIntermediaryRepresentation.Values.TextConstant
+        var known = HighIntermediaryRepresentation.Values.TextConstant(key.text, key.value_type, false)
+        var compared_to = List<Compiler.Value>()
+        compared_to.append(known)
+        var asked = key_read(key_type)
+        var is_it = HighIntermediaryRepresentation.Values.Call(equals, asked, compared_to, "", "")
+        if guarded_by {
+            var inside = HighIntermediaryRepresentation.Statements.Block(0)
+            answer_when(inside.statements, is_it, entry.value, answer)
+            var guarding = length_test(inside, guarded_by, key.text.length, key_type)
+            statements.append(guarding)
+        } else {
+            answer_when(statements, is_it, entry.value, answer)
+        }
+        index = index + 1
+    }
+}
+
+func answer_when(
+    statements: List<Compiler.Statement>,
+    condition: Compiler.Value,
+    value: Compiler.Value,
+    answer: Model.Type,
+) {
+    var copied = entries.copy_of(value)
+    crash copied
+    var given = HighIntermediaryRepresentation.Values.Conversion(answer, 'nullable', copied, "")
+    var answering = HighIntermediaryRepresentation.Statements.Return(given, 0)
+    var then = HighIntermediaryRepresentation.Statements.Block(0)
+    then.statements.append(answering)
+    var asking = HighIntermediaryRepresentation.Statements.If(condition, then, null, 0, "")
+    statements.append(asking)
+}
+
+func key_read(key_type: Model.Type): HighIntermediaryRepresentation.Values.LocalRead {
+    return HighIntermediaryRepresentation.Values.LocalRead(key_type, "key")
+}
+
+func number_like(key: Compiler.Value, key_type: Model.Type): HighIntermediaryRepresentation.Values.WholeNumber {
+    crash key.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return HighIntermediaryRepresentation.Values.WholeNumber(key_type, key.number, false)
+}
+
+func compared(
+    operator: HighIntermediaryRepresentation.Values.MachineOperation.Operator,
+    left: Compiler.Value,
+    right: Compiler.Value,
+): HighIntermediaryRepresentation.Values.MachineOperation {
+    crash program.context
+    var boolean = program.context.boolean()
+    return HighIntermediaryRepresentation.Values.MachineOperation(boolean, operator, left, right, null)
+}

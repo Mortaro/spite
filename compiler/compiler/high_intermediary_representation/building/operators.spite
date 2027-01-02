@@ -1723,12 +1723,24 @@ func type_compared_by(written: Compiler.Expression?): Model.Type? {
     var arguments = values.type_arguments_of(written)
     fallback arguments.is_empty
     var whole = path.join(".")
-    var names = Model.LanguageNames()
-    var names_a_kind = whole == names.null_class or whole == names.empty or whole == "List" or whole == "Dictionary"
-    fallback not names_a_kind and whole != "Enum" and not whole.starts_with("$")
+    fallback not is_the_name_of_a_kind(whole) and not whole.starts_with("$")
     var described = context.resolver.types.class_type_in(path, arguments, context.current_class, context.line)
     fallback described.kind == 'shape' or described.kind == 'union'
     return described
+}
+
+# ../../../documentation/fixes.md#a-class-compared-with-a-type
+func asks_for_a_kind(written: Compiler.Expression?): Boolean {
+    var path = values.class_path_of(written)
+    var arguments = values.type_arguments_of(written)
+    var whole = path.join(".")
+    return arguments.is_empty and is_the_name_of_a_kind(whole)
+}
+
+func is_the_name_of_a_kind(whole: String): Boolean {
+    var names = Model.LanguageNames()
+    var is_a_store = whole == "List" or whole == "Dictionary"
+    return is_a_store or whole == "Enum" or whole == names.null_class or whole == names.empty
 }
 
 func same_class(
