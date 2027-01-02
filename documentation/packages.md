@@ -113,6 +113,13 @@ What the mod declares replaces what was there, and new names are added:
 - A file directly in `mods/`, such as `mods/monster.spite`, is a new class, `Mods.Monster`. It changes nothing.
 - A mod can also change your program's classes, with a folder named like the program: `mods/game/monster.spite`.
 
+### A function without a body
+
+A function written without a body is one whose body the compiler writes, such as `Buffer`'s reads and writes of a byte. A program's own function never goes without
+one. A reopening never gives a body to such a declaration either: where another file of the class writes the function, the first file doesn't declare it, and the
+compiler says which file has the body. The standard library does the same for what each system does in its own way: shared code calls the function, and the file of
+`windows/` and the file of `linux/` each write it. A system that lacks one is told its name, and the place that calls it.
+
 ### Replacing a loaded class
 
 You can load a second folder with the name of a package, for example `patches/physics_3_d` beside `physics_3_d`. Both make one package:
