@@ -436,6 +436,9 @@ place in shared code has to be found and changed for it.
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
+**A long file is fine when it describes one pass.** A reader follows a pass more easily in one file than through helpers scattered over ten. What goes out is code that
+stands in several places: before you write a walk or a small question, look whether another file has it already (D5779).
+
 ## Building with the cache
 
 An entry is found by what a file says, never by where it lies ([the cache](../../documentation/cache.md)). So a second
@@ -574,6 +577,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 ### An optimisation that helps only one case
 
 That is a win (D5644). Don't drop it because it slows down other programs: make the compiler find its case.
+
+The same goes for one that looks useless (D5797). A number measured over the compiler or an ordinary program is only an average.
+Before you write "not worth it": name the program it would help most, write it, and measure it. Give the idea up only when
+no such program wins clearly, or the compiler can't recognise it. Write down both measurements.
 
 1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
    sentence needs the name of a class, it isn't a case yet.
