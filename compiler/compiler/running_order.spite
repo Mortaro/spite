@@ -1,68 +1,166 @@
-singleton
+# ../documentation/architecture.md#how-a-pass-gets-its-place
 
 uses console = Console()
 
-# ../documentation/architecture.md#a-fix-on-the-tree
-func placed(names: List<String>, waits: List<List<String>>): List<Integer> {
-    var order = List<Integer>()
-    var done = List<String>()
-    while order.count < names.count {
-        var ready = first_ready(names, waits, done)
-        if ready < 0 {
-            var waiting = not_placed(names, done)
-            console.error("these wait for each other: {waiting}")
+var _names: List<String>
+var _entries = List<List<Integer>>()
+var _followed = List<Integer>()
+var _is_to_run = List<Boolean>()
+var _last_runs = List<Integer>()
+var _order = List<Integer>()
+
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+func RunningOrder(names: List<String>, runs_after: List<List<String>>) {
+    _names = names
+    runs_after.each(_take)
+}
+
+# ../documentation/architecture.md#how-a-pass-gets-its-place
+func placed(): List<Integer> {
+    var index = 0
+    while index < _names.count {
+        var entries = _entries[index]
+        crash entries != null
+        if entries.is_empty {
+            _run(index)
         }
-        crash ready >= 0
-        var name = names[ready]
-        crash name
-        order.append(ready)
-        done.append(name)
+        index = index + 1
     }
-    return order
+    index = 0
+    while index < _names.count {
+        var awaited = _next_entry(index)
+        if awaited != null {
+            _tell_why_it_waits(index)
+        }
+        crash awaited == null
+        index = index + 1
+    }
+    return _order
+}
+
+func _take(named: List<String>) {
+    var entries = List<Integer>()
+    var index = 0
+    while index < named.count {
+        var name = named[index]
+        crash name
+        var place = _names.index_of(name)
+        if place != null {
+            entries.append(place)
+        }
+        index = index + 1
+    }
+    _entries.append(entries)
+    _followed.append(0)
+    _is_to_run.append(false)
+    _last_runs.append(-1)
+}
+
+func _next_entry(place: Integer): Integer? {
+    var entries = _entries[place]
+    var followed = _followed[place]
+    crash entries != null and followed != null
+    return entries[followed]
 }
 
 # ../documentation/architecture.md#a-pass-that-runs-more-than-once
-func placed_with_repeats(names: List<String>, waits: List<List<String>>, repeats: List<List<String>>): List<Integer> {
-    var ordering = OrderWithRepeats(names, waits, repeats)
-    return ordering.placed()
+func _run(place: Integer) {
+    _last_runs[place] = _order.count
+    _order.append(place)
+    _is_to_run[place] = false
+    var following = _followers_of(place)
+    while not following.is_empty {
+        var at = _latest_of(following)
+        var follower = following[at]
+        crash follower != null
+        following.remove_at(at)
+        _run(follower)
+    }
 }
 
-func first_ready(names: List<String>, waits: List<List<String>>, done: List<String>): Integer {
+func _followers_of(place: Integer): List<Integer> {
+    var following = List<Integer>()
     var index = 0
-    while index < names.count {
-        var name = names[index]
-        var earlier = waits[index]
-        crash name
-        crash earlier != null
-        if not done.contains(name) and has_all(earlier, names, done) {
-            return index
+    while index < _names.count {
+        if _is_to_run[index] == false and _next_entry(index) == place {
+            var followed = _followed[index]
+            crash followed != null
+            _followed[index] = followed + 1
+            _is_to_run[index] = true
+            following.append(index)
         }
         index = index + 1
     }
-    return -1
+    return following
 }
 
-func has_all(earlier: List<String>, names: List<String>, done: List<String>): Boolean {
-    var index = 0
-    while index < earlier.count {
-        var before = earlier[index]
-        crash before
-        fallback not names.contains(before) or done.contains(before)
-        index = index + 1
-    }
-    return true
-}
-
-func not_placed(names: List<String>, done: List<String>): String {
-    var waiting = List<String>()
-    var index = 0
-    while index < names.count {
-        var name = names[index]
-        crash name
-        if not done.contains(name) {
-            waiting.append(name)
+func _latest_of(following: List<Integer>): Integer {
+    var latest = 0
+    var at = 1
+    while at < following.count {
+        if _last_run_at(following, at) > _last_run_at(following, latest) {
+            latest = at
         }
+        at = at + 1
+    }
+    return latest
+}
+
+func _last_run_at(following: List<Integer>, at: Integer): Integer {
+    var place = following[at]
+    crash place != null
+    var last_run = _last_runs[place]
+    crash last_run != null
+    return last_run
+}
+
+func _tell_why_it_waits(first: Integer) {
+    var passed = List<Integer>()
+    var place = first
+    while not passed.contains(place) {
+        passed.append(place)
+        var awaited = _next_entry(place)
+        crash awaited != null
+        if _next_entry(awaited) == null {
+            _tell_a_run_that_never_comes(place, awaited)
+            return
+        }
+        place = awaited
+    }
+    _tell_a_ring(passed, place)
+}
+
+func _tell_a_run_that_never_comes(place: Integer, awaited: Integer) {
+    var name = _names[place]
+    var own_runs = _followed[place]
+    var other = _names[awaited]
+    var others_entries = _entries[awaited]
+    crash name and own_runs != null and other and others_entries != null
+    var runs = others_entries.count
+    if runs == 0 {
+        runs = 1
+    }
+    console.error(
+        "{name} waits for one more run of {other} after its own run {own_runs}, and none comes (runs of {other}: {runs}): each entry of runs_after is one run, so take that entry out",
+    )
+}
+
+func _tell_a_ring(passed: List<Integer>, met_again: Integer) {
+    var start = passed.index_of(met_again)
+    crash start != null
+    var ring = List<String>()
+    var index = start
+    while index < passed.count {
+        var place = passed[index]
+        crash place != null
+        var name = _names[place]
+        crash name
+        ring.append(name)
         index = index + 1
     }
-    return waiting.join(", ")
+    var first = _names[met_again]
+    crash first
+    ring.append(first)
+    var shown = ring.join(", ")
+    console.error("these wait for each other: {shown}")
 }

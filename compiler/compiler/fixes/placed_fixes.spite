@@ -4,25 +4,25 @@ generic $kind
 
 uses writer = Fixes()
 uses replacements = Printers.Spite.Replacements()
-uses running_order = RunningOrder()
 
 var _fixes_at = Dictionary<$kind, List<$fix>>()
 var _made = List<$fix>()
 var _kinds = List<List<$kind>>()
 var _names = List<String>()
-var _waits = List<List<String>>()
+var _runs_after = List<List<String>>()
 
 # ../../documentation/architecture.md#a-fix-after-building
-func add(fix: $fix, name: String, waits: List<String>, kinds: List<$kind>) {
+func add(fix: $fix, name: String, runs_after: List<String>, kinds: List<$kind>) {
     _made.append(fix)
     _kinds.append(kinds)
     _names.append(name)
-    _waits.append(waits)
+    _runs_after.append(runs_after)
 }
 
 # ../../documentation/architecture.md#a-fix-after-building
 func place_in_order() {
-    var order = running_order.placed(_names, _waits)
+    var running_order = RunningOrder(_names, _runs_after)
+    var order = running_order.placed()
     order.each(place)
 }
 

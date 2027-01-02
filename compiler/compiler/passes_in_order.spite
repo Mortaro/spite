@@ -2,7 +2,6 @@
 
 generic $pass
 
-uses running_order = RunningOrder()
 uses checks = CommandLine.AskedChecks()
 uses console = Console()
 
@@ -14,14 +13,15 @@ var once_refusals = List<String>()
 
 var _made = List<$pass>()
 var _made_names = List<String>()
-var _waits = List<List<String>>()
-var _repeats = List<List<String>>()
+var _runs_after = List<List<String>>()
 var _refusals = List<String>()
 
 # ../documentation/architecture.md#how-a-pass-gets-its-place
 func find(folder: Class) {
     folder.nested_classes.each(_open)
-    var order = running_order.placed_with_repeats(_made_names, _waits, _repeats)
+    _refuse_strangers()
+    var running_order = RunningOrder(_made_names, _runs_after)
+    var order = running_order.placed()
     order.each(_place)
     if checks.gives_another_turn {
         order.each(_place_once)
@@ -42,15 +42,9 @@ func _add(part: Class) {
     var pass = part()
     _made.append(pass)
     _made_names.append(part.name_with_outer_classes)
-    var earlier = pass.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _waits.append(waits)
-    var repeating = List<Class>()
-    if part.has_function("runs_again_after") {
-        repeating = pass.runs_again_after()
-    }
-    var repeats = repeating.map_name_with_outer_classes()
-    _repeats.append(repeats)
+    var earlier = pass.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _runs_after.append(earlier_names)
     var refusal = ""
     if checks.gives_another_turn and part.has_function("no_other_turn") {
         refusal = pass.no_other_turn()
@@ -59,7 +53,27 @@ func _add(part: Class) {
 }
 
 func _is_a_pass(part: Class): Boolean {
-    return part.has_function("optimized") or part.has_function("should_run") or part.has_function("must_run_after")
+    return part.has_function("optimized") or part.has_function("should_run") or part.has_function("runs_after")
+}
+
+func _refuse_strangers() {
+    var index = 0
+    while index < _made_names.count {
+        var named = _runs_after[index]
+        crash named != null
+        var stranger = named.find(_is_a_stranger)
+        if stranger != null {
+            console.error(
+                "{_made_names[index]} names {stranger}, which is no pass of its folder: name the class that has should_run",
+            )
+        }
+        crash stranger == null
+        index = index + 1
+    }
+}
+
+func _is_a_stranger(name: String): Boolean {
+    return not _made_names.contains(name)
 }
 
 func _place(index: Integer) {
