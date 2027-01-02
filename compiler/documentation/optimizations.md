@@ -5140,9 +5140,13 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 A use that only reads gets no test: a call on the list that writes nothing of it and answers nothing it holds (`count`,
 `is_empty`, `contains`, `join`, a walk, `==`, `copy()`), a read of one of its items, and a local that holds the list
 when every use of the local is such a call and nothing between can reach the program's own code (only library calls of
-plain lists and texts, no function values). Anything else, the list handed to a function, kept in another object,
+plain lists and texts, no function values). Anything else, the list handed to a function that may write it, kept in another object,
 answered, compared by `===`, copied with its object by `copy()`, is a use that may change it. A development build, or
 one that swaps code, gives each object its own list.
+
+An attribute nothing writes has no slot and is [rebuilt where it is read](#attributes-nothing-writes-are-rebuilt-where-read).
+When its default is an empty list and every read only reads, each read is the one empty list in the data, as for
+[a list of constants](#a-list-of-constants-nothing-changes-is-made-once), instead of a new list.
 
 **What a program can observe:** fewer allocations (`--debug-memory`), one test more on each statement that may change
 such a list, and the memory. Reading, walking or comparing a list that stayed empty makes nothing
