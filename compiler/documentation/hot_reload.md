@@ -1157,6 +1157,12 @@ read again, what was built and recorded, the walks and the digests of the files.
 only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`,
 `tests/reloading/hot_reload_an_enum_value_of_a_refused_save_is_taken_later`.
 
+### A file that cannot be read is refused
+
+Some mistakes are found while a file is read, before its class is built: a function without a body, a text that has no end. The compile of a program stops
+there. A compile server that answers a question does not: it keeps the mistake, answers `full`, and the full compile tells it, so the server goes on with
+the program it keeps and the next save arrives. `tests/reloading/hot_reload_a_save_refused_while_read_keeps_the_server`.
+
 ### What a replaced function recorded goes with it
 
 The proofs judge the sites and the narrowed reads the builder recorded, and the checks after a swap judge all of them.
