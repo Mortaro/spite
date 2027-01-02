@@ -1,0 +1,184 @@
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var sites = RoomSites(program)
+var rooms = Testing.TestedRooms()
+var noting: Model.FunctionModel? = null
+var beginning: Model.FunctionModel? = null
+var holder: Model.ClassModel? = null
+var text = Model.Type('object', "String")
+var integer = Model.Type('scalar', "Integer")
+var site_names = List<String>()
+var slots = Dictionary<String, Integer>()
+
+func must_run_after(): List<Class> {
+    return List<Class>()
+}
+
+# ../../../documentation/architecture.md#another-turn-for-every-pass
+func no_other_turn(): String {
+    return "it would note every list a second time"
+}
+
+func should_run(_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return rooms.is_noted
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    program = high
+    holder = high.context.resolver.monomorphiser.class_model_named(rooms.class_name)
+    fallback holder
+    noting = holder.function_named(rooms.note_name)
+    beginning = holder.function_named(rooms.begin_name)
+    fallback noting and beginning
+    sites = RoomSites(high)
+    site_names = List<String>()
+    slots = Dictionary<String, Integer>()
+    high.built_functions.each(note_a_function)
+    fallback not site_names.is_empty
+    begin_in_the_entry()
+    var building = HighOptimizationPasses.FunctionBuilding(high)
+    building.need(noting)
+    building.need(beginning)
+    building.build_the_needed()
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func begin_in_the_entry() {
+    crash beginning
+    crash program.entry
+    var index = 0
+    while index < program.built_functions.count {
+        var built = program.built_functions[index]
+        if built.function.key == program.entry.key {
+            var written = site_names.join("\n")
+            var names = HighIntermediaryRepresentation.Values.TextConstant(written, text, false)
+            var arguments = List<Compiler.Value>()
+            arguments.append(names)
+            var rooms_held = held_rooms()
+            var begun = HighIntermediaryRepresentation.Values.Call(beginning, rooms_held, arguments, "", "")
+            var first = HighIntermediaryRepresentation.Statements.Evaluate(begun, built.body.line)
+            var place = place_after_the_defaults(built)
+            built.body.statements.insert(place, first)
+        }
+        index = index + 1
+    }
+}
+
+func place_after_the_defaults(built: HighIntermediaryRepresentation.HighFunction): Integer {
+    fallback built.body.statements.first and built.defaults and built.body.statements.first === built.defaults
+    return 1
+}
+
+func held_rooms(): Compiler.Value {
+    crash holder
+    var no_arguments = List<Compiler.Value>()
+    var holder_type = holder.type_of_an_instance()
+    return HighIntermediaryRepresentation.Values.MakeObject(holder_type, null, no_arguments, "", false)
+}
+
+func slot_of(site: String): Integer {
+    var known = slots[site]
+    if known != null {
+        return known
+    }
+    var slot = site_names.count
+    slots[site] = slot
+    site_names.append(site)
+    return slot
+}
+
+func note_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback sites.read_the_function(built)
+    var none = List<HighIntermediaryRepresentation.Statements.Declare>()
+    note_a_block(built.body, none)
+}
+
+func note_a_block(
+    block: HighIntermediaryRepresentation.Statements.Block?,
+    outside: List<HighIntermediaryRepresentation.Statements.Declare>,
+) {
+    fallback block
+    var made = List<Compiler.Statement>()
+    var held = outside.copy()
+    var own = List<HighIntermediaryRepresentation.Statements.Declare>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Return {
+            add_the_notes(made, held, statement.line)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            note_the_branches(statement, held)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            note_a_block(statement.body, held)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            note_a_block(statement, held)
+        }
+        made.append(statement)
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and sites.counted_by(statement) {
+            held.append(statement)
+            own.append(statement)
+        }
+        index = index + 1
+    }
+    if not ends_by_leaving(block) {
+        add_the_notes(made, own, block.line)
+    }
+    block.statements = made
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_branches(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    held: List<HighIntermediaryRepresentation.Statements.Declare>,
+) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_block(current.then_branch, held)
+        link = current.else_if
+        if link == null {
+            note_a_block(current.else_branch, held)
+        }
+    }
+}
+
+func ends_by_leaving(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Return or block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+func add_the_notes(
+    made: List<Compiler.Statement>,
+    held: List<HighIntermediaryRepresentation.Statements.Declare>,
+    line: Integer,
+) {
+    var index = 0
+    while index < held.count {
+        var declare = held[index]
+        var noted = note_of(declare, line)
+        made.append(noted)
+        index = index + 1
+    }
+}
+
+func note_of(declare: HighIntermediaryRepresentation.Statements.Declare, line: Integer): Compiler.Statement {
+    crash noting
+    var counting = sites.counted_by(declare)
+    crash counting
+    var site = sites.site_of(declare)
+    var slot = slot_of(site)
+    var placed = HighIntermediaryRepresentation.Values.WholeNumber(integer, slot, false)
+    var list = HighIntermediaryRepresentation.Values.LocalRead(declare.declared_type, declare.name)
+    var count = HighIntermediaryRepresentation.Values.AttributeRead(list, counting)
+    count.value_type = integer
+    var arguments = List<Compiler.Value>()
+    arguments.append(placed)
+    arguments.append(count)
+    var rooms_held = held_rooms()
+    var called = HighIntermediaryRepresentation.Values.Call(noting, rooms_held, arguments, "", "")
+    return HighIntermediaryRepresentation.Statements.Evaluate(called, line)
+}

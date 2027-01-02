@@ -508,7 +508,7 @@ What a class declares with `union` and with `type`.
 | `described.owner` | both | the class that declares it |
 | `described.members` | `Union` | the classes in it, by name |
 | `described.satisfies_type(Named)` | `Union` | whether every one of them fits the `type` |
-| `described.attributes` | `Type` | what it asks for, by name, as `AttributeDeclaration`s |
+| `described.attributes`, `described.attribute_declarations` | `Type` | what it asks for, by name, as `AttributeDeclaration`s. Both names give the same dictionary, and [the longer one works on a class too](../../documentation/reflection.md#a-class-lists-its-declarations) |
 
 ```gdscript title=declared_shapes/declared_shapes.spite entry
 union Answer {

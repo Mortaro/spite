@@ -471,7 +471,7 @@ func show() {
 - **You give it no value.** It is there before the constructor runs, and an object made by a tag already knows its `parent` then. An object made in code,
   `Lamp()`, has no parent until something places it. Writing `tree_node` is an error.
 - **The type says what the tree holds.** It is a `type`, a union or one class. It is also what `parent` and the other questions answer, if you ask for nothing
-  narrower. A tag that doesn't fit is an error at its line. A library names its own: `TreeNode<Shop.Component>`.
+  narrower. A tag that doesn't fit is an error at its line. A library names its own: `TreeNode<Shop.Component>`. There is no type for a tree of anything.
 - **A `type` that lists `tree_node` is met by every class that stands in a tree** and has its other members, also by one that doesn't declare it. A class stands
   in a tree when the program places it: as a tag, in a list given to a brace, by hand with `append_child`, or by handing it over where the type is asked for. So a
   framework that asks `part.satisfies_type(Shop.Component)` finds your components, and not a class that only happens to have the same functions.
