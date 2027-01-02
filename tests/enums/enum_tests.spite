@@ -402,7 +402,7 @@ func test_a_switch_on_a_text_with_one_case_is_an_if() {
 
 func test_an_enum_has_no_order() {
     var program = Compiled("enums", "an_enum_has_no_order")
-    crash program.is_refused(["an_enum_has_no_order.spite:23: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'", "an_enum_has_no_order.spite:27: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:31: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:35: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'"])
+    crash program.is_refused(["an_enum_has_no_order.spite:24: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'", "an_enum_has_no_order.spite:28: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:32: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'greater_than(other)'", "an_enum_has_no_order.spite:36: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'", "an_enum_has_no_order.spite:40: error: this operator on a 'AnEnumHasNoOrder.Mood' needs it to define 'less_than(other)'"])
 }
 
 func test_a_list_is_not_sorted_by_an_enum() {
@@ -794,4 +794,28 @@ func test_a_rename_never_makes_two_values_alike() {
     var program = Compiled("enums", "a_rename_never_makes_two_values_alike")
     crash program.is_refused(["a_rename_never_makes_two_values_alike.spite:1: error: 'Knight' is not in snake_case, and renaming it 'knight' would take the name of the value 'knight' of the enum 'Rank': rename one of them (in ARenameNeverMakesTwoValuesAlike)"])
     crash program.is_changed("a_rename_never_makes_two_values_alike.spite", [])
+}
+
+func test_an_enum_on_the_left_of_a_sum_is_refused() {
+    var program = Compiled("enums", "an_enum_on_the_left_of_a_sum_is_refused")
+    crash program.is_refused(["an_enum_on_the_left_of_a_sum_is_refused.spite:26: error: 'mood + 1' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no sum: write '1 + mood' for its number", "an_enum_on_the_left_of_a_sum_is_refused.spite:31: error: 'mood - 1' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no difference: write 'var number: Integer = mood' on the line above, then 'number - 1'", "an_enum_on_the_left_of_a_sum_is_refused.spite:36: error: 'mood * 2' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no product: write '2 * mood' for its number", "an_enum_on_the_left_of_a_sum_is_refused.spite:41: error: 'mood / 2' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no quotient: write 'var number: Integer = mood' on the line above, then 'number / 2'", "an_enum_on_the_left_of_a_sum_is_refused.spite:46: error: 'mood + 1' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no sum", "an_enum_on_the_left_of_a_sum_is_refused.spite:50: error: 'mood + than' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no sum: write 'var number: Integer = mood' on the line above, then 'number + than'", "an_enum_on_the_left_of_a_sum_is_refused.spite:54: error: '-mood' would be an 'AnEnumOnTheLeftOfASumIsRefused.Mood', and an enum has no negative: write 'var number: Integer = mood' on the line above, then '-number'"])
+}
+
+func test_an_enum_that_lacks_a_value_gives_a_maybe() {
+    var program = Compiled("enums", "an_enum_that_lacks_a_value_gives_a_maybe")
+    crash program.is_refused(["an_enum_that_lacks_a_value_gives_a_maybe.spite:18: error: this value may be null (it is an AnEnumThatLacksAValueGivesAMaybe.Curve?), but an AnEnumThatLacksAValueGivesAMaybe.Curve is needed: narrow it first with 'if value { }', 'fallback value' or 'crash value'"])
+}
+
+func test_an_enum_with_no_name_in_common_is_refused() {
+    var program = Compiled("enums", "an_enum_with_no_name_in_common_is_refused")
+    crash program.is_refused(["an_enum_with_no_name_in_common_is_refused.spite:17: error: an AnEnumWithNoNameInCommonIsRefused.Button cannot be used where an AnEnumWithNoNameInCommonIsRefused.Curve? is needed: a value is cast to the class a place wants through that class's cast constructor, and AnEnumWithNoNameInCommonIsRefused.Curve? declares no 'Curve?(from: AnEnumWithNoNameInCommonIsRefused.Button)'"])
+}
+
+func test_an_enum_on_the_left_is_turned_where_a_number_is_asked() {
+    var program = Started("enums", "an_enum_on_the_left_is_turned_where_a_number_is_asked")
+    program.fixes = [
+        "an_enum_on_the_left_is_turned_where_a_number_is_asked.spite:13: fixed: 'kept + 1' would be an 'AnEnumOnTheLeftIsTurnedWhereANumberIsAsked.Mood', and an Integer is asked here; swapped the sides to '1 + kept', which is its number"
+        "an_enum_on_the_left_is_turned_where_a_number_is_asked.spite:19: fixed: 'mood * 2' would be an 'AnEnumOnTheLeftIsTurnedWhereANumberIsAsked.Mood', and a Long is asked here; swapped the sides to '2 * mood', which is its number"
+    ]
+    crash program.answers(["2 2"])
 }

@@ -149,6 +149,7 @@ The visitor in this example is only there so that it runs by itself. Yours are b
 | Write | It does |
 |---|---|
 | `server.listen_locally(8080)` | answers programs on this computer. `false` if it can't, usually because another program has the port |
+| `server.listen_at_any_free_port()` | the same, at a port that the system chooses. `server.port` says which, and is 0 while nothing listens |
 | `server.listen_everywhere(8080)` | answers everybody who can reach this computer |
 | `server.next_request()` | waits for the next `Http.Request`. `null` if the server doesn't listen any more |
 | `server.respond(request, response)` | sends your answer. `false` if the visitor is gone |
@@ -358,7 +359,7 @@ connection with 1009. A message that breaks the rules ends it with 1002, a text 
 
 # `WebSocket.Server`
 
-Sits on top of an [`Http.Server`](#httpserver), on the same port. You ask each request whether it wants a WebSocket.
+Sits on top of an [`Http.Server`](#httpserver), on the same port. `server.port` answers that port. You ask each request whether it wants a WebSocket.
 
 ```gdscript title=web_example_1/web_example_1.spite entry
 var http = Http.Server()
