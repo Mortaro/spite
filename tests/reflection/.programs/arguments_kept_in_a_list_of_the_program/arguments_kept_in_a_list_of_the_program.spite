@@ -1,0 +1,51 @@
+uses console = Console()
+
+var _kept = List<Argument>()
+var _places = 3000
+var _rounds = 20
+
+# ../../../../compiler/documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func ArgumentsKeptInAListOfTheProgram() {
+    Apple.functions.each(keep_all)
+    _kept.reverse()
+    var names_value = names_of(_kept)
+    console.print("kept:", names_value)
+    var ripening = Apple.functions["ripen"]
+    crash ripening
+    var names_value_2 = names_of(ripening.arguments)
+    console.print("ripen takes:", names_value_2, ripening.returns == String)
+    var falling = Apple.functions["fall"]
+    crash falling
+    console.print("fall answers an Apple:", falling.returns == Apple, "a text:", falling.returns == String)
+    var copied = ripening.arguments.copy()
+    copied.remove_at(1)
+    var names_value_3 = names_of(copied)
+    console.print("a copy:", names_value_3, "the list:", ripening.arguments.count)
+    var askers = List<Asker>()
+    var index = 0
+    while index < _places {
+        var asker = Asker(index)
+        askers.append(asker)
+        index = index + 1
+    }
+    var round = 0
+    while round < _rounds {
+        askers.each_ask()
+        round = round + 1
+    }
+    var sum_letters_value = askers.sum_letters()
+    var names_value_4 = names_of(ripening.arguments)
+    console.print("asked:", sum_letters_value, "the list:", names_value_4)
+    var red = Apple("red")
+    var ripen_value = red.ripen(3, true, null)
+    var fall_value = red.fall(1.0)
+    console.print(ripen_value, red.weigh, fall_value == null)
+}
+
+func keep_all(function: FunctionDeclaration) {
+    function.arguments.each(_kept.append)
+}
+
+func names_of(arguments: List<Argument>): String {
+    return arguments.map_name().join(" ")
+}

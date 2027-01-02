@@ -1,0 +1,217 @@
+uses console = Console()
+uses program = Program()
+
+var _made = 300007
+var _prime = 1000003
+var _most = 400000
+
+# ../../../../compiler/documentation/optimizations.md#an-item-in-its-lists-storage-is-held-once
+func BandNeighboursKeepTheirOwn() {
+    var before = program.live_allocations()
+    var grains = some_grains()
+    var made = program.live_allocations() - before
+    console.print("they sit in their list:", made < _made)
+    write_each(grains)
+    write_each_again(grains)
+    var told_value = told(grains)
+    console.print("each width:", told_value)
+    var first_read = some_grains()
+    read_the_first(first_read)
+    var told_value_2 = told(first_read)
+    console.print("read through the first:", told_value_2)
+    var chained = some_grains()
+    read_the_one_before(chained)
+    var told_value_3 = told(chained)
+    console.print("read the one before:", told_value_3)
+    var after = some_grains()
+    read_the_one_after(after)
+    var told_value_4 = told(after)
+    console.print("read the one after:", told_value_4)
+    var twice = some_grains()
+    read_a_second_name(twice, twice)
+    var told_value_5 = told(twice)
+    console.print("the same list twice:", told_value_5)
+    var other = some_grains()
+    var apart = some_grains()
+    read_a_second_name(other, apart)
+    var told_value_6 = told(other)
+    var told_value_7 = told(apart)
+    console.print("two lists:", told_value_6, told_value_7)
+    var at_once = some_grains()
+    raise_the_count(at_once)
+    turn_the_flag(at_once)
+    var told_value_8 = told(at_once)
+    console.print("two walks in a row:", told_value_8)
+    var growing = some_seeds()
+    grow(growing)
+    var told_value_9 = told_seeds(growing)
+    console.print("grown:", growing.count, told_value_9)
+    var replaced = some_seeds()
+    replace_some(replaced)
+    var told_value_10 = told_seeds(replaced)
+    console.print("replaced:", told_value_10)
+}
+
+func some_grains(): List<Grain> {
+    var grains = List<Grain>()
+    var index = 0
+    while index < _made {
+        var grain = Grain(index)
+        grains.append(grain)
+        index = index + 1
+    }
+    return grains
+}
+
+func some_seeds(): List<Seed> {
+    var seeds = List<Seed>()
+    var index = 0
+    while index < _made {
+        var seed = Seed(index)
+        seeds.append(seed)
+        index = index + 1
+    }
+    return seeds
+}
+
+func write_each(grains: List<Grain>) {
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        if grain.count % 3 == 0 {
+            grain.small = 7
+        }
+        if grain.count % 5 == 0 {
+            grain.flag = not grain.flag
+        }
+        if grain.count % 2 == 1 {
+            grain.weight = grain.weight * 0.5
+        }
+        index = index + 1
+    }
+}
+
+func write_each_again(grains: List<Grain>) {
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        grain.price = grain.price * 1.5 + 0.25
+        grain.count = grain.count + 1
+        index = index + 1
+    }
+}
+
+func read_the_first(grains: List<Grain>) {
+    crash grains.count > 0
+    var first = grains[0]
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        grain.count = grain.count + first.count + 5
+        index = index + 1
+    }
+}
+
+func read_the_one_before(grains: List<Grain>) {
+    var index = 1
+    while index < grains.count {
+        var grain = grains[index]
+        var before = grains[index - 1]
+        grain.count = (grain.count + before.count) % _prime
+        index = index + 1
+    }
+}
+
+func read_the_one_after(grains: List<Grain>) {
+    var index = 0
+    while index + 1 < grains.count {
+        var grain = grains[index]
+        var next = grains[index + 1]
+        grain.count = (grain.count * 3 + next.count) % _prime
+        index = index + 1
+    }
+}
+
+func read_a_second_name(grains: List<Grain>, others: List<Grain>) {
+    var index = 1
+    while index < grains.count and index < others.count {
+        var grain = grains[index]
+        var before = others[index - 1]
+        grain.count = (grain.count + before.count * 2) % _prime
+        index = index + 1
+    }
+}
+
+func raise_the_count(grains: List<Grain>) {
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        grain.count = grain.count + 2
+        index = index + 1
+    }
+}
+
+func turn_the_flag(grains: List<Grain>) {
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        grain.flag = grain.count % 7 == 0
+        index = index + 1
+    }
+}
+
+func grow(seeds: List<Seed>) {
+    var index = 0
+    while index < seeds.count {
+        var seed = seeds[index]
+        seed.count = seed.count + 1
+        if index % 10 == 0 and seeds.count < _most {
+            var added = Seed(index)
+            seeds.append(added)
+        }
+        index = index + 1
+    }
+}
+
+func replace_some(seeds: List<Seed>) {
+    var index = 0
+    while index < seeds.count {
+        var seed = seeds[index]
+        seed.count = seed.count + 1
+        if index % 4 == 0 {
+            seeds[index] = Seed(index + 9)
+        }
+        index = index + 1
+    }
+}
+
+func told(grains: List<Grain>): String {
+    var total: Long = 0
+    var flags = 0
+    var smalls: Long = 0
+    var prices: Double = 0.0
+    var weights: Double = 0.0
+    var index = 0
+    while index < grains.count {
+        var grain = grains[index]
+        total = (total * 31 + grain.count) % _prime
+        if grain.flag {
+            flags = flags + 1
+        }
+        smalls = smalls + grain.small
+        prices = prices + grain.price
+        weights = weights + grain.weight
+        index = index + 1
+    }
+    return "{total} {flags} {smalls} {prices} {weights}"
+}
+
+func told_seeds(seeds: List<Seed>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < seeds.count {
+        total = (total * 31 + seeds[index].count) % _prime
+        index = index + 1
+    }
+    return total
+}

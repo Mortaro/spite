@@ -13,7 +13,7 @@ func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
     return ['functions']
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [IgnoredParameter.Fix]
 }
 
@@ -48,6 +48,7 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 func fix_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback function.body
     function_name = function.declared_key
+    removal.path = walk.file.path
     rule.read_a_function(walk, class_name, function)
     walk.statements.each(fix_found)
 }
@@ -65,6 +66,7 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
             var removed_text = code.of_a_statement(held)
             removal.removed_texts = [removed_text]
             found.holder.statements.remove_at(index)
+            writer.note_a_removed_line(walk.file.path, held.line)
             var writes = rule.writes_of(statement.name)
             writes.each(removal.remove_the_statement)
             note_it(statement)

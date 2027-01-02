@@ -1,0 +1,120 @@
+uses program = Program()
+uses console = Console()
+
+var _integers_in_a_megabyte = 131072
+var _megabytes_held = 200
+var _real_moment = 150
+var _most_looks = 6000
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_two_runs_started_together_both_finish() {
+    if program.environment("SPITE_INNER") == null {
+        keep_sleeps_real()
+        var own = own_folder()
+        var folder = Directory(own)
+        crash folder.exists() or folder.create()
+        start_a_run("first")
+        start_a_run("second")
+        crash came("first.ended")
+        crash came("second.ended")
+        var first = said("first.txt")
+        var second = said("second.txt")
+        var codes = said("first.ended").replace("\n", "") + said("second.ended").replace("\n", "")
+        if codes != "00" {
+            console.print(first)
+            console.print(second)
+        }
+        crash codes == "00"
+        crash first.contains("5 tests, 5 passed, 0 failed")
+        crash second.contains("5 tests, 5 passed, 0 failed")
+        crash not first.contains("fail ")
+        crash not second.contains("fail ")
+        crash not first.contains("ran again alone")
+        crash not second.contains("ran again alone")
+        crash folder.remove_all()
+        return
+    }
+    crash program.environment("SPITE_INNER") != ""
+}
+
+func test_the_first_holds_memory_a_moment() {
+    holds_memory_a_moment()
+}
+
+func test_the_second_holds_memory_a_moment() {
+    holds_memory_a_moment()
+}
+
+func test_the_third_holds_memory_a_moment() {
+    holds_memory_a_moment()
+}
+
+func test_the_fourth_holds_memory_a_moment() {
+    holds_memory_a_moment()
+}
+
+func holds_memory_a_moment() {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    keep_sleeps_real()
+    var held = List<Integer>()
+    var count = _megabytes_held * _integers_in_a_megabyte
+    var index = 0
+    while index < count {
+        held.append(index)
+        index = index + 1
+    }
+    var a_moment = Duration(_real_moment, 'milliseconds')
+    program.sleep(a_moment)
+    crash held.count == count
+}
+
+func start_a_run(name: String) {
+    var executable = program.executable_path()
+    crash executable
+    var folder = own_folder()
+    var script = "\"{executable}\" > \"{folder}/{name}.txt\" 2>&1; echo $? > \"{folder}/{name}.ended\""
+    var shell = Process("sh", ["-c", script])
+    shell.environment_variables["SPITE_INNER"] = "yes"
+    shell.environment_variables["SPITE_TEST"] = ""
+    crash shell.start()
+}
+
+func came(name: Path): Boolean {
+    var here = own_folder()
+    var path = here.joined(name)
+    var file = File(path)
+    var looks = 0
+    var a_moment = Duration(100, 'milliseconds')
+    while not file.exists() and looks < _most_looks {
+        program.sleep(a_moment)
+        looks = looks + 1
+    }
+    return file.exists()
+}
+
+func said(name: Path): String {
+    var here = own_folder()
+    var path = here.joined(name)
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func keep_sleeps_real() {
+    var here = own_folder()
+    var path = here.joined("looked.txt")
+    var folder = Directory(here)
+    crash folder.exists() or folder.create()
+    var looked = File(path)
+    crash looked.write_string("looked")
+}
+
+func own_folder(): Path {
+    var here = program.working_directory()
+    crash here
+    return here.joined("own_temporary")
+}
