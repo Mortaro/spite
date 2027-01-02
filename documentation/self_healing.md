@@ -120,6 +120,9 @@ shows you an error.
 
 Several repairs can meet in one place. They are made one after the other in the same compile.
 
+Repairs that need the whole built program, such as a comparison turned around and a local and an attribute nobody reads, are
+made together by one compile, which then starts once more on the healed files.
+
 The rest of the pages don't mention any of this. They show how Spite is written, and you can count on being brought there.
 
 ## What it leaves to you

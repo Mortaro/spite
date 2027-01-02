@@ -100,6 +100,31 @@ The second one was built for every program first, and taken out again. What it t
 - **Ask who pays it back.** A list of new objects needed five walks to earn the sorting, and a program that never walked its list got
   8 % slower. A chain earns it with its first walk. So only chains ask.
 
+### Short text inside a 16-byte `String`, measured before it was built
+
+Holding a text of up to 15 bytes inside the `String` value itself (mortaro/spite#394) saves the allocation of every short text
+that is stored, answered or passed on. It costs a test of the form at every read of a text's length or bytes, and a second
+word wherever a text is passed or kept. Measured on 2027-01-01 with the compiler of 2027-01-01-1313, `--validate-unreached`
+of a hello program:
+
+| What was counted | Number |
+|---|---|
+| time of the check | 0.58 s |
+| texts freed from the heap | 957,815 |
+| of them 15 bytes or shorter, which the form would not allocate | 602,265 (63 %) |
+| what one such allocation costs: a short text kept in a list against one in the frame, ten million times | 0.153 s against 0.104 s, 5 ns each |
+| what the form would save | 602,265 times 5 ns: 3 ms, 0.5 % of the check |
+| reads of a text's bytes through `_byte_at`, `_long_at` and `_unsigned_long_at`, counted in a development build, which calls what a release build has inline | 55,957,438 |
+| calls of `String.equals`, in the same build | 10,007,986 |
+
+So a check at each read costs more than the form saves: even if the test of the form left every loop and took one cycle, the
+20 to 30 million calls that read a text pay about 7 to 10 ms for 3 ms saved. The reads of `length`, the second word of every
+text passed or stored, and a test that guesses wrong for a mix of short and long texts come on top. On the workbench's check
+(3.0 s) half of the 3,021,720 texts freed from the heap were short (1,553,871), and 785,075 more lived in the frame already.
+
+What it taught: an allocation is cheap here, and the compiler reads its texts far more often than it makes them. The form
+pays only for texts that are made and kept many times and seldom read, so it would have to be found as such a case.
+
 ## What a technique needs before it joins
 
 1. **A case the compiler can recognise.** It goes by what the program does, never by the name of a class.

@@ -1578,6 +1578,29 @@ The names and places of all skipped tests are written into the text that `Spite.
   tests/lists/structural_index_undone, tests/lists/proven_index_check, tests/lists/call_in_index,
   tests/proofs/indexable_unproven.
 
+### An index that is never negative
+
+- **Status**: built for local counters (mortaro/spite#1429).
+- **Rule**: a local counter is a local that is no parameter, whose every `var` starts at a whole number, another
+  counter, or a sum or product of them, and whose every assignment is one of those or itself plus one of those
+  (`index = index + 1`). It is never below the smallest of its starts. The whole function is read once for it.
+- **Buys**: what [a counter that starts above 0](#a-counter-that-starts-above-0-proves-the-places-below-it) proves.
+- **Falls back**: a local with any other start or assignment, a parameter, and an attribute have no known bottom.
+- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`counted_lowest_of`, `lowest_start_in`).
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it.
+
+### A counter that starts above 0 proves the places below it
+
+- **Status**: built (mortaro/spite#1429).
+- **Rule**: a bound `place < list.count` (also with a count kept in a `var`) on a counter whose every start is at
+  least k proves `list[place - 1]` to `list[place - k]` as well, for k up to 64, until `place` is assigned.
+- **Buys**: `names[place - 1]` in a loop that starts at 1 is a `T`, not a `T?`.
+- **Falls back**: a counter that may start at 0 proves only `list[place]`, and `list[place - 1]` stays a `T?`.
+- **Lives in**: `high_intermediary_representation/building/loops.spite` (`note_the_places_below`), beside the bound
+  readers `read_a_counted_list` and `read_a_counted_local`.
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it,
+  tests/lists/.programs/a_counter_from_zero_does_not_read_the_place_before_it.
+
 ### A proven read halts outside its list
 
 - **Status**: built.
@@ -4934,7 +4957,8 @@ refuses nothing (D1781).
 - **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops go through the queue form, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
   tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
-  front without moving the rest),
+  front without moving the rest), tests/optimizing/a_queue_each_item_drains_in_bands_keeps_its_form (the issue's own program:
+  64 items of `each_` in bands each fill and empty a queue of 32,000, which keeps its form, and the report names no list),
   tests/templates/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
   before they start, so it stays as written and answers the same).
 
@@ -5544,6 +5568,8 @@ console.print(ledger.total)
   plain count beside another thread. A band's `<key>$logged` copy
   ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
+  A function that starts work itself is followed only
+  [where its work runs](#a-function-that-starts-work-runs-beside-it-only-until-the-join).
   A function both kinds of code call is written once and
   [asks before it locks](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks): from every function that runs
   alone (and `_start`, which runs before any thread), each function a direct call reaches and that does not run alone asks the
@@ -5562,6 +5588,23 @@ console.print(ledger.total)
 - **Checked by**: tests/optimizing/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
   representation), tests/programs/set_searched_in_bands, tests/programs/band_passes (the same output on every run).
+
+### A function that starts work runs beside it only until the join
+
+- **Status**: built.
+- **Rule**: a function that starts work, and that no started work reaches, runs on the program's own thread. Something runs
+  beside it only between a start and the join of it. So of the calls it makes, only those that can run in between may meet
+  another thread, and only those are followed when [the lowering checks its plain counts](#a-function-only-one-thread-runs-counts-plainly).
+  What it calls before the start or after the join counts plainly.
+- **Why it matters**: the main line of a program often starts something. Following everything it calls made nearly the whole
+  program count with locks: the compiler itself needed half as long again for the same program.
+- **How**: `WorkRegions` walks the blocks of the lowered function with the number of works that are unfinished at each place,
+  the largest over all ways that lead there. Every function named while the number isn't zero is followed.
+- **Falls back**: a function that starts a thread of its own, or has a start without a join of its own, is followed whole. The
+  function's own counts stay locked or ask first.
+- **Lives in**: `RunAtOnce.only_starts_work`, `low_intermediary_representation/lowering/work_regions.spite`, asked by
+  `lowering/alone_counts.spite`.
+- **Checked by**: tests/optimizing/calls_at_once_leave_the_rest_counting_plainly.
 
 ### What one of the calls run at once counts
 
@@ -5826,6 +5869,21 @@ everywhere, each for a reason:
 - **Lives in**: `high_optimization_passes/lent_attributes/given_next.spite`, asked by `replaced_items.spite` (`gives_an_item_again`).
 - **Checked by**: tests/memory/a_page_replaced_and_opened_at_once_is_not_counted,
   tests/memory/two_desks_that_share_a_list_keep_their_open_page.
+
+### Items a list only moves among its slots stay held
+
+- **Status**: built for `reverse` and `swap` (mortaro/spite#106).
+- **Rule**: a function of a list that reads two slots into names and then writes each name into one of the same two slots lets no item go,
+  however the two slots lie: every item it read is in the list again, and the names held each one while its slot was written. So
+  `pages.reverse()` and `pages.swap(0, 1)` leave `desk.open` uncounted. Each block of the function is looked at alone, a loop's body too, and nothing in it
+  may assign a name or call anything between the first read and the last write.
+- **Falls back**: the function counts as letting go, as [another list's items may be replaced](#another-lists-items-may-be-replaced) says. So do
+  `insert` and `prepend`: they move every item one slot up and write the new one into the slot that is free then, which lets nothing go, but one block alone
+  doesn't show it. `remove_at` does let an item go, so it can't be made safe: after `desk.take(1)` and `desk.pages.remove_at(1)`, an uncounted
+  `desk.open` would point at a page that is freed, and `desk.open.words` would read freed memory.
+  With three slots or more, two names may stand for one slot, and an item could be written over twice, so such a function counts as letting go.
+- **Lives in**: `high_optimization_passes/lent_attributes/moved_items.spite`, asked by the pass for each call that writes an item.
+- **Checked by**: tests/memory/a_desk_that_turns_its_pages_lends_its_page.
 
 ### No other thread touches a singleton
 
