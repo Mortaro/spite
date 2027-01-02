@@ -146,18 +146,38 @@ func check_a_variable(
     fallback attribute.holds_a_singleton and not attribute.is_a_use
     fallback attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
     fallback says_nothing_more(attribute)
+    fallback takes_no_arguments(attribute) or not attribute.is_assigned
     var taken = [accessors.getter_of(attribute.name), accessors.setter_of(attribute.name)]
     var index = 0
     while index < walks.count {
         var other = walks[index]
-        fallback not other.assigns_a_member(attribute.name)
         if other.file.namespace == namespace {
-            fallback not other.assigns(attribute.name)
             fallback not declares_one_of(other, taken)
         }
         index = index + 1
     }
     return fixable(attribute)
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func is_the_same_object_always(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
+    fallback attribute.holds_a_singleton and not attribute.is_a_use
+    fallback attribute.value.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback says_nothing_more(attribute)
+    return takes_no_arguments(attribute)
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func same_object_text(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): String {
+    var bound = text_of(attribute.value)
+    return "'{attribute.name}' holds the only object of its class, so assigning it changes nothing: remove the line, or write 'uses {attribute.name} = {bound}'"
+}
+
+# ../../../../../documentation/classes_and_files.md#singletons
+func takes_no_arguments(attribute: AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration): Boolean {
+    var call = attribute.value
+    crash call
+    return call.arguments.is_empty
 }
 
 func declares_one_of(other: AbstractSyntaxTree.Walk, taken: List<String>): Boolean {
