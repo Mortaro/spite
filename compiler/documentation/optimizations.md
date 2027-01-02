@@ -5602,6 +5602,30 @@ of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The
 
 Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
+### An item in its list's storage is held once
+
+```gdscript piece
+func raise_prices(round: Integer) {
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        if order.customer % 40 == round {
+            order.price = order.price + 1
+        }
+        index = index + 1
+    }
+}
+```
+
+The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
+item is held exactly once (`_item_held_once$made`), and when one is not, whether another place of the list holds the same object
+(`_same_object$made`); a chunk with such an item runs in order. An item that lies in its list's storage, whole or in one array per attribute,
+has no other holder: the first answer is `true` without a load, and two such items are the same object only at the same place of the same list.
+So neither question keeps a list out of its storage.
+Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
+
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list.
+
 ## A list's objects sit in one array per attribute
 
 A list whose objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage) goes one step further when
@@ -5611,7 +5635,7 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
 a function member included). The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
@@ -5622,6 +5646,7 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each.
 
 **What a program can observe:** only time and memory.
 
@@ -5646,7 +5671,7 @@ It is decided by the high pass `high_optimization_passes/inline_items`, which re
 
 ### An item with a part lies whole only while it is small
 
-An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a text, or a function is given
 the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
 list holds a pointer to it.
 
