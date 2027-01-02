@@ -16,6 +16,8 @@ var _entry_shift = 5
 var _site = 0
 var _times = 8
 var _epoch = 16
+var _moment = 24
+var _moment_place = 64
 var _lines = 32
 var _last_place = 31
 var _trail_bytes = 1088
@@ -51,17 +53,18 @@ func write_the_note() {
         write_a_line(trail, 1, one)
         return
     }
-    var writer = last_writer()
-    var thread = machine.thread_now()
-    var owner = machine.loaded(writer, _owner)
-    var is_its_own = machine.compared('equal', owner, thread)
-    var last = newest_line(writer)
+    var own = known_trail()
+    var has_one = machine.compared_to('not_equal', own, 0)
+    var looking = machine.opened_when(has_one)
+    var last = newest_line(own)
     var last_site = machine.loaded(last, _site)
     var is_the_same = machine.compared('equal', last_site, 1)
-    var is_counted = machine.both(is_its_own, is_the_same)
+    var is_of_now = is_of_this_moment(last)
+    var is_counted = machine.both(is_the_same, is_of_now)
     var counting = machine.opened_when(is_counted)
     count_a_line(last, one)
     machine.closed(counting)
+    machine.closed(looking)
     var passed = machine.two_listed(1, one)
     machine.called_for_nothing("_trail_count$cold", passed)
     machine.answered_nothing()
@@ -81,9 +84,15 @@ func write_a_line(trail: Integer, site: Integer, times: Integer) {
     var is_the_same = machine.compared('equal', last_site, site)
     if is_per_thread {
         var is_the_writer = wrote_the_last_line(trail)
-        is_the_same = machine.both(is_the_same, is_the_writer)
+        var is_of_now = is_of_this_moment(last)
+        var is_still_open = machine.either(is_the_writer, is_of_now)
+        is_the_same = machine.both(is_the_same, is_still_open)
     }
     var counting = machine.opened_when(is_the_same)
+    if is_per_thread {
+        var now = moment_now()
+        machine.stored(last, _moment, now)
+    }
     count_a_line(last, times)
     machine.closed(counting)
     var pushed = machine.loaded(trail, _pushed)
@@ -94,6 +103,8 @@ func write_a_line(trail: Integer, site: Integer, times: Integer) {
     if is_per_thread {
         var epoch = epoch_of_a_line(trail)
         machine.stored(entry, _epoch, epoch)
+        var now = moment_now()
+        machine.stored(entry, _moment, now)
     }
     machine.stored(trail, _newest, offset)
     var one_more = machine.plus_number(pushed, 1)
@@ -144,6 +155,25 @@ func epoch_of_a_line(trail: Integer): Integer {
     machine.copied(epoch, turned)
     machine.closed(turning)
     return epoch
+}
+
+# ../../../documentation/optimizations.md#a-thread-counts-on-its-own-line-until-threads-meet
+func moment_now(): Integer {
+    var room = machine.data_at(lowering.state.program.trail_moment)
+    return machine.loaded(room, _moment_place)
+}
+
+func is_of_this_moment(line: Integer): Integer {
+    var moment = machine.loaded(line, _moment)
+    var now = moment_now()
+    return machine.compared('equal', moment, now)
+}
+
+func threads_meet() {
+    var room = machine.data_at(lowering.state.program.trail_moment)
+    var turned = machine.writing.new_register()
+    var counted = LowIntermediaryRepresentation.Instructions.AtomicAdd(turned, room, _moment_place, 1)
+    machine.writing.emit(counted)
 }
 
 func offset_of(line: Integer): Integer {
@@ -214,6 +244,7 @@ func write_the_making() {
     var before = exchanged(trail, _owner, free, thread)
     var was_free = machine.is_zero(before)
     var taking = machine.opened_when(was_free)
+    threads_meet()
     keep_the_trail(trail)
     machine.answered(trail)
     machine.closed(taking)
@@ -232,6 +263,7 @@ func write_the_making() {
     var has_changed = machine.compared('not_equal', found, top)
     machine.copied(is_waiting, has_changed)
     machine.loop_back(linking, linked)
+    threads_meet()
     keep_the_trail(made)
     machine.answered(made)
     machine.finish()
@@ -257,6 +289,7 @@ func write_the_giving_back() {
     var free = machine.constant_of(0)
     keep_the_trail(free)
     machine.stored(trail, _owner, free)
+    threads_meet()
     machine.answered_nothing()
     machine.finish()
 }

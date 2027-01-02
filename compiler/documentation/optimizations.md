@@ -10217,13 +10217,13 @@ func weight_of(corner: Corner?): Integer {
 ```
 
 **What the compiler writes.** A trail is 1088 bytes: where its newest line is, how many lines were written, and room for
-32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
+32 lines, each a place, how often it was taken in a row, an epoch and a moment. `_trail_note` compares the place with the newest
 line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
 list position is checked: a place is the address of a [text in the program's
 data](#a-text-literal-is-made-once-in-the-programs-data). The first trail is a room in the program's data, and a
-program without threads has no other. With threads each thread has its own, so no thread waits for another. A trail names
-the thread that has it, and the program keeps which trail wrote last: when that one belongs to the thread and its newest
-line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. Everything else is
+program without threads has no other. With threads each thread has its own, so no thread waits for another. The thread's
+slot names its trail, and when the newest line there is the same place and [of this moment](#a-thread-counts-on-its-own-line-until-threads-meet),
+`_trail_note` adds one and is done, without writing anything another thread reads. Everything else is
 `_trail_count$cold`, so the short part is copied into a loop.
 
 **Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
@@ -10236,6 +10236,35 @@ on each evaluation, and a development build call the library as written.
 **What a program can observe:** the time. Inside bands a place goes to the [log of the
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
 thread that started the bands.
+
+## A thread counts on its own line until threads meet
+
+Threads of a program meet only where one starts others and where it waits for them: a call that runs at once, a band,
+a callback from C on a thread of its own. Each of these takes a trail or gives one back, and that raises the moment, a
+number of the program in a room of its own. A line keeps the moment it was last written in. While the moment stays,
+a thread that takes the same place again adds one to its own newest line, whatever other threads wrote meanwhile:
+they run at the same time, so no order between them was there to keep. Its fast part reads the moment and writes only
+its own trail, so four threads that take one `fallback` in a loop cost what one does.
+
+When the moment has moved, `_trail_count$cold` counts on the line only if no other trail wrote a line since (the
+program keeps which trail wrote last), and else writes a new one. So what a thread did before it started others and what
+it does after waiting for them are still lines of their own, in the order of [the epoch](#a-crash-report-joins-the-trails).
+
+```gdscript piece
+func weight_of(corner: Corner?): Integer {
+    fallback corner
+    return corner.weight
+}
+```
+
+Called a hundred million times on each of four threads, half with no corner, it took 640 ms before and takes as long as
+the same function written with an `if`, about 90 ms.
+
+**What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
+in turns show one line each with its `repeated=`, instead of a line for each turn.
+
+**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/optimizing/threads_count_a_taken_fallback_on_their_own_line,
+tests/failure/fallback_lines_keep_their_order_across_threads.
 
 ## A program that notes no fallback reports no trail
 
@@ -10254,9 +10283,9 @@ what it would have printed if it had kept them itself.
 
 **The order between threads.** The epoch is one number of the program, and a line keeps the one it was written in. It
 rises when a trail writes a line and another trail wrote the line before it, and a place that is taken again after
-another trail wrote is a new line. So what a thread did before it called C comes before the lines of the threads C
+another trail wrote, once threads have met, is a new line. So what a thread did before it called C comes before the lines of the threads C
 started, and what it does after waiting for them comes after. A thread that alone takes fallbacks never raises it. Lines
-of threads that ran at the same time come in the order the trails took turns, as they did in the order the lock was won.
+of threads that ran at the same time come in the order each was first written in, and [a line counts on while they run](#a-thread-counts-on-its-own-line-until-threads-meet).
 
 **Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
 tests/failure/fallback_lines_keep_their_order_across_threads, tests/failure/fallback_ring_threads, tests/failure/fallback_ring_earlier,

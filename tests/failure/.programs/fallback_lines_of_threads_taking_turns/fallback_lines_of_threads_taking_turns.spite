@@ -1,0 +1,94 @@
+uses console = Console()
+uses first = FirstTurns()
+uses second = SecondTurns()
+uses build = Build()
+
+var kernel = DynamicLibrary()
+var first_running = ForeignCallback(first.run, 'no_context')
+var second_running = ForeignCallback(second.run, 'no_context')
+
+var _for_ever = -1
+
+# ../../../../compiler/documentation/optimizations.md#a-thread-counts-on-its-own-line-until-threads-meet
+func FallbackLinesOfThreadsTakingTurns() {
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == 'linux' {
+        library_file = "fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
+    crash opened
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack_size", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("parameter", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("waited", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    kernel.declarations["SetEvent"] = DynamicLibrary.FunctionDeclaration(
+        "SetEvent",
+        [DynamicLibrary.Argument("event", Long)],
+        Integer,
+    )
+    kernel.declarations["CreateEventA"] = DynamicLibrary.FunctionDeclaration(
+        "CreateEventA",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("manual", Integer)
+            DynamicLibrary.Argument("initial", Integer)
+            DynamicLibrary.Argument("name", Long)
+        ],
+        Long,
+    )
+    var first_event = made_event()
+    var second_event = made_event()
+    first.start(first_event, second_event)
+    second.start(second_event, first_event)
+    var first_thread = started(first_running.address)
+    var second_thread = started(second_running.address)
+    var setting = DynamicLibrary.Call(kernel.declarations["SetEvent"])
+    setting.arguments["event"] = first_event
+    var answered: Integer = setting.call()
+    crash answered != 0
+    var first_waited = wait_for(first_thread)
+    var second_waited = wait_for(second_thread)
+    console.print("turns:", first.done, second.done)
+    crash first_waited == second_waited
+    crash first.done == 0
+}
+
+func made_event(): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["CreateEventA"])
+    call.arguments["attributes"] = 0
+    call.arguments["manual"] = 0
+    call.arguments["initial"] = 0
+    call.arguments["name"] = 0
+    return call.call()
+}
+
+func started(callback: Long): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = 0
+    call.arguments["stack_size"] = 0
+    call.arguments["start"] = callback
+    call.arguments["parameter"] = 0
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = 0
+    return call.call()
+}
+
+func wait_for(waited: Long): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["waited"] = waited
+    call.arguments["milliseconds"] = _for_ever
+    return call.call()
+}

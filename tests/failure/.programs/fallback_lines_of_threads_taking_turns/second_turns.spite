@@ -1,0 +1,58 @@
+singleton
+
+uses build = Build()
+
+var kernel = DynamicLibrary()
+var mine: Long = 0
+var other: Long = 0
+var done = 0
+
+var _turns = 100
+var _for_ever = -1
+var _lowest = 0
+
+func SecondTurns() {
+    var library_file = "kernel32.dll"
+    if build.target_operating_system == 'linux' {
+        library_file = "fixture.so"
+    }
+    var opened = kernel.load_file(library_file)
+    crash opened
+    kernel.declarations["WaitForSingleObject"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForSingleObject",
+        [DynamicLibrary.Argument("waited", Long), DynamicLibrary.Argument("milliseconds", Integer)],
+        Integer,
+    )
+    kernel.declarations["SetEvent"] = DynamicLibrary.FunctionDeclaration(
+        "SetEvent",
+        [DynamicLibrary.Argument("event", Long)],
+        Integer,
+    )
+}
+
+func start(own: Long, next: Long) {
+    mine = own
+    other = next
+}
+
+func run() {
+    var turn = 0
+    while turn < _turns {
+        var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+        call.arguments["waited"] = mine
+        call.arguments["milliseconds"] = _for_ever
+        var waited: Integer = call.call()
+        crash waited == 0
+        done = done + 1 + second_left(turn)
+        var setting = DynamicLibrary.Call(kernel.declarations["SetEvent"])
+        setting.arguments["event"] = other
+        var answered: Integer = setting.call()
+        crash answered != 0
+        turn = turn + 1
+    }
+}
+
+func second_left(turn: Integer): Integer {
+    fallback turn < _lowest
+    return turn
+}
