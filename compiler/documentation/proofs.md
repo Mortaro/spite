@@ -6055,7 +6055,8 @@ everywhere, each for a reason:
   attribute the item holds, is studied as a call of every function that
   [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), and its answer joins theirs. The object
   a function value was taken from is not known at the call, so each function is studied on an object other passes may
-  reach: it may read it, and a write to it keeps the loop in order. The flow is worked out once for the banding of a
+  reach: it may read it, and a write to it keeps the loop in order. So nothing is written through a function value, and
+  the check before the bands never walks into one the item holds. The flow is worked out once for the banding of a
   program, and only when a pass calls such a value (`owned/reached_values.spite`).
 - **Buys**: bands for passes whose items hold a function chosen when they are made.
 - **Missing**: a function value read from a local the pass did not bind.

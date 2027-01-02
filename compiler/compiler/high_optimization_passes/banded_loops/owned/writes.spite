@@ -593,6 +593,13 @@ func follow(of_type: Model.Type?) {
     followed_types.append(of_type)
 }
 
+# ../../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func follow_a_way(of_type: Model.Type, place: String) {
+    fallback of_type.kind != 'function'
+    follow(of_type)
+    add_once(owned_ways, place)
+}
+
 func stored_at(key: String): Integer {
     fallback stored.contains(key)
     var known = stored[key]
@@ -1119,8 +1126,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         origin = joined(origin, held)
     }
     if has(object_origin, owned) {
-        follow(attribute.attribute_type)
-        add_once(owned_ways, place)
+        follow_a_way(attribute.attribute_type, place)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }
