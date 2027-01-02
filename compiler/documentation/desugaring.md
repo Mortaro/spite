@@ -187,7 +187,6 @@ They are extended regular expressions for `git grep -E`, asked in the six folder
 | What | In `compiler/compiler/desugaring/` |
 |---|---|
 | the types and the walk through the classes | `desugaring.spite` |
-| the order | `running_order.spite`, beside the folder |
 | what a class is handed | `met_file.spite`, `met_form.spite` |
 | `plain_forms.txt` | `shown_forms.spite` |
 | functions for `Json` and `Buffer`, parsed from text | `written_conversions.spite`, `byte_forms.spite` |
