@@ -443,6 +443,10 @@ a number not a number
 
 The class is compiled for each number class it is used with, so it is as fast as one written for `Integer`. `Statistics<Boolean>` is refused.
 
+A value, a parameter and a list may also be typed `Number`, and then which class it holds is known only while the program runs. An operator on two such
+values is the left one's own operator. A right side that class can take without cutting it is converted (an `Integer` into a `Long`, any whole number
+into a `Double`); any other stops the program and names both classes.
+
 ### A literal says its own type
 
 `0.0` is a `Float` and `0` an `Integer`, so neither needs a type beside it: `var grow = 0.0`, `Vector3(1.2, 1.3, 1.8)`. Write the type when it

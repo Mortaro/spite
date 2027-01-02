@@ -216,6 +216,12 @@ func fill(numbers: List<Integer>) {
 A getter runs at every read. If it only reads, a check of it holds like that of an attribute. If it changes something, the second read is refused, and you hold the
 value in a `var`. That goes for each getter on the path, and for the `get_at` of a class of yours.
 
+### A key that runs something is asked again
+
+`table["a{number}"]` is written the same twice, but it names one entry only while its key answers the same. A key that runs a function, an operator or a
+getter is held to that: the function changes nothing, asks nothing of the system, and nothing it reads is written between the check and the read. Otherwise the
+second read is refused, and you keep the key in a local first: `var key = "a{next()}"`, then check and read `table[key]`.
+
 ### A member read through a `type` narrows where every class stores it
 
 `fighter.life`, with `fighter` held as a `type` or a union, is checked like any attribute as long as every class stores it. If one of them has a getter for it, that

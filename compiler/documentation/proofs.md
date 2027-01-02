@@ -289,13 +289,17 @@ long chain still reads each left side once, as below. The building itself reads 
   and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
   narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
   of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
-  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does. A value that may be null and was
+  proven present before the test is read as proven there, also when a call stood in between: the test asks again, and the
+  proof of the class that is left begins where the value was proven present, so a call in between that may change it undoes both.
+  What the earlier sides and links rule out is gathered only at a class test, and only when enough of them stand before it to leave one class,
+  so a long `or` without one costs nothing.
 - **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
 - **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
-- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `gather_what_is_denied`, `type_proven_before`),
   called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
   `built_up_to_its_else_if`).
-- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left, tests/conditions/a_class_ruled_out_before_a_call_is_asked_again.
 
 ### What follows a `while` starts with the opposite of its condition
 
@@ -656,6 +660,23 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/unused/an_item_reader_that_changes_its_answer_proves_nothing,
   tests/getters/an_object_before_a_getter_undoes_its_proof, tests/loops/a_loop_that_replaces_what_was_proven_before_it,
   tests/other_languages/what_a_path_is_not_read_through_keeps_its_proof.
+
+### A key that runs something is asked again
+
+- **Status**: built (mortaro/spite#2163).
+- **Rule**: a narrowed item read (`table["a{next()}"]`, `lamps[cursor + 0]`, and a longer path behind one) runs its key
+  again, and what is called in the key, or to answer what the item is read from, is asked: a function that writes its own
+  object (unless that was made for the call), a parameter or a singleton, reaches the system or waits
+  ([Whether a function is pure](#whether-a-function-is-pure)) may answer something else, and one that only reads keeps
+  the proof until a call or a write between the check and the read may assign what it reads. A check repeated over such
+  a key proves something new, so it stays.
+- **Buys**: a proof never stands for another entry than the one that was checked.
+- **Falls back**: refused, "'...' runs '...' in its key again here, and '...' may answer something else, so the check
+  before proves nothing about this read: keep the key in a local first, and check and read with that local".
+- **Lives in**: `high_intermediary_representation/path/key_calls.spite`, asked by `path/changes.spite`
+  (`gather_the_keys`).
+- **Checked by**: tests/conditions/a_key_that_may_answer_something_else_is_asked_again,
+  tests/conditions/a_key_that_answers_the_same_keeps_what_was_proven.
 
 ### A getter narrows while it only reads
 
