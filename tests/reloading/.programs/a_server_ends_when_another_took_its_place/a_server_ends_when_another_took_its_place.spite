@@ -39,6 +39,7 @@ func build_it(child: Path) {
     var words = other.words()
     var building = Process(compiler, words)
     building.working_directory = child
+    building.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     building.with_errors = true
     crash building.run() == 0
 }
@@ -50,6 +51,7 @@ func serve(child: Path) {
     words.append("--compile-server=FIRST")
     var serving = Process(compiler, words)
     serving.working_directory = child
+    serving.environment_variables["SPITE_ONLY_BUILDS"] = "true"
     serving.time_limit = Duration(_most_seconds, 'seconds')
     serving.with_errors = true
     var code = serving.run()
