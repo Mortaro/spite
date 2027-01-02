@@ -1,13 +1,13 @@
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
-var links = Symbols.LinkedFiles(empty_file)
+var no_pages = Symbols.LinkedPages()
+var links = Symbols.LinkedFiles(empty_file, no_pages)
 var class_name = ""
 var comment_line = 0
 var is_inside = false
 var is_in_the_library = false
 var advice = "a comment is one line holding only a link to a markdown section, like '# docs/memory.md#cycles', and only outside functions. Ask whether the note is needed: if a reader could work it out from the code, delete it; if it is lasting knowledge, write the section first and link to it; if it warns against a change, a test or a compile error pushes harder than prose"
 var gathered = Validators.Answer()
-var page_anchors = Dictionary<String, List<String>>()
 
 func runs_after(): List<Class> {
     return [UnchangedLoop.Validator]
@@ -20,7 +20,6 @@ func should_run(moment: Validators.FileBeingChecked.Moment): Boolean {
 func check(being_checked: Validators.FileBeingChecked): Validators.Answer {
     var symbols = being_checked.questions.symbols
     gathered = Validators.Answer()
-    page_anchors = Dictionary<String, List<String>>()
     is_in_the_library = symbols.is_standard_library_path(being_checked.walk.file.path)
     fallback is_in_the_library or not symbols.is_library_path(being_checked.walk.file.path)
     walk = being_checked.walk
@@ -138,82 +137,10 @@ func check_the_link(comment: AbstractSyntaxTree.Shapes.Comment, linked: String, 
     }
     fallback parts.count > 1
     var anchor = parts[1]
-    var anchors = anchors_of_the_page(linked, content)
+    var anchors = links.anchors[linked]
+    crash anchors
     fallback not anchors.contains(anchor)
     refuse("this comment links to '{comment.text}', but that file has no heading with that anchor")
-}
-
-func anchors_of_the_page(linked: String, content: String): List<String> {
-    var known = page_anchors[linked]
-    if known != null {
-        return known
-    }
-    var found = anchors_of(content)
-    page_anchors[linked] = found
-    return found
-}
-
-func anchors_of(content: String): List<String> {
-    var anchors = List<String>()
-    var lines = content.lines()
-    var is_in_code = false
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("```") {
-            is_in_code = not is_in_code
-        }
-        if line.starts_with("#") and not is_in_code {
-            var anchor = anchor_of(line)
-            var unique = unique_anchor(anchor, anchors)
-            anchors.append(unique)
-        }
-        index = index + 1
-    }
-    return anchors
-}
-
-# ../../../../../documentation/style.md#comments-are-links
-func unique_anchor(anchor: String, anchors: List<String>): String {
-    var unique = anchor
-    var repeats = 0
-    while anchors.contains(unique) {
-        repeats = repeats + 1
-        unique = "{anchor}-{repeats}"
-    }
-    return unique
-}
-
-func anchor_of(heading: String): String {
-    var text = heading
-    while text.starts_with("#") {
-        var text_length = text.length
-        var sliced_text = text.slice(1, text_length)
-        crash sliced_text != null
-        text = sliced_text
-    }
-    var lowered = text.trimmed
-    lowered = lowered.lower_case
-    var anchor = ""
-    var index = 0
-    while index < lowered.length {
-        var letter_rune = lowered[index]
-        crash letter_rune
-        var letter: String = letter_rune
-        var kept = anchor_letter(letter)
-        anchor = "{anchor}{kept}"
-        index = index + letter.length
-    }
-    return anchor
-}
-
-func anchor_letter(letter: String): String {
-    if letter == " " {
-        return "-"
-    }
-    var allowed = "abcdefghijklmnopqrstuvwxyz0123456789-_"
-    fallback allowed.contains(letter)
-    return letter
 }
 
 func folder_of(path: String): String {

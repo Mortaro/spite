@@ -1,10 +1,13 @@
 var contents = Dictionary<String, String>()
+var anchors = Dictionary<String, List<String>>()
 var suppliers = List<String>()
 var unchecked = List<String>()
 var pages = "https://github.com/mortaro/spite/blob/master/"
+var read_pages: LinkedPages
 
 # ../../documentation/architecture.md#validators
-func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile) {
+func LinkedFiles(file: AbstractSyntaxTree.Shapes.SourceFile, starting_read_pages: LinkedPages) {
+    read_pages = starting_read_pages
     var segments = file.path.split("/")
     crash segments.remove_last() != null
     var folder = segments.join("/")
@@ -32,10 +35,15 @@ func read_a_link(folder: String, text: String) {
     var joined = without_climbs("{folder}/{linked}")
     var linked_path: Path? = joined
     crash linked_path
-    var linked_file = File(linked_path)
-    var content = linked_file.read_as_string()
+    keep_the_page(linked, linked_path)
+}
+
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func keep_the_page(linked: String, linked_path: Path) {
+    var content = read_pages.content_of(linked_path)
     fallback content != null
     contents[linked] = content
+    anchors[linked] = read_pages.anchors_of(linked_path, content)
 }
 
 func find_a_supplier(folder: String, linked: String) {
@@ -85,17 +93,25 @@ func read_an_absolute_link(folder: String, linked: String) {
     var path_segments = path.split("/")
     crash path_segments.remove_last() != null
     var page_folder = path_segments.join("/")
-    var holder = holder_of(folder, path, page_folder)
+    var holder = known_holder_of(folder, path, page_folder)
     if holder == null {
         unchecked.append(linked)
         return
     }
     var linked_path: Path? = "{holder}/{path}"
     fallback linked_path
-    var linked_file = File(linked_path)
-    var content = linked_file.read_as_string()
-    fallback content != null
-    contents[linked] = content
+    keep_the_page(linked, linked_path)
+}
+
+# ../../documentation/architecture.md#a-linked-page-is-read-once-in-a-build
+func known_holder_of(folder: String, path: String, page_folder: String): String? {
+    var key = "{folder}|{path}"
+    if read_pages.knows_the_holder(key) {
+        return read_pages.holder_known_for(key)
+    }
+    var holder = holder_of(folder, path, page_folder)
+    read_pages.keep_the_holder(key, holder)
+    return holder
 }
 
 # ../../../documentation/style.md#comments-are-links

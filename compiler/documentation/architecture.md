@@ -2837,6 +2837,15 @@ step or proof tells through `Context.tell(answer)`, which asks the entry.
 - The message says what the old compiler's message says (the old compiler's diagnostic programs), in this compiler's
   words, and a [test](../../tests/README.md) pins it.
 
+### A linked page is read once in a build
+
+Nearly every file of the standard library links a page or two, and the same few pages again and again: a hello reads about a hundred
+library files, and reading each file's pages anew and splitting them into their headings was 90 ms of its build. So the symbol table keeps
+one `Symbols.LinkedPages` for the build: each page is read once, its anchors are found once, and the folder that holds a page named by
+an absolute link is looked for once for each folder of a file. `LinkedFiles` takes the contents and the anchors from it, and the comment
+rule reads them there. A compile server that reads a saved file again starts a new one each time, so a page changed meanwhile is read
+again. The check `compile_work` counts the pages read (`work: pages read`), and the test `a_page_many_files_link_is_read_once` holds it.
+
 ### A rule on the tree
 
 The rules that read a whole file share one type, `TreeRule`, declared by
