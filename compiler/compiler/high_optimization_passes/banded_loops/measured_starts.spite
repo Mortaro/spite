@@ -161,6 +161,10 @@ func of_an_item(): HighIntermediaryRepresentation.Statements.Block {
     var long_type = loops.context.scalar_type("Long")
     var ticks = loops.intrinsic_returning("_ticks_now$made", long_type)
     loops.declare(measuring, started_name, ticks)
+    if least_ticks_of_an_item > 0 {
+        var not_ended = loops.intrinsic_returning("_ticks_now$made", long_type)
+        loops.declare(measuring, "{index_name}$ended", not_ended)
+    }
     run_an_item(measuring)
     var again = HighIntermediaryRepresentation.Statements.Block(0)
     var ticks_again = loops.intrinsic_returning("_ticks_now$made", long_type)
@@ -189,9 +193,9 @@ func of_an_item(): HighIntermediaryRepresentation.Statements.Block {
 # ../../../documentation/optimizations.md#a-pass-that-mostly-asks-a-cache-runs-in-order
 func keep_a_light_item_in_order(block: HighIntermediaryRepresentation.Statements.Block, started_name: String) {
     var long_type = loops.context.scalar_type("Long")
-    var now = loops.intrinsic_returning("_ticks_now$made", long_type)
+    var ended = loops.read("{index_name}$ended", long_type)
     var started = loops.read(started_name, long_type)
-    var spent = loops.operation('subtract', now, started, long_type)
+    var spent = loops.operation('subtract', ended, started, long_type)
     var least = HighIntermediaryRepresentation.Values.WholeNumber(long_type, least_ticks_of_an_item, false)
     var is_light = loops.operation('less', spent, least, boolean)
     loops.one_band_when(block, "{index_name}$bands", is_light)
@@ -199,8 +203,13 @@ func keep_a_light_item_in_order(block: HighIntermediaryRepresentation.Statements
 
 func run_an_item(block: HighIntermediaryRepresentation.Statements.Block) {
     run_the_items(block, 1)
-    var paying = loops.intrinsic_call("_bands_that_pay$made")
     var long_type = loops.context.scalar_type("Long")
+    if least_ticks_of_an_item > 0 {
+        var now = loops.intrinsic_returning("_ticks_now$made", long_type)
+        var ended = HighIntermediaryRepresentation.Statements.Assign("{index_name}$ended", now, 0)
+        block.statements.append(ended)
+    }
+    var paying = loops.intrinsic_call("_bands_that_pay$made")
     var started = loops.read("{index_name}$started", long_type)
     paying.arguments.append(started)
     var left = loops.read("{index_name}$span", integer)
