@@ -48,6 +48,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 
 | What the program does | Technique | Measured |
 |---|---|---|
+| a pure function called in a loop with a few different whole numbers, `Boolean`s or enum values | [A pure function of few inputs becomes a table of its answers](optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers) | 175 ms to 1 ms |
 | a loop that asks the same yes or no question for each item | [A question the loop cannot change is asked before it](optimizations.md#a-question-the-loop-cannot-change-is-asked-before-it) | 2 jumps for each item to 1 |
 | a loop of a few rounds around another one, which asks for the round | [A loop around another loop](optimizations.md#a-loop-around-another-loop) | no question for each item, in three loops |
 | a function that looks up a fixed place of a table | [A constant table is read while compiling](optimizations.md#a-constant-table-is-read-while-compiling) | 4 loads and 1 test to a number |
