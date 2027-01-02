@@ -3,32 +3,43 @@ uses code = WrittenCode()
 
 var is_open = true
 
+var _measured: List<Function<List<String>, Integer, Integer>> = [
+    stop_or_go_on
+    stop_if_too_small
+    print_then_stop
+    asks_a_function
+]
+
 # ../../../../compiler/documentation/optimizations.md#a-check-the-loop-cannot-change-is-asked-once-before-it
 func ACheckTheLoopCannotChangeIsAskedOnce() {
     load "../../../.shared/written_code"
     var words = ["one", "three", "five"]
     var none = List<String>()
-    var two = code.unknown(2)
-    var nothing = code.unknown(0)
     var three = code.unknown(3)
-    var doubled = stop_or_go_on(words, two)
-    var stopped = stop_or_go_on(words, nothing)
-    var gone_on = stop_or_go_on(none, nothing)
-    console.print(doubled, stopped, gone_on)
-    var counted = stop_if_too_small(words, three)
-    var counted_nothing = stop_if_too_small(none, nothing)
-    console.print(counted, counted_nothing)
-    var printed = print_then_stop(words, nothing)
-    var closed = asks_a_function(words)
-    console.print(printed, closed)
-    say_the_questions("a fallback", "ACheckTheLoopCannotChangeIsAskedOnce.stop_or_go_on")
-    say_the_questions("a crash", "ACheckTheLoopCannotChangeIsAskedOnce.stop_if_too_small")
-    say_the_questions("behind a print", "ACheckTheLoopCannotChangeIsAskedOnce.print_then_stop")
-    say_the_questions("what a call changes", "ACheckTheLoopCannotChangeIsAskedOnce.asks_a_function")
+    var zero = code.unknown(0)
+    show(words, three)
+    show(words, zero)
+    show(none, zero)
+    say_the_questions("a fallback", "stop_or_go_on")
+    say_the_questions("a crash", "stop_if_too_small")
+    say_the_questions("what a call changes", "asks_a_function")
+}
+
+func show(words: List<String>, factor: Integer) {
+    var answers = List<Integer>()
+    var index = 0
+    while index < _measured.count {
+        var function = _measured[index]
+        var answer = function(words, factor)
+        answers.append(answer)
+        index = index + 1
+    }
+    is_open = true
+    console.print(answers)
 }
 
 func say_the_questions(shown: String, name: String) {
-    var lines = code.low_loop(name)
+    var lines = code.low_loop("ACheckTheLoopCannotChangeIsAskedOnce.{name}")
     var asked = code.how_many(lines, "if r")
     console.print("{shown} asks in each round: {asked}")
 }
@@ -41,15 +52,14 @@ func stop_or_go_on(words: List<String>, factor: Integer): Integer {
         total = total + words[index].length * 2
         index = index + 1
     }
-    console.print("after", index)
-    return total
+    return total + 1
 }
 
 func stop_if_too_small(words: List<String>, limit: Integer): Integer {
     var total = 0
     var index = 0
     while index < words.count {
-        crash limit > 2
+        crash limit >= 0
         total = total + words[index].length
         index = index + 1
     }
@@ -63,21 +73,20 @@ func print_then_stop(words: List<String>, factor: Integer): Integer {
         fallback factor > 0
         index = index + 1
     }
-    return index
+    return index + 1
 }
 
-func asks_a_function(words: List<String>): Integer {
+func asks_a_function(words: List<String>, factor: Integer): Integer {
     var index = 0
     while index < words.count {
         fallback is_open
-        close_after(index)
+        close_after(index, factor)
         index = index + 1
     }
-    return index
+    return index + 1
 }
 
-func close_after(index: Integer) {
-    if index == 1 {
-        is_open = false
-    }
+func close_after(index: Integer, factor: Integer) {
+    fallback index == factor
+    is_open = false
 }

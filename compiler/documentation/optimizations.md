@@ -6599,8 +6599,8 @@ reads again in each pass because a call or another thread may change it; a branc
 
 **What a program can observe:** nothing but time. The first pass does the same steps in the same order, and no call, write or allocation is done twice.
 
-**Where:** `low_optimization_passes/checks_before_loops`, right after the questions before loops, so the cleaning after them takes the comparison out
-of the loop. It ends with no round limit: each round turns a branch of one loop into a jump and adds branches only outside that loop, so the branches, counted
+**Where:** `low_optimization_passes/checks_before_loops`, after the questions before loops and the cleaning that follows them, so the loads it needs are
+already out of the loop. The dead code after it takes the comparison the loop no longer asks out of it. It ends with no round limit: each round turns a branch of one loop into a jump and adds branches only outside that loop, so the branches, counted
 by how deep they are in loops, only fall.
 
 - **Checked by**: tests/optimizing/a_check_the_loop_cannot_change_is_asked_once
