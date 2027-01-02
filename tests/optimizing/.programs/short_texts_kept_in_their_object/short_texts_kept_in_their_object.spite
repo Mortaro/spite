@@ -5,6 +5,7 @@ var kept_attributes = List<Attribute<String>>()
 var _asked = ["Compared.name", "HandedOn.name", "Reflected.name"]
 var _inside = "short texts in their object: "
 var _apart = "short text apart from its object: "
+var _slot = "short text slot: "
 
 # ../../../../compiler/documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
 func ShortTextsKeptInTheirObject() {
@@ -43,6 +44,12 @@ func kept_and_compared(count: Integer): Integer {
         }
         index = index + 1
     }
+    var first = made[3]
+    var copied = first.copy()
+    crash copied.name == "tag 3" and copied.name == first.name
+    var other = made[4]
+    first.next = other
+    other.next = first
     return found
 }
 
@@ -101,7 +108,8 @@ func _place_of(lines: List<String>, asked: String): String {
     while index < lines.count {
         var line = lines[index]
         if line.starts_with(_inside) and line.contains(".{asked}") {
-            return "inside its object"
+            var slot = _slot_of(lines, asked)
+            return "inside its object, {slot}"
         }
         var reason_at = line.index_of(".{asked}: ")
         if line.starts_with(_apart) and reason_at != null {
@@ -126,4 +134,30 @@ func _told_lines(): List<String> {
 
 func _is_told(line: String): Boolean {
     return line.starts_with(_inside) or line.starts_with(_apart)
+}
+
+func _slot_of(lines: List<String>, asked: String): String {
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        var at = line.index_of(".{asked}: ")
+        if line.starts_with(_slot) and at != null {
+            var words = line.slice(at + asked.length + 3, line.length)
+            crash words != null
+            var parts = words.split("+")
+            crash parts.count == 2
+            var first_text = parts[0]
+            var second_text = parts[1]
+            crash first_text != null and second_text != null
+            var first: Integer? = first_text
+            var second: Integer? = second_text
+            crash first != null and second != null
+            if second == first + 8 {
+                return "two words in a row"
+            }
+            return "two words apart"
+        }
+        index = index + 1
+    }
+    return "one word"
 }

@@ -453,6 +453,20 @@ func short_texts_told(high: HighIntermediaryRepresentation.HighProgram): String 
         var inside = high.short_texts_in_their_object.join(", ")
         lines.append("short texts in their object: {inside}\n")
     }
+    if high.layout {
+        var slots = high.layout.text_word_offsets.keys()
+        var slot_order = Compiler.TextOrder()
+        var sorted_slots = slot_order.sorted(slots)
+        var slot = 0
+        while slot < sorted_slots.count {
+            var slot_key = sorted_slots[slot]
+            var first = high.layout.offsets[slot_key]
+            var second = high.layout.text_word_offsets[slot_key]
+            crash first != null and second != null
+            lines.append("short text slot: {slot_key}: {first}+{second}\n")
+            slot = slot + 1
+        }
+    }
     var apart = high.short_texts_apart.keys()
     var order = Compiler.TextOrder()
     var sorted = order.sorted(apart)

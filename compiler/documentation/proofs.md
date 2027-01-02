@@ -3121,8 +3121,9 @@ every build.
 
 ### A short text kept in an attribute lies inside its object
 
-- **Status**: partly built (mortaro/spite#2101): the attributes are found; their layout, store and read are not
-  built yet, so nothing a program does changes.
+- **Status**: partly built (mortaro/spite#2101): the attributes are found and take 16 bytes in the pointer form
+  ([a short text attribute of two words](low_representation.md#a-short-text-attribute-of-two-words)); their bytes
+  are not kept inside yet, so nothing a program does changes but its objects' size.
 - **Rule**: a `String` attribute (not nullable, of any class but `String` and `Buffer`) whose every read is only
   compared (`===`, a presence test), read or written through (an attribute of it), handed to a call or a
   constructor that keeps nothing of it (it stores,
