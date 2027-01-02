@@ -1,0 +1,214 @@
+uses console = Console()
+uses code = WrittenCode()
+uses ledger = Ledger()
+
+var teams = List<Team>()
+var wanted_size = 5
+var board = Board()
+var shrinker = Shrinker()
+
+# ../../../../../compiler/documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
+func LoopsAProgramWritesAnswerAsWritten() {
+    load "../../../../.shared/written_code"
+    fill()
+    a_size_read_from_an_attribute()
+    a_size_read_from_an_object()
+    a_position_among_the_gathered()
+    a_list_without_teams()
+    an_argument_that_writes()
+    a_local_only_written_in_the_loop()
+    a_class_that_counts_its_reads()
+    a_default_that_counts()
+    a_loop_over_every_second_team()
+    var producers = ["larger_than_one", "larger_than_two", "larger_than_three"]
+    producers.each(show_whether_it_is_merged)
+}
+
+func fill() {
+    teams = List<Team>()
+    var index = 0
+    while index < 8 {
+        var team = Team(index)
+        teams.append(team)
+        index = index + 1
+    }
+}
+
+func a_size_read_from_an_attribute() {
+    var large = larger_than_one(teams)
+    var own = first_of_size(large, wanted_size)
+    crash own
+    console.print("a size of an attribute:", own.size)
+}
+
+func a_size_read_from_an_object() {
+    var wanted = teams.last
+    crash wanted
+    var large = larger_than_two(teams)
+    var own = first_of_size(large, wanted.size)
+    crash own
+    console.print("a size of an object:", own.size)
+}
+
+func a_position_among_the_gathered() {
+    var large = larger_than_three(teams)
+    var place = place_of_size(large, 6)
+    console.print("the place among the gathered:", place)
+}
+
+func a_list_without_teams() {
+    var nobody = List<Team>()
+    var large = larger_than_three(nobody)
+    var place = place_of_size(large, 6)
+    console.print("the place among nobody:", place)
+}
+
+func an_argument_that_writes() {
+    shrinker.teams = teams
+    var large = larger_than_one(teams)
+    var found = not_below(large, shrinker[0])
+    console.print("gathered before the argument shrank them:", found.count)
+    fill()
+}
+
+func a_local_only_written_in_the_loop() {
+    var walked = teams
+    var last = 0
+    var large = List<Team>()
+    var index = 0
+    while index < walked.count {
+        last = walked[index].size
+        if walked[index].size > 1 {
+            large.append(walked[index])
+        }
+        index = index + 1
+    }
+    var own = large.find_by_size(3)
+    crash own
+    console.print("the last one seen:", last, own.size)
+}
+
+func a_class_that_counts_its_reads() {
+    var allowed = allowed_by(teams, board)
+    var own = first_of_size(allowed, 3)
+    crash own
+    console.print("reads of the board:", board.reads, own.size)
+}
+
+func a_default_that_counts() {
+    var tickets = tickets_for(teams)
+    var first = first_of_price(tickets, 0)
+    crash first
+    console.print("tickets made:", ledger.made, first.number)
+}
+
+func a_loop_over_every_second_team() {
+    var walked = teams
+    var some = List<Team>()
+    var index = 0
+    while index < walked.count {
+        some.append(walked[index])
+        index = index + 2
+    }
+    var own = some.filter_open().find_by_size(5)
+    console.print("five is a second team:", own != null)
+}
+
+func larger_than_one(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func larger_than_two(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 2 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func larger_than_three(all: List<Team>): List<Team> {
+    var large = List<Team>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 3 {
+            large.append(all[index])
+        }
+        index = index + 1
+    }
+    return large
+}
+
+func allowed_by(all: List<Team>, asked: Board): List<Team> {
+    var allowed = List<Team>()
+    var index = 0
+    while index < all.count {
+        var size = all[index].size
+        if asked[size] == true {
+            allowed.append(all[index])
+        }
+        index = index + 1
+    }
+    return allowed
+}
+
+func tickets_for(all: List<Team>): List<Ticket> {
+    var tickets = List<Ticket>()
+    var index = 0
+    while index < all.count {
+        if all[index].size > 1 {
+            var ticket = Ticket()
+            tickets.append(ticket)
+        }
+        index = index + 1
+    }
+    return tickets
+}
+
+func first_of_size(all: List<Team>, wanted: Integer): Team? {
+    return all.find_by_size(wanted)
+}
+
+func first_of_price(all: List<Ticket>, price: Integer): Ticket? {
+    return all.find_by_price(price)
+}
+
+func place_of_size(all: List<Team>, wanted: Integer): Integer {
+    var place = -1
+    var index = 0
+    while index < all.count {
+        if all[index].size == wanted {
+            place = index
+        }
+        index = index + 1
+    }
+    return place
+}
+
+func not_below(all: List<Team>, size: Integer?): List<Team> {
+    var found = List<Team>()
+    var index = 0
+    while index < all.count {
+        if size == null or all[index].size >= size {
+            found.append(all[index])
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func show_whether_it_is_merged(producer: String) {
+    var merged = code.functions_naming("._fused__{producer}$of_")
+    console.print(producer, "is part of one loop:", merged > 0)
+}

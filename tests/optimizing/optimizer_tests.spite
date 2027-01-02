@@ -920,7 +920,7 @@ func test_free_memory_is_left_alone_for_objects_that_go() {
 func test_fused_chain_allocations() {
     var program = Started("optimizing", "fused_chain_allocations")
     program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["82000", "retired: 1", "chains that are one loop: 4", "of them ask for memory: 0", "a list that is kept asks for memory: true"])
+    crash program.answers(["82000", "retired: 1", "chains that are one loop: 5", "of them ask for memory: 1", "only a chain whose list is kept asks: true", "a list that is kept asks for memory: true"])
 }
 
 func test_generic_class_function_copied_per_class() {
@@ -1065,6 +1065,18 @@ func test_own_chains_ask_for_no_memory_as_the_librarys() {
     var program = Started("optimizing", "own_chains_ask_for_no_memory_as_the_librarys")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["filtered and added up: 27 27", "mapped and added up: 270 270", "_fused_filter_active__then__sum_size asks for memory: false", "_fused_keep_active__then__add_up_size asks for memory: false", "_fused_filter_active__then__map_lead__then__sum_score asks for memory: false", "_fused_keep_active__then__pick_lead__then__add_up_score asks for memory: false"])
+}
+
+func test_loops_a_program_writes_stay_in_order_where_it_shows() {
+    var program = Started("optimizing", "loops_a_program_writes_stay_in_order_where_it_shows")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["large: 2", "large: 3", "large: 4", "large: 5", "large: 6", "large: 7", "found: 5 5 5 5 5", "marked before the first was found: 6", "larger_than_one is one loop with find_by_size: true", "printed_larger_than_one is one loop with find_by_size: false", "marked_larger_than_one is one loop with find_by_size: false", "waited_larger_than_one is one loop with find_by_size: false", "stopped_larger_than_one is one loop with find_by_size: false"])
+}
+
+func test_loops_a_program_writes_answer_as_written() {
+    var program = Started("optimizing", "loops_a_program_writes_answer_as_written")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["a size of an attribute: 5", "a size of an object: 7", "the place among the gathered: 2", "the place among nobody: -1", "gathered before the argument shrank them: 6", "the last one seen: 7 3", "reads of the board: 8 3", "tickets made: 6 1", "five is a second team: false", "larger_than_one is part of one loop: true", "larger_than_two is part of one loop: true", "larger_than_three is part of one loop: true"])
 }
 
 func test_the_code_of_a_crash_is_small() {
