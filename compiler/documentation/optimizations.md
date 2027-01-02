@@ -1829,7 +1829,7 @@ var note = Note()
 jump: it frees in the stack of one free, where `note`, declared last, would have made `next` a link that is not the last
 one.
 
-**Checked by:** tests/numbers/free_a_long_chain.
+**Checked by:** tests/optimizing/a_link_never_seen_freed_goes_last.
 
 ## Freeing a deep structure takes no stack per level
 
