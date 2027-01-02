@@ -3067,6 +3067,25 @@ answer the same way: a `Boolean` local starts true, and each round of the loop d
 condition and runs the body in an `if` on it. The work is written once, so its temporaries live and die within a round
 and a fact a proof records on a value holds for every round that value is reached by.
 
+### The left side runs first
+
+What a value needs before it is written in front of the whole statement, so a call left inside the expression runs after
+it: `told("one") == asked("two")` asked `two` first when `asked` may answer null (mortaro/spite#2155). The builder holds
+the side on the left in a local in front of that work, whatever the operator is. It is decided in one place
+(`building/locals_in_front.spite`), which asks `building/what_runs.spite` what each value does:
+
+- **Work written while the right side is built or fitted** (`held_before_the_work`): an `and` with work of its own, a
+  comparison or a sum inside it, a number that becomes an enum. The side on the left is held when it calls something, or
+  when it reads an attribute or an item and the work calls something that may write it.
+- **A comparison where a side may be null** (`held_beside`, `held_when_it_runs`): the answer is an `and` of what is there
+  and what is equal, so a call in it would be skipped beside a null. Each side that calls something is held, the left
+  one first.
+
+A number or a text written in the code, a local, `this`, and an attribute beside a side that calls nothing stay where they
+are, so an ordinary comparison gets no local. The holes of a text and the value a function is called on ask the same
+place: an earlier hole is held when a later one has work, and `stepped().shown(number)` holds the answer of `stepped()`
+when `number` has to become an enum first.
+
 ### A fold keeps the calls it was asked of
 
 A read worked out while compiling (`thing.pop().class` is `Thing`, `count().attributes` is empty) answers without

@@ -7,14 +7,14 @@ func Switches(starting_state: StatementsState) {
 }
 
 func build_switch(written: AbstractSyntaxTree.Shapes.Statements.SwitchStatement) {
-    var operators = Operators(state.values.context, state.values)
+    var in_front = LocalsInFront(state.values.context, state.values)
     var statements = Statements(state)
     var subject = state.values.value_of(written.value, null)
     var statement = with_its_values_named(written, subject.value_type)
     var printer = Printers.Spite.ExpressionPrinter(statement.value)
     var path = printer.text()
     var copied_case = case_of_the_copied_class(statement, subject.value_type)
-    if copied_case and operators.reads_without_a_call(subject) {
+    if copied_case and in_front.reads_without_a_call(subject) {
         state.context.note_a_folded_branch()
         var copied_paths = [path]
         var copied_types = [subject.value_type]
@@ -57,12 +57,12 @@ func build_switch(written: AbstractSyntaxTree.Shapes.Statements.SwitchStatement)
     if statements.holds_a_call(statement.value) {
         narrowed_path = ""
     }
-    if operators.reads_without_a_call(subject) {
+    if in_front.reads_without_a_call(subject) {
         statements.flush_the_pending()
         var logged = LoggedWrites(state)
         logged.log_a_value(subject, statement.line)
     } else {
-        subject = operators.held_once(subject)
+        subject = in_front.held_once(subject)
         statements.flush_the_pending()
     }
     var chain = switch_chain(statement, subject, narrowed_path)
