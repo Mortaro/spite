@@ -1,6 +1,8 @@
 # ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
 
 var tables = Dictionary<String, List<HighIntermediaryRepresentation.Values.MakeObject>>()
+var entries = Dictionary<String, Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>>()
+var dictionary_reads: HandedLists? = null
 var known_values: HighIntermediaryRepresentation.Closed.KnownValues? = null
 var named = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
 var language_names = Model.LanguageNames()
@@ -22,7 +24,7 @@ func ObjectEntries(
 
 func fold() {
     program.model.order.each(note_the_tables_of)
-    fallback not tables.is_empty
+    fallback not tables.is_empty or not entries.is_empty
     known_values = HighIntermediaryRepresentation.Closed.KnownValues(program)
     program.built_functions.each(fold_in_a_function)
 }
@@ -47,13 +49,24 @@ func note_the_tables_of(model: Model.ClassModel) {
 
 func may_hold_objects(attribute: Model.AttributeModel): Boolean {
     var held = attribute.attribute_type
-    fallback held.kind == 'object' and not held.is_nullable and held.name.starts_with("List_of_")
+    fallback held.kind == 'object' and not held.is_nullable
     fallback uses.is_never_written(attribute) and not uses.through_shapes.contains(attribute.key)
-    var list = program.model.class_named(held.name)
-    fallback list
-    var element = list.bound_types["$element_type"]
+    var collection = program.model.class_named(held.name)
+    fallback collection
+    var element = collection.bound_types["$element_type"]
+    if held.name.starts_with("Dictionary_of_") {
+        element = collection.bound_types["$value_type"]
+        fallback is_a_constant_key_type(collection.bound_types["$key_type"])
+    } else {
+        fallback held.name.starts_with("List_of_")
+    }
     fallback element and element.kind == 'object' and not element.is_nullable and element.name != "String"
     return true
+}
+
+func is_a_constant_key_type(key_type: Model.Type?): Boolean {
+    fallback key_type and not key_type.is_nullable
+    return key_type.name == "String" or key_type.kind == 'scalar'
 }
 
 func note_a_table(key: String, span: List<Compiler.Statement>) {
@@ -62,6 +75,10 @@ func note_a_table(key: String, span: List<Compiler.Statement>) {
     fallback making.class == HighIntermediaryRepresentation.Statements.Declare
     var made = making.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.arguments.is_empty
+    if made.value_type.name.starts_with("Dictionary_of_") {
+        note_a_dictionary(key, span, making.name)
+        return
+    }
     var items = List<HighIntermediaryRepresentation.Values.MakeObject>()
     var last = span.count - 1
     var index = 1
@@ -73,6 +90,44 @@ func note_a_table(key: String, span: List<Compiler.Statement>) {
     }
     fallback handed.is_only_read(key)
     tables[key] = items
+}
+
+# ../../../documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+func note_a_dictionary(key: String, span: List<Compiler.Statement>, name: String) {
+    var found = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
+    var last = span.count - 1
+    var index = 1
+    while index < last {
+        var statement = span[index]
+        fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate and statement.waited == null
+        var call = statement.value
+        fallback call.class == HighIntermediaryRepresentation.Values.Call
+        fallback call.function.name == language_names.set_at_name and call.arguments.count == 2
+        fallback call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead and call.receiver.name == name
+        var named_by = name_of_a_key(call.arguments[0])
+        fallback named_by
+        var item = call.arguments[1]
+        fallback item.class == HighIntermediaryRepresentation.Values.MakeObject
+        fallback item.arguments.all(is_a_constant)
+        found[named_by] = item
+        index = index + 1
+    }
+    if dictionary_reads == null {
+        var studied = HandedLists(program)
+        studied.counts_dictionaries = true
+        dictionary_reads = studied
+    }
+    crash dictionary_reads
+    fallback dictionary_reads.is_only_read(key)
+    entries[key] = found
+}
+
+func name_of_a_key(value: Compiler.Value?): String? {
+    if value.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return value.text
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    return value.number
 }
 
 func item_appended_by(statement: Compiler.Statement?, name: String): HighIntermediaryRepresentation.Values.MakeObject? {
@@ -141,8 +196,21 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         }
     } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest and item_of(value.tested) {
         return HighIntermediaryRepresentation.Values.WholeNumber(value.value_type, 1, false)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_missing_entry(value) {
+        return HighIntermediaryRepresentation.Values.NullConstant(value.value_type)
     }
     return value
+}
+
+func is_a_missing_entry(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    var held = call.receiver
+    fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead and is_read_quietly(held.object)
+    var found = entries[held.attribute.key]
+    fallback found
+    var named_by = name_of_a_key(call.arguments[0])
+    fallback named_by
+    return not found.contains(named_by)
 }
 
 func folded_read(
@@ -189,6 +257,12 @@ func item_read_by(value: Compiler.Value?): HighIntermediaryRepresentation.Values
     fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
     var held = call.receiver
     fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead and is_read_quietly(held.object)
+    var found = entries[held.attribute.key]
+    if found {
+        var named_by = name_of_a_key(call.arguments[0])
+        fallback named_by
+        return found[named_by]
+    }
     var items = tables[held.attribute.key]
     fallback items
     var place = call.arguments[0]

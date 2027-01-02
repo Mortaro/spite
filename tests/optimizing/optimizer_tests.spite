@@ -224,6 +224,13 @@ func test_a_count_where_given_a_test_that_writes_nothing_counts_no_item() {
     crash program.answers(["counted where: 10 5 10", "an item is counted: false"])
 }
 
+# ../../compiler/documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
+func test_an_object_that_outlives_the_function_is_not_counted_in_it() {
+    var program = Started("optimizing", "an_object_that_outlives_the_function_is_not_counted_in_it")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["210", "435", "37", "the steady one 7 7", "counts up while it is only read: 0", "counts down while it is only read: 0", "counts up when it may be replaced: 1", "counts up when it is stored: 1", "allocations: A frees: A"])
+}
+
 func test_a_steady_object_in_a_local_that_changes_is_not_counted() {
     var program = Started("optimizing", "a_steady_object_in_a_local_that_changes_is_not_counted")
     program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
@@ -446,6 +453,13 @@ func test_a_repeated_call_is_made_once() {
     crash program.answers(["[7700, 6600, 6600, 1000, 1600, 1, 1, 1, 502, 404, 100, 1, 1, 0, 1, 100]", "it runs", "it runs", "true", "no pass, no crash 0", "get_asked_twice: 1", "asked_around_a_clock: 2", "asked_of_a_clock: 2", "asked_in_branches: 1", "asked_in_a_loop: 1", "asked_after_an_append: 2", "asked_after_a_far_append: 2", "asked_after_an_item: 2", "asked_after_a_setting: 2", "asked_after_a_branch: 2", "asked_with_another: 2", "asked_through_a_function: 2", "get_asked_for_a_list: 2", "asked_after_a_way_out: 1", "asked_after_a_way_out_and_a_change: 2", "asked_after_a_way_out_and_another: 2", "Risky.asked_in_no_pass: 1"])
 }
 
+# ../../compiler/documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func test_a_call_given_an_untouched_copy_is_made_once() {
+    var program = Started("optimizing", "a_call_given_an_untouched_copy_is_made_once")
+    program.flags = ["--release", "--inspect=high-ir"]
+    crash program.answers(["[40500, 0, 0, 27, 27]", "first 134550", "second 134550", "get_asked_of_a_copy: 1 calls, 0 copies", "get_asked_of_a_copied_object: 1 calls, 0 copies", "get_asked_of_a_copy_handed_on: 1 calls, 0 copies", "get_asked_of_a_changed_copy: 2 calls, 1 copies", "get_asked_of_a_copy_changed_before: 2 calls, 1 copies", "asked_then_printed: 1 calls, 0 copies"])
+}
+
 func test_a_map_waits_only_for_steps_nobody_sees() {
     var program = Started("optimizing", "a_map_waits_only_for_steps_nobody_sees")
     program.flags = ["--release", "--inspect=high-ir"]
@@ -606,6 +620,12 @@ func test_a_row_of_list_items_counts_neither() {
     var program = Started("optimizing", "a_row_of_list_items_counts_neither")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["575 575 9", "items written into the row, counted: 0", "items named first, counted: 0", "an item of the row kept in a list is counted: true"])
+}
+
+func test_a_row_read_after_its_call_counts_neither() {
+    var program = Started("optimizing", "a_row_read_after_its_call_counts_neither")
+    program.flags = ["--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["785 1 5 0 45 true", "items of a row read after its call, counted: 0", "items of a row whose item is answered after its call, counted: true", "items of a row whose list is written after its call, counted: true", "allocations: A frees: A"])
 }
 
 func test_a_shared_copy_and_a_lent_page_are_not_counted() {

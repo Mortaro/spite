@@ -1,0 +1,136 @@
+# ../../../documentation/proofs.md#a-list-an-attribute-holds-is-appended-to-as-a-local
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var library_members = Symbols.LibraryMembers()
+var calls = List<HighIntermediaryRepresentation.Values.Call>()
+var receivers = List<Compiler.Value>()
+var taken_keys = List<String>()
+var held_names = List<String>()
+var held_keys = List<String>()
+var declarations = List<Compiler.Statement>()
+var named = 0
+
+func take_out_of(loop: HighIntermediaryRepresentation.Statements.While, may_take: Boolean) {
+    calls = List<HighIntermediaryRepresentation.Values.Call>()
+    receivers = List<Compiler.Value>()
+    taken_keys = List<String>()
+    declarations = List<Compiler.Statement>()
+    forget_what_is_held()
+    fallback may_take and counts_up_to_a_list(loop)
+    var values = walk.values_in(loop.body)
+    var statements = walk.statements_in(loop.body)
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_an_append_to_its_own(value) and (value.receiver and value.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead) {
+            take_one_out(value.receiver, values, statements)
+        }
+        index = index + 1
+    }
+}
+
+func counts_up_to_a_list(loop: HighIntermediaryRepresentation.Statements.While): Boolean {
+    fallback loop.condition and loop.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback loop.condition.right and loop.condition.right.class == HighIntermediaryRepresentation.Values.Call
+    return loop.condition.right.function.name == library_members.list_count
+}
+
+func forget_what_is_held() {
+    held_names = List<String>()
+    held_keys = List<String>()
+}
+
+func is_an_append_to_its_own(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == library_members.list_append and call.function.owner.starts_with("List_of_")
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback call.receiver.object and call.receiver.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return not call.receiver.value_type.is_nullable
+}
+
+func take_one_out(
+    receiver: HighIntermediaryRepresentation.Values.AttributeRead,
+    values: List<Compiler.Value>,
+    statements: List<Compiler.Statement>,
+) {
+    var key = receiver.attribute.key
+    fallback not taken_keys.contains(key)
+    taken_keys.append(key)
+    fallback not is_assigned(statements, key)
+    var appending = List<HighIntermediaryRepresentation.Values.Call>()
+    var reads = 0
+    var index = 0
+    while index < values.count {
+        var value = values[index]
+        if is_its_own(value, key) {
+            reads = reads + 1
+        }
+        if value.class == HighIntermediaryRepresentation.Values.Call and is_an_append_to_its_own(value) and is_its_own(value.receiver, key) {
+            appending.append(value)
+        }
+        index = index + 1
+    }
+    fallback reads == appending.count
+    var name = "band$held{named}"
+    named = named + 1
+    held_names.append(receiver.attribute.name)
+    held_keys.append(key)
+    index = 0
+    while index < appending.count {
+        var call = appending[index]
+        crash call.receiver
+        calls.append(call)
+        receivers.append(call.receiver)
+        call.receiver = HighIntermediaryRepresentation.Values.LocalRead(receiver.value_type, name)
+        index = index + 1
+    }
+    var declared = HighIntermediaryRepresentation.Statements.Declare(name, receiver.value_type, receiver, 0, "")
+    declarations.append(declared)
+}
+
+func is_its_own(value: Compiler.Value?, key: String): Boolean {
+    fallback value and value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback value.object and value.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return value.attribute.key == key
+}
+
+func is_assigned(statements: List<Compiler.Statement>, key: String): Boolean {
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and is_the_attribute(statement, key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_the_attribute(assigned: HighIntermediaryRepresentation.Statements.Assign.Attribute, key: String): Boolean {
+    fallback assigned.object and assigned.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return assigned.attribute.key == key
+}
+
+func is_written_by(proof: Owned.Writes): Boolean {
+    return held_names.any(proof.own_written.contains) or held_keys.any(proof.written_places.contains)
+}
+
+func declare_in(banded: HighIntermediaryRepresentation.Statements.Block) {
+    var index = declarations.count - 1
+    while index >= 0 {
+        var declared = declarations[index]
+        crash declared
+        banded.statements.insert(0, declared)
+        index = index - 1
+    }
+    forget_what_is_held()
+}
+
+func put_back() {
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        call.receiver = receivers[index]
+        index = index + 1
+    }
+    forget_what_is_held()
+}

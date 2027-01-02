@@ -20,6 +20,7 @@ var least_weight = 1000000
 var checks_made = 0
 var starters = WorkStarters(high)
 var sizes = SizeAsked(high, weights, built_by_key)
+var reached_values = BandedLoops.Owned.ReachedValues(high)
 var owner: Model.ClassModel? = null
 var enclosing: HighIntermediaryRepresentation.HighFunction? = null
 
@@ -43,6 +44,7 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high.built_functions.each(note_a_built)
     starters = WorkStarters(high)
     sizes = SizeAsked(high, weights, built_by_key)
+    reached_values = BandedLoops.Owned.ReachedValues(high)
     var built = high.built_functions.copy()
     var index = 0
     while index < built.count {
@@ -162,6 +164,7 @@ func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index
     var statement = block.statements[index]
     fallback statement and holds_a_call(statement)
     var work = Work(high, statement)
+    work.reached_values = reached_values
     fallback work.is_a_call and not is_on_a_library_singleton(work.call.function)
     if weights.weight_of_call(work.call) < least_weight {
         work.size_asked = sizes.question_for(work.call)

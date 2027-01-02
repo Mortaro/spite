@@ -1,0 +1,75 @@
+uses console = Console()
+uses code = WrittenCode()
+uses book = Book()
+uses plate = Plate()
+
+var _count = 20000
+var _middle = 10000
+
+# ../../../../compiler/documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+func ALoopNeverWritesWhatItsMemoReads() {
+    load "../../../.shared/written_code"
+    var cars = List<Car>()
+    var index = 0
+    while index < _count {
+        var car = Car(index)
+        cars.append(car)
+        index = index + 1
+    }
+    var middle = cars[_middle]
+    crash middle
+    plate.watched = middle
+    fill_by_number(cars)
+    var by_number = seen_by(cars)
+    console.print("by number:", by_number)
+    var fresh_cars = List<Car>()
+    index = 0
+    while index < _count {
+        var car = Car(index)
+        fresh_cars.append(car)
+        index = index + 1
+    }
+    var watched = fresh_cars[_middle]
+    crash watched
+    book.watched = watched
+    fill_by_heat(fresh_cars)
+    var by_heat = seen_by(fresh_cars)
+    console.print("by heat:", by_heat)
+    var own = "ALoopNeverWritesWhatItsMemoReads"
+    var number_banded = code.has_function("{own}.fill_by_number$band1")
+    console.print("a loop that asks for what it never writes runs in bands:", number_banded)
+    var heat_banded = code.has_function("{own}.fill_by_heat$band1")
+    heat_banded = heat_banded or code.has_function("{own}.fill_by_heat$band2")
+    console.print("a loop that asks for what it writes runs in bands:", heat_banded)
+}
+
+func fill_by_number(cars: List<Car>) {
+    var index = 0
+    while index < cars.count {
+        var car = cars[index]
+        car.warm()
+        car.seen = plate.answer_of(index) + car.heat
+        index = index + 1
+    }
+}
+
+func fill_by_heat(cars: List<Car>) {
+    var index = 0
+    while index < cars.count {
+        var car = cars[index]
+        car.warm()
+        car.seen = book.answer_of(index) + car.heat
+        index = index + 1
+    }
+}
+
+func seen_by(cars: List<Car>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < cars.count {
+        var car = cars[index]
+        total = total + car.seen
+        index = index + 1
+    }
+    return total
+}

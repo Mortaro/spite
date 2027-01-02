@@ -98,6 +98,8 @@ var settled_later = List<HighIntermediaryRepresentation.Values.Function.Value>()
 var settled_origins = List<Integer>()
 var built_by_key: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
 var exit_drops: ExitDrops
+var reached_values: ReachedValues
+var memo_reads: MemoReads
 
 var _copy_table = "Spite.CopyTable"
 var _copies_in_tables = "Spite.CopyTable.$copies"
@@ -109,6 +111,8 @@ func Writes(
     high = starting_high
     built_by_key = starting_built
     exit_drops = ExitDrops(starting_high, starting_built)
+    reached_values = ReachedValues(starting_high)
+    memo_reads = MemoReads(starting_high)
 }
 
 # ../../../../documentation/proofs.md#a-call-that-only-changes-a-singleton-waits-for-the-join
@@ -172,6 +176,7 @@ func proves_a_loop(
     give_up_on_a_read_element_a_pass_writes()
     give_up_on_a_singleton_a_call_changes()
     give_up_on_a_write_a_call_reads()
+    give_up_on_a_write_a_memo_reads()
     if not gave_up and not own_written.is_empty {
         check_the_own_copy(body)
     }
@@ -556,6 +561,13 @@ func supplied(
 func follow(of_type: Model.Type?) {
     fallback of_type and not is_plain(of_type)
     followed_types.append(of_type)
+}
+
+# ../../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func follow_a_way(of_type: Model.Type, place: String) {
+    fallback of_type.kind != 'function'
+    follow(of_type)
+    add_once(owned_ways, place)
 }
 
 func stored_at(key: String): Integer {
@@ -1076,8 +1088,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
         origin = joined(origin, held)
     }
     if has(object_origin, owned) {
-        follow(attribute.attribute_type)
-        add_once(owned_ways, place)
+        follow_a_way(attribute.attribute_type, place)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }
@@ -1152,6 +1163,9 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
     if fillers.is_empty {
         return given_up_origin("it calls through the shape `{call.shape.name}`, which no class fills")
     }
+    if receiver_origin != fresh and fillers.map_name().any(is_a_written_list) {
+        return given_up_origin("it calls through the shape `{call.shape.name}`, which the list it writes fills")
+    }
     var answer = 0
     var index = 0
     while index < fillers.count {
@@ -1161,6 +1175,11 @@ func origin_of_a_shape_call(current: Study, call: HighIntermediaryRepresentation
         index = index + 1
     }
     return answer
+}
+
+# ../../../../documentation/proofs.md#a-list-the-function-made-is-appended-to-by-chunks
+func is_a_written_list(class_key: String): Boolean {
+    return loose_lists.contains(class_key) or class_key == slot_list
 }
 
 # ../../../../documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
@@ -1536,7 +1555,29 @@ func origin_of_a_value_call(current: Study, call: HighIntermediaryRepresentation
     if call.called and call.called.class == HighIntermediaryRepresentation.Values.LocalRead {
         return origin_of_a_bound_call(current, call, call.called.name)
     }
-    return given_up_origin("it calls a function value it cannot name")
+    return origin_of_a_reached_call(current, call)
+}
+
+# ../../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func origin_of_a_reached_call(current: Study, call: HighIntermediaryRepresentation.Values.Function.ValueCall): Integer {
+    var functions = reached_values.functions_of(call.called, built_by_key)
+    if functions == null {
+        return given_up_origin("it calls a function value it cannot name")
+    }
+    if functions.map_owner().any(is_a_written_list) {
+        return given_up_origin("it calls a function value that may be of the list it writes")
+    }
+    fallback reads(current, call.called)
+    var argument_origins = origins_of(current, call.arguments)
+    var no_bindings = Bindings()
+    var answer = 0
+    var index = 0
+    while index < functions.count {
+        var answered = study(functions[index], shared, argument_origins, no_bindings)
+        answer = joined(answer, answered)
+        index = index + 1
+    }
+    return answer
 }
 
 func origin_of_a_bound_call(
@@ -1778,6 +1819,7 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
         fallback guards_made_singletons
         made_singletons.each(guard_a_made_singleton)
     }
+    memo_reads.hand_on(function_key, this)
     texts.each(hold)
     return true
 }
@@ -1841,6 +1883,14 @@ func give_up_on_a_write_a_call_reads() {
         }
         index = index + 1
     }
+}
+
+# ../../../../documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+func give_up_on_a_write_a_memo_reads() {
+    fallback not gave_up
+    var written = memo_reads.places.filter(is_written_by_a_pass)
+    fallback written.first != null
+    give_up("its passes write `{written.first}`, which a singleton that remembers answers reads")
 }
 
 func is_written_by_a_pass(place: String): Boolean {
