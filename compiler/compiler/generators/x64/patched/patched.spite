@@ -1,37 +1,23 @@
 # ../../../../documentation/hot_reload.md#the-parts
 
-var function_alignment = 32
+var room_before_a_start = 8
 var shares_equal_constants = false
-var slot_labels = Dictionary<String, Integer>()
-var body_offsets = Dictionary<String, Integer>()
+var writes_jumps_into_functions = true
 
-var _slot_size = 8
-var _group_five_opcode = 255
-var _jump_through_the_next_address = 37
+var _start_alignment = 32
+var _breakpoint = 204
 
-func start_a_function(
-    key: String,
-    encoder: Encoder,
-    program: LowIntermediaryRepresentation.LoweredProgram,
-    data_fixups: List<Fixup>,
-) {
-    var room = Buffer()
+# ../../../../documentation/hot_reload.md#the-parts
+func begin_a_function(encoder: Encoder) {
+    while (encoder.position + room_before_a_start) % _start_alignment != 0 {
+        encoder.byte(_breakpoint)
+    }
     var index = 0
-    while index < _slot_size {
-        room.append(0)
+    while index < room_before_a_start {
+        encoder.byte(_breakpoint)
         index = index + 1
     }
-    program.data.append(room)
-    var label = program.data.count - 1
-    program.name_state(label, "slot.{key}")
-    slot_labels[key] = label
-    encoder.byte(_group_five_opcode)
-    encoder.byte(_jump_through_the_next_address)
-    var at = encoder.position
-    encoder.dword(0)
-    var fixup = Fixup(at, "", label)
-    data_fixups.append(fixup)
-    body_offsets[key] = encoder.position
+    encoder.widens_the_frame_push = true
 }
 
 func note_a_routine_call(at: Integer, routine: Integer, fixups: List<Fixup>) {

@@ -17,9 +17,11 @@ var system_call_numbers = {
     "poll": 7
     "lseek": 8
     "mmap": 9
+    "mprotect": 10
     "munmap": 11
     "ioctl": 16
     "access": 21
+    "mremap": 25
     "dup2": 33
     "nanosleep": 35
     "getpid": 39
@@ -70,6 +72,7 @@ var comparing_routine = -1
 var function_entry_label = -1
 var fault_handler_label = -1
 var resumable_table_label = -1
+var routine_table_label = -1
 var own_heap = Generators.X64.OwnHeap(state)
 var carries_every_routine = false
 var routine_names = List<String>()
@@ -990,15 +993,64 @@ func emit_the_unwinding() {
     if resumable_table_label < 0 {
         resumable_table_label = resumable_table()
     }
+    if routine_table_label < 0 {
+        routine_table_label = routine_table()
+    }
     code("48 8B 81 F8 00 00 00 48 2D 00 10 40 00")
+    var stepped_out = step_out_of_a_routine()
     at_label("48 8D 35", resumable_table_label)
     code("48 8B 16 48 83 C6 08 48 85 D2 74 44 8B 3E 48 39 F8 72 34 8B 7E 04 48 39 F8 73 2C 8B 7E 08")
     code("48 03 B9 98 00 00 00 48 8B 07 48 89 81 A0 00 00 00 48 8B 47 08 48 89 81 F8 00 00 00")
     code("48 83 C7 10 48 89 B9 98 00 00 00 EB 35 48 83 C6 0C 48 FF CA EB B7")
     code("48 8B 81 A0 00 00 00 48 85 C0 74 2C 48 8B 50 08 48 89 91 F8 00 00 00 48 8D 50 10 48 89 91 98 00 00 00")
-    code(
-        "48 8B 10 48 89 91 A0 00 00 00 48 8B 91 A0 00 00 00 48 85 D2 75 0B 48 C7 81 F8 00 00 00 00 00 00 00 {_answer_zero}",
-    )
+    code("48 8B 10 48 89 91 A0 00 00 00 48 8B 91 A0 00 00 00 48 85 D2 75 0B 48 C7 81 F8 00 00 00 00 00 00 00")
+    land(stepped_out)
+    code(_answer_zero)
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func step_out_of_a_routine(): Integer {
+    at_label("48 8D 35", routine_table_label)
+    code("48 8B 16 48 83 C6 08")
+    var looking = encoder.position
+    code("48 85 D2")
+    var not_a_routine = encoder.jump_if(_jump_if_equal)
+    code("8B 3E 48 39 F8")
+    var before = encoder.jump_if(_jump_if_below)
+    code("8B 7E 04 48 39 F8")
+    var after = encoder.jump_if(_jump_if_above_or_equal)
+    code("8B 7E 08 48 03 B9 98 00 00 00 48 8B 07 48 89 81 F8 00 00 00 48 83 C7 08 48 89 B9 98 00 00 00")
+    var stepped_out = encoder.jump()
+    land(before)
+    land(after)
+    code("48 83 C6 0C 48 FF CA")
+    encoder.jump_to(looking)
+    land(not_a_routine)
+    return stepped_out
+}
+
+# ../../../documentation/architecture.md#the-linux-target
+func routine_table(): Integer {
+    var unwind = state.unwind
+    var room = Buffer()
+    var count = unwind.routine_starts.count
+    append_a_dword(room, count)
+    append_a_dword(room, 0)
+    var index = 0
+    while index < count {
+        var start = unwind.routine_starts[index]
+        var end = unwind.routine_ends[index]
+        var kept = unwind.routine_rooms[index]
+        crash end != null and kept != null
+        append_a_dword(room, start)
+        append_a_dword(room, end)
+        append_a_dword(room, kept)
+        index = index + 1
+    }
+    state.program.data.append(room)
+    var label = state.program.data.count - 1
+    state.program.constant_labels[label] = true
+    return label
 }
 
 # ../../../documentation/architecture.md#the-linux-target

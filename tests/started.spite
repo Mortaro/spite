@@ -1,9 +1,11 @@
 uses console = Console()
 uses build = Build()
+uses ports = FreePort()
 
 var flags = List<String>()
 var copies_in: Path = ".copies"
 var arguments = List<String>()
+var port = 0
 var fixes = List<String>()
 var topic: String
 var name: String
@@ -16,7 +18,9 @@ var _heard_marks = ["spite: repl listening on 127.0.0.1:", "spite: the compile s
 var _compiled: Compiled
 
 # README.md#a-test-that-runs-a-program
-func Started(starting_topic: String, starting_name: String) {
+func Started(starting_topic: Path, starting_name: String) {
+    load ".shared/free_port"
+    port = ports.take()
     topic = starting_topic
     name = starting_name
     _compiled = Compiled(starting_topic, starting_name)
@@ -92,6 +96,7 @@ func start() {
     process.time_limit = Duration(_minutes_at_most, 'minutes')
     process.environment_variables["SPITE_COMPILER"] = _compiled.compiler()
     process.environment_variables["SPITE_TEST"] = ""
+    process.environment_variables["SPITE_TEST_PORT"] = port
     _exit_code = process.run()
     var said = process.read_output_as_string()
     if _exit_code == null {

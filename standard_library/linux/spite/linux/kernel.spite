@@ -441,6 +441,16 @@ func Kernel() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["wait_with_usage"] = DynamicLibrary.FunctionDeclaration(
+        "wait4",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("status_room", Buffer),
+            DynamicLibrary.Argument("options", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("usage_room", Buffer),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["unlock_file"] = DynamicLibrary.FunctionDeclaration(
         "flock",
         [
@@ -975,6 +985,16 @@ func wait_for(process: Integer, status_room: Buffer, options: Integer, usage: Lo
     call.arguments["status_room"] = status_room
     call.arguments["options"] = options
     call.arguments["usage"] = usage
+    return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _wait_with_usage(process: Integer, status_room: Buffer, options: Integer, usage_room: Buffer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["wait_with_usage"])
+    call.arguments["process"] = process
+    call.arguments["status_room"] = status_room
+    call.arguments["options"] = options
+    call.arguments["usage_room"] = usage_room
     return call.call()
 }
 

@@ -926,7 +926,8 @@ func free_the_parts_at_zero(
             var held = held_part(root, object, child, freeing)
             var arguments = List<Integer>()
             arguments.append(held)
-            var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
+            var plainly = counts_a_part_plainly(root, index)
+            var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
             released.stand_where(call)
             freeing.instructions.append(released)
             index = index + 1
@@ -936,6 +937,13 @@ func free_the_parts_at_zero(
     freeing.instructions.append(onward)
     placed = List<Compiler.Instruction>()
     placing_block = continuing_index
+}
+
+# ../../../documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func counts_a_part_plainly(root: Integer, index: Integer): Boolean {
+    var plainly = facts.plain_children[root]
+    fallback plainly and index < plainly.count
+    return plainly[index] == true
 }
 
 # ../../../documentation/proofs.md#an-object-with-a-drop-lives-in-the-frame
@@ -996,7 +1004,8 @@ func count_down_known(
         var held = shared_register(child_field)
         var arguments = List<Integer>()
         arguments.append(held)
-        var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, false)
+        var plainly = counts_a_part_plainly(root, index)
+        var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
         released.stand_where(call)
         placed.append(released)
         index = index + 1

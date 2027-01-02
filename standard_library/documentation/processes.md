@@ -36,7 +36,7 @@ folder. Another `cmd.exe`, in the folder your program was started in or the one 
 |---|---|
 | `process.run()` | runs it, waits until it is done and answers its exit code. 0 usually means that all went well. `null` if it couldn't be started or took too long |
 | `process.run_attached()` | the same, but it uses your terminal: people see what it prints and can type into it. There is nothing to read afterwards. `null` only if it couldn't be started |
-| `process.start()` | starts it and goes on at once. You never hear from it again, and it keeps running when your program ends. `false` if it couldn't be started |
+| `process.start()` | starts it and goes on at once. It keeps running when your program ends, and you can [stop it or ask it to close](#a-process-you-started). `false` if it couldn't be started |
 
 It also couldn't be started if:
 
@@ -74,6 +74,39 @@ func SharedTerminal() {
 ready
 it ended with 0
 false null
+```
+
+## A process you started
+
+After `start()` you can still reach the program:
+
+| Write | It does |
+|---|---|
+| `process.is_running` | whether it still runs |
+| `process.wait_for_its_end(Duration(5, 'seconds'))` | waits until it ends, at most that long, and answers its exit code. `null` if it still runs, or nothing was started |
+| `process.ask_to_close()` | asks it to end by itself, as Ctrl+C does. A Spite program sees it as [`program.is_asked_to_close`](../../documentation/programs.md#asked-to-close). `false` if it doesn't run |
+| `process.stop()` | ends it at once, with everything it started. It answers whether it is gone. `false` if nothing was started |
+
+A program ended by `stop()` answers 137 on Linux and 1 on Windows. `stop()` never reaches another program: the number of the one
+you started stays its own until you stop it or start the next one. It takes along what the program started itself, also with
+`start()`, and what that one started in turn.
+
+Each `Process` answers for the last program it started. Starting again lets go of the one before, which goes on running.
+
+```gdscript title=waited_for/waited_for.spite entry
+uses console = Console()
+
+func WaitedFor() {
+    var process = Process("echo", ["done"])
+    crash process.start()
+    var a_minute = Duration(1, 'minutes')
+    var code = process.wait_for_its_end(a_minute)
+    var is_gone = process.stop()
+    console.print(code, process.is_running, is_gone)
+}
+```
+```output
+0 false true
 ```
 
 ## Say how

@@ -6,47 +6,53 @@ var rule = Validators.Mapping.LibraryLoad.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
 var removed_texts = List<String>()
+var fixable = List<Fixes.FoundLoad>()
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
 
 func must_run_after(): List<Class> {
     return [LibraryFolder.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
+    table = being_fixed.symbols
+    fixable = List<Fixes.FoundLoad>()
+    table.walks.each(keep_a_walk)
+    return not fixable.is_empty
 }
 
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
+func rewrite(_being_fixed: Fixes.ProgramBeingFixed) {
+    fixable.each(fix_a_load)
 }
 
-# ../../../../../documentation/programs.md#the-standard-library-needs-no-load
-func fixed(starting_table: Symbols.SymbolTable) {
-    table = starting_table
-    table.walks.each(fix_a_walk)
-}
-
-func fix_a_walk(walk: AbstractSyntaxTree.Walk) {
+func keep_a_walk(walk: AbstractSyntaxTree.Walk) {
     var index = 0
     while index < walk.blocks.count {
         var found = walk.blocks[index]
-        fix_a_block(walk, found)
+        crash found.block
+        keep_a_block(walk, found.block, found.function_name)
         index = index + 1
     }
 }
 
-func fix_a_block(walk: AbstractSyntaxTree.Walk, found: AbstractSyntaxTree.Walk.Found.Block) {
-    crash found.block
-    var index = found.block.statements.count - 1
+func keep_a_block(
+    walk: AbstractSyntaxTree.Walk,
+    block: AbstractSyntaxTree.Shapes.Statements.Block,
+    function_name: String,
+) {
+    var index = block.statements.count - 1
     while index >= 0 {
-        var statement = found.block.statements[index]
+        var statement = block.statements[index]
         if statement.class == AbstractSyntaxTree.Shapes.Statements.LoadStatement {
-            fix_a_load(walk, found.block, index, statement, found.function_name)
+            keep_a_load(walk, block, index, statement, function_name)
         }
         index = index - 1
     }
 }
 
-func fix_a_load(
+func keep_a_load(
     walk: AbstractSyntaxTree.Walk,
     block: AbstractSyntaxTree.Shapes.Statements.Block,
     index: Integer,
@@ -55,12 +61,22 @@ func fix_a_load(
 ) {
     var answer = rule.check_a_load(table, walk, loaded)
     fallback answer.is_fixable
+    var found = Fixes.FoundLoad(walk, block, index, loaded)
+    found.function_name = function_name
+    fixable.append(found)
+}
+
+# ../../../../../documentation/programs.md#the-standard-library-needs-no-load
+func fix_a_load(found: Fixes.FoundLoad) {
+    var walk = found.walk
+    var loaded = found.loaded
+    var function_name = found.function_name
     var written = reader.text_of(loaded)
     crash written != null
     var text = "'load \"{written}\"' loaded the standard library, which every program has without a load; removed it"
     var removed_load = code.of_a_statement(loaded)
     removed_texts = [removed_load]
-    block.statements.remove_at(index)
+    found.block.statements.remove_at(found.index)
     var emptied = rule.check_the_constructor_left(walk)
     if emptied.is_fixable {
         remove_the_empty_constructor(walk)

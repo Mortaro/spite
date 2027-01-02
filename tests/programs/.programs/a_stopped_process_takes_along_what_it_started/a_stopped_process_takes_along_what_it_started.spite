@@ -1,0 +1,133 @@
+uses console = Console()
+uses program = Program()
+
+var _role = "STARTED_ROLE"
+var _pause = Duration(10, 'milliseconds')
+var _most_looks = 6000
+var _a_long_time = Duration(10, 'minutes')
+
+# ../../../../standard_library/documentation/processes.md#a-process-you-started
+func AStoppedProcessTakesAlongWhatItStarted() {
+    var role = program.environment(_role)
+    if role == "starts" {
+        var resting = as_a("rests")
+        crash resting.start()
+        rest()
+        return
+    }
+    if role == "rests" {
+        write_own_number("grandchild")
+        rest()
+        return
+    }
+    if role == "ends" {
+        write_own_number("ended")
+        return
+    }
+    forget("grandchild")
+    forget("ended")
+    takes_along()
+    keeps_its_number()
+}
+
+func takes_along() {
+    var starting = as_a("starts")
+    crash starting.start()
+    var grandchild = number_in("grandchild")
+    var runs_value = runs(grandchild)
+    console.print("the one it started runs:", runs_value)
+    var is_stopped = starting.stop()
+    console.print("stopped:", is_stopped)
+    var looks = 0
+    while looks < _most_looks and runs(grandchild) {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+    var runs_value_2 = runs(grandchild)
+    console.print("the one it started ended too:", not runs_value_2)
+}
+
+func keeps_its_number() {
+    var ending = as_a("ends")
+    crash ending.start()
+    var ended_with = ending.wait_for_its_end(_a_long_time)
+    var number = number_in("ended")
+    var is_held_value = is_held(number)
+    console.print("ended by itself with", ended_with, "and its number is still its own:", is_held_value)
+    var is_stopped = ending.stop()
+    var is_held_value_2 = is_held(number)
+    console.print("stopped:", is_stopped, "and its number is let go:", not is_held_value_2)
+}
+
+func runs(number: Integer): Boolean {
+    var state = state_of(number)
+    return state != "" and state != "Z" and state != "X"
+}
+
+func is_held(number: Integer): Boolean {
+    return state_of(number) != ""
+}
+
+func state_of(number: Integer): String {
+    var stat_path: Path? = "/proc/{number}/stat"
+    crash stat_path
+    var stat = File(stat_path)
+    var text = stat.read_as_string()
+    fallback text != null
+    var name_end = text.last_index_of(")")
+    crash name_end != null
+    var state = text.slice(name_end + 2, name_end + 3)
+    crash state != null
+    return state
+}
+
+func write_own_number(name: Path) {
+    var stat = File("/proc/self/stat").read_as_string()
+    crash stat != null
+    var words = stat.split(" ")
+    var first = words[0]
+    crash first != null
+    var written_path: Path? = "{name}.written"
+    crash written_path
+    var written = File(written_path)
+    crash written.write_string(first)
+    var mark = File(name)
+    crash written.move_to(mark.path)
+}
+
+func number_in(name: Path): Integer {
+    var mark = File(name)
+    var looks = 0
+    while looks < _most_looks and not mark.exists() {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+    var text = mark.read_as_string()
+    crash text != null
+    var number: Integer? = text
+    crash number != null
+    return number
+}
+
+func rest() {
+    var looks = 0
+    while looks < _most_looks {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+}
+
+func forget(name: Path) {
+    var mark = File(name)
+    fallback mark.exists()
+    crash mark.remove()
+}
+
+func as_a(role: String): Process {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.environment_variables[_role] = role
+    return process
+}

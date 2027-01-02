@@ -4,6 +4,7 @@ uses _system = Linux.Kernel()
 uses _build = Build()
 
 var _longest_path = 4096
+
 var _asks_to_close = [2, 15, 1]
 var _hearing: ForeignCallback? = null
 var _restarted_and_heard_once: Long = 2415919104
@@ -17,6 +18,12 @@ var _closed_on_execute_and_never_waiting = 526336
 var _wake_reading = -1
 var _wake_writing = -1
 var _wake_byte = Buffer(1)
+
+var _kilobytes_in_a_megabyte: Long = 1024
+var _bytes_in_a_megabyte: Long = 1048576
+var _unlimited_bytes: Long = 4611686018427387904
+var _older_groups = ["memory.limit_in_bytes", "memory.usage_in_bytes", "total_inactive_file "]
+var _newer_groups = ["memory.max", "memory.current", "inactive_file "]
 
 func _end_process(code: Integer) {
     _system.exit(code)
@@ -249,32 +256,203 @@ func _text_length(room: Buffer): Long {
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _processor_count(): Integer {
+    var allowed = _allowed_processors()
+    if allowed > 0 {
+        return allowed
+    }
     var lines = _lines_of("/proc/cpuinfo")
     var processors = lines.filter(_is_a_processor)
     return processors.count
+}
+
+func _processors_between(first_text: String?, last_text: String?): Integer {
+    fallback first_text != null and last_text != null
+    var first: Integer? = first_text
+    var last: Integer? = last_text
+    fallback first != null and last != null and last >= first
+    return last - first + 1
 }
 
 func _is_a_processor(line: String): Boolean {
     return line.starts_with("processor")
 }
 
+func _allowed_processors(): Integer {
+    var listed = _value_in("/proc/self/status", "Cpus_allowed_list:")
+    fallback listed != null
+    var count = 0
+    var ranges = listed.split(",")
+    var index = 0
+    while index < ranges.count {
+        var ends = ranges[index].split("-")
+        count = count + _processors_between(ends.first, ends.last)
+        index = index + 1
+    }
+    return count
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _free_megabytes(): Long {
-    var lines = _lines_of("/proc/meminfo")
+    var free = _megabytes_in("/proc/meminfo", "MemAvailable:")
+    var room = _memory_group_megabytes(true)
+    if room != null and room < free {
+        return room
+    }
+    return free
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _total_megabytes(): Long {
+    var total = _megabytes_in("/proc/meminfo", "MemTotal:")
+    var limit = _memory_group_megabytes(false)
+    if limit != null and limit < total {
+        return limit
+    }
+    return total
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _memory_kills(): Long {
+    var text = _value_in("/proc/vmstat", "oom_kill ")
+    fallback text != null
+    var kills: Long? = text
+    fallback kills != null
+    return kills
+}
+
+func _megabytes_in(path: String, name: String): Long {
+    var text = _value_in(path, name)
+    fallback text != null
+    var kilobytes: Long? = text.replace("kB", "").trimmed
+    fallback kilobytes != null
+    return kilobytes / _kilobytes_in_a_megabyte
+}
+
+func _value_in(path: String, name: String): String? {
+    var lines = _lines_of(path)
     var index = 0
     while index < lines.count {
         var line = lines[index]
-        if line.starts_with("MemAvailable:") {
-            var number = line.replace("MemAvailable:", "").replace("kB", "").trimmed
-            var kilobytes: Long? = number
-            fallback kilobytes != null
-            return kilobytes / 1024
+        if line.starts_with(name) {
+            return line.replace(name, "").trimmed
         }
         index = index + 1
     }
-    return 0
+    return null
 }
 
-func _lines_of(path: Path): List<String> {
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _memory_group_megabytes(wants_room: Boolean): Long? {
+    var lines = _lines_of("/proc/self/cgroup")
+    var smallest: Long? = null
+    var index = 0
+    while index < lines.count {
+        var pieces = lines[index].split(":")
+        if pieces.count == 3 {
+            var kind = pieces[1]
+            var group = pieces[2]
+            crash kind != null and group != null
+            var found: Long? = null
+            if kind == "memory" {
+                found = _smallest_in_the_groups("/sys/fs/cgroup/memory", group, _older_groups, wants_room)
+            } else if kind == "" {
+                found = _smallest_in_the_groups("/sys/fs/cgroup", group, _newer_groups, wants_room)
+            }
+            smallest = _smaller_of(smallest, found)
+        }
+        index = index + 1
+    }
+    return smallest
+}
+
+func _smaller_of(one: Long?, other: Long?): Long? {
+    if one == null {
+        return other
+    }
+    if other != null and other < one {
+        return other
+    }
+    return one
+}
+
+func _smallest_in_the_groups(root: String, group: String, names: List<String>, wants_room: Boolean): Long? {
+    var smallest: Long? = null
+    var walked = group
+    var goes_on = true
+    while goes_on {
+        var found = _megabytes_of_a_group("{root}{walked}", names, wants_room)
+        smallest = _smaller_of(smallest, found)
+        var cut = walked.last_index_of("/")
+        goes_on = cut != null and walked != "/" and walked != ""
+        if goes_on {
+            crash cut != null
+            var shorter = walked.slice(0, cut)
+            crash shorter != null
+            walked = shorter
+        }
+    }
+    return smallest
+}
+
+func _megabytes_of_a_group(folder: String, names: List<String>, wants_room: Boolean): Long? {
+    var limit_name = names[0]
+    var used_name = names[1]
+    var cache_name = names[2]
+    crash limit_name and used_name and cache_name
+    var limit_text = _first_line_of("{folder}/{limit_name}")
+    var limit: Long? = limit_text
+    fallback limit != null and limit < _unlimited_bytes
+    if not wants_room {
+        return limit / _bytes_in_a_megabyte
+    }
+    var used_text = _first_line_of("{folder}/{used_name}")
+    var used: Long? = used_text
+    fallback used != null
+    var cache_text = _value_in("{folder}/memory.stat", cache_name)
+    var room = limit - used
+    if cache_text != null {
+        var cache: Long? = cache_text
+        if cache != null {
+            room = room + cache
+        }
+    }
+    if room < 0 {
+        return 0
+    }
+    return room / _bytes_in_a_megabyte
+}
+
+func _first_line_of(path: String): String {
+    var lines = _lines_of(path)
+    fallback lines.first
+    return lines.first.trimmed
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _claims_folder(): Path? {
+    var shared = Directory("/dev/shm")
+    fallback shared.exists()
+    return "/dev/shm/spite_runs"
+}
+
+func _process_number(): Integer {
+    var own = _link_target("/proc/self")
+    crash own != null
+    var number: Integer? = own
+    crash number != null
+    return number
+}
+
+func _is_running_process(number: Integer): Boolean {
+    var path: Path? = "/proc/{number}"
+    fallback path != null
+    var folder = Directory(path)
+    return folder.exists()
+}
+
+func _lines_of(written: String): List<String> {
+    var path: Path? = written
+    fallback path != null
     var file = File(path)
     var text = file.read_as_string()
     fallback text != null

@@ -10,8 +10,10 @@ var _output: Buffer? = null
 var _errors: Buffer? = null
 var _was_stopped = false
 var _ended_with: Integer? = null
+var _peak_megabytes: Long = 0
 var _chunk_size = 65536
 var _pause_milliseconds = 10
+var _started_ended_with: Integer? = null
 
 func Process(starting_command: String, starting_arguments: List<String>) {
     if _jumps_over_sleeps() {
@@ -55,6 +57,25 @@ func run_attached(): Integer?
 
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
+func get_is_running(): Boolean
+
+func stop(): Boolean
+
+func ask_to_close(): Boolean
+
+func wait_for_its_end(limit: Duration): Integer? {
+    var started = _milliseconds_now()
+    var most = limit.total('milliseconds')
+    while get_is_running() {
+        fallback _milliseconds_now() - started < most
+        _rest_a_moment()
+    }
+    return _started_ended_with
+}
+
+func _rest_a_moment()
 
 func _command_names_a_file(): Boolean {
     var command_path: Path? = command
@@ -191,3 +212,6 @@ func _quoted_argument(argument: String): String
 func _jumps_over_sleeps(): Boolean
 
 func _keeps_to_real_time()
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _megabytes_held(): Long

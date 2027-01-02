@@ -22,6 +22,16 @@ var _exit_code_bits = 255
 var _codes_after_a_signal = 128
 var _milliseconds_per_second: Long = 1000
 var _nanoseconds_per_millisecond: Long = 1000000
+var _usage_size = 144
+var _largest_held_at = 32
+var _kilobytes_in_a_megabyte: Long = 1024
+var _pages_in_a_megabyte: Long = 256
+var _started_child = 0
+var _asks_to_close = 15
+var _freezes = 19
+var _longest_stop_looks = 500
+var _exit_code_field = 49
+var _replaces_the_shell = false
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
@@ -39,8 +49,137 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
+    _let_go_of_the_started()
+    _replaces_the_shell = true
     var child = _started("exec > /dev/null 2>&1 < /dev/null; ", -1, -1, true)
-    return child > 0
+    _replaces_the_shell = false
+    fallback child > 0
+    _started_child = child
+    return true
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
+func get_is_running(): Boolean {
+    fallback _started_child > 0 and _started_ended_with == null
+    var fields = _fields_of(_started_child)
+    var state = fields[0]
+    fallback state != null
+    if state != "Z" and state != "X" {
+        return true
+    }
+    _started_ended_with = _code_in(fields)
+    return false
+}
+
+func stop(): Boolean {
+    if _started_child <= 0 {
+        return _started_ended_with != null
+    }
+    var frozen = _frozen_with_what_it_started(_started_child)
+    var index = 0
+    while index < frozen.count {
+        var number = frozen[index]
+        crash number != null
+        _system.stop_process(number, _kill_signal)
+        index = index + 1
+    }
+    _system.stop_process(-_started_child, _kill_signal)
+    var looks = 0
+    while looks < _longest_stop_looks and get_is_running() {
+        _rest_a_moment()
+        looks = looks + 1
+    }
+    fallback not get_is_running()
+    var status = _status_when_ended(_started_child)
+    _started_child = 0
+    if _started_ended_with == null and status != null {
+        _started_ended_with = _exit_code_of(status)
+    }
+    return true
+}
+
+func ask_to_close(): Boolean {
+    fallback get_is_running()
+    var asked = _system.kill(-_started_child, _asks_to_close)
+    return asked == 0
+}
+
+func _let_go_of_the_started() {
+    var has_ended = not get_is_running()
+    var child = _started_child
+    _started_child = 0
+    _started_ended_with = null
+    fallback child > 0 and has_ended
+    fallback _status_when_ended(child)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#process
+func _frozen_with_what_it_started(first: Integer): List<Integer> {
+    var frozen = List<Integer>()
+    var waiting = [first]
+    while not waiting.is_empty {
+        var number = waiting.remove_first()
+        crash number != null
+        if not frozen.contains(number) {
+            _system.stop_process(number, _freezes)
+            frozen.append(number)
+            _children_of(number).each(waiting.append)
+        }
+    }
+    return frozen
+}
+
+func _children_of(number: Integer): List<Integer> {
+    var children = List<Integer>()
+    var threads_path: Path? = "/proc/{number}/task"
+    crash threads_path != null
+    var threads = Directory(threads_path).entries()
+    fallback threads != null
+    var index = 0
+    while index < threads.count {
+        var thread = threads[index]
+        if thread.class == Directory {
+            var written = _first_line("/proc/{number}/task/{thread.folder_name}/children")
+            var numbers = written.split(" ")
+            var place = 0
+            while place < numbers.count {
+                var child: Integer? = numbers[place]
+                if child != null {
+                    children.append(child)
+                }
+                place = place + 1
+            }
+        }
+        index = index + 1
+    }
+    return children
+}
+
+func _fields_of(number: Integer): List<String> {
+    var written = _first_line("/proc/{number}/stat")
+    var name_end = written.last_index_of(")")
+    fallback name_end != null
+    var after = written.slice(name_end + 2, written.length)
+    fallback after != null
+    return after.split(" ")
+}
+
+func _code_in(fields: List<String>): Integer? {
+    var written = fields[_exit_code_field]
+    fallback written != null
+    var status: Integer? = written
+    fallback status != null
+    return _exit_code_of(status)
+}
+
+func _is_one_program(): Boolean {
+    return _command_names_a_file() or not command.is_empty and not _needs_quotes(command)
+}
+
+func _rest_a_moment() {
+    var no_files = Buffer(8)
+    var no_count: Long = 0
+    _system.wait_a_moment(no_files, no_count, _pause_milliseconds)
 }
 
 func _run_child(): Integer? {
@@ -206,6 +345,9 @@ func _command_line(): String? {
     }
     var line = _quoted_arguments(program_name)
     fallback line
+    if _replaces_the_shell and _is_one_program() {
+        line = "exec {line}"
+    }
     if working_directory {
         var folder = working_directory.written
         fallback not _holds_a_zero(folder) and Directory(working_directory).exists()
@@ -241,15 +383,58 @@ func _begin_beside(): Boolean {
 func _has_ended_beside(): Boolean {
     var status = Buffer(4)
     status._take_zeroed(4)
-    var nothing: Long = 0
-    var ended = _system.wait_for(_beside, status, _no_hang, nothing)
+    var usage = Buffer(_usage_size)
+    usage._take_zeroed(_usage_size)
+    var ended = _system._wait_with_usage(_beside, status, _no_hang, usage)
     _read_all_that_waits()
     fallback ended == _beside
     var read = status.read_integer_little_endian_at(0)
     crash read != null
     _ended_with = _exit_code_of(read)
+    var kilobytes = usage.read_long_little_endian_at(_largest_held_at)
+    crash kilobytes != null
+    _peak_megabytes = kilobytes / _kilobytes_in_a_megabyte
     _system.close(_beside_reading)
     return true
+}
+
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _megabytes_held(): Long {
+    var held: Long = 0
+    var waiting = [_beside]
+    while not waiting.is_empty {
+        var number = waiting.remove_first()
+        crash number != null
+        held = held + _resident_megabytes(number)
+        var children = _first_line("/proc/{number}/task/{number}/children")
+        var numbers = children.split(" ")
+        var index = 0
+        while index < numbers.count {
+            var child: Integer? = numbers[index]
+            if child != null {
+                waiting.append(child)
+            }
+            index = index + 1
+        }
+    }
+    return held
+}
+
+func _resident_megabytes(number: Integer): Long {
+    var sizes = _first_line("/proc/{number}/statm").split(" ")
+    var pages_text = sizes[1]
+    fallback pages_text != null
+    var pages: Long? = pages_text
+    fallback pages != null
+    return pages / _pages_in_a_megabyte
+}
+
+func _first_line(written: String): String {
+    var path: Path? = written
+    fallback path != null
+    var text = File(path).read_as_string()
+    fallback text != null
+    return text.trimmed
 }
 
 func _read_all_that_waits() {

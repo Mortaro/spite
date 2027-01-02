@@ -2373,7 +2373,7 @@ byte on any number of threads.
   sees by itself that nothing reads an attribute any more (mortaro/spite#1410).
 - **A written function is let go:** nothing reads a function's blocks once its code is written, so the
   end of a stretch gives their memory back (`Direct.let_go_of_the_written`). A build whose functions are replaced while
-  the program runs keeps them (`Slotted`), since a reload writes from them again.
+  the program runs keeps them (`Patched`), since a reload writes from them again.
 
 **When it does not apply:** a build whose functions wait for their first call, which gives out nothing for them; the copy
 of a function that counts alone, whose registers are given out as it is written.
@@ -2956,6 +2956,25 @@ objects) take it from the allocation instead.
 **When it does not apply:** a build that keeps every layout (every development build), and a
 program with more than 30000 classes. What a moron can observe: the memory, nothing else; reflection lists every
 declared attribute as before.
+
+## What reads an object's header and its tag
+
+mortaro/spite#686. An object on the heap has three parts besides its attributes: the allocator's tag in front of its
+block, its class word and its count. Each is kept only while something reads it.
+
+| Part | Read by |
+|---|---|
+| the tag's size class | every free of the block, and the count watcher of a `Buffer` |
+| the tag's class number | a release whose class is not known while compiling (`_release`, `_free_by_class`), the pending frees, the cycle collector's walks, and a hot reload looking for every live object of a class (`lowering/reload_settling.spite`) |
+| the class word | a `switch` or `.class` test, a call, an attribute read or a write through a union, a `type` or a shape, equality between the members of a union, reflection's `.class` of a value, and the test whether a function value holds its owner back |
+| the count | every retain and release, a text or buffer that grows in place while it is held once, and, after a free, the mark of a memory-counting build |
+
+A crash report reads none of them: it names the place from the `.crashes` file. So the class word is
+[left out where nothing reads it](#a-class-word-nothing-reads-is-left-out), and an item of a list held
+[in one array per attribute](#a-lists-objects-sit-in-one-array-per-attribute) has no header at all. An item that
+[sits whole in its list's storage](#a-lists-objects-sit-inside-its-storage), and a constant in the data, keep a count
+that no release brings to zero, and so does every class whose objects are never counted: that word is still
+there. The tag stays in front of every block: a free needs its size class whatever the object is.
 
 ## A class word takes two bytes
 
@@ -3922,6 +3941,55 @@ number) stays code, and so does a fill of a release with at most 16 statements. 
 a class writes that class's table again and fills the object the program already holds, as it did when the fill was code
 (`tests/reloading/hot_reload_tells_a_held_class_what_changed`).
 
+## What a class says about itself is data of the executable
+
+mortaro/spite#1588. In a release, a class object [is static data](#a-class-object-is-static-data), and a fill that only
+calls the class's constructor with constants is written into the data too. A fill that first makes the dictionaries of
+what the class says (its attributes, its functions) is written the same way, when it is made only of:
+
+- `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
+- `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
+  constant text, a whole number, `null` or a class object in the data;
+- `table["name"] = said`, each key a constant text, once;
+- the class's constructor, given constants, class objects and those dictionaries.
+
+Each dictionary is then its keys, its values, its slots and its counts in the data, as
+[a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
+data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+makes and holds nothing:
+
+```gdscript piece
+uses console = Console()
+
+func Ledger() {
+    Ledger.functions.each(show)
+}
+
+func show(function: FunctionDeclaration) {
+    console.print(function.name)
+}
+
+func entries(): Integer {
+    return 3
+}
+```
+
+`Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
+`low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
+dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
+not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
+which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
+a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
+one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
+
+**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
+union), and every fill of a program where the proof fails. Those fills run at the start as before.
+
+**What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+same object, as before.
+
 ## A class is described when the program asks it something
 
 mortaro/spite#1588. What a class says about its functions names other classes: the class of each argument, of each
@@ -4314,8 +4382,8 @@ a large callee because it was the callee's only caller is itself copied only whe
 large body would be written once for each of them.
 
 A `--hot-reload` build inlines nothing, and neither evaluates calls while compiling nor writes a copy of a callee
-for a call: every call goes through the callee's slot, so a loop that is running when a reload swaps a function
-calls the new code at its next pass ([hot_reload.md](hot_reload.md#the-parts)).
+for a call: every call goes to the callee's start, where a reload writes its jump, so a loop that is running when a reload swaps a function
+calls the new code at its next pass ([hot_reload.md](hot_reload.md#a-function-gets-its-jump-when-it-changes)).
 
 What a moron can observe: nothing in the output. The executable holds the callee once per call site.
 
@@ -4621,6 +4689,33 @@ the one that stands for it. While registers are joined, each question for that o
 before the uses are studied every register points straight at it (`PlacedObjects.shortened_root_of`,
 `shorten_every_way`, and `KeptParameters.root_of`). A chain of n copies used to be walked in full at every question, n
 times n steps (mortaro/spite#1160). Which register stands for a group is the same as before.
+
+### The parts of an object kept in registers are let go as its free function lets them go
+
+When an object lives in registers, its free function is not called: the pass that places it lets go of each part the
+free function would have let go of. It lets go of a part with the same count, plain or locked, that the free function
+uses for it, and the free function decided that by the part's class
+([plain counts where no other thread counts a class](#plain-counts-where-no-other-thread-counts-a-class)). Before,
+every such part was let go with a locked subtraction in a program with threads.
+
+```gdscript piece
+func labelled(seed: Integer): Integer {
+    var note = Note(seed)
+    notes.append(note)
+    var label = Label(note)
+    return label.note.seed + 1
+}
+```
+
+When bands run somewhere else in the program and no other thread counts a `Note`, `label` lives in registers and lets
+go of its note with a plain subtraction. A part whose class another thread counts, such as a `String` the bands make,
+keeps its lock.
+
+**Why it is right.** The free function is written for the class, and its counts hold wherever an object of the class
+is let go. A part the free function lets go through a call of its own, or takes apart in a way the pass does not read,
+keeps its lock (`InlinedFree.counts_plainly`, `PlacedObjects.plain_children`).
+
+**What a program can observe:** the time. Checked by `tests/optimizing/parts_of_a_placed_object_count_as_their_class`.
 
 ## A buffer that never leaves its function lives in the frame
 
@@ -8763,9 +8858,12 @@ several lines wherever it begins. The padding in front of the line is jumped ove
 which begins on a page in both executables, so Windows and Linux follow one rule.
 
 **When it does not apply:** a development build (`Allocation.OwnSlots` asks for no alignment), every other loop, which
-keeps its head on 32 bytes, and code outside functions, such as the slow halves and what a reload writes.
+keeps its head on 32 bytes, a loop in a function [only a stop reaches](proofs.md#a-function-only-a-stop-reaches-is-written-small),
+such as the crash report's and the parts of a function that only lead to a stop, which run at most once, and code outside
+functions, such as the slow halves and what a reload writes. Leaving out what only a crash runs takes the cost from about
+1.1 % of a small program's code to 0.3 %.
 **What a program can observe:** the time, and a larger executable: at most 63 bytes for each such loop.
-`tests/optimizing/a_small_hot_loop_begins_on_a_cache_line` reads its own machine code.
+`tests/optimizing/a_small_hot_loop_begins_on_a_cache_line` and `a_loop_only_a_crash_runs_keeps_its_place` read their own machine code.
 
 ## A block that only stops the program is written after the function
 
@@ -8851,6 +8949,12 @@ usual path doesn't make its target a loop's head, so no padding lands there.
 **When it does not apply:** a block some other way also reaches stays in place, and so does everything in a function that always ends the program.
 Development builds run no pass over the lowered program, so their code keeps its order. `--inspect=low-ir` shows `rarely runs` beside each such block.
 **What a program can observe:** nothing but time.
+
+**Why large functions are not cut further** (measured with a simulated 32 KB code cache, D5796): a small program's loop
+never misses. The compiler misses 0.55 % of its instructions, spread over 94,600 lines it touches, and those lines are
+already two thirds to four fifths full. Even the best order of whole functions, taken from the run itself, would touch 0.4 %
+fewer lines; an order the compiler can find from its calls, 0.1 %. What is left is which arms of a large function a run
+takes, and the code alone doesn't say that.
 
 ## A jump to a place already written takes two bytes when it is near
 
@@ -11411,9 +11515,13 @@ its function is made when something names it. The listing makes it, in its attri
 functions alone, a listing named `set_level` only where a write to `level` had been built before it, so the class and
 its object could list different functions (mortaro/spite#1208).
 
+A class's listing is made once and kept in the build's `Context`. It is made again only when the class's functions or
+attributes changed since (another count, another last one, or another list), and never kept for a class with a member
+template, whose listing depends on the walk it is asked in (mortaro/spite#2017).
+
 **What a program can observe:** every listing of a class names the same functions, called or not.
 
-**Checked by:** tests/reflection/every_listing_names_the_setters_of_a_template,
+**Checked by:** tests/compiling/a_class_lists_its_functions_once, tests/reflection/every_listing_names_the_setters_of_a_template,
 tests/templates/every_listing_names_the_getters_of_a_template, tests/templates/function_values.
 
 ## A listed equals is built when something calls it
@@ -11907,6 +12015,69 @@ The pass keeps `counter * scale + shift` as a place in memory for as long as it 
 
 Checked by tests/optimizing/a_counter_used_as_a_number_runs_in_lanes.
 
+### A comparison without a sign runs in lanes
+
+```gdscript piece
+func mark_the_large(values: List<UnsignedInteger>, least: UnsignedInteger, marks: List<Integer>) {
+    var index = 0
+    while index < values.count {
+        var mark = 0
+        if values[index] > least {
+            mark = 1
+        }
+        marks[index] = mark
+        index = index + 1
+    }
+}
+```
+
+An `UnsignedInteger`, an `UnsignedLong` and a `Byte` have no sign, so two of them are compared as numbers without one. The processor's vector
+comparison knows only numbers with a sign. So both sides have their top bit turned first: the smallest number without a sign becomes the
+smallest with one, and the order stays the same. That is
+one `xor` for each side, with a number set out once before the loop. `==` and `!=` need nothing.
+
+- **What a program can observe:** only time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A division runs in lanes
+
+```gdscript piece
+func sevenths(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index < numbers.count {
+        into[index] = numbers[index] / 7
+        index = index + 1
+    }
+}
+```
+
+The processor divides no whole numbers in its vector registers, but it divides decimals. An `Integer` fits a `Double` exactly, and the quotient of two
+of them, cut to a whole number, is the quotient of the `Integer`s: the `Double` misses the true quotient by less than the distance to the next whole
+number. So both sides become `Double`s, are divided, and the quotient is cut. `%` takes that quotient times the divisor from the number.
+
+- **When it applies:** to `/` and `%` of two `Integer`s where the loop as written tests nothing before it divides: by a number the compiler knows
+  isn't 0.
+- **When it does not:** a `Long`, whose quotient a `Double` can't always hold, and a division that tests its divisor in every pass.
+- **What a program can observe:** only time. Since a `Double` takes 64 bits, the loop runs four at a time.
+
+Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
+
+### A read through the place an item holds stays in order
+
+A sum over objects, and a read of objects kept inside their list, were tried in lanes with the gather instruction of AVX2 (mortaro/spite#154):
+both counted fewer instructions and ran slower than the loop as written, and many Intel processors gather more slowly still since the repair of a
+security fault in it. Measured with a small C program that does what each form does, the best of nine rounds, in nanoseconds an item:
+
+| Loop | Ryzen 4800H, in order | in lanes | Ryzen 5950X, in order | in lanes |
+|---|---|---|---|---|
+| divide by 7 (4,000 numbers) | 0.80 | 0.29 | 1.07 | 0.30 |
+| remainder by 7 | 1.01 | 0.29 | 1.42 | 0.35 |
+| sum over objects | 0.43 | 0.59 | 0.68 | 0.95 |
+| objects inside their list | 0.44 | 0.59 | 0.56 | 0.88 |
+| sum over objects (1,000,000) | 2.45 | 2.83 | 2.31 | 2.84 |
+| objects inside their list (1,000,000) | 2.12 | 2.66 | 1.69 | 2.03 |
+
 ## A call that writes back what the slot already holds is not made
 
 ```gdscript piece
@@ -12276,8 +12447,52 @@ the one before, such as a row of a contact solver, gains nothing: it is as slow 
 
 **What a program can observe:** nothing but time (`tests/optimizing/neighbouring_numbers_are_computed_in_pairs`).
 
-**Not built:** four numbers at once, `Double`s, a total of the products (`dot_product` adds in a fixed order), and pairs
-whose result is not written to neighbours.
+**Not built:** four numbers at once, `Double`s and a total of the products (`dot_product` adds in a fixed order). Pairs whose
+result is not written to neighbours are the next section.
+
+### Two neighbouring numbers stay side by side between blocks
+
+The pairs above start at two writes and end within one straight run. In a solver the numbers of a step live in registers
+and cross a test before they are written:
+
+```gdscript piece
+func push_apart(first: Spot, second: Spot, share: Float) {
+    var across = second.across - first.across
+    var along = second.along - first.along
+    var reach = across * across + along * along
+    fallback reach < share
+    var push_across = across * share
+    var push_along = along * share
+    first.across = first.across - push_across
+    first.along = first.along - push_along
+    second.across = second.across + push_across
+    second.along = second.along + push_along
+}
+```
+
+A second pass (`low_optimization_passes/paired_values`) starts at the reads instead. It takes two reads of 32-bit numbers
+side by side in one block as one read of eight bytes, then the same operation (`+`, `-`, `*`, `/`) on both halves of such a
+pair, anywhere in the function, as one operation on the pair. A pair made in one block is used in every block that block
+comes before on every path. The other side of an operation may be a pair, one number used for both halves, or two constants,
+and left stays left. Where both halves are written side by side, the pair is written with one instruction. Where a half is
+still needed alone, as `reach` needs `across * across`, it is read out of the pair: `r7 = lane 1 of r9`. The function above goes
+from 27 instructions in its low representation to 20.
+
+A group of pairs that hang together is written only where it saves at least two instructions, after every half read out
+and every number put in both halves has been counted. `measure_apart`, which only compares `across` with `along`, keeps its
+four reads: two reads and one subtraction saved cost two halves read out.
+
+A pair is made in the place where its last operand is ready, never after a half of it is read, so no read moves past the
+write it needed and no halt happens in another place. Two reads become one only when nothing between them may write the
+later one, and two writes only when nothing between them reads or writes what the first one wrote. Reads and writes of another
+thread's objects stay as they are. The same bits come out: each half is computed by the same instruction on the same two
+numbers, one number at a time, and no sum of a pair's halves is taken in another order.
+
+Counted in a small contact solver (`tests/counting/.programs/solver`, 40 rounds), the function that pushes touching bodies
+apart goes from 112,780 to 104,012 instructions, and no other function changes. Its speeds and places are `Vector3`s, whose
+`z` does not lie beside `y`, so only `x` and `y` form a pair.
+
+**What a program can observe:** nothing but time (`tests/optimizing/values_of_a_solver_are_computed_in_pairs`).
 
 ## A decimal sum is split into lanes only where every partial sum is exact
 
@@ -12381,17 +12596,23 @@ has the same two operands as before, and a `Double` rounds as it did.
 - The inner loop starts at a written number, and so does its sum. It only reads and computes, with at most one `if`: the one that compares a
   number worked out for the item with the outer counter. The sum changes only where they are equal. That `if` may be a jump or
   [no branch any more](#an-if-that-only-adds-or-picks-a-value-has-no-branch).
+- That `if` may ask one more question about the item, before or after the key: `if sale.region == region and sale.quarter == 3`. The walk
+  then adds an item only where the second answer holds. The second question doesn't read the outer counter or the sum, both ways past the
+  two questions lead to the same place, and every attribute it, or the sum after it, reads belongs to an object the loop read before its
+  first question, or lies in another column of the same list at the same place.
 - Nothing in the outer loop may change what the inner one reads: no write to the same attributes, no call that may write them, no other thread.
+  Working out a value, such as the best sum so far (`best = best.maximum(profit)`), changes nothing the inner loop reads.
   A `console.print` in the outer loop is enough to refuse: once it is built in, it writes its text to memory the pass can't name.
   What calls write is told by the proof [a loop keeps what its calls cannot write](proofs.md#a-loop-keeps-what-its-calls-cannot-write).
 - Nothing leaves the outer loop early, and nothing stands in front of the inner one that calls, writes or may stop.
 
-**When it does not:** everything above that isn't so, two sums in one inner loop, a `Long` sum that needs its overflow check, and a function that may
+**When it does not:** everything above that isn't so, two sums in one inner loop, a third question, a second question that compares with the outer
+counter or reads through another object (`sale.shop.quarter`), a `Long` sum that needs its overflow check, and a function that may
 call itself, since the table takes up to 4 KB of its frame.
 
 **What a program can observe:** only the time. Lives in `low_optimization_passes/keyed_sums`. Checked by
-`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before` and
-`a_sum_per_key_sees_what_a_started_call_changed`.
+`tests/optimizing/a_sum_per_key_walks_the_list_once`, `a_sum_per_key_that_does_not_fit_stops_as_before`,
+`a_sum_per_key_sees_what_a_started_call_changed` and `a_sum_per_key_passes_a_pick_and_a_second_test`.
 
 ## A decimal total is tested while it runs in lanes
 
@@ -12685,8 +12906,8 @@ Everything that exists to look inside a running program is compiled only into th
 
 - `--repl` and `--repl-port`: everything `--hot-reload` carries but the watcher, the console
   `Spite.ReadEvaluatePrintLoop` and the session `Spite.Session`, with the allocation counts a line may read.
-- `--hot-reload` (or `hot_reload = true` in `build.spite`): `Spite.HotReload` and `Spite.ReloadPoint`, a slot per
-  function that its first instruction jumps through, functions aligned to 32 bytes, the manifest's names of the data,
+- `--hot-reload` (or `hot_reload = true` in `build.spite`): `Spite.HotReload` and `Spite.ReloadPoint`, eight bytes of
+  room for a jump before each function, functions aligned to 32 bytes, the manifest's names of the data,
   and the check point at the end of each loop's pass.
 - `--debug-memory`: the four counts of allocations, frees and live objects and bytes, and the report of what leaked.
   An ordinary build keeps the counts only when the program reads `live_allocations()` or `live_bytes()`.

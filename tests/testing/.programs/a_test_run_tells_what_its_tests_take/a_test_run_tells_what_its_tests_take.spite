@@ -1,0 +1,78 @@
+uses program = Program()
+
+var _integers_in_a_megabyte = 131072
+var _megabytes_held = 200
+var _least_learned = 50
+var _learned_below = 1000
+var _parent_at = 1
+
+func test_a_test_holds_its_memory() {
+    var held = List<Integer>()
+    var count = _megabytes_held * _integers_in_a_megabyte
+    var index = 0
+    while index < count {
+        held.append(index)
+        index = index + 1
+    }
+    crash held.count == count
+}
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_its_run_tells_what_it_learned() {
+    var claim = claim_of_the_run()
+    var a_moment = Duration(5, 'milliseconds')
+    var told = numbers_in(claim)
+    while told.count != 2 or told[1] >= _learned_below {
+        program.sleep(a_moment)
+        told = numbers_in(claim)
+    }
+    crash told[0] >= 1
+    crash told[1] >= _least_learned
+}
+
+func claim_of_the_run(): File {
+    var number = parent_of("self")
+    var path: Path? = "/dev/shm/spite_runs/{number}"
+    crash path
+    var claim = File(path)
+    while not claim.exists() {
+        number = parent_of(number)
+        path = "/dev/shm/spite_runs/{number}"
+        crash path
+        claim = File(path)
+    }
+    return claim
+}
+
+func parent_of(process: String): String {
+    var path: Path? = "/proc/{process}/stat"
+    crash path
+    var status = File(path)
+    var text = status.read_as_string()
+    crash text != null
+    var after = text.last_index_of(")")
+    crash after != null
+    var rest = text.slice(after + 2, text.length)
+    crash rest != null
+    var fields = rest.split(" ")
+    var parent = fields[_parent_at]
+    crash parent != null and parent != "0"
+    return parent
+}
+
+func numbers_in(claim: File): List<Integer> {
+    var numbers = List<Integer>()
+    var text = claim.read_as_string()
+    fallback text != null
+    var pieces = text.split(" ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        var number: Integer? = piece
+        if number != null {
+            numbers.append(number)
+        }
+        index = index + 1
+    }
+    return numbers
+}

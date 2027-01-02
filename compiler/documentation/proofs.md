@@ -1578,6 +1578,29 @@ The names and places of all skipped tests are written into the text that `Spite.
   tests/lists/structural_index_undone, tests/lists/proven_index_check, tests/lists/call_in_index,
   tests/proofs/indexable_unproven.
 
+### An index that is never negative
+
+- **Status**: built for local counters (mortaro/spite#1429).
+- **Rule**: a local counter is a local that is no parameter, whose every `var` starts at a whole number, another
+  counter, or a sum or product of them, and whose every assignment is one of those or itself plus one of those
+  (`index = index + 1`). It is never below the smallest of its starts. The whole function is read once for it.
+- **Buys**: what [a counter that starts above 0](#a-counter-that-starts-above-0-proves-the-places-below-it) proves.
+- **Falls back**: a local with any other start or assignment, a parameter, and an attribute have no known bottom.
+- **Lives in**: `high_intermediary_representation/building/never_negative.spite` (`counted_lowest_of`, `lowest_start_in`).
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it.
+
+### A counter that starts above 0 proves the places below it
+
+- **Status**: built (mortaro/spite#1429).
+- **Rule**: a bound `place < list.count` (also with a count kept in a `var`) on a counter whose every start is at
+  least k proves `list[place - 1]` to `list[place - k]` as well, for k up to 64, until `place` is assigned.
+- **Buys**: `names[place - 1]` in a loop that starts at 1 is a `T`, not a `T?`.
+- **Falls back**: a counter that may start at 0 proves only `list[place]`, and `list[place - 1]` stays a `T?`.
+- **Lives in**: `high_intermediary_representation/building/loops.spite` (`note_the_places_below`), beside the bound
+  readers `read_a_counted_list` and `read_a_counted_local`.
+- **Checked by**: tests/lists/a_counter_from_one_reads_the_place_before_it,
+  tests/lists/.programs/a_counter_from_zero_does_not_read_the_place_before_it.
+
 ### A proven read halts outside its list
 
 - **Status**: built.
@@ -3186,7 +3209,10 @@ every build.
   addresses](optimizations.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses)
   (`Call.hashes_constant_texts` on the class's `_text_hash` call, `Call.compares_constant_keys` on its `_same_text`
   call).
-- **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole.
+- **Falls back**: the class hashes and compares bytes, as before; so does a program whose texts are not held whole, and
+  a dictionary class that a class object's fill makes in a release, whose dictionaries may be [written into the
+  data](optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable) with their slots worked out while
+  compiling (`high_optimization_passes/static_class_objects`, `HighProgram.hashed_by_content`).
 - **Lives in**: `proofs/constant_text_holders` (`mark_the_dictionaries`), lowered in `lowering/calls.spite`.
 - **Checked by**: tests/optimizing/texts_compared_by_address (a dictionary of literal keys answers, orders and prints as
   before, and its class's `_tag_of` hashes no bytes; a dictionary of the same shape given a joined key keeps hashing
@@ -5843,6 +5869,21 @@ everywhere, each for a reason:
 - **Lives in**: `high_optimization_passes/lent_attributes/given_next.spite`, asked by `replaced_items.spite` (`gives_an_item_again`).
 - **Checked by**: tests/memory/a_page_replaced_and_opened_at_once_is_not_counted,
   tests/memory/two_desks_that_share_a_list_keep_their_open_page.
+
+### Items a list only moves among its slots stay held
+
+- **Status**: built for `reverse` and `swap` (mortaro/spite#106).
+- **Rule**: a function of a list that reads two slots into names and then writes each name into one of the same two slots lets no item go,
+  however the two slots lie: every item it read is in the list again, and the names held each one while its slot was written. So
+  `pages.reverse()` and `pages.swap(0, 1)` leave `desk.open` uncounted. Each block of the function is looked at alone, a loop's body too, and nothing in it
+  may assign a name or call anything between the first read and the last write.
+- **Falls back**: the function counts as letting go, as [another list's items may be replaced](#another-lists-items-may-be-replaced) says. So do
+  `insert` and `prepend`: they move every item one slot up and write the new one into the slot that is free then, which lets nothing go, but one block alone
+  doesn't show it. `remove_at` does let an item go, so it can't be made safe: after `desk.take(1)` and `desk.pages.remove_at(1)`, an uncounted
+  `desk.open` would point at a page that is freed, and `desk.open.words` would read freed memory.
+  With three slots or more, two names may stand for one slot, and an item could be written over twice, so such a function counts as letting go.
+- **Lives in**: `high_optimization_passes/lent_attributes/moved_items.spite`, asked by the pass for each call that writes an item.
+- **Checked by**: tests/memory/a_desk_that_turns_its_pages_lends_its_page.
 
 ### No other thread touches a singleton
 

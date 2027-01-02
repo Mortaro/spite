@@ -399,6 +399,12 @@ func test_a_lookup_through_a_passed_brace_reads_its_parents() {
     crash program.answers(["zoom 2 parent is the camera true", "the orbit is under the program true", "## Lookups that walk their parents (0)"])
 }
 
+func test_a_loop_only_a_crash_runs_keeps_its_place() {
+    var program = Started("optimizing", "a_loop_only_a_crash_runs_keeps_its_place")
+    program.flags = ["--release", "--inspect=machine-code"]
+    crash program.answers(["loops moved onto a line in what only a crash runs: 0", "loops moved onto a line elsewhere: true"])
+}
+
 func test_a_new_list_of_numbers_is_written_in_place() {
     var program = Started("optimizing", "a_new_list_of_numbers_is_written_in_place")
     program.flags = ["--release", "--inspect=high-ir"]
@@ -994,6 +1000,12 @@ func test_neighbouring_numbers_are_computed_in_pairs() {
     crash program.answers(["compared 8640 wrong 0", "2 2 3.75", "computed two at once: true"])
 }
 
+func test_values_of_a_solver_are_computed_in_pairs() {
+    var program = Started("optimizing", "values_of_a_solver_are_computed_in_pairs")
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["compared 19008 wrong 0", "a push is computed two at once: true", "a distance alone is computed two at once: false"])
+}
+
 func test_optimization_report_links_open() {
     var program = Started("optimizing", "optimization_report_links_open")
     program.flags = ["--optimization-report=.spite/reports/optimization_report_links_open.md"]
@@ -1052,6 +1064,13 @@ func test_plain_counts_of_a_union() {
     var program = Started("optimizing", "plain_counts_of_a_union")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["reshaped: 260584", "a union only the passes make: locked counts false", "a type only the passes make: locked counts false", "a class the passes share: locked counts true"])
+}
+
+# ../../compiler/documentation/optimizations.md#the-parts-of-an-object-kept-in-registers-are-let-go-as-its-free-function-lets-them-go
+func test_parts_of_a_placed_object_count_as_their_class() {
+    var program = Started("optimizing", "parts_of_a_placed_object_count_as_their_class")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["reshaped: 4840187 18003000 18055890 12000", "locked counts where a label lets go of its note: 0", "locked counts where a keeper lets go of its note and its name: 1"])
 }
 
 func test_plain_program_carries_no_scheduler() {

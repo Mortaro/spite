@@ -755,6 +755,11 @@ func write_a_conversion(step: LowIntermediaryRepresentation.Vector.Step) {
         one(_whole_prefix, 90, target, source)
         one(_whole_prefix, 90, scratch, second_source)
         one(0, _low_half_to_high_opcode, target, scratch)
+    } else if step.from_format == 'double' and step.format == 'whole_32' {
+        var second_half = register_of(step.left, 1)
+        one(_whole_prefix, _convert_doublewords_to_doubles_opcode, target, source)
+        one(_whole_prefix, _convert_doublewords_to_doubles_opcode, scratch, second_half)
+        one(0, _low_half_to_high_opcode, target, scratch)
     } else if step.format == 'double' {
         var prefix = _single_prefix
         var opcode = _convert_doublewords_to_doubles_opcode
