@@ -74,6 +74,9 @@ spite --standard-library-path=../my_library
 The folder is relative to the program's, or absolute. The program can read it as `Build.standard_library_path`. A `load` of the
 standard library isn't needed ([programs.md](programs.md#the-standard-library-needs-no-load)).
 
+A file belongs to the library only when it lies in the library folder this build uses. A program may have a folder `standard_library/common` of its own, and
+everything in it is the program's: its functions need bodies like any other.
+
 ### A library file is named the same on every machine
 
 Errors and crash reports name a file of the library by its place in the library, wherever that is on the disk, so a program

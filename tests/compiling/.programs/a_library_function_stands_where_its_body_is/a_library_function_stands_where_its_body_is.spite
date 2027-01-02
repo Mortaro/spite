@@ -1,0 +1,86 @@
+uses console = Console()
+uses program = Program()
+
+var root: Path = ".spite/changed_library"
+var shared: Path = ".spite/changed_library/library/common/spite/file.spite"
+
+func ALibraryFunctionStandsWhereItsBodyIs() {
+    var before = Directory(root)
+    crash not before.exists() or before.remove_all()
+    crash before.create()
+    var app_path = root.joined("app")
+    var app = Directory(app_path)
+    crash app.create()
+    copy_the_library()
+    var entry_path = root.joined("app/app.spite")
+    write_file(entry_path, "uses console = Console()\n\nfunc App() \{\n    console.print(1)\n}\n")
+    var whole = compiled_errors()
+    console.print("the library as it is:", whole.is_empty)
+    declare_it_in_common_too()
+    leave_it_out_of_a_system()
+}
+
+# ../../../../documentation/packages.md#a-function-without-a-body
+func declare_it_in_common_too() {
+    var written = read_file(shared)
+    write_file(shared, "{written}\nfunc _seek(handle: Long, offset: Long, origin: Integer): Integer\n")
+    var errors = compiled_errors()
+    var is_refused = errors.contains(
+        "error: '_seek' has no body here, and another file of the class writes it (standard_library://",
+    )
+    console.print("declared in common too, refused:", is_refused)
+    write_file(shared, written)
+}
+
+# ../../../../compiler/documentation/systems.md
+func leave_it_out_of_a_system() {
+    rename_it_in("windows")
+    rename_it_in("linux")
+    var errors = compiled_errors()
+    var is_named = errors.contains("standard_library://common/spite/file.spite:") and errors.contains("error: this class has no function '_seek'")
+    console.print("a system without it, told with its caller:", is_named)
+}
+
+func rename_it_in(system: String) {
+    var place: Path? = "{root}/library/{system}/spite/file.spite"
+    crash place
+    var written = read_file(place)
+    var renamed = written.replace("func _seek(", "func _seek_elsewhere(")
+    write_file(place, renamed)
+}
+
+func copy_the_library() {
+    var here = program.working_directory()
+    crash here
+    var library = "{here}/../../../../standard_library".replace("\\", "/")
+    var copying = Process("git", ["-c", "alias.copied=!cp -r '{library}' '{here}/{root}/library'", "copied"])
+    var code = copying.run()
+    crash code != null
+    crash code == 0
+}
+
+func compiled_errors(): String {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, ["--validate-unreached", "--standard-library-path=../library"])
+    compiling.working_directory = root.joined("app")
+    compiling.keeps_errors_apart = true
+    var code = compiling.run()
+    crash code != null
+    var errors = compiling.read_errors_as_string()
+    crash errors != null
+    console.print("exit code", code)
+    return errors
+}
+
+func read_file(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func write_file(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
