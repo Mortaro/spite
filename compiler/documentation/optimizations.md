@@ -3519,6 +3519,43 @@ a read inside a function the table was handed to.
 
 - **Checked by**: tests/dictionaries/a_constant_key_of_a_constant_dictionary_is_its_entry
 
+## A dictionary that never changes is looked up by its keys
+
+mortaro/spite#2097, D5814. When [one table in the data](#a-list-of-constants-nothing-changes-is-made-once) stands for a dictionary
+attribute, the compiler knows every key it holds. A read by a key only known while the program runs is then a call of a function
+made for exactly these keys, `_known$<attribute>(key)`, which answers what the dictionary would, `null` for a key it lacks:
+
+```gdscript piece
+var _worths: Dictionary<Integer, Integer> = {2: 3, 4: 4, 6: 5}
+
+func worth_of(chosen: Integer): Integer? {
+    return _worths[chosen]
+}
+```
+
+Nothing is hashed. The function asks:
+
+- for up to 8 numbers or enum values, each in turn;
+- for more, whether the key is below the middle one, again and again, and then each of the 4 or fewer left;
+- for up to 8 texts, each in turn, its length before its bytes;
+- for more texts, first the length, and then each text of that length.
+
+When more than 4 texts have one length, the dictionary is asked as before: comparing them one by one was slower than hashing.
+
+When no other read of the dictionary is left, the dictionary isn't made at all. A read such as `keys()`, `values()` or `count` keeps it, with
+its order.
+
+**When it does not apply:** where the attribute is no such table, a key that may be `null`, and a read inside a function the
+table was handed to.
+
+**What a moron can observe:** only the time and the size of the executable. Measured with 20 million lookups, the middle of five runs: 2
+to 64 numbers took 47 to 93 ms in place of 150 to 205, as many enum values 20 to 89 in place of 97 to 142, 2 and 4 texts 90 and 130 in
+place of 277 and 318, and 8 and 16 texts of different lengths 137 and 188 in place of 347 and 313.
+
+**Checked by**: tests/dictionaries/a_dictionary_that_never_changes_is_looked_up_by_its_keys.
+
+**Where:** `high_optimization_passes/constant_tables/known_lookups.spite`, before the reads by a constant key are folded.
+
 ## A read through a constant list of objects is its constant
 
 mortaro/spite#764. A list written out of objects that are made with constants holds the same values always, when nothing writes what is read:
@@ -7398,7 +7435,8 @@ Lives in `high_optimization_passes/repeated_calls`, before loops are split over 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
 anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
 **What a program can observe:** the time. Checked by
-`tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
+`tests/optimizing/a_repeated_call_is_made_once`, `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again` and
+`tests/optimizing/two_equal_lookups_are_made_once`, whose lookup in a dictionary of numbers is asked once.
 
 ## A call that does nothing is left out
 

@@ -2421,9 +2421,8 @@ program on under its own name, is never judged.
 - **Rule**: `function_writes_parameter(...)` and `.is_mutated` fold: a write is an attribute or item set, a call that
   writes, or passing it to a written parameter; storing it is not (Mortaro left it to performance, 2026-11-26: "you
   tell me whats best performance"): `_write_value` writes only `this`, what a `Buffer` does without a body writes its
-  bytes and nothing it holds, since bytes hold no object (reading the bits of a dictionary's whole-number key counts
-  as such a write too, and as a read only where the [tables of constants](optimizations.md#a-list-of-constants-nothing-changes-is-made-once)
-  ask, `Facts.knows_a_key_is_only_read`: no rule an author sees changes with it), a function keeps the slots it stores into
+  bytes and nothing it holds, since bytes hold no object, and `Dictionary._key_bits`, which has no body either, writes
+  nothing, so a lookup only reads for every kind of key (mortaro/spite#2096), a function keeps the slots it stores into
   `this` or a parameter (`stored`), a caller adds them to what the holding locals hold (`contents`, locals joined when
   one is named from or read out of another), and a write to something read out of a holder marks what it holds (`h:`
   slots, which count as the parameter); a value call in an observer nothing subscribes to never runs, so it writes
@@ -2439,7 +2438,8 @@ program on under its own name, is never judged.
 - **Lives in**: the proof `proofs/compile_time_facts`, reading `building/facts.spite` (`writes`, `callee_writes`).
 - **Checked by**: tests/functions/parameter_writes, tests/functions/parameter_write_rows, tests/types/run_time_kinds,
   tests/functions/an_argument_changed_through_a_function_value_is_mutated,
-  tests/lists/a_getter_that_fills_a_list_of_its_own_changes_nothing; tests/functions/parameter_write_question,
+  tests/lists/a_getter_that_fills_a_list_of_its_own_changes_nothing, tests/getters/a_getter_that_looks_a_key_up_only_reads,
+  tests/getters/a_getter_that_writes_an_entry_does_something; tests/functions/parameter_write_question,
   tests/functions/snapshot_argument_writes, tests/templates/a_cast_to_boolean_that_hands_on_a_change.
 
 ### Whether a class keeps state
