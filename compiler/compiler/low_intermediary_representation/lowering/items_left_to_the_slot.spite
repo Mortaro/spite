@@ -1,0 +1,25 @@
+# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var library_members = Symbols.LibraryMembers()
+
+func ItemsLeftToTheSlot(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+}
+
+func leave(list: Integer, class_key: String) {
+    var owner = lowering.state.layout.program.class_named(class_key)
+    crash owner
+    var written = owner.file.path.replace("\\", "/")
+    var element = owner.bound_types["$element_type"]
+    fallback element and written.ends_with("/common/spite/list.spite")
+    var holds_items_inside = lowering.state.layout.inline_stride_of(class_key) > 0
+    fallback holds_items_inside or lowering.counts_in_a_place(element)
+    var length = owner.attribute_named(library_members.length)
+    crash length
+    var offset = lowering.state.layout.offset_of(length)
+    var zero = lowering.constant(0)
+    var emptied = LowIntermediaryRepresentation.Instructions.Store(list, offset, zero, 'bits_32', "", false)
+    lowering.emit(emptied)
+}

@@ -99,6 +99,27 @@ func holds_its_items_inside(call: HighIntermediaryRepresentation.Values.Call): B
     return lowering.state.layout.inline_stride_of(list_key) > 0 or lowering.state.layout.columnar.contains(list_key)
 }
 
+# ../../../documentation/optimizations.md#a-name-for-an-item-in-its-slot-is-never-counted
+func names_an_item_in_its_list(given: Compiler.Value?): Boolean {
+    var read = given
+    if read.class == HighIntermediaryRepresentation.Values.Conversion {
+        fallback read.kind == 'proven'
+        read = read.converted
+    }
+    fallback read.class == HighIntermediaryRepresentation.Values.Call
+    if may_miss_an_item_in_its_list(read) {
+        return true
+    }
+    var library_members = Symbols.LibraryMembers()
+    fallback read.function.name == library_members.list_read_value
+    return lowering.state.layout.inline_stride_of(read.function.owner) > 0
+}
+
+# ../../../documentation/optimizations.md#a-name-for-an-item-in-its-slot-is-never-counted
+func may_miss_an_item_in_its_list(read: HighIntermediaryRepresentation.Values.Call): Boolean {
+    return gets.is_a_plain_get(read) and lowering.state.layout.inline_stride_of(read.function.owner) > 0
+}
+
 # ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
 func held_item_or_null(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var lowering_counting = Counting(lowering.state)
@@ -127,6 +148,14 @@ func held_item_or_null(call: HighIntermediaryRepresentation.Values.Call): Lowere
     lowering.emit(test)
     lowering.switch_to(reading)
     var address = address_of_item(owner, call.receiver, list.value, at.value, element)
+    if holds_its_items_inside(call) {
+        var placed = LowIntermediaryRepresentation.Instructions.Copy(held, address)
+        lowering.emit(placed)
+        lowering.jump_to(after)
+        lowering.switch_to(after)
+        keep_until_the_item_is_read(outer)
+        return lowering.single(held)
+    }
     var region = lowering.items_region_of(owner.key, element)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(held, address, 0, 'bits_64', true, region, false)
     lowering.emit(loaded)
