@@ -7290,6 +7290,29 @@ anything but locals, attributes, singletons, numbers and texts; an answer that i
 **What a program can observe:** the time. Checked by
 `tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
 
+## A function asked often keeps its last answer
+
+A function of the entry class that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), holds a loop or
+calls one that does, and is asked in two places or inside a loop keeps its last answer (D5647, D5644). Its parameters and its answer are
+whole numbers, `Boolean`s or an enum's values, so a kept answer holds no object and no memory. The entry class gets, for each such
+function, a flag `_keptN$fresh`, the answer and the arguments it was given. The function asks first: when the flag is set and each
+argument is the one kept, it answers the kept answer. Each of its answers is kept before it is given.
+
+Every write to what the function reads [marks the answer as old](proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read):
+one store of `false` in the flag, after the statement that writes. A loop that writes and never asks the function is marked once, before
+it, and not at each turn.
+
+**When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its
+own, since a second thread could see half an answer; a program that makes its entry class a second time; a function given a list, a text, an
+object or a decimal number, since keeping it would hold the object or compare `-0.0` with `0.0`; a function asked once; a statement that writes
+what the function reads through a function of another class and also asks the function, since the write could come first. A program without such a
+function is compiled as before.
+**What a program can observe:** the time. Checked by `tests/optimizing/a_function_asked_often_keeps_its_last_answer` and
+`tests/optimizing/a_function_beside_a_started_call_keeps_nothing`.
+
+Lives in `high_optimization_passes/kept_answers`, after the passes that work out answers while compiling, which a written function would stop,
+and before loops are split over threads.
+
 ## A call that does nothing is left out
 
 ```gdscript piece

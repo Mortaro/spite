@@ -228,7 +228,7 @@ func place_a_mark(mark: Mark) {
         mark.block.statements.insert(mark.place, old)
     } else if mark.kind == "after" {
         mark.block.statements.insert(mark.place + 1, old)
-    } else {
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Return {
         var answered = answered_after_a_mark(statement, old)
         mark.block.statements[mark.place] = answered
     }
@@ -239,14 +239,19 @@ func answered_after_a_mark(
     old: Compiler.Statement,
 ): HighIntermediaryRepresentation.Statements.Block {
     var made = HighIntermediaryRepresentation.Statements.Block(statement.line)
-    var value = statement.value
-    crash value
+    crash statement.value
     answer_count = answer_count + 1
     var name = "kept$answer{answer_count}"
-    var holding = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, statement.line, "")
+    var holding = HighIntermediaryRepresentation.Statements.Declare(
+        name,
+        statement.value.value_type,
+        statement.value,
+        statement.line,
+        "",
+    )
     made.statements.append(holding)
     made.statements.append(old)
-    var read = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(statement.value.value_type, name)
     var answered = HighIntermediaryRepresentation.Statements.Return(read, statement.line)
     made.statements.append(answered)
     return made
@@ -271,7 +276,13 @@ func ask_the_kept_first(built: HighIntermediaryRepresentation.HighFunction) {
         condition = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', condition, same, null)
         var given_name = "{stem}given{index}"
         var passed_again = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
-        var noted = HighIntermediaryRepresentation.Statements.Declare(given_name, parameter.parameter_type, passed_again, line, "")
+        var noted = HighIntermediaryRepresentation.Statements.Declare(
+            given_name,
+            parameter.parameter_type,
+            passed_again,
+            line,
+            "",
+        )
         body.statements.append(noted)
         index = index + 1
     }
@@ -322,13 +333,18 @@ func kept_before(
     function: Model.FunctionModel,
 ): HighIntermediaryRepresentation.Statements.Block {
     var made = HighIntermediaryRepresentation.Statements.Block(statement.line)
-    var value = statement.value
-    crash value
+    crash statement.value
     answer_count = answer_count + 1
     var name = "kept$answer{answer_count}"
-    var holding = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, statement.line, "")
+    var holding = HighIntermediaryRepresentation.Statements.Declare(
+        name,
+        statement.value.value_type,
+        statement.value,
+        statement.line,
+        "",
+    )
     made.statements.append(holding)
-    var read = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(statement.value.value_type, name)
     var noted_answer = attribute_written(answer, read, statement.line)
     made.statements.append(noted_answer)
     var index = 0
@@ -341,7 +357,7 @@ func kept_before(
     }
     var now_fresh = fresh_written_as(1, statement.line)
     made.statements.append(now_fresh)
-    var read_again = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var read_again = HighIntermediaryRepresentation.Values.LocalRead(statement.value.value_type, name)
     var answered = HighIntermediaryRepresentation.Statements.Return(read_again, statement.line)
     made.statements.append(answered)
     return made

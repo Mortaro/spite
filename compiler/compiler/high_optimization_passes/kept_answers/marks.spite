@@ -1,15 +1,14 @@
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 
 var walk = Proofs.FixpointLoops.ValueWalk()
-var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
-var owner_key = ""
 var asked_key = ""
 var reads = List<String>()
 var found = List<Mark>()
 var gives_up = false
 var reaching = Dictionary<String, Boolean>()
-var own_functions = List<String>()
 var nothing_named = List<String>()
+var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
+var own_functions: List<String>
 
 func Marks(
     starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches,
@@ -17,7 +16,6 @@ func Marks(
     starting_own_functions: List<String>,
 ) {
     reaches = starting_reaches
-    owner_key = starting_owner
     own_functions = starting_own_functions
 }
 
@@ -115,16 +113,26 @@ func marks_after(
     found.append(after)
 }
 
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func statement_writes(statement: Compiler.Statement): Boolean {
     var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.stays_in_one_function = true
     effects.note_a_statement(statement)
-    return effects.may_change_what_reads(nothing_named, reads)
+    return writes_by_itself(effects)
 }
 
 func value_writes(value: Compiler.Value?): Boolean {
     var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.stays_in_one_function = true
     effects.note_a_value(value)
-    return effects.may_change_what_reads(nothing_named, reads)
+    return writes_by_itself(effects)
+}
+
+func writes_by_itself(effects: HighOptimizationPasses.RepeatedCalls.Effects): Boolean {
+    if effects.changes_anything or reads.any(effects.written.contains) {
+        return true
+    }
+    return effects.called.any(other_writes)
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
