@@ -1,10 +1,8 @@
 uses base64 = Base64()
-uses ports = FreePort()
 
 var signer = Buffer()
 var done = false
-
-var _port = ports.take_for("first")
+var port = 0
 var _hello_of_tls_1_2 = "FgMBAHIBAABuAwMAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHwAACMArwCzAL8AwAQAAPQAAAA4ADAAACWxvY2FsaG9zdAAKAAYABAAXABgACwACAQAADQAOAAwEAwUDCAQIBQQBBQEAFwAA/wEAAQA="
 var _end_of_the_server_hello = "DgAAAA=="
 var _longest_wait = Duration(20, 'seconds')
@@ -12,7 +10,7 @@ var _longest_wait = Duration(20, 'seconds')
 func visit() {
     var client = Tcp.Client()
     client.idle_limit = _longest_wait
-    crash client.connect_locally(_port)
+    crash client.connect_locally(port)
     var hello = base64.decode(_hello_of_tls_1_2)
     var last = base64.decode(_end_of_the_server_hello)
     crash hello and last

@@ -1,19 +1,16 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var server = Http.Server()
 var served = 0
 
 var _past_the_idle_limit_milliseconds: Long = 400
-var _server_port = ports.take_for("first")
 
 func HttpKeepAlive() {
-    load "../../../.shared/free_port"
     var four_hundred_milliseconds = Duration(_past_the_idle_limit_milliseconds, 'milliseconds')
     var idle_limit = Duration(100, 'milliseconds')
     server.idle_limit = idle_limit
-    crash server.listen_locally(_server_port)
+    crash server.listen_at_any_free_port()
     var first_connection = connected()
     ask(first_connection, "/first", "")
     ask(first_connection, "/second", "")
@@ -39,7 +36,7 @@ func serve_one() {
 func connected(): Tcp.Client {
     var loopback: IpAddress? = "127.0.0.1"
     var client = Tcp.Client()
-    crash client.connect(loopback, _server_port)
+    crash client.connect(loopback, server.port)
     return client
 }
 

@@ -1,18 +1,15 @@
 uses console = Console()
-uses ports = FreePort()
 
 var http = Http.Server()
 
-var _port = ports.take_for("first")
 var _ok_status = 200
 var _no_content_status = 204
 var _not_modified_status = 304
 
 func WebAnswersWithoutABodyKeepTheConnection() {
-    load "../../../.shared/free_port"
-    crash http.listen_locally(_port)
+    crash http.listen_at_any_free_port()
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(http.port)
     var head_lines = exchange(client, "HEAD /first HTTP/1.1\r\nhost: 127.0.0.1\r\n\r\n", _ok_status, "hidden")
     console.print("the answer to HEAD:", head_lines[0])
     var after_head = exchange(client, "GET /second HTTP/1.1\r\nhost: 127.0.0.1\r\n\r\n", _ok_status, "shown")
