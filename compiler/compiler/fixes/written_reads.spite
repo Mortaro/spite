@@ -1,0 +1,95 @@
+singleton
+
+uses writer = Fixes()
+uses replacements = Printers.Spite.Replacements()
+
+var earlier = Dictionary<String, Boolean>()
+var names_made = List<String>()
+var functions_made = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+var replacements_seen = 0
+var changes_seen = 0
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func look() {
+    earlier = read_since(0, 0)
+}
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func holds(name: String): Boolean {
+    return earlier.contains(name)
+}
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func note_a_function_made(name: String, declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
+    names_made.append(name)
+    functions_made.append(declaration)
+}
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func close() {
+    replacements_seen = replacements.replacing.count
+    changes_seen = writer.later_changes.count
+}
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func met_by_a_later_read(): Validators.Answer {
+    var answer = Validators.Answer()
+    fallback not names_made.is_empty
+    var later = read_since(replacements_seen, changes_seen)
+    var index = 0
+    while index < names_made.count {
+        var name = names_made[index]
+        var declaration = functions_made[index]
+        crash declaration
+        if later.contains(name) {
+            var text = "'{name}' became a function in this compile, and another fix of it wrote '{name}' as a read, which would be the function itself: nothing was saved, and this is a fault of the compiler"
+            var problem = Diagnostics.Problem(declaration.path, declaration.line, text)
+            answer.mistakes.append(problem)
+        }
+        index = index + 1
+    }
+    names_made = List<String>()
+    functions_made = List<AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration>()
+    return answer
+}
+
+# ../../documentation/fixes.md#a-getter-and-a-function-change-places
+func read_since(first_replacement: Integer, first_change: Integer): Dictionary<String, Boolean> {
+    var nothing = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(nothing)
+    var index = first_replacement
+    while index < replacements.replacing.count {
+        var written = replacements.replacing[index]
+        walk.read_expression(written)
+        index = index + 1
+    }
+    index = first_change
+    while index < writer.later_changes.count {
+        var change = writer.later_changes[index]
+        change.written.each(walk.read_statement)
+        index = index + 1
+    }
+    var read = Dictionary<String, Boolean>()
+    index = 0
+    while index < walk.expressions.count {
+        var found = walk.expressions[index]
+        var name = name_read(found)
+        if not name.is_empty {
+            read[name] = true
+        }
+        index = index + 1
+    }
+    return read
+}
+
+func name_read(found: AbstractSyntaxTree.Walk.Found.Expression): String {
+    fallback not found.is_called
+    var expression = found.expression
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression {
+        return expression.name
+    }
+    if expression.class == AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression {
+        return expression.name
+    }
+    return ""
+}

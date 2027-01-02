@@ -132,6 +132,13 @@ its own, as [every call in an argument](../../documentation/style.md#one-call-pe
 A function in which another fix of the same compile still waits is judged in the next round, on its changed code: a class test that is decided
 while compiling is no change to the object.
 
+### A fix waits for one that changed its name
+
+Each fix judges the program as it was built, so it doesn't see what another fix of the same round wrote. A fix that renames a getter or a function, or removes a
+function that only hands on, waits for the next round when a name it changes was written as a read by another fix, or a call it would rewrite is rewritten already.
+`get_summed()` is then `summed` in the source before `get_summed` is looked at again, and becomes `summed()` with the rename. After the getters and functions changed
+places, a read of a new function's name that a later fix wrote stops the compile, with nothing saved: it would answer the function itself.
+
 A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
 call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
 stands right of an `and` or an `or`, after something else that is worked out first, or in a tag. There the getter stays as it is, and the error names the line.
