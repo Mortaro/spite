@@ -5,16 +5,15 @@ singleton
 type WrittenForm {
     takes: Function<MetFile, Boolean>
     desugar: Function<MetFile, Nothing>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
 }
 
 type TypedForm {
     takes: Function<MetForm, Boolean>
     desugar: Function<MetForm, Nothing>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
 }
 
-uses form_order = FormOrder()
 uses shown_forms = ShownForms()
 uses environment = Environment()
 
@@ -22,12 +21,12 @@ var _written = List<WrittenForm>()
 var _written_made = List<WrittenForm>()
 var _written_order = List<String>()
 var _written_names = List<String>()
-var _written_waits = List<List<String>>()
+var _written_runs_after = List<List<String>>()
 var _typed = List<TypedForm>()
 var _typed_made = List<TypedForm>()
 var _typed_order = List<String>()
 var _typed_names = List<String>()
-var _typed_waits = List<List<String>>()
+var _typed_runs_after = List<List<String>>()
 
 # ../../documentation/desugaring.md#see-the-plain-forms
 func get_plain_forms_text(): String {
@@ -44,7 +43,8 @@ func write_the_members(tree: AbstractSyntaxTree.Shapes.SourceFile) {
 func desugar_a_file(met: MetFile) {
     if _written.is_empty {
         open_the_written(Written)
-        var order = form_order.placed(_written_names, _written_waits)
+        var running_order = RunningOrder(_written_names, _written_runs_after)
+        var order = running_order.placed()
         order.each(place_written)
     }
     var index = 0
@@ -67,9 +67,9 @@ func add_written(part: Class) {
     _written_made.append(form)
     var name = part.name_with_outer_classes
     _written_names.append(name)
-    var earlier = form.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _written_waits.append(waits)
+    var earlier = form.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _written_runs_after.append(earlier_names)
 }
 
 func place_written(index: Integer) {
@@ -85,7 +85,8 @@ func place_written(index: Integer) {
 func desugar(met: MetForm) {
     if _typed.is_empty {
         open_the_typed(Typed)
-        var order = form_order.placed(_typed_names, _typed_waits)
+        var running_order = RunningOrder(_typed_names, _typed_runs_after)
+        var order = running_order.placed()
         order.each(place_typed)
     }
     var index = 0
@@ -123,9 +124,9 @@ func add_typed(part: Class) {
     _typed_made.append(form)
     var name = part.name_with_outer_classes
     _typed_names.append(name)
-    var earlier = form.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _typed_waits.append(waits)
+    var earlier = form.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _typed_runs_after.append(earlier_names)
 }
 
 func place_typed(index: Integer) {

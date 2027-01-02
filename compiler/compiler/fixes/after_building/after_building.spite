@@ -2,35 +2,35 @@ singleton
 
 type NamedFix {
     at_a_name: Function<List<Fixes.PlaceBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
 type ValueFix {
     at_a_value: Function<List<Fixes.PlaceBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
 type StatementFix {
     at_a_statement: Function<List<Fixes.PlaceBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
 type RecordedFix {
     at_a_recorded_site: Function<List<Fixes.PlaceBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
 type FinishedFix {
     over_the_built_program: Function<List<Fixes.PlaceBeingFixed.Kind>>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     should_run: Function<Fixes.PlaceBeingFixed, Boolean>
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
@@ -94,38 +94,38 @@ func add(part: Class) {
     var name = part.name_with_outer_classes
     if part.satisfies_type(NamedFix) {
         var named = part()
-        var named_earlier = named.must_run_after()
-        var named_waits = named_earlier.map_name_with_outer_classes()
+        var named_earlier = named.runs_after()
+        var named_earlier_names = named_earlier.map_name_with_outer_classes()
         var named_kinds = named.at_a_name()
-        _at_names.add(named, name, named_waits, named_kinds)
+        _at_names.add(named, name, named_earlier_names, named_kinds)
     }
     if part.satisfies_type(ValueFix) {
         var valued = part()
-        var valued_earlier = valued.must_run_after()
-        var valued_waits = valued_earlier.map_name_with_outer_classes()
+        var valued_earlier = valued.runs_after()
+        var valued_earlier_names = valued_earlier.map_name_with_outer_classes()
         var valued_kinds = valued.at_a_value()
-        _at_values.add(valued, name, valued_waits, valued_kinds)
+        _at_values.add(valued, name, valued_earlier_names, valued_kinds)
     }
     if part.satisfies_type(StatementFix) {
         var stated = part()
-        var stated_earlier = stated.must_run_after()
-        var stated_waits = stated_earlier.map_name_with_outer_classes()
+        var stated_earlier = stated.runs_after()
+        var stated_earlier_names = stated_earlier.map_name_with_outer_classes()
         var stated_kinds = stated.at_a_statement()
-        _at_statements.add(stated, name, stated_waits, stated_kinds)
+        _at_statements.add(stated, name, stated_earlier_names, stated_kinds)
     }
     if part.satisfies_type(RecordedFix) {
         var recorded = part()
-        var recorded_earlier = recorded.must_run_after()
-        var recorded_waits = recorded_earlier.map_name_with_outer_classes()
+        var recorded_earlier = recorded.runs_after()
+        var recorded_earlier_names = recorded_earlier.map_name_with_outer_classes()
         var recorded_kinds = recorded.at_a_recorded_site()
-        _at_sites.add(recorded, name, recorded_waits, recorded_kinds)
+        _at_sites.add(recorded, name, recorded_earlier_names, recorded_kinds)
     }
     if part.satisfies_type(FinishedFix) {
         var finished = part()
-        var finished_earlier = finished.must_run_after()
-        var finished_waits = finished_earlier.map_name_with_outer_classes()
+        var finished_earlier = finished.runs_after()
+        var finished_earlier_names = finished_earlier.map_name_with_outer_classes()
         var finished_kinds = finished.over_the_built_program()
-        _over_all.add(finished, name, finished_waits, finished_kinds)
+        _over_all.add(finished, name, finished_earlier_names, finished_kinds)
     }
 }
 

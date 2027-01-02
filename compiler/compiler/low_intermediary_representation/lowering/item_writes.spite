@@ -1,0 +1,81 @@
+# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var addressed_list: Integer
+
+func ItemWrites(starting_lowering: FunctionLowering, starting_list: Integer) {
+    lowering = starting_lowering
+    addressed_list = starting_list
+}
+
+# ../../../documentation/optimizations.md#a-lists-objects-sit-inside-its-storage
+func write_in_place(address: Integer, value: Lowered, stride: Integer, class_key: String) {
+    var lowering_counting = Counting(lowering.state)
+    var parts = PartsInside(lowering)
+    parts.keep(value.value, class_key)
+    var size = lowering.constant(stride)
+    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(address, value.value, size, false)
+    lowering.emit(copied)
+    var count = lowering.constant(lowering.state.layout.immortal_count)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 8, count, 'bits_64', "", false)
+    lowering.emit(stored)
+    var slot = ItemsLeftToTheSlot(lowering)
+    slot.leave(value.value, class_key)
+    fallback value.owned
+    lowering_counting.release(value.value)
+}
+
+# ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
+func write_a_singleton(address: Integer, value: Lowered, element: Model.Type) {
+    var lowering_counting = Counting(lowering.state)
+    var families = FamilyPlaces(lowering.state)
+    lowering_counting.discard(value, element)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    families.after_an_item_is_written(addressed_list, element, value.value)
+}
+
+func write_into_an_empty_slot(address: Integer, value: Lowered, element: Model.Type) {
+    var lowering_counting = Counting(lowering.state)
+    var families = FamilyPlaces(lowering.state)
+    if not value.owned {
+        lowering_counting.retain_counted(value.value, element)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    families.after_an_item_is_written(addressed_list, element, value.value)
+    families.after_an_object_is_written(addressed_list, element, value.value)
+}
+
+func write_a_pointer(address: Integer, value: Lowered, element: Model.Type) {
+    var lowering_counting = Counting(lowering.state)
+    var families = FamilyPlaces(lowering.state)
+    var old = lowering.new_register()
+    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(old, address, 0, 'bits_64', true, "", false)
+    lowering.emit(loaded_old)
+    var same = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(same, 'equal', old, value.value, true)
+    lowering.emit(compared)
+    var keeping = lowering.new_block()
+    var changing = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(same, keeping, changing)
+    lowering.emit(test)
+    lowering.switch_to(changing)
+    if not value.owned {
+        lowering_counting.retain_counted(value.value, element)
+    }
+    var stored = LowIntermediaryRepresentation.Instructions.Store(address, 0, value.value, 'bits_64', "", false)
+    lowering.emit(stored)
+    families.after_an_item_is_written(addressed_list, element, value.value)
+    families.after_an_object_is_written(addressed_list, element, value.value)
+    lowering_counting.release_counted(old, element)
+    lowering.jump_to(after)
+    lowering.switch_to(keeping)
+    if value.owned {
+        lowering_counting.release_counted(value.value, element)
+    }
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}

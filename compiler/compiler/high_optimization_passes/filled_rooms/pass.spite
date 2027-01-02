@@ -22,8 +22,10 @@ var rooms = List<AddedRoom>()
 var readied = List<Compiler.Statement>()
 var is_memory_counted = false
 var most_bytes: Long = 2147483647
+var is_only_asking = false
+var given_room = List<Compiler.Value>()
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [HighOptimizationPasses.LentAttributes.Pass]
 }
 
@@ -44,6 +46,22 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
         fill_in(built)
         index = index + 1
     }
+}
+
+# ../../../documentation/proofs.md#every-list-of-a-class-gets-its-room-before-it-is-filled
+func fills_given_room(
+    high: HighIntermediaryRepresentation.HighProgram,
+    built: HighIntermediaryRepresentation.HighFunction,
+): List<Compiler.Value> {
+    if not is_only_asking {
+        program = high
+        asked = RoomsAsked(high)
+        quiet = HighIntermediaryRepresentation.QuietValues(high)
+        is_only_asking = true
+    }
+    given_room = List<Compiler.Value>()
+    fill_in(built)
+    return given_room
 }
 
 func fill_in(built: HighIntermediaryRepresentation.HighFunction) {
@@ -169,7 +187,10 @@ func rooms_before_a_loop(
         if is_first_of_its_target(index) and is_steady(target, body) {
             crash condition.right and target and room
             var amount = amount_added_to(target)
-            if is_an_amount_to_set_aside(amount, body, is_bound_counted) {
+            var is_set_aside = is_an_amount_to_set_aside(amount, body, is_bound_counted)
+            if is_set_aside and is_only_asking {
+                note_the_fills_of(target)
+            } else if is_set_aside {
                 set_aside(setting_aside, target, room, amount, condition.right, start, loop.line)
             }
         }
@@ -206,6 +227,19 @@ func room_for_all(loop: HighIntermediaryRepresentation.Statements.While, in_plac
     arguments.append(bound)
     var reserved = HighIntermediaryRepresentation.Values.Call(in_place.room.reserving, filled, arguments, "", "")
     return HighIntermediaryRepresentation.Statements.Evaluate(reserved, loop.line)
+}
+
+func note_the_fills_of(target: Compiler.Value) {
+    var shown = asked.shown_place(target)
+    var index = 0
+    while index < targets.count {
+        var other = targets[index]
+        var fill = fills[index]
+        if asked.shown_place(other) == shown and fill.class == HighIntermediaryRepresentation.Statements.Evaluate {
+            given_room.append(fill.value)
+        }
+        index = index + 1
+    }
 }
 
 func amount_added_to(target: Compiler.Value): AddedAmount {
@@ -479,6 +513,10 @@ func rooms_before_a_walk(
     var bound = HighIntermediaryRepresentation.Values.AttributeRead(walked_list, counted)
     var start = HighIntermediaryRepresentation.Values.WholeNumber(integer, 0, false)
     crash handed.receiver
+    if is_only_asking {
+        given_room.append(handed)
+        return
+    }
     var amount = AddedAmount(asked)
     amount.written = room.amount
     set_aside(setting_aside, handed.receiver, room, amount, bound, start, evaluated.line)

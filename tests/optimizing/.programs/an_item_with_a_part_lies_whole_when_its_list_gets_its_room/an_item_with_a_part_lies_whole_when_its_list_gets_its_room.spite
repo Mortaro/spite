@@ -1,0 +1,65 @@
+# ../../../../compiler/documentation/optimizations.md#an-item-with-a-part-lies-whole-only-while-it-is-small
+
+uses console = Console()
+uses program = Program()
+
+var crates = List<Crate>()
+var barrels = List<Barrel>()
+var more_barrels = List<Barrel>()
+
+var _made = 1000
+
+func AnItemWithAPartLiesWholeWhenItsListGetsItsRoom() {
+    fill_the_crates()
+    fill_the_barrels()
+}
+
+func fill_the_crates() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var crate = Crate(index)
+        crates.append(crate)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a crate:", grown / _made)
+    var ages = 0
+    var reach: Double = 0.0
+    index = 0
+    while index < crates.count {
+        ages = ages + crates[index].owner.age + crates[index].worth
+        reach = crates[index].reach + reach
+        index = index + 1
+    }
+    console.print(ages, reach)
+}
+
+func fill_the_barrels() {
+    var before = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var barrel = Barrel(index)
+        barrels.append(barrel)
+        index = index + 1
+    }
+    var grown = program.live_allocations() - before
+    console.print("allocations for a barrel:", grown / _made)
+    index = 0
+    while index < _made {
+        if index % 2 == 0 {
+            var barrel = Barrel(index)
+            more_barrels.append(barrel)
+        }
+        index = index + 1
+    }
+    var ages = 0
+    var reach: Double = 0.0
+    index = 0
+    while index < barrels.count {
+        ages = ages + barrels[index].owner.age + barrels[index].worth
+        reach = barrels[index].reach + reach
+        index = index + 1
+    }
+    console.print(ages, reach, more_barrels.count)
+}
