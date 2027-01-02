@@ -118,11 +118,15 @@ would be checked against before it is used again. With the check off nothing is 
 ### Checking the records
 
 Once the build settles, the `body_reads` check builds every body from the source again from a `Checkpoint`. It compares
-the printed high representation and the record of each body with its first build, then puts the build back. It compares
-the text each build ended with, through a digest kept at the end of the build, since a study over the whole program may
-change a body after it was built (the [frame starts](optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place)
-mark a loop and move a call, a proof marks a call worked out while compiling), and a kept body would be given to those
-studies again. Three
+the printed high representation and the record of each body with its first build, then puts the build back. A body
+counts as the same when the new build equals it as its build left it, through a digest kept at the end of each build, or
+as it stands now. A study over the whole program may change a body after it was built (the
+[frame starts](optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place) mark a loop and move a call, a proof
+marks a call worked out while compiling), and a kept body would be given to those studies again. An answer that grows
+while the program builds may be filled into a body later (the classes `class of value` can be), and a new build reads it
+full. A body of a file that a fix changed during the build is left out, since the check can only build it again from
+the changed tree. A build of the same text makes the same fix at the same point, so the first build is the one it
+would make again. Three
 outcomes:
 
 - **same**: the body did not change.

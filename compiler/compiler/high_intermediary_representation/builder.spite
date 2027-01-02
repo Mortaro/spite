@@ -8,6 +8,7 @@ uses checks = CommandLine.AskedChecks()
 uses work = CommandLine.WorkCounts()
 uses environment = Environment()
 uses test_part = Testing.Part()
+uses fixes = Fixes()
 
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
@@ -1364,6 +1365,8 @@ func digest_at_the_end_of_its_build(made: HighFunction): String {
 func read_again(first: HighFunction): String {
     var function = first.function
     fallback first.is_from_the_source and function.declaration and not function.is_synthetic
+    var owner = context.program.class_named(function.owner)
+    fallback owner and fixes.later_trees[owner.file.path] == null
     var key = function.key
     var first_reads = ""
     var kept = context.kept_reads[key]
@@ -1382,6 +1385,10 @@ func read_again(first: HighFunction): String {
     var again_reads = context.body_reads.text
     program.built_functions.truncate(count_before)
     if again_digest == first_digest {
+        return "same"
+    }
+    var first_now = digest_of(first)
+    if again_digest == first_now {
         return "same"
     }
     if again_reads != first_reads {
