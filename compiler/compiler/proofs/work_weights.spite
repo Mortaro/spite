@@ -387,11 +387,11 @@ func weight_of_value(value: Compiler.Value?): Integer {
 func weight_of_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
     var links = [operation]
     var lowest = operation
-    var next = weight_of_value_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = weight_of_value_left_link_of(lowest)
+        next = lowest.left_link
     }
     var total = weight_of_value(lowest.left)
     var index = links.count - 1
@@ -407,14 +407,6 @@ func weight_of_value_in_a_chain(operation: HighIntermediaryRepresentation.Values
         index = index - 1
     }
     return total
-}
-
-func weight_of_value_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func capped(weight: Integer): Integer {

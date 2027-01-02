@@ -1,0 +1,58 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+# ../../../../compiler/documentation/hot_reload.md#a-compile-server-ends-with-its-program
+func AKeeperWhoseRunIsOverSaysNothing() {
+    var child = build.program.joined("kept")
+    make_a_folder(child)
+    var made_folder = child.joined(".spite")
+    make_a_folder(made_folder)
+    var build_folder = child.joined(".spite/build")
+    make_a_folder(build_folder)
+    var kept_path = child.joined("kept.spite")
+    write_a_text(kept_path, "func Kept() \{ }\n")
+    var ended_path = child.joined(".spite/build/kept.development_start_ended")
+    remove_a_file(ended_path)
+    var stop_path = child.joined(".spite/build/kept.compile_server_stop_OVER")
+    write_a_text(stop_path, "OVER")
+    keep(child)
+    var ended = File(ended_path)
+    var is_told = ended.exists()
+    console.print("the next run is told that its start ended:", is_told)
+}
+
+func keep(child: Path) {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here and compiler != null
+    var words = [
+        "--hot-reload"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/kept.exe"
+        "--writes-the-start"
+        "--keeps-the-compile-server=OVER"
+    ]
+    var keeping = Process(compiler, words)
+    keeping.working_directory = child
+    keeping.environment_variables["SPITE_ONLY_BUILDS"] = "true"
+    keeping.with_errors = true
+    var code = keeping.run()
+    console.print("the keeper answered", code)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

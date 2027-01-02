@@ -103,7 +103,7 @@ func test_a_copy_beside_writes_to_another_class_makes_no_object() {
 func test_a_copy_is_made_when_it_or_its_original_changes() {
     var program = Started("memory", "a_copy_is_made_when_it_or_its_original_changes")
     program.flags = ["--debug-memory"]
-    crash program.answers(["3 33 3 3 3", "kept 3 answered 3 own 103", "allocations: 120 frees: 120"])
+    crash program.answers(["3 33 3 3 3", "handed round 3 its item 2", "kept 3 answered 3 own 103", "allocations: 159 frees: 159"])
 }
 
 func test_a_kept_copy_of_a_class_nothing_changes_is_the_original() {
@@ -146,6 +146,13 @@ func test_an_object_replaced_before_anyone_reads_it_is_never_made() {
     var program = Started("memory", "an_object_replaced_before_anyone_reads_it_is_never_made")
     program.flags = ["--release", "--debug-memory", "--inspect=high-ir"]
     crash program.answers(["replaced unread: 10890", "still runs: another a line;", "its constructor counts: second 20", "read: after read", "kept: kept other", "what it changed: 3 3", "sometimes: as it was", "sometimes: replaced", "labels made in a round: 1", "shelves made in a round: 1", "made, since its constructor counts: 2", "made, since it is read: 2", "made, since it is kept: 2", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func test_a_copy_read_before_a_print_makes_no_object() {
+    var program = Started("memory", "a_copy_read_before_a_print_makes_no_object")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["read 0: 134550 134550", "read 50: 134550 134550", "changed 0: 134550 134550", "changed 50: 134550 134700", "allocations: 114 frees: 114"])
 }
 
 func test_a_copy_only_read_makes_no_object() {
@@ -1138,6 +1145,12 @@ func test_a_desk_that_turns_its_pages_lends_its_page() {
     var program = Started("memory", "a_desk_that_turns_its_pages_lends_its_page")
     program.flags = ["--release", "--debug-memory"]
     crash program.answers(["the first page of the first desk", "the third page of the first desk", "the third page of the first desk", "the second page of the first desk", "the only page of the second desk", "allocations: 16 frees: 16"])
+}
+
+func test_what_a_call_works_with_goes_at_its_end() {
+    var program = Started("memory", "what_a_call_works_with_goes_at_its_end")
+    program.flags = ["--release"]
+    crash program.answers(["read 50000", "the table is let go after the read true", "kept after 0", "a table the next call reads stays true", "   the first is freed", "holds the second", "a lamp with a drop stays until it is replaced", "walked 50000", "a pass its walk calls back lets go of the table and the walk true", "counted 50000", "a counter its walk calls back through a type lets go of the table true", "an object handed itself still reads 200000", "a kept function still counts 100000", "   the second is freed"])
 }
 
 func test_a_large_program_ends_without_looking_for_free_pages() {

@@ -3,6 +3,8 @@
 var declarations = Dictionary<String, AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration>()
 var defaults = Dictionary<String, String>()
 var file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+var enum_values = List<List<String>>()
+var enum_numbers = List<List<Long>>()
 var held_functions: List<Model.FunctionModel>
 var held_attributes: List<Model.AttributeModel>
 var room_size: Integer
@@ -25,6 +27,30 @@ func HeldClass(
     room_size = model.room_size
     skeleton = skeletons[model.key]
     held_attributes.each(hold_an_attribute)
+    model.enums.each(hold_an_enum)
+}
+
+# ../../../documentation/hot_reload.md#a-refused-save-leaves-nothing-behind
+func get_attributes_changed(): Boolean {
+    var now = model.declared_attributes
+    if now.count != held_attributes.count {
+        return true
+    }
+    var index = 0
+    while index < now.count {
+        if now[index] !== held_attributes[index] {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func hold_an_enum(enumeration: Model.EnumModel) {
+    var held_values = enumeration.values.copy()
+    enum_values.append(held_values)
+    var held_numbers = enumeration.numbers.copy()
+    enum_numbers.append(held_numbers)
 }
 
 func hold_an_attribute(attribute: Model.AttributeModel) {
@@ -44,6 +70,7 @@ func put_back() {
     model.file = file
     model.room_size = room_size
     held_attributes.each(put_back_an_attribute)
+    put_back_the_enums()
     fallback skeleton != null
     skeletons[model.key] = skeleton
 }
@@ -62,4 +89,17 @@ func put_back_an_attribute(attribute: Model.AttributeModel) {
     fallback written != null
     var key = "{model.key}.{attribute.name}"
     kept_defaults[key] = written
+}
+
+func put_back_the_enums() {
+    var index = 0
+    while index < model.enums.count and index < enum_values.count {
+        var enumeration = model.enums[index]
+        var values = enum_values[index]
+        var numbers = enum_numbers[index]
+        crash numbers != null
+        enumeration.values = values
+        enumeration.numbers = numbers
+        index = index + 1
+    }
 }
