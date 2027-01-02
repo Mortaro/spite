@@ -2742,6 +2742,7 @@ every build.
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
+- **Says why**: when the condition asks `Fish.satisfies_type(Sounding)` and the class doesn't fit, the error ends with the first member the class lacks or holds with another type, in the words of [the rule for what fits a type](../../documentation/values_and_types.md#what-fits-a-type), for `if`, `while`, `fallback` and `crash` (also in a copy made for a class). `lacking_members.spite` finds it.
 - **Kept**: a condition whose other side does something (`launch() or true`) isn't rewritten, since the call would go with it. The error says to move the
   call to a line of its own.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
