@@ -18,6 +18,7 @@ var recording = false
 var line = 0
 var found_line = 0
 var found_how = ""
+var counts_what_it_cannot_see = false
 
 var _nothing = 0
 var _in_its_receiver = 1
@@ -115,6 +116,18 @@ func level_of_an_intrinsic(function: Model.FunctionModel, position: Integer): In
         return _in_its_receiver
     }
     return _nothing
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func keeps_any_of(function: Model.FunctionModel, position: Integer): Boolean {
+    var known = asked_keys.count
+    if level_of(function, position) > _nothing {
+        return true
+    }
+    if asked_keys.count != known {
+        settle()
+    }
+    return level_of(function, position) > _nothing or answers_its(function, position)
 }
 
 func answers_its(function: Model.FunctionModel, position: Integer): Boolean {
@@ -440,6 +453,8 @@ func look_at_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignC
 func look_at_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
     look_at(call.called)
     call.arguments.each(look_at_present)
+    fallback counts_what_it_cannot_see and call.arguments.any(reaches)
+    note(_elsewhere, "a function value is handed it")
 }
 
 func look_at_a_room(room: HighIntermediaryRepresentation.Values.NumberRoom) {
@@ -450,4 +465,7 @@ func look_at_a_room(room: HighIntermediaryRepresentation.Values.NumberRoom) {
 func look_at_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
     look_at(call.receiver)
     call.arguments.each(look_at_present)
+    var handed = reaches(call.receiver) or call.arguments.any(reaches)
+    fallback counts_what_it_cannot_see and handed
+    note(_elsewhere, "'{call.member.name}' is called through a shape")
 }

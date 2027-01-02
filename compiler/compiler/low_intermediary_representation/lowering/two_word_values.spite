@@ -420,6 +420,7 @@ func class_word_for_a_place(value: Lowered, attribute: Model.AttributeModel, val
 
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
 func store_the_class_word(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    store_the_text_word(object, attribute, region)
     var lowering = FunctionLowering(state)
     var offset = state.layout.class_word_offset_of(attribute)
     fallback offset >= 0
@@ -428,6 +429,19 @@ func store_the_class_word(object: Integer, attribute: Model.AttributeModel, valu
         class_word = lowering.constant(0)
     }
     var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, class_word, 'bits_64', "", false)
+    if not region.is_empty {
+        stored.region = "{region}?"
+    }
+    lowering.emit(stored)
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func store_the_text_word(object: Integer, attribute: Model.AttributeModel, region: String) {
+    var offset = state.layout.text_word_offset_of(attribute)
+    fallback offset >= 0
+    var lowering = FunctionLowering(state)
+    var pointer_form = lowering.constant(0)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, pointer_form, 'bits_64', "", false)
     if not region.is_empty {
         stored.region = "{region}?"
     }
