@@ -3,37 +3,35 @@ singleton
 type ReadingFix {
     should_run: Function<Fixes.FileBeingFixed, Boolean>
     rewrite: Function<Fixes.FileBeingFixed, Nothing>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     runs_while_reading: Function<Boolean>
 }
 
 type AskedFix {
     should_run: Function<Fixes.FileBeingFixed, Boolean>
     rewrite: Function<Fixes.FileBeingFixed, Nothing>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
     runs_before_asking: Function<Boolean>
 }
 
 type TreeFix {
     should_run: Function<Fixes.FileBeingFixed, Boolean>
     rewrite: Function<Fixes.FileBeingFixed, Nothing>
-    must_run_after: Function<List<Class>>
+    runs_after: Function<List<Class>>
 }
-
-uses running_order = RunningOrder()
 
 var _reading = List<ReadingFix>()
 var _reading_made = List<ReadingFix>()
 var _reading_names = List<String>()
-var _reading_waits = List<List<String>>()
+var _reading_runs_after = List<List<String>>()
 var _asked = List<AskedFix>()
 var _asked_made = List<AskedFix>()
 var _asked_names = List<String>()
-var _asked_waits = List<List<String>>()
+var _asked_runs_after = List<List<String>>()
 var _placed = List<TreeFix>()
 var _made = List<TreeFix>()
 var _names = List<String>()
-var _waits = List<List<String>>()
+var _runs_after = List<List<String>>()
 
 # ../documentation/architecture.md#a-fix-on-the-tree
 func fix_while_reading(
@@ -127,7 +125,8 @@ func regrouped_text(
 func run_while_reading(being_fixed: Fixes.FileBeingFixed) {
     if _reading.is_empty {
         Fixes.WhileReading.nested_classes.each(open_reading)
-        var order = running_order.placed(_reading_names, _reading_waits)
+        var running_order = RunningOrder(_reading_names, _reading_runs_after)
+        var order = running_order.placed()
         order.each(place_reading)
     }
     var index = 0
@@ -150,9 +149,9 @@ func add_reading(part: Class) {
     _reading_made.append(fix)
     var name = part.name_with_outer_classes
     _reading_names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _reading_waits.append(waits)
+    var earlier = fix.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _reading_runs_after.append(earlier_names)
 }
 
 func place_reading(index: Integer) {
@@ -165,7 +164,8 @@ func place_reading(index: Integer) {
 func run_before_asking(being_fixed: Fixes.FileBeingFixed) {
     if _asked.is_empty {
         Fixes.BeforeAsking.nested_classes.each(open_asked)
-        var order = running_order.placed(_asked_names, _asked_waits)
+        var running_order = RunningOrder(_asked_names, _asked_runs_after)
+        var order = running_order.placed()
         order.each(place_asked)
     }
     var index = 0
@@ -188,9 +188,9 @@ func add_asked(part: Class) {
     _asked_made.append(fix)
     var name = part.name_with_outer_classes
     _asked_names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _asked_waits.append(waits)
+    var earlier = fix.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _asked_runs_after.append(earlier_names)
 }
 
 func place_asked(index: Integer) {
@@ -202,10 +202,11 @@ func place_asked(index: Integer) {
 # ../documentation/architecture.md#a-fix-on-the-tree
 func run(being_fixed: Fixes.FileBeingFixed) {
     if _placed.is_empty {
+        Fixes.AbstractSyntaxTree.nested_classes.each(open)
         Fixes.WhileReading.nested_classes.each(open)
         Fixes.BeforeAsking.nested_classes.each(open)
-        Fixes.AbstractSyntaxTree.nested_classes.each(open)
-        var order = running_order.placed(_names, _waits)
+        var running_order = RunningOrder(_names, _runs_after)
+        var order = running_order.placed()
         order.each(place)
     }
     var index = 0
@@ -228,9 +229,9 @@ func add(part: Class) {
     _made.append(fix)
     var name = part.name_with_outer_classes
     _names.append(name)
-    var earlier = fix.must_run_after()
-    var waits = earlier.map_name_with_outer_classes()
-    _waits.append(waits)
+    var earlier = fix.runs_after()
+    var earlier_names = earlier.map_name_with_outer_classes()
+    _runs_after.append(earlier_names)
 }
 
 func place(index: Integer) {

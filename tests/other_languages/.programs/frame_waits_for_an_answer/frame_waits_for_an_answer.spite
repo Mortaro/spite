@@ -1,17 +1,13 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var desk = AnswerDesk()
 var reader = ScoreReader()
 var frames = 0
 var answer = ""
 
-var _port = ports.take_for("first")
-
 func FrameWaitsForAnAnswer() {
-    load "../../../.shared/free_port"
-    crash desk.open(_port)
+    crash desk.open()
     asked_in_the_frame()
     asked_through_another_object()
     desk.server.close()
@@ -26,7 +22,7 @@ func asked_in_the_frame() {
             desk.serve_one()
         } else if frames == 2 {
             var client = Tcp.Client()
-            crash client.connect_locally(_port)
+            crash client.connect_locally(desk.port)
             var line = client.read_line()
             crash line != null
             answer = line
@@ -47,7 +43,7 @@ func asked_through_another_object() {
         if frames == 1 {
             desk.serve_one()
         } else if frames == 2 {
-            reader.read_from(_port)
+            reader.read_from(desk.port)
         }
         desk.frames_seen = desk.frames_seen + 1
         program.sleep(one_millisecond)

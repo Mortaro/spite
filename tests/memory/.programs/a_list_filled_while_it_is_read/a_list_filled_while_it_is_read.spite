@@ -1,0 +1,58 @@
+uses console = Console()
+
+var _count = 100
+
+# ../../../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func AListFilledWhileItIsRead() {
+    var boards = List<Board>()
+    var crates = List<Crate>()
+    var chests = List<Chest>()
+    while boards.count < _count {
+        var board = Board()
+        boards.append(board)
+        var crate = Crate()
+        crates.append(crate)
+        var chest = Chest()
+        chests.append(chest)
+    }
+    var board = boards[_count - 1]
+    var crate = crates[_count - 1]
+    var chest = chests[_count - 1]
+    crash board and crate and chest
+    var no_crate = crates[_count]
+    var no_chest = chests[_count]
+    var counted_value = board.counted()
+    console.print("handed to a reader", counted_value)
+    var weighed_value = weighed(no_crate)
+    var weighed_value_2 = weighed(crate)
+    var opened_value = opened(no_chest)
+    var opened_value_2 = opened(chest)
+    console.print("behind a test", weighed_value, weighed_value_2, "in an else if", opened_value, opened_value_2)
+}
+
+func weighed(crate: Crate?): Integer {
+    var weight = 1
+    if crate and filled(crate.marks) > 0 {
+        weight = 2
+    } else {
+        weight = 3
+    }
+    return weight * 10
+}
+
+func opened(chest: Chest?): Integer {
+    var opening = 1
+    if chest == null {
+        opening = 2
+    } else if filled(chest.marks) > 1 {
+        opening = 3
+    } else {
+        opening = 4
+    }
+    return opening * 10
+}
+
+func filled(marks: List<Integer>): Integer {
+    marks.append(_count)
+    return marks.count
+}

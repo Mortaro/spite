@@ -1,0 +1,46 @@
+uses console = Console()
+
+# ../../../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func ACopiedObjectKeepsTheSameEmptyList() {
+    var shelves = List<Shelf>()
+    var made = 0
+    while made < 3 {
+        var shelf = Shelf()
+        shelves.append(shelf)
+        made = made + 1
+    }
+    fill_one_of_two(shelves)
+    fill_a_deep_copy(shelves)
+    hand_one_list_on(shelves)
+}
+
+func fill_one_of_two(shelves: List<Shelf>) {
+    var first = shelves[0]
+    fallback first
+    var copied = first.copy()
+    first.note(5)
+    var in_first = first.books.count
+    var in_copy = copied.books.count
+    console.print("copy", in_first, in_copy)
+    copied.note(6)
+    var after_first = first.books.count
+    var after_copy = copied.books.count
+    console.print("copy again", after_first, after_copy)
+}
+
+func fill_a_deep_copy(shelves: List<Shelf>) {
+    var second = shelves[1]
+    fallback second
+    var copied = second.deep_copy()
+    copied.note(7)
+    console.print("deep copy", second.books.count, copied.books.count)
+}
+
+func hand_one_list_on(shelves: List<Shelf>) {
+    var third = shelves[2]
+    fallback third
+    var other = Shelf()
+    other.books = third.books
+    third.note(8)
+    console.print("handed on", third.books.count, other.books.count)
+}

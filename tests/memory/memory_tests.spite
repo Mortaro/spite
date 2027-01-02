@@ -852,6 +852,48 @@ func test_empty_lists_share_their_room() {
     crash program.answers(["lists 3000 items 13429 sum 19582500", "0 1 after a copy", "zeroth,first", "allocations: 8458 frees: 8458"])
 }
 
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_empty_list_defaults_take_no_room() {
+    var program = Started("memory", "empty_list_defaults_take_no_room")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["items 518 sum 1540 names hundredth", "alike true false third 1", "allocations: 1053 frees: 1053"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-call-reads-a-constant-table-while-compiling
+func test_an_empty_list_default_grows_in_the_frame() {
+    var program = Started("memory", "an_empty_list_default_grows_in_the_frame")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["held 1", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_a_call_in_the_statement_can_empty_the_list_again() {
+    var program = Started("memory", "a_call_in_the_statement_can_empty_the_list_again")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["first 2 second 0", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_an_empty_list_handed_to_a_reader_makes_nothing() {
+    var program = Started("memory", "an_empty_list_handed_to_a_reader_makes_nothing")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["total 499500 last 5", "allocations: 1015 frees: 1015"])
+}
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_a_copied_object_keeps_the_same_empty_list() {
+    var program = Started("memory", "a_copied_object_keeps_the_same_empty_list")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["copy 1 1", "copy again 2 2", "deep copy 0 1", "handed on 1 1", "allocations: A frees: A"])
+}
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_a_list_filled_while_it_is_read() {
+    var program = Started("memory", "a_list_filled_while_it_is_read")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["handed to a reader 1", "behind a test 30 20 in an else if 20 40", "allocations: A frees: A"])
+}
+
 func test_every_way_a_coach_changes_teams_spares_the_player() {
     var program = Started("memory", "every_way_a_coach_changes_teams_spares_the_player")
     program.flags = ["--debug-memory"]
@@ -1192,4 +1234,10 @@ func test_what_a_call_works_with_goes_at_its_end() {
 func test_a_large_program_ends_without_looking_for_free_pages() {
     var program = Started("memory", "a_large_program_ends_without_looking_for_free_pages")
     crash program.answers(["the large program notes that it ends: true", "the small one: false", "the large entry notes it before it lets go of its names: true"])
+}
+
+func test_a_shelf_that_goes_leaves_its_objects_to_the_other() {
+    var program = Started("memory", "a_shelf_that_goes_leaves_its_objects_to_the_other")
+    program.flags = ["--debug-memory"]
+    crash program.answers(["lamp, both: lamp, under the shelf that stays", "  the shelf that goes is freed", "lamp, one more: lamp lamp, under the shelf that stays", "lamp, cleared: , under nobody", "pot, both: pot, under the shelf that stays", "  the shelf that goes is freed", "pot, one more: pot lamp, under the shelf that stays", "pot, cleared: , under nobody", "lamp, both: lamp, under the shelf that goes", "lamp, one more: lamp lamp, under the shelf that goes", "lamp, cleared: , under the shelf that goes", "pot, both: , under the shelf that goes", "pot, one more: lamp, under the shelf that goes", "pot, cleared: , under the shelf that goes", "  the shelf that goes is freed", "  the shelf that goes is freed", "allocations: A frees: A"])
 }

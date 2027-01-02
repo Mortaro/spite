@@ -1,0 +1,21 @@
+uses asker = Asker()
+uses console = Console()
+uses code = WrittenCode()
+uses ledger = Ledger()
+
+# ../../../../compiler/documentation/optimizations.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
+func ASingletonCallMadeOnceTakesTheLockItself() {
+    load "../../../.shared/written_code"
+    var asking = ForeignCallback(asker.ask, 'no_context')
+    var is_there = asking.address != 0
+    var passed: List<Function<Integer, Integer>> = [ledger.pass_on, ledger.pass_on]
+    var unknown_index = code.unknown(0)
+    var pass = passed[unknown_index % 2]
+    crash pass
+    var after = pass(7)
+    console.print(is_there, after)
+    var takes_a_lock_value = code.takes_a_lock("ASingletonCallMadeOnceTakesTheLockItself.Ledger")
+    console.print("the function it calls takes the lock:", takes_a_lock_value)
+    var lock_value = code.lock_of("ASingletonCallMadeOnceTakesTheLockItself.Ledger.pass_on")
+    console.print("the lock of the function that only calls it:", lock_value)
+}

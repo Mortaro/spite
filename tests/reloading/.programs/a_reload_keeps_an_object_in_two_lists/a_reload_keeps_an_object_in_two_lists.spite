@@ -1,0 +1,68 @@
+type Piece {
+    name: String
+    tree_node: TreeNode<AReloadKeepsAnObjectInTwoLists.Piece>
+}
+
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reload = Reload()
+
+var desk = Desk()
+var store = Store()
+
+var _most_waits = 1200
+
+func AReloadKeepsAnObjectInTwoLists() {
+    var lamp = Lamp()
+    var pot = Pot()
+    desk.items = [lamp, pot]
+    store.items = [lamp, pot]
+    var bowl = Pot()
+    bowl.name = "bowl"
+    desk.items.append(bowl)
+    desk.more.append(bowl)
+    show("at first")
+    write("desk")
+    wait_for(1)
+    show("the desk is reloaded")
+    write("store")
+    wait_for(2)
+    show("the store is reloaded")
+    desk.more.clear()
+    show("the bowl goes back")
+    store.items.clear()
+    show("the store is empty")
+    store.items.append(pot)
+    desk.items.append(pot)
+    desk.items.remove_at(0)
+    show("changed again")
+}
+
+func write(name: String) {
+    var file_name: Path? = "{name}.spite"
+    crash file_name
+    var file_path = build.program.joined(file_name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text
+    var changed = text.replace("    \{items}", "    <Divider />\n    \{items}")
+    crash file.write_string(changed)
+}
+
+func wait_for(wanted: Integer) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while reload.generation() < wanted and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func show(moment: String) {
+    var on_the_desk = desk.tree_node.find_direct_children(AReloadKeepsAnObjectInTwoLists.Piece).map_name()
+    var in_the_store = store.tree_node.find_direct_children(AReloadKeepsAnObjectInTwoLists.Piece).map_name()
+    var desk_names = on_the_desk.join(" ")
+    var store_names = in_the_store.join(" ")
+    console.print("{moment}: desk {desk_names} / store {store_names}")
+}
