@@ -426,12 +426,16 @@ First, `unsubscribed_observers`: each `Observer` class whose `subscribe` was not
    on the final representation and marks each function that runs alone (`HighFunction.runs_alone`), which the
    lowering counts plainly. After it, `lists_in_the_frame` runs a second time and takes the local lists handed to functions
    that only read them, as each of those functions now stands. `rows_that_lend` then marks the rows that only borrow what they are
-   filled with, and `items_held_apart` the items a name holds while another list is written. Last, the proof `constant_text_holders` follows every text from where it is made to
+   filled with, and `items_held_apart` the items a name holds while another list is written. Then the proof `constant_text_holders` follows every text from where it is made to
    where it is compared and marks each `String.equals` whose two sides only ever hold literals living in the data
    (`Call.compares_constant_texts`); the lowering compares their addresses
    ([optimizations.md](optimizations.md#a-text-that-only-ever-holds-constant-texts-is-compared-by-its-address)).
    It runs on the final representation because identity, unlike equality, is not kept by the passes: a read
    `untouched_attributes` rebuilds, for one, makes its text again.
+   After it, in a release build, the pass `working_memory` marks on each function the attributes a call from outside
+   only works with (`HighFunction.empties_at_its_end`), which the lowering empties at each of its returns
+   ([optimizations.md](optimizations.md#what-a-call-only-works-with-goes-at-its-end)). It reads the finished
+   calls, so it comes last.
 
 Passes 2 to 15 run only when the program is lowered (not with `--validate-unreached`). Passes 7 to 15 make the decisions the
 lowering reads, so the lowering only lowers; they read nothing a later high pass changes. The layout and the studies of calls

@@ -1,0 +1,102 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var model = Model.ProgramModel()
+var language_names = Model.LanguageNames()
+var reaching = Dictionary<String, Boolean>()
+var visiting = List<String>()
+var any_drop = false
+var functions_reach = false
+var changed = false
+var values_of: List<String>
+
+func NoDrops(starting_model: Model.ProgramModel, starting_values_of: List<String>) {
+    model = starting_model
+    values_of = starting_values_of
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func judge() {
+    var classes = model.classes.values()
+    any_drop = classes.any(has_a_drop)
+    fallback any_drop
+    changed = true
+    while changed {
+        changed = false
+        classes.each(look_at_a_class)
+        var shapes = model.shapes.keys()
+        shapes.each(look_at_a_shape)
+        if not functions_reach and values_of.any(class_reaches) {
+            functions_reach = true
+            changed = true
+        }
+    }
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func reaches_no_drop(held: Model.Type): Boolean {
+    fallback any_drop
+    return not reaches(held)
+}
+
+func has_a_drop(found: Model.ClassModel): Boolean {
+    fallback not model.left_out_classes.contains(found.key)
+    return found.function_named(language_names.drop_name) != null
+}
+
+func look_at_a_class(found: Model.ClassModel) {
+    var key = found.key
+    fallback not reaching.contains(key) and not found.is_singleton
+    fallback not model.left_out_classes.contains(key)
+    var attributes = found.declared_attributes.map_attribute_types()
+    var bound = found.bound_types.values()
+    fallback has_a_drop(found) or attributes.any(reaches) or bound.any(reaches)
+    reaching[key] = true
+    changed = true
+}
+
+func look_at_a_shape(shape_key: String) {
+    var key = "shape {shape_key}"
+    fallback not reaching.contains(key)
+    var fillers = model.fillers_of(shape_key)
+    fallback fillers.any(reaches)
+    reaching[key] = true
+    changed = true
+}
+
+func class_reaches(class_key: String): Boolean {
+    return reaching.contains(class_key)
+}
+
+func reaches(held: Model.Type): Boolean {
+    var kind = held.kind
+    switch kind {
+        'object': return reaching.contains(held.name)
+        'shape': return reaching.contains("shape {held.name}")
+        'union': return union_reaches(held.name)
+        'function': return functions_reach
+        'nothing': return is_refused(kind)
+        'scalar': return is_refused(kind)
+        'enumeration': return is_refused(kind)
+        'handle': return is_refused(kind)
+        'parameters': return is_refused(kind)
+        'pattern': return is_refused(kind)
+    }
+}
+
+func is_refused(kind: String): Boolean {
+    var plain = List<String>()
+    plain.append("scalar")
+    plain.append("enumeration")
+    plain.append("nothing")
+    return not plain.contains(kind)
+}
+
+func union_reaches(union_key: String): Boolean {
+    fallback not visiting.contains(union_key)
+    var united = model.union_keyed(union_key)
+    fallback united
+    visiting.append(union_key)
+    var answer = united.members.any(reaches)
+    crash visiting.remove_last() != null
+    return answer
+}
