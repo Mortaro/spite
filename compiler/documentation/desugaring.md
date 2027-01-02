@@ -17,7 +17,7 @@ func takes(met: Desugaring.MetForm): Boolean {
     return met.kind == 'fallback'
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [FallbackParts]
 }
 
@@ -26,8 +26,8 @@ func desugar(met: Desugaring.MetForm) {
 }
 ```
 
-`takes` says which form is the class's own, `desugar` writes the plain form, and `must_run_after` names the classes that write this
-form.
+`takes` says which form is the class's own, `desugar` writes the plain form, and `runs_after` names the last class that writes this
+form, [one entry for each run](architecture.md#how-a-pass-gets-its-place).
 
 ### The written half
 
@@ -49,7 +49,7 @@ type, and each time gets a plain form of its own.
 A class writes only plain Spite, or forms that a class after it takes. So it always ends. A `fallback` with several parts becomes
 several with one part, and only then is each of them an `if`. The first class that takes a form gets it.
 
-The order follows from `must_run_after` (`form_order.spite`), and where that says nothing, from how the folder is read: files by name, then
+The order follows from `runs_after` ([running_order.spite](../compiler/running_order.spite)), and where that says nothing, from how the folder is read: files by name, then
 folders by name. Classes that wait for each other stop the compiler, with their names.
 
 A class may write its own form again for something smaller: a list of lists becomes `Json` by turning each inner list into `Json`.
@@ -187,7 +187,7 @@ They are extended regular expressions for `git grep -E`, asked in the six folder
 | What | In `compiler/compiler/desugaring/` |
 |---|---|
 | the types and the walk through the classes | `desugaring.spite` |
-| the order | `form_order.spite` |
+| the order | `running_order.spite`, beside the folder |
 | what a class is handed | `met_file.spite`, `met_form.spite` |
 | `plain_forms.txt` | `shown_forms.spite` |
 | functions for `Json` and `Buffer`, parsed from text | `written_conversions.spite`, `byte_forms.spite` |

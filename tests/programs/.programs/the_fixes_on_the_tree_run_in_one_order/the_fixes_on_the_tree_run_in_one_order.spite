@@ -3,15 +3,18 @@ uses console = Console()
 var compiler: Path = "../../../../compiler/compiler"
 var root: Path = "../../../../compiler/compiler"
 var class_word = "Fix"
-var follows = Dictionary<String, String>()
+var names = List<String>()
+var followers = Dictionary<String, List<String>>()
 var starts = List<String>()
-var shown_followers = 0
+var order = List<String>()
+var placed = 0
+var all = 0
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func TheFixesOnTheTreeRunInOneOrder() {
+    read_a_folder("fixes/abstract_syntax_tree")
     read_a_folder("fixes/while_reading")
     read_a_folder("fixes/before_asking")
-    read_a_folder("fixes/abstract_syntax_tree")
     show_the_order()
     read_a_folder("fixes/after_reading")
     read_a_folder("fixes/after_late_reading")
@@ -27,12 +30,14 @@ func read_a_folder(name: Path) {
     var folder = Directory(path)
     var entries = folder.entries()
     crash entries != null
+    names = List<String>()
     entries.each(read_an_entry)
+    names.each(read_one)
 }
 
 func read_an_entry(entry: Directory.Entry) {
     switch entry {
-        Directory: read_one(entry)
+        Directory: add_a_name(entry)
         File: read_the_folders_own_class(entry)
     }
 }
@@ -44,22 +49,35 @@ func read_the_folders_own_class(file: File) {
     console.print("'{file.file_name}' stands where a folder should")
 }
 
-func read_one(folder: Directory) {
+func add_a_name(folder: Directory) {
     var name = folder.folder_name
+    var index = 0
+    while index < names.count and is_before(names[index], name) {
+        index = index + 1
+    }
+    names.insert(index, name)
+}
+
+func is_before(earlier: String, later: String): Boolean {
+    return earlier < later
+}
+
+func read_one(name: String) {
     var path: Path? = "{root}/{name}/{class_word.snake_case}.spite"
     crash path
     var file = File(path)
     var text = file.read_as_string()
     crash text != null
     var lines = text.split("\n")
-    var declared = lines.index_of("func must_run_after(): List<Class> \{")
+    var declared = lines.index_of("func runs_after(): List<Class> \{")
     crash declared != null
     var answer = lines[declared + 1]
     crash answer != null
     var class_name = class_name_of(name)
+    all = all + 1
     var written = answer.trimmed
     if not written.starts_with("return [") {
-        add_a_start(class_name)
+        starts.append(class_name)
         return
     }
     var end = written.index_of(".{class_word}")
@@ -68,41 +86,36 @@ func read_one(folder: Directory) {
     crash named != null
     var steps = named.split(".")
     var earlier = steps[steps.count - 1]
-    crash earlier and follows[earlier] == null
-    follows[earlier] = class_name
-}
-
-func add_a_start(class_name: String) {
-    var index = 0
-    while index < starts.count and is_before(starts[index], class_name) {
-        index = index + 1
+    crash earlier
+    var following = followers[earlier]
+    if following == null {
+        following = List<String>()
+        followers[earlier] = following
     }
-    starts.insert(index, class_name)
-}
-
-func is_before(earlier: String, later: String): Boolean {
-    return earlier < later
+    following.append(class_name)
 }
 
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func show_the_order() {
-    starts.each(show_a_chain)
-    crash shown_followers == follows.count
+    starts.each(show_what_starts_here)
+    crash placed == all
     starts = List<String>()
-    shown_followers = 0
-    follows = Dictionary<String, String>()
+    followers = Dictionary<String, List<String>>()
 }
 
-func show_a_chain(start: String) {
-    var order = [start]
-    var next = follows[start]
-    while next != null {
-        order.append(next)
-        shown_followers = shown_followers + 1
-        next = follows[next]
-    }
+func show_what_starts_here(start: String) {
+    order = List<String>()
+    place(start)
     var shown = order.join(" ")
     console.print(shown)
+}
+
+func place(name: String) {
+    order.append(name)
+    placed = placed + 1
+    var following = followers[name]
+    fallback following
+    following.each(place)
 }
 
 func class_name_of(folder: String): String {

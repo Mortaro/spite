@@ -6,7 +6,6 @@ var _folder: Path = ".spite/placed"
 var _compiler: Path = "../../../../compiler"
 var _sources: List<Path> = [
     "compiler/passes_in_order.spite"
-    "compiler/order_with_repeats.spite"
     "compiler/running_order.spite"
     "documentation/architecture.md"
 ]
@@ -14,20 +13,21 @@ var _sources: List<Path> = [
 # ../../../../compiler/documentation/architecture.md#how-a-pass-gets-its-place
 func APassGetsItsPlace() {
     write_what_stays()
-    write_a_step("fold", "List<Class>()", "[Settle]")
-    write_a_step("settle", "List<Class>()", "")
-    write_a_step("sweep", "[Fold]", "[Fold, Share]")
-    write_a_step("share", "[Sweep]", "")
+    write_a_step("settle", "List<Class>()")
+    write_a_step("air", "[Settle, Share]")
+    write_a_step("fold", "[Settle, Share]")
+    write_a_step("sweep", "[Fold, Fold]")
+    write_a_step("share", "[Sweep]")
     say_what_happens("the order")
-    write_a_step("settle", "[Share]", "")
-    write_a_step("fold", "[Settle]", "")
-    say_what_happens("waiting")
-    write_a_step("fold", "List<Class>()", "[Settle]")
-    write_a_step("settle", "List<Class>()", "[Fold]")
-    say_what_happens("without end")
-    write_a_step("settle", "[Steps]", "")
+    write_a_step("sweep", "[Fold, Fold, Fold]")
+    say_what_happens("a run that never comes")
+    write_a_step("sweep", "[Share]")
+    say_what_happens("a ring")
+    write_a_step("settle", "[Settle]")
+    say_what_happens("after itself")
+    write_a_step("settle", "[Steps]")
     say_what_happens("no pass")
-    write_a_step("settle", "", "")
+    write_a_step("settle", "")
     say_what_happens("no place")
 }
 
@@ -37,11 +37,14 @@ func write_what_stays() {
     var folders: List<Path> = ["compiler", "documentation", "compiler/command_line", "compiler/steps"]
     folders.each(make_inside)
     _sources.each(copy_a_source)
-    write_a_file("compiler/command_line/asked_checks.spite", "singleton\n\nvar tells_the_pass_order = false\nvar gives_another_turn = false\n")
+    write_a_file(
+        "compiler/command_line/asked_checks.spite",
+        "singleton\n\nvar tells_the_pass_order = false\nvar gives_another_turn = false\n",
+    )
     write_a_file("compiler/compiler.spite", "func Compiler() \{\n    var steps = Steps()\n    steps.run(1)\n}\n")
     var steps = [
         "type Step \{"
-        "    must_run_after: Function<List<Class>>"
+        "    runs_after: Function<List<Class>>"
         "    should_run: Function<Integer, Boolean>"
         "    optimized: Function<Integer, Nothing>"
         "}"
@@ -88,13 +91,10 @@ func write_a_file(name: Path, text: String) {
     crash file.write_string(text)
 }
 
-func write_a_step(name: String, earlier: String, again: String) {
+func write_a_step(name: String, runs_after: String) {
     var lines = ["uses console = Console()", ""]
-    if not earlier.is_empty {
-        lines.append("func must_run_after(): List<Class> \{\n    return {earlier}\n}\n")
-    }
-    if not again.is_empty {
-        lines.append("func runs_again_after(): List<Class> \{\n    return {again}\n}\n")
+    if not runs_after.is_empty {
+        lines.append("func runs_after(): List<Class> \{\n    return {runs_after}\n}\n")
     }
     lines.append("func should_run(given: Integer): Boolean \{\n    return given > 0\n}\n")
     lines.append("func optimized(given: Integer) \{\n    console.print(\"{name} {"\{given}"}\")\n}\n")
