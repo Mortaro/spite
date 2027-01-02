@@ -152,7 +152,7 @@ func note_the_lost_loads(instruction: Compiler.Instruction) {
 }
 
 func note_a_stored_value(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    fallback is_stable(stored.address) and is_stable(stored.source)
+    fallback is_stable(stored.address.number) and is_stable(stored.source.number)
     note_a_stored_sign(stored, true)
     note_a_stored_sign(stored, false)
 }
@@ -160,7 +160,7 @@ func note_a_stored_value(stored: LowIntermediaryRepresentation.Instructions.Stor
 func note_a_stored_sign(stored: LowIntermediaryRepresentation.Instructions.Store, signed: Boolean) {
     var key = forwarded_key(stored, signed)
     fallback not key.is_empty
-    steps.offer(key, stored.address, stored.source)
+    steps.offer(key, stored.address.number, stored.source.number)
     steps.note_a_load(stored.region, stored.offset)
 }
 
@@ -317,9 +317,9 @@ func fits_as(stored: LowIntermediaryRepresentation.Instructions.Store, signed: B
     if stored.width == 'bits_64' {
         return true
     }
-    fallback stored.width == 'bits_32' and is_stable(stored.source)
-    var source = defining[stored.source]
-    var is_checked = checked_defining[stored.source] == true
+    fallback stored.width == 'bits_32' and is_stable(stored.source.number)
+    var source = defining[stored.source.number]
+    var is_checked = checked_defining[stored.source.number] == true
     fallback source
     switch source {
         LowIntermediaryRepresentation.Instructions.Arithmetic: return fits_from_arithmetic(source, is_checked, signed)
@@ -584,7 +584,7 @@ func remember(instruction: Compiler.Instruction, key: String, target: Integer) {
 }
 
 func remember_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    fallback stored.address != stored.source
+    fallback stored.address.number != stored.source.number
     remember_a_stored_sign(stored, true)
     remember_a_stored_sign(stored, false)
 }
@@ -593,9 +593,9 @@ func remember_a_stored_sign(stored: LowIntermediaryRepresentation.Instructions.S
     var key = forwarded_key(stored, signed)
     fallback not key.is_empty and keys.count < most_kept and available(key) < 0
     keys.append(key)
-    targets.append(stored.source)
-    lefts.append(stored.address)
-    rights.append(stored.source)
+    targets.append(stored.source.number)
+    lefts.append(stored.address.number)
+    rights.append(stored.source.number)
     loaded.append(true)
     offsets.append(stored.offset)
     regions.append(stored.region)
@@ -749,14 +749,14 @@ func key_of(instruction: Compiler.Instruction, is_checked: Boolean): String {
 
 func arithmetic_key(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean): String {
     fallback arithmetic.operator != 'divide' and arithmetic.operator != 'remainder'
-    var left = arithmetic.left
-    var right = arithmetic.right
+    var left = arithmetic.left.number
+    var right = arithmetic.right.number
     var turns = arithmetic.operator == 'add' or arithmetic.operator == 'multiply'
     turns = turns or arithmetic.operator == 'bits_and' or arithmetic.operator == 'bits_or'
     turns = turns or arithmetic.operator == 'bits_xor'
     if turns and right < left {
-        left = arithmetic.right
-        right = arithmetic.left
+        left = arithmetic.right.number
+        right = arithmetic.left.number
     }
     var made = "{arithmetic.operator} {arithmetic.width} {arithmetic.is_signed} r{left} r{right}"
     if is_checked {
@@ -767,7 +767,7 @@ func arithmetic_key(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
 
 # ../../../documentation/optimizations.md#the-same-computation-in-a-block-is-made-once
 func constant_key(constant: LowIntermediaryRepresentation.Instructions.Constant): String {
-    fallback constant.number != 0 and is_stable(constant.target) and constant.target >= function.parameter_count
+    fallback constant.number != 0 and is_stable(constant.target.number) and constant.target.number >= function.parameter_count
     return "constant {constant.number}"
 }
 

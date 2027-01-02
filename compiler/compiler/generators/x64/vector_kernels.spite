@@ -391,9 +391,9 @@ func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLo
     while index < looping.body.count {
         var step = looping.body[index]
         var touches = step.operation == 'load' or step.operation == 'store'
-        if touches and not base_registers.contains(step.base) {
-            var home = allocation.answers.home_of(step.base)
-            if home < 0 or allocation.answers.constant_of(step.base) {
+        if touches and not base_registers.contains(step.base.number) {
+            var home = allocation.answers.home_of(step.base.number)
+            if home < 0 or allocation.answers.constant_of(step.base.number) {
                 if spare == 0 {
                     home = encoder.rdx
                 } else if spare == 1 {
@@ -403,7 +403,7 @@ func plan_the_bases(looping: LowIntermediaryRepresentation.Instructions.VectorLo
                 }
                 spare = spare + 1
             }
-            base_registers.append(step.base)
+            base_registers.append(step.base.number)
             base_homes.append(home)
         }
         index = index + 1
@@ -493,7 +493,7 @@ func emit(
 func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, goes_narrow: Boolean) {
     var chunk = lanes * unroll
     var skips = List<Integer>()
-    read_into(encoder.rax, looping.counter)
+    read_into(encoder.rax, looping.counter.number)
     if looping.counts_from_zero {
         code("48 85 C0")
         var below_zero = encoder.jump_if(_jump_if_sign_opcode)
@@ -595,7 +595,7 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         write_the_sum(looping, index)
         index = index + 1
     }
-    write_from(looping.counter, encoder.rcx)
+    write_from(looping.counter.number, encoder.rcx)
     skips.each(land)
     rollbacks.each(land)
 }
@@ -620,7 +620,7 @@ func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.Vector
     while step_index < looping.setup.count {
         var step = looping.setup[step_index]
         var is_carried = step.operation == 'zero' or step.operation == 'entering'
-        if is_carried and step.source == accumulator {
+        if is_carried and step.source.number == accumulator {
             return step.target
         }
         step_index = step_index + 1
@@ -688,16 +688,16 @@ func emit_a_setup_step(step: LowIntermediaryRepresentation.Vector.Step) {
     var target = physical_of(step.target, 0)
     var long = is_long(step.target)
     var source_xmm = -1
-    if step.source >= 0 {
-        var home = allocation.answers.decimal_home_of(step.source)
-        var size = allocation.answers.decimal_size_of(step.source)
+    if step.source.number >= 0 {
+        var home = allocation.answers.decimal_home_of(step.source.number)
+        var size = allocation.answers.decimal_size_of(step.source.number)
         if home >= 0 and size == size_of(step.format) {
             source_xmm = home
         }
     }
     if source_xmm < 0 {
-        if step.source >= 0 {
-            read_into(encoder.rdx, step.source)
+        if step.source.number >= 0 {
+            read_into(encoder.rdx, step.source.number)
         } else {
             encoder.move_immediate(encoder.rdx, step.number)
         }
@@ -715,7 +715,7 @@ func emit_a_setup_step(step: LowIntermediaryRepresentation.Vector.Step) {
 }
 
 func memory_of(step: LowIntermediaryRepresentation.Vector.Step, size: Integer): Integer {
-    var base = base_home_of(step.base)
+    var base = base_home_of(step.base.number)
     encoder.index_by(encoder.rax, size)
     return base
 }
@@ -780,7 +780,7 @@ func emit_a_count(step: LowIntermediaryRepresentation.Vector.Step, copy: Integer
 # ../../../documentation/optimizations.md#the-largest-or-smallest-number-of-a-loop
 func spread_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
     var long = is_long(step.target)
-    read_into(encoder.rdx, step.source)
+    read_into(encoder.rdx, step.source.number)
     var copy = 0
     while copy < unroll {
         var target = physical_of(step.target, copy)

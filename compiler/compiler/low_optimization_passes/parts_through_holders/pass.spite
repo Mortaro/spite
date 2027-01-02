@@ -65,7 +65,7 @@ func note_a_definition(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
     var number: Integer? = instruction.number
     fallback number != null and number > 0 and number < _largest_holder
-    constants[instruction.target] = number
+    constants[instruction.target.number] = number
 }
 
 func count_a_definition(register: Integer) {
@@ -81,22 +81,22 @@ func defined_once(register: Integer): Boolean {
 
 func note_a_holder(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
-    fallback defined_once(instruction.target) and instruction.class_id != program.text_class_id
+    fallback defined_once(instruction.target.number) and instruction.class_id != program.text_class_id
     fallback program.free_keys[instruction.class_id] != "_free_Buffer"
-    holders[instruction.target] = instruction.target
-    places[instruction.target] = 0
+    holders[instruction.target.number] = instruction.target.number
+    places[instruction.target.number] = 0
 }
 
 func note_a_part(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        stands_at(instruction.target, instruction.source, 0)
+        stands_at(instruction.target.number, instruction.source.number, 0)
         return
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
-    fallback instruction.operator == 'add' and instruction.width == 'bits_64' and defined_once(instruction.right)
-    var distance = constants[instruction.right]
+    fallback instruction.operator == 'add' and instruction.width == 'bits_64' and defined_once(instruction.right.number)
+    var distance = constants[instruction.right.number]
     fallback distance != null
-    stands_at(instruction.target, instruction.left, distance)
+    stands_at(instruction.target.number, instruction.left.number, distance)
 }
 
 func stands_at(target: Integer, source: Integer, distance: Integer) {
@@ -111,17 +111,17 @@ func stands_at(target: Integer, source: Integer, distance: Integer) {
 
 func read_through_the_holder(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        var place = place_of(instruction.address)
+        var place = place_of(instruction.address.number)
         if place > 0 {
-            var holder = holders[instruction.address]
+            var holder = holders[instruction.address.number]
             crash holder != null
             instruction.address = holder
             instruction.offset = instruction.offset + place
         }
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var place = place_of(instruction.address)
+        var place = place_of(instruction.address.number)
         if place > 0 {
-            var holder = holders[instruction.address]
+            var holder = holders[instruction.address.number]
             crash holder != null
             instruction.address = holder
             instruction.offset = instruction.offset + place

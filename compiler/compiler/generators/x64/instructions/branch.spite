@@ -24,8 +24,8 @@ func jump_when_unordered(branch: LowIntermediaryRepresentation.Instructions.Bran
 }
 
 func emit(branch: LowIntermediaryRepresentation.Instructions.Branch) {
-    if state.allocation.answers.constant_of(branch.condition) {
-        var value = state.allocation.answers.value_of(branch.condition)
+    if state.allocation.answers.constant_of(branch.condition.number) {
+        var value = state.allocation.answers.value_of(branch.condition.number)
         if value != 0 {
             edge_moves.go_to_block(branch.when_true)
         } else {
@@ -34,18 +34,18 @@ func emit(branch: LowIntermediaryRepresentation.Instructions.Branch) {
         return
     }
     var condition = opcodes.jump_if_not_equal_code
-    var flagged = branch.condition == state.flags_register
-    if state.allocation.answers.is_fused(branch.condition) or flagged {
+    var flagged = branch.condition.number == state.flags_register
+    if state.allocation.answers.is_fused(branch.condition.number) or flagged {
         condition = state.flags_condition - 16
     } else {
-        var tested = frames.register_of(branch.condition, encoder.rax)
+        var tested = frames.register_of(branch.condition.number, encoder.rax)
         encoder.test_register(tested)
     }
     if branch.when_true == branch.when_false {
         edge_moves.go_to_block(branch.when_true)
         return
     }
-    var on_the_flags = state.allocation.answers.is_fused(branch.condition) or flagged
+    var on_the_flags = state.allocation.answers.is_fused(branch.condition.number) or flagged
     if state.flags_have_parity and on_the_flags {
         jump_when_unordered(branch)
     }

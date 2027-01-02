@@ -12,29 +12,29 @@ func takes(kept: Integer): Boolean {
     var body_study = BodyStudy(state)
     var picking = body_study.body_instruction_at(found)
     fallback picking and picking.class == LowIntermediaryRepresentation.Instructions.Select
-    var compared = compare_of(picking.condition, found)
+    var compared = compare_of(picking.condition.number, found)
     fallback compared
     fallback compared.is_signed and compared.compares_integers
-    fallback state.body_read[picking.condition] == 1 and state.body_defined[picking.condition] == 1
-    var takes_the_other = is_the_kept(picking.when_true, kept, picking.target)
-    var value = picking.when_true
-    var stays = picking.when_false
+    fallback state.body_read[picking.condition.number] == 1 and state.body_defined[picking.condition.number] == 1
+    var takes_the_other = is_the_kept(picking.when_true.number, kept, picking.target.number)
+    var value = picking.when_true.number
+    var stays = picking.when_false.number
     if takes_the_other {
-        value = picking.when_false
-        stays = picking.when_true
+        value = picking.when_false.number
+        stays = picking.when_true.number
     }
     var written = state.body_defined[value]
     crash written != null
-    fallback value != kept and value != picking.target and written <= 1
-    fallback is_the_kept(stays, kept, picking.target)
-    var is_above = comparison_grows(compared, value, kept, picking.target)
+    fallback value != kept and value != picking.target.number and written <= 1
+    fallback is_the_kept(stays, kept, picking.target.number)
+    var is_above = comparison_grows(compared, value, kept, picking.target.number)
     fallback is_above != null
     state.extreme_parts.append(kept)
-    state.extreme_parts.append(picking.target)
-    state.extreme_parts.append(picking.condition)
-    state.extreme_kept[picking.target] = kept
-    state.extreme_values[picking.target] = value
-    state.extreme_grows[picking.target] = is_above != takes_the_other
+    state.extreme_parts.append(picking.target.number)
+    state.extreme_parts.append(picking.condition.number)
+    state.extreme_kept[picking.target.number] = kept
+    state.extreme_values[picking.target.number] = value
+    state.extreme_grows[picking.target.number] = is_above != takes_the_other
     state.chain_of[kept] = kept
     return true
 }
@@ -59,16 +59,16 @@ func position_of_the_pick(kept: Integer): Integer {
         var instruction = body_study.body_instruction_at(position)
         crash instruction
         if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-            if instruction.source == kept {
-                copied = instruction.target
+            if instruction.source.number == kept {
+                copied = instruction.target.number
                 copied_at = position
             }
-            if instruction.target == kept {
-                picked = instruction.source
+            if instruction.target.number == kept {
+                picked = instruction.source.number
                 written_back_at = position
             }
         }
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Select and (instruction.target == kept or instruction.target == copied) {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Select and (instruction.target.number == kept or instruction.target.number == copied) {
             picked_at = position
         }
         position = position + 1
@@ -92,7 +92,7 @@ func compare_of(condition: Integer, before: Integer): LowIntermediaryRepresentat
     while position >= 0 {
         var instruction = body_study.body_instruction_at(position)
         crash instruction
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == condition {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target.number == condition {
             return instruction
         }
         position = position - 1
@@ -114,10 +114,10 @@ func comparison_grows(
     var is_above = compared.comparison == 'greater' or compared.comparison == 'greater_or_equal'
     var is_below = compared.comparison == 'less' or compared.comparison == 'less_or_equal'
     fallback is_above or is_below
-    if compared.left == value and is_the_kept(compared.right, kept, picked) {
+    if compared.left.number == value and is_the_kept(compared.right.number, kept, picked) {
         return is_above
     }
-    fallback compared.right == value and is_the_kept(compared.left, kept, picked)
+    fallback compared.right.number == value and is_the_kept(compared.left.number, kept, picked)
     return is_below
 }
 
@@ -134,9 +134,9 @@ func translates(instruction: Compiler.Instruction): Boolean {
 
 func keep_the_extreme(picking: LowIntermediaryRepresentation.Instructions.Select) {
     var lanes = Lanes(state)
-    var kept = state.extreme_kept[picking.target]
+    var kept = state.extreme_kept[picking.target.number]
     crash kept != null
-    var met = state.extreme_values[picking.target]
+    var met = state.extreme_values[picking.target.number]
     crash met != null
     var value = lanes.lane_in(met, 'whole_32', false)
     fallback not state.failed
@@ -149,7 +149,7 @@ func keep_the_extreme(picking: LowIntermediaryRepresentation.Instructions.Select
     state.looping.check_lanes.append(-1)
     state.looping.check_limits.append(-1)
     var step = LowIntermediaryRepresentation.Vector.Step('smallest', lane)
-    if state.extreme_grows[picking.target] == true {
+    if state.extreme_grows[picking.target.number] == true {
         step.operation = 'largest'
     }
     step.left = lane

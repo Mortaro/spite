@@ -100,8 +100,8 @@ func note_a_wide_one(register: Integer) {
 }
 
 func follow_a_copy(copied: LowIntermediaryRepresentation.Instructions.Copy) {
-    fallback holds_more.contains(copied.source)
-    holds_more[copied.target] = true
+    fallback holds_more.contains(copied.source.number)
+    holds_more[copied.target.number] = true
 }
 
 func take_every_block() {
@@ -186,8 +186,8 @@ func note_the_sums_of(block_index: Integer) {
 
 func note_a_sum(sum: Compiler.Instruction) {
     fallback sum.class == LowIntermediaryRepresentation.Instructions.Arithmetic
-    fallback not sum.leaves_the_top and not summed.contains(sum.target)
-    summed.append(sum.target)
+    fallback not sum.leaves_the_top and not summed.contains(sum.target.number)
+    summed.append(sum.target.number)
 }
 
 func note_the_reads_of(block_index: Integer) {
@@ -206,7 +206,7 @@ func note_the_reads_of(block_index: Integer) {
 func note_the_whole_reads(instruction: Compiler.Instruction) {
     fallback not is_an_extension(instruction)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store and (instruction.width == 'bits_32' and not instruction.is_swapped) {
-        read_whole[instruction.address] = true
+        read_whole[instruction.address.number] = true
         return
     }
     operands.read(instruction)
@@ -241,10 +241,10 @@ func leave_out_the_extensions_of(block_index: Integer) {
 
 func mark(sum: Compiler.Instruction) {
     fallback sum.class == LowIntermediaryRepresentation.Instructions.Arithmetic
-    if summed.contains(sum.target) {
+    if summed.contains(sum.target.number) {
         sum.leaves_the_top = true
     }
-    fallback summed.contains(sum.left) or summed.contains(sum.right)
+    fallback summed.contains(sum.left.number) or summed.contains(sum.right.number)
     sum.reads_without_the_top = true
 }
 

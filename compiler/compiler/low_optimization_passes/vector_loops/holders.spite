@@ -166,15 +166,15 @@ func spread_through(function: LowIntermediaryRepresentation.LowFunction) {
 
 func spread_one(instruction: Compiler.Instruction, block_index: Integer, place: Integer) {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Allocate: hold_a_site(instruction.target, block_index, place)
-        LowIntermediaryRepresentation.Instructions.FrameRoom: hold_a_site(instruction.target, block_index, place)
-        LowIntermediaryRepresentation.Instructions.Copy: hold_a_copy(instruction.target, instruction.source)
+        LowIntermediaryRepresentation.Instructions.Allocate: hold_a_site(instruction.target.number, block_index, place)
+        LowIntermediaryRepresentation.Instructions.FrameRoom: hold_a_site(instruction.target.number, block_index, place)
+        LowIntermediaryRepresentation.Instructions.Copy: hold_a_copy(instruction.target.number, instruction.source.number)
         LowIntermediaryRepresentation.Instructions.Arithmetic: hold_a_sum(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return
         LowIntermediaryRepresentation.Instructions.Load: hold_a_load(instruction)
         LowIntermediaryRepresentation.Instructions.Store: hold_a_store(instruction)
         LowIntermediaryRepresentation.Instructions.Call: hold_a_call(instruction)
-        LowIntermediaryRepresentation.Instructions.Return: hold_an_answer(instruction.source)
+        LowIntermediaryRepresentation.Instructions.Return: hold_an_answer(instruction.source.number)
         LowIntermediaryRepresentation.Instructions.Select: hold_a_selection(instruction)
         LowIntermediaryRepresentation.Instructions.Constant: return
         LowIntermediaryRepresentation.Instructions.Compare: return
@@ -234,27 +234,27 @@ func hold_a_copy(target: Integer, source: Integer) {
 }
 
 func hold_a_selection(selecting: LowIntermediaryRepresentation.Instructions.Select) {
-    hold_a_copy(selecting.target, selecting.when_true)
-    hold_a_copy(selecting.target, selecting.when_false)
+    hold_a_copy(selecting.target.number, selecting.when_true.number)
+    hold_a_copy(selecting.target.number, selecting.when_false.number)
 }
 
 func hold_a_sum(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     if arithmetic.operator == 'add' or arithmetic.operator == 'subtract' {
-        hold_a_copy(arithmetic.target, arithmetic.left)
+        hold_a_copy(arithmetic.target.number, arithmetic.left.number)
     }
     fallback arithmetic.operator == 'add'
-    hold_a_copy(arithmetic.target, arithmetic.right)
+    hold_a_copy(arithmetic.target.number, arithmetic.right.number)
 }
 
 func hold_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    var held = set_of(current, loaded.target)
+    var held = set_of(current, loaded.target.number)
     if not places.is_one_owners_place(loaded.region) or loaded.width != 'bits_64' {
         if loaded.width == 'bits_64' {
             add_unknown(held)
         }
         return
     }
-    var objects = set_of(current, loaded.address)
+    var objects = set_of(current, loaded.address.number)
     if is_unknown(objects) {
         add_unknown(held)
         return
@@ -282,8 +282,8 @@ func cell_of(key: String): List<Integer> {
 
 func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     fallback stored.width == 'bits_64' and places.is_one_owners_place(stored.region)
-    var objects = set_of(current, stored.address)
-    var adding = set_of(current, stored.source)
+    var objects = set_of(current, stored.address.number)
+    var adding = set_of(current, stored.source.number)
     if is_unknown(objects) {
         var any = cell_of("*|{stored.region}")
         add_into(any, adding)
@@ -299,7 +299,7 @@ func hold_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
 }
 
 func hold_a_call(call: LowIntermediaryRepresentation.Instructions.Call) {
-    var target = set_of(current, call.target)
+    var target = set_of(current, call.target.number)
     if not indexes.contains(call.function) {
         add_unknown(target)
         return
@@ -354,8 +354,8 @@ func link_a_buffer(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var owner = stored.region.slice(0, length - 8)
     crash owner != null
     var region = "{owner}.[]"
-    var buffers = set_of(current, stored.source)
-    var lists = set_of(current, stored.address)
+    var buffers = set_of(current, stored.source.number)
+    var lists = set_of(current, stored.address.number)
     if is_unknown(buffers) or is_unknown(lists) {
         wild_regions[region] = true
         return
@@ -490,17 +490,17 @@ func storage_load_of(address: Integer, passed: List<Integer>): Integer {
         return -1
     }
     if found.class == LowIntermediaryRepresentation.Instructions.Load and found.region == "Buffer.$storage" {
-        return found.address
+        return found.address.number
     }
     if found.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return storage_load_of(found.source, passed)
+        return storage_load_of(found.source.number, passed)
     }
     if found.class == LowIntermediaryRepresentation.Instructions.Arithmetic and found.operator == 'add' {
-        var left = storage_load_of(found.left, passed)
+        var left = storage_load_of(found.left.number, passed)
         if left >= 0 {
             return left
         }
-        return storage_load_of(found.right, passed)
+        return storage_load_of(found.right.number, passed)
     }
     return -1
 }
@@ -515,7 +515,7 @@ func buffer_of(buffer: Integer): Integer {
         following = false
         var found = single_definition(held)
         if found and found.class == LowIntermediaryRepresentation.Instructions.Copy {
-            held = found.source
+            held = found.source.number
             following = true
         }
     }
@@ -525,7 +525,7 @@ func buffer_of(buffer: Integer): Integer {
 func list_of(buffer: Integer): Integer {
     var found = single_definition(buffer)
     if found and found.class == LowIntermediaryRepresentation.Instructions.Load and found.region.ends_with("._buffer") {
-        return found.address
+        return found.address.number
     }
     return -1
 }

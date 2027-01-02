@@ -80,7 +80,7 @@ func translate(instruction: Compiler.Instruction, is_checked: Boolean) {
 func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions.Select) {
     var lanes = Lanes(state)
     var guard_translating = GuardTranslating(state)
-    var target = selecting.target
+    var target = selecting.target.number
     if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 {
         state.failed = true
         return
@@ -93,8 +93,8 @@ func translate_a_selection(selecting: LowIntermediaryRepresentation.Instructions
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
     var only_low_halves_count = not state.read_past_an_integer.contains(target)
-    var wide_true = guard_translating.needs_a_wide_lane(selecting.when_true, only_low_halves_count)
-    var wide_false = guard_translating.needs_a_wide_lane(selecting.when_false, only_low_halves_count)
+    var wide_true = guard_translating.needs_a_wide_lane(selecting.when_true.number, only_low_halves_count)
+    var wide_false = guard_translating.needs_a_wide_lane(selecting.when_false.number, only_low_halves_count)
     if wide_true or wide_false {
         format = 'whole_64'
     }
@@ -108,9 +108,9 @@ func mix_the_picked(
     mask_format: LowIntermediaryRepresentation.Vector.Step.Format,
 ) {
     var lanes = Lanes(state)
-    var picked = lanes.lane_in(selecting.when_true, format, false)
-    var kept = lanes.lane_in(selecting.when_false, format, false)
-    var condition = lanes.lane_in(selecting.condition, mask_format, true)
+    var picked = lanes.lane_in(selecting.when_true.number, format, false)
+    var kept = lanes.lane_in(selecting.when_false.number, format, false)
+    var condition = lanes.lane_in(selecting.condition.number, mask_format, true)
     fallback not state.failed
     var zero = lanes.number_lane(0, mask_format)
     var mask = whole_step('subtract', mask_format, zero, condition)
@@ -118,7 +118,7 @@ func mix_the_picked(
     var masked = whole_step('bits_and', mask_format, differing, mask)
     var chosen = whole_step('bits_xor', mask_format, kept, masked)
     state.lane_formats[chosen] = format
-    lanes.set_lane(selecting.target, chosen)
+    lanes.set_lane(selecting.target.number, chosen)
 }
 
 # ../../../documentation/optimizations.md#an-if-that-only-adds-or-picks-a-value-has-no-branch
@@ -126,19 +126,19 @@ func decimal_format_of_a_pick(
     selecting: LowIntermediaryRepresentation.Instructions.Select,
 ): LowIntermediaryRepresentation.Vector.Step.Format? {
     var lanes = Lanes(state)
-    var size = lanes.integer_at(state.decimal_sizes, selecting.target)
+    var size = lanes.integer_at(state.decimal_sizes, selecting.target.number)
     if size == 4 {
         return 'float'
     }
     if size == 8 {
         return 'double'
     }
-    if holds_a_decimal(selecting.when_true) {
-        var lane = lanes.integer_at(state.lanes_of, selecting.when_true)
+    if holds_a_decimal(selecting.when_true.number) {
+        var lane = lanes.integer_at(state.lanes_of, selecting.when_true.number)
         return lanes.lane_format_of(lane)
     }
-    fallback holds_a_decimal(selecting.when_false)
-    var kept_lane = lanes.integer_at(state.lanes_of, selecting.when_false)
+    fallback holds_a_decimal(selecting.when_false.number)
+    var kept_lane = lanes.integer_at(state.lanes_of, selecting.when_false.number)
     return lanes.lane_format_of(kept_lane)
 }
 
@@ -177,35 +177,35 @@ func whole_step(
 }
 
 func translate_a_constant(constant: LowIntermediaryRepresentation.Instructions.Constant) {
-    state.kinds[constant.target] = 5
-    state.shifts[constant.target] = constant.number
-    state.aliases[constant.target] = -1
+    state.kinds[constant.target.number] = 5
+    state.shifts[constant.target.number] = constant.number
+    state.aliases[constant.target.number] = -1
 }
 
 func translate_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
     var lanes = Lanes(state)
-    var kind = lanes.operand_kind(copy.source)
-    var target = copy.target
+    var kind = lanes.operand_kind(copy.source.number)
+    var target = copy.target.number
     if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 {
         state.failed = true
         return
     }
     if kind == 1 {
-        copy_the_lane(target, copy.source)
+        copy_the_lane(target, copy.source.number)
     } else if kind == 2 {
-        copy_the_affine(target, copy.source, 2)
+        copy_the_affine(target, copy.source.number, 2)
     } else if kind == 3 {
-        copy_the_affine(target, copy.source, 3)
+        copy_the_affine(target, copy.source.number, 3)
     } else if kind == 6 {
-        copy_the_affine(target, copy.source, 2)
+        copy_the_affine(target, copy.source.number, 2)
     } else if kind == 4 {
-        copy_the_guard(target, copy.source)
+        copy_the_guard(target, copy.source.number)
     } else if kind == 5 {
-        copy_the_constant(target, copy.source)
+        copy_the_constant(target, copy.source.number)
     } else if kind == 8 {
-        alias_to(target, copy.source)
+        alias_to(target, copy.source.number)
     } else if kind == 7 {
-        copy_the_alias(target, copy.source)
+        copy_the_alias(target, copy.source.number)
     } else {
         state.failed = true
     }
@@ -262,7 +262,7 @@ func translate_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions
     var lanes = Lanes(state)
     var whole_translating = WholeTranslating(state)
     var address_translating = AddressTranslating(state)
-    var target = arithmetic.target
+    var target = arithmetic.target.number
     if target == state.counter {
         translate_the_step(arithmetic, is_checked)
         return
@@ -271,8 +271,8 @@ func translate_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions
         whole_translating.translate_a_whole_link(arithmetic, is_checked)
         return
     }
-    var left_kind = lanes.operand_kind(arithmetic.left)
-    var right_kind = lanes.operand_kind(arithmetic.right)
+    var left_kind = lanes.operand_kind(arithmetic.left.number)
+    var right_kind = lanes.operand_kind(arithmetic.right.number)
     var touches_the_counter = is_affine(left_kind) or is_affine(right_kind) or left_kind == 3 or right_kind == 3
     if touches_the_counter and address_translating.stays_a_place(arithmetic, left_kind, right_kind) {
         address_translating.translate_an_address(arithmetic, is_checked, left_kind, right_kind)
@@ -289,12 +289,12 @@ func translate_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions
 
 func translate_the_step(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean) {
     var loop_finding = LoopFinding(state)
-    var steps_by_one = arithmetic.operator == 'add' and arithmetic.left == state.counter and loop_finding.is_constant(arithmetic.right)
+    var steps_by_one = arithmetic.operator == 'add' and arithmetic.left.number == state.counter and loop_finding.is_constant(arithmetic.right.number)
     if not steps_by_one or state.stepped or is_checked {
         state.failed = true
         return
     }
-    if loop_finding.constant_value(arithmetic.right) != 1 {
+    if loop_finding.constant_value(arithmetic.right.number) != 1 {
         state.failed = true
         return
     }

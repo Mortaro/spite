@@ -86,11 +86,11 @@ func finish_the_segment() {
 }
 
 func place(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and is_the_text[instruction.target] == true {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and is_the_text[instruction.target.number] == true {
         place_the_text(instruction)
         return
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and is_the_text[instruction.address] == true {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Store and is_the_text[instruction.address.number] == true {
         place_a_store(instruction)
         return
     }
@@ -103,7 +103,7 @@ func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
         return
     }
     var flagged = LowIntermediaryRepresentation.Instructions.Store(
-        stored.address,
+        stored.address.number,
         stored.offset,
         flag,
         'bits_8',
@@ -118,7 +118,7 @@ func place_the_text(allocate: LowIntermediaryRepresentation.Instructions.Allocat
     crash block
     var limit = constant(program.short_text_block)
     var fits = new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size, limit, true)
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size.number, limit, true)
     placed.append(compared)
     var framed = function.blocks.count
     var heaped = framed + 1
@@ -174,7 +174,7 @@ func write_in_the_room(allocate: LowIntermediaryRepresentation.Instructions.Allo
     if is_tagged {
         var distance = constant(_tag_room)
         var moved = LowIntermediaryRepresentation.Instructions.Arithmetic(
-            allocate.target,
+            allocate.target.number,
             'add',
             room,
             distance,
@@ -184,15 +184,15 @@ func write_in_the_room(allocate: LowIntermediaryRepresentation.Instructions.Allo
         )
         placed.append(moved)
     } else {
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(allocate.target, room)
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(allocate.target.number, room)
         placed.append(copied)
     }
     var zero = constant(0)
     if is_tagged {
-        store_at(allocate.target, 0 - _tag_room, zero, 'bits_64')
+        store_at(allocate.target.number, 0 - _tag_room, zero, 'bits_64')
         var class_number = constant(allocate.class_id)
         var tag_width = program.header.placed_tag_width()
-        store_at(allocate.target, tag_offset, class_number, tag_width)
+        store_at(allocate.target.number, tag_offset, class_number, tag_width)
     }
     var zeroed = allocate.zeroed_bytes
     if zeroed < 0 or zeroed > program.short_text_block {
@@ -200,7 +200,7 @@ func write_in_the_room(allocate: LowIntermediaryRepresentation.Instructions.Allo
     }
     var at = 0
     while at < zeroed {
-        store_at(allocate.target, at, zero, 'bits_64')
+        store_at(allocate.target.number, at, zero, 'bits_64')
         at = at + _word
     }
 }

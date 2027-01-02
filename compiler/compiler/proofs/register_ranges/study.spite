@@ -209,7 +209,7 @@ func keeps_the_sign(block_index: Integer, at: Integer, never_negative: List<Bool
     }
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return instruction.number >= 0
-        LowIntermediaryRepresentation.Instructions.Copy: return is_marked(instruction.source, never_negative)
+        LowIntermediaryRepresentation.Instructions.Copy: return is_marked(instruction.source.number, never_negative)
         LowIntermediaryRepresentation.Instructions.Arithmetic: return stays_never_negative(instruction, never_negative)
         LowIntermediaryRepresentation.Instructions.Check: return false
         LowIntermediaryRepresentation.Instructions.Compare: return false
@@ -252,7 +252,7 @@ func picks_never_negatives(
     select: LowIntermediaryRepresentation.Instructions.Select,
     never_negative: List<Boolean>,
 ): Boolean {
-    return is_marked(select.when_true, never_negative) and is_marked(select.when_false, never_negative)
+    return is_marked(select.when_true.number, never_negative) and is_marked(select.when_false.number, never_negative)
 }
 
 func is_marked(register: Integer, never_negative: List<Boolean>): Boolean {
@@ -264,15 +264,15 @@ func stays_never_negative(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
     never_negative: List<Boolean>,
 ): Boolean {
-    fallback arithmetic.is_signed and not arithmetic.wraps and is_marked(arithmetic.left, never_negative)
+    fallback arithmetic.is_signed and not arithmetic.wraps and is_marked(arithmetic.left.number, never_negative)
     if arithmetic.operator == 'add' {
-        return is_marked(arithmetic.right, never_negative)
+        return is_marked(arithmetic.right.number, never_negative)
     }
     if arithmetic.operator == 'remainder' {
         return true
     }
     fallback arithmetic.operator == 'divide'
-    return ranges.is_known(arithmetic.right) and ranges.low_of(arithmetic.right) >= 1
+    return ranges.is_known(arithmetic.right.number) and ranges.low_of(arithmetic.right.number) >= 1
 }
 
 func read_the_definitions() {
@@ -372,7 +372,7 @@ func find_the_facts_of(block_index: Integer) {
         var ending = earlier.instructions.last
         if ending.class == LowIntermediaryRepresentation.Instructions.Branch and ending.when_true != ending.when_false {
             var on_true = ending.when_true == current
-            add_the_facts_of_the_branch(block_index, predecessor, ending.condition, on_true, chain)
+            add_the_facts_of_the_branch(block_index, predecessor, ending.condition.number, on_true, chain)
         }
         current = predecessor
         chain.append(current)
@@ -420,8 +420,8 @@ func add_the_facts_of_a_test(
     chain: List<Integer>,
 ) {
     var is_equality = tested.comparison == 'equal' or tested.comparison == 'not_equal'
-    if is_equality and is_a_zero(tested.right) and is_made_in(tested.left, predecessor) {
-        var inner_at = defined_at[tested.left]
+    if is_equality and is_a_zero(tested.right.number) and is_made_in(tested.left.number, predecessor) {
+        var inner_at = defined_at[tested.left.number]
         crash inner_at != null
         var earlier = function.blocks[predecessor]
         crash earlier
@@ -465,8 +465,8 @@ func add_the_facts_of_a_compare(
     if not holds {
         comparison = opposite_of(comparison)
     }
-    var left = compared.left
-    var right = compared.right
+    var left = compared.left.number
+    var right = compared.right.number
     var left_held = is_held_from(left, predecessor, at, chain)
     var right_held = is_held_from(right, predecessor, at, chain)
     if not compared.is_signed {
@@ -744,11 +744,11 @@ func what_a_write_adds(register: Integer, block_index: Integer, at: Integer): Bo
     crash block
     var instruction = block.instructions[at]
     if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
-        if instruction.when_false == register and instruction.when_true != register {
-            return range_at(block_index, instruction.when_true)
+        if instruction.when_false.number == register and instruction.when_true.number != register {
+            return range_at(block_index, instruction.when_true.number)
         }
-        if instruction.when_true == register and instruction.when_false != register {
-            return range_at(block_index, instruction.when_false)
+        if instruction.when_true.number == register and instruction.when_false.number != register {
+            return range_at(block_index, instruction.when_false.number)
         }
     }
     return site_range(block_index, at)
@@ -769,7 +769,7 @@ func site_range(block_index: Integer, at: Integer): Boolean {
     crash instruction
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return answered(instruction.number, instruction.number)
-        LowIntermediaryRepresentation.Instructions.Copy: return range_at(block_index, instruction.source)
+        LowIntermediaryRepresentation.Instructions.Copy: return range_at(block_index, instruction.source.number)
         LowIntermediaryRepresentation.Instructions.Compare: return answered(0, 1)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: return answered(0, 1)
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return decimal_answer(instruction.is_double)
@@ -843,10 +843,10 @@ func width_answer(span: Long, is_signed: Boolean): Boolean {
 }
 
 func selected(block_index: Integer, select: LowIntermediaryRepresentation.Instructions.Select): Boolean {
-    fallback range_at(block_index, select.when_true)
+    fallback range_at(block_index, select.when_true.number)
     var low = computed_low
     var high = computed_high
-    fallback range_at(block_index, select.when_false)
+    fallback range_at(block_index, select.when_false.number)
     if low < computed_low {
         computed_low = low
     }
@@ -916,10 +916,10 @@ func raw_range(block_index: Integer, arithmetic: LowIntermediaryRepresentation.I
         return remainder_range(block_index, arithmetic)
     }
     fallback not arithmetic.wraps
-    fallback range_at(block_index, arithmetic.left)
+    fallback range_at(block_index, arithmetic.left.number)
     var left_low = computed_low
     var left_high = computed_high
-    var right_known = range_at(block_index, arithmetic.right)
+    var right_known = range_at(block_index, arithmetic.right.number)
     var right_low = computed_low
     var right_high = computed_high
     if operator == 'divide' {
@@ -1019,10 +1019,10 @@ func divided(left_low: Long, left_high: Long, right_known: Boolean, right_low: L
 }
 
 func remainder_range(block_index: Integer, arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    var left_known = range_at(block_index, arithmetic.left)
+    var left_known = range_at(block_index, arithmetic.left.number)
     var left_low = computed_low
     var left_high = computed_high
-    var right_known = range_at(block_index, arithmetic.right)
+    var right_known = range_at(block_index, arithmetic.right.number)
     var right_low = computed_low
     var right_high = computed_high
     var without_zero = right_low >= 1 or right_high <= -1
@@ -1043,10 +1043,10 @@ func remainder_range(block_index: Integer, arithmetic: LowIntermediaryRepresenta
 }
 
 func masked(block_index: Integer, arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    var left_known = range_at(block_index, arithmetic.left)
+    var left_known = range_at(block_index, arithmetic.left.number)
     var left_low = computed_low
     var left_high = computed_high
-    var right_known = range_at(block_index, arithmetic.right)
+    var right_known = range_at(block_index, arithmetic.right.number)
     var right_low = computed_low
     var right_high = computed_high
     if right_known and right_low >= 0 {

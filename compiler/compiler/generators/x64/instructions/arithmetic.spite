@@ -20,7 +20,7 @@ func Arithmetic(starting_state: Generators.X64.EmitterState) {
 }
 
 func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    fallback not state.allocation.answers.is_elided_target(arithmetic.target)
+    fallback not state.allocation.answers.is_elided_target(arithmetic.target.number)
     if arithmetic.extends_the_sign {
         extend_the_sign(arithmetic)
         return
@@ -39,25 +39,25 @@ func emit(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     var immediate = takes_an_immediate(arithmetic)
     var source = encoder.rcx
     if not immediate and needs_rcx {
-        frames.read_into(encoder.rcx, arithmetic.right)
+        frames.read_into(encoder.rcx, arithmetic.right.number)
     } else if not immediate and not needs_rcx {
-        source = frames.register_of(arithmetic.right, encoder.rcx)
+        source = frames.register_of(arithmetic.right.number, encoder.rcx)
     }
-    frames.read_into(encoder.rax, arithmetic.left)
+    frames.read_into(encoder.rax, arithmetic.left.number)
     if immediate {
         emit_with_an_immediate(arithmetic, encoder.rax)
     } else {
         emit_registers(arithmetic, encoder.rax, source)
     }
     emit_checked(arithmetic)
-    frames.write_from(arithmetic.target, encoder.rax)
+    frames.write_from(arithmetic.target.number, encoder.rax)
 }
 
 # ../../../../documentation/optimizations.md#a-chain-of-checked-sums-extends-its-sign-once
 func extend_the_sign(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    var source = frames.register_of(arithmetic.left, encoder.rax)
+    var source = frames.register_of(arithmetic.left.number, encoder.rax)
     encoder.sign_extend_double_word(source, source)
-    frames.write_from(arithmetic.target, source)
+    frames.write_from(arithmetic.target.number, source)
 }
 
 # ../../../../documentation/architecture.md#a-checked-operation-is-two-instructions
@@ -74,21 +74,21 @@ func emitted_narrow(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
     var adds = arithmetic.operator == 'add' or arithmetic.operator == 'subtract'
     var multiplies = arithmetic.operator == 'multiply' and arithmetic.is_signed
     fallback adds or multiplies
-    var immediate = frames.small_constant(arithmetic.right)
+    var immediate = frames.small_constant(arithmetic.right.number)
     var source = encoder.rcx
     if not immediate {
-        source = frames.register_of(arithmetic.right, encoder.rcx)
+        source = frames.register_of(arithmetic.right.number, encoder.rcx)
     }
-    var home = state.allocation.answers.home_of(arithmetic.target)
+    var home = state.allocation.answers.home_of(arithmetic.target.number)
     var working = narrow_working_register(arithmetic, home, source, immediate)
     var kind = 0
-    var overwrites_left = state.allocation.answers.home_of(arithmetic.left) == working
-    if working != encoder.rax and overwrites_left and not state.allocation.answers.constant_of(arithmetic.left) {
+    var overwrites_left = state.allocation.answers.home_of(arithmetic.left.number) == working
+    if working != encoder.rax and overwrites_left and not state.allocation.answers.constant_of(arithmetic.left.number) {
         kind = 3
     }
-    frames.read_into(working, arithmetic.left)
+    frames.read_into(working, arithmetic.left.number)
     if immediate {
-        var value = state.allocation.answers.value_of(arithmetic.right)
+        var value = state.allocation.answers.value_of(arithmetic.right.number)
         emit_narrow_with_an_immediate(arithmetic, working, value)
     } else {
         emit_narrow_registers(arithmetic, working, source)
@@ -107,7 +107,7 @@ func emitted_narrow(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
     if home >= 0 {
         encoder.move_register(home, encoder.rax)
     } else {
-        frames.write_from(arithmetic.target, encoder.rax)
+        frames.write_from(arithmetic.target.number, encoder.rax)
     }
     return true
 }
@@ -164,8 +164,8 @@ func narrow_working_register(
     if home < 0 or not immediate and source == home {
         return encoder.rax
     }
-    var left_home = state.allocation.answers.home_of(arithmetic.left)
-    if state.allocation.answers.constant_of(arithmetic.left) {
+    var left_home = state.allocation.answers.home_of(arithmetic.left.number)
+    if state.allocation.answers.constant_of(arithmetic.left.number) {
         left_home = -1
     }
     var invertible = arithmetic.operator == 'add' or arithmetic.operator == 'subtract'
@@ -181,46 +181,46 @@ func emitted_in_a_double_word(arithmetic: LowIntermediaryRepresentation.Instruct
     if arithmetic.operator == 'shift_left' or arithmetic.operator == 'shift_right' or arithmetic.operator == 'rotate_right' {
         return emitted_a_double_word_shift(arithmetic)
     }
-    var home = state.allocation.answers.home_of(arithmetic.target)
+    var home = state.allocation.answers.home_of(arithmetic.target.number)
     var working = home
     if home < 0 {
         working = encoder.rax
     }
-    var immediate = frames.small_constant(arithmetic.right)
+    var immediate = frames.small_constant(arithmetic.right.number)
     if immediate {
-        frames.read_into(working, arithmetic.left)
-        var value = state.allocation.answers.value_of(arithmetic.right)
+        frames.read_into(working, arithmetic.left.number)
+        var value = state.allocation.answers.value_of(arithmetic.right.number)
         emit_double_word_immediate(arithmetic, working, value)
     } else {
-        var source = frames.register_of(arithmetic.right, encoder.rcx)
+        var source = frames.register_of(arithmetic.right.number, encoder.rcx)
         if source == working {
             encoder.move_register(encoder.rcx, source)
             source = encoder.rcx
         }
-        frames.read_into(working, arithmetic.left)
+        frames.read_into(working, arithmetic.left.number)
         emit_double_word_registers(arithmetic, working, source)
     }
     if arithmetic.is_signed {
         encoder.sign_extend_double_word(working, working)
     }
     if home < 0 {
-        frames.write_from(arithmetic.target, encoder.rax)
+        frames.write_from(arithmetic.target.number, encoder.rax)
     }
     return true
 }
 
 # ../../../../documentation/optimizations.md#an-unchecked-32-bit-operation-is-one-instruction
 func emitted_a_double_word_shift(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    fallback frames.small_constant(arithmetic.right)
-    var value = state.allocation.answers.value_of(arithmetic.right)
+    fallback frames.small_constant(arithmetic.right.number)
+    var value = state.allocation.answers.value_of(arithmetic.right.number)
     var count: Integer? = value
     fallback count != null and count >= 0 and count < 32
-    var home = state.allocation.answers.home_of(arithmetic.target)
+    var home = state.allocation.answers.home_of(arithmetic.target.number)
     var working = home
     if home < 0 {
         working = encoder.rax
     }
-    frames.read_into(working, arithmetic.left)
+    frames.read_into(working, arithmetic.left.number)
     if arithmetic.operator == 'rotate_right' {
         encoder.shift_immediate_narrow(1, working, count)
     } else if arithmetic.operator == 'shift_left' {
@@ -234,7 +234,7 @@ func emitted_a_double_word_shift(arithmetic: LowIntermediaryRepresentation.Instr
         encoder.sign_extend_double_word(working, working)
     }
     if home < 0 {
-        frames.write_from(arithmetic.target, encoder.rax)
+        frames.write_from(arithmetic.target.number, encoder.rax)
     }
     return true
 }
@@ -295,7 +295,7 @@ func is_wide_unsigned(arithmetic: LowIntermediaryRepresentation.Instructions.Ari
 }
 
 func takes_an_immediate(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    fallback frames.small_constant(arithmetic.right)
+    fallback frames.small_constant(arithmetic.right.number)
     switch arithmetic.operator {
         'add': return true
         'subtract': return true
@@ -313,7 +313,7 @@ func takes_an_immediate(arithmetic: LowIntermediaryRepresentation.Instructions.A
 }
 
 func emit_with_an_immediate(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, register: Integer) {
-    var value = state.allocation.answers.value_of(arithmetic.right)
+    var value = state.allocation.answers.value_of(arithmetic.right.number)
     switch arithmetic.operator {
         'add': encoder.operation_immediate(0, register, value)
         'subtract': encoder.operation_immediate(5, register, value)
@@ -402,7 +402,7 @@ func emit_shift_right_by(
 }
 
 func emitted_in_place(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    var target = state.allocation.answers.home_of(arithmetic.target)
+    var target = state.allocation.answers.home_of(arithmetic.target.number)
     var wide_enough = arithmetic.width == 'bits_64' or keeps_its_width(arithmetic)
     fallback target >= 0 and wide_enough
     var immediate = takes_an_immediate(arithmetic)
@@ -412,12 +412,12 @@ func emitted_in_place(arithmetic: LowIntermediaryRepresentation.Instructions.Ari
     var multiplies = arithmetic.operator == 'multiply' and not is_wide_unsigned(arithmetic)
     registered = registered or multiplies
     fallback immediate or registered
-    var left_home = state.allocation.answers.home_of(arithmetic.left)
-    if state.allocation.answers.constant_of(arithmetic.left) {
+    var left_home = state.allocation.answers.home_of(arithmetic.left.number)
+    if state.allocation.answers.constant_of(arithmetic.left.number) {
         left_home = -1
     }
-    var right_home = state.allocation.answers.home_of(arithmetic.right)
-    if state.allocation.answers.constant_of(arithmetic.right) {
+    var right_home = state.allocation.answers.home_of(arithmetic.right.number)
+    if state.allocation.answers.constant_of(arithmetic.right.number) {
         right_home = -1
     }
     fallback immediate or right_home != target
@@ -426,9 +426,9 @@ func emitted_in_place(arithmetic: LowIntermediaryRepresentation.Instructions.Ari
     fallback not is_checked or not overwrites_left or invertible
     var source = encoder.rcx
     if not immediate {
-        source = frames.register_of(arithmetic.right, encoder.rcx)
+        source = frames.register_of(arithmetic.right.number, encoder.rcx)
     }
-    frames.read_into(target, arithmetic.left)
+    frames.read_into(target, arithmetic.left.number)
     if immediate {
         emit_with_an_immediate(arithmetic, target)
     } else {

@@ -65,15 +65,15 @@ func find_what_it_makes(function: LowIntermediaryRepresentation.LowFunction) {
 
 func note_a_made_place(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-        note_a_made_root(instruction.target)
+        note_a_made_root(instruction.target.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         if instruction.operator == 'add' {
-            note_a_made_root(instruction.target)
+            note_a_made_root(instruction.target.number)
         }
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == buffer_region {
-        note_a_made_root(instruction.target)
+        note_a_made_root(instruction.target.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) {
-        note_a_made_root(instruction.target)
+        note_a_made_root(instruction.target.number)
     }
 }
 
@@ -169,7 +169,7 @@ func text_buffers_stay_in(function: LowIntermediaryRepresentation.LowFunction): 
         while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.region == buffer_region {
-                loaded.append(instruction.target)
+                loaded.append(instruction.target.number)
             }
             index = index + 1
         }
@@ -221,7 +221,7 @@ func only_reads_the_group(function: LowIntermediaryRepresentation.LowFunction, r
 
 func keeps_none(instruction: Compiler.Instruction, root: Integer): Boolean {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Copy: return not is_derived(instruction.source)
+        LowIntermediaryRepresentation.Instructions.Copy: return not is_derived(instruction.source.number)
         LowIntermediaryRepresentation.Instructions.Compare: return true
         LowIntermediaryRepresentation.Instructions.Load: return reads_through(instruction, root)
         LowIntermediaryRepresentation.Instructions.CopyBytes: return copies_through(instruction, root)
@@ -262,8 +262,8 @@ func keeps_none(instruction: Compiler.Instruction, root: Integer): Boolean {
 }
 
 func reads_through(loaded: LowIntermediaryRepresentation.Instructions.Load, root: Integer): Boolean {
-    var reads_the_header = in_the_group(loaded.address, root) and loaded.offset == 8
-    if reads_the_header or is_derived(loaded.address) {
+    var reads_the_header = in_the_group(loaded.address.number, root) and loaded.offset == 8
+    if reads_the_header or is_derived(loaded.address.number) {
         reading_the_count = true
     }
     return true
@@ -278,9 +278,9 @@ func copies_through(copied: LowIntermediaryRepresentation.Instructions.CopyBytes
 
 # ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
 func keeps_none_by_storing(stored: LowIntermediaryRepresentation.Instructions.Store, root: Integer): Boolean {
-    fallback not in_the_group(stored.source, root)
-    if is_derived(stored.source) {
-        return in_the_group(stored.address, root)
+    fallback not in_the_group(stored.source.number, root)
+    if is_derived(stored.source.number) {
+        return in_the_group(stored.address.number, root)
     }
     return true
 }
@@ -322,7 +322,7 @@ func releases(key: String): Boolean {
 }
 
 func derives_only(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, root: Integer): Boolean {
-    if is_derived(arithmetic.target) {
+    if is_derived(arithmetic.target.number) {
         return true
     }
     return not uses_the_group(arithmetic, root) and not uses_a_derived(arithmetic)
@@ -377,11 +377,11 @@ func note_a_derived(
     parameter_count: Integer,
 ) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.operator == 'add'
-    var target = instruction.target
+    var target = instruction.target.number
     fallback target >= parameter_count and target < defined.count and defined[target] == 1
-    var left_joined = in_the_group(instruction.left, root)
-    var right_joined = in_the_group(instruction.right, root)
-    fallback left_joined != right_joined and not is_derived(instruction.left) and not is_derived(instruction.right)
+    var left_joined = in_the_group(instruction.left.number, root)
+    var right_joined = in_the_group(instruction.right.number, root)
+    fallback left_joined != right_joined and not is_derived(instruction.left.number) and not is_derived(instruction.right.number)
     derived[target] = true
 }
 
@@ -430,9 +430,9 @@ func join_the_copies(function: LowIntermediaryRepresentation.LowFunction) {
 }
 
 func join_a_copy(instruction: Compiler.Instruction) {
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.source >= 0 and instruction.target >= 0
-    var first = root_of(instruction.target)
-    var second = root_of(instruction.source)
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.source.number >= 0 and instruction.target.number >= 0
+    var first = root_of(instruction.target.number)
+    var second = root_of(instruction.source.number)
     fallback first != second
     parents[second] = first
 }

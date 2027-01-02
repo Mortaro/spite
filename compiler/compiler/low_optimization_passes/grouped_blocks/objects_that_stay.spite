@@ -90,11 +90,11 @@ func read_an_instruction(block: Integer, instruction: Compiler.Instruction) {
         index = index + 1
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var copies = _copies[instruction.source]
+        var copies = _copies[instruction.source.number]
         crash copies != null
-        copies.append(instruction.target)
+        copies.append(instruction.target.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.width == 'bits_64' {
-        var stores = _stores[instruction.source]
+        var stores = _stores[instruction.source.number]
         crash stores != null
         var store = Standing(block, instruction)
         stores.append(store)
@@ -102,7 +102,7 @@ func read_an_instruction(block: Integer, instruction: Compiler.Instruction) {
 }
 
 func has_a_small_size(made: MadeInALoop): Boolean {
-    var definitions = _definitions[made.allocation.size]
+    var definitions = _definitions[made.allocation.size.number]
     crash definitions != null
     fallback definitions.count == 1
     var definition = definitions[0]
@@ -114,7 +114,7 @@ func has_a_small_size(made: MadeInALoop): Boolean {
 
 func is_linked_to_another_pass(made: MadeInALoop): Boolean {
     var header = nests.innermost_of(made.block)
-    var names = names_of(made.allocation.target)
+    var names = names_of(made.allocation.target.number)
     var index = 0
     while index < names.count {
         var name = names[index]
@@ -156,7 +156,7 @@ func names_of(object: Integer): List<Integer> {
 
 func links_it_to_another_pass(instruction: Compiler.Instruction, names: List<Integer>): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
-    return names.contains(instruction.address) and instruction.address != instruction.source
+    return names.contains(instruction.address.number) and instruction.address.number != instruction.source.number
 }
 
 func changes_in_the_loop(address: Integer, header: Integer): Boolean {
@@ -194,7 +194,7 @@ func count_tested_in(tested: Integer, header: Integer): KnownCount? {
     var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == last.condition {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target.number == last.condition.number {
             return count_in(instruction, header)
         }
         index = index - 1
@@ -204,10 +204,10 @@ func count_tested_in(tested: Integer, header: Integer): KnownCount? {
 
 func count_in(compare: LowIntermediaryRepresentation.Instructions.Compare, header: Integer): KnownCount? {
     if compare.comparison == 'less' or compare.comparison == 'less_or_equal' {
-        return count_from(compare.left, compare.right, header)
+        return count_from(compare.left.number, compare.right.number, header)
     }
     if compare.comparison == 'greater' or compare.comparison == 'greater_or_equal' {
-        return count_from(compare.right, compare.left, header)
+        return count_from(compare.right.number, compare.left.number, header)
     }
     return null
 }

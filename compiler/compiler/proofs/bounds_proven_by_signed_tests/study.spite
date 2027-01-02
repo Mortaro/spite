@@ -99,18 +99,18 @@ func read_a_definition(instruction: Compiler.Instruction) {
         index = index + 1
     }
     reading_at = reading_at + 1
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.target >= 0 and adds_without_wrapping(instruction) {
-        added_to[instruction.target] = instruction.left
-        added_by[instruction.target] = instruction.right
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.target.number >= 0 and adds_without_wrapping(instruction) {
+        added_to[instruction.target.number] = instruction.left.number
+        added_by[instruction.target.number] = instruction.right.number
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.target >= 0 and takes_without_wrapping(instruction) {
-        lowered_from[instruction.target] = instruction.left
-        added_by[instruction.target] = instruction.right
-    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.target >= 0 {
-        copied_from[instruction.target] = instruction.source
-    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target >= 0 {
-        constant_values[instruction.target] = instruction.number
-        is_constant[instruction.target] = true
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic and instruction.target.number >= 0 and takes_without_wrapping(instruction) {
+        lowered_from[instruction.target.number] = instruction.left.number
+        added_by[instruction.target.number] = instruction.right.number
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.target.number >= 0 {
+        copied_from[instruction.target.number] = instruction.source.number
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target.number >= 0 {
+        constant_values[instruction.target.number] = instruction.number
+        is_constant[instruction.target.number] = true
     }
 }
 
@@ -187,12 +187,12 @@ func find_the_never_negative() {
 
 func loses_the_sign(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var kept = is_never_negative(instruction.source)
-        return lost_unless(instruction.target, kept)
+        var kept = is_never_negative(instruction.source.number)
+        return lost_unless(instruction.target.number, kept)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        var both = is_never_negative(instruction.left) and is_never_negative(instruction.right)
-        return lost_unless(instruction.target, both)
+        var both = is_never_negative(instruction.left.number) and is_never_negative(instruction.right.number)
+        return lost_unless(instruction.target.number, both)
     }
     return false
 }
@@ -253,7 +253,7 @@ func decide_the_signs(block: LowIntermediaryRepresentation.LowBlock, block_index
 }
 
 func decided_by_the_sign(compare: LowIntermediaryRepresentation.Instructions.Compare): Integer {
-    if not compare.is_signed or not is_never_negative(compare.left) or not is_the_constant(compare.right, 0) {
+    if not compare.is_signed or not is_never_negative(compare.left.number) or not is_the_constant(compare.right.number, 0) {
         return -1
     }
     if compare.comparison == 'greater_or_equal' {
@@ -271,15 +271,15 @@ func decide_the_bound(block_index: Integer) {
     var last = block.instructions[count - 1]
     crash last
     fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
-    var tested = last.condition
+    var tested = last.condition.number
     var tested_index = count - 2
     var tested_instruction = block.instructions[tested_index]
     crash tested_instruction
     fallback tested_instruction.class == LowIntermediaryRepresentation.Instructions.Compare
-    fallback tested_instruction.target == tested and definitions[tested] == 1
+    fallback tested_instruction.target.number == tested and definitions[tested] == 1
     fallback tested_instruction.comparison == 'less'
     needs_a_signed_test = tested_instruction.is_signed
-    var proven = proven_by_a_signed_test(block_index, tested_index, tested_instruction.left, tested_instruction.right)
+    var proven = proven_by_a_signed_test(block_index, tested_index, tested_instruction.left.number, tested_instruction.right.number)
     needs_a_signed_test = false
     fallback proven
     facts.proven_branches.append(block_index)
@@ -292,13 +292,13 @@ func decide_the_lowered_bound(block_index: Integer) {
     crash block
     var last = block.instructions.last
     fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
-    var at = place_in(block_index, last.condition)
+    var at = place_in(block_index, last.condition.number)
     fallback at >= 0
     var tested = block.instructions[at]
     crash tested
     fallback tested.class == LowIntermediaryRepresentation.Instructions.Compare
     if is_a_zero_test(tested) and not facts.is_decided(block_index, at) {
-        var inner_at = place_in(block_index, tested.left)
+        var inner_at = place_in(block_index, tested.left.number)
         decide_the_lowered_test(block_index, inner_at, tested.comparison == 'not_equal')
         return
     }
@@ -313,10 +313,10 @@ func decide_the_lowered_test(block_index: Integer, at: Integer, holds_when_true:
     crash tested
     fallback tested.class == LowIntermediaryRepresentation.Instructions.Compare
     fallback tested.comparison == 'less_or_equal' and tested.is_signed and not facts.is_decided(block_index, at)
-    var count = count_one_above(tested.right, block_index, at)
+    var count = count_one_above(tested.right.number, block_index, at)
     fallback count >= 0
     needs_a_signed_test = true
-    var is_below = proven_by_a_signed_test(block_index, at, tested.left, count)
+    var is_below = proven_by_a_signed_test(block_index, at, tested.left.number, count)
     needs_a_signed_test = false
     fallback is_below
     if holds_when_true {
@@ -482,7 +482,7 @@ func proven_at_the_branch(
     crash compared
     fallback compared.class == LowIntermediaryRepresentation.Instructions.Compare
     var on_true = ending.when_true == current
-    return proven_by_the_branch_test(predecessor, count - 2, compared, ending.condition, on_true, tested)
+    return proven_by_the_branch_test(predecessor, count - 2, compared, ending.condition.number, on_true, tested)
 }
 
 func proven_by_the_branch_test(
@@ -493,7 +493,7 @@ func proven_by_the_branch_test(
     on_true: Boolean,
     tested: TestedIndex,
 ): Boolean {
-    fallback not facts.is_decided(predecessor, at) and compared.target == condition
+    fallback not facts.is_decided(predecessor, at) and compared.target.number == condition
     if is_a_zero_test(compared) {
         return proven_through_a_zero_test(predecessor, compared, on_true, tested)
     }
@@ -503,7 +503,7 @@ func proven_by_the_branch_test(
 # ../../../documentation/proofs.md#a-counted-loop-reads-its-items-unchecked
 func is_a_zero_test(compared: LowIntermediaryRepresentation.Instructions.Compare): Boolean {
     var equality = compared.comparison == 'equal' or compared.comparison == 'not_equal'
-    return equality and is_the_constant(compared.right, 0) and compared.left != compared.right
+    return equality and is_the_constant(compared.right.number, 0) and compared.left.number != compared.right.number
 }
 
 func proven_through_a_zero_test(
@@ -512,7 +512,7 @@ func proven_through_a_zero_test(
     on_true: Boolean,
     tested: TestedIndex,
 ): Boolean {
-    var answer = zero_test.left
+    var answer = zero_test.left.number
     fallback answer >= function.parameter_count and answer < register_total and definitions[answer] == 1
     var made_in = defined_in[answer]
     var made_at = defined_at[answer]
@@ -528,7 +528,7 @@ func proven_through_a_zero_test(
         inner_true = not on_true
     }
     fallback inner.class == LowIntermediaryRepresentation.Instructions.Compare and not facts.is_decided(predecessor, made_at)
-    return inner.target == answer and proven_by_the_compare(predecessor, made_at, inner, inner_true, tested)
+    return inner.target.number == answer and proven_by_the_compare(predecessor, made_at, inner, inner_true, tested)
 }
 
 func proven_by_the_compare(
@@ -542,8 +542,8 @@ func proven_by_the_compare(
     crash earlier
     var count = earlier.instructions.count
     fallback not writes_between(predecessor, at, count, tested.base, tested.count)
-    var compared_left = same_value_of(compared.left)
-    var compared_right = same_value_of(compared.right)
+    var compared_left = same_value_of(compared.left.number)
+    var compared_right = same_value_of(compared.right.number)
     var compared_base = base_of(compared_left)
     fallback compared_right == tested.count and compared_base == tested.base
     var compared_offset = offset_of(compared_left)

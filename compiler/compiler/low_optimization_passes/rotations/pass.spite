@@ -70,8 +70,8 @@ func note_a_definition(instruction: Compiler.Instruction) {
         index = index + 1
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    constant_known[instruction.target] = true
-    constant_values[instruction.target] = instruction.number
+    constant_known[instruction.target.number] = true
+    constant_values[instruction.target.number] = instruction.number
 }
 
 func rotate_in_block(block: LowIntermediaryRepresentation.LowBlock) {
@@ -82,7 +82,7 @@ func rotate_in_block(block: LowIntermediaryRepresentation.LowBlock) {
         if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
             join_the_shifts(shifts, instruction)
             if is_a_shift(instruction) and not checks.is_checked_at(block.instructions, index) {
-                shifts[instruction.target] = instruction
+                shifts[instruction.target.number] = instruction
             }
         }
         index = index + 1
@@ -91,10 +91,10 @@ func rotate_in_block(block: LowIntermediaryRepresentation.LowBlock) {
 
 func is_a_shift(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
     fallback arithmetic.operator == 'shift_left' or arithmetic.operator == 'shift_right'
-    fallback not arithmetic.is_signed and arithmetic.target >= 0 and arithmetic.left >= 0
+    fallback not arithmetic.is_signed and arithmetic.target.number >= 0 and arithmetic.left.number >= 0
     fallback arithmetic.width == 'bits_32' or arithmetic.width == 'bits_64'
-    fallback definitions[arithmetic.target] == 1 and definitions[arithmetic.left] == 1
-    return definitions[arithmetic.right] == 1 and constant_known[arithmetic.right] == true
+    fallback definitions[arithmetic.target.number] == 1 and definitions[arithmetic.left.number] == 1
+    return definitions[arithmetic.right.number] == 1 and constant_known[arithmetic.right.number] == true
 }
 
 # ../../../documentation/optimizations.md#two-shifts-that-meet-are-a-rotation
@@ -104,13 +104,13 @@ func join_the_shifts(
 ) {
     var joins = joining.operator == 'bits_or' or joining.operator == 'bits_xor'
     fallback joins and not joining.is_signed
-    var first = shifts[joining.left]
-    var second = shifts[joining.right]
+    var first = shifts[joining.left.number]
+    var second = shifts[joining.right.number]
     fallback first and second
     fallback first.width == joining.width and second.width == joining.width
-    fallback first.left == second.left and first.operator != second.operator
-    var first_count = constant_values[first.right]
-    var second_count = constant_values[second.right]
+    fallback first.left.number == second.left.number and first.operator != second.operator
+    var first_count = constant_values[first.right.number]
+    var second_count = constant_values[second.right.number]
     crash first_count != null
     crash second_count != null
     var bits: Long = 32
@@ -119,10 +119,10 @@ func join_the_shifts(
     }
     fallback first_count > 0 and second_count > 0 and first_count + second_count == bits
     joining.operator = 'rotate_right'
-    joining.left = first.left
+    joining.left = first.left.number
     if first.operator == 'shift_right' {
-        joining.right = first.right
+        joining.right = first.right.number
     } else {
-        joining.right = second.right
+        joining.right = second.right.number
     }
 }

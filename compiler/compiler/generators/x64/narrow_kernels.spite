@@ -310,7 +310,7 @@ func write(waiting: NarrowLoop) {
         kernels.code("48 89 C1")
     }
     finish_the_sums(looping)
-    kernels.write_from(looping.counter, encoder.rcx)
+    kernels.write_from(looping.counter.number, encoder.rcx)
     encoder.jump_to(waiting.going_on)
     while not skips.is_empty {
         var skipping = skips[skips.count - 1]
@@ -402,7 +402,7 @@ func fill_with_places(step: LowIntermediaryRepresentation.Vector.Step) {
 func fill_with_what_enters(step: LowIntermediaryRepresentation.Vector.Step) {
     crash step.format == 'whole_32'
     var target = register_of(step.target, 0)
-    kernels.read_into(encoder.rdx, step.source)
+    kernels.read_into(encoder.rdx, step.source.number)
     encoder.sse_operands(_whole_prefix, false, _move_into_vector_opcode, target, encoder.rdx)
     shuffle(target, target, 0)
 }
@@ -411,15 +411,15 @@ func fill_with_one_number(step: LowIntermediaryRepresentation.Vector.Step) {
     var target = register_of(step.target, 0)
     var size = kernels.size_of(step.format)
     var source = -1
-    if step.source >= 0 {
-        var held = kernels.allocation.answers.decimal_size_of(step.source)
+    if step.source.number >= 0 {
+        var held = kernels.allocation.answers.decimal_size_of(step.source.number)
         if held == size {
-            source = kernels.allocation.answers.decimal_home_of(step.source)
+            source = kernels.allocation.answers.decimal_home_of(step.source.number)
         }
     }
     if source < 0 {
-        if step.source >= 0 {
-            kernels.read_into(encoder.rdx, step.source)
+        if step.source.number >= 0 {
+            kernels.read_into(encoder.rdx, step.source.number)
         } else {
             encoder.move_immediate(encoder.rdx, step.number)
         }

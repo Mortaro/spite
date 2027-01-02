@@ -274,12 +274,12 @@ func decided_successor(
     block: LowIntermediaryRepresentation.LowBlock,
     branch: LowIntermediaryRepresentation.Instructions.Branch,
 ): Integer {
-    if not frame.holds(branch.condition) or frame.tag_of(branch.condition) != -1 {
+    if not frame.holds(branch.condition.number) or frame.tag_of(branch.condition.number) != -1 {
         return -1
     }
     var taken = branch.when_false
     var skipped = branch.when_true
-    if frame.value_of(branch.condition) != 0 {
+    if frame.value_of(branch.condition.number) != 0 {
         taken = branch.when_true
         skipped = branch.when_false
     }
@@ -343,9 +343,9 @@ func note_the_seeds(total: Integer) {
     index = 0
     while index < seeded_copies.count {
         var copy = seeded_copies[index]
-        var address = seeded_addresses[copy.source]
-        if address and definitions[copy.target] == 1 and copy.target >= function.parameter_count {
-            seeded_addresses[copy.target] = address
+        var address = seeded_addresses[copy.source.number]
+        if address and definitions[copy.target.number] == 1 and copy.target.number >= function.parameter_count {
+            seeded_addresses[copy.target.number] = address
         }
         index = index + 1
     }
@@ -362,7 +362,7 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
         index = index + 1
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
-        seeded_addresses[instruction.target] = instruction
+        seeded_addresses[instruction.target.number] = instruction
         return
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
@@ -370,8 +370,8 @@ func note_a_seed(instruction: Compiler.Instruction, definitions: List<Integer>) 
         return
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    seeded[instruction.target] = true
-    seed_values[instruction.target] = instruction.number
+    seeded[instruction.target.number] = true
+    seed_values[instruction.target.number] = instruction.number
 }
 
 func seed_the_frame(total: Integer) {
@@ -446,7 +446,7 @@ func is_known_here(register: Integer): Boolean {
     }
     var address = seeded_addresses[register]
     fallback address
-    if not frame.holds(address.target) {
+    if not frame.holds(address.target.number) {
         machine.failed = false
         machine.steps = 0
         machine.step_limit = 1
@@ -454,9 +454,9 @@ func is_known_here(register: Integer): Boolean {
         machine.failed = false
         fallback outcome >= 0
     }
-    if register != address.target {
-        var value = frame.value_of(address.target)
-        var tag = frame.tag_of(address.target)
+    if register != address.target.number {
+        var value = frame.value_of(address.target.number)
+        var tag = frame.tag_of(address.target.number)
         frame.set(register, value, tag)
     }
     return frame.holds(register)
@@ -537,16 +537,16 @@ func poison_the_register(register: Integer) {
 func folded(instruction: Compiler.Instruction): Compiler.Instruction {
     var target = -1
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Copy: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.Arithmetic: target = instruction.target
+        LowIntermediaryRepresentation.Instructions.Copy: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.Arithmetic: target = instruction.target.number
         LowIntermediaryRepresentation.Instructions.Check: target = -1
-        LowIntermediaryRepresentation.Instructions.Compare: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.Load: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.ImportCall: target = instruction.target
-        LowIntermediaryRepresentation.Instructions.SystemPrimitive: target = instruction.target
+        LowIntermediaryRepresentation.Instructions.Compare: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.Load: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.ImportCall: target = instruction.target.number
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: target = instruction.target.number
         LowIntermediaryRepresentation.Instructions.Constant: target = -1
         LowIntermediaryRepresentation.Instructions.Store: target = -1
         LowIntermediaryRepresentation.Instructions.Call: target = -1
@@ -573,7 +573,7 @@ func folded(instruction: Compiler.Instruction): Compiler.Instruction {
         LowIntermediaryRepresentation.Instructions.Stop: target = -1
         LowIntermediaryRepresentation.Instructions.Exit: target = -1
         LowIntermediaryRepresentation.Instructions.VectorLoop: target = -1
-        LowIntermediaryRepresentation.Instructions.Select: target = instruction.target
+        LowIntermediaryRepresentation.Instructions.Select: target = instruction.target.number
     }
     if target < 0 or not frame.holds(target) or frame.tag_of(target) != -1 {
         return instruction
@@ -647,15 +647,15 @@ func emit(instruction: Compiler.Instruction) {
 func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
     var answer_tag = -1
     var answer_value: Long = 0
-    if call.target >= 0 {
-        answer_tag = frame.tag_of(call.target)
-        answer_value = frame.value_of(call.target)
+    if call.target.number >= 0 {
+        answer_tag = frame.tag_of(call.target.number)
+        answer_value = frame.value_of(call.target.number)
     }
     var presence_value: Long = 0
     var presence_tag = -1
-    if call.presence >= 0 {
-        presence_tag = frame.tag_of(call.presence)
-        presence_value = frame.value_of(call.presence)
+    if call.presence.number >= 0 {
+        presence_tag = frame.tag_of(call.presence.number)
+        presence_value = frame.value_of(call.presence.number)
     }
     fallback presence_tag == -1
     var reached = List<Integer>()
@@ -691,8 +691,8 @@ func materialized(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
         index = index + 1
     }
     answer_into(call, answer_tag, answer_value, reached, registers)
-    if call.presence >= 0 {
-        var presence_made = LowIntermediaryRepresentation.Instructions.Constant(call.presence, presence_value)
+    if call.presence.number >= 0 {
+        var presence_made = LowIntermediaryRepresentation.Instructions.Constant(call.presence.number, presence_value)
         emit(presence_made)
     }
     return true
@@ -895,13 +895,13 @@ func answer_into(
     reached: List<Integer>,
     registers: List<Integer>,
 ) {
-    fallback call.target >= 0
+    fallback call.target.number >= 0
     if answer_tag == -1 {
-        var number = LowIntermediaryRepresentation.Instructions.Constant(call.target, answer_value)
+        var number = LowIntermediaryRepresentation.Instructions.Constant(call.target.number, answer_value)
         emit(number)
         return
     }
     var pointer = pointer_register(answer_tag, answer_value, reached, registers)
-    var copied = LowIntermediaryRepresentation.Instructions.Copy(call.target, pointer)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(call.target.number, pointer)
     emit(copied)
 }

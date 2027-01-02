@@ -79,8 +79,8 @@ func find_who_may_hold() {
         var at = 0
         while at < copies.count {
             var copy = copies[at]
-            if may_hold[copy.source] == true and may_hold[copy.target] != true {
-                may_hold[copy.target] = true
+            if may_hold[copy.source.number] == true and may_hold[copy.target.number] != true {
+                may_hold[copy.target.number] = true
                 changed = true
             }
             at = at + 1
@@ -89,7 +89,7 @@ func find_who_may_hold() {
 }
 
 func note_who_may_hold(instruction: Compiler.Instruction) {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and (instruction.source >= 0 and instruction.target >= 0) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and (instruction.source.number >= 0 and instruction.target.number >= 0) {
         copies.append(instruction)
     }
     fallback is_the_shared_room(instruction)
@@ -119,8 +119,8 @@ func find_who_changes() {
         var at = 0
         while at < copies.count {
             var copy = copies[at]
-            if set_otherwise[copy.source] == true and set_otherwise[copy.target] != true {
-                set_otherwise[copy.target] = true
+            if set_otherwise[copy.source.number] == true and set_otherwise[copy.target.number] != true {
+                set_otherwise[copy.target.number] = true
                 changed = true
             }
             at = at + 1
@@ -131,7 +131,7 @@ func find_who_changes() {
 
 func note_what_else_sets_it(instruction: Compiler.Instruction) {
     fallback not is_the_shared_room(instruction)
-    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy or (instruction.source < 0 or instruction.target < 0)
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Copy or (instruction.source.number < 0 or instruction.target.number < 0)
     operands.read(instruction)
     operands.defines.each(note_set_otherwise)
 }
@@ -141,8 +141,8 @@ func note_set_otherwise(register: Integer) {
 }
 
 func note_a_followed_source(copy: LowIntermediaryRepresentation.Instructions.Copy) {
-    fallback may_hold[copy.source] == true and set_otherwise[copy.source] == true
-    followed[copy.source] = true
+    fallback may_hold[copy.source.number] == true and set_otherwise[copy.source.number] == true
+    followed[copy.source.number] = true
     follows = true
 }
 
@@ -191,8 +191,8 @@ func follow(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean
 
 func copies_a_holder(instruction: Compiler.Instruction, held: Dictionary<Integer, Boolean>): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    fallback instruction.source >= 0
-    return holds_in(instruction.source, held)
+    fallback instruction.source.number >= 0
+    return holds_in(instruction.source.number, held)
 }
 
 # ../../../documentation/optimizations.md#a-block-is-asked-again-only-when-one-before-it-changed

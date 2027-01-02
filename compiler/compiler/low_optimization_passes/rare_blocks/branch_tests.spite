@@ -74,12 +74,12 @@ func rare_side_of(
     }
     on_true = branch.when_true
     on_false = branch.when_false
-    var tested = definition_of(branch.condition, block)
+    var tested = definition_of(branch.condition.number, block)
     if tested.class == LowIntermediaryRepresentation.Instructions.Compare {
         return rare_side_of_a_compare(block, tested)
     }
-    if is_a_presence(branch.condition, tested) {
-        nothing = branch.condition
+    if is_a_presence(branch.condition.number, tested) {
+        nothing = branch.condition.number
         return missing_arm(on_false, on_true)
     }
     return -1
@@ -107,10 +107,10 @@ func rare_side_of_a_compare(
 ): Integer {
     var compare = inside_the_negations(block, outer)
     switch compare.comparison {
-        'less': return arm_out_of_room(block, compare.right, compare.left, on_false, on_true)
-        'less_or_equal': return arm_out_of_room(block, compare.right, compare.left, on_false, on_true)
-        'greater': return arm_out_of_room(block, compare.left, compare.right, on_false, on_true)
-        'greater_or_equal': return arm_out_of_room(block, compare.left, compare.right, on_false, on_true)
+        'less': return arm_out_of_room(block, compare.right.number, compare.left.number, on_false, on_true)
+        'less_or_equal': return arm_out_of_room(block, compare.right.number, compare.left.number, on_false, on_true)
+        'greater': return arm_out_of_room(block, compare.left.number, compare.right.number, on_false, on_true)
+        'greater_or_equal': return arm_out_of_room(block, compare.left.number, compare.right.number, on_false, on_true)
         'equal': return arm_of_nothing(block, compare, on_true, on_false)
         'not_equal': return arm_of_nothing(block, compare, on_false, on_true)
     }
@@ -123,10 +123,10 @@ func inside_the_negations(
     var compare = outer
     var peeled = 0
     while peeled < _most_copies {
-        if compare.comparison != 'equal' or compare.compares_integers or not is_zero(compare.right, block) {
+        if compare.comparison != 'equal' or compare.compares_integers or not is_zero(compare.right.number, block) {
             return compare
         }
-        var inner = definition_of(compare.left, block)
+        var inner = definition_of(compare.left.number, block)
         if inner.class == LowIntermediaryRepresentation.Instructions.Compare {
             var was_on_true = on_true
             on_true = on_false
@@ -195,10 +195,10 @@ func arm_of_nothing(
         return -1
     }
     var tested = -1
-    if is_zero(compare.right, block) {
-        tested = compare.left
-    } else if is_zero(compare.left, block) {
-        tested = compare.right
+    if is_zero(compare.right.number, block) {
+        tested = compare.left.number
+    } else if is_zero(compare.left.number, block) {
+        tested = compare.right.number
     }
     if tested < 0 or not may_be_missing(tested, compare, block) {
         return -1
@@ -226,7 +226,7 @@ func may_be_missing(
 
 func is_a_presence(register: Integer, made: Compiler.Instruction?): Boolean {
     fallback made.class == LowIntermediaryRepresentation.Instructions.Call
-    return made.presence == register
+    return made.presence.number == register
 }
 
 func is_zero(register: Integer, block: LowIntermediaryRepresentation.LowBlock): Boolean {
@@ -391,7 +391,7 @@ func definition_of(register: Integer, block: LowIntermediaryRepresentation.LowBl
         var made = definition_at(block, at, wanted)
         fallback made
         if made.class == LowIntermediaryRepresentation.Instructions.Copy {
-            wanted = made.source
+            wanted = made.source.number
         } else {
             return made
         }

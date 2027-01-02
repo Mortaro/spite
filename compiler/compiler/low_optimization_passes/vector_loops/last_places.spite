@@ -10,21 +10,21 @@ func LastPlaces(starting_state: VectorLoopState) {
 
 func note_a_last_place(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
-    fallback instruction.operator == 'subtract' and state.definitions[instruction.target] == 1
-    state.counts_above[instruction.target] = instruction.left
-    state.taken_off[instruction.target] = instruction.right
+    fallback instruction.operator == 'subtract' and state.definitions[instruction.target.number] == 1
+    state.counts_above[instruction.target.number] = instruction.left.number
+    state.taken_off[instruction.target.number] = instruction.right.number
 }
 
 func makes_a_last_place(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
     var lanes = Lanes(state)
     var guard_translating = GuardTranslating(state)
-    var count_kind = lanes.operand_kind(arithmetic.left)
+    var count_kind = lanes.operand_kind(arithmetic.left.number)
     fallback arithmetic.operator == 'subtract' and guard_translating.is_outside(count_kind)
-    fallback lanes.operand_kind(arithmetic.right) == 5 and lanes.operand_value(arithmetic.right) == 1
-    var count = held_outside(arithmetic.left)
+    fallback lanes.operand_kind(arithmetic.right.number) == 5 and lanes.operand_value(arithmetic.right.number) == 1
+    var count = held_outside(arithmetic.left.number)
     fallback state.sums.is_an_integer(state.function_index, count)
-    state.kinds[arithmetic.target] = _one_below_a_count
-    state.aliases[arithmetic.target] = count
+    state.kinds[arithmetic.target.number] = _one_below_a_count
+    state.aliases[arithmetic.target.number] = count
     stay_below(count)
     return true
 }

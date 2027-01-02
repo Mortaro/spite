@@ -12,19 +12,19 @@ func Allocate(starting_state: Generators.X64.EmitterState) {
 
 func emit(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
     var size: Long = -1
-    if state.allocation.answers.constant_of(allocate.size) {
-        size = state.allocation.answers.value_of(allocate.size)
+    if state.allocation.answers.constant_of(allocate.size.number) {
+        size = state.allocation.answers.value_of(allocate.size.number)
     }
     var checks_in_the_slow_half = false
     if state.small_blocks.inlines_size(size) {
-        var has_its_lists = allocate.lists >= 0
+        var has_its_lists = allocate.lists.number >= 0
         if has_its_lists {
-            frames.read_into(encoder.r11, allocate.lists)
+            frames.read_into(encoder.r11, allocate.lists.number)
         }
         state.small_blocks.allocate_inline(size, has_its_lists)
         checks_in_the_slow_half = state.small_blocks.sets_slow_halves_apart
     } else {
-        frames.read_into(encoder.rcx, allocate.size)
+        frames.read_into(encoder.rcx, allocate.size.number)
         state.small_blocks.call_allocate()
     }
     if not checks_in_the_slow_half {
@@ -34,5 +34,5 @@ func emit(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
         state.small_blocks.fill_the_fresh_bytes(allocate.zeroed_bytes)
     }
     state.small_blocks.name_the_allocation(allocate.class_id)
-    frames.write_from(allocate.target, encoder.rax)
+    frames.write_from(allocate.target.number, encoder.rax)
 }

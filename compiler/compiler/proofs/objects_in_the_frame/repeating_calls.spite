@@ -78,9 +78,9 @@ func read_a_call(instruction: Compiler.Instruction) {
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
         note_a_callee(instruction.function)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        loaded_from[instruction.target] = instruction.address
+        loaded_from[instruction.target.number] = instruction.address.number
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        copied_from[instruction.target] = instruction.source
+        copied_from[instruction.target.number] = instruction.source.number
     }
 }
 
@@ -98,7 +98,7 @@ func calls_what_it_was_handed(
     call: LowIntermediaryRepresentation.Instructions.CallAt,
     function: LowIntermediaryRepresentation.LowFunction,
 ): Boolean {
-    var held = loaded_from[call.address]
+    var held = loaded_from[call.address.number]
     var followed = 0
     while held != null and held >= function.parameter_count and followed <= copied_from.count {
         held = copied_from[held]

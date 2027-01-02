@@ -100,7 +100,7 @@ func calls_a_candidate(block: LowIntermediaryRepresentation.LowBlock): Boolean {
 
 func is_a_candidate_call(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
-    fallback instruction.target >= 0 and instruction.presence < 0 and instruction.function != function.key
+    fallback instruction.target.number >= 0 and instruction.presence.number < 0 and instruction.function != function.key
     fallback not instruction.hands_over and instruction.dropping == null
     var inputs = inputs_of_the_callee(instruction.function)
     return not inputs.is_empty
@@ -172,7 +172,7 @@ func note_the_arguments(
     caller: LowIntermediaryRepresentation.LowFunction,
     read: List<Integer>,
 ) {
-    var written = [call.target, call.presence]
+    var written = [call.target.number, call.presence.number]
     note_the_parameters(written, caller, read)
     var inner = known_program.by_key[call.function]
     var passed_on = every_parameter_of(call.arguments.count)
@@ -410,7 +410,7 @@ func read_the_table(call: LowIntermediaryRepresentation.Instructions.Call, table
     var address = LowIntermediaryRepresentation.Instructions.DataAddress(base, table.label)
     kept.append(address)
     var entry = arithmetic('add', base, offset, false)
-    var read = LowIntermediaryRepresentation.Instructions.Load(call.target, entry, 0, table.width, true, "", false)
+    var read = LowIntermediaryRepresentation.Instructions.Load(call.target.number, entry, 0, table.width, true, "", false)
     kept.append(read)
 }
 

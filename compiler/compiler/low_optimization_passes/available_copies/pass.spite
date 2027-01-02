@@ -148,7 +148,7 @@ func last_that_works(block: LowIntermediaryRepresentation.LowBlock, position: In
     while before >= 0 {
         var instruction = block.instructions[before]
         crash instruction
-        if instruction.class != LowIntermediaryRepresentation.Instructions.Constant or definition_counts[instruction.target] != 1 {
+        if instruction.class != LowIntermediaryRepresentation.Instructions.Constant or definition_counts[instruction.target.number] != 1 {
             return instruction
         }
         before = before - 1
@@ -165,17 +165,17 @@ func inverted_compare(
     earlier: LowIntermediaryRepresentation.Instructions.Compare,
     test: LowIntermediaryRepresentation.Instructions.Compare,
 ): Compiler.Instruction? {
-    var tested = earlier.target
-    fallback test.left == tested and tested >= function.parameter_count and test.right >= 0
-    fallback definition_counts[tested] == 1 and reading_counts[tested] == 1 and is_zero(test.right)
-    fallback earlier.left != earlier.target and earlier.right != earlier.target
+    var tested = earlier.target.number
+    fallback test.left.number == tested and tested >= function.parameter_count and test.right.number >= 0
+    fallback definition_counts[tested] == 1 and reading_counts[tested] == 1 and is_zero(test.right.number)
+    fallback earlier.left.number != earlier.target.number and earlier.right.number != earlier.target.number
     if test.comparison == 'not_equal' {
-        return LowIntermediaryRepresentation.Instructions.Copy(test.target, tested)
+        return LowIntermediaryRepresentation.Instructions.Copy(test.target.number, tested)
     }
     fallback test.comparison == 'equal'
     var opposite = opposite_of(earlier.comparison)
     var made = earlier.copy()
-    made.target = test.target
+    made.target = test.target.number
     made.comparison = opposite
     made.is_turned = not earlier.is_turned
     return made
@@ -274,10 +274,10 @@ func rename_every_use(register: Integer, replacement: Integer) {
 
 func follow_a_steady(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        return meet_a_steady(instruction.target, 1, instruction.number)
+        return meet_a_steady(instruction.target.number, 1, instruction.number)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return follow_a_steady_copy(instruction.target, instruction.source)
+        return follow_a_steady_copy(instruction.target.number, instruction.source.number)
     }
     operands.read(instruction)
     var changed = false
@@ -516,15 +516,15 @@ func note_a_definition(instruction: Compiler.Instruction) {
         index = index + 1
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    constant_known[instruction.target] = true
-    constant_values[instruction.target] = instruction.number
+    constant_known[instruction.target.number] = true
+    constant_values[instruction.target.number] = instruction.number
 }
 
 func narrow_through_a_copy(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    var narrowed = instruction.source >= 0 and narrow[instruction.source] == true
-    fallback not narrowed and narrow[instruction.target] == true
-    narrow[instruction.target] = false
+    var narrowed = instruction.source.number >= 0 and narrow[instruction.source.number] == true
+    fallback not narrowed and narrow[instruction.target.number] == true
+    narrow[instruction.target.number] = false
     narrowing_changed = true
 }
 
@@ -576,12 +576,12 @@ func unmasked(instruction: Compiler.Instruction): Compiler.Instruction? {
 }
 
 func unmasked_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Compiler.Instruction? {
-    fallback arithmetic.operator == 'bits_and' and arithmetic.left >= 0 and arithmetic.right >= 0
-    if is_the_low_mask(arithmetic.right) and narrow[arithmetic.left] == true {
-        return LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target, arithmetic.left)
+    fallback arithmetic.operator == 'bits_and' and arithmetic.left.number >= 0 and arithmetic.right.number >= 0
+    if is_the_low_mask(arithmetic.right.number) and narrow[arithmetic.left.number] == true {
+        return LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target.number, arithmetic.left.number)
     }
-    fallback is_the_low_mask(arithmetic.left) and narrow[arithmetic.right] == true
-    return LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target, arithmetic.right)
+    fallback is_the_low_mask(arithmetic.left.number) and narrow[arithmetic.right.number] == true
+    return LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target.number, arithmetic.right.number)
 }
 
 func is_the_low_mask(register: Integer): Boolean {
@@ -610,7 +610,7 @@ func number_the_copies() {
 
 func number_a_copy(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    number_the_copy(instruction.target, instruction.source)
+    number_the_copy(instruction.target.number, instruction.source.number)
 }
 
 func is_an_alias(target: Integer): Boolean {
@@ -751,8 +751,8 @@ func pass_over(instruction: Compiler.Instruction) {
         index = index + 1
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    var target = instruction.target
-    var source = instruction.source
+    var target = instruction.target.number
+    var source = instruction.source.number
     fallback target >= 0 and source >= 0 and target != source
     var key: Long = target
     key = key * 1048576 + source
@@ -809,7 +809,7 @@ func pass_over_backwards(instruction: Compiler.Instruction) {
     operands.read(instruction)
     operands.defines.each(forget_a_reversal)
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    note_a_reversal(instruction.target, instruction.source)
+    note_a_reversal(instruction.target.number, instruction.source.number)
 }
 
 func note_a_reversal(target: Integer, source: Integer) {

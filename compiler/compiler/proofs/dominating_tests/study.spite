@@ -237,7 +237,7 @@ func note_a_fact(block_index: Integer) {
     fallback only != block_index
     var branch = branch_of(only)
     fallback branch
-    fallback compare_of(branch.condition, only)
+    fallback compare_of(branch.condition.number, only)
     var is_kept = compare_block == only and not is_written_from(only, compare_index + 1)
     fallback is_kept or are_settled_before(only)
     fact_is_kept[block_index] = is_kept
@@ -260,7 +260,7 @@ func decide_the_branch(block_index: Integer) {
     fallback dominators[block_index] != -1
     var branch = branch_of(block_index)
     fallback branch
-    fallback compare_of(branch.condition, block_index)
+    fallback compare_of(branch.condition.number, block_index)
     var at = compare_index
     var made_in = compare_block
     var asked = key_of(false)
@@ -316,22 +316,22 @@ func compare_of(condition: Integer, branch_block: Integer): Boolean {
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target == condition {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and instruction.target.number == condition {
             compare_index = index
             compare_block = made_in
             compared_comparison = instruction.comparison
-            compared_left = instruction.left
-            compared_right = instruction.right
+            compared_left = instruction.left.number
+            compared_right = instruction.right.number
             compared_kind = "signed {instruction.is_signed}"
             compares_decimals = false
             return true
         }
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare and instruction.target == condition {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare and instruction.target.number == condition {
             compare_index = index
             compare_block = made_in
             compared_comparison = instruction.comparison
-            compared_left = instruction.left
-            compared_right = instruction.right
+            compared_left = instruction.left.number
+            compared_right = instruction.right.number
             compared_kind = "decimal double {instruction.is_double}"
             compares_decimals = true
             return true

@@ -86,16 +86,16 @@ func find_what_is_read_past_an_integer() {
 
 func note_what_is_read_past_an_integer(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
-        note_a_whole_read(instruction.condition)
-        if state.read_past_an_integer.contains(instruction.target) {
-            note_a_whole_read(instruction.when_true)
-            note_a_whole_read(instruction.when_false)
+        note_a_whole_read(instruction.condition.number)
+        if state.read_past_an_integer.contains(instruction.target.number) {
+            note_a_whole_read(instruction.when_true.number)
+            note_a_whole_read(instruction.when_false.number)
         }
         return
     }
     fallback not compares_only_integers(instruction)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.width != 'bits_64' {
-        note_a_whole_read(instruction.address)
+        note_a_whole_read(instruction.address.number)
         return
     }
     state.operands.read(instruction)
@@ -118,20 +118,20 @@ func note_decimal_sizes(instruction: Compiler.Instruction) {
         if instruction.is_double {
             size = 8
         }
-        note_a_decimal_size(instruction.target, size)
-        note_a_decimal_size(instruction.left, size)
-        note_a_decimal_size(instruction.right, size)
+        note_a_decimal_size(instruction.target.number, size)
+        note_a_decimal_size(instruction.left.number, size)
+        note_a_decimal_size(instruction.right.number, size)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
         var compared_size = 4
         if instruction.is_double {
             compared_size = 8
         }
-        note_a_decimal_size(instruction.left, compared_size)
-        note_a_decimal_size(instruction.right, compared_size)
+        note_a_decimal_size(instruction.left.number, compared_size)
+        note_a_decimal_size(instruction.right.number, compared_size)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
-    note_a_decimal_size(instruction.source, instruction.from_decimal_size)
-    note_a_decimal_size(instruction.target, instruction.to_decimal_size)
+    note_a_decimal_size(instruction.source.number, instruction.from_decimal_size)
+    note_a_decimal_size(instruction.target.number, instruction.to_decimal_size)
 }
 
 func note_a_decimal_size(register: Integer, size: Integer) {
@@ -264,8 +264,8 @@ func target_of(instruction: Compiler.Instruction): Integer {
 
 func chain_kind_of(instruction: Compiler.Instruction, chained: Integer, is_checked: Boolean): Integer {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic {
-        var on_the_left = instruction.left == chained and instruction.right != chained
-        var on_the_right = instruction.right == chained and instruction.left != chained
+        var on_the_left = instruction.left.number == chained and instruction.right.number != chained
+        var on_the_right = instruction.right.number == chained and instruction.left.number != chained
         var adds = instruction.operator == 'add' and (on_the_left or on_the_right)
         var subtracts = instruction.operator == 'subtract' and on_the_left
         if not adds and not subtracts {
@@ -277,8 +277,8 @@ func chain_kind_of(instruction: Compiler.Instruction, chained: Integer, is_check
         return 0
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
-        var whole_left = instruction.left == chained and instruction.right != chained
-        var whole_right = instruction.right == chained and instruction.left != chained
+        var whole_left = instruction.left.number == chained and instruction.right.number != chained
+        var whole_right = instruction.right.number == chained and instruction.left.number != chained
         var whole_adds = instruction.operator == 'add' and (whole_left or whole_right)
         var whole_subtracts = instruction.operator == 'subtract' and whole_left
         if not whole_adds and not whole_subtracts or not instruction.is_signed {

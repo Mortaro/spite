@@ -389,28 +389,28 @@ func executed(instruction: Compiler.Instruction, frame: Frame): Integer {
 }
 
 func constant(made: LowIntermediaryRepresentation.Instructions.Constant, frame: Frame): Integer {
-    frame.set(made.target, made.number, -1)
+    frame.set(made.target.number, made.number, -1)
     return 0
 }
 
 func copied(copy: LowIntermediaryRepresentation.Instructions.Copy, frame: Frame): Integer {
-    var value = frame.value_of(copy.source)
-    var tag = frame.tag_of(copy.source)
-    frame.set(copy.target, value, tag)
+    var value = frame.value_of(copy.source.number)
+    var tag = frame.tag_of(copy.source.number)
+    frame.set(copy.target.number, value, tag)
     return 0
 }
 
 func selected(selecting: LowIntermediaryRepresentation.Instructions.Select, frame: Frame): Integer {
-    if frame.tag_of(selecting.condition) != -1 {
+    if frame.tag_of(selecting.condition.number) != -1 {
         return failure()
     }
-    var picked = selecting.when_false
-    if frame.value_of(selecting.condition) != 0 {
-        picked = selecting.when_true
+    var picked = selecting.when_false.number
+    if frame.value_of(selecting.condition.number) != 0 {
+        picked = selecting.when_true.number
     }
     var value = frame.value_of(picked)
     var tag = frame.tag_of(picked)
-    frame.set(selecting.target, value, tag)
+    frame.set(selecting.target.number, value, tag)
     return 0
 }
 
@@ -421,11 +421,11 @@ func jump(jumped: LowIntermediaryRepresentation.Instructions.Jump, frame: Frame)
 }
 
 func branch(test: LowIntermediaryRepresentation.Instructions.Branch, frame: Frame): Integer {
-    if frame.tag_of(test.condition) != -1 {
+    if frame.tag_of(test.condition.number) != -1 {
         return failure()
     }
     frame.block = test.when_false
-    if frame.value_of(test.condition) != 0 {
+    if frame.value_of(test.condition.number) != 0 {
         frame.block = test.when_true
     }
     frame.position = 0
@@ -440,25 +440,25 @@ func returned(ending: LowIntermediaryRepresentation.Instructions.Return, frame: 
     answer_tag = -1
     presence = 0
     presence_tag = -1
-    if ending.source >= 0 {
-        answer = frame.value_of(ending.source)
-        answer_tag = frame.tag_of(ending.source)
+    if ending.source.number >= 0 {
+        answer = frame.value_of(ending.source.number)
+        answer_tag = frame.tag_of(ending.source.number)
     }
-    if ending.presence >= 0 {
-        presence = frame.value_of(ending.presence)
-        presence_tag = frame.tag_of(ending.presence)
+    if ending.presence.number >= 0 {
+        presence = frame.value_of(ending.presence.number)
+        presence_tag = frame.tag_of(ending.presence.number)
     }
     return 2
 }
 
 func arithmetic(operation: LowIntermediaryRepresentation.Instructions.Arithmetic, frame: Frame): Integer {
-    var left_tag = frame.tag_of(operation.left)
-    var right_tag = frame.tag_of(operation.right)
+    var left_tag = frame.tag_of(operation.left.number)
+    var right_tag = frame.tag_of(operation.right.number)
     if left_tag != -1 or right_tag != -1 {
         return pointer_arithmetic(operation, frame, left_tag, right_tag)
     }
-    var left = frame.value_of(operation.left)
-    var right = frame.value_of(operation.right)
+    var left = frame.value_of(operation.left.number)
+    var right = frame.value_of(operation.right.number)
     var size = numbers.size_of_width(operation.width)
     switch operation.operator {
         'add': return added(operation, frame, left, right, size)
@@ -486,7 +486,7 @@ func finished_whole(
     if is_checked and kept != result {
         return failure()
     }
-    frame.set(operation.target, kept, -1)
+    frame.set(operation.target.number, kept, -1)
     return 0
 }
 
@@ -609,7 +609,7 @@ func divided(
     if operation.operator == 'remainder' {
         result = left % right
     }
-    frame.set(operation.target, result, -1)
+    frame.set(operation.target.number, result, -1)
     return 0
 }
 
@@ -641,7 +641,7 @@ func shifted(
         return failure()
     }
     var kept = numbers.shifted(operation, left, right)
-    frame.set(operation.target, kept, -1)
+    frame.set(operation.target.number, kept, -1)
     return 0
 }
 
@@ -654,36 +654,36 @@ func pointer_arithmetic(
     if operation.width != 'bits_64' {
         return failure()
     }
-    var left = frame.value_of(operation.left)
-    var right = frame.value_of(operation.right)
+    var left = frame.value_of(operation.left.number)
+    var right = frame.value_of(operation.right.number)
     if operation.operator == 'add' and right_tag == -1 {
         var moved = left.wrapping_sum(right)
-        frame.set(operation.target, moved, left_tag)
+        frame.set(operation.target.number, moved, left_tag)
         return 0
     }
     if operation.operator == 'add' and left_tag == -1 {
         var moved_right = right.wrapping_sum(left)
-        frame.set(operation.target, moved_right, right_tag)
+        frame.set(operation.target.number, moved_right, right_tag)
         return 0
     }
     if operation.operator == 'subtract' and right_tag == -1 {
         var moved_back = left.wrapping_subtract(right)
-        frame.set(operation.target, moved_back, left_tag)
+        frame.set(operation.target.number, moved_back, left_tag)
         return 0
     }
     if operation.operator == 'subtract' and left_tag == right_tag {
         var distance = left.wrapping_subtract(right)
-        frame.set(operation.target, distance, -1)
+        frame.set(operation.target.number, distance, -1)
         return 0
     }
     return failure()
 }
 
 func compare(test: LowIntermediaryRepresentation.Instructions.Compare, frame: Frame): Integer {
-    var left_tag = frame.tag_of(test.left)
-    var right_tag = frame.tag_of(test.right)
-    var left = frame.value_of(test.left)
-    var right = frame.value_of(test.right)
+    var left_tag = frame.tag_of(test.left.number)
+    var right_tag = frame.tag_of(test.right.number)
+    var left = frame.value_of(test.left.number)
+    var right = frame.value_of(test.right.number)
     var holds = false
     if is_a_changed_text(left_tag) or is_a_changed_text(right_tag) {
         return failure()
@@ -702,7 +702,7 @@ func compare(test: LowIntermediaryRepresentation.Instructions.Compare, frame: Fr
     if holds {
         number = 1
     }
-    frame.set(test.target, number, -1)
+    frame.set(test.target.number, number, -1)
     return 0
 }
 
@@ -742,13 +742,13 @@ func decimal_arithmetic(
     operation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
     frame: Frame,
 ): Integer {
-    var left_tag = frame.tag_of(operation.left)
-    var right_tag = frame.tag_of(operation.right)
+    var left_tag = frame.tag_of(operation.left.number)
+    var right_tag = frame.tag_of(operation.right.number)
     if not decimal_operands_plain(left_tag, right_tag) {
         return failure()
     }
-    var left_bits = frame.value_of(operation.left)
-    var right_bits = frame.value_of(operation.right)
+    var left_bits = frame.value_of(operation.left.number)
+    var right_bits = frame.value_of(operation.right.number)
     var left = left_bits.bits_as_double
     var right = right_bits.bits_as_double
     if not operation.is_double {
@@ -801,7 +801,7 @@ func double_arithmetic(
         return failure()
     }
     var bits = result.bits
-    frame.set(operation.target, bits, -1)
+    frame.set(operation.target.number, bits, -1)
     return 0
 }
 
@@ -830,18 +830,18 @@ func float_arithmetic(
         return failure()
     }
     var bits = float_bits(result)
-    frame.set(operation.target, bits, -1)
+    frame.set(operation.target.number, bits, -1)
     return 0
 }
 
 func decimal_compare(test: LowIntermediaryRepresentation.Instructions.Decimal.Compare, frame: Frame): Integer {
-    var left_tag = frame.tag_of(test.left)
-    var right_tag = frame.tag_of(test.right)
+    var left_tag = frame.tag_of(test.left.number)
+    var right_tag = frame.tag_of(test.right.number)
     if not decimal_operands_plain(left_tag, right_tag) {
         return failure()
     }
-    var left_bits = frame.value_of(test.left)
-    var right_bits = frame.value_of(test.right)
+    var left_bits = frame.value_of(test.left.number)
+    var right_bits = frame.value_of(test.right.number)
     var left = left_bits.bits_as_double
     var right = right_bits.bits_as_double
     if not test.is_double {
@@ -858,7 +858,7 @@ func decimal_compare(test: LowIntermediaryRepresentation.Instructions.Decimal.Co
     if holds {
         number = 1
     }
-    frame.set(test.target, number, -1)
+    frame.set(test.target.number, number, -1)
     return 0
 }
 
@@ -881,10 +881,10 @@ func decimal_conversion(
     conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
     frame: Frame,
 ): Integer {
-    if frame.tag_of(conversion.source) != -1 {
+    if frame.tag_of(conversion.source.number) != -1 {
         return failure()
     }
-    var source = frame.value_of(conversion.source)
+    var source = frame.value_of(conversion.source.number)
     if conversion.from_decimal_size == 0 {
         return whole_into_decimal(conversion, frame, source)
     }
@@ -901,7 +901,7 @@ func decimal_conversion(
     }
     if conversion.to_decimal_size == 8 {
         var wide_bits = value.bits
-        frame.set(conversion.target, wide_bits, -1)
+        frame.set(conversion.target.number, wide_bits, -1)
         return 0
     }
     var largest_float: Double = 340282346638528859811704183484516925440.0
@@ -912,7 +912,7 @@ func decimal_conversion(
     var rounded: Float? = value
     crash rounded != null
     var rounded_bits = float_bits(rounded)
-    frame.set(conversion.target, rounded_bits, -1)
+    frame.set(conversion.target.number, rounded_bits, -1)
     return 0
 }
 
@@ -924,12 +924,12 @@ func whole_into_decimal(
     if conversion.to_decimal_size == 8 {
         var wide: Double = source
         var wide_bits = wide.bits
-        frame.set(conversion.target, wide_bits, -1)
+        frame.set(conversion.target.number, wide_bits, -1)
         return 0
     }
     var narrow: Float = source
     var narrow_bits = float_bits(narrow)
-    frame.set(conversion.target, narrow_bits, -1)
+    frame.set(conversion.target.number, narrow_bits, -1)
     return 0
 }
 
@@ -949,18 +949,18 @@ func decimal_into_whole(
     crash whole != null
     var size = numbers.size_of_width(conversion.whole_width)
     var kept = numbers.extended(whole, size, conversion.whole_is_signed)
-    frame.set(conversion.target, kept, -1)
+    frame.set(conversion.target.number, kept, -1)
     return 0
 }
 
 func read_memory(loaded: LowIntermediaryRepresentation.Instructions.Load, frame: Frame): Integer {
-    var tag = frame.tag_of(loaded.address)
-    var base = frame.value_of(loaded.address)
+    var tag = frame.tag_of(loaded.address.number)
+    var base = frame.value_of(loaded.address.number)
     var at = base.wrapping_sum(loaded.offset)
     var size = numbers.size_of_width(loaded.width)
     if is_the_class_number(tag, at, loaded.width) {
         var class_id = class_id_of(tag)
-        frame.set(loaded.target, class_id, -1)
+        frame.set(loaded.target.number, class_id, -1)
         return 0
     }
     if is_object(tag) {
@@ -972,7 +972,7 @@ func read_memory(loaded: LowIntermediaryRepresentation.Instructions.Load, frame:
         crash bytes != null
         var count = bytes.read_long_little_endian_at(8)
         crash count != null
-        frame.set(loaded.target, count, -1)
+        frame.set(loaded.target.number, count, -1)
         return 0
     }
     if is_data(tag) {
@@ -1024,7 +1024,7 @@ func load_from_object(
         if tag == unknown_tag or tag <= -_function_tag_limit {
             return failure()
         }
-        frame.set(loaded.target, word, tag)
+        frame.set(loaded.target.number, word, tag)
         return 0
     }
     if any_tag_in(object, place, size) {
@@ -1032,7 +1032,7 @@ func load_from_object(
     }
     var value = little_from_object(object, place, size)
     var kept = numbers.loaded(loaded.width, loaded.is_signed, loaded.is_swapped, value)
-    frame.set(loaded.target, kept, -1)
+    frame.set(loaded.target.number, kept, -1)
     return 0
 }
 
@@ -1063,23 +1063,23 @@ func load_from_data(
         index = index + 1
     }
     var kept = numbers.loaded(loaded.width, loaded.is_signed, loaded.is_swapped, value)
-    frame.set(loaded.target, kept, -1)
+    frame.set(loaded.target.number, kept, -1)
     return 0
 }
 
 func write_memory(stored: LowIntermediaryRepresentation.Instructions.Store, frame: Frame): Integer {
-    var object = frame.tag_of(stored.address)
-    var base = frame.value_of(stored.address)
+    var object = frame.tag_of(stored.address.number)
+    var base = frame.value_of(stored.address.number)
     var at = base.wrapping_sum(stored.offset)
     var size = numbers.size_of_width(stored.width)
-    fallback not is_the_shared_rooms_count(object, at, size) or frame.tag_of(stored.source) != -1
+    fallback not is_the_shared_rooms_count(object, at, size) or frame.tag_of(stored.source.number) != -1
     if not is_object(object) or not reaches(object, at, size) {
         return failure()
     }
     var place: Integer? = at
     crash place != null
-    var value = frame.value_of(stored.source)
-    var tag = frame.tag_of(stored.source)
+    var value = frame.value_of(stored.source.number)
+    var tag = frame.tag_of(stored.source.number)
     var aligned_word = size == 8 and place % 8 == 0
     if tag != -1 and (not aligned_word or stored.is_swapped) {
         return failure()
@@ -1098,12 +1098,12 @@ func write_memory(stored: LowIntermediaryRepresentation.Instructions.Store, fram
 }
 
 func copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes, frame: Frame): Integer {
-    if frame.tag_of(copying.count) != -1 {
+    if frame.tag_of(copying.count.number) != -1 {
         return failure()
     }
-    var wide_count = frame.value_of(copying.count)
-    var object = frame.tag_of(copying.destination)
-    var base = frame.value_of(copying.destination)
+    var wide_count = frame.value_of(copying.count.number)
+    var object = frame.tag_of(copying.destination.number)
+    var base = frame.value_of(copying.destination.number)
     if wide_count < 0 or wide_count > largest_object or not is_object(object) {
         return failure()
     }
@@ -1115,8 +1115,8 @@ func copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes, f
     }
     var place: Integer? = base
     crash place != null
-    var source = frame.tag_of(copying.source)
-    var source_base = frame.value_of(copying.source)
+    var source = frame.tag_of(copying.source.number)
+    var source_base = frame.value_of(copying.source.number)
     if is_object(source) and source != object and words_line_up(source_base, place) {
         return copy_words(source, source_base, object, place, count)
     }
@@ -1187,8 +1187,8 @@ func source_bytes(
     count: Integer,
 ): List<Long> {
     var bytes = List<Long>()
-    var tag = frame.tag_of(copying.source)
-    var base = frame.value_of(copying.source)
+    var tag = frame.tag_of(copying.source.number)
+    var base = frame.value_of(copying.source.number)
     if is_object(tag) {
         return object_bytes(tag, base, count)
     }
@@ -1249,13 +1249,13 @@ func data_address(address: LowIntermediaryRepresentation.Instructions.DataAddres
         object = constant_table(label)
     } else {
         var tag = data_tag(label)
-        frame.set(address.target, 0, tag)
+        frame.set(address.target.number, 0, tag)
         return 0
     }
     if object < 0 {
         return failure()
     }
-    frame.set(address.target, 0, object)
+    frame.set(address.target.number, 0, object)
     return 0
 }
 
@@ -1395,15 +1395,15 @@ func function_address(address: LowIntermediaryRepresentation.Instructions.Functi
         return failure()
     }
     var tag = function_tag_base - index
-    frame.set(address.target, 0, tag)
+    frame.set(address.target.number, 0, tag)
     return 0
 }
 
 func allocate(made: LowIntermediaryRepresentation.Instructions.Allocate, frame: Frame): Integer {
-    if frame.tag_of(made.size) != -1 {
+    if frame.tag_of(made.size.number) != -1 {
         return failure()
     }
-    var size = frame.value_of(made.size)
+    var size = frame.value_of(made.size.number)
     var object = allocated(size)
     if object < 0 {
         return failure()
@@ -1412,7 +1412,7 @@ func allocate(made: LowIntermediaryRepresentation.Instructions.Allocate, frame: 
     if program.fills_fresh_memory {
         fill_from(object, made.zeroed_bytes)
     }
-    frame.set(made.target, 0, object)
+    frame.set(made.target.number, 0, object)
     return 0
 }
 
@@ -1428,7 +1428,7 @@ func frame_room(room: LowIntermediaryRepresentation.Instructions.FrameRoom, fram
     if depth > 0 {
         called_rooms.append(object)
     }
-    frame.set(room.target, 0, object)
+    frame.set(room.target.number, 0, object)
     return 0
 }
 
@@ -1441,8 +1441,8 @@ func leave_the_rooms(from: Integer) {
 }
 
 func retain(held: LowIntermediaryRepresentation.Instructions.Retain, frame: Frame): Integer {
-    var object = frame.tag_of(held.object)
-    var base = frame.value_of(held.object)
+    var object = frame.tag_of(held.object.number)
+    var base = frame.value_of(held.object.number)
     fallback object != -1 or base != 0
     var at = base.wrapping_sum(8)
     fallback not is_the_shared_rooms_count(object, at, 8)
@@ -1462,8 +1462,8 @@ func retain(held: LowIntermediaryRepresentation.Instructions.Retain, frame: Fram
 }
 
 func free(freeing: LowIntermediaryRepresentation.Instructions.Free, frame: Frame): Integer {
-    var object = frame.tag_of(freeing.pointer)
-    var base = frame.value_of(freeing.pointer)
+    var object = frame.tag_of(freeing.pointer.number)
+    var base = frame.value_of(freeing.pointer.number)
     if not is_object(object) or base != 0 or not is_live(object) {
         return failure()
     }
@@ -1473,12 +1473,12 @@ func free(freeing: LowIntermediaryRepresentation.Instructions.Free, frame: Frame
 }
 
 func resize(resizing: LowIntermediaryRepresentation.Instructions.Resize, frame: Frame): Integer {
-    var object = frame.tag_of(resizing.pointer)
-    var base = frame.value_of(resizing.pointer)
-    if frame.tag_of(resizing.size) != -1 {
+    var object = frame.tag_of(resizing.pointer.number)
+    var base = frame.value_of(resizing.pointer.number)
+    if frame.tag_of(resizing.size.number) != -1 {
         return failure()
     }
-    var size = frame.value_of(resizing.size)
+    var size = frame.value_of(resizing.size.number)
     var fresh = object == -1 and base == 0
     var moved = is_object(object) and base == 0 and is_live(object)
     if not fresh and not moved {
@@ -1502,7 +1502,7 @@ func resize(resizing: LowIntermediaryRepresentation.Instructions.Resize, frame: 
         touch(object)
         freed[object] = true
     }
-    frame.set(resizing.target, 0, made)
+    frame.set(resizing.target.number, 0, made)
     return 0
 }
 
@@ -1539,14 +1539,14 @@ func call(called: LowIntermediaryRepresentation.Instructions.Call, frame: Frame)
     if not finished {
         return failure()
     }
-    frame.set(called.target, answer, answer_tag)
-    frame.set(called.presence, presence, presence_tag)
+    frame.set(called.target.number, answer, answer_tag)
+    frame.set(called.presence.number, presence, presence_tag)
     return 0
 }
 
 func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: Frame): Integer {
-    var tag = frame.tag_of(called.address)
-    var base = frame.value_of(called.address)
+    var tag = frame.tag_of(called.address.number)
+    var base = frame.value_of(called.address.number)
     if not is_function(tag) or base != 0 {
         return failure()
     }
@@ -1568,8 +1568,8 @@ func call_at(called: LowIntermediaryRepresentation.Instructions.CallAt, frame: F
     if not finished {
         return failure()
     }
-    frame.set(called.target, answer, answer_tag)
-    frame.set(called.presence, presence, presence_tag)
+    frame.set(called.target.number, answer, answer_tag)
+    frame.set(called.presence.number, presence, presence_tag)
     return 0
 }
 

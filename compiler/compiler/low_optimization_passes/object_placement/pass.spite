@@ -208,8 +208,8 @@ func leaving_state(block_index: Integer): Dictionary<Integer, Long> {
 
 func follow_the_fields(instruction: Compiler.Instruction, known: Dictionary<Integer, Long>) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-        if facts.mode_of(instruction.target) == 1 {
-            var root = facts.root_of(instruction.target)
+        if facts.mode_of(instruction.target.number) == 1 {
+            var root = facts.root_of(instruction.target.number)
             set_every_field(root, known)
         }
         return
@@ -219,7 +219,7 @@ func follow_the_fields(instruction: Compiler.Instruction, known: Dictionary<Inte
         return
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
-        move_the_count(instruction.object, known, 1)
+        move_the_count(instruction.object.number, known, 1)
         return
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
@@ -263,13 +263,13 @@ func set_every_field(root: Integer, known: Dictionary<Integer, Long>) {
 }
 
 func follow_a_store(stored: LowIntermediaryRepresentation.Instructions.Store, known: Dictionary<Integer, Long>) {
-    fallback facts.mode_of(stored.address) == 1
-    var root = facts.root_of(stored.address)
+    fallback facts.mode_of(stored.address.number) == 1
+    var root = facts.root_of(stored.address.number)
     var field = facts.field_of(root, stored.offset)
     crash field >= 0
     known.remove_at(field)
-    fallback facts.constant_known[stored.source] == true
-    var value = facts.constant_values[stored.source]
+    fallback facts.constant_known[stored.source.number] == true
+    var value = facts.constant_values[stored.source.number]
     crash value != null
     fallback fits_the_field(value, field)
     known[field] = value
@@ -376,12 +376,12 @@ func place_one(instruction: Compiler.Instruction): Boolean {
 }
 
 func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return) {
-    var mode = facts.mode_of(returning.source)
+    var mode = facts.mode_of(returning.source.number)
     if mode != 1 and mode != 2 {
         placed.append(returning)
         return
     }
-    var root = facts.root_of(returning.source)
+    var root = facts.root_of(returning.source.number)
     var size = facts.allocation_sizes[root]
     crash size != null
     var size_register = new_register()
@@ -399,10 +399,10 @@ func place_a_return(returning: LowIntermediaryRepresentation.Instructions.Return
     var index = 0
     while index < fields.count {
         var field = fields[index]
-        store_the_field(made, returning.source, field)
+        store_the_field(made, returning.source.number, field)
         index = index + 1
     }
-    var answered = LowIntermediaryRepresentation.Instructions.Return(made, returning.presence, false)
+    var answered = LowIntermediaryRepresentation.Instructions.Return(made, returning.presence.number, false)
     placed.append(answered)
 }
 
@@ -436,7 +436,7 @@ func width_of(bytes: Integer): LowIntermediaryRepresentation.Instructions.Load.W
 }
 
 func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
-    var mode = facts.mode_of(allocate.target)
+    var mode = facts.mode_of(allocate.target.number)
     if mode == 0 {
         placed.append(allocate)
         return false
@@ -444,21 +444,21 @@ func place_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Al
     if mode == facts.a_text_in_the_frame {
         return place_a_text(allocate)
     }
-    var root = facts.root_of(allocate.target)
+    var root = facts.root_of(allocate.target.number)
     if mode == 3 or mode == 4 or mode == facts.counted_in_the_frame {
         var size = facts.allocation_sizes[root]
         crash size != null
         var framed_size = size_in_the_frame(mode, size)
         var room = room_of(allocate, framed_size)
         room.each(placed.append)
-        mark_inside(allocate.target, mode)
+        mark_inside(allocate.target.number, mode)
         return false
     }
     var fields = facts.fields_of(root)
     var index = 0
     while index < fields.count {
         var field = fields[index]
-        var register = field_register(allocate.target, field)
+        var register = field_register(allocate.target.number, field)
         var zero = LowIntermediaryRepresentation.Instructions.Constant(register, 0)
         placed.append(zero)
         placing[field] = 0
@@ -477,10 +477,10 @@ func size_in_the_frame(mode: Integer, size: Integer): Integer {
 
 # ../../../documentation/optimizations.md#a-short-text-that-never-leaves-its-function-lives-in-the-frame
 func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
-    var flag = text_flag_of(allocate.target)
+    var flag = text_flag_of(allocate.target.number)
     var block_size = facts.short_text_block
-    if facts.constant_known[allocate.size] == true {
-        var size = facts.constant_values[allocate.size]
+    if facts.constant_known[allocate.size.number] == true {
+        var size = facts.constant_values[allocate.size.number]
         crash size != null
         if size <= block_size {
             var fitted: Integer? = size
@@ -500,7 +500,7 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
     var made_limit = LowIntermediaryRepresentation.Instructions.Constant(limit, block_size)
     placed.append(made_limit)
     var fits = new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size, limit, true)
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size.number, limit, true)
     placed.append(compared)
     var block = function.blocks[placing_block]
     crash block
@@ -542,7 +542,7 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
 func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size: Integer): List<Compiler.Instruction> {
     var made = List<Compiler.Instruction>()
     if facts.tag_offset == 0 or allocate.class_id <= 0 {
-        var room = LowIntermediaryRepresentation.Instructions.FrameRoom(allocate.target, size, allocate.zeroed_bytes)
+        var room = LowIntermediaryRepresentation.Instructions.FrameRoom(allocate.target.number, size, allocate.zeroed_bytes)
         made.append(room)
         return made
     }
@@ -557,7 +557,7 @@ func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size
     var distance = LowIntermediaryRepresentation.Instructions.Constant(past_the_tag, _tag_room)
     made.append(distance)
     var moved = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        allocate.target,
+        allocate.target.number,
         'add',
         base,
         past_the_tag,
@@ -570,7 +570,7 @@ func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size
     var numbered = LowIntermediaryRepresentation.Instructions.Constant(class_number, allocate.class_id)
     made.append(numbered)
     var tagged = LowIntermediaryRepresentation.Instructions.Store(
-        allocate.target,
+        allocate.target.number,
         facts.tag_offset,
         class_number,
         facts.tag_width,
@@ -604,19 +604,19 @@ func mark_inside(room: Integer, mode: Integer) {
 }
 
 func place_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
-    var mode = facts.mode_of(copy.target)
+    var mode = facts.mode_of(copy.target.number)
     fallback mode != 1
     if mode != 2 {
         placed.append(copy)
         return
     }
-    var root = facts.root_of(copy.target)
+    var root = facts.root_of(copy.target.number)
     var fields = facts.fields_of(root)
     var index = 0
     while index < fields.count {
         var field = fields[index]
-        var target = field_register(copy.target, field)
-        var source = field_register(copy.source, field)
+        var target = field_register(copy.target.number, field)
+        var source = field_register(copy.source.number, field)
         var copied = LowIntermediaryRepresentation.Instructions.Copy(target, source)
         placed.append(copied)
         index = index + 1
@@ -624,33 +624,33 @@ func place_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
 }
 
 func place_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    var mode = facts.mode_of(loaded.address)
+    var mode = facts.mode_of(loaded.address.number)
     if mode != 1 and mode != 2 {
         placed.append(loaded)
         return
     }
-    var root = facts.root_of(loaded.address)
+    var root = facts.root_of(loaded.address.number)
     var field = facts.field_of(root, loaded.offset)
     crash field >= 0
     if mode == 1 and placing.contains(field) {
         var value = placing[field]
         crash value != null
-        var folded = LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
+        var folded = LowIntermediaryRepresentation.Instructions.Constant(loaded.target.number, value)
         placed.append(folded)
         return
     }
-    var source = field_register(loaded.address, field)
-    var copied = LowIntermediaryRepresentation.Instructions.Copy(loaded.target, source)
+    var source = field_register(loaded.address.number, field)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(loaded.target.number, source)
     placed.append(copied)
 }
 
 # ../../../documentation/optimizations.md#a-buffer-that-never-leaves-its-function-lives-in-the-frame
 func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    var mode = facts.mode_of(stored.address)
+    var mode = facts.mode_of(stored.address.number)
     if mode == facts.a_text_in_the_frame and stored.offset == facts.text_flag and stored.width == 'bits_8' {
-        var flag = text_flag_of(stored.address)
+        var flag = text_flag_of(stored.address.number)
         var flagged = LowIntermediaryRepresentation.Instructions.Store(
-            stored.address,
+            stored.address.number,
             stored.offset,
             flag,
             'bits_8',
@@ -663,21 +663,21 @@ func place_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var takes_its_room = mode == 4 and stored.offset == facts.roomless_flag and stored.width == 'bits_8'
     fallback not takes_its_room
     if mode == 3 and stored.offset == 8 {
-        var owner = facts.root_of(stored.address)
+        var owner = facts.root_of(stored.address.number)
         fallback facts.count_read[owner] == true
     }
     if mode != 1 and mode != 2 {
         placed.append(stored)
         return
     }
-    var root = facts.root_of(stored.address)
+    var root = facts.root_of(stored.address.number)
     var field = facts.field_of(root, stored.offset)
     crash field >= 0
-    var target = field_register(stored.address, field)
-    normalize_into(target, stored.source, field)
+    var target = field_register(stored.address.number, field)
+    normalize_into(target, stored.source.number, field)
     placing.remove_at(field)
-    fallback facts.constant_known[stored.source] == true
-    var value = facts.constant_values[stored.source]
+    fallback facts.constant_known[stored.source.number] == true
+    var value = facts.constant_values[stored.source.number]
     crash value != null
     fallback fits_the_field(value, field)
     placing[field] = value
@@ -753,17 +753,17 @@ func normalize_into(target: Integer, source: Integer, field: Integer) {
 }
 
 func place_a_retain(retain: LowIntermediaryRepresentation.Instructions.Retain) {
-    var mode = facts.mode_of(retain.object)
+    var mode = facts.mode_of(retain.object.number)
     if mode == 0 or mode == 4 or mode == 5 {
         placed.append(retain)
         return
     }
     if mode == facts.counted_in_the_frame {
-        var raised_count = move_the_count_in_the_frame(retain.object, 'add')
+        var raised_count = move_the_count_in_the_frame(retain.object.number, 'add')
         crash raised_count >= 0
         return
     }
-    var root = facts.root_of(retain.object)
+    var root = facts.root_of(retain.object.number)
     fallback mode == 1 and facts.plain[root] != true
     var field = facts.count_field_of(root)
     var count = shared_register(field)

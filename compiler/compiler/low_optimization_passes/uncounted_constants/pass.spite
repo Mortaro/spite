@@ -89,18 +89,18 @@ func sets_a_constant(instruction: Compiler.Instruction): Boolean {
         return labels[instruction.label] == true
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        fallback instruction.source >= 0
-        return constants[instruction.source] == true or set_in_block[instruction.source] == current_block
+        fallback instruction.source.number >= 0
+        return constants[instruction.source.number] == true or set_in_block[instruction.source.number] == current_block
     }
     return false
 }
 
 func counted_register(instruction: Compiler.Instruction): Integer {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
-        return instruction.object
+        return instruction.object.number
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        var releases = instruction.function == "_release" and instruction.target < 0 and instruction.presence < 0
+        var releases = instruction.function == "_release" and instruction.target.number < 0 and instruction.presence.number < 0
         if releases and instruction.arguments.count == 1 {
             return instruction.arguments[0]
         }
@@ -148,7 +148,7 @@ func count_a_reading(register: Integer) {
 
 func is_read_or_more_than_an_address(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress {
-        return readings[instruction.target] != 0
+        return readings[instruction.target.number] != 0
     }
     return true
 }

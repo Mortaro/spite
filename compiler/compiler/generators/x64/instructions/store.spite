@@ -13,21 +13,21 @@ func emit(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var source = -1
     var immediate = false
     var value: Long = 0
-    if state.allocation.answers.constant_of(stored.source) and not stored.is_swapped {
-        value = state.allocation.answers.value_of(stored.source)
+    if state.allocation.answers.constant_of(stored.source.number) and not stored.is_swapped {
+        value = state.allocation.answers.value_of(stored.source.number)
         immediate = not wide or encoder.fits_in_32_bits(value)
     }
-    var decimal = state.allocation.answers.decimal_home_of(stored.source)
-    var decimal_size = state.allocation.answers.decimal_size_of(stored.source)
+    var decimal = state.allocation.answers.decimal_home_of(stored.source.number)
+    var decimal_size = state.allocation.answers.decimal_size_of(stored.source.number)
     var whole = stored.width == 'bits_32' or decimal_size == 8 and stored.width == 'bits_64'
     if not immediate and not stored.is_swapped and decimal >= 0 and whole {
-        frames.prepare_the_address(stored.address, stored.offset)
+        frames.prepare_the_address(stored.address.number, stored.offset)
         encoder.store_decimal_to(state.addressed_base, state.addressed_displacement, decimal, stored.width == 'bits_64')
         encoder.stop_indexing()
         return
     }
     if not immediate {
-        source = frames.register_of(stored.source, encoder.rcx)
+        source = frames.register_of(stored.source.number, encoder.rcx)
     }
     if stored.is_swapped {
         if source != encoder.rcx {
@@ -36,7 +36,7 @@ func emit(stored: LowIntermediaryRepresentation.Instructions.Store) {
         encoder.swap_rcx(stored.width)
         source = encoder.rcx
     }
-    frames.prepare_the_address(stored.address, stored.offset)
+    frames.prepare_the_address(stored.address.number, stored.offset)
     if immediate {
         encoder.store_immediate_to(state.addressed_base, state.addressed_displacement, value, stored.width)
     } else {

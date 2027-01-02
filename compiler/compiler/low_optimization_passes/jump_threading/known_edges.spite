@@ -73,8 +73,8 @@ func find_the_steady() {
                 index = index + 1
             }
             if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-                steady[instruction.target] = true
-                steady_values[instruction.target] = instruction.number
+                steady[instruction.target.number] = true
+                steady_values[instruction.target.number] = instruction.number
             }
             instruction_index = instruction_index + 1
         }
@@ -157,12 +157,12 @@ func thread_the_block(block_index: Integer): Boolean {
 
 func thread_a_branch(block_index: Integer, branch: LowIntermediaryRepresentation.Instructions.Branch): Boolean {
     var changed = false
-    var when_true = decided(block_index, branch.when_true, branch.condition, 1)
+    var when_true = decided(block_index, branch.when_true, branch.condition.number, 1)
     if retargets(block_index, true, branch.when_true, when_true) {
         branch.when_true = when_true
         changed = true
     }
-    var when_false = decided(block_index, branch.when_false, branch.condition, 0)
+    var when_false = decided(block_index, branch.when_false, branch.condition.number, 0)
     if retargets(block_index, false, branch.when_false, when_false) {
         branch.when_false = when_false
         changed = true
@@ -212,10 +212,10 @@ func decided(from_block: Integer, target: Integer, condition: Integer, condition
 }
 
 func chosen_side(branch: LowIntermediaryRepresentation.Instructions.Branch, target: Integer): Integer {
-    if not is_known(branch.condition) {
+    if not is_known(branch.condition.number) {
         return -1
     }
-    var value = known_value(branch.condition)
+    var value = known_value(branch.condition.number)
     var chosen = branch.when_false
     if value != 0 {
         chosen = branch.when_true
@@ -284,7 +284,7 @@ func is_a_plain_step(instruction: Compiler.Instruction): Boolean {
 }
 
 func is_a_release(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    return call.function == "_release" and call.arguments.count == 1 and call.target < 0 and call.presence < 0
+    return call.function == "_release" and call.arguments.count == 1 and call.target.number < 0 and call.presence.number < 0
 }
 
 func releases_nothing(instruction: Compiler.Instruction): Boolean {
@@ -407,39 +407,39 @@ func forget_the_defined(instruction: Compiler.Instruction) {
 }
 
 func follow_a_constant(constant: LowIntermediaryRepresentation.Instructions.Constant) {
-    forget(constant.target)
-    learn(constant.target, constant.number)
+    forget(constant.target.number)
+    learn(constant.target.number, constant.number)
 }
 
 func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
-    forget(copy.target)
-    fallback copy.target >= 0 and copy.source >= 0
-    if is_known(copy.source) {
-        var value = known_value(copy.source)
-        learn(copy.target, value)
+    forget(copy.target.number)
+    fallback copy.target.number >= 0 and copy.source.number >= 0
+    if is_known(copy.source.number) {
+        var value = known_value(copy.source.number)
+        learn(copy.target.number, value)
     }
-    if booleans[copy.source] == true {
-        booleans[copy.target] = true
-        touched.append(copy.target)
+    if booleans[copy.source.number] == true {
+        booleans[copy.target.number] = true
+        touched.append(copy.target.number)
     }
-    copy_targets.append(copy.target)
-    copy_sources.append(copy.source)
+    copy_targets.append(copy.target.number)
+    copy_sources.append(copy.source.number)
 }
 
 func follow_a_compare(compare: LowIntermediaryRepresentation.Instructions.Compare) {
-    forget(compare.target)
-    if compare.target >= 0 {
-        booleans[compare.target] = true
-        touched.append(compare.target)
+    forget(compare.target.number)
+    if compare.target.number >= 0 {
+        booleans[compare.target.number] = true
+        touched.append(compare.target.number)
     }
-    fallback is_known(compare.left) and is_known(compare.right)
-    var left = known_value(compare.left)
-    var right = known_value(compare.right)
+    fallback is_known(compare.left.number) and is_known(compare.right.number)
+    var left = known_value(compare.left.number)
+    var right = known_value(compare.right.number)
     var number: Long = 0
     if compared(compare.comparison, left, right, compare.is_signed) {
         number = 1
     }
-    learn(compare.target, number)
+    learn(compare.target.number, number)
 }
 
 func learn_the_condition(condition: Integer, value: Long) {

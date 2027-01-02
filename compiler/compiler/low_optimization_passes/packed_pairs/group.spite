@@ -30,7 +30,7 @@ func Group(
 }
 
 func find_the_pairs() {
-    root = pair_of(first_store.source, second_store.source)
+    root = pair_of(first_store.source.number, second_store.source.number)
 }
 
 func gather_the_root() {
@@ -41,8 +41,8 @@ func gather_the_root() {
     removed_places.clear()
     calculations = 0
     root = -1
-    fallback line.is_steady(first_store.source) and line.is_steady(second_store.source)
-    var gathered = Pair('gathered', first_store.source, second_store.source)
+    fallback line.is_steady(first_store.source.number) and line.is_steady(second_store.source.number)
+    var gathered = Pair('gathered', first_store.source.number, second_store.source.number)
     pairs.append(gathered)
     root = 0
 }
@@ -97,11 +97,11 @@ func read_pair(
     first_place: Integer,
 ): Pair? {
     fallback first.width == 'bits_32' and second.width == 'bits_32' and not first.is_swapped and not second.is_swapped
-    fallback first.address == second.address and line.is_steady(first.address)
+    fallback first.address.number == second.address.number and line.is_steady(first.address.number)
     fallback first.offset >= 0 and first.offset % 8 == 0 and second.offset == first.offset + 4
     fallback shared_regions.is_one_owners(first.region, second.region)
     fallback not line.was_written_singly(first, first_place)
-    var found = Pair('read', first.target, second.target)
+    var found = Pair('read', first.target.number, second.target.number)
     found.region_key = shared_regions.key_of(first.region, second.region)
     return found
 }
@@ -112,11 +112,11 @@ func calculated_pair(
 ): Pair? {
     fallback first.operator == second.operator and may_be_paired(first.operator)
     fallback not first.is_double and not second.is_double and not first.is_packed and not second.is_packed
-    var left = pair_of(first.left, second.left)
+    var left = pair_of(first.left.number, second.left.number)
     fallback left >= 0
-    var right = pair_of(first.right, second.right)
+    var right = pair_of(first.right.number, second.right.number)
     fallback right >= 0
-    var found = Pair('calculation', first.target, second.target)
+    var found = Pair('calculation', first.target.number, second.target.number)
     found.left = left
     found.right = right
     calculations = calculations + 1
@@ -180,8 +180,8 @@ func saved_instructions(): Integer {
     written_place = place
     uses_left.clear()
     removed_places.clear()
-    take_a_use(first_store.source)
-    take_a_use(second_store.source)
+    take_a_use(first_store.source.number)
+    take_a_use(second_store.source.number)
     var written = 1 + pairs.count(costs_an_instruction)
     return removed_places.count + 2 - written
 }
@@ -203,8 +203,8 @@ func take_a_use(register: Integer) {
     var made = line.instructions[place]
     crash made
     fallback made.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
-    take_a_use(made.left)
-    take_a_use(made.right)
+    take_a_use(made.left.number)
+    take_a_use(made.right.number)
 }
 
 func take_the_uses() {

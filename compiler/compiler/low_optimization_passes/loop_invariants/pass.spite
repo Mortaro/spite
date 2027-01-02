@@ -223,13 +223,13 @@ func slot_of(
     known: Integer,
 ): Integer {
     if addressed.label == label {
-        return addressed.target
+        return addressed.target.number
     }
     return known
 }
 
 func mark_if_the_slot(loaded: LowIntermediaryRepresentation.Instructions.Load, slot: Integer) {
-    fallback slot >= 0 and loaded.address == slot and loaded.offset == 0 and loaded.width == 'bits_64'
+    fallback slot >= 0 and loaded.address.number == slot and loaded.offset == 0 and loaded.width == 'bits_64'
     loaded.is_invariant = true
 }
 
@@ -566,7 +566,7 @@ func crosses_the_held(instruction: Compiler.Instruction, block_index: Integer): 
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
         LowIntermediaryRepresentation.Instructions.DataAddress: return false
         LowIntermediaryRepresentation.Instructions.FunctionAddress: return false
-        LowIntermediaryRepresentation.Instructions.Free: return frees_its_own(instruction.pointer)
+        LowIntermediaryRepresentation.Instructions.Free: return frees_its_own(instruction.pointer.number)
         LowIntermediaryRepresentation.Instructions.OpenLibrary: return false
         LowIntermediaryRepresentation.Instructions.Jump: return false
         LowIntermediaryRepresentation.Instructions.Branch: return false
@@ -653,7 +653,7 @@ func note_a_load_place(loaded: LowIntermediaryRepresentation.Instructions.Load) 
         touches_a_buffers_bytes = true
         return
     }
-    note_a_place(loaded.region, loaded.address, loaded.offset, loaded.width, loaded.is_signed, false)
+    note_a_place(loaded.region, loaded.address.number, loaded.offset, loaded.width, loaded.is_signed, false)
 }
 
 func note_a_store_place(stored: LowIntermediaryRepresentation.Instructions.Store) {
@@ -669,7 +669,7 @@ func note_a_store_place(stored: LowIntermediaryRepresentation.Instructions.Store
         touches_a_buffers_bytes = true
         return
     }
-    note_a_place(stored.region, stored.address, stored.offset, stored.width, true, true)
+    note_a_place(stored.region, stored.address.number, stored.offset, stored.width, true, true)
 }
 
 func note_a_place(
@@ -871,8 +871,8 @@ func is_a_copy(made: Compiler.Instruction?): Boolean {
 }
 
 func copied_from(made: Compiler.Instruction?, known: Integer): Integer {
-    if made.class == LowIntermediaryRepresentation.Instructions.Copy and (made.source >= 0 and made.source < definitions.count and definitions[made.source] == 1) {
-        return made.source
+    if made.class == LowIntermediaryRepresentation.Instructions.Copy and (made.source.number >= 0 and made.source.number < definitions.count and definitions[made.source.number] == 1) {
+        return made.source.number
     }
     return known
 }
@@ -884,8 +884,8 @@ func is_an_invariant_load(made: Compiler.Instruction?): Boolean {
 
 func reads_through(instruction: Compiler.Instruction, address: Integer): Boolean {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Load: return instruction.address == address
-        LowIntermediaryRepresentation.Instructions.Store: return instruction.address == address
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.address.number == address
+        LowIntermediaryRepresentation.Instructions.Store: return instruction.address.number == address
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
         LowIntermediaryRepresentation.Instructions.Arithmetic: return false
@@ -1000,7 +1000,7 @@ func held_in(
     loaded: LowIntermediaryRepresentation.Instructions.Load,
     stores: Boolean,
 ): List<Compiler.Instruction> {
-    var held = loaded.target
+    var held = loaded.target.number
     var width = loaded.width
     var signed = loaded.is_signed
     var kept = List<Compiler.Instruction>()
@@ -1012,7 +1012,7 @@ func held_in(
         } else if not is_at_the_place(instruction, loaded) {
             kept.append(instruction)
         } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-            var read = LowIntermediaryRepresentation.Instructions.Copy(instruction.target, held)
+            var read = LowIntermediaryRepresentation.Instructions.Copy(instruction.target.number, held)
             kept.append(read)
         } else if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
             write_into_the_held(kept, instruction, held, width, signed)
@@ -1030,9 +1030,9 @@ func store_and_load_around(
 ) {
     if stores {
         var stored = LowIntermediaryRepresentation.Instructions.Store(
-            loaded.address,
+            loaded.address.number,
             loaded.offset,
-            loaded.target,
+            loaded.target.number,
             loaded.width,
             loaded.region,
             false,
@@ -1053,8 +1053,8 @@ func is_at_the_place(
         return is_in_the_region(instruction, loaded.region)
     }
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Load: return instruction.address == loaded.address and instruction.offset == loaded.offset
-        LowIntermediaryRepresentation.Instructions.Store: return instruction.address == loaded.address and instruction.offset == loaded.offset
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.address.number == loaded.address.number and instruction.offset == loaded.offset
+        LowIntermediaryRepresentation.Instructions.Store: return instruction.address.number == loaded.address.number and instruction.offset == loaded.offset
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
         LowIntermediaryRepresentation.Instructions.Arithmetic: return false
@@ -1143,8 +1143,8 @@ func write_into_the_held(
     signed: Boolean,
 ) {
     var shift = 64 - bits_in(width)
-    if shift == 0 or fits_already(stored.source, width, signed) {
-        var written = LowIntermediaryRepresentation.Instructions.Copy(held, stored.source)
+    if shift == 0 or fits_already(stored.source.number, width, signed) {
+        var written = LowIntermediaryRepresentation.Instructions.Copy(held, stored.source.number)
         kept.append(written)
         return
     }
@@ -1155,7 +1155,7 @@ func write_into_the_held(
     var up = LowIntermediaryRepresentation.Instructions.Arithmetic(
         raised,
         'shift_left',
-        stored.source,
+        stored.source.number,
         amount,
         'bits_64',
         true,
@@ -1296,10 +1296,10 @@ func study_an_instruction(instruction: Compiler.Instruction) {
     operands.read(instruction)
     operands.defines.each(mark_defined_inside)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
-        mark_tested(instruction.left)
-        mark_tested(instruction.right)
+        mark_tested(instruction.left.number)
+        mark_tested(instruction.right.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
-        mark_tested(instruction.condition)
+        mark_tested(instruction.condition.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
         counts_objects = true
         return
@@ -1376,7 +1376,7 @@ func no_other_thread_writes(region: String): Boolean {
 func copy_source_of(register: Integer): Integer {
     var made = defining[register]
     if made.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return made.source
+        return made.source.number
     }
     return -1
 }
@@ -1530,7 +1530,7 @@ func may_move_a_region_load(loaded: LowIntermediaryRepresentation.Instructions.L
         return true
     }
     fallback not is_an_item(loaded.region)
-    return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address)
+    return dominance.dominates(block_index, latch_block) and not is_tested_inside(loaded.address.number)
 }
 
 # ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
@@ -1554,7 +1554,7 @@ func is_an_item(region: String): Boolean {
 
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
 func stays_through_the_calls(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    return is_surely_there(loaded.address) and no_call_inside_writes(loaded.region)
+    return is_surely_there(loaded.address.number) and no_call_inside_writes(loaded.region)
 }
 
 # ../../../documentation/proofs.md#a-loop-keeps-what-its-calls-cannot-write
@@ -1573,7 +1573,7 @@ func is_surely_there(address: Integer): Boolean {
     fallback definitions[address] == 1
     var made = defining[address]
     if made.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return is_surely_there(made.source)
+        return is_surely_there(made.source.number)
     }
     if made.class == LowIntermediaryRepresentation.Instructions.Load {
         return made.is_there or made.is_invariant

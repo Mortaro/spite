@@ -166,45 +166,45 @@ func marked(instruction: Compiler.Instruction): Boolean {
 }
 
 func marked_a_slot(addressed: LowIntermediaryRepresentation.Instructions.DataAddress): Boolean {
-    fallback slots[addressed.target] != true and is_written_once(addressed.target)
+    fallback slots[addressed.target.number] != true and is_written_once(addressed.target.number)
     fallback program.made_at_start.contains(addressed.label)
-    slots[addressed.target] = true
+    slots[addressed.target.number] = true
     if program.steady_singletons.contains(addressed.label) {
-        steady_pointers[addressed.target] = true
+        steady_pointers[addressed.target.number] = true
     }
     return true
 }
 
 func marked_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback loaded.address >= 0 and loaded.address < slots.count
-    var from_a_slot = slots[loaded.address] == true and loaded.offset == 0 and loaded.width == 'bits_64'
+    fallback loaded.address.number >= 0 and loaded.address.number < slots.count
+    var from_a_slot = slots[loaded.address.number] == true and loaded.offset == 0 and loaded.width == 'bits_64'
     if from_a_slot {
         loaded.is_invariant = true
         return marked_a_pointer(loaded)
     }
-    var through_a_steady = pointers[loaded.address] == true and steady_pointers[loaded.address] == true
+    var through_a_steady = pointers[loaded.address.number] == true and steady_pointers[loaded.address.number] == true
     if through_a_steady and loaded.offset >= 16 and not loaded.is_invariant {
         loaded.is_invariant = true
         return true
     }
-    var through_a_made = pointers[loaded.address] == true
+    var through_a_made = pointers[loaded.address.number] == true
     fallback through_a_made and not loaded.is_invariant and program.steady_singleton_attributes.contains(loaded.region)
     loaded.is_invariant = true
     return true
 }
 
 func marked_a_pointer(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback pointers[loaded.target] != true and is_written_once(loaded.target)
-    pointers[loaded.target] = true
-    if steady_pointers[loaded.address] == true {
-        steady_pointers[loaded.target] = true
+    fallback pointers[loaded.target.number] != true and is_written_once(loaded.target.number)
+    pointers[loaded.target.number] = true
+    if steady_pointers[loaded.address.number] == true {
+        steady_pointers[loaded.target.number] = true
     }
     return true
 }
 
 func marked_a_copy(copied: LowIntermediaryRepresentation.Instructions.Copy): Boolean {
-    var source = copied.source
-    var target = copied.target
+    var source = copied.source.number
+    var target = copied.target.number
     fallback source >= 0 and source < pointers.count and pointers[source] == true
     fallback pointers[target] != true and is_written_once(target)
     pointers[target] = true

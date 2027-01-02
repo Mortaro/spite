@@ -173,27 +173,27 @@ func note_the_shape(instruction: Compiler.Instruction) {
 }
 
 func note_a_constant(constant: LowIntermediaryRepresentation.Instructions.Constant) {
-    fallback defined_once(constant.target)
-    facts.constant_known[constant.target] = true
-    facts.constant_values[constant.target] = constant.number
+    fallback defined_once(constant.target.number)
+    facts.constant_known[constant.target.number] = true
+    facts.constant_values[constant.target.number] = constant.number
 }
 
 func note_a_load_shape(loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    fallback defined_once(loaded.target) and not loaded.is_swapped
+    fallback defined_once(loaded.target.number) and not loaded.is_swapped
     var bytes = widths.size_of_width(loaded.width)
-    facts.shapes[loaded.target] = facts.shape_code(bytes, loaded.is_signed)
+    facts.shapes[loaded.target.number] = facts.shape_code(bytes, loaded.is_signed)
 }
 
 func note_an_arithmetic_shape(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    fallback defined_once(arithmetic.target)
+    fallback defined_once(arithmetic.target.number)
     fallback arithmetic.operator != 'divide' and arithmetic.operator != 'remainder'
     var bytes = widths.size_of_width(arithmetic.width)
-    facts.shapes[arithmetic.target] = facts.shape_code(bytes, arithmetic.is_signed)
+    facts.shapes[arithmetic.target.number] = facts.shape_code(bytes, arithmetic.is_signed)
 }
 
 func note_a_decimal_shape(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
-    fallback defined_once(arithmetic.target) and not arithmetic.is_double
-    facts.shapes[arithmetic.target] = facts.shape_code(4, false)
+    fallback defined_once(arithmetic.target.number) and not arithmetic.is_double
+    facts.shapes[arithmetic.target.number] = facts.shape_code(4, false)
 }
 
 func join(first: Integer, second: Integer) {
@@ -225,9 +225,9 @@ func join_the_copies() {
 # ../../../documentation/optimizations.md#an-empty-list-holds-no-room-of-its-own
 func join_a_copy(instruction: Compiler.Instruction, room_holders: RoomHolders) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    fallback instruction.source >= 0 and instruction.target >= 0
-    fallback not room_holders.holds_now(instruction.source)
-    join(instruction.target, instruction.source)
+    fallback instruction.source.number >= 0 and instruction.target.number >= 0
+    fallback not room_holders.holds_now(instruction.source.number)
+    join(instruction.target.number, instruction.source.number)
 }
 
 func is_the_shared_room(instruction: Compiler.Instruction): Boolean {
@@ -279,11 +279,11 @@ func note_the_allocated_classes() {
 
 func note_an_allocated_class(instruction: Compiler.Instruction) {
     if is_an_answered_text(instruction) and instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        note_the_text_class(instruction.target)
+        note_the_text_class(instruction.target.number)
         return
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
-    var root = facts.root_of(instruction.target)
+    var root = facts.root_of(instruction.target.number)
     made[root] = true
     var earlier = facts.allocation_classes[root]
     crash earlier != null
@@ -309,7 +309,7 @@ func note_an_allocated_class(instruction: Compiler.Instruction) {
 
 func is_an_answered_text(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
-    return instruction.target >= 0 and instruction.presence < 0 and makers.contains(instruction.function)
+    return instruction.target.number >= 0 and instruction.presence.number < 0 and makers.contains(instruction.function)
 }
 
 func note_the_text_class(register: Integer) {
@@ -394,13 +394,13 @@ func study_an_instruction(instruction: Compiler.Instruction) {
 }
 
 func study_a_return(returning: LowIntermediaryRepresentation.Instructions.Return) {
-    mark_escaped(returning.presence)
+    mark_escaped(returning.presence.number)
     if returning.is_a_suspension {
-        mark_escaped(returning.source)
+        mark_escaped(returning.source.number)
         return
     }
-    fallback returning.source >= 0
-    var root = facts.root_of(returning.source)
+    fallback returning.source.number >= 0
+    var root = facts.root_of(returning.source.number)
     returned[root] = true
 }
 
@@ -421,17 +421,17 @@ func mark_compared(register: Integer) {
 }
 
 func study_an_allocation(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
-    var root = facts.root_of(allocate.target)
+    var root = facts.root_of(allocate.target.number)
     allocated[root] = true
     if program.text_class_id >= 0 and allocate.class_id == program.text_class_id {
         texts[root] = true
         return
     }
-    if facts.constant_known[allocate.size] != true {
+    if facts.constant_known[allocate.size.number] != true {
         escaped[root] = true
         return
     }
-    var value = facts.constant_values[allocate.size]
+    var value = facts.constant_values[allocate.size.number]
     crash value != null
     var size: Integer? = value
     crash size != null
@@ -448,10 +448,10 @@ func study_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
         buffer_reads.append(loaded)
     }
     if loaded.is_swapped {
-        mark_escaped(loaded.address)
+        mark_escaped(loaded.address.number)
         return
     }
-    var root = facts.root_of(loaded.address)
+    var root = facts.root_of(loaded.address.number)
     var bytes = widths.size_of_width(loaded.width)
     var sign = 2
     if loaded.is_signed {
@@ -463,12 +463,12 @@ func study_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
 }
 
 func study_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    mark_escaped(stored.source)
+    mark_escaped(stored.source.number)
     if stored.is_swapped {
-        mark_escaped(stored.address)
+        mark_escaped(stored.address.number)
         return
     }
-    var root = facts.root_of(stored.address)
+    var root = facts.root_of(stored.address.number)
     var bytes = widths.size_of_width(stored.width)
     note_a_field(root, stored.offset, bytes, 0)
     fallback stored.offset == 0
@@ -484,11 +484,11 @@ func note_the_class(root: Integer, stored: LowIntermediaryRepresentation.Instruc
     }
     var known = class_ids[root]
     crash known != null
-    if stored.width != program.class_word_width or facts.constant_known[stored.source] != true {
+    if stored.width != program.class_word_width or facts.constant_known[stored.source.number] != true {
         class_ids[root] = -2
         return
     }
-    var value = facts.constant_values[stored.source]
+    var value = facts.constant_values[stored.source.number]
     crash value != null
     if known == -1 or known == value {
         class_ids[root] = value
@@ -683,7 +683,7 @@ func settle_the_derivations() {
     var settling = 0
     while settling < derivations.count {
         var instruction = derivations[settling]
-        if derived_owner_of(instruction.target) < 0 {
+        if derived_owner_of(instruction.target.number) < 0 {
             operands.read(instruction)
             operands.uses.each(mark_escaped)
         }
@@ -693,15 +693,15 @@ func settle_the_derivations() {
 
 func derive(instruction: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
     fallback instruction.operator == 'add'
-    fallback defined_once(instruction.target) and owner_of(instruction.target) < 0
-    var left_text = owner_of(instruction.left)
-    var right_text = owner_of(instruction.right)
+    fallback defined_once(instruction.target.number) and owner_of(instruction.target.number) < 0
+    var left_text = owner_of(instruction.left.number)
+    var right_text = owner_of(instruction.right.number)
     var text = left_text
     if right_text >= 0 {
         text = right_text
     }
     fallback text >= 0 and (left_text < 0 or right_text < 0)
-    var target_root = facts.root_of(instruction.target)
+    var target_root = facts.root_of(instruction.target.number)
     derived_from[target_root] = text
     return true
 }
@@ -720,14 +720,14 @@ func derive_the_buffer_reads(): Boolean {
 }
 
 func derive_a_buffer_read(read: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback read.address >= 0 and read.address < facts.register_total
-    var owner = facts.root_of(read.address)
-    fallback texts[owner] == true and owner_of(read.target) < 0
-    if not defined_once(read.target) {
+    fallback read.address.number >= 0 and read.address.number < facts.register_total
+    var owner = facts.root_of(read.address.number)
+    fallback texts[owner] == true and owner_of(read.target.number) < 0
+    if not defined_once(read.target.number) {
         escaped[owner] = true
         return false
     }
-    var target_root = facts.root_of(read.target)
+    var target_root = facts.root_of(read.target.number)
     derived_from[target_root] = owner
     return true
 }
@@ -802,7 +802,7 @@ func keeps_it_inside(instruction: Compiler.Instruction, used: Integer, text: Int
         LowIntermediaryRepresentation.Instructions.Compare: return true
         LowIntermediaryRepresentation.Instructions.CopyBytes: return true
         LowIntermediaryRepresentation.Instructions.Store: return stores_inside(instruction, used, text)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return derived_owner_of(instruction.target) == text
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return derived_owner_of(instruction.target.number) == text
         LowIntermediaryRepresentation.Instructions.Call: return reads_only(instruction, used)
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Check: return false
@@ -838,10 +838,10 @@ func keeps_it_inside(instruction: Compiler.Instruction, used: Integer, text: Int
 }
 
 func stores_inside(stored: LowIntermediaryRepresentation.Instructions.Store, used: Integer, text: Integer): Boolean {
-    if stored.source != used {
+    if stored.source.number != used {
         return true
     }
-    return owner_of(stored.address) == text
+    return owner_of(stored.address.number) == text
 }
 
 func reads_only(call: LowIntermediaryRepresentation.Instructions.Call, used: Integer): Boolean {
@@ -1073,13 +1073,13 @@ func children_left_pending(
 
 func released_offset(loaded: Compiler.Instruction, called: Compiler.Instruction): Integer {
     if loaded.class == LowIntermediaryRepresentation.Instructions.Load {
-        if loaded.address != 0 or loaded.width != 'bits_64' or loaded.is_swapped {
+        if loaded.address.number != 0 or loaded.width != 'bits_64' or loaded.is_swapped {
             return -1
         }
         if called.class == LowIntermediaryRepresentation.Instructions.Call {
             var releases = called.function == "_release" and called.arguments.count == 1
             var is_an_attribute = loaded.offset >= 16 or loaded.offset == 0
-            if releases and called.arguments.contains(loaded.target) and is_an_attribute {
+            if releases and called.arguments.contains(loaded.target.number) and is_an_attribute {
                 return loaded.offset
             }
         }
@@ -1089,12 +1089,12 @@ func released_offset(loaded: Compiler.Instruction, called: Compiler.Instruction)
 
 func frees_the_object(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Free
-    return instruction.pointer == 0
+    return instruction.pointer.number == 0
 }
 
 func returns_nothing(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Return
-    return instruction.source < 0 and instruction.presence < 0
+    return instruction.source.number < 0 and instruction.presence.number < 0
 }
 
 func get_any_mode(): Boolean {

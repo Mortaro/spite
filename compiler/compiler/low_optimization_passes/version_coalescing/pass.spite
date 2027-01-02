@@ -86,7 +86,7 @@ func join_the_copies(): Boolean {
             var index = 0
             while index < block.instructions.count {
                 var instruction = block.instructions[index]
-                if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and joined(instruction.target, instruction.source) {
+                if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and joined(instruction.target.number, instruction.source.number) {
                     any = true
                 }
                 index = index + 1
@@ -137,8 +137,8 @@ func find_the_pieces_of(
         var written_at = base + 2 * at + 2
         var read_at = base + 2 * at + 1
         if joins_only_overlapping and instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-            copied_into[written_at] = instruction.target
-            copied_from[written_at] = instruction.source
+            copied_into[written_at] = instruction.target.number
+            copied_from[written_at] = instruction.source.number
         }
         index = 0
         while index < operands.defines.count {
@@ -385,7 +385,7 @@ func rename_to_the_roots() {
 
 func is_a_copy_to_itself(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    return instruction.target == instruction.source
+    return instruction.target.number == instruction.source.number
 }
 
 func rename_every_block() {

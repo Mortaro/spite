@@ -143,30 +143,30 @@ func note_the_meaning(instruction: Compiler.Instruction) {
 }
 
 func note_a_constant(constant: LowIntermediaryRepresentation.Instructions.Constant) {
-    fallback defined_once(constant.target)
-    constants[constant.target] = true
-    constant_values[constant.target] = constant.number
+    fallback defined_once(constant.target.number)
+    constants[constant.target.number] = true
+    constant_values[constant.target.number] = constant.number
 }
 
 func note_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    fallback defined_once(loaded.target) and loaded.width == 'bits_64' and not loaded.is_swapped
+    fallback defined_once(loaded.target.number) and loaded.width == 'bits_64' and not loaded.is_swapped
     var is_an_attribute = loaded.offset >= 16 or loaded.offset == 0
-    if loaded.address == 0 and is_an_attribute and not offsets.contains(loaded.offset) {
-        children[loaded.target] = loaded.offset
+    if loaded.address.number == 0 and is_an_attribute and not offsets.contains(loaded.offset) {
+        children[loaded.target.number] = loaded.offset
         offsets.append(loaded.offset)
         return
     }
-    fallback loaded.offset == 8 and is_a_child(loaded.address)
-    counts[loaded.target] = loaded.address
+    fallback loaded.offset == 8 and is_a_child(loaded.address.number)
+    counts[loaded.target.number] = loaded.address.number
 }
 
 func note_a_subtraction(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    fallback defined_once(arithmetic.target) and arithmetic.operator == 'subtract'
-    fallback arithmetic.left >= 0 and arithmetic.right >= 0
-    var counted = counts[arithmetic.left]
+    fallback defined_once(arithmetic.target.number) and arithmetic.operator == 'subtract'
+    fallback arithmetic.left.number >= 0 and arithmetic.right.number >= 0
+    var counted = counts[arithmetic.left.number]
     crash counted != null
-    fallback counted >= 0 and is_one(arithmetic.right)
-    lowered[arithmetic.target] = counted
+    fallback counted >= 0 and is_one(arithmetic.right.number)
+    lowered[arithmetic.target.number] = counted
 }
 
 func is_one(register: Integer): Boolean {
@@ -189,14 +189,14 @@ func is_part_of_a_release(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Branch: return true
         LowIntermediaryRepresentation.Instructions.Jump: return true
         LowIntermediaryRepresentation.Instructions.Load: return is_a_known_load(instruction)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return lowered[instruction.target] != -1
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return lowered[instruction.target.number] != -1
         LowIntermediaryRepresentation.Instructions.Check: return true
         LowIntermediaryRepresentation.Instructions.Store: return is_a_count_store(instruction)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: return is_a_count_subtraction(instruction)
         LowIntermediaryRepresentation.Instructions.Call: return is_a_child_release(instruction)
         LowIntermediaryRepresentation.Instructions.Free: return is_the_free(instruction)
         LowIntermediaryRepresentation.Instructions.Return: return answers_what_it_should(instruction)
-        LowIntermediaryRepresentation.Instructions.Copy: return pending >= 0 and instruction.target == pending
+        LowIntermediaryRepresentation.Instructions.Copy: return pending >= 0 and instruction.target.number == pending
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return false
         LowIntermediaryRepresentation.Instructions.CallAt: return false
         LowIntermediaryRepresentation.Instructions.ForeignAddress: return false
@@ -225,22 +225,22 @@ func is_part_of_a_release(instruction: Compiler.Instruction): Boolean {
 }
 
 func is_a_known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    return is_a_child(loaded.target) or counts[loaded.target] != -1
+    return is_a_child(loaded.target.number) or counts[loaded.target.number] != -1
 }
 
 func is_a_count_store(stored: LowIntermediaryRepresentation.Instructions.Store): Boolean {
-    fallback stored.offset == 8 and stored.width == 'bits_64' and not stored.is_swapped and is_a_child(stored.address)
-    fallback stored.source >= 0 and stored.source < lowered.count
-    fallback lowered[stored.source] == stored.address
-    counted_down[stored.address] = true
-    note_a_count(stored.address, true)
+    fallback stored.offset == 8 and stored.width == 'bits_64' and not stored.is_swapped and is_a_child(stored.address.number)
+    fallback stored.source.number >= 0 and stored.source.number < lowered.count
+    fallback lowered[stored.source.number] == stored.address.number
+    counted_down[stored.address.number] = true
+    note_a_count(stored.address.number, true)
     return true
 }
 
 func is_a_count_subtraction(adding: LowIntermediaryRepresentation.Instructions.AtomicAdd): Boolean {
-    fallback adding.offset == 8 and adding.amount == -1 and is_a_child(adding.address)
-    counted_down[adding.address] = true
-    note_a_count(adding.address, false)
+    fallback adding.offset == 8 and adding.amount == -1 and is_a_child(adding.address.number)
+    counted_down[adding.address.number] = true
+    note_a_count(adding.address.number, false)
     return true
 }
 
@@ -262,8 +262,8 @@ func counts_plainly(offset: Integer): Boolean {
 
 # ../../../documentation/optimizations.md#freeing-a-deep-structure-takes-no-stack-per-level
 func answers_what_it_should(answered: LowIntermediaryRepresentation.Instructions.Return): Boolean {
-    fallback answered.presence < 0
-    return answered.source == pending
+    fallback answered.presence.number < 0
+    return answered.source.number == pending
 }
 
 func is_a_pending_link(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
@@ -279,7 +279,7 @@ func is_a_child_release(call: LowIntermediaryRepresentation.Instructions.Call): 
     if is_a_pending_link(call) {
         return true
     }
-    fallback call.target < 0 and call.presence < 0 and call.arguments.count == 1
+    fallback call.target.number < 0 and call.presence.number < 0 and call.arguments.count == 1
     var argument = call.arguments[0]
     fallback is_a_child(argument)
     fallback call.function == "_release" or call.function.starts_with("_free_")
@@ -294,5 +294,5 @@ func is_a_child_release(call: LowIntermediaryRepresentation.Instructions.Call): 
 
 func is_the_free(freed: LowIntermediaryRepresentation.Instructions.Free): Boolean {
     frees = frees + 1
-    return freed.pointer == 0
+    return freed.pointer.number == 0
 }

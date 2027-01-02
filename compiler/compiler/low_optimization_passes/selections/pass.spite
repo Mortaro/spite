@@ -66,9 +66,9 @@ func count_the_operands() {
             operands.defines.each(count_a_definition)
             operands.uses.each(count_a_reading)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
-                compared[instruction.target] = true
+                compared[instruction.target.number] = true
             } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare {
-                compared[instruction.target] = true
+                compared[instruction.target.number] = true
             }
             index = index + 1
         }
@@ -123,7 +123,7 @@ func convert_after(block: LowIntermediaryRepresentation.LowBlock) {
     var last = block.instructions.last
     fallback last
     fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
-    var condition = last.condition
+    var condition = last.condition.number
     fallback condition >= 0 and condition < compared.count
     fallback compared[condition] == true and definitions[condition] == 1
     if converts(block, last.when_true, last.when_false, condition, true) {
@@ -212,7 +212,7 @@ func loaded_bases(block: LowIntermediaryRepresentation.LowBlock): List<Integer> 
     while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-            bases.append(instruction.address)
+            bases.append(instruction.address.number)
         }
         index = index + 1
     }
@@ -232,8 +232,8 @@ func values_copied_in(block: LowIntermediaryRepresentation.LowBlock): Dictionary
             forget_a_copy(copied, defined)
             defined_index = defined_index + 1
         }
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.target != instruction.source {
-            copied[instruction.target] = instruction.source
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Copy and instruction.target.number != instruction.source.number {
+            copied[instruction.target.number] = instruction.source.number
         }
         index = index + 1
     }
@@ -337,8 +337,8 @@ func rule_out() {
 }
 
 func check_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load, bases: List<Integer>) {
-    var is_defined_inside = inside_definitions.contains(loaded.address)
-    var is_safe = loaded.cannot_fault or bases.contains(loaded.address)
+    var is_defined_inside = inside_definitions.contains(loaded.address.number)
+    var is_safe = loaded.cannot_fault or bases.contains(loaded.address.number)
     fallback is_defined_inside or not is_safe
     rule_out()
 }
@@ -402,7 +402,7 @@ func makes_a_decimal_from(side: LowIntermediaryRepresentation.LowBlock, held: In
     var index = 0
     while index < side.instructions.count {
         var instruction = side.instructions[index]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and (is_the_value_on_entry(instruction.left, held) or is_the_value_on_entry(instruction.right, held)) {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic and (is_the_value_on_entry(instruction.left.number, held) or is_the_value_on_entry(instruction.right.number, held)) {
             return true
         }
         index = index + 1
@@ -434,7 +434,7 @@ func accumulates_through(
     held: Integer,
     defining: Integer,
 ): Boolean {
-    var source = copied.source
+    var source = copied.source.number
     fallback inside_definitions.contains(source) and is_a_temporary(source)
     var source_index = defining_index(side, source)
     fallback source_index >= 0 and source_index < defining
@@ -452,7 +452,7 @@ func is_unchained_checked(side: LowIntermediaryRepresentation.LowBlock, index: I
     crash instruction
     fallback checks.is_checked_at(side.instructions, index)
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic
-    return not chain_ops.contains(instruction.target)
+    return not chain_ops.contains(instruction.target.number)
 }
 
 func is_a_temporary(register: Integer): Boolean {
@@ -503,14 +503,14 @@ func accumulates_decimals(
 ): Boolean {
     var operator = arithmetic.operator
     fallback operator == 'add' or operator == 'subtract'
-    var target = arithmetic.target
-    if is_the_value_on_entry(arithmetic.left, held) {
-        fallback not is_the_value_on_entry(arithmetic.right, held)
+    var target = arithmetic.target.number
+    if is_the_value_on_entry(arithmetic.left.number, held) {
+        fallback not is_the_value_on_entry(arithmetic.right.number, held)
         chain_ops.append(target)
         runs_on_the_left[target] = true
         return true
     }
-    fallback operator == 'add' and is_the_value_on_entry(arithmetic.right, held)
+    fallback operator == 'add' and is_the_value_on_entry(arithmetic.right.number, held)
     chain_ops.append(target)
     runs_on_the_left[target] = false
     return true
@@ -539,13 +539,13 @@ func runs_from(
 ): Boolean {
     var operator = arithmetic.operator
     fallback operator == 'add' or operator == 'subtract'
-    found.append(arithmetic.target)
-    found_sides[arithmetic.target] = true
-    if is_the_run(side, arithmetic.left, held, at, found) {
+    found.append(arithmetic.target.number)
+    found_sides[arithmetic.target.number] = true
+    if is_the_run(side, arithmetic.left.number, held, at, found) {
         return true
     }
-    found_sides[arithmetic.target] = false
-    return operator == 'add' and is_the_run(side, arithmetic.right, held, at, found)
+    found_sides[arithmetic.target.number] = false
+    return operator == 'add' and is_the_run(side, arithmetic.right.number, held, at, found)
 }
 
 func is_the_run(
@@ -661,11 +661,11 @@ func mask_the_addend(
     mask: Integer,
 ) {
     var masked = new_register()
-    var run_side = runs_on_the_left[arithmetic.target]
+    var run_side = runs_on_the_left[arithmetic.target.number]
     crash run_side != null
-    var addend = arithmetic.left
+    var addend = arithmetic.left.number
     if run_side {
-        addend = arithmetic.right
+        addend = arithmetic.right.number
     }
     var cut = LowIntermediaryRepresentation.Instructions.Arithmetic(
         masked,
@@ -691,11 +691,11 @@ func mask_the_decimal(
     arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
     mask: Integer,
 ) {
-    var run_side = runs_on_the_left[arithmetic.target]
+    var run_side = runs_on_the_left[arithmetic.target.number]
     crash run_side != null
-    var addend = arithmetic.left
+    var addend = arithmetic.left.number
     if run_side {
-        addend = arithmetic.right
+        addend = arithmetic.right.number
     }
     var masked = combined(made, 'bits_and', addend, mask)
     if arithmetic.operator == 'add' {

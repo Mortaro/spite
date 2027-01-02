@@ -25,11 +25,11 @@ func emit(call: LowIntermediaryRepresentation.Instructions.Call) {
     if state.program.call_table >= 0 {
         places.note_a_call_site(call.line, call.frames, call.place)
     }
-    if call.target >= 0 {
-        frames.write_from(call.target, encoder.rax)
+    if call.target.number >= 0 {
+        frames.write_from(call.target.number, encoder.rax)
     }
-    fallback call.presence >= 0
-    frames.write_from(call.presence, encoder.rdx)
+    fallback call.presence.number >= 0
+    frames.write_from(call.presence.number, encoder.rdx)
 }
 
 # ../../../../documentation/hot_reload.md#a-crash-in-a-line-or-a-swap-leaves-the-program-running
@@ -42,7 +42,7 @@ func emits_a_rescue(call: LowIntermediaryRepresentation.Instructions.Call): Bool
     }
     if call.function == "_rescued_call" {
         fixups.call_routine(state.rescued_call)
-        frames.write_from(call.target, encoder.rax)
+        frames.write_from(call.target.number, encoder.rax)
         return true
     }
     fallback call.function == "_rescued_check_point"
@@ -55,7 +55,7 @@ func emits_a_rescue(call: LowIntermediaryRepresentation.Instructions.Call): Bool
 
 # ../../../../documentation/optimizations.md#freeing-a-chain-takes-no-stack-per-link
 func is_a_last_free(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    fallback call.target < 0 and call.presence < 0 and call.arguments.count <= state.convention.argument_registers.count
+    fallback call.target.number < 0 and call.presence.number < 0 and call.arguments.count <= state.convention.argument_registers.count
     fallback is_a_free(state.current_key) and is_a_free(call.function)
     fallback not state.current_is_resumable and not state.current_ends_a_thread and state.room_slots == 0
     var next = state.current_instructions[state.instruction_position]
@@ -77,7 +77,7 @@ func is_a_free(key: String): Boolean {
 
 func is_a_bare_return(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Return
-    return instruction.source < 0 and instruction.presence < 0
+    return instruction.source.number < 0 and instruction.presence.number < 0
 }
 
 func jump_to_the_free(called: String) {

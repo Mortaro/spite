@@ -245,7 +245,7 @@ func cancel_in(block_index: Integer): Boolean {
     var index = block.instructions.count - 1
     while index >= 0 {
         var instruction = block.instructions[index]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and released_later(block_index, index, instruction.object) {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Retain and released_later(block_index, index, instruction.object.number) {
             remove_the_pair(block_index, index)
             return true
         }
@@ -327,9 +327,9 @@ func find_the_earlier_names(block_index: Integer, retain_index: Integer) {
         var instruction = block.instructions[index]
         crash instruction
         if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-            var names_it = aliases.contains(instruction.target) and not written.contains(instruction.target)
-            if names_it and not written.contains(instruction.source) and instruction.source >= 0 {
-                aliases.append(instruction.source)
+            var names_it = aliases.contains(instruction.target.number) and not written.contains(instruction.target.number)
+            if names_it and not written.contains(instruction.source.number) and instruction.source.number >= 0 {
+                aliases.append(instruction.source.number)
             }
         }
         operands.read(instruction)
@@ -461,10 +461,10 @@ func forget(register: Integer) {
 }
 
 func follow_a_copy(copy: LowIntermediaryRepresentation.Instructions.Copy): Integer {
-    var holds = aliases.contains(copy.source)
-    forget(copy.target)
-    fallback holds and copy.target >= 0
-    aliases.append(copy.target)
+    var holds = aliases.contains(copy.source.number)
+    forget(copy.target.number)
+    fallback holds and copy.target.number >= 0
+    aliases.append(copy.target.number)
     return 0
 }
 
@@ -472,7 +472,7 @@ func judge_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Inte
     if loaded.offset == 8 {
         return 2
     }
-    forget(loaded.target)
+    forget(loaded.target.number)
     return 0
 }
 

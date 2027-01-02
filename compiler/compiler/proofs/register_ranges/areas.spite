@@ -58,30 +58,30 @@ func find_a_guard(flow: LowOptimizationPasses.Flow, block_index: Integer) {
     crash block
     var tested = block.instructions.last
     fallback tested.class == LowIntermediaryRepresentation.Instructions.Branch
-    var compared = compare_named(tested.condition)
+    var compared = compare_named(tested.condition.number)
     fallback compared and tested.when_true != tested.when_false
     var entered = tested.when_false
     if compared.comparison == 'less_or_equal' or compared.comparison == 'greater_or_equal' {
         entered = tested.when_true
     }
-    var product = compared.left
-    var count = compared.right
+    var product = compared.left.number
+    var count = compared.right.number
     if compared.comparison == 'less' or compared.comparison == 'greater_or_equal' {
-        product = compared.right
-        count = compared.left
+        product = compared.right.number
+        count = compared.left.number
     }
     fallback compared.comparison != 'equal' and compared.comparison != 'not_equal' and compared.is_signed
     var coming = flow.predecessors_of(entered)
     fallback coming.count == 1 and coming[0] == block_index and is_steady(count)
     var multiplied = exact_result(product, 'multiply')
-    fallback multiplied and is_steady(multiplied.left) and is_steady(multiplied.right)
+    fallback multiplied and is_steady(multiplied.left.number) and is_steady(multiplied.right.number)
     note_an_area(entered, multiplied, count)
 }
 
 func note_an_area(entered: Integer, multiplied: LowIntermediaryRepresentation.Instructions.Arithmetic, count: Integer) {
-    var area = Area(entered, multiplied.left, multiplied.right, count)
+    var area = Area(entered, multiplied.left.number, multiplied.right.number, count)
     areas.append(area)
-    var turned = Area(entered, multiplied.right, multiplied.left, count)
+    var turned = Area(entered, multiplied.right.number, multiplied.left.number, count)
     areas.append(turned)
 }
 
@@ -130,28 +130,28 @@ func settle_the_places_of(block_index: Integer) {
 }
 
 func settle_a_compare(block_index: Integer, compared: LowIntermediaryRepresentation.Instructions.Compare) {
-    fallback is_steady(compared.target)
+    fallback is_steady(compared.target.number)
     if compared.comparison == 'less' {
-        settle_below(block_index, compared, compared.right, 1)
+        settle_below(block_index, compared, compared.right.number, 1)
         return
     }
-    if compared.comparison == 'greater_or_equal' and is_a_number(compared.right, 0) {
-        settle_a_place(block_index, compared.left, compared.target)
+    if compared.comparison == 'greater_or_equal' and is_a_number(compared.right.number, 0) {
+        settle_a_place(block_index, compared.left.number, compared.target.number)
         return
     }
     fallback compared.comparison == 'less_or_equal' and compared.is_signed
-    settle_below(block_index, compared, compared.right, 0)
-    var lowered = exact_result(compared.right, 'subtract')
-    fallback lowered and ranges.is_known(lowered.right)
-    var taken = ranges.low_of(lowered.right)
-    fallback taken >= 0 and ranges.high_of(lowered.right) == taken
-    settle_below(block_index, compared, lowered.left, taken)
+    settle_below(block_index, compared, compared.right.number, 0)
+    var lowered = exact_result(compared.right.number, 'subtract')
+    fallback lowered and ranges.is_known(lowered.right.number)
+    var taken = ranges.low_of(lowered.right.number)
+    fallback taken >= 0 and ranges.high_of(lowered.right.number) == taken
+    settle_below(block_index, compared, lowered.left.number, taken)
 }
 
 # ../../../documentation/proofs.md#an-index-built-from-loop-counters-is-proven-by-one-guard
 func settle_a_sum(block_index: Integer, made: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     fallback made.operator == 'add' or made.operator == 'multiply'
-    settle_a_place(block_index, made.target, made.target)
+    settle_a_place(block_index, made.target.number, made.target.number)
 }
 
 func settle_a_place(block_index: Integer, cell: Integer, known: Integer) {
@@ -177,8 +177,8 @@ func settle_below(
     while index < areas.count {
         var area = areas[index]
         settled = List<Integer>()
-        if area.count == count and dominance.dominates(area.entered, block_index) and is_a_cell(compared.left, area, width) {
-            ranges.settle(compared.target)
+        if area.count == count and dominance.dominates(area.entered, block_index) and is_a_cell(compared.left.number, area, width) {
+            ranges.settle(compared.target.number)
             settled.each(ranges.settle)
         }
         index = index + 1
@@ -196,12 +196,12 @@ func is_a_cell(cell: Integer, area: Area, width: Long): Boolean {
     var summed = exact_result(base, 'add')
     fallback summed and is_made_inside(base, area)
     settled.append(base)
-    var is_first = is_a_column(summed.right, area) and is_the_row_named(summed.left, area)
+    var is_first = is_a_column(summed.right.number, area) and is_the_row_named(summed.left.number, area)
     if is_first {
         return true
     }
     place_the_making_of(base)
-    return is_a_column(summed.left, area) and is_the_row_named(summed.right, area)
+    return is_a_column(summed.left.number, area) and is_the_row_named(summed.right.number, area)
 }
 
 func without_its_offsets(cell: Integer, area: Area): Integer {
@@ -213,11 +213,11 @@ func without_its_offsets(cell: Integer, area: Area): Integer {
         if summed == null or not is_made_inside(base, area) {
             return base
         }
-        var added = summed.right
-        var other = summed.left
+        var added = summed.right.number
+        var other = summed.left.number
         if not is_a_number_at_least(added, 0) {
-            added = summed.left
-            other = summed.right
+            added = summed.left.number
+            other = summed.right.number
         }
         if not is_a_number_at_least(added, 0) {
             return base
@@ -261,11 +261,11 @@ func is_the_row_named(register: Integer, area: Area): Boolean {
 }
 
 func is_a_row(row: LowIntermediaryRepresentation.Instructions.Arithmetic, area: Area): Boolean {
-    fallback is_made_inside(row.target, area)
-    var is_first = is_the_same(row.right, area.stride) and is_a_step_below(row.left, area.rows)
-    var is_second = is_the_same(row.left, area.stride) and is_a_step_below(row.right, area.rows)
+    fallback is_made_inside(row.target.number, area)
+    var is_first = is_the_same(row.right.number, area.stride) and is_a_step_below(row.left.number, area.rows)
+    var is_second = is_the_same(row.left.number, area.stride) and is_a_step_below(row.right.number, area.rows)
     fallback is_first or is_second
-    settled.append(row.target)
+    settled.append(row.target.number)
     return true
 }
 
@@ -313,17 +313,17 @@ func is_entered_below(entered: Integer, counter: Integer, bound: Integer): Boole
     crash block
     var tested = block.instructions.last
     fallback tested.class == LowIntermediaryRepresentation.Instructions.Branch and tested.when_true != tested.when_false
-    var compared = compare_named(tested.condition)
-    fallback compared and compared.is_signed and defined_in[tested.condition] == before
-    var made_at = defined_at[tested.condition]
+    var compared = compare_named(tested.condition.number)
+    fallback compared and compared.is_signed and defined_in[tested.condition.number] == before
+    var made_at = defined_at[tested.condition.number]
     crash made_at != null
     fallback not is_written_in(before, made_at, block.instructions.count, counter)
     var is_true = tested.when_true == entered
-    var is_in_order = compared.left == counter and is_the_same(compared.right, bound)
+    var is_in_order = compared.left.number == counter and is_the_same(compared.right.number, bound)
     if is_in_order {
         return compared.comparison == 'less' and is_true or compared.comparison == 'greater_or_equal' and not is_true
     }
-    fallback compared.right == counter and is_the_same(compared.left, bound)
+    fallback compared.right.number == counter and is_the_same(compared.left.number, bound)
     return compared.comparison == 'greater' and is_true or compared.comparison == 'less_or_equal' and not is_true
 }
 

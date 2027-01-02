@@ -96,10 +96,10 @@ func is_a_closure_read(
     parameter: Integer,
 ): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
-    fallback instruction.address == parameter and instruction.region.starts_with(closure_regions)
-    fallback instruction.target != parameter and not instruction.is_swapped
+    fallback instruction.address.number == parameter and instruction.region.starts_with(closure_regions)
+    fallback instruction.target.number != parameter and not instruction.is_swapped
     if instruction.region != receiver_region {
-        return not is_read(clone, instruction.target)
+        return not is_read(clone, instruction.target.number)
     }
     fallback instruction.width == 'bits_64'
     fallback receiver_offset < 0 or receiver_offset == instruction.offset
@@ -208,9 +208,9 @@ func read_the_receiver_as_given(clone: LowIntermediaryRepresentation.LowFunction
 }
 
 func given_instead(instruction: Compiler.Instruction, parameter: Integer): Compiler.Instruction? {
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.address == parameter {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.address.number == parameter {
         if instruction.region == receiver_region {
-            return LowIntermediaryRepresentation.Instructions.Copy(instruction.target, parameter)
+            return LowIntermediaryRepresentation.Instructions.Copy(instruction.target.number, parameter)
         }
         return null
     }

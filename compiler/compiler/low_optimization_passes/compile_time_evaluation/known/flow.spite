@@ -436,9 +436,9 @@ func stepped(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Arithmetic: return arithmetic_step(instruction)
         LowIntermediaryRepresentation.Instructions.Check: return check_step(instruction)
         LowIntermediaryRepresentation.Instructions.Compare: return compare_step(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return plain_step(instruction, instruction.target)
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return plain_step(instruction, instruction.target)
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return plain_step(instruction, instruction.target)
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return plain_step(instruction, instruction.target.number)
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return plain_step(instruction, instruction.target.number)
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return plain_step(instruction, instruction.target.number)
         LowIntermediaryRepresentation.Instructions.Load: return load_step(instruction)
         LowIntermediaryRepresentation.Instructions.Store: return store_step(instruction)
         LowIntermediaryRepresentation.Instructions.CopyBytes: return copy_bytes_step(instruction)
@@ -446,15 +446,15 @@ func stepped(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.CallAt: return call_at_step(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: return import_call_step(instruction)
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return system_primitive_step(instruction)
-        LowIntermediaryRepresentation.Instructions.DataAddress: return address_step(instruction, instruction.target)
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: return address_step(instruction, instruction.target)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return address_step(instruction, instruction.target.number)
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: return address_step(instruction, instruction.target.number)
         LowIntermediaryRepresentation.Instructions.Allocate: return allocate_step(instruction)
         LowIntermediaryRepresentation.Instructions.Retain: return retain_step(instruction)
         LowIntermediaryRepresentation.Instructions.Free: return free_step(instruction)
         LowIntermediaryRepresentation.Instructions.Resize: return resize_step(instruction)
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return atomic_step(instruction, instruction.target, instruction.address, -1)
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return atomic_step(instruction, instruction.target.number, instruction.address.number, -1)
         LowIntermediaryRepresentation.Instructions.CompareExchange: return exchange_step(instruction)
-        LowIntermediaryRepresentation.Instructions.StartThread: return thread_step(instruction, instruction.target)
+        LowIntermediaryRepresentation.Instructions.StartThread: return thread_step(instruction, instruction.target.number)
         LowIntermediaryRepresentation.Instructions.JoinThread: return thread_step(instruction, -1)
         LowIntermediaryRepresentation.Instructions.Jump: return jump_step(instruction)
         LowIntermediaryRepresentation.Instructions.Branch: return branch_step(instruction)
@@ -546,27 +546,27 @@ func keep_folded(instruction: Compiler.Instruction, target: Integer): Boolean {
 }
 
 func constant_step(made: LowIntermediaryRepresentation.Instructions.Constant): Boolean {
-    state.set(made.target, made.number, -1)
+    state.set(made.target.number, made.number, -1)
     keep(made)
     return false
 }
 
 func copy_step(copy: LowIntermediaryRepresentation.Instructions.Copy): Boolean {
-    var kind = state.kind_of(copy.source)
+    var kind = state.kind_of(copy.source.number)
     if kind == 1 {
-        var value = state.value_of(copy.source)
-        var tag = state.tag_of(copy.source)
-        state.set(copy.target, value, tag)
+        var value = state.value_of(copy.source.number)
+        var tag = state.tag_of(copy.source.number)
+        state.set(copy.target.number, value, tag)
         keep(copy)
         return false
     }
     if kind == 4 {
-        var object = state.tag_of(copy.source)
-        state.point_into(copy.target, object)
+        var object = state.tag_of(copy.source.number)
+        state.point_into(copy.target.number, object)
         keep(copy)
         return false
     }
-    state.forget(copy.target, kind != 2)
+    state.forget(copy.target.number, kind != 2)
     keep(copy)
     return false
 }
@@ -594,33 +594,33 @@ func check_step(check: LowIntermediaryRepresentation.Instructions.Check): Boolea
 # ../../../../documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
 func select_step(picking: LowIntermediaryRepresentation.Instructions.Select): Boolean {
     keep(picking)
-    var first = picking.when_true
-    var second = picking.when_false
-    if state.holds_a_number(picking.condition) {
-        if state.value_of(picking.condition) != 0 {
+    var first = picking.when_true.number
+    var second = picking.when_false.number
+    if state.holds_a_number(picking.condition.number) {
+        if state.value_of(picking.condition.number) != 0 {
             second = first
         } else {
             first = second
         }
     }
-    state.take_either(picking.target, first, second)
+    state.take_either(picking.target.number, first, second)
     return false
 }
 
 func arithmetic_step(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Boolean {
-    if state.holds(arithmetic.left) and state.holds(arithmetic.right) {
+    if state.holds(arithmetic.left.number) and state.holds(arithmetic.right.number) {
         var outcome = executed_on_scratch(arithmetic)
-        if outcome >= 0 and take_from_scratch(arithmetic.target) {
-            return keep_folded(arithmetic, arithmetic.target)
+        if outcome >= 0 and take_from_scratch(arithmetic.target.number) {
+            return keep_folded(arithmetic, arithmetic.target.number)
         }
     }
     var identity = identity_of(arithmetic)
     if identity == 1 {
-        state.set(arithmetic.target, 0, -1)
-        return keep_folded(arithmetic, arithmetic.target)
+        state.set(arithmetic.target.number, 0, -1)
+        return keep_folded(arithmetic, arithmetic.target.number)
     }
     if identity == 2 {
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target, arithmetic.left)
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(arithmetic.target.number, arithmetic.left.number)
         return copy_step(copied)
     }
     var base = pointer_base(arithmetic)
@@ -628,24 +628,24 @@ func arithmetic_step(arithmetic: LowIntermediaryRepresentation.Instructions.Arit
         keep_simplified(arithmetic)
     }
     if base >= 0 {
-        state.point_into(arithmetic.target, base)
+        state.point_into(arithmetic.target.number, base)
     } else {
-        state.forget(arithmetic.target, base == -2)
+        state.forget(arithmetic.target.number, base == -2)
     }
     return false
 }
 
 func identity_of(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Integer {
     var operator = arithmetic.operator
-    var right_known = state.holds_a_number(arithmetic.right)
-    var left_known = state.holds_a_number(arithmetic.left)
+    var right_known = state.holds_a_number(arithmetic.right.number)
+    var left_known = state.holds_a_number(arithmetic.left.number)
     var right: Long = 7
     var left: Long = 7
     if right_known {
-        right = state.value_of(arithmetic.right)
+        right = state.value_of(arithmetic.right.number)
     }
     if left_known {
-        left = state.value_of(arithmetic.left)
+        left = state.value_of(arithmetic.left.number)
     }
     var zero_side = right == 0 or left == 0
     if zero_side and (operator == 'multiply' or operator == 'bits_and') {
@@ -663,14 +663,14 @@ func identity_of(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmet
 }
 
 func pointer_base(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Integer {
-    var left_kind = state.kind_of(arithmetic.left)
-    var right_kind = state.kind_of(arithmetic.right)
+    var left_kind = state.kind_of(arithmetic.left.number)
+    var right_kind = state.kind_of(arithmetic.right.number)
     var vague = left_kind == 3 or left_kind == 0 or right_kind == 3 or right_kind == 0
     if vague {
         return -2
     }
-    var left_base = state.base_of(arithmetic.left)
-    var right_base = state.base_of(arithmetic.right)
+    var left_base = state.base_of(arithmetic.left.number)
+    var right_base = state.base_of(arithmetic.right.number)
     var operator = arithmetic.operator
     if left_base < 0 and right_base < 0 {
         return -1
@@ -692,21 +692,21 @@ func pointer_base(arithmetic: LowIntermediaryRepresentation.Instructions.Arithme
 }
 
 func compare_step(compare: LowIntermediaryRepresentation.Instructions.Compare): Boolean {
-    if state.holds(compare.left) and state.holds(compare.right) {
+    if state.holds(compare.left.number) and state.holds(compare.right.number) {
         var outcome = executed_on_scratch(compare)
-        if outcome >= 0 and take_from_scratch(compare.target) {
-            return keep_folded(compare, compare.target)
+        if outcome >= 0 and take_from_scratch(compare.target.number) {
+            return keep_folded(compare, compare.target.number)
         }
     }
     if rewriting {
         keep_compared(compare)
     }
-    state.forget(compare.target, false)
+    state.forget(compare.target.number, false)
     return false
 }
 
 func load_step(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    var address = loaded.address
+    var address = loaded.address.number
     var wide = loaded.width == 'bits_64'
     var kind = state.kind_of(address)
     if kind == 1 {
@@ -716,7 +716,7 @@ func load_step(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
         var readable = machine.is_data(tag) or inside_known
         if readable {
             var outcome = executed_on_scratch(loaded)
-            if outcome >= 0 and take_from_scratch(loaded.target) {
+            if outcome >= 0 and take_from_scratch(loaded.target.number) {
                 return keep_loaded(loaded, unfaulting)
             }
         }
@@ -731,18 +731,18 @@ func load_step(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
     if kind == 4 {
         var object = state.tag_of(address)
         var pointing = wide and state.is_tracked(object) and state.holds_pointers(object)
-        state.forget(loaded.target, pointing)
+        state.forget(loaded.target.number, pointing)
         keep(loaded)
         return false
     }
-    state.forget(loaded.target, wide and kind != 2)
+    state.forget(loaded.target.number, wide and kind != 2)
     keep(loaded)
     return false
 }
 
 # ../../../../documentation/optimizations.md#a-made-function-value-never-changes
 func reads_a_made_function_value(loaded: LowIntermediaryRepresentation.Instructions.Load, object: Integer): Boolean {
-    fallback machine.is_object(object) and state.value_of(loaded.address) == 0
+    fallback machine.is_object(object) and state.value_of(loaded.address.number) == 0
     fallback is_a_lasting_region(loaded.region)
     return state.is_a_function_value(object)
 }
@@ -756,25 +756,25 @@ func take_the_lasting_word(loaded: LowIntermediaryRepresentation.Instructions.Lo
     var slot = loaded.offset / 8
     var word_tag = state.word_tag_at(object, slot)
     if not machine.is_object(word_tag) and not machine.is_function(word_tag) {
-        state.forget(loaded.target, false)
+        state.forget(loaded.target.number, false)
         return
     }
     var word = state.word_at(object, slot)
-    state.set(loaded.target, word, word_tag)
+    state.set(loaded.target.number, word, word_tag)
 }
 
 func forget_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, inside_known: Boolean) {
     var wide = loaded.width == 'bits_64'
     if not wide or not inside_known or loaded.is_swapped {
-        state.forget(loaded.target, false)
+        state.forget(loaded.target.number, false)
         return
     }
-    var address = loaded.address
+    var address = loaded.address.number
     var tag = state.tag_of(address)
     var base = state.value_of(address)
     var at = base.wrapping_sum(loaded.offset)
     if at < 0 or at % 8 != 0 or not machine.reaches(tag, at, 8) {
-        state.forget(loaded.target, true)
+        state.forget(loaded.target.number, true)
         return
     }
     var place: Integer? = at
@@ -782,18 +782,18 @@ func forget_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, insi
     var word_tag = state.word_tag_at(tag, place / 8)
     var pointee = state.word_base(word_tag)
     if word_tag == state.plain_tag {
-        state.forget(loaded.target, false)
+        state.forget(loaded.target.number, false)
         return
     }
     if word_tag <= state.into_base {
-        state.point_into(loaded.target, pointee)
+        state.point_into(loaded.target.number, pointee)
         return
     }
-    state.forget(loaded.target, true)
+    state.forget(loaded.target.number, true)
 }
 
 func is_inside(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    var address = loaded.address
+    var address = loaded.address.number
     var tag = state.tag_of(address)
     var base = state.value_of(address)
     var at = base.wrapping_sum(loaded.offset)
@@ -802,11 +802,11 @@ func is_inside(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean
 }
 
 func keep_loaded(loaded: LowIntermediaryRepresentation.Instructions.Load, unfaulting: Boolean): Boolean {
-    if state.holds_a_number(loaded.target) {
+    if state.holds_a_number(loaded.target.number) {
         if rewriting {
             strong_changes = strong_changes + 1
         }
-        return keep_folded(loaded, loaded.target)
+        return keep_folded(loaded, loaded.target.number)
     }
     keep_unfaulting(loaded, unfaulting)
     return false
@@ -830,14 +830,14 @@ func points_at_a_known_object(register: Integer): Boolean {
 
 func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boolean {
     keep(stored)
-    var address = stored.address
-    var word = state.word_value_of(stored.source)
-    var word_tag = state.word_tag_of(stored.source)
+    var address = stored.address.number
+    var word = state.word_value_of(stored.source.number)
+    var word_tag = state.word_tag_of(stored.source.number)
     if stored.is_swapped and word_tag != state.plain_tag {
         word_tag = state.unknown_tag
     }
     if points_at_a_known_object(address) {
-        if state.holds(stored.source) {
+        if state.holds(stored.source.number) {
             var outcome = executed_on_scratch(stored)
             fallback outcome < 0
             word = 0
@@ -861,7 +861,7 @@ func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boole
     }
     var kind = state.kind_of(address)
     if kind == 1 or kind == 2 or kind == 4 {
-        if state.may_point(stored.source) {
+        if state.may_point(stored.source.number) {
             poison()
         }
         if kind == 1 and is_a_lasting_region(stored.region) {
@@ -875,7 +875,7 @@ func store_step(stored: LowIntermediaryRepresentation.Instructions.Store): Boole
 
 # ../../../../documentation/optimizations.md#a-made-function-value-never-changes
 func fill_the_function_value(stored: LowIntermediaryRepresentation.Instructions.Store, word: Long, word_tag: Integer) {
-    var object = state.tag_of(stored.address)
+    var object = state.tag_of(stored.address.number)
     var slot = stored.offset / 8
     fallback machine.is_object(object) and slot < state.slot_count(object)
     state.put(object, slot, word, word_tag)
@@ -883,7 +883,7 @@ func fill_the_function_value(stored: LowIntermediaryRepresentation.Instructions.
 
 func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyBytes): Boolean {
     keep(copying)
-    var destination = copying.destination
+    var destination = copying.destination.number
     var carried = state.plain_tag
     if source_may_carry_pointers(copying) {
         carried = state.unknown_tag
@@ -898,8 +898,8 @@ func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyByt
         var room = state.sizes[object]
         crash room != null
         var count: Long = room
-        if state.holds_a_number(copying.count) {
-            count = state.value_of(copying.count)
+        if state.holds_a_number(copying.count.number) {
+            count = state.value_of(copying.count.number)
         }
         if base < 0 or base > room {
             poison()
@@ -927,7 +927,7 @@ func copy_bytes_step(copying: LowIntermediaryRepresentation.Instructions.CopyByt
 }
 
 func source_may_carry_pointers(copying: LowIntermediaryRepresentation.Instructions.CopyBytes): Boolean {
-    var source = copying.source
+    var source = copying.source.number
     var kind = state.kind_of(source)
     fallback kind != 2
     if kind != 1 and kind != 4 {
@@ -956,11 +956,11 @@ func address_step(instruction: Compiler.Instruction, target: Integer): Boolean {
 
 func allocate_step(made: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
     keep(made)
-    if state.holds_a_number(made.size) {
+    if state.holds_a_number(made.size.number) {
         var outcome = executed_on_scratch(made)
-        fallback outcome < 0 or not take_from_scratch(made.target)
+        fallback outcome < 0 or not take_from_scratch(made.target.number)
     }
-    state.forget(made.target, false)
+    state.forget(made.target.number, false)
     return false
 }
 
@@ -970,14 +970,14 @@ func frame_room_step(room: LowIntermediaryRepresentation.Instructions.FrameRoom)
     }
     keep(room)
     var outcome = executed_on_scratch(room)
-    fallback outcome < 0 or not take_from_scratch(room.target)
-    state.forget(room.target, false)
+    fallback outcome < 0 or not take_from_scratch(room.target.number)
+    state.forget(room.target.number, false)
     return false
 }
 
 func retain_step(held: LowIntermediaryRepresentation.Instructions.Retain): Boolean {
     keep(held)
-    var object = held.object
+    var object = held.object.number
     if points_at_a_known_object(object) {
         var outcome = executed_on_scratch(held)
         fallback outcome < 0
@@ -1004,7 +1004,7 @@ func retain_step(held: LowIntermediaryRepresentation.Instructions.Retain): Boole
 
 func free_step(freeing: LowIntermediaryRepresentation.Instructions.Free): Boolean {
     keep(freeing)
-    fallback points_at_a_known_object(freeing.pointer)
+    fallback points_at_a_known_object(freeing.pointer.number)
     var outcome = executed_on_scratch(freeing)
     fallback outcome < 0
     poison()
@@ -1013,17 +1013,17 @@ func free_step(freeing: LowIntermediaryRepresentation.Instructions.Free): Boolea
 
 func resize_step(resizing: LowIntermediaryRepresentation.Instructions.Resize): Boolean {
     keep(resizing)
-    var pointer = resizing.pointer
+    var pointer = resizing.pointer.number
     var plain = state.holds_a_number(pointer) and state.value_of(pointer) == 0
     var known = plain or points_at_a_known_object(pointer)
-    if known and state.holds_a_number(resizing.size) {
+    if known and state.holds_a_number(resizing.size.number) {
         var outcome = executed_on_scratch(resizing)
-        fallback outcome < 0 or not take_from_scratch(resizing.target)
+        fallback outcome < 0 or not take_from_scratch(resizing.target.number)
     }
     if state.may_point(pointer) {
         poison()
     }
-    state.forget(resizing.target, false)
+    state.forget(resizing.target.number, false)
     return false
 }
 
@@ -1038,7 +1038,7 @@ func atomic_step(instruction: Compiler.Instruction, target: Integer, address: In
 }
 
 func exchange_step(exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange): Boolean {
-    return atomic_step(exchanging, exchanging.target, exchanging.address, exchanging.desired)
+    return atomic_step(exchanging, exchanging.target.number, exchanging.address.number, exchanging.desired.number)
 }
 
 func blur_or_poison(register: Integer) {
@@ -1066,9 +1066,9 @@ func jump_step(jumped: LowIntermediaryRepresentation.Instructions.Jump): Boolean
 }
 
 func branch_step(test: LowIntermediaryRepresentation.Instructions.Branch): Boolean {
-    if state.holds_a_number(test.condition) {
+    if state.holds_a_number(test.condition.number) {
         var taken = test.when_false
-        if state.value_of(test.condition) != 0 {
+        if state.value_of(test.condition.number) != 0 {
             taken = test.when_true
         }
         successors.append(taken)
@@ -1247,10 +1247,10 @@ func keep_answer(target: Integer, presence: Integer) {
 func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean {
     var known = is_simulable(called.function) and arguments_are_known(called.arguments)
     if known and simulated(called.function, called.arguments) {
-        var foldable = is_foldable_answer(called.target, called.presence)
-        answer_the_call(called.target, called.presence)
+        var foldable = is_foldable_answer(called.target.number, called.presence.number)
+        answer_the_call(called.target.number, called.presence.number)
         if rewriting and foldable {
-            keep_answer(called.target, called.presence)
+            keep_answer(called.target.number, called.presence.number)
         } else {
             keep(called)
         }
@@ -1262,7 +1262,7 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
     }
     keep(called)
     unknown_call(called.arguments)
-    forget_both(called.target, called.presence)
+    forget_both(called.target.number, called.presence.number)
     return false
 }
 
@@ -1291,8 +1291,8 @@ func note_a_candidate(called: LowIntermediaryRepresentation.Instructions.Call) {
 }
 
 func called_name(called: LowIntermediaryRepresentation.Instructions.CallAt): String {
-    fallback state.holds(called.address) and state.value_of(called.address) == 0
-    var tag = state.tag_of(called.address)
+    fallback state.holds(called.address.number) and state.value_of(called.address.number) == 0
+    var tag = state.tag_of(called.address.number)
     fallback machine.is_function(tag)
     var index = machine.function_of(tag)
     var name = known_program.function_names[index]
@@ -1314,7 +1314,7 @@ func call_at_step(called: LowIntermediaryRepresentation.Instructions.CallAt): Bo
     var direct = not name.is_empty and is_directly_callable(name, called)
     var known = direct and is_simulable(name) and arguments_are_known(called.arguments)
     if known and simulated(name, called.arguments) {
-        answer_the_call(called.target, called.presence)
+        answer_the_call(called.target.number, called.presence.number)
         keep_direct(called, name)
         return false
     }
@@ -1324,17 +1324,17 @@ func call_at_step(called: LowIntermediaryRepresentation.Instructions.CallAt): Bo
         keep(called)
     }
     unknown_call(called.arguments)
-    if state.may_point(called.address) {
+    if state.may_point(called.address.number) {
         poison()
     }
-    forget_both(called.target, called.presence)
+    forget_both(called.target.number, called.presence.number)
     return false
 }
 
 func keep_direct(called: LowIntermediaryRepresentation.Instructions.CallAt, name: String) {
     fallback rewriting
     var arguments = called.arguments.copy()
-    var direct = LowIntermediaryRepresentation.Instructions.Call(called.target, name, arguments, called.presence, false)
+    var direct = LowIntermediaryRepresentation.Instructions.Call(called.target.number, name, arguments, called.presence.number, false)
     direct.line = called.line
     direct.frames = called.frames
     direct.place = called.place
@@ -1345,16 +1345,16 @@ func keep_direct(called: LowIntermediaryRepresentation.Instructions.CallAt, name
 func import_call_step(calling: LowIntermediaryRepresentation.Instructions.ImportCall): Boolean {
     keep(calling)
     unknown_call(calling.arguments)
-    fallback calling.target >= 0
-    state.forget(calling.target, false)
+    fallback calling.target.number >= 0
+    state.forget(calling.target.number, false)
     return false
 }
 
 func system_primitive_step(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): Boolean {
     keep(calling)
     unknown_call(calling.arguments)
-    fallback calling.target >= 0
-    state.forget(calling.target, false)
+    fallback calling.target.number >= 0
+    state.forget(calling.target.number, false)
     return false
 }
 
@@ -1380,9 +1380,9 @@ func constantized(register: Integer): Integer {
 
 func keep_simplified(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
     var operator = arithmetic.operator
-    var left = constantized(arithmetic.left)
-    var right_register = constantized(arithmetic.right)
-    if left == arithmetic.left and right_register == arithmetic.right {
+    var left = constantized(arithmetic.left.number)
+    var right_register = constantized(arithmetic.right.number)
+    if left == arithmetic.left.number and right_register == arithmetic.right.number {
         kept.append(arithmetic)
         return
     }
@@ -1394,9 +1394,9 @@ func keep_simplified(arithmetic: LowIntermediaryRepresentation.Instructions.Arit
 }
 
 func keep_compared(compare: LowIntermediaryRepresentation.Instructions.Compare) {
-    var left = constantized(compare.left)
-    var right = constantized(compare.right)
-    if left == compare.left and right == compare.right {
+    var left = constantized(compare.left.number)
+    var right = constantized(compare.right.number)
+    if left == compare.left.number and right == compare.right.number {
         kept.append(compare)
         return
     }
@@ -1448,8 +1448,8 @@ func note_a_definition(instruction: Compiler.Instruction, counts: List<Integer>)
         }
         index = index + 1
     }
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target < single_constants.count
-    single_constants[instruction.target] = true
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target.number < single_constants.count
+    single_constants[instruction.target.number] = true
 }
 
 func rewrite() {
@@ -1678,7 +1678,7 @@ func decides_its_test(block_index: Integer): Boolean {
     var block = function.blocks[block_index]
     crash block
     fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
-    return state.holds_a_number(block.instructions.last.condition)
+    return state.holds_a_number(block.instructions.last.condition.number)
 }
 
 # ../../../../documentation/optimizations.md#a-loop-around-another-loop
@@ -1696,7 +1696,7 @@ func decides_an_exit(block_index: Integer, places: List<Integer>): Boolean {
     crash block.instructions.last
     fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
     var leaves = is_outside(block.instructions.last.when_true, places) or is_outside(block.instructions.last.when_false, places)
-    return leaves and state.holds_a_number(block.instructions.last.condition)
+    return leaves and state.holds_a_number(block.instructions.last.condition.number)
 }
 
 func is_outside(block_index: Integer, places: List<Integer>): Boolean {

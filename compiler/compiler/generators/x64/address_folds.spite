@@ -29,15 +29,15 @@ func find_the_fused_compares() {
 
 func fuse_when_it_fits(instruction: Compiler.Instruction, following: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Compare and following.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var target = instruction.target
-        var only_read_here = following.condition == target and answers.reading_count_of(target) == 1
+        var target = instruction.target.number
+        var only_read_here = following.condition.number == target and answers.reading_count_of(target) == 1
         var defined_once = state.work.definitions[target] == 1
         if only_read_here and defined_once and not answers.constant_of(target) and target >= state.function.parameter_count {
             state.fused[target] = true
         }
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare and following.class == LowIntermediaryRepresentation.Instructions.Branch {
-        var decimal_target = instruction.target
-        var read_here = following.condition == decimal_target and answers.reading_count_of(decimal_target) == 1
+        var decimal_target = instruction.target.number
+        var read_here = following.condition.number == decimal_target and answers.reading_count_of(decimal_target) == 1
         var written_once = state.work.definitions[decimal_target] == 1 and decimal_target >= state.function.parameter_count
         if read_here and written_once {
             state.fused[decimal_target] = true
@@ -67,13 +67,13 @@ func find_the_addresses() {
 
 func address_of(instruction: Compiler.Instruction): Integer {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        return instruction.address
+        return instruction.address.number
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        if instruction.source == instruction.address {
+        if instruction.source.number == instruction.address.number {
             return -1
         }
-        return instruction.address
+        return instruction.address.number
     }
     return -1
 }
@@ -85,7 +85,7 @@ func fold_a_data_address(
     using: Integer,
     loaded: LowIntermediaryRepresentation.Instructions.Load,
 ) {
-    var address = loaded.address
+    var address = loaded.address.number
     fallback not loaded.is_swapped and loaded.offset == 0 and loaded.width == 'bits_64' and is_single(address)
     fallback not answers.is_folded_address(address)
     var at = defining_index(block, using, address)
@@ -104,7 +104,7 @@ func note_a_rematerialised(
     loaded: LowIntermediaryRepresentation.Instructions.Load,
     label: Integer,
 ) {
-    var target = loaded.target
+    var target = loaded.target.number
     fallback loaded.is_invariant and target >= state.function.parameter_count and target < state.register_total
     var count = state.work.definitions[target]
     var decimal_size = state.decimal_sizes[target]
@@ -130,10 +130,10 @@ func fold_the_address(block: LowIntermediaryRepresentation.LowBlock, using: Inte
     fallback found.class == LowIntermediaryRepresentation.Instructions.Arithmetic
     var is_checked = checks.is_checked_at(block.instructions, adding)
     var plain_add = found.operator == 'add' and not is_checked and found.width == 'bits_64'
-    var steady = unchanged_between(block, adding, using, found.left)
-    steady = steady and unchanged_between(block, adding, using, found.right)
+    var steady = unchanged_between(block, adding, using, found.left.number)
+    steady = steady and unchanged_between(block, adding, using, found.right.number)
     fallback plain_add and steady
-    fold_the_sum(block, adding, using, address, found.left, found.right)
+    fold_the_sum(block, adding, using, address, found.left.number, found.right.number)
 }
 
 func fold_the_sum(
@@ -178,17 +178,17 @@ func scaled_fold(
     crash found
     fallback found.class == LowIntermediaryRepresentation.Instructions.Arithmetic
     var scale = scale_from(found)
-    var steady = unchanged_between(block, multiplying, using, found.left)
+    var steady = unchanged_between(block, multiplying, using, found.left.number)
     var is_checked = checks.is_checked_at(block.instructions, multiplying)
     fallback scale > 0 and steady and not is_checked
-    note_the_fold(address, base, found.left, scale, -1)
+    note_the_fold(address, base, found.left.number, scale, -1)
     state.elided_targets[product] = true
     return true
 }
 
 func scale_from(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Integer {
-    fallback answers.constant_of(arithmetic.right)
-    var value = answers.value_of(arithmetic.right)
+    fallback answers.constant_of(arithmetic.right.number)
+    var value = answers.value_of(arithmetic.right.number)
     if arithmetic.operator == 'multiply' and (value == 1 or value == 2 or value == 4 or value == 8) {
         var scale: Integer? = value
         crash scale != null

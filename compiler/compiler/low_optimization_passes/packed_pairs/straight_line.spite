@@ -57,7 +57,7 @@ func place_of_the_neighbour(
     while index < instructions.count {
         var instruction = instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not is_removed(index) {
-            var is_beside = instruction.address == store.address and instruction.offset == offset
+            var is_beside = instruction.address.number == store.address.number and instruction.offset == offset
             if is_beside and instruction.width == 'bits_32' and not instruction.is_swapped {
                 return index
             }
@@ -74,13 +74,13 @@ func lets_a_store_pass(
     instruction: Compiler.Instruction,
     store: LowIntermediaryRepresentation.Instructions.Store,
 ): Boolean {
-    var stored_place = NumberPlace(store.address, store.offset, store.width, store.region)
+    var stored_place = NumberPlace(store.address.number, store.offset, store.width, store.region)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        var read_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
+        var read_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
         return not overlaps(read_place, stored_place)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var written_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
+        var written_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
         return not overlaps(written_place, stored_place)
     }
     return leaves_memory_alone(instruction)
@@ -117,8 +117,8 @@ func may_write(place: Integer, reading: LowIntermediaryRepresentation.Instructio
     var instruction = instructions[place]
     crash instruction
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var written_place = NumberPlace(instruction.address, instruction.offset, instruction.width, instruction.region)
-        var read_place = NumberPlace(reading.address, reading.offset, reading.width, reading.region)
+        var written_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
+        var read_place = NumberPlace(reading.address.number, reading.offset, reading.width, reading.region)
         return overlaps(written_place, read_place)
     }
     fallback instruction.class != LowIntermediaryRepresentation.Instructions.Load
@@ -140,7 +140,7 @@ func was_written_singly(reading: LowIntermediaryRepresentation.Instructions.Load
         var instruction = instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Store and not is_removed(index) {
             var is_in_reach = instruction.offset >= reading.offset and instruction.offset < reading.offset + 8
-            if instruction.address == reading.address and is_in_reach and instruction.width != 'bits_64' {
+            if instruction.address.number == reading.address.number and is_in_reach and instruction.width != 'bits_64' {
                 return true
             }
         }

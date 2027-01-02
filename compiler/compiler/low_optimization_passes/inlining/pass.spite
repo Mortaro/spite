@@ -316,7 +316,7 @@ func does_nothing(function: LowIntermediaryRepresentation.LowFunction): Boolean 
     fallback function.blocks.first.instructions.count == 1
     var only = function.blocks.first.instructions[0]
     fallback only.class == LowIntermediaryRepresentation.Instructions.Return
-    return only.source < 0 and only.presence < 0 and not only.is_a_suspension
+    return only.source.number < 0 and only.presence.number < 0 and not only.is_a_suspension
 }
 
 func is_copyable(instruction: Compiler.Instruction): Boolean {
@@ -604,7 +604,7 @@ func guarded_call(
     index: Integer,
     instruction: LowIntermediaryRepresentation.Instructions.Call,
 ): Boolean {
-    fallback not instruction.is_guarded and instruction.target < 0 and instruction.presence < 0
+    fallback not instruction.is_guarded and instruction.target.number < 0 and instruction.presence.number < 0
     fallback not function.is_reached_by_stops_alone
     fallback not inlinable.contains(instruction.function) and instruction.function != function.key
     var callee = every_function[instruction.function]
@@ -717,7 +717,7 @@ func only_returns(callee: LowIntermediaryRepresentation.LowFunction, block_index
     fallback block
     var last = block.instructions.last
     fallback last.class == LowIntermediaryRepresentation.Instructions.Return
-    fallback last.source < 0 and last.presence < 0 and not last.is_a_suspension
+    fallback last.source.number < 0 and last.presence.number < 0 and not last.is_a_suspension
     return only_notes_before_it_returns(block)
 }
 
@@ -860,7 +860,7 @@ func guard_condition(entry: LowIntermediaryRepresentation.LowBlock, last_index: 
     var test = entry.instructions[last_index]
     crash test
     if test.class == LowIntermediaryRepresentation.Instructions.Branch {
-        return moved(test.condition)
+        return moved(test.condition.number)
     }
     return -1
 }
@@ -957,7 +957,7 @@ func ends_with_an_exit(last: Compiler.Instruction): Boolean {
 
 func calls_nothing(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
-    return instruction.target < 0 and instruction.presence < 0 and doing_nothing.contains(instruction.function)
+    return instruction.target.number < 0 and instruction.presence.number < 0 and doing_nothing.contains(instruction.function)
 }
 
 func callee_of(
@@ -1057,12 +1057,12 @@ func find_the_made_registers(caller: LowIntermediaryRepresentation.LowFunction) 
 
 func note_a_made_register(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-        made_registers[instruction.target] = true
+        made_registers[instruction.target.number] = true
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.FrameRoom and instruction.holds_a_list {
-        made_registers[instruction.target] = true
+        made_registers[instruction.target.number] = true
     }
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made_registers[instruction.source] == true
-    made_registers[instruction.target] = true
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy and made_registers[instruction.source.number] == true
+    made_registers[instruction.target.number] = true
 }
 
 func inline_the_call(
@@ -1080,8 +1080,8 @@ func inline_the_call(
     function.register_count = register_base + callee_registers + 1
     block_base = function.blocks.count
     continuing = block_base + callee.blocks.count
-    answer = call.target
-    answer_presence = call.presence
+    answer = call.target.number
+    answer_presence = call.presence.number
     callee_key = callee.key
     note_the_copy(function, callee)
     caller_counts_alone = function.counts_alone
@@ -1292,10 +1292,10 @@ func copy_select(
     selecting: LowIntermediaryRepresentation.Instructions.Select,
 ) {
     var copied = selecting.copy()
-    copied.target = moved(selecting.target)
-    copied.condition = moved(selecting.condition)
-    copied.when_true = moved(selecting.when_true)
-    copied.when_false = moved(selecting.when_false)
+    copied.target = moved(selecting.target.number)
+    copied.condition = moved(selecting.condition.number)
+    copied.when_true = moved(selecting.when_true.number)
+    copied.when_false = moved(selecting.when_false.number)
     made.instructions.append(copied)
 }
 
@@ -1304,9 +1304,9 @@ func copy_decimal_arithmetic(
     arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
 ) {
     var copied = arithmetic.copy()
-    copied.target = moved(arithmetic.target)
-    copied.left = moved(arithmetic.left)
-    copied.right = moved(arithmetic.right)
+    copied.target = moved(arithmetic.target.number)
+    copied.left = moved(arithmetic.left.number)
+    copied.right = moved(arithmetic.right.number)
     made.instructions.append(copied)
 }
 
@@ -1315,9 +1315,9 @@ func copy_decimal_compare(
     compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare,
 ) {
     var copied = compare.copy()
-    copied.target = moved(compare.target)
-    copied.left = moved(compare.left)
-    copied.right = moved(compare.right)
+    copied.target = moved(compare.target.number)
+    copied.left = moved(compare.left.number)
+    copied.right = moved(compare.right.number)
     made.instructions.append(copied)
 }
 
@@ -1326,8 +1326,8 @@ func copy_decimal_conversion(
     conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
 ) {
     var copied = conversion.copy()
-    copied.target = moved(conversion.target)
-    copied.source = moved(conversion.source)
+    copied.target = moved(conversion.target.number)
+    copied.source = moved(conversion.source.number)
     made.instructions.append(copied)
 }
 
@@ -1336,7 +1336,7 @@ func copy_frame_room(
     room: LowIntermediaryRepresentation.Instructions.FrameRoom,
 ) {
     var copied = room.copy()
-    copied.target = moved(room.target)
+    copied.target = moved(room.target.number)
     made.instructions.append(copied)
 }
 
@@ -1345,7 +1345,7 @@ func copy_data_address(
     address: LowIntermediaryRepresentation.Instructions.DataAddress,
 ) {
     var copied = address.copy()
-    copied.target = moved(address.target)
+    copied.target = moved(address.target.number)
     made.instructions.append(copied)
 }
 
@@ -1354,7 +1354,7 @@ func copy_function_address(
     address: LowIntermediaryRepresentation.Instructions.FunctionAddress,
 ) {
     var copied = address.copy()
-    copied.target = moved(address.target)
+    copied.target = moved(address.target.number)
     made.instructions.append(copied)
 }
 
@@ -1363,7 +1363,7 @@ func copy_retain(
     retain: LowIntermediaryRepresentation.Instructions.Retain,
 ) {
     var copied = retain.copy()
-    copied.object = moved(retain.object)
+    copied.object = moved(retain.object.number)
     if caller_counts_alone {
         copied.is_atomic = false
     }
@@ -1372,9 +1372,9 @@ func copy_retain(
 
 func copy_call(made: LowIntermediaryRepresentation.LowBlock, call: LowIntermediaryRepresentation.Instructions.Call) {
     var copied = call.copy()
-    copied.target = moved(call.target)
+    copied.target = moved(call.target.number)
     copied.arguments = moved_every(call.arguments)
-    copied.presence = moved(call.presence)
+    copied.presence = moved(call.presence.number)
     if caller_counts_alone and call.function == "_release" {
         copied.counts_plainly = true
     }
@@ -1400,10 +1400,10 @@ func copy_call_at(
     copied.decimal_sizes = copied.decimal_sizes.copy()
     copied.struct_words = copied.struct_words.copy()
     copied.reaching_functions = copied.reaching_functions.copy()
-    copied.target = moved(call.target)
-    copied.address = moved(call.address)
+    copied.target = moved(call.target.number)
+    copied.address = moved(call.address.number)
     copied.arguments = moved_every(call.arguments)
-    copied.presence = moved(call.presence)
+    copied.presence = moved(call.presence.number)
     if copied.place.is_empty {
         copied.place = callee_call_place
     }
@@ -1416,7 +1416,7 @@ func copy_thread_identity(
     identity: LowIntermediaryRepresentation.Instructions.ThreadIdentity,
 ) {
     var copied = identity.copy()
-    copied.target = moved(identity.target)
+    copied.target = moved(identity.target.number)
     made.instructions.append(copied)
 }
 
@@ -1425,10 +1425,10 @@ func copy_compare_exchange(
     exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange,
 ) {
     var copied = exchanging.copy()
-    copied.target = moved(exchanging.target)
-    copied.address = moved(exchanging.address)
-    copied.expected = moved(exchanging.expected)
-    copied.desired = moved(exchanging.desired)
+    copied.target = moved(exchanging.target.number)
+    copied.address = moved(exchanging.address.number)
+    copied.expected = moved(exchanging.expected.number)
+    copied.desired = moved(exchanging.desired.number)
     made.instructions.append(copied)
 }
 
@@ -1437,8 +1437,8 @@ func copy_atomic_add(
     adding: LowIntermediaryRepresentation.Instructions.AtomicAdd,
 ) {
     var copied = adding.copy()
-    copied.target = moved(adding.target)
-    copied.address = moved(adding.address)
+    copied.target = moved(adding.target.number)
+    copied.address = moved(adding.address.number)
     made.instructions.append(copied)
 }
 
@@ -1448,7 +1448,7 @@ func copy_import_call(
 ) {
     var copied = calling.copy()
     copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.target = moved(calling.target)
+    copied.target = moved(calling.target.number)
     copied.arguments = moved_every(calling.arguments)
     made.instructions.append(copied)
 }
@@ -1458,7 +1458,7 @@ func copy_system_primitive(
     calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive,
 ) {
     var copied = calling.copy()
-    copied.target = moved(calling.target)
+    copied.target = moved(calling.target.number)
     copied.arguments = moved_every(calling.arguments)
     made.instructions.append(copied)
 }
@@ -1468,14 +1468,14 @@ func copy_allocate(
     allocate: LowIntermediaryRepresentation.Instructions.Allocate,
 ) {
     var copied = allocate.copy()
-    copied.target = moved(allocate.target)
-    copied.size = moved(allocate.size)
+    copied.target = moved(allocate.target.number)
+    copied.size = moved(allocate.size.number)
     made.instructions.append(copied)
 }
 
 func copy_free(made: LowIntermediaryRepresentation.LowBlock, freed: LowIntermediaryRepresentation.Instructions.Free) {
     var copied = freed.copy()
-    copied.pointer = moved(freed.pointer)
+    copied.pointer = moved(freed.pointer.number)
     made.instructions.append(copied)
 }
 
@@ -1484,14 +1484,14 @@ func copy_constant(
     constant: LowIntermediaryRepresentation.Instructions.Constant,
 ) {
     var copied = constant.copy()
-    copied.target = moved(constant.target)
+    copied.target = moved(constant.target.number)
     made.instructions.append(copied)
 }
 
 func copy_copy(made: LowIntermediaryRepresentation.LowBlock, copy: LowIntermediaryRepresentation.Instructions.Copy) {
     var copied = copy.copy()
-    copied.target = moved(copy.target)
-    copied.source = moved(copy.source)
+    copied.target = moved(copy.target.number)
+    copied.source = moved(copy.source.number)
     made.instructions.append(copied)
 }
 
@@ -1500,9 +1500,9 @@ func copy_arithmetic(
     arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic,
 ) {
     var copied = arithmetic.copy()
-    copied.target = moved(arithmetic.target)
-    copied.left = moved(arithmetic.left)
-    copied.right = moved(arithmetic.right)
+    copied.target = moved(arithmetic.target.number)
+    copied.left = moved(arithmetic.left.number)
+    copied.right = moved(arithmetic.right.number)
     made.instructions.append(copied)
 }
 
@@ -1522,9 +1522,9 @@ func copy_compare(
     compare: LowIntermediaryRepresentation.Instructions.Compare,
 ) {
     var copied = compare.copy()
-    copied.target = moved(compare.target)
-    copied.left = moved(compare.left)
-    copied.right = moved(compare.right)
+    copied.target = moved(compare.target.number)
+    copied.left = moved(compare.left.number)
+    copied.right = moved(compare.right.number)
     made.instructions.append(copied)
 }
 
@@ -1533,16 +1533,16 @@ func copy_copy_bytes(
     copying: LowIntermediaryRepresentation.Instructions.CopyBytes,
 ) {
     var copied = copying.copy()
-    copied.destination = moved(copying.destination)
-    copied.source = moved(copying.source)
-    copied.count = moved(copying.count)
+    copied.destination = moved(copying.destination.number)
+    copied.source = moved(copying.source.number)
+    copied.count = moved(copying.count.number)
     made.instructions.append(copied)
 }
 
 func copy_load(made: LowIntermediaryRepresentation.LowBlock, loaded: LowIntermediaryRepresentation.Instructions.Load) {
     var copied = loaded.copy()
-    copied.target = moved(loaded.target)
-    copied.address = moved(loaded.address)
+    copied.target = moved(loaded.target.number)
+    copied.address = moved(loaded.address.number)
     made.instructions.append(copied)
 }
 
@@ -1551,8 +1551,8 @@ func copy_store(
     stored: LowIntermediaryRepresentation.Instructions.Store,
 ) {
     var copied = stored.copy()
-    copied.address = moved(stored.address)
-    copied.source = moved(stored.source)
+    copied.address = moved(stored.address.number)
+    copied.source = moved(stored.source.number)
     made.instructions.append(copied)
 }
 
@@ -1567,7 +1567,7 @@ func copy_branch(
     branch: LowIntermediaryRepresentation.Instructions.Branch,
 ) {
     var copied = branch.copy()
-    copied.condition = moved(branch.condition)
+    copied.condition = moved(branch.condition.number)
     copied.when_true = block_base + branch.when_true
     copied.when_false = block_base + branch.when_false
     made.instructions.append(copied)
@@ -1577,10 +1577,10 @@ func copy_return(
     made: LowIntermediaryRepresentation.LowBlock,
     returned: LowIntermediaryRepresentation.Instructions.Return,
 ) {
-    var answers = answer >= 0 and returned.source >= 0
-    var presents = answer_presence >= 0 and returned.presence >= 0
-    var source = moved(returned.source)
-    var presence = moved(returned.presence)
+    var answers = answer >= 0 and returned.source.number >= 0
+    var presents = answer_presence >= 0 and returned.presence.number >= 0
+    var source = moved(returned.source.number)
+    var presence = moved(returned.presence.number)
     if answers and presents and presence == answer {
         var held = register_base + held_register
         var holding = LowIntermediaryRepresentation.Instructions.Copy(held, presence)

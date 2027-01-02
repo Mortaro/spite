@@ -66,12 +66,12 @@ func note_the_definitions(instruction: Compiler.Instruction) {
 }
 
 func note_a_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
-    fallback joining.target >= 0
-    defined[joining.target] = true
+    fallback joining.target.number >= 0
+    defined[joining.target.number] = true
     var index = 0
     while index < joining.sources.count {
         var source = joining.sources[index]
-        note_an_edge(joining.target, source)
+        note_an_edge(joining.target.number, source)
         index = index + 1
     }
 }
@@ -84,16 +84,16 @@ func defines_a_constant(instruction: Compiler.Instruction, register: Integer): B
         return instruction.number == 0
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        note_an_edge(register, instruction.source)
+        note_an_edge(register, instruction.source.number)
         return true
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
-        note_an_edge(register, instruction.when_true)
-        note_an_edge(register, instruction.when_false)
+        note_an_edge(register, instruction.when_true.number)
+        note_an_edge(register, instruction.when_false.number)
         return true
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
-        return instruction.target == register and answering[instruction.function] == true
+        return instruction.target.number == register and answering[instruction.function] == true
     }
     return false
 }

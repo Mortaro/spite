@@ -39,7 +39,7 @@ func undo_narrow_in_place(
 ) {
     crash arithmetic.operator == 'add' or arithmetic.operator == 'subtract'
     if immediate {
-        var value = state.allocation.answers.value_of(arithmetic.right)
+        var value = state.allocation.answers.value_of(arithmetic.right.number)
         undo_narrow_by(arithmetic, target, value)
     } else if arithmetic.operator == 'add' {
         encoder.register_operation_narrow(41, target, source)
@@ -58,7 +58,7 @@ func undo_in_place(
 ) {
     crash arithmetic.operator == 'add' or arithmetic.operator == 'subtract'
     if immediate {
-        var value = state.allocation.answers.value_of(arithmetic.right)
+        var value = state.allocation.answers.value_of(arithmetic.right.number)
         if arithmetic.operator == 'add' {
             encoder.operation_immediate(5, target, value)
         } else {
@@ -183,8 +183,8 @@ func emit_a_cold_stop(
         undo_narrow_in_place(arithmetic, target, source, immediate)
     }
     if arithmetic.reads_without_the_top {
-        extend_an_operand(arithmetic.left)
-        extend_an_operand(arithmetic.right)
+        extend_an_operand(arithmetic.left.number)
+        extend_an_operand(arithmetic.right.number)
     }
     stop_not_fitting(arithmetic, check)
 }
@@ -212,8 +212,8 @@ func stop_not_fitting(
     var line = line_of(check)
     texts.append("), at {check.path}:{line} in {owner}\n")
     var numbers = List<Integer>()
-    numbers.append(arithmetic.left)
-    numbers.append(arithmetic.right)
+    numbers.append(arithmetic.left.number)
+    numbers.append(arithmetic.right.number)
     var sign = 0
     if arithmetic.is_signed {
         sign = 1

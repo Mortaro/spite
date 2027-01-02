@@ -116,10 +116,10 @@ func follow_the_addresses(function: LowIntermediaryRepresentation.LowFunction): 
 
 func follow_one(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
-        return learn(instruction.target, instruction.function)
+        return learn(instruction.target.number, instruction.function)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return learn_a_copy(instruction.target, instruction.source)
+        return learn_a_copy(instruction.target.number, instruction.source.number)
     }
     operands.read(instruction)
     var changed = false
@@ -170,7 +170,7 @@ func direct_call_for(instruction: Compiler.Instruction): Compiler.Instruction? {
 }
 
 func direct_call(calling: LowIntermediaryRepresentation.Instructions.CallAt): Compiler.Instruction? {
-    var address = calling.address
+    var address = calling.address.number
     fallback address >= 0
     if unknown[address] != true {
         var key = known[address]
@@ -222,7 +222,7 @@ func test_which_it_is(
     var calling = block.instructions[position]
     crash calling
     fallback calling.class == LowIntermediaryRepresentation.Instructions.CallAt
-    fallback calling.address >= 0 and unknown[calling.address] == true
+    fallback calling.address.number >= 0 and unknown[calling.address.number] == true
     var entries = entries_that_reach(calling)
     fallback entries.count == most_functions
     var first_entry = entries[0]
@@ -259,7 +259,7 @@ func test_which_it_is(
     var compared = LowIntermediaryRepresentation.Instructions.Compare(
         is_the_first,
         'equal',
-        calling.address,
+        calling.address.number,
         first_address,
         true,
     )
@@ -314,10 +314,10 @@ func direct_call_to(
     fallback callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0
     fallback not calling.answers_32_bits and calling.answer_decimal_size == 0 and no_decimals(calling.decimal_sizes)
     var direct = LowIntermediaryRepresentation.Instructions.Call(
-        calling.target,
+        calling.target.number,
         key,
         calling.arguments,
-        calling.presence,
+        calling.presence.number,
         false,
     )
     direct.line = calling.line

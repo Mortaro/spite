@@ -20,7 +20,7 @@ func decimal_format_of(is_double: Boolean): LowIntermediaryRepresentation.Vector
 func translate_decimal(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
     var lanes = Lanes(state)
     var format = decimal_format_of(arithmetic.is_double)
-    var target = arithmetic.target
+    var target = arithmetic.target.number
     if target == state.counter {
         state.failed = true
         return
@@ -39,8 +39,8 @@ func translate_decimal(arithmetic: LowIntermediaryRepresentation.Instructions.De
         translate_a_decimal_link(arithmetic, step, accumulator)
         return
     }
-    step.left = lanes.lane_in(arithmetic.left, format, false)
-    step.right = lanes.lane_in(arithmetic.right, format, false)
+    step.left = lanes.lane_in(arithmetic.left.number, format, false)
+    step.right = lanes.lane_in(arithmetic.right.number, format, false)
     fallback not state.failed
     var lane = lanes.new_lane(format)
     step.target = lane
@@ -55,11 +55,11 @@ func translate_a_decimal_link(
 ) {
     var whole_translating = WholeTranslating(state)
     var lanes = Lanes(state)
-    var chained = arithmetic.left
-    var term = arithmetic.right
-    if state.chain_of[arithmetic.right] == accumulator and arithmetic.right != arithmetic.left or arithmetic.right == accumulator {
-        chained = arithmetic.right
-        term = arithmetic.left
+    var chained = arithmetic.left.number
+    var term = arithmetic.right.number
+    if state.chain_of[arithmetic.right.number] == accumulator and arithmetic.right.number != arithmetic.left.number or arithmetic.right.number == accumulator {
+        chained = arithmetic.right.number
+        term = arithmetic.left.number
     }
     var lane = -1
     if chained == accumulator {
@@ -77,14 +77,14 @@ func translate_a_decimal_link(
     note_a_term(accumulator, term, step.right)
     fallback not state.failed
     var made = 0
-    if arithmetic.target == accumulator {
+    if arithmetic.target.number == accumulator {
         made = whole_translating.accumulator_lane_of(accumulator)
     } else {
         made = lanes.new_lane(step.format)
     }
     step.target = made
     state.looping.body.append(step)
-    lanes.set_lane(arithmetic.target, made)
+    lanes.set_lane(arithmetic.target.number, made)
 }
 
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
@@ -261,7 +261,7 @@ func translate_a_decimal_compare(compare: LowIntermediaryRepresentation.Instruct
     if compare.is_double {
         result_format = 'whole_64'
     }
-    var target = compare.target
+    var target = compare.target.number
     if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 {
         state.failed = true
         return
@@ -270,8 +270,8 @@ func translate_a_decimal_compare(compare: LowIntermediaryRepresentation.Instruct
     step.comparison = compare.comparison
     step.format = result_format
     step.from_format = format
-    step.left = lanes.lane_in(compare.left, format, false)
-    step.right = lanes.lane_in(compare.right, format, false)
+    step.left = lanes.lane_in(compare.left.number, format, false)
+    step.right = lanes.lane_in(compare.right.number, format, false)
     fallback not state.failed
     var lane = lanes.new_lane(result_format)
     step.target = lane
@@ -282,7 +282,7 @@ func translate_a_decimal_compare(compare: LowIntermediaryRepresentation.Instruct
 func translate_a_conversion(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
     var lanes = Lanes(state)
     var guard_translating = GuardTranslating(state)
-    var target = conversion.target
+    var target = conversion.target.number
     if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 or conversion.to_decimal_size == 0 {
         state.failed = true
         return
@@ -296,14 +296,14 @@ func translate_a_conversion(conversion: LowIntermediaryRepresentation.Instructio
     }
     var may_be_wide = conversion.whole_width == 'bits_64' or not conversion.whole_is_signed
     var takes_a_whole = conversion.from_decimal_size == 0
-    if takes_a_whole and may_be_wide and guard_translating.needs_a_wide_lane(conversion.source, false) {
+    if takes_a_whole and may_be_wide and guard_translating.needs_a_wide_lane(conversion.source.number, false) {
         state.failed = true
         return
     }
     var step = LowIntermediaryRepresentation.Vector.Step('convert', 0)
     step.format = format
     step.from_format = from_format
-    step.left = lanes.lane_in(conversion.source, from_format, false)
+    step.left = lanes.lane_in(conversion.source.number, from_format, false)
     fallback not state.failed
     var lane = lanes.new_lane(format)
     step.target = lane

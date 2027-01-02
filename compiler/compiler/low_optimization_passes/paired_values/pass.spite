@@ -117,7 +117,7 @@ func try_a_read(
     index: Integer,
     reading: LowIntermediaryRepresentation.Instructions.Load,
 ) {
-    fallback is_a_plain_read(reading) and is_free(reading.target) and line.is_steady(reading.address)
+    fallback is_a_plain_read(reading) and is_free(reading.target.number) and line.is_steady(reading.address.number)
     var comes_first = reading.offset % 8 == 0
     var wanted = reading.offset + 4
     if not comes_first {
@@ -130,7 +130,7 @@ func try_a_read(
     crash other.class == LowIntermediaryRepresentation.Instructions.Load
     fallback shared_regions.is_one_owners(reading.region, other.region)
     fallback line.holds_until(other, index, partner, -1)
-    fallback not is_used_until(index, reading.target) and not is_used_until(partner, other.target)
+    fallback not is_used_until(index, reading.target.number) and not is_used_until(partner, other.target.number)
     var first = reading
     var second = other
     var first_place = index
@@ -142,7 +142,7 @@ func try_a_read(
         second_place = index
     }
     fallback not line.was_written_singly(first, index)
-    var pair = ValuePair('read', first.target, second.target, block_index)
+    var pair = ValuePair('read', first.target.number, second.target.number, block_index)
     pair.first_place = first_place
     pair.second_place = second_place
     pair.at = index
@@ -164,7 +164,7 @@ func partner_read(
     var last = index + _partner_reach
     while place < line.instructions.count and place <= last {
         var other = line.instructions[place]
-        if other.class == LowIntermediaryRepresentation.Instructions.Load and is_a_plain_read(other) and (other.address == reading.address and other.offset == wanted and is_free(other.target)) {
+        if other.class == LowIntermediaryRepresentation.Instructions.Load and is_a_plain_read(other) and (other.address.number == reading.address.number and other.offset == wanted and is_free(other.target.number)) {
             return place
         }
         place = place + 1
@@ -178,19 +178,19 @@ func try_a_calculation(
     index: Integer,
     calculation: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
 ) {
-    fallback is_a_single_calculation(calculation) and is_free(calculation.target)
-    fallback not is_a_second_lane(calculation.left) and not is_a_second_lane(calculation.right)
-    fallback is_a_first_lane(calculation.left) or is_a_first_lane(calculation.right)
-    fallback may_be_an_operand(calculation.left) and may_be_an_operand(calculation.right)
+    fallback is_a_single_calculation(calculation) and is_free(calculation.target.number)
+    fallback not is_a_second_lane(calculation.left.number) and not is_a_second_lane(calculation.right.number)
+    fallback is_a_first_lane(calculation.left.number) or is_a_first_lane(calculation.right.number)
+    fallback may_be_an_operand(calculation.left.number) and may_be_an_operand(calculation.right.number)
     var partner = partner_calculation(block, index, calculation)
     fallback partner >= 0
     var other = block.instructions[partner]
     crash other
     crash other.class == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic
-    var pair = ValuePair('calculation', calculation.target, other.target, block_index)
+    var pair = ValuePair('calculation', calculation.target.number, other.target.number, block_index)
     pair.first_place = index
     pair.second_place = partner
-    fallback take_the_left(pair, calculation.left, other.left) and take_the_right(pair, calculation.right, other.right)
+    fallback take_the_left(pair, calculation.left.number, other.left.number) and take_the_right(pair, calculation.right.number, other.right.number)
     fallback is_available(pair, block_index)
     pair.at = place_after_the_operands(pair, block_index)
     fallback not is_used_until(pair.at, pair.first) and not is_used_until(pair.at, pair.second)
@@ -245,8 +245,8 @@ func matches(
     other: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
 ): Boolean {
     fallback is_a_single_calculation(other) and other.operator == calculation.operator
-    fallback other.target != calculation.target and is_free(other.target)
-    return is_the_other_half(calculation.left, other.left) and is_the_other_half(calculation.right, other.right)
+    fallback other.target.number != calculation.target.number and is_free(other.target.number)
+    return is_the_other_half(calculation.left.number, other.left.number) and is_the_other_half(calculation.right.number, other.right.number)
 }
 
 func is_the_other_half(mine: Integer, theirs: Integer): Boolean {
@@ -464,12 +464,12 @@ func try_a_beside(
     index: Integer,
     conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
 ) {
-    fallback conversion.beside >= 0 and conversion.beside != conversion.source
-    var pair_index = pair_of_lane[conversion.source]
-    fallback pair_index != null and is_a_first_lane(conversion.source)
+    fallback conversion.beside.number >= 0 and conversion.beside.number != conversion.source.number
+    var pair_index = pair_of_lane[conversion.source.number]
+    fallback pair_index != null and is_a_first_lane(conversion.source.number)
     var pair = pairs[pair_index]
     crash pair
-    fallback pair.second == conversion.beside and is_there_at(pair, block_index, index)
+    fallback pair.second == conversion.beside.number and is_there_at(pair, block_index, index)
     var sink = Sink('beside', pair_index, block_index, index)
     sinks.append(sink)
 }
@@ -488,10 +488,10 @@ func try_a_write(
     store: LowIntermediaryRepresentation.Instructions.Store,
 ) {
     fallback store.width == 'bits_32' and not store.is_swapped and store.offset >= 0 and store.offset % 8 == 0
-    fallback line.is_steady(store.address) and shared_regions.is_one_threads(store.region)
+    fallback line.is_steady(store.address.number) and shared_regions.is_one_threads(store.region)
     fallback not line.is_removed(index)
-    var pair_index = pair_of_lane[store.source]
-    fallback pair_index != null and is_a_first_lane(store.source)
+    var pair_index = pair_of_lane[store.source.number]
+    fallback pair_index != null and is_a_first_lane(store.source.number)
     var pair = pairs[pair_index]
     crash pair
     fallback is_there_at(pair, block_index, index)
@@ -501,7 +501,7 @@ func try_a_write(
     var other = line.instructions[partner]
     crash other
     crash other.class == LowIntermediaryRepresentation.Instructions.Store
-    fallback other.source == pair.second and shared_regions.is_one_owners(store.region, other.region)
+    fallback other.source.number == pair.second and shared_regions.is_one_owners(store.region, other.region)
     fallback keeps_the_moved_reads(block_index, line, index, partner, store)
     line.remove(index)
     line.remove(partner)
@@ -518,7 +518,7 @@ func keeps_the_moved_reads(
     end: Integer,
     store: LowIntermediaryRepresentation.Instructions.Store,
 ): Boolean {
-    var written = LowOptimizationPasses.PackedPairs.NumberPlace(store.address, store.offset, store.width, store.region)
+    var written = LowOptimizationPasses.PackedPairs.NumberPlace(store.address.number, store.offset, store.width, store.region)
     var index = 0
     while index < pairs.count {
         var pair = pairs[index]
@@ -528,7 +528,7 @@ func keeps_the_moved_reads(
             crash later
             crash later.class == LowIntermediaryRepresentation.Instructions.Load
             var read = LowOptimizationPasses.PackedPairs.NumberPlace(
-                later.address,
+                later.address.number,
                 later.offset,
                 later.width,
                 later.region,
@@ -679,7 +679,7 @@ func write_a_pair(pair: ValuePair) {
         crash first.class == LowIntermediaryRepresentation.Instructions.Load
         var both = LowIntermediaryRepresentation.Instructions.Load(
             pair.made,
-            first.address,
+            first.address.number,
             first.offset,
             'bits_64',
             false,
@@ -804,8 +804,8 @@ func name_by_a_beside(sink: Sink) {
     var instruction = block.instructions[sink.place]
     crash instruction
     crash instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
-    fallback registers.definitions_of(instruction.target) == 1
-    pair.made = instruction.target
+    fallback registers.definitions_of(instruction.target.number) == 1
+    pair.made = instruction.target.number
     sink.names_the_pair = true
     remove_at(sink.block, sink.place)
 }
@@ -819,7 +819,7 @@ func write_a_sink(sink: Sink) {
     crash instruction
     if sink.kind == 'beside' {
         crash instruction.class == LowIntermediaryRepresentation.Instructions.Decimal.Conversion
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(instruction.target, made)
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(instruction.target.number, made)
         var key = key_of(sink.block, sink.place)
         replaced[key] = copied
         touched[sink.block] = true
@@ -827,7 +827,7 @@ func write_a_sink(sink: Sink) {
     }
     crash instruction.class == LowIntermediaryRepresentation.Instructions.Store
     var together = LowIntermediaryRepresentation.Instructions.Store(
-        instruction.address,
+        instruction.address.number,
         instruction.offset,
         made,
         'bits_64',

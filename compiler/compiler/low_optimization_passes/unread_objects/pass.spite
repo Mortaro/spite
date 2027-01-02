@@ -82,8 +82,8 @@ func count_the_registers() {
             operands.uses.each(count_a_reading)
             operands.defines.each(count_a_definition)
             if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-                constant_known[instruction.target] = true
-                constant_values[instruction.target] = instruction.number
+                constant_known[instruction.target.number] = true
+                constant_values[instruction.target.number] = instruction.number
             }
             instruction_index = instruction_index + 1
         }
@@ -153,18 +153,18 @@ func null_test_of(
     branch: LowIntermediaryRepresentation.Instructions.Branch,
     compare: LowIntermediaryRepresentation.Instructions.Compare,
 ): Integer {
-    if branch.condition != compare.target or compare.comparison != 'equal' {
+    if branch.condition.number != compare.target.number or compare.comparison != 'equal' {
         return -1
     }
-    if not is_constant(compare.right, 0) {
+    if not is_constant(compare.right.number, 0) {
         return -1
     }
-    var readers = reading_counts[compare.target]
+    var readers = reading_counts[compare.target.number]
     crash readers != null
     if readers != 1 or branch.when_true == branch.when_false {
         return -1
     }
-    return compare.left
+    return compare.left.number
 }
 
 func note_the_release(tested_index: Integer, released: Integer) {
@@ -201,14 +201,14 @@ func counts_down(block_index: Integer, released: Integer): Boolean {
 func is_a_count_step(instruction: Compiler.Instruction, released: Integer): Boolean {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Constant: return true
-        LowIntermediaryRepresentation.Instructions.Compare: return instruction.left != released and instruction.right != released
+        LowIntermediaryRepresentation.Instructions.Compare: return instruction.left.number != released and instruction.right.number != released
         LowIntermediaryRepresentation.Instructions.Branch: return true
         LowIntermediaryRepresentation.Instructions.Jump: return true
         LowIntermediaryRepresentation.Instructions.Arithmetic: return counts_plainly(instruction, released)
         LowIntermediaryRepresentation.Instructions.Check: return false
-        LowIntermediaryRepresentation.Instructions.Load: return instruction.address == released and instruction.offset == 8
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.address.number == released and instruction.offset == 8
         LowIntermediaryRepresentation.Instructions.Store: return stores_the_count(instruction, released)
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return instruction.address == released and instruction.offset == 8
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return instruction.address.number == released and instruction.offset == 8
         LowIntermediaryRepresentation.Instructions.Copy: return false
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return false
         LowIntermediaryRepresentation.Instructions.Call: return false
@@ -241,11 +241,11 @@ func is_a_count_step(instruction: Compiler.Instruction, released: Integer): Bool
 }
 
 func counts_plainly(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, released: Integer): Boolean {
-    return arithmetic.left != released and arithmetic.right != released
+    return arithmetic.left.number != released and arithmetic.right.number != released
 }
 
 func stores_the_count(stored: LowIntermediaryRepresentation.Instructions.Store, released: Integer): Boolean {
-    return stored.address == released and stored.offset == 8 and stored.source != released
+    return stored.address.number == released and stored.offset == 8 and stored.source.number != released
 }
 
 func note_the_freeing(counting_index: Integer, released: Integer) {
@@ -273,7 +273,7 @@ func only_frees(block_index: Integer, released: Integer): Boolean {
 func is_a_free_step(instruction: Compiler.Instruction, released: Integer): Boolean {
     switch instruction {
         LowIntermediaryRepresentation.Instructions.Jump: return true
-        LowIntermediaryRepresentation.Instructions.Free: return instruction.pointer == released
+        LowIntermediaryRepresentation.Instructions.Free: return instruction.pointer.number == released
         LowIntermediaryRepresentation.Instructions.Call: return frees_alone(instruction, released)
         LowIntermediaryRepresentation.Instructions.Constant: return false
         LowIntermediaryRepresentation.Instructions.Copy: return false
@@ -313,7 +313,7 @@ func is_a_free_step(instruction: Compiler.Instruction, released: Integer): Boole
 }
 
 func frees_alone(call: LowIntermediaryRepresentation.Instructions.Call, released: Integer): Boolean {
-    fallback call.target < 0 and call.presence < 0 and call.arguments.count == 1
+    fallback call.target.number < 0 and call.presence.number < 0 and call.arguments.count == 1
     var argument = call.arguments[0]
     return argument == released and call.function.starts_with("_free_")
 }
@@ -333,9 +333,9 @@ func is_a_plain_object(
     var next = index + 1
     while next < block.instructions.count {
         var instruction = block.instructions[next]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.address == allocate.target {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Store and instruction.address.number == allocate.target.number {
             if instruction.offset == 0 {
-                class_register = instruction.source
+                class_register = instruction.source.number
             }
         } else if instruction.class != LowIntermediaryRepresentation.Instructions.Constant {
             next = block.instructions.count
@@ -357,7 +357,7 @@ func leave_out_when_unread(
 ) {
     made_block = block_index
     made_index = index
-    made_register = allocate.target
+    made_register = allocate.target.number
     made_class = allocate.class_id
     count_the_headers()
     find_the_members()
@@ -389,7 +389,7 @@ func is_a_header_store(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
     var at_the_class_word = instruction.offset == 0 and frees.has_a_class_word(made_class)
     var at_the_header = at_the_class_word or instruction.offset == 8
-    return instruction.address == made_register and at_the_header and instruction.source != made_register
+    return instruction.address.number == made_register and at_the_header and instruction.source.number != made_register
 }
 
 func find_the_members() {
@@ -411,12 +411,12 @@ func find_the_members() {
             while instruction_index < block.instructions.count {
                 var instruction = block.instructions[instruction_index]
                 if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-                    var from = dense[instruction.source]
-                    var to = dense[instruction.target]
+                    var from = dense[instruction.source.number]
+                    var to = dense[instruction.target.number]
                     crash from != null
                     crash to != null
                     if from >= 0 and to < 0 {
-                        add_a_member(instruction.target)
+                        add_a_member(instruction.target.number)
                         grew = true
                     }
                 }
@@ -542,8 +542,8 @@ func set_holding(register: Integer, value: Boolean) {
 
 func step_through(block_index: Integer, index: Integer, instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var copied = holds(instruction.source)
-        set_holding(instruction.target, copied)
+        var copied = holds(instruction.source.number)
+        set_holding(instruction.target.number, copied)
         return
     }
     operands.read(instruction)
@@ -624,10 +624,10 @@ func may_read(block_index: Integer, index: Integer, instruction: Compiler.Instru
 }
 
 func stores_an_attribute(stored: LowIntermediaryRepresentation.Instructions.Store, register: Integer): Boolean {
-    fallback register == made_register and stored.address == made_register and stored.source != made_register
+    fallback register == made_register and stored.address.number == made_register and stored.source.number != made_register
     var count = definition_counts[made_register]
     crash count != null
-    return count == 1 and is_an_attribute_offset(stored.offset) and not holds(stored.source)
+    return count == 1 and is_an_attribute_offset(stored.offset) and not holds(stored.source.number)
 }
 
 # ../../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
@@ -703,7 +703,7 @@ func leave_out_the_attribute_stores() {
 
 func stores_into_the_made(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Store
-    return instruction.address == made_register and is_an_attribute_offset(instruction.offset)
+    return instruction.address.number == made_register and is_an_attribute_offset(instruction.offset)
 }
 
 # ../../../documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
@@ -715,7 +715,7 @@ func drop_the_steady_counts() {
         while index < block.instructions.count {
             var instruction = block.instructions[index]
             if instruction.class == LowIntermediaryRepresentation.Instructions.Load and is_a_steady_load(instruction) {
-                drop_the_counts_of(instruction.target)
+                drop_the_counts_of(instruction.target.number)
             }
             index = index + 1
         }
@@ -724,8 +724,8 @@ func drop_the_steady_counts() {
 }
 
 func is_a_steady_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Boolean {
-    fallback loaded.is_invariant and loaded.width == 'bits_64' and loaded.target >= 0
-    var count = definition_counts[loaded.target]
+    fallback loaded.is_invariant and loaded.width == 'bits_64' and loaded.target.number >= 0
+    var count = definition_counts[loaded.target.number]
     crash count != null
     return count == 1
 }
@@ -761,9 +761,9 @@ func only_copied_into(): Boolean {
 
 func writes_only_members(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        return is_a_member(instruction.source) or not is_a_member(instruction.target)
+        return is_a_member(instruction.source.number) or not is_a_member(instruction.target.number)
     }
-    if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.target == made_register {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load and instruction.target.number == made_register {
         return true
     }
     operands.read(instruction)
@@ -807,7 +807,7 @@ func reads_steadily(instruction: Compiler.Instruction): Boolean {
         LowIntermediaryRepresentation.Instructions.Branch: return true
         LowIntermediaryRepresentation.Instructions.Jump: return true
         LowIntermediaryRepresentation.Instructions.Constant: return true
-        LowIntermediaryRepresentation.Instructions.Load: return instruction.offset != 8 or not is_a_member(instruction.address)
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.offset != 8 or not is_a_member(instruction.address.number)
         LowIntermediaryRepresentation.Instructions.Store: return stores_steadily(instruction)
         LowIntermediaryRepresentation.Instructions.Call: return passes_steadily(instruction)
         LowIntermediaryRepresentation.Instructions.Arithmetic: return not reads_a_member(instruction)
@@ -842,8 +842,8 @@ func reads_steadily(instruction: Compiler.Instruction): Boolean {
 }
 
 func stores_steadily(stored: LowIntermediaryRepresentation.Instructions.Store): Boolean {
-    fallback not is_a_member(stored.source)
-    return stored.offset != 8 or not is_a_member(stored.address)
+    fallback not is_a_member(stored.source.number)
+    return stored.offset != 8 or not is_a_member(stored.address.number)
 }
 
 func passes_steadily(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
@@ -883,7 +883,7 @@ func drop_the_steady_block_counts() {
 
 func counts_a_member(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
-        return is_a_member(instruction.object)
+        return is_a_member(instruction.object.number)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         return releases_a_member(instruction)

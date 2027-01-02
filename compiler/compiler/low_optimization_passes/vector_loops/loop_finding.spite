@@ -47,7 +47,7 @@ func count_a_definition(register: Integer) {
 
 func note_a_constant(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    var target = instruction.target
+    var target = instruction.target.number
     fallback state.definitions[target] == 1 and target >= state.function.parameter_count
     state.known[target] = true
     state.values[target] = instruction.number
@@ -111,11 +111,11 @@ func try_the_loop_at(block_index: Integer) {
     var first = block.instructions.first
     var paired = block.instructions.count == 2 and first and last
     fallback paired and first.class == LowIntermediaryRepresentation.Instructions.Compare and last.class == LowIntermediaryRepresentation.Instructions.Branch
-    var signed_below = first.comparison == 'less' and first.is_signed and first.left >= 0 and first.right >= 0
-    fallback signed_below and last.condition == first.target and state.definitions[first.target] == 1
+    var signed_below = first.comparison == 'less' and first.is_signed and first.left.number >= 0 and first.right.number >= 0
+    fallback signed_below and last.condition.number == first.target.number and state.definitions[first.target.number] == 1
     state.header = block_index
-    state.counter = first.left
-    try_the_loop(first.right, last.when_true)
+    state.counter = first.left.number
+    try_the_loop(first.right.number, last.when_true)
 }
 
 func try_the_loop(bound: Integer, start: Integer) {

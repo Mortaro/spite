@@ -13,7 +13,7 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: read_decimal_arithmetic(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Compare: read_decimal_compare(instruction)
         LowIntermediaryRepresentation.Instructions.Decimal.Conversion: read_conversion(instruction)
-        LowIntermediaryRepresentation.Instructions.Load: read_single(instruction.target, instruction.address)
+        LowIntermediaryRepresentation.Instructions.Load: read_single(instruction.target.number, instruction.address.number)
         LowIntermediaryRepresentation.Instructions.Store: read_store(instruction)
         LowIntermediaryRepresentation.Instructions.Call: read_call(instruction)
         LowIntermediaryRepresentation.Instructions.CallAt: read_call_at(instruction)
@@ -21,25 +21,25 @@ func read(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.DataAddress: read_data_address(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: read_function_address(instruction)
         LowIntermediaryRepresentation.Instructions.Allocate: read_allocate(instruction)
-        LowIntermediaryRepresentation.Instructions.Retain: use(instruction.object)
+        LowIntermediaryRepresentation.Instructions.Retain: use(instruction.object.number)
         LowIntermediaryRepresentation.Instructions.Free: read_free(instruction)
-        LowIntermediaryRepresentation.Instructions.Resize: read_pair(instruction.target, instruction.pointer, instruction.size)
+        LowIntermediaryRepresentation.Instructions.Resize: read_pair(instruction.target.number, instruction.pointer.number, instruction.size.number)
         LowIntermediaryRepresentation.Instructions.CopyBytes: read_copy_bytes(instruction)
-        LowIntermediaryRepresentation.Instructions.OpenLibrary: read_single(instruction.target, instruction.name)
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: read_single(instruction.target.number, instruction.name.number)
         LowIntermediaryRepresentation.Instructions.Jump: return
-        LowIntermediaryRepresentation.Instructions.Branch: use(instruction.condition)
+        LowIntermediaryRepresentation.Instructions.Branch: use(instruction.condition.number)
         LowIntermediaryRepresentation.Instructions.Return: read_return(instruction)
         LowIntermediaryRepresentation.Instructions.FrameAddress: read_frame_address(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: define(instruction.target)
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: define(instruction.target.number)
         LowIntermediaryRepresentation.Instructions.FrameRoom: read_frame_room(instruction)
-        LowIntermediaryRepresentation.Instructions.StartThread: read_single(instruction.target, instruction.block)
-        LowIntermediaryRepresentation.Instructions.JoinThread: use(instruction.thread)
+        LowIntermediaryRepresentation.Instructions.StartThread: read_single(instruction.target.number, instruction.block.number)
+        LowIntermediaryRepresentation.Instructions.JoinThread: use(instruction.thread.number)
         LowIntermediaryRepresentation.Instructions.AtomicAdd: read_atomic_add(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: read_import_call(instruction)
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: read_system_primitive(instruction)
         LowIntermediaryRepresentation.Instructions.CompareExchange: read_compare_exchange(instruction)
         LowIntermediaryRepresentation.Instructions.Stop: read_stop(instruction)
-        LowIntermediaryRepresentation.Instructions.Exit: use(instruction.code)
+        LowIntermediaryRepresentation.Instructions.Exit: use(instruction.code.number)
         LowIntermediaryRepresentation.Instructions.VectorLoop: read_vector_loop(instruction)
         LowIntermediaryRepresentation.Instructions.Select: read_select(instruction)
     }
@@ -60,45 +60,45 @@ func read_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
     uses.clear()
     defines.clear()
     joining.sources.each(use)
-    define(joining.target)
+    define(joining.target.number)
 }
 
 # ../../documentation/optimizations.md#a-loop-finds-its-threads-free-blocks-once
 func read_allocate(allocate: LowIntermediaryRepresentation.Instructions.Allocate) {
-    use(allocate.lists)
-    read_single(allocate.target, allocate.size)
+    use(allocate.lists.number)
+    read_single(allocate.target.number, allocate.size.number)
 }
 
 func read_free(freed: LowIntermediaryRepresentation.Instructions.Free) {
-    use(freed.pointer)
-    use(freed.lists)
+    use(freed.pointer.number)
+    use(freed.lists.number)
 }
 
 func read_select(selecting: LowIntermediaryRepresentation.Instructions.Select) {
-    use(selecting.condition)
-    use(selecting.when_true)
-    use(selecting.when_false)
-    define(selecting.target)
+    use(selecting.condition.number)
+    use(selecting.when_true.number)
+    use(selecting.when_false.number)
+    define(selecting.target.number)
 }
 
 func read_vector_loop(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
-    use(looping.counter)
+    use(looping.counter.number)
     looping.limits.each(use)
     looping.accumulators.each(use)
     looping.setup.each(use_a_step)
     looping.body.each(use_a_step)
     looping.disjoint_bases.each(use)
-    define(looping.counter)
+    define(looping.counter.number)
     looping.accumulators.each(define)
 }
 
 func use_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
-    use(step.base)
-    use(step.source)
+    use(step.base.number)
+    use(step.source.number)
 }
 
 func read_frame_room(room: LowIntermediaryRepresentation.Instructions.FrameRoom) {
-    define(room.target)
+    define(room.target.number)
 }
 
 func use(register: Integer) {
@@ -112,44 +112,44 @@ func define(register: Integer) {
 }
 
 func read_constant(constant: LowIntermediaryRepresentation.Instructions.Constant) {
-    define(constant.target)
+    define(constant.target.number)
 }
 
 func read_data_address(address: LowIntermediaryRepresentation.Instructions.DataAddress) {
-    define(address.target)
+    define(address.target.number)
 }
 
 func read_function_address(address: LowIntermediaryRepresentation.Instructions.FunctionAddress) {
-    define(address.target)
+    define(address.target.number)
 }
 
 func read_frame_address(address: LowIntermediaryRepresentation.Instructions.FrameAddress) {
-    define(address.target)
+    define(address.target.number)
 }
 
 func read_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    read_pair(arithmetic.target, arithmetic.left, arithmetic.right)
+    read_pair(arithmetic.target.number, arithmetic.left.number, arithmetic.right.number)
 }
 
 func read_compare(compare: LowIntermediaryRepresentation.Instructions.Compare) {
-    read_pair(compare.target, compare.left, compare.right)
+    read_pair(compare.target.number, compare.left.number, compare.right.number)
 }
 
 func read_decimal_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic) {
-    read_pair(arithmetic.target, arithmetic.left, arithmetic.right)
+    read_pair(arithmetic.target.number, arithmetic.left.number, arithmetic.right.number)
 }
 
 func read_decimal_compare(compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare) {
-    read_pair(compare.target, compare.left, compare.right)
+    read_pair(compare.target.number, compare.left.number, compare.right.number)
 }
 
 func read_atomic_add(adding: LowIntermediaryRepresentation.Instructions.AtomicAdd) {
-    read_single(adding.target, adding.address)
+    read_single(adding.target.number, adding.address.number)
 }
 
 func read_copy(copy: LowIntermediaryRepresentation.Instructions.Copy) {
-    use(copy.source)
-    define(copy.target)
+    use(copy.source.number)
+    define(copy.target.number)
 }
 
 func read_single(target: Integer, source: Integer) {
@@ -158,9 +158,9 @@ func read_single(target: Integer, source: Integer) {
 }
 
 func read_conversion(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
-    use(conversion.source)
-    use(conversion.beside)
-    define(conversion.target)
+    use(conversion.source.number)
+    use(conversion.beside.number)
+    define(conversion.target.number)
 }
 
 func read_pair(target: Integer, left: Integer, right: Integer) {
@@ -170,55 +170,55 @@ func read_pair(target: Integer, left: Integer, right: Integer) {
 }
 
 func read_foreign_address(found: LowIntermediaryRepresentation.Instructions.ForeignAddress) {
-    read_single(found.target, found.library)
-    fallback found.holder >= 0
-    use(found.holder)
+    read_single(found.target.number, found.library.number)
+    fallback found.holder.number >= 0
+    use(found.holder.number)
 }
 
 func read_copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes) {
-    use(copying.destination)
-    use(copying.source)
-    use(copying.count)
+    use(copying.destination.number)
+    use(copying.source.number)
+    use(copying.count.number)
 }
 
 func read_store(store: LowIntermediaryRepresentation.Instructions.Store) {
-    use(store.address)
-    use(store.source)
+    use(store.address.number)
+    use(store.source.number)
 }
 
 func read_call(call: LowIntermediaryRepresentation.Instructions.Call) {
     call.arguments.each(use)
-    define(call.target)
-    define(call.presence)
+    define(call.target.number)
+    define(call.presence.number)
 }
 
 func read_call_at(call: LowIntermediaryRepresentation.Instructions.CallAt) {
     call.arguments.each(use)
-    use(call.address)
-    define(call.target)
-    define(call.presence)
+    use(call.address.number)
+    define(call.target.number)
+    define(call.presence.number)
 }
 
 func read_return(returned: LowIntermediaryRepresentation.Instructions.Return) {
-    use(returned.source)
-    use(returned.presence)
+    use(returned.source.number)
+    use(returned.presence.number)
 }
 
 func read_import_call(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
     calling.arguments.each(use)
-    define(calling.target)
+    define(calling.target.number)
 }
 
 func read_system_primitive(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
     calling.arguments.each(use)
-    define(calling.target)
+    define(calling.target.number)
 }
 
 func read_compare_exchange(exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange) {
-    use(exchanging.address)
-    use(exchanging.expected)
-    use(exchanging.desired)
-    define(exchanging.target)
+    use(exchanging.address.number)
+    use(exchanging.expected.number)
+    use(exchanging.desired.number)
+    define(exchanging.target.number)
 }
 
 func read_stop(stop: LowIntermediaryRepresentation.Instructions.Stop) {
@@ -337,7 +337,7 @@ func retarget_select(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash selecting.target == replaced
+    crash selecting.target.number == replaced
     selecting.target = replacement
     return true
 }
@@ -347,7 +347,7 @@ func retarget_decimal(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash arithmetic.target == replaced
+    crash arithmetic.target.number == replaced
     arithmetic.target = replacement
     return true
 }
@@ -357,7 +357,7 @@ func retarget_decimal_compare(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash compare.target == replaced
+    crash compare.target.number == replaced
     compare.target = replacement
     return true
 }
@@ -367,7 +367,7 @@ func retarget_conversion(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash conversion.target == replaced
+    crash conversion.target.number == replaced
     conversion.target = replacement
     return true
 }
@@ -377,7 +377,7 @@ func retarget_constant(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash constant.target == replaced
+    crash constant.target.number == replaced
     constant.target = replacement
     return true
 }
@@ -387,7 +387,7 @@ func retarget_copy(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash copy.target == replaced
+    crash copy.target.number == replaced
     copy.target = replacement
     return true
 }
@@ -397,7 +397,7 @@ func retarget_arithmetic(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash arithmetic.target == replaced
+    crash arithmetic.target.number == replaced
     arithmetic.target = replacement
     return true
 }
@@ -407,7 +407,7 @@ func retarget_compare(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash compare.target == replaced
+    crash compare.target.number == replaced
     compare.target = replacement
     return true
 }
@@ -417,7 +417,7 @@ func retarget_load(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    crash loaded.target == replaced
+    crash loaded.target.number == replaced
     loaded.target = replacement
     return true
 }
@@ -427,11 +427,11 @@ func retarget_call(
     replaced: Integer,
     replacement: Integer,
 ): Boolean {
-    if call.target == replaced {
+    if call.target.number == replaced {
         call.target = replacement
         return true
     }
-    crash call.presence == replaced
+    crash call.presence.number == replaced
     call.presence = replacement
     return true
 }

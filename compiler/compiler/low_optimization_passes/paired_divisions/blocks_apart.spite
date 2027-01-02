@@ -60,9 +60,9 @@ func read_a_definition(instruction: Compiler.Instruction) {
         definitions[register] = count + 1
         index = index + 1
     }
-    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target >= 0
-    constant_known[instruction.target] = true
-    constants[instruction.target] = instruction.number
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant and instruction.target.number >= 0
+    constant_known[instruction.target.number] = true
+    constants[instruction.target.number] = instruction.number
 }
 
 func divides(instruction: Compiler.Instruction): Boolean {
@@ -94,12 +94,12 @@ func pair_with_the_blocks_below(block_index: Integer) {
 }
 
 func pair_below(block_index: Integer, at: Integer, arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic) {
-    fallback holds_one_value(arithmetic.left) and holds_one_value(arithmetic.right)
-    fallback holds_one_value(arithmetic.target) and not arithmetic.wraps
-    fallback not is_a_power_of_two(arithmetic.right)
-    var quotient = arithmetic.target
+    fallback holds_one_value(arithmetic.left.number) and holds_one_value(arithmetic.right.number)
+    fallback holds_one_value(arithmetic.target.number) and not arithmetic.wraps
+    fallback not is_a_power_of_two(arithmetic.right.number)
+    var quotient = arithmetic.target.number
     if arithmetic.operator == 'remainder' {
-        fallback halts_never(arithmetic.right)
+        fallback halts_never(arithmetic.right.number)
         quotient = -1
     }
     var place = 0
@@ -155,7 +155,7 @@ func pairs_with(
     following: LowIntermediaryRepresentation.Instructions.Arithmetic,
 ): Boolean {
     fallback divides(following) and following.operator != arithmetic.operator
-    var same_numbers = arithmetic.left == following.left and arithmetic.right == following.right
+    var same_numbers = arithmetic.left.number == following.left.number and arithmetic.right.number == following.right.number
     var same_kind = arithmetic.width == following.width and arithmetic.is_signed == following.is_signed
     return same_numbers and same_kind and not following.wraps
 }
@@ -167,7 +167,7 @@ func may_go(
     block: LowIntermediaryRepresentation.LowBlock,
     found: Integer,
 ): Boolean {
-    if halts_never(arithmetic.right) or not checks.is_checked_at(block.instructions, found) {
+    if halts_never(arithmetic.right.number) or not checks.is_checked_at(block.instructions, found) {
         return true
     }
     var above = function.blocks[block_index]
@@ -215,8 +215,8 @@ func divide_first(
     var dividing = LowIntermediaryRepresentation.Instructions.Arithmetic(
         quotient,
         'divide',
-        resting.left,
-        resting.right,
+        resting.left.number,
+        resting.right.number,
         resting.width,
         resting.is_signed,
         false,
@@ -236,7 +236,7 @@ func take_the_answer(
 ) {
     var made = List<Compiler.Instruction>()
     if asked.operator == 'divide' {
-        var copied = LowIntermediaryRepresentation.Instructions.Copy(asked.target, quotient)
+        var copied = LowIntermediaryRepresentation.Instructions.Copy(asked.target.number, quotient)
         made.append(copied)
     } else {
         append_the_rest(made, asked, quotient)
@@ -255,16 +255,16 @@ func append_the_rest(
         product,
         'multiply',
         quotient,
-        resting.right,
+        resting.right.number,
         resting.width,
         resting.is_signed,
         false,
     )
     made.append(multiplying)
     var subtracting = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        resting.target,
+        resting.target.number,
         'subtract',
-        resting.left,
+        resting.left.number,
         product,
         resting.width,
         resting.is_signed,

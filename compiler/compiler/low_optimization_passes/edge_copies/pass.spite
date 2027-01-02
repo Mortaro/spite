@@ -69,10 +69,10 @@ func copies_from(block: LowIntermediaryRepresentation.LowBlock, predecessor: Int
         var source = joining.sources[at]
         crash source != null
         crash not written.contains(source)
-        if source != joining.target {
-            var copy = LowIntermediaryRepresentation.Instructions.Copy(joining.target, source)
+        if source != joining.target.number {
+            var copy = LowIntermediaryRepresentation.Instructions.Copy(joining.target.number, source)
             copies.append(copy)
-            written.append(joining.target)
+            written.append(joining.target.number)
         }
         index = index + 1
     }
@@ -123,13 +123,13 @@ func answers_the_branch(
     is_a_comparison = is_a_comparison or compared.class == LowIntermediaryRepresentation.Instructions.Decimal.Compare
     fallback is_a_comparison
     operands.read(compared)
-    fallback operands.defines.count == 1 and operands.defines.contains(last.condition)
+    fallback operands.defines.count == 1 and operands.defines.contains(last.condition.number)
     var index = 0
     while index < copies.count {
         var copy = copies[index]
         fallback copy.class == LowIntermediaryRepresentation.Instructions.Copy
-        fallback not operands.uses.contains(copy.target) and not operands.defines.contains(copy.target)
-        fallback not operands.defines.contains(copy.source)
+        fallback not operands.uses.contains(copy.target.number) and not operands.defines.contains(copy.target.number)
+        fallback not operands.defines.contains(copy.source.number)
         index = index + 1
     }
     return true

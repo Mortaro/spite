@@ -48,7 +48,7 @@ func count_a_definition(register: Integer) {
 
 func note_a_constant(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    var target = instruction.target
+    var target = instruction.target.number
     var count = state.work.definitions[target]
     crash count != null
     fallback count == 1 and target >= state.function.parameter_count
@@ -111,14 +111,14 @@ func note_the_decimals(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Copy: return
         LowIntermediaryRepresentation.Instructions.Check: return
         LowIntermediaryRepresentation.Instructions.Constant: return
-        LowIntermediaryRepresentation.Instructions.Load: rule_out_a_decimal(instruction.address)
-        LowIntermediaryRepresentation.Instructions.Store: rule_out_a_decimal(instruction.address)
-        LowIntermediaryRepresentation.Instructions.Call: rule_out_a_decimal(instruction.presence)
+        LowIntermediaryRepresentation.Instructions.Load: rule_out_a_decimal(instruction.address.number)
+        LowIntermediaryRepresentation.Instructions.Store: rule_out_a_decimal(instruction.address.number)
+        LowIntermediaryRepresentation.Instructions.Call: rule_out_a_decimal(instruction.presence.number)
         LowIntermediaryRepresentation.Instructions.CallAt: note_a_decimal_call_at(instruction)
         LowIntermediaryRepresentation.Instructions.ImportCall: return
         LowIntermediaryRepresentation.Instructions.SystemPrimitive: return
         LowIntermediaryRepresentation.Instructions.VectorLoop: return
-        LowIntermediaryRepresentation.Instructions.Return: rule_out_a_decimal(instruction.presence)
+        LowIntermediaryRepresentation.Instructions.Return: rule_out_a_decimal(instruction.presence.number)
         LowIntermediaryRepresentation.Instructions.ForeignAddress: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.DataAddress: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.FunctionAddress: rule_out_every_operand(instruction)
@@ -141,17 +141,17 @@ func note_the_decimals(instruction: Compiler.Instruction) {
         LowIntermediaryRepresentation.Instructions.Exit: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.Arithmetic: rule_out_every_operand(instruction)
         LowIntermediaryRepresentation.Instructions.Compare: rule_out_every_operand(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: rule_out_a_decimal(instruction.condition)
+        LowIntermediaryRepresentation.Instructions.Select: rule_out_a_decimal(instruction.condition.number)
     }
 }
 
 func spread_through_a_copy(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
-        spread_between(instruction.target, instruction.when_true)
-        spread_between(instruction.target, instruction.when_false)
+        spread_between(instruction.target.number, instruction.when_true.number)
+        spread_between(instruction.target.number, instruction.when_false.number)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    spread_between(instruction.target, instruction.source)
+    spread_between(instruction.target.number, instruction.source.number)
 }
 
 func spread_between(target: Integer, source: Integer) {
@@ -175,9 +175,9 @@ func note_a_decimal_arithmetic(arithmetic: LowIntermediaryRepresentation.Instruc
     if arithmetic.is_double {
         size = 8
     }
-    note_a_decimal_size(arithmetic.target, size)
-    note_a_decimal_size(arithmetic.left, size)
-    note_a_decimal_size(arithmetic.right, size)
+    note_a_decimal_size(arithmetic.target.number, size)
+    note_a_decimal_size(arithmetic.left.number, size)
+    note_a_decimal_size(arithmetic.right.number, size)
 }
 
 func note_a_decimal_compare(compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare) {
@@ -185,28 +185,28 @@ func note_a_decimal_compare(compare: LowIntermediaryRepresentation.Instructions.
     if compare.is_double {
         size = 8
     }
-    note_a_decimal_size(compare.left, size)
-    note_a_decimal_size(compare.right, size)
-    rule_out_a_decimal(compare.target)
+    note_a_decimal_size(compare.left.number, size)
+    note_a_decimal_size(compare.right.number, size)
+    rule_out_a_decimal(compare.target.number)
 }
 
 func note_a_decimal_conversion(conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion) {
     if conversion.from_decimal_size > 0 {
-        note_a_decimal_size(conversion.source, conversion.from_decimal_size)
-        note_a_decimal_size(conversion.beside, conversion.from_decimal_size)
+        note_a_decimal_size(conversion.source.number, conversion.from_decimal_size)
+        note_a_decimal_size(conversion.beside.number, conversion.from_decimal_size)
     } else {
-        rule_out_a_decimal(conversion.source)
+        rule_out_a_decimal(conversion.source.number)
     }
     if conversion.to_decimal_size > 0 {
-        note_a_decimal_size(conversion.target, conversion.to_decimal_size)
+        note_a_decimal_size(conversion.target.number, conversion.to_decimal_size)
     } else {
-        rule_out_a_decimal(conversion.target)
+        rule_out_a_decimal(conversion.target.number)
     }
 }
 
 func note_a_decimal_call_at(call: LowIntermediaryRepresentation.Instructions.CallAt) {
-    rule_out_a_decimal(call.address)
-    rule_out_a_decimal(call.presence)
+    rule_out_a_decimal(call.address.number)
+    rule_out_a_decimal(call.presence.number)
 }
 
 func note_a_decimal_size(register: Integer, size: Integer) {

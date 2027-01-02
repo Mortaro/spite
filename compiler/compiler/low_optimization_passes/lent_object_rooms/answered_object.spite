@@ -26,10 +26,10 @@ func read() {
 func read_an_answer(block: LowIntermediaryRepresentation.LowBlock) {
     var returning = block.instructions.last
     fallback returning.class == LowIntermediaryRepresentation.Instructions.Return
-    if returning.source < function.parameter_count or returning.presence >= 0 or returning.is_a_suspension {
+    if returning.source.number < function.parameter_count or returning.presence.number >= 0 or returning.is_a_suspension {
         is_always_made = false
-    } else if not answers.contains(returning.source) {
-        answers.append(returning.source)
+    } else if not answers.contains(returning.source.number) {
+        answers.append(returning.source.number)
     }
 }
 
@@ -49,7 +49,7 @@ func read_the_numbers(block: LowIntermediaryRepresentation.LowBlock) {
     while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-            constants[instruction.target] = instruction.number
+            constants[instruction.target.number] = instruction.number
         }
         operands.read(instruction)
         operands.defines.each(count_a_definition)
@@ -82,12 +82,12 @@ func read_what_it_makes(block: LowIntermediaryRepresentation.LowBlock, block_ind
 
 func is_an_answer_made(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
-    return answers.contains(instruction.target)
+    return answers.contains(instruction.target.number)
 }
 
 func is_like_the_others(allocate: LowIntermediaryRepresentation.Instructions.Allocate): Boolean {
-    var bytes = constants[allocate.size]
-    fallback bytes != null and definitions[allocate.size] == 1 and definitions[allocate.target] == 1
+    var bytes = constants[allocate.size.number]
+    fallback bytes != null and definitions[allocate.size.number] == 1 and definitions[allocate.target.number] == 1
     if made == null {
         size = bytes
         return true

@@ -93,8 +93,8 @@ func note_a_definition(instruction: Compiler.Instruction) {
         index = index + 1
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Constant
-    constant_known[instruction.target] = true
-    constant_values[instruction.target] = instruction.number
+    constant_known[instruction.target.number] = true
+    constant_values[instruction.target.number] = instruction.number
 }
 
 func defined_once(register: Integer): Boolean {
@@ -105,13 +105,13 @@ func defined_once(register: Integer): Boolean {
 # ../../../documentation/optimizations.md#a-class-word-nothing-reads-is-left-out
 func note_an_allocation(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Allocate
-    fallback defined_once(instruction.target) and program.has_a_class_word(instruction.class_id)
-    roots[instruction.target] = instruction.target
+    fallback defined_once(instruction.target.number) and program.has_a_class_word(instruction.class_id)
+    roots[instruction.target.number] = instruction.target.number
 }
 
 func note_an_alias(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Copy
-    note_a_copied_root(instruction.target, instruction.source)
+    note_a_copied_root(instruction.target.number, instruction.source.number)
 }
 
 func note_a_copied_root(target: Integer, source: Integer) {
@@ -136,8 +136,8 @@ func root_of(register: Integer): Integer {
 func note_a_written_text(instruction: Compiler.Instruction) {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress
     var size = program.constant_text_buffers[instruction.label]
-    fallback size != null and defined_once(instruction.target)
-    written_texts[instruction.target] = instruction.label
+    fallback size != null and defined_once(instruction.target.number)
+    written_texts[instruction.target.number] = instruction.label
 }
 
 func note_a_header_store(instruction: Compiler.Instruction) {
@@ -146,15 +146,15 @@ func note_a_header_store(instruction: Compiler.Instruction) {
 }
 
 func note_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
-    var root = root_of(stored.address)
+    var root = root_of(stored.address.number)
     fallback root >= 0 and stored.offset == 0
     var count = header_counts[root]
     crash count != null
     header_counts[root] = count + 1
     var width = program.class_word_width
-    var known = stored.width == width and not stored.is_swapped and defined_once(stored.source)
-    fallback known and constant_known[stored.source] == true
-    var value = constant_values[stored.source]
+    var known = stored.width == width and not stored.is_swapped and defined_once(stored.source.number)
+    fallback known and constant_known[stored.source.number] == true
+    var value = constant_values[stored.source.number]
     crash value != null
     header_values[root] = value
     header_known[root] = is_a_class(value)
@@ -175,8 +175,8 @@ func check_the_order(block_index: Integer) {
     while index < block.instructions.count {
         var instruction = block.instructions[index]
         if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-            if root_of(instruction.target) >= 0 {
-                seen.append(instruction.target)
+            if root_of(instruction.target.number) >= 0 {
+                seen.append(instruction.target.number)
             }
         } else {
             check_an_early_use(instruction, seen, stored)
@@ -195,7 +195,7 @@ func check_the_order(block_index: Integer) {
 
 func check_an_early_use(instruction: Compiler.Instruction, seen: List<Integer>, stored: List<Integer>) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var root = root_of(instruction.address)
+        var root = root_of(instruction.address.number)
         if instruction.offset == 0 and seen.contains(root) and not stored.contains(root) {
             stored.append(root)
             return
@@ -237,23 +237,23 @@ func known_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compil
     if loaded.region == "String._length" {
         return known_length(loaded)
     }
-    var root = root_of(loaded.address)
+    var root = root_of(loaded.address.number)
     fallback root >= 0 and loaded.offset == 0 and loaded.width == program.class_word_width and not loaded.is_swapped
     fallback header_known[root] == true and header_counts[root] == 1
     var value = header_values[root]
     crash value != null
-    return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, value)
+    return LowIntermediaryRepresentation.Instructions.Constant(loaded.target.number, value)
 }
 
 # ../../../documentation/optimizations.md#a-text-literal-is-made-once-in-the-programs-data
 func known_length(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction? {
-    fallback loaded.address >= 0 and loaded.width == 'bits_32' and not loaded.is_swapped
-    var label = written_texts[loaded.address]
+    fallback loaded.address.number >= 0 and loaded.width == 'bits_32' and not loaded.is_swapped
+    var label = written_texts[loaded.address.number]
     crash label != null
     fallback label >= 0
     var bytes = program.data[label]
     crash bytes != null
     var length = bytes.read_integer_little_endian_at(loaded.offset)
     crash length != null
-    return LowIntermediaryRepresentation.Instructions.Constant(loaded.target, length)
+    return LowIntermediaryRepresentation.Instructions.Constant(loaded.target.number, length)
 }

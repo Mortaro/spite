@@ -8,17 +8,17 @@ func MemoryTranslating(starting_state: VectorLoopState) {
 func translate_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     var lanes = Lanes(state)
     var whole_translating = WholeTranslating(state)
-    var target = loaded.target
+    var target = loaded.target.number
     if target == state.counter or lanes.integer_at(state.chain_of, target) >= 0 or loaded.is_swapped {
         state.failed = true
         return
     }
-    if lanes.operand_kind(loaded.address) != 3 {
+    if lanes.operand_kind(loaded.address.number) != 3 {
         state.failed = true
         return
     }
     var size = widths.size_of_width(loaded.width)
-    var scale = lanes.long_at(state.scales, loaded.address)
+    var scale = lanes.long_at(state.scales, loaded.address.number)
     if scale != size {
         state.failed = true
         return
@@ -39,8 +39,8 @@ func translate_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     step.format = format
     step.width = loaded.width
     step.is_signed = loaded.is_signed
-    step.base = lanes.integer_at(state.bases, loaded.address)
-    var moved = lanes.long_at(state.shifts, loaded.address)
+    step.base = lanes.integer_at(state.bases, loaded.address.number)
+    var moved = lanes.long_at(state.shifts, loaded.address.number)
     var offset = moved + loaded.offset
     if offset < -1000000 or offset > 1000000 {
         state.failed = true
@@ -48,7 +48,7 @@ func translate_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     }
     var placed: Integer = offset
     step.offset = placed
-    note_a_stream(step.base, step.offset, size, false)
+    note_a_stream(step.base.number, step.offset, size, false)
     var lane = lanes.new_lane(format)
     step.target = lane
     state.looping.body.append(step)
@@ -57,20 +57,20 @@ func translate_a_load(loaded: LowIntermediaryRepresentation.Instructions.Load) {
 
 func translate_a_store(stored: LowIntermediaryRepresentation.Instructions.Store) {
     var lanes = Lanes(state)
-    if lanes.operand_kind(stored.address) != 3 or stored.is_swapped {
+    if lanes.operand_kind(stored.address.number) != 3 or stored.is_swapped {
         state.failed = true
         return
     }
     var size = widths.size_of_width(stored.width)
-    var scale = lanes.long_at(state.scales, stored.address)
+    var scale = lanes.long_at(state.scales, stored.address.number)
     if scale != size {
         state.failed = true
         return
     }
     var format: LowIntermediaryRepresentation.Vector.Step.Format = 'whole_32'
-    var source_kind = lanes.operand_kind(stored.source)
+    var source_kind = lanes.operand_kind(stored.source.number)
     if source_kind == 1 {
-        var source_lane = lanes.integer_at(state.lanes_of, stored.source)
+        var source_lane = lanes.integer_at(state.lanes_of, stored.source.number)
         format = lanes.lane_format_of(source_lane)
         if size == 4 and lanes.is_wide(format) or size < 4 and format == 'whole_64' {
             format = 'whole_32'
@@ -88,9 +88,9 @@ func translate_a_store(stored: LowIntermediaryRepresentation.Instructions.Store)
     var step = LowIntermediaryRepresentation.Vector.Step('store', -1)
     step.format = format
     step.width = stored.width
-    step.left = lanes.lane_in(stored.source, format, true)
-    step.base = lanes.integer_at(state.bases, stored.address)
-    var moved = lanes.long_at(state.shifts, stored.address)
+    step.left = lanes.lane_in(stored.source.number, format, true)
+    step.base = lanes.integer_at(state.bases, stored.address.number)
+    var moved = lanes.long_at(state.shifts, stored.address.number)
     var offset = moved + stored.offset
     if offset < -1000000 or offset > 1000000 {
         state.failed = true
@@ -99,7 +99,7 @@ func translate_a_store(stored: LowIntermediaryRepresentation.Instructions.Store)
     var placed: Integer = offset
     step.offset = placed
     fallback not state.failed
-    note_a_stream(step.base, step.offset, size, true)
+    note_a_stream(step.base.number, step.offset, size, true)
     state.looping.body.append(step)
 }
 

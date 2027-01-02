@@ -48,12 +48,12 @@ func note_a_loop(header: Integer) {
     var branch = testing.instructions.last
     fallback branch.class == LowIntermediaryRepresentation.Instructions.Branch
     fallback nests.holds(header, branch.when_true) and not nests.holds(header, branch.when_false)
-    var compared = compare_at_the_end_of(testing, branch.condition)
+    var compared = compare_at_the_end_of(testing, branch.condition.number)
     fallback compared
     fallback compared.comparison == 'less' and compared.is_signed
-    var counter = registers.same_value_of(compared.left)
-    fallback registers.is_never_negative(counter) and stays_through(header, compared.right)
-    var limited = LowIntermediaryRepresentation.LimitedLoop(header, entering, counter, compared.right)
+    var counter = registers.same_value_of(compared.left.number)
+    fallback registers.is_never_negative(counter) and stays_through(header, compared.right.number)
+    var limited = LowIntermediaryRepresentation.LimitedLoop(header, entering, counter, compared.right.number)
     follow_the_path(limited, branch.when_true)
     fallback not limited.limits.is_empty
     fallback held.lets_a_count_go(limited) or held.leaves_one_free(header)
@@ -98,7 +98,7 @@ func compare_at_the_end_of(
     var compared = block.instructions[block.instructions.count - 2]
     crash compared
     fallback compared.class == LowIntermediaryRepresentation.Instructions.Compare
-    fallback compared.target == condition and registers.definitions[condition] == 1
+    fallback compared.target.number == condition and registers.definitions[condition] == 1
     return compared
 }
 
@@ -149,11 +149,11 @@ func limit_tested_in(limited: LowIntermediaryRepresentation.LimitedLoop, block_i
     if branch.class != LowIntermediaryRepresentation.Instructions.Branch or branch.when_true == branch.when_false {
         return -1
     }
-    var compared = compare_at_the_end_of(block, branch.condition)
+    var compared = compare_at_the_end_of(block, branch.condition.number)
     if compared == null {
         return -1
     }
-    if registers.same_value_of(compared.left) != limited.counter or not stays_through(limited.header, compared.right) {
+    if registers.same_value_of(compared.left.number) != limited.counter or not stays_through(limited.header, compared.right.number) {
         return -1
     }
     var below = way_below(compared, branch)
@@ -161,7 +161,7 @@ func limit_tested_in(limited: LowIntermediaryRepresentation.LimitedLoop, block_i
         return -1
     }
     _going_on = below
-    return compared.right
+    return compared.right.number
 }
 
 func way_below(

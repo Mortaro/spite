@@ -9,16 +9,16 @@ func CompareExchange(starting_state: Generators.X64.EmitterState) {
 }
 
 func emit(exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange) {
-    frames.read_into(encoder.r11, exchanging.address)
-    frames.read_into(encoder.rax, exchanging.expected)
-    frames.read_into(encoder.rcx, exchanging.desired)
+    frames.read_into(encoder.r11, exchanging.address.number)
+    frames.read_into(encoder.rax, exchanging.expected.number)
+    frames.read_into(encoder.rcx, exchanging.desired.number)
     if exchanging.width == 'bits_32' {
         encoder.locked_compare_exchange_double_word(exchanging.offset)
         widen_the_exchanged(exchanging.is_signed)
     } else {
         encoder.locked_compare_exchange(exchanging.offset)
     }
-    frames.write_from(exchanging.target, encoder.rax)
+    frames.write_from(exchanging.target.number, encoder.rax)
 }
 
 func widen_the_exchanged(is_signed: Boolean) {

@@ -9,30 +9,30 @@ func Load(starting_state: Generators.X64.EmitterState) {
 }
 
 func emit(loaded: LowIntermediaryRepresentation.Instructions.Load) {
-    var reloaded = state.allocation.answers.is_rematerialised(loaded.target)
-    fallback not reloaded or state.allocation.answers.home_of(loaded.target) >= 0
-    var label = state.allocation.answers.data_label_of(loaded.address)
+    var reloaded = state.allocation.answers.is_rematerialised(loaded.target.number)
+    fallback not reloaded or state.allocation.answers.home_of(loaded.target.number) >= 0
+    var label = state.allocation.answers.data_label_of(loaded.address.number)
     if label >= 0 {
         emit_a_data_load(loaded, label)
         return
     }
-    frames.prepare_the_address(loaded.address, loaded.offset)
+    frames.prepare_the_address(loaded.address.number, loaded.offset)
     if loaded.is_swapped {
         encoder.load_from(encoder.rax, state.addressed_base, state.addressed_displacement, loaded.width, false)
         encoder.stop_indexing()
         encoder.swap_rax(loaded.width, loaded.is_signed)
-        frames.write_from(loaded.target, encoder.rax)
+        frames.write_from(loaded.target.number, encoder.rax)
         return
     }
-    var decimal = state.allocation.answers.decimal_home_of(loaded.target)
-    var decimal_size = state.allocation.answers.decimal_size_of(loaded.target)
+    var decimal = state.allocation.answers.decimal_home_of(loaded.target.number)
+    var decimal_size = state.allocation.answers.decimal_size_of(loaded.target.number)
     var whole = loaded.width == 'bits_64' or decimal_size == 4 and loaded.width == 'bits_32'
     if decimal >= 0 and whole {
         encoder.load_decimal_from(decimal, state.addressed_base, state.addressed_displacement, decimal_size == 8)
         encoder.stop_indexing()
         return
     }
-    var home = state.allocation.answers.home_of(loaded.target)
+    var home = state.allocation.answers.home_of(loaded.target.number)
     if home >= 0 {
         encoder.load_from(home, state.addressed_base, state.addressed_displacement, loaded.width, loaded.is_signed)
         encoder.stop_indexing()
@@ -40,20 +40,20 @@ func emit(loaded: LowIntermediaryRepresentation.Instructions.Load) {
     }
     encoder.load_from(encoder.rax, state.addressed_base, state.addressed_displacement, loaded.width, loaded.is_signed)
     encoder.stop_indexing()
-    frames.write_from(loaded.target, encoder.rax)
+    frames.write_from(loaded.target.number, encoder.rax)
 }
 
 # ../../../../documentation/optimizations.md#a-read-of-the-programs-data-is-one-instruction
 func emit_a_data_load(loaded: LowIntermediaryRepresentation.Instructions.Load, label: Integer) {
-    var decimal = state.allocation.answers.decimal_home_of(loaded.target)
+    var decimal = state.allocation.answers.decimal_home_of(loaded.target.number)
     if decimal >= 0 {
-        var decimal_size = state.allocation.answers.decimal_size_of(loaded.target)
+        var decimal_size = state.allocation.answers.decimal_size_of(loaded.target.number)
         var decimal_at = encoder.load_decimal_at_label(decimal, decimal_size == 8)
         var decimal_fixup = Generators.X64.Fixup(decimal_at, "", label)
         state.data_fixups.append(decimal_fixup)
         return
     }
-    var home = state.allocation.answers.home_of(loaded.target)
+    var home = state.allocation.answers.home_of(loaded.target.number)
     var register = encoder.rax
     if home >= 0 {
         register = home
@@ -62,5 +62,5 @@ func emit_a_data_load(loaded: LowIntermediaryRepresentation.Instructions.Load, l
     var fixup = Generators.X64.Fixup(at, "", label)
     state.data_fixups.append(fixup)
     fallback home < 0
-    frames.write_from(loaded.target, encoder.rax)
+    frames.write_from(loaded.target.number, encoder.rax)
 }

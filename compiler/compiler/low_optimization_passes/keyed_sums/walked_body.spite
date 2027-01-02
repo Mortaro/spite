@@ -88,9 +88,9 @@ func _follow_one(instructions: List<Compiler.Instruction>, at: Integer) {
         _refuses = true
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        _know(instruction.target, instruction.number)
+        _know(instruction.target.number, instruction.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        _hand_on(instruction.target, instruction.source)
+        _hand_on(instruction.target.number, instruction.source.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Select {
         _follow_a_pick(instruction)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
@@ -176,33 +176,33 @@ func _write(instruction: Compiler.Instruction) {
 }
 
 func _follow_a_comparison(compare: LowIntermediaryRepresentation.Instructions.Compare) {
-    if compare.target != _loop.condition {
+    if compare.target.number != _loop.condition {
         _write(compare)
         return
     }
     if _key_matches {
-        _know(compare.target, 1)
+        _know(compare.target.number, 1)
         return
     }
-    _know(compare.target, 0)
+    _know(compare.target.number, 0)
 }
 
 func _follow_a_pick(pick: LowIntermediaryRepresentation.Instructions.Select) {
-    var chosen = _number_of(pick.condition)
+    var chosen = _number_of(pick.condition.number)
     if chosen == null {
         _write(pick)
         return
     }
     if chosen == 0 {
-        _hand_on(pick.target, pick.when_false)
+        _hand_on(pick.target.number, pick.when_false.number)
         return
     }
-    _hand_on(pick.target, pick.when_true)
+    _hand_on(pick.target.number, pick.when_true.number)
 }
 
 func _follow_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean) {
-    var left = _number_of(arithmetic.left)
-    var right = _number_of(arithmetic.right)
+    var left = _number_of(arithmetic.left.number)
+    var right = _number_of(arithmetic.right.number)
     fallback not _is_settled(arithmetic, left, right)
     if not is_checked {
         _write(arithmetic)
@@ -224,11 +224,11 @@ func _is_settled(
     fallback not arithmetic.wraps
     var operator = arithmetic.operator
     if operator == 'subtract' and _is_a_flag(left) and _is_a_flag(right) and left != null and right != null {
-        _know(arithmetic.target, left - right)
+        _know(arithmetic.target.number, left - right)
         return true
     }
     if operator == 'bits_and' and (left == 0 or right == 0) {
-        _know(arithmetic.target, 0)
+        _know(arithmetic.target.number, 0)
         return true
     }
     var nothing: Long = 0
@@ -237,11 +237,11 @@ func _is_settled(
     }
     var keeps_the_other = operator == 'add' or operator == 'bits_or' or operator == 'bits_xor' or operator == 'bits_and'
     if right == nothing and (keeps_the_other or operator == 'subtract') {
-        _hand_on(arithmetic.target, arithmetic.left)
+        _hand_on(arithmetic.target.number, arithmetic.left.number)
         return true
     }
     fallback left == nothing and keeps_the_other
-    _hand_on(arithmetic.target, arithmetic.right)
+    _hand_on(arithmetic.target.number, arithmetic.right.number)
     return true
 }
 
@@ -253,7 +253,7 @@ func _write_watched(arithmetic: LowIntermediaryRepresentation.Instructions.Arith
     var wide = arithmetic.copy()
     wide.width = 'bits_64'
     _write(wide)
-    var sum = _place_of(arithmetic.target)
+    var sum = _place_of(arithmetic.target.number)
     var past = fresh()
     var constant = LowIntermediaryRepresentation.Instructions.Constant(past, _past_an_integer)
     _add(constant)
@@ -281,13 +281,13 @@ func _follow_decimals(arithmetic: LowIntermediaryRepresentation.Instructions.Dec
     if arithmetic.is_double {
         minus_zero = _minus_zero_of_a_double
     }
-    var left = _number_of(arithmetic.left)
-    var right = _number_of(arithmetic.right)
+    var left = _number_of(arithmetic.left.number)
+    var right = _number_of(arithmetic.right.number)
     var adds_nothing = arithmetic.operator == 'add' and right == minus_zero
     if adds_nothing or arithmetic.operator == 'subtract' and right == 0 {
-        _hand_on(arithmetic.target, arithmetic.left)
+        _hand_on(arithmetic.target.number, arithmetic.left.number)
     } else if arithmetic.operator == 'add' and left == minus_zero {
-        _hand_on(arithmetic.target, arithmetic.right)
+        _hand_on(arithmetic.target.number, arithmetic.right.number)
     } else {
         _write(arithmetic)
     }

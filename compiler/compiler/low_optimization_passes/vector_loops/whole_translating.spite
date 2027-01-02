@@ -42,14 +42,14 @@ func translate_a_whole(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
     step.format = format
     step.is_signed = arithmetic.is_signed
     switch operator {
-        'add': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'subtract': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'multiply': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'bits_and': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'bits_or': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'bits_xor': step.right = lanes.lane_in(arithmetic.right, format, true)
-        'shift_left': step.offset = shift_count_of(arithmetic.right, format)
-        'shift_right': step.offset = shift_count_of(arithmetic.right, format)
+        'add': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'subtract': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'multiply': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'bits_and': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'bits_or': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'bits_xor': step.right = lanes.lane_in(arithmetic.right.number, format, true)
+        'shift_left': step.offset = shift_count_of(arithmetic.right.number, format)
+        'shift_right': step.offset = shift_count_of(arithmetic.right.number, format)
         'rotate_right': state.failed = true
         'divide': state.failed = true
         'remainder': state.failed = true
@@ -61,12 +61,12 @@ func translate_a_whole(arithmetic: LowIntermediaryRepresentation.Instructions.Ar
         state.failed = true
     }
     fallback not state.failed
-    step.left = lanes.lane_in(arithmetic.left, format, keeps_low_bits)
+    step.left = lanes.lane_in(arithmetic.left.number, format, keeps_low_bits)
     fallback not state.failed
     var lane = lanes.new_lane(format)
     step.target = lane
     state.looping.body.append(step)
-    lanes.set_lane(arithmetic.target, lane)
+    lanes.set_lane(arithmetic.target.number, lane)
 }
 
 func shift_count_of(register: Integer, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
@@ -89,12 +89,12 @@ func shift_count_of(register: Integer, format: LowIntermediaryRepresentation.Vec
 
 func translate_a_whole_link(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic, is_checked: Boolean) {
     var lanes = Lanes(state)
-    var accumulator = lanes.integer_at(state.chain_of, arithmetic.target)
-    var chained = arithmetic.left
-    var term = arithmetic.right
-    if state.chain_of[arithmetic.right] == accumulator and arithmetic.right != arithmetic.left {
-        chained = arithmetic.right
-        term = arithmetic.left
+    var accumulator = lanes.integer_at(state.chain_of, arithmetic.target.number)
+    var chained = arithmetic.left.number
+    var term = arithmetic.right.number
+    if state.chain_of[arithmetic.right.number] == accumulator and arithmetic.right.number != arithmetic.left.number {
+        chained = arithmetic.right.number
+        term = arithmetic.left.number
     }
     if state.chain_of[chained] != accumulator and chained != accumulator {
         state.failed = true
@@ -119,14 +119,14 @@ func translate_a_whole_link(arithmetic: LowIntermediaryRepresentation.Instructio
     }
     fallback not state.failed
     var lane = 0
-    if arithmetic.target == accumulator {
+    if arithmetic.target.number == accumulator {
         lane = accumulator_lane_of(accumulator)
     } else {
         lane = lanes.new_lane(format)
     }
     step.target = lane
     state.looping.body.append(step)
-    lanes.set_lane(arithmetic.target, lane)
+    lanes.set_lane(arithmetic.target.number, lane)
 }
 
 func lane_of_a_term(term: Integer, width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
@@ -185,7 +185,7 @@ func setup_index_of(accumulator: Integer): Integer {
     var index = 0
     while index < state.looping.setup.count {
         var step = state.looping.setup[index]
-        if step.operation == 'zero' and step.source == accumulator {
+        if step.operation == 'zero' and step.source.number == accumulator {
             return index
         }
         index = index + 1

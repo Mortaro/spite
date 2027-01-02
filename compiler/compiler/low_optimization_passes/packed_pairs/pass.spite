@@ -82,7 +82,7 @@ func block_after(block_index: Integer): Integer {
 
 func pair_a_store(line: StraightLine, place: Integer, store: LowIntermediaryRepresentation.Instructions.Store) {
     fallback store.width == 'bits_32' and not store.is_swapped and store.offset >= 0 and store.offset % 4 == 0
-    fallback line.is_steady(store.address) and shared_regions.is_one_threads(store.region)
+    fallback line.is_steady(store.address.number) and shared_regions.is_one_threads(store.region)
     var comes_first = store.offset % 8 == 0
     var beside = store.offset + 4
     if not comes_first {
@@ -137,7 +137,7 @@ func write_the_group(line: StraightLine, group: Group, own_store_place: Integer,
     crash root
     var first = group.first_store
     var together = LowIntermediaryRepresentation.Instructions.Store(
-        first.address,
+        first.address.number,
         first.offset,
         root.made,
         'bits_64',
@@ -184,7 +184,7 @@ func read_of(line: StraightLine, pair: Pair): Compiler.Instruction {
     paired_regions[pair.region_key] = true
     return LowIntermediaryRepresentation.Instructions.Load(
         pair.made,
-        first.address,
+        first.address.number,
         first.offset,
         'bits_64',
         false,

@@ -173,10 +173,10 @@ func allocates_a_member(block: LowIntermediaryRepresentation.LowBlock, members: 
     var index = 0
     while index < block.instructions.count {
         var instruction = block.instructions[index]
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and members[instruction.target] == true {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate and members[instruction.target.number] == true {
             return true
         }
-        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) and members[instruction.target] == true {
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) and members[instruction.target.number] == true {
             return true
         }
         index = index + 1
@@ -396,10 +396,10 @@ func makes_one_at_a_time(block: LowIntermediaryRepresentation.LowBlock, block_in
 
 func makes_a_member(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Allocate {
-        return dense_of(instruction.target) >= 0
+        return dense_of(instruction.target.number) >= 0
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call and makers.contains(instruction.function) {
-        return dense_of(instruction.target) >= 0
+        return dense_of(instruction.target.number) >= 0
     }
     return false
 }
@@ -425,8 +425,8 @@ func copies_are_moves(function: LowIntermediaryRepresentation.LowFunction, membe
 
 func is_a_move(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        var place = dense_of(instruction.source)
-        if place < 0 or instruction.source == instruction.target {
+        var place = dense_of(instruction.source.number)
+        if place < 0 or instruction.source.number == instruction.target.number {
             return true
         }
         return live_now[place] != true
@@ -529,7 +529,7 @@ func follow_the_holders(
         crash instruction
         var is_handed_on = false
         if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-            var source = dense_of(instruction.source)
+            var source = dense_of(instruction.source.number)
             is_handed_on = source >= 0 and holding[source] == true
         }
         operands.read(instruction)

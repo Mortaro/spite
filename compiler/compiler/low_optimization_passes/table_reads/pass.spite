@@ -70,31 +70,31 @@ func is_written_once(register: Integer): Boolean {
 
 func note_a_source(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Constant {
-        if is_written_once(instruction.target) {
-            constants[instruction.target] = instruction.number
+        if is_written_once(instruction.target.number) {
+            constants[instruction.target.number] = instruction.number
         }
-    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress and (is_written_once(instruction.target) and tables.holds(instruction.label)) {
-        labels[instruction.target] = instruction.label
-        places[instruction.target] = 0
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.DataAddress and (is_written_once(instruction.target.number) and tables.holds(instruction.label)) {
+        labels[instruction.target.number] = instruction.label
+        places[instruction.target.number] = 0
     }
 }
 
 func follow(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Copy {
-        lead(instruction.target, instruction.source, 0)
+        lead(instruction.target.number, instruction.source.number, 0)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Arithmetic {
         fallback instruction.operator == 'add' and instruction.width == 'bits_64'
-        lead(instruction.target, instruction.left, constants[instruction.right])
-        lead(instruction.target, instruction.right, constants[instruction.left])
+        lead(instruction.target.number, instruction.left.number, constants[instruction.right.number])
+        lead(instruction.target.number, instruction.right.number, constants[instruction.left.number])
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
         var pointed = pointer_read_by(instruction)
-        fallback pointed != null and not labels.contains(instruction.target)
+        fallback pointed != null and not labels.contains(instruction.target.number)
         var target = tables.program.pointer_targets[pointed]
         var label = tables.program.pointer_target_labels[pointed]
         crash target != null and label != null
-        fallback tables.holds(label) and is_written_once(instruction.target)
-        labels[instruction.target] = label
-        places[instruction.target] = target
+        fallback tables.holds(label) and is_written_once(instruction.target.number)
+        labels[instruction.target.number] = label
+        places[instruction.target.number] = target
         has_grown = true
     }
 }
@@ -112,14 +112,14 @@ func lead(target: Integer, source: Integer, distance: Long?) {
 }
 
 func place_read_by(loaded: LowIntermediaryRepresentation.Instructions.Load): Integer? {
-    var place = places[loaded.address]
+    var place = places[loaded.address.number]
     fallback place != null and _farthest >= place
     fallback loaded.offset >= 0 and _farthest >= loaded.offset
     return place + loaded.offset
 }
 
 func pointer_read_by(loaded: LowIntermediaryRepresentation.Instructions.Load): Integer? {
-    var label = labels[loaded.address]
+    var label = labels[loaded.address.number]
     var place = place_read_by(loaded)
     fallback label != null and place != null and loaded.width == 'bits_64' and not loaded.is_swapped
     return tables.pointer_at(label, place)
@@ -141,10 +141,10 @@ func read_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
 
 func reads_through_a_label(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        return labels.contains(instruction.address)
+        return labels.contains(instruction.address.number)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Compare
-    return labels.contains(instruction.left)
+    return labels.contains(instruction.left.number)
 }
 
 func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compiler.Instruction>): Boolean {
@@ -152,7 +152,7 @@ func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compi
         return is_a_known_presence(instruction, made)
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Load
-    var label = labels[instruction.address]
+    var label = labels[instruction.address.number]
     var place = place_read_by(instruction)
     fallback label != null and place != null
     var pointed = pointer_read_by(instruction)
@@ -160,12 +160,12 @@ func is_read_while_compiling(instruction: Compiler.Instruction, made: List<Compi
         var target = tables.program.pointer_targets[pointed]
         var target_label = tables.program.pointer_target_labels[pointed]
         crash target != null and target_label != null
-        point_at(instruction.target, target_label, target, made)
+        point_at(instruction.target.number, target_label, target, made)
         return true
     }
     var number = tables.number_at(label, place, instruction)
     fallback number != null
-    var known = LowIntermediaryRepresentation.Instructions.Constant(instruction.target, number)
+    var known = LowIntermediaryRepresentation.Instructions.Constant(instruction.target.number, number)
     made.append(known)
     return true
 }
@@ -175,12 +175,12 @@ func is_a_known_presence(
     made: List<Compiler.Instruction>,
 ): Boolean {
     fallback compared.comparison == 'equal' or compared.comparison == 'not_equal'
-    fallback labels.contains(compared.left) and constants[compared.right] == 0
+    fallback labels.contains(compared.left.number) and constants[compared.right.number] == 0
     var answer: Long = 0
     if compared.comparison == 'not_equal' {
         answer = 1
     }
-    var known = LowIntermediaryRepresentation.Instructions.Constant(compared.target, answer)
+    var known = LowIntermediaryRepresentation.Instructions.Constant(compared.target.number, answer)
     made.append(known)
     return true
 }
