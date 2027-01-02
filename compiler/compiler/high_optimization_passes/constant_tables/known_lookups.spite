@@ -2,11 +2,12 @@
 
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
+var made = Dictionary<String, Model.FunctionModel>()
 var program: HighIntermediaryRepresentation.HighProgram
 var tables: Dictionary<String, HighIntermediaryRepresentation.ConstantTable>
 var entries: EntryReads
-var made = Dictionary<String, Model.FunctionModel>()
 var building: HighOptimizationPasses.FunctionBuilding
+
 var _asked_one_after_another = 8
 var _asked_in_one_half = 4
 
@@ -22,9 +23,8 @@ func KnownLookups(
 
 func write() {
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    var count = program.built_functions.count
     var index = 0
-    while index < count {
+    while index < program.built_functions.count {
         var function = program.built_functions[index]
         rewriting.rewrite_block(function.body)
         index = index + 1
@@ -33,26 +33,42 @@ func write() {
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call
-    return looked_up(value)
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        var held = value.receiver
+        if held.class == HighIntermediaryRepresentation.Values.AttributeRead {
+            return looked_up(value, held)
+        }
+    }
+    return value
 }
 
-func looked_up(call: HighIntermediaryRepresentation.Values.Call): Compiler.Value {
-    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
-    fallback call.value_type.is_nullable
-    var held = call.receiver
-    fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var table = tables[held.attribute.key]
-    fallback table and table.is_a_dictionary and table.class_key == call.function.owner
+func looked_up(
+    call: HighIntermediaryRepresentation.Values.Call,
+    held: HighIntermediaryRepresentation.Values.AttributeRead,
+): Compiler.Value {
+    var lookup = lookup_for(call, held)
+    if lookup == null {
+        return call
+    }
+    building.replaced(call.function)
     var asked = call.arguments[0]
     crash asked
-    fallback not is_a_constant(asked) and asks_plain_keys(table, asked.value_type)
-    var lookup = lookup_of(held.attribute, table, asked.value_type, call.value_type)
-    fallback lookup
-    building.replaced(call.function)
     var arguments = List<Compiler.Value>()
     arguments.append(asked)
     return HighIntermediaryRepresentation.Values.Call(lookup, held.object, arguments, call.index_path, call.index_hint)
+}
+
+func lookup_for(
+    call: HighIntermediaryRepresentation.Values.Call,
+    held: HighIntermediaryRepresentation.Values.AttributeRead,
+): Model.FunctionModel? {
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    fallback call.value_type.is_nullable
+    var table = tables[held.attribute.key]
+    fallback table and table.is_a_dictionary and table.class_key == call.function.owner
+    var asked = call.arguments[0]
+    fallback not is_a_constant(asked) and asks_plain_keys(table, asked.value_type)
+    return lookup_of(held.attribute, table, asked.value_type, call.value_type)
 }
 
 func is_a_constant(value: Compiler.Value): Boolean {
@@ -106,7 +122,19 @@ func lookup_of(
     var answered_null = HighIntermediaryRepresentation.Statements.Return(missing, 0)
     body.statements.append(answered_null)
     var is_synthetic = true
-    var lookup = Model.FunctionModel("_known${attribute.name}", owner.key, answer, null, null, null, null, is_synthetic, false, false, false)
+    var lookup = Model.FunctionModel(
+        "_known${attribute.name}",
+        owner.key,
+        answer,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
     var parameter = Model.ParameterModel("key", key_type, false)
     lookup.parameters.append(parameter)
     owner.declared_functions.append(lookup)
