@@ -6,9 +6,9 @@
 #      build that compiler, and in the base's compiler/compiler run it with --validate-unreached > report.txt
 #      (each line REGISTER_READ|path|line|column|attribute|class is one read of an instruction's attribute).
 #   2. python3 compiler/scripts/registers/rewrite.py report.txt
-#      It turns the declarations below into registers and adds `.number` to every read of one the report names. A read of a list
-#      of registers is written by hand.
-#   3. The commits written by hand go on top.
+#      It turns the declarations below into registers and adds `.number` to every read of one the report names.
+#   3. In compiler/compiler, run `spite --validate-unreached > checked.txt`, then lists.py checked.txt and narrowed.py, and again
+#      until the check finds nothing; what they print as "by hand" is written by hand. The walks that copy go on top.
 #
 # A write needs nothing: `Register(from: Integer)` takes the number. A read in a text's hole needs nothing either: `String(from: Register)`
 # prints the number (the report gives such a read column 1). A read answers the number through `.number`, so every

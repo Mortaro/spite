@@ -42,7 +42,8 @@ threads, the loop that runs waiting work, the handler of a fault.
 An instruction holds its registers as `Register`, and its sizes, offsets, block numbers and labels as `Integer` (D5639). So a walk
 over an instruction's attributes tells them apart by their class: the one that copies an instruction into another function moves
 each `Attribute<Register>` and each `Attribute<List<Register>>` by the same rule, whatever the instruction is, and only the
-instructions that leave or enter a block are written out by hand.
+instructions that leave or enter a block are written out by hand. Unrolling copies an instruction in its own function, so its
+walk only gives each list a list of its own.
 
 `Register(from: Integer)` lets every place that makes an instruction hand it a number, and `register.number` is the number
 again. A register prints as its number, so `--inspect=low-ir` reads as before.
