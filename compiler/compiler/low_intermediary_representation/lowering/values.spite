@@ -1,4 +1,5 @@
 var state = FunctionLoweringState()
+var language_names = Model.LanguageNames()
 
 func Values(starting_state: FunctionLoweringState) {
     state = starting_state
@@ -224,6 +225,7 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
         return held_back(target)
     }
     var two_words = TwoWordValues(state)
+    two_words.open_a_short_text(object.value, attribute, target)
     var class_word = two_words.class_word_of_a_place(object.value, attribute, region)
     if class_word >= 0 {
         var lowered = Lowered(target, class_word)
@@ -378,6 +380,13 @@ func lower_make_object(made: HighIntermediaryRepresentation.Values.MakeObject): 
         return lowering.single(nothing_made)
     }
     var class_key = made.value_type.name
+    if made.is_shared_while_empty {
+        var sharing = SharedEmptyLists(state)
+        var shared = sharing.address_of(class_key)
+        if shared >= 0 {
+            return lowering.single(shared)
+        }
+    }
     var made_model = state.layout.program.class_named(class_key)
     crash made_model
     if state.program.static_classes.contains(class_key) {
@@ -1202,7 +1211,7 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
     singletons.halt_on_state(
         slot,
         3,
-        "spite: a drop() at exit read the {kind} of {object.described} after it was let go: at exit the program's singletons go first, then the library's singletons and the reflection objects, newest first\n",
+        "spite: a {language_names.disposal_name}() at exit read the {kind} of {object.described} after it was let go: at exit the program's singletons go first, then the library's singletons and the reflection objects, newest first\n",
     )
     var thread = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.ThreadIdentity(thread)

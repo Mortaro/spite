@@ -17,6 +17,7 @@ var number_kind = 2
 var address_kind = 3
 
 var _longest_text: Long = 2147483647
+var _tag_room = 8
 
 func TextJoins(starting_lowering: FunctionLowering) {
     lowering = starting_lowering
@@ -307,7 +308,6 @@ func empty_text(default_room: Integer): Integer {
 }
 
 func whole_text(room: Integer): Integer {
-    var one = lowering.constant(1)
     var offset = lowering.state.layout.inline_offset
     var inline_offset = lowering.constant(offset)
     var text_size_value = lowering.state.layout.size_of("String")
@@ -315,14 +315,58 @@ func whole_text(room: Integer): Integer {
     var buffer_size = unchecked('add', inline_offset, room)
     var whole_size = unchecked('add', text_size, buffer_size)
     var made = allocated("String", whole_size, text_size_value + offset)
+    fill_a_whole_text(made, room, 1)
+    return made
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func framed_text_from(address: Integer, length: Integer): Integer {
+    var room_value = lowering.state.layout.inline_room
+    var text_size_value = lowering.state.layout.size_of("String")
+    var zeroed = text_size_value + lowering.state.layout.inline_offset
+    var made = framed_room("String", zeroed + room_value, zeroed)
+    header(made, "String")
+    var room = lowering.constant(room_value)
+    fill_a_whole_text(made, room, 2)
+    var storage = lowering.storage_of(buffer_of(made))
+    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(storage, address, length, false)
+    lowering.emit(copied)
+    store_the_length(made, length)
+    return made
+}
+
+# ../../../documentation/optimizations.md#the-allocators-tag-carries-the-class-number
+func framed_room(class_key: String, size: Integer, zeroed_bytes: Integer): Integer {
+    var tag_offset = lowering.state.program.header.class_number_place()
+    var class_id = lowering.state.class_number(class_key)
+    if tag_offset == 0 or class_id <= 0 {
+        return lowering.frame_room(size, zeroed_bytes)
+    }
+    var base = lowering.frame_room(size + _tag_room, zeroed_bytes + _tag_room)
+    var past_the_tag = lowering.constant(_tag_room)
+    var made = unchecked('add', base, past_the_tag)
+    var class_number = lowering.constant(class_id)
+    var width = lowering.state.program.header.placed_tag_width()
+    var tagged = LowIntermediaryRepresentation.Instructions.Store(made, tag_offset, class_number, width, "", false)
+    lowering.emit(tagged)
+    return made
+}
+
+func fill_a_whole_text(made: Integer, room: Integer, text_flag: Integer) {
+    var one = lowering.constant(1)
+    var offset = lowering.state.layout.inline_offset
+    var inline_offset = lowering.constant(offset)
+    var text_size_value = lowering.state.layout.size_of("String")
+    var text_size = lowering.constant(text_size_value)
     var buffer = unchecked('add', made, text_size)
     header(buffer, "Buffer")
     var flag = lowering.constant(1)
+    var marked = lowering.constant(text_flag)
     var text_flag_offset = lowering.state.layout.text_flag_offset
     var stored_text_flag = LowIntermediaryRepresentation.Instructions.Store(
         made,
         text_flag_offset,
-        flag,
+        marked,
         'bits_8',
         "",
         false,
@@ -370,7 +414,6 @@ func whole_text(room: Integer): Integer {
         false,
     )
     lowering.emit(stored_buffer)
-    return made
 }
 
 func allocated(class_key: String, size: Integer, zeroed_bytes: Integer): Integer {

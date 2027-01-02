@@ -436,7 +436,44 @@ func write_high_ir(high: HighIntermediaryRepresentation.HighProgram) {
         var fill_times = repeated.text
         pieces.add(fill_times)
     }
+    var short_texts_told_text = short_texts_told(high)
+    pieces.add(short_texts_told_text)
     tell_the_pieces(pieces)
+}
+
+# ../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func short_texts_told(high: HighIntermediaryRepresentation.HighProgram): String {
+    var lines = List<String>()
+    if not high.short_texts_in_their_object.is_empty {
+        var inside = high.short_texts_in_their_object.join(", ")
+        lines.append("short texts in their object: {inside}\n")
+    }
+    if high.layout {
+        var slots = high.layout.text_word_offsets.keys()
+        var slot_order = Compiler.TextOrder()
+        var sorted_slots = slot_order.sorted(slots)
+        var slot = 0
+        while slot < sorted_slots.count {
+            var slot_key = sorted_slots[slot]
+            var first = high.layout.offsets[slot_key]
+            var second = high.layout.text_word_offsets[slot_key]
+            crash first != null and second != null
+            lines.append("short text slot: {slot_key}: {first}+{second}\n")
+            slot = slot + 1
+        }
+    }
+    var apart = high.short_texts_apart.keys()
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(apart)
+    var index = 0
+    while index < sorted.count {
+        var key = sorted[index]
+        var why = high.short_texts_apart[key]
+        crash why != null
+        lines.append("short text apart from its object: {key}: {why}\n")
+        index = index + 1
+    }
+    return lines.join("")
 }
 
 func write_the_generated() {

@@ -128,6 +128,19 @@ atomic form accepts a union attribute (`SingletonForms.stays_the_same`, `is_a_pl
 decided per program. A default made at its first read (`store_the_first`) claims its place with one compare-exchange,
 so it is only ever an object, never such a union, and the lowering stops if that changes.
 
+## A short text attribute of two words
+
+A `String` attribute that [the proof `short_texts_in_their_object`](proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object)
+found takes 16 bytes: its pointer and, right behind it, a second word, `Layout.text_word_offsets`, which
+`Layout.text_word_offset_of` answers (-1 for every other attribute). A declared layout puts it after the pointer, a
+packed one places the two words together at a multiple of 16. So far the attribute is always in the pointer form: word 0
+is the text's pointer as before, and every store writes 0 into word 1 (`TwoWordValues.store_the_text_word`, called by
+`store_the_class_word`). Reads, counts, frees, copies and the cycle walk use word 0 only, so they answer as they did. A
+movable layout, which only a build that reloads has, gives no second word, and the proof finds nothing there anyway.
+`--inspect=high-ir` names each slot (`short text slot: Class.name: 16+24`).
+
+Keeping up to 15 bytes in the two words themselves is the next step (mortaro/spite#2101).
+
 ## A list item of two words
 
 A list of such a union keeps 16 bytes an item, the class word at +8: `Meanings.item_size_in` answers it from

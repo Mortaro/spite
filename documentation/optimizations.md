@@ -156,7 +156,7 @@ func sum_down(left: Long, total: Long): Long {
 
 What you can observe: `sum_down` goes three million deep without running out of room, and a crash report names it once
 instead of `repeated=`. Nothing may come after the call: `return left + sum_of(left - 1)` still adds afterwards, so it
-stays a call. It stays one too when the function makes or hands on something with a `drop()`, or something that may
+stays a call. It stays one too when the function makes or hands on something with a `dispose_foreign_resources()`, or something that may
 hold one, such as the list that `print` is given, and in a program that takes changes while it runs.
 
 ### Walks over classes, values and members are unrolled
@@ -236,7 +236,7 @@ calls `greet("loud")` runs `shout`. What you can observe: a smaller executable a
 When the compiler replaces a call (a [fused chain](#a-chain-of-loops-over-lists-runs-as-one-loop), a loop
 [in bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands), a folded dictionary), the function that call
 reached is not compiled if nothing else reaches it, and neither is what only it called. The executable carries only
-code the program can run. A constructor and `drop` are always compiled.
+code the program can run. A constructor and `dispose_foreign_resources` are always compiled.
 
 ### A function written into every one of its callers is not in the executable
 
@@ -278,7 +278,7 @@ when it runs as a step of a state machine (its frame outlives the call that star
 
 An argument read from a place the call may assign (an attribute the callee, or anything it calls, writes; a list
 slot; a back reference; the answer of a wait) is counted by the caller before the call and let go after it, so the
-call cannot free it under the callee. What you can observe: nothing but time. `drop()` runs at the same moment as
+call cannot free it under the callee. What you can observe: nothing but time. `dispose_foreign_resources()` runs at the same moment as
 before.
 
 ### An attribute a call cannot assign is passed without counting
@@ -299,7 +299,7 @@ func measure(at: Integer): Integer {
 
 `reading_at` and `offset_of` assign neither `readings`, `settings` nor `Settings.limits`, so both are passed
 uncounted. It does not apply when the call, or anything it reaches, assigns an attribute on the path (or one of that
-name through a shape), calls a function value, runs a `drop()` that may assign it, waits, or hands a function to C
+name through a shape), calls a function value, runs a `dispose_foreign_resources()` that may assign it, waits, or hands a function to C
 that may call it back; a path through a back reference is always counted. What you can observe: nothing but time.
 
 ### A name holding an item or an attribute is not counted
@@ -325,7 +325,7 @@ is in its slot, with no count taken, when nothing the call can run writes an ite
 list itself is a path nothing assigns. The same holds for an item passed as an argument: `length_of(tracks[at])`,
 after `crash tracks[at]`, and for what is reached through an item: `tracks[at].name == wanted` counts neither the
 track nor its name. It does not apply to an item read without its `crash`, to a call that may write a list of
-that class or reach a `drop()` that does, to a call through a function value, or in a function that waits.
+that class or reach a `dispose_foreign_resources()` that does, to a call through a function value, or in a function that waits.
 
 ### Storing an object into a list counts it only when it changes the slot
 
@@ -387,7 +387,7 @@ observe: the time.
 
 The compiler works out, for the whole program, which parameters a function *keeps*: a parameter nothing assigns,
 whose last read is a place that keeps it (an attribute, the slot past the end of a list, the answer, or a parameter
-another function keeps). Its class must free quietly: no `drop()` in it or in anything it holds. A call of such a
+another function keeps). Its class must free quietly: no `dispose_foreign_resources()` in it or in anything it holds. A call of such a
 function hands it the count: an object the caller just made goes in as it is and is not let go after the call, and
 the place that keeps it does not count it again.
 
@@ -412,8 +412,8 @@ one count, the one its holder keeps. The same holds for a local whose last read 
 
 An attribute a constructor assigns first holds nothing yet, so it is stored without reading what it held and letting
 that go; so is the slot past a list's end that `append` writes. It does not apply to a name read again later, read in
-a `while` condition or inside an `if`, to a class with a `drop()` in what it holds, or to a back reference, a union,
-a shape or a nullable. An object is freed at the same moment as it would be otherwise, or earlier; nothing it holds has a `drop()`,
+a `while` condition or inside an `if`, to a class with a `dispose_foreign_resources()` in what it holds, or to a back reference, a union,
+a shape or a nullable. An object is freed at the same moment as it would be otherwise, or earlier; nothing it holds has a `dispose_foreign_resources()`,
 so that moment cannot be seen.
 
 ### An object that outlives the function is not counted in it
@@ -510,7 +510,7 @@ func simulate(steps: Integer): Offset {
 `scaled` and `+` are inlined, `moved` and every `position` but the answer live in registers, and the one object made
 is the answer, at the `return`.
 
-It does not apply to an object whose class has a `drop`, is held by back references, to one of more than 32
+It does not apply to an object whose class has a `dispose_foreign_resources`, is held by back references, to one of more than 32
 attributes, or to anything in a function that waits. What you can observe: `--debug-memory` counts fewer allocations
 and frees.
 
@@ -577,7 +577,7 @@ objects themselves, one after another in its storage, instead of a pointer to ea
 object's bytes into the next slot and `list[index]` is the slot's address, so a walk over the list reads memory in
 order and loads no pointer.
 
-The compiler reads the whole program and holds a list this way when the element class has no `drop()`, is not held by
+The compiler reads the whole program and holds a list this way when the element class has no `dispose_foreign_resources()`, is not held by
 a back reference, holds only numbers, `Boolean`s, enums or objects it holds inside it, and every use of the list is
 `append` of a freshly made object, `count`, a read for an attribute or a call of the class, or a template over its
 attributes.
@@ -619,7 +619,7 @@ func Item(new_price: Integer, new_owner: Owner) {
 }
 ```
 
-It needs a class of plain numbers with no `drop()`, an attribute written only by the holder's defaults or by a
+It needs a class of plain numbers with no `dispose_foreign_resources()`, an attribute written only by the holder's defaults or by a
 constructor from a parameter it keeps, handed a new object by every caller, and read only as a part of it
 (`item.owner.age`). A read kept anywhere (a list, another attribute, an answer), compared, passed to a function or
 copied, or a second holder for one object, keeps the attribute a counted pointer. If a write into the room is ever
@@ -691,7 +691,7 @@ its block is room in the function's frame, so `"id{digit}"` made in a loop and o
 whose length is known only when it runs takes the frame's room when it fits and the heap when it does not.
 
 It does not apply to a program whose `String` keeps an attribute other than its buffer and length, or whose `String`
-or `Buffer` has a `drop()`: it then makes the `String` and its `Buffer` apart. What you can observe: one allocation
+or `Buffer` has a `dispose_foreign_resources()`: it then makes the `String` and its `Buffer` apart. What you can observe: one allocation
 per text that leaves its function, none for a short one that does not, and the time.
 
 ### A number in a union is two words, not an object
@@ -793,7 +793,7 @@ class object held by an attribute that only its class's defaults give (`var held
 assigned again: `keeper.held.name` is `"Monster"`); the names and counts of `attributes` and `functions` fold too
 ([reflection.md](reflection.md#known-while-compiling)). The other dictionaries, a class object read from a list, from
 an attribute something else writes, or from a parameter of a function not compiled for one class, are read at run
-time, and so is every read of a class object code a `drop()` can reach reads, which at exit halts as usual when the
+time, and so is every read of a class object code a `dispose_foreign_resources()` can reach reads, which at exit halts as usual when the
 class object was already let go. Builds that keep everything (every development build) read them at
 run time too. What you can observe: the time and a smaller executable.
 
@@ -803,8 +803,8 @@ Each class object the program keeps (`Monster`, `Part.owner`, `value.class`) is 
 at an address fixed when it is built. Reading one is that address: nothing is made, tested or locked, whichever
 thread reads it first. One that holds only texts, numbers, flags and other class objects is written whole; one that
 holds a collection (an enum's `values`, a class's `functions`) gets it once, before the entry runs, and lets go of it
-at exit as usual. A class object a `drop()` run at exit can reach is still made on its first read, so a read after
-it was let go halts as usual; so is every class object of a program whose `drop()` asks the class of a value, and
+at exit as usual. A class object a `dispose_foreign_resources()` run at exit can reach is still made on its first read, so a read after
+it was let go halts as usual; so is every class object of a program whose `dispose_foreign_resources()` asks the class of a value, and
 every one in a build that keeps everything (every development build). What you can observe: under
 `--debug-memory`, no allocation for the class object itself, and its collections counted from the start even when
 the path that reads it never runs.
@@ -831,7 +831,7 @@ func Holder(start: Integer) {
 out of the file itself. It applies to an attribute the constructor
 assigns in its own body outside any `if` or loop before any statement that reads it or passes `this` on, when the
 default is quiet: a constant, a text, or an object whose making assigns only its own attributes and whose class has
-no `drop()`. A making that does more is quiet too when the compiler can run it to its end while compiling, on what it
+no `dispose_foreign_resources()`. A making that does more is quiet too when the compiler can run it to its end while compiling, on what it
 makes itself: `var layout = Layout(no_program)` beside `var no_program = ProgramModel()` loops over the program's
 classes, writes its own dictionaries and holds a `crash`, but the program it is handed was just made empty, so every
 loop stops at once and the `crash` is never reached. A call through a `type` on an object the making made runs the
@@ -888,7 +888,7 @@ func group() {
 
 A `clear()` of a list of lists followed by a counted loop that only makes a new empty list and appends it empties
 every inner list in place and keeps its storage, so the next fill appends into lists that already have the room
-they grew to. An inner list held anywhere else is replaced by a new one, and every `drop()` runs in the same order.
+they grew to. An inner list held anywhere else is replaced by a new one, and every `dispose_foreign_resources()` runs in the same order.
 It does not apply when anything else is between the `clear()` and the loop, or the loop does more than make and
 append.
 
@@ -1824,12 +1824,12 @@ copy of the object, and the band that runs the list's last position writes those
 the object holds what the last pass left, as running in order leaves it. An attribute that some pass may leave
 unwritten may be read only by the passes themselves; anything else that reads it, anywhere in the program, keeps the
 loop in order. The object must not be handed on (passed,
-kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
+kept or compared), and neither it nor what those attributes hold may have a `dispose_foreign_resources` that does work; otherwise the
 loop runs in order.
 
 A pass may read the list's other items when no pass changes an item, as a pass that counts how many of a list's
 texts start with its own reads them all. It may also name a singleton it only reads, as an object it makes often
-does in an attribute default, when the singleton's end at exit runs no `drop` and no call on it waits for the loop
+does in an attribute default, when the singleton's end at exit runs no `dispose_foreign_resources` and no call on it waits for the loop
 to end.
 
 **What is checked when it runs.** Two items may share a list a pass writes, so the loop first walks every item and
@@ -2193,7 +2193,7 @@ as written. What you can observe: the time.
 ### A singleton is made on first use, by a function of its own
 
 A read of a singleton is a load of its slot and a test that it is made; making it (the claim of the slot, the wait
-for another thread making it, the constructor, the record for its `drop()` at exit) is a function of its own, called
+for another thread making it, the constructor, the record for its `dispose_foreign_resources()` at exit) is a function of its own, called
 only when the slot is empty. A function that reads a singleton is then small enough to be inlined, and an object
 that held it holds nothing but its numbers, so it lives in registers.
 
@@ -2205,7 +2205,7 @@ paths is tested as usual.
 
 ### A singleton that holds nothing is a static object
 
-A singleton class of the program with no attributes, no `drop()`, no back references, and a constructor and defaults
+A singleton class of the program with no attributes, no `dispose_foreign_resources()`, no back references, and a constructor and defaults
 that take nothing and do nothing is one object written into the executable's data. A read of it is the address of
 that object: no slot to load, no test that it is made, no allocation and nothing let go at exit.
 
@@ -2218,7 +2218,7 @@ func doubled(value: Integer): Integer {
 ```
 
 `Doubler().doubled(21)` is a call on a constant object, or, inlined, one addition. It does not apply to a singleton
-with an attribute, a `drop()`, a constructor that takes arguments or has any statement, the entry class, or any
+with an attribute, a `dispose_foreign_resources()`, a constructor that takes arguments or has any statement, the entry class, or any
 singleton in an inspectable build. What you can observe: one allocation fewer under `--debug-memory` for each such
 singleton the program uses.
 

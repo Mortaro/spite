@@ -901,6 +901,11 @@ func test_hot_reload_a_save_changes_a_call_that_hands_a_function_to_c() {
     crash program.answers(["before the save: C asked 1 time", "spite: rebuilt HotReloadASaveChangesACallThatHandsAFunctionToC.Sorter", "after the save: C asked again, 1 time"])
 }
 
+func test_hot_reload_a_save_studies_only_what_it_reaches() {
+    var program = Started("reloading", "hot_reload_a_save_studies_only_what_it_reaches")
+    crash program.answers(["the parts answer 10000", "one more line: only what it reaches", "a number: only what it reaches", "a call of its own function: only what it reaches", "a new object in a local: the whole program", "an object stored into its own attribute: the whole program", "an object stored into one in a local: the whole program", "a call of an object in a local: the whole program", "rebuilt Reached.Part0", "a number stored into another object: compiled in full", "the parts answer 10000", "exit 0"])
+}
+
 func test_hot_reload_a_save_studies_only_what_it_rebuilt() {
     var program = Started("reloading", "hot_reload_a_save_studies_only_what_it_rebuilt")
     crash program.answers(["hello", "spite: rebuilt Saved.Greeter", "one", "spite: rebuilt Saved.Greeter", "two, few functions studied: true", "spite: rebuilt Saved.Greeter", "three, few functions studied: true", "1", "exit 0"])
@@ -1013,7 +1018,7 @@ func test_hot_reload_an_error_in_another_file_is_void_again() {
 func test_hot_reload_refuses_a_drop_that_does_more() {
     var program = Started("reloading", "hot_reload_refuses_a_drop_that_does_more")
     program.flags = ["--hot-reload"]
-    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'drop' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.drop)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
+    crash program.answers(["a crate 0", "spite: ...box.spite:10: error: 'dispose_foreign_resources' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.dispose_foreign_resources)", "1 error", "spite: void: ...box.spite:10", "...box.spite:10: error: 'dispose_foreign_resources' only gives things back to C, but this changes 'taken' of another object: do it in a function called by name before the object goes (in HotReloadRefusesADropThatDoesMore.Box.dispose_foreign_resources)", "1 error", "spite: unchanged", "void: ...box.spite:10", "no errors", "a crate 0"])
 }
 
 func test_hot_reload_answers_a_refused_line() {
@@ -1560,7 +1565,7 @@ func test_repl_lines_among_many_files_build_nothing_whole() {
 
 func test_repl_lines_after_a_refused_line_are_quick() {
     var program = Started("reloading", "repl_lines_after_a_refused_line_are_quick")
-    crash program.answers(["refused", "ready", "3", "30", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "typed", "ready", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "3", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "mistaken", "ready", "func wrong(): Integer \{ return \"x\" }: error: the literal \"x\" does not convert: 'Integer(from: String)' answers null for it", "3", "4", "whole builds that refused: 1, that took a line: 0", "saved", "ready", "3", "var label: Json = Dragon().name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "saved", "300", "4", "whole builds that refused: 1, that took a line: 1"])
+    crash program.answers(["refused", "ready", "3", "30", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or make the place a 'Json?'", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "typed", "ready", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or make the place a 'Json?'", "3", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "mistaken", "ready", "func wrong(): Integer \{ return \"x\" }: error: the literal \"x\" does not convert: 'Integer(from: String)' answers null for it", "3", "4", "whole builds that refused: 1, that took a line: 0", "saved", "ready", "3", "var label: Json = Dragon().name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null', or make the place a 'Json?'", "saved", "300", "4", "whole builds that refused: 1, that took a line: 1"])
 }
 
 func test_repl_a_save_after_a_typed_line_leaves_the_line_alone() {

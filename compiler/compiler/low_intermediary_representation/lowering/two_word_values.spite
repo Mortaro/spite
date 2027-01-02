@@ -1,5 +1,7 @@
 var state = FunctionLoweringState()
 
+var _most_bytes_inside = 15
+
 func TwoWordValues(starting_state: FunctionLoweringState) {
     state = starting_state
 }
@@ -420,6 +422,7 @@ func class_word_for_a_place(value: Lowered, attribute: Model.AttributeModel, val
 
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
 func store_the_class_word(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    store_the_text_word(object, attribute, region)
     var lowering = FunctionLowering(state)
     var offset = state.layout.class_word_offset_of(attribute)
     fallback offset >= 0
@@ -434,8 +437,180 @@ func store_the_class_word(object: Integer, attribute: Model.AttributeModel, valu
     lowering.emit(stored)
 }
 
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func store_the_text_word(object: Integer, attribute: Model.AttributeModel, region: String) {
+    var offset = state.layout.text_word_offset_of(attribute)
+    fallback offset >= 0
+    var lowering = FunctionLowering(state)
+    var pointer_form = lowering.constant(0)
+    var stored = LowIntermediaryRepresentation.Instructions.Store(object, offset, pointer_form, 'bits_64', "", false)
+    if not region.is_empty {
+        stored.region = "{region}?"
+    }
+    lowering.emit(stored)
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func is_a_short_text(word: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var one = lowering.constant(1)
+    var tagged = lowering.new_register()
+    var tested = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        tagged,
+        'bits_and',
+        word,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(tested)
+    var is_short = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(is_short, 'equal', tagged, one, true)
+    lowering.emit(compared)
+    return is_short
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func open_a_short_text(object: Integer, attribute: Model.AttributeModel, word: Integer) {
+    fallback state.layout.text_word_offset_of(attribute) >= 0
+    var lowering = FunctionLowering(state)
+    var is_short = is_a_short_text(word)
+    var opening = lowering.new_block()
+    var after = lowering.new_block()
+    var test = LowIntermediaryRepresentation.Instructions.Branch(is_short, opening, after)
+    lowering.emit(test)
+    lowering.switch_to(opening)
+    var low_byte = lowering.constant(255)
+    var first_byte = lowering.new_register()
+    var masked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        first_byte,
+        'bits_and',
+        word,
+        low_byte,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(masked)
+    var one = lowering.constant(1)
+    var length = lowering.new_register()
+    var shifted = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        length,
+        'shift_right',
+        first_byte,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(shifted)
+    var bytes_at = lowering.constant(state.layout.offset_of(attribute) + 1)
+    var address = lowering.address_plus(object, bytes_at)
+    var joins = TextJoins(lowering)
+    var made = joins.framed_text_from(address, length)
+    var copied = LowIntermediaryRepresentation.Instructions.Copy(word, made)
+    lowering.emit(copied)
+    lowering.jump_to(after)
+    lowering.switch_to(after)
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func clean_a_short_text(attribute: Model.AttributeModel, word: Integer) {
+    fallback state.layout.text_word_offset_of(attribute) >= 0
+    var lowering = FunctionLowering(state)
+    var is_short = is_a_short_text(word)
+    var joins = TextJoins(lowering)
+    var nothing_counted = joins.constant_text("")
+    var picked = LowIntermediaryRepresentation.Instructions.Select(word, is_short, nothing_counted.value, word)
+    lowering.emit(picked)
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func fits_inside(value: Lowered): Integer {
+    var lowering = FunctionLowering(state)
+    var joins = TextJoins(lowering)
+    var length = joins.length_of(value.value)
+    var most = lowering.constant(_most_bytes_inside)
+    var fits = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', length, most, true)
+    lowering.emit(compared)
+    return fits
+}
+
+# ../../../documentation/low_representation.md#a-short-text-attribute-of-two-words
+func store_the_bytes_inside(object: Integer, attribute: Model.AttributeModel, value: Lowered, region: String) {
+    var lowering = FunctionLowering(state)
+    var counting = Counting(state)
+    var joins = TextJoins(lowering)
+    var offset = state.layout.offset_of(attribute)
+    var old = lowering.new_register()
+    var loaded_old = LowIntermediaryRepresentation.Instructions.Load(
+        old,
+        object,
+        offset,
+        'bits_64',
+        true,
+        region,
+        false,
+    )
+    lowering.emit(loaded_old)
+    clean_a_short_text(attribute, old)
+    var length = joins.length_of(value.value)
+    var one = lowering.constant(1)
+    var doubled = lowering.new_register()
+    var shifted = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        doubled,
+        'shift_left',
+        length,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(shifted)
+    var first = lowering.new_register()
+    var marked = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        first,
+        'bits_or',
+        doubled,
+        one,
+        'bits_64',
+        true,
+        false,
+    )
+    lowering.emit(marked)
+    var stored_first = LowIntermediaryRepresentation.Instructions.Store(object, offset, first, 'bits_64', region, false)
+    lowering.emit(stored_first)
+    var zero = lowering.constant(0)
+    var text_offset = state.layout.text_word_offset_of(attribute)
+    var stored_second = LowIntermediaryRepresentation.Instructions.Store(
+        object,
+        text_offset,
+        zero,
+        'bits_64',
+        region,
+        false,
+    )
+    if not region.is_empty {
+        stored_second.region = "{region}?"
+    }
+    lowering.emit(stored_second)
+    var bytes_at = lowering.constant(offset + 1)
+    var address = lowering.address_plus(object, bytes_at)
+    var calls = Calls(state)
+    var bytes = calls.bytes_of_text(value.value)
+    var copied = LowIntermediaryRepresentation.Instructions.CopyBytes(address, bytes, length, false)
+    lowering.emit(copied)
+    counting.release_overwritten(old, attribute.attribute_type, "the attribute `{attribute.name}`")
+    if value.owned {
+        counting.release(value.value)
+    }
+}
+
 # ../../../documentation/low_representation.md#an-attribute-of-two-words
 func note_the_old_class_word(object: Integer, attribute: Model.AttributeModel, old: Integer, region: String) {
+    clean_a_short_text(attribute, old)
     var class_word = class_word_of_a_place(object, attribute, region)
     fallback class_word >= 0
     state.class_words[old] = class_word
