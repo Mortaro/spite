@@ -6640,6 +6640,63 @@ func summed(from: Integer, is_squared: Boolean): Integer {
 What a moron can observe: the time, and the copies, named `<function>$given<n>`, in the executable's function map.
 The proof is [proofs.md](proofs.md#a-copy-made-for-a-number-is-only-given-that-number).
 
+## A pure function of few inputs becomes a table of its answers
+
+mortaro/spite#2090. A call whose answer depends only on one or two whole numbers that can take few values is a read
+from a table the compiler worked out while compiling:
+
+```gdscript piece
+var _steps = 200
+var _modulus = 1009
+
+func mixed(seed: Integer): Integer {
+    var value = seed
+    var step = 0
+    while step < _steps {
+        value = (value * 31 + step) % _modulus
+        step = step + 1
+    }
+    return value
+}
+```
+
+Called in a loop as `mixed(round % 64)`, with `round` counting up from 0, the seed lies between 0 and 63. The compiler
+runs `mixed` for each of the 64 seeds, writes the 64 answers into the executable's data, and the call becomes the seed
+less the lowest one, shifted by the size of an answer, added to the table's address, and one load.
+
+- **Which calls**: the callee reads at most two of its parameters (a receiver it never reads does not count), none of
+  them a decimal number, and answers one whole number, a `Boolean` or an enum value that can't be `null`. Each
+  parameter it reads is a `Boolean`, an enum, or a number whose range the [register ranges](proofs.md#the-range-of-a-register)
+  prove at the call. The values between the lowest and the highest are at most 1 024, for two parameters their product.
+  An enum's values that it doesn't hold have an entry that is never read.
+- **Only where it wins** (D5644): the call stands in a loop, or the callee is called from at least 8 places, and every
+  answer took at least 24 steps of the [evaluation while compiling](#what-the-evaluation-while-compiling-stops-at). A
+  shorter function is inlined and costs less than the read.
+- **What keeps the call**: an input whose answer stops the program (a `crash`, a division by zero, a number that does not
+  fit), touches anything outside (memory the program changes, the console, a file, a thread), answers an object, or is not
+  worked out within 100 000 steps. The call then runs as written, so a stop keeps its message and its line.
+- **What it may cost**: a table is given up at the first answer that is too cheap, and when its answers together pass
+  1 000 000 steps. All tables of a program have 20 000 000 steps, as the evaluation while compiling has. The ranges of a
+  function are only worked out when it holds a call that could be worth a table.
+- **The read stays where the call stood.** The range may hold only there, behind a test (`if seed < limit`). So the read is
+  not marked as one that can't fault or that reads the same everywhere: marked so, a loop would do it once before the test,
+  with a seed the table has no place for.
+- **An answer's size**: each entry takes the fewest bytes its answers need, 1, 2, 4 or 8, read with their sign.
+- **Where**: the low pass `low_optimization_passes/answer_tables`, right before the inlining, so the callee is still a
+  call. Calls with the same callee and the same inputs share one table, and at most 4 tables are tried for one callee.
+  A development build runs no pass.
+- **Which values a parameter holds**: the lowering notes them for a `Boolean` (0 and 1) and an enum (its numbers) on
+  `LowFunction.parameter_values`. When [copies per type](#copies-per-type-that-are-the-same-are-joined-first) that
+  hold different values are joined, the one that stays forgets them.
+
+What a moron can observe: the time and the size of the executable. Measured once (2027-01-02, Linux, release builds,
+200 000 calls of a function of 200 steps): with a number from 0 to 63, 175 ms to 1 ms; with an enum of four values,
+180 ms to 1 ms.
+
+- **Checked by**: tests/optimizing/a_pure_function_of_few_inputs_is_a_table, which also holds the calls that stay: an
+  open range, a call outside a loop, a cheap function and an input that stops. The answers themselves are in
+  tests/optimizing/a_table_of_answers_keeps_every_answer, with a seed that only its test keeps in range.
+
 ## What the evaluation while compiling stops at
 
 The evaluation while compiling (`low_optimization_passes/compile_time_evaluation`) has budgets, not round limits: past
