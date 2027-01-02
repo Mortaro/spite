@@ -80,6 +80,7 @@ func write_a_logged_call(name: String, parameter_count: Integer) {
     var number = machine.constant_of(place + 1)
     if is_the_ring(key) {
         var once = machine.constant_of(1)
+        count_in_the_ring(log, 1, once)
         note_in_the_ring(log, number, 0, 1, once)
         machine.answered_nothing()
         machine.finish()
@@ -493,7 +494,26 @@ func note_in_the_ring(log: Integer, number: Integer, receiver: Integer, site: In
     var passed = machine.three_listed(log, number, receiver)
     passed.append(site)
     passed.append(times)
-    machine.called_for_nothing("_deferred_ring_record", passed)
+    machine.called_for_nothing("_deferred_ring_record$cold", passed)
+}
+
+# ../../../documentation/optimizations.md#a-band-counts-a-taken-fallback-in-its-log-without-a-call
+func count_in_the_ring(log: Integer, site: Integer, times: Integer) {
+    var tail = machine.loaded(log, _log_ring_tail)
+    var no_tail = machine.is_zero(tail)
+    var has_tail = machine.opened_unless(no_tail)
+    var used = machine.loaded(tail, _block_used)
+    var last_index = machine.plus_number(used, -1)
+    var last = entry_at(tail, last_index)
+    var last_site = machine.loaded(last, _entry_first)
+    var same_site = machine.compared('equal', last_site, site)
+    var counting = machine.opened_when(same_site)
+    var before = machine.loaded(last, _entry_times)
+    var more_times = machine.sum_of(before, times)
+    machine.stored(last, _entry_times, more_times)
+    machine.answered_nothing()
+    machine.closed(counting)
+    machine.closed(has_tail)
 }
 
 func put_the_ring_behind(log: Integer, head: Integer) {
@@ -513,7 +533,7 @@ func put_the_ring_behind(log: Integer, head: Integer) {
 
 # ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
 func write_the_ring_record() {
-    machine.begin("_deferred_ring_record", 5)
+    machine.begin("_deferred_ring_record$cold", 5)
     var log = 0
     var number = 1
     var receiver = 2
