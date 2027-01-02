@@ -5645,11 +5645,12 @@ console.print(ledger.total)
 ### A copy nothing changes is the original
 
 - **Status**: built.
-- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything the copy could hold (no attribute, no list,
+- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` is still read, up to the last statement of its block that reads it or a name given something of it, nothing writes anything the copy could hold (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **After its last read** the block may write what it likes: `console.print("{first}")` after the last call given the copy can't change what that call was given (mortaro/spite#2089).
 - **A text in the copied class** never stands in the way, also where it is a key of some dictionary: texts are compared by what they say, so nobody can ask which text it is.
 - **C**: a call into C, also one that a called function makes, may write what C was handed (a list of numbers, a `Buffer`), so it keeps the copy.
 - **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it

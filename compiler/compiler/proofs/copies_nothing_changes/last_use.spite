@@ -1,0 +1,60 @@
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var holding = List<String>()
+
+# ../../../documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func of(statements: List<Compiler.Statement>, at: Integer, copy_name: String): Integer {
+    holding = [copy_name]
+    var last = at
+    var index = at + 1
+    while index < statements.count {
+        var statement = statements[index]
+        if reads_what_holds_the_copy(statement) {
+            last = index
+        }
+        index = index + 1
+    }
+    return last
+}
+
+func reads_what_holds_the_copy(statement: Compiler.Statement): Boolean {
+    var inner = List<Compiler.Statement>()
+    inner.append(statement)
+    walk.add_inner_statements(inner, statement)
+    var reads = false
+    var index = 0
+    while index < inner.count {
+        var held = inner[index]
+        if reads_a_holder_itself(held) {
+            reads = true
+            note_a_new_holder(held)
+        }
+        index = index + 1
+    }
+    return reads
+}
+
+func reads_a_holder_itself(statement: Compiler.Statement): Boolean {
+    var values = walk.values_of(statement)
+    if statement.class == HighIntermediaryRepresentation.Statements.Stop {
+        statement.shown.each(values.append)
+        if statement.then {
+            values.append(statement.then)
+        }
+    }
+    return values.any(is_a_holder_read)
+}
+
+func is_a_holder_read(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return holding.contains(value.name)
+}
+
+func note_a_new_holder(statement: Compiler.Statement) {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        holding.append(statement.name)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+        holding.append(statement.name)
+    }
+}
