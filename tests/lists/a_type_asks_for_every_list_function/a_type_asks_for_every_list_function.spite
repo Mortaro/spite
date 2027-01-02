@@ -1,0 +1,64 @@
+# ../../../documentation/collections.md#member-templates-loops-you-do-not-write
+
+type Shelf {
+    filter_ready: Function<List<Product>>
+    map_price: Function<List<Integer>>
+    sum_price: Function<Integer>
+    find_by_price: Function<Integer, Product?>
+    sort_by_price: Function<List<Product>>
+}
+
+type Questions {
+    sort_by: Function<Function<Product, Number>, List<Product>>
+    filter: Function<Function<Product, Boolean>, List<Product>>
+    find: Function<Function<Product, Boolean>, Product?>
+}
+
+func test_a_type_asks_for_the_functions_named_after_a_member() {
+    var shelf: Shelf = made_products()
+    var ready = shelf.filter_ready()
+    crash ready.count == 2
+    var prices = shelf.map_price()
+    var shown = prices.join(",")
+    crash shown == "30,10,20"
+    var total = shelf.sum_price()
+    crash total == 60
+    var found = shelf.find_by_price(10)
+    crash found
+    crash not found.ready
+    var missing = shelf.find_by_price(11)
+    crash missing == null
+    var sorted = shelf.sort_by_price()
+    var order = sorted.map_price()
+    var shown_order = order.join(",")
+    crash shown_order == "10,20,30"
+}
+
+func test_a_type_asks_for_the_functions_that_take_a_question() {
+    var questions: Questions = made_products()
+    var sorted = questions.sort_by(from_the_dearest)
+    var order = sorted.map_price()
+    var shown_order = order.join(",")
+    crash shown_order == "30,20,10"
+    var dear = questions.filter(is_dear)
+    crash dear.count == 2
+    var first_cheap = questions.find(is_cheap)
+    crash first_cheap
+    crash first_cheap.price == 10
+}
+
+func made_products(): List<Product> {
+    return [Product(30, true), Product(10, false), Product(20, true)]
+}
+
+func from_the_dearest(product: Product): Number {
+    return 0 - product.price
+}
+
+func is_dear(product: Product): Boolean {
+    return product.price > 15
+}
+
+func is_cheap(product: Product): Boolean {
+    return product.price < 15
+}
