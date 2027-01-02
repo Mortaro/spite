@@ -18,6 +18,7 @@ var program_name = ""
 var only_checks = false
 var reloads = false
 var reload_host: Model.ReloadHost? = null
+var call = CompileCall()
 
 var _deepest_kept_folder = 4
 
@@ -36,10 +37,11 @@ func run() {
     if environment.target_operating_system.is_empty {
         environment.target_operating_system = compiling_build.target_operating_system
     }
+    note_the_call()
     choose_the_build()
-    only_checks = not environment.is_lowered
+    only_checks = not call.is_lowered
     take_the_watching()
-    reloads = environment.reloads
+    reloads = call.reloads
     choose_the_standard_library()
     take_the_library_as_the_program()
     take_a_scratch_pad()
@@ -49,7 +51,7 @@ func run() {
     if not reloads and not only_checks and not may_start_the_kept_build and has_an_entry_file() {
         remove_the_last_build()
     }
-    fallback environment.swaps_code and runs_the_program and has_an_entry_file()
+    fallback call.swaps_code and runs_the_program and has_an_entry_file()
     remove_a_left_port_file()
 }
 
@@ -57,11 +59,10 @@ func run() {
 func take_the_watching() {
     var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
     fallback watched and not watched.is_empty
-    if watched == "true" {
-        environment.watch_the_counts("")
-        return
+    call.watches_the_counts = true
+    if watched != "true" {
+        call.forgotten_class = watched
     }
-    environment.watch_the_counts(watched)
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -71,11 +72,19 @@ func choose_the_build() {
         environment.hot_reload = false
         environment.repl = false
         environment.repl_port = 0
+        note_the_call()
     }
-    fallback environment.may_develop
-    environment.build_for_development()
-    fallback environment.is_for_this_system and not runs_the_tests and not is_decided("hot_reload")
+    fallback call.may_develop
+    call.is_a_development_build = true
+    fallback call.is_for_this_system and not runs_the_tests and not is_decided("hot_reload")
     environment.hot_reload = true
+    note_the_call()
+}
+
+# ../../documentation/settings_and_plan.md#the-call
+func note_the_call() {
+    var given = GivenCall()
+    given.fill(call)
 }
 
 # ../../../documentation/programs.md#compile-time-settings-build
@@ -95,7 +104,7 @@ func build_constants(): Dictionary<String, String> {
         constants["operating_system"] = compiling_build.target_operating_system
     }
     constants["development"] = "false"
-    if environment.is_a_development_build {
+    if call.is_a_development_build {
         constants["development"] = "true"
     }
     return constants
@@ -121,7 +130,7 @@ func remove_a_left_port_file() {
 
 # ../../documentation/hot_reload.md#a-run-starts-from-the-kept-build
 func get_may_start_the_kept_build(): Boolean {
-    return environment.swaps_code and runs_the_program and not checks.is_any
+    return call.swaps_code and runs_the_program and not checks.is_any
 }
 
 func program_path(): Path {
@@ -199,7 +208,7 @@ func take_the_library_as_the_program() {
 func take_a_scratch_pad() {
     var holding = program_path()
     var pad = ScratchPad(holding)
-    fallback environment.repl and not has_an_entry_file() and pad.can_be_made()
+    fallback call.repl and not has_an_entry_file() and pad.can_be_made()
     make_a_folder("{program_folder}/.spite")
     make_a_folder(pad.folder)
     pad.write_its_entry()
@@ -213,7 +222,7 @@ func take_a_scratch_pad() {
 func mapped_folders(): Mapping.FolderMap {
     var mapping = Mapping(program_folder)
     var map = mapping.run()
-    if environment.continues_a_session {
+    if call.continues_a_session {
         var session = SessionFiles(this)
         session.add_to(map)
     }
@@ -249,7 +258,7 @@ func take_the_build(model: Model.ProgramModel) {
         field_index = field_index + 1
     }
     choose_the_build()
-    only_checks = not environment.is_lowered
+    only_checks = not call.is_lowered
     var command_line_rules = Validators.CommandLine.EveryRule()
     command_line_rules.check()
     if reloads {
@@ -302,6 +311,7 @@ func take_an_option(build: Model.ClassModel, name: String) {
     }
     decided_by_the_program.append(name)
     environment.take_an_option(name, written)
+    note_the_call()
 }
 
 # ../../../documentation/compiler.md#a-place-the-programs-files-name
@@ -319,7 +329,7 @@ func declared_text(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribute
 }
 
 func get_runs_the_program(): Boolean {
-    return environment.runs_what_it_builds
+    return call.runs_what_it_builds
 }
 
 # ../../documentation/hot_reload.md#a-reload-reaches-only-what-the-running-program-has
@@ -464,7 +474,7 @@ func executable_path(): String {
         return given.replace("\\", "/")
     }
     var build = build_folder()
-    var generating = Generators.GeneratorOfTheBuild()
+    var generating = Generators.GeneratorOfTheBuild(call)
     return "{build}/{build_name}{generating.executable_ending}"
 }
 

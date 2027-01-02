@@ -5,6 +5,7 @@ var folder: String
 var program_values: Dictionary<String, String>
 var written_flags: List<String>
 var bare_flags: List<String>
+var call = CompileCall()
 
 func NameResolution(
     starting_symbols: Symbols.SymbolTable,
@@ -12,12 +13,14 @@ func NameResolution(
     starting_values: Dictionary<String, String>,
     starting_written: List<String>,
     starting_bare: List<String>,
+    starting_call: CompileCall,
 ) {
     symbols = starting_symbols
     folder = starting_folder
     program_values = starting_values
     written_flags = starting_written
     bare_flags = starting_bare
+    call = starting_call
 }
 
 func run(): Model.ProgramModel {
@@ -25,6 +28,7 @@ func run(): Model.ProgramModel {
     var entry = symbols.class_file_for(symbols.entry_path)
     crash entry
     var model = resolver.resolve(entry)
+    model.call = call
     model.binding_circles.find(model)
     var build = resolver.monomorphiser.class_model_named("Build")
     var rules = Validators.NameResolution.EveryRule()
