@@ -17,6 +17,7 @@ var loop: HighIntermediaryRepresentation.Statements.While? = null
 var end = List<Compiler.Statement>()
 var dropped_reads: List<Compiler.Value>
 var function: Model.FunctionModel
+var shown_function: Model.FunctionModel
 var body: HighIntermediaryRepresentation.Statements.Block
 var model: Model.ProgramModel
 
@@ -39,6 +40,10 @@ var _is_in_a_report = false
 func Step(starting_model: Model.ProgramModel, plain: HighIntermediaryRepresentation.HighFunction) {
     model = starting_model
     function = plain.function
+    shown_function = plain.function
+    if plain.placed_as {
+        shown_function = plain.placed_as
+    }
     body = plain.body
     dropped_reads = plain.dropped_reads
     read_the_parts()
@@ -75,9 +80,13 @@ func get_answers(): Boolean {
 }
 
 func get_is_a_list_function(): Boolean {
-    var owner = model.class_named(function.owner)
-    fallback owner
-    return owner.file.namespace == "List" and _library.holds(owner.file.path)
+    return is_a_list(function.owner)
+}
+
+func is_a_list(class_key: String): Boolean {
+    var asked = model.class_named(class_key)
+    fallback asked
+    return asked.file.namespace == "List" and _library.holds(asked.file.path)
 }
 
 func split_around_the_loop() {
@@ -157,7 +166,8 @@ func is_this(value: Compiler.Value?): Boolean {
 
 func is_the_length(value: Compiler.Value?): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return is_this(value.object) and value.attribute.name == _library_members.length
+        var is_the_lowerings_slot = value.attribute.is_a_slot_of_the_lowering
+        return is_this(value.object) and is_the_lowerings_slot and value.attribute.name == _library_members.length
     }
     fallback value.class == HighIntermediaryRepresentation.Values.Call and value.arguments.is_empty
     return is_this(value.receiver) and value.function.name == _library_members.list_count
