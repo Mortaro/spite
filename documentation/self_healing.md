@@ -108,6 +108,7 @@ shows you an error.
 | | an `else` behind a body that returns | lines of their own |
 | Asking whether something is there | `if monster.class == Monster`, `if monster != null` | `if monster` |
 | | `if not monster` | `if monster == null` |
+| Asking a class against a type | `kind == Named`, `held.class != Named`, with `Named` a `type` or a union | `kind.satisfies_type(Named)`, `not held.class.satisfies_type(Named)` |
 | Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |

@@ -56,7 +56,9 @@ func test_a_getter_called_in_a_default_is_read_there() {
 
 func test_a_getter_read_in_an_argument_makes_an_object() {
     var program = Compiled("constructors", "a_getter_read_in_an_argument_makes_an_object")
-    crash program.is_refused(["body.spite:3: error: 'get_mirrored' makes a new object, so it must be the function 'mirrored()', but a_getter_read_in_an_argument_makes_an_object.spite:5 reads it inside an argument, where no call may stand: read it into a 'var' first (in AGetterReadInAnArgumentMakesAnObject.Body.get_mirrored)"])
+    crash program.is_healed(["body.spite:3: fixed: 'get_mirrored' makes a new object, so it is the function 'mirrored()': renamed it and wrote 1 of its reads as calls (in AGetterReadInAnArgumentMakesAnObject.Body.get_mirrored)", "a_getter_read_in_an_argument_makes_an_object.spite:5: fixed: 'body.mirrored()' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var mirrored_value = body.mirrored()', and passed 'mirrored_value'"])
+    crash program.is_changed("a_getter_read_in_an_argument_makes_an_object.spite", ["-     console.print(\"mirrored\", body.mirrored.x)", "+     var mirrored_value = body.mirrored()", "+     console.print(\"mirrored\", mirrored_value.x)"])
+    crash program.is_changed("body.spite", ["- func get_mirrored(): Body \{", "+ func mirrored(): Body \{"])
 }
 
 func test_a_getter_that_makes_an_object_is_fixed() {

@@ -357,7 +357,7 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
     values.judge_a_called_copy(function)
     var literals = Literals(context, values)
     context.need(function)
-    var parameter_types = function.parameters.map_parameter_types()
+    var parameter_types = function.parameters.map_parameter_type()
     var is_variadic = false
     if function.parameters.last {
         is_variadic = function.parameters.last.is_variadic
@@ -373,7 +373,7 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
 func bound_function_value(function: Model.FunctionModel, receiver: Compiler.Value): Compiler.Value {
     values.judge_a_called_copy(function)
     context.need(function)
-    var parameter_types = function.parameters.map_parameter_types()
+    var parameter_types = function.parameters.map_parameter_type()
     var signature = Model.Signature(parameter_types, function.answer, false)
     var function_type = Model.Type('function', "Spite.Function")
     function_type.signature = signature
@@ -1257,41 +1257,6 @@ func judge_a_function_of_a_named_class(
     context.tell(class_function_value_answer)
 }
 
-func member_of(element_class: Model.ClassModel, written: String, is_plural: Boolean): String {
-    var naming = Naming(context, values)
-    var exact = values.member_named(element_class, written)
-    if not is_plural or not exact.is_empty {
-        return exact
-    }
-    var inflected = naming.member_by_plural(element_class, written)
-    if not inflected.is_empty {
-        return inflected
-    }
-    var length = written.length
-    if written.ends_with("ies") {
-        var stem = written.slice(0, length - 3)
-        crash stem != null
-        var found = values.member_named(element_class, "{stem}y")
-        if not found.is_empty {
-            return found
-        }
-    }
-    if written.ends_with("s") {
-        var without_s = written.slice(0, length - 1)
-        crash without_s != null
-        var found_without_s = values.member_named(element_class, without_s)
-        if not found_without_s.is_empty {
-            return found_without_s
-        }
-    }
-    fallback written.ends_with("es")
-    var without_es = written.slice(0, length - 2)
-    crash without_es != null
-    var found_without_es = values.member_named(element_class, without_es)
-    fallback not found_without_es.is_empty
-    return found_without_es
-}
-
 func bound_member_read(index: AbstractSyntaxTree.Shapes.Expressions.IndexExpression): Compiler.Value? {
     fallback indexes_the_bound_member(index)
     var function = context.current_function
@@ -1547,7 +1512,7 @@ func shape_function_value(target: Compiler.Value, name: String): Compiler.Value?
         made = through_the_shape(owner, synthetic_name, target.value_type, member)
     }
     crash made
-    var parameter_types = made.parameters.map_parameter_types()
+    var parameter_types = made.parameters.map_parameter_type()
     var signature = Model.Signature(parameter_types, made.answer, false)
     var function_type = Model.Type('function', "Spite.Function")
     function_type.signature = signature

@@ -679,8 +679,7 @@ The name says what you get back:
   `cars.map_color()` collects one, `cars.map_colors()` the other.
 - You can leave out the `is_`: `filter_alive()` finds `is_alive`.
 - A question can go on after the member: `players.filter_name_starts_with("a")`.
-- The older form, with the member in the plural, is still taken where no member has that name: `map_names()` collects each `name`. It goes with a
-  later version (mortaro/spite#1617).
+- The member is never put in the plural: `cars.map_colors()` asks for a member `colors`, and without one the error names `map_color`.
 
 In a list of a union, a class can stand where the member would:
 

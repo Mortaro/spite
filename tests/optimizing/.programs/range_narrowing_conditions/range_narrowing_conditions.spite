@@ -1,16 +1,18 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 func RangeNarrowingConditions() {
-    var one = in_if(5)
-    var two = flipped(5)
-    var three = after_fallback(5)
-    var four = right_of_and(5)
-    var five = after_leaving_if(5)
-    var six = equals_pins(5)
-    var seven = or_narrows_nothing(5)
-    var eight = not_equal_narrows_nothing(5)
-    var nine = else_narrows_nothing(one)
+    load "../../../.shared/written_code"
+    var given = code.unbounded(5)
+    var one = in_if(given)
+    var two = flipped(given)
+    var three = after_fallback(given)
+    var four = right_of_and(given)
+    var five = after_leaving_if(given)
+    var six = equals_pins(given)
+    var seven = or_narrows_nothing(given)
+    var eight = not_equal_narrows_nothing(given)
+    var nine = else_narrows_nothing(given)
     console.print(one, two, three, four, five, six, seven, eight, nine)
     print_report()
 }
@@ -69,19 +71,5 @@ func else_narrows_nothing(amount: Integer): Integer {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/range_narrowing_conditions.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_kept = line.starts_with("- [") and line.contains("keeps its overflow check")
-        if is_kept and line.contains("range_narrowing_conditions.spite") {
-            var parts = line.split("): ")
-            crash parts.last != null
-            console.print(parts.last)
-        }
-        index = index + 1
-    }
+    code.tell_checks("range_narrowing_conditions.spite")
 }

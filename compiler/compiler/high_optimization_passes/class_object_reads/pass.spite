@@ -11,7 +11,6 @@ var folded = List<Model.FunctionModel>()
 var folded_keys = Dictionary<String, Boolean>()
 var names_read = Dictionary<String, Boolean>()
 var noting_reads = false
-var seen_at_exit = Dictionary<String, Boolean>()
 var steady_attributes = SteadyAttributes()
 var whole: Boolean
 
@@ -35,21 +34,14 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     steady = high.steady_class_object_values
     high.built_functions.each(note_a_getter)
     fallback not getters.is_empty
-    var exit_reach = ExitReach()
-    var at_exit = exit_reach.of(high)
-    seen_at_exit = exit_reach.objects_seen_at_exit(high)
-    fallback not exit_reach.asks_a_class
     steady_attributes.note_the_program(high)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     var index = 0
     while index < high.built_functions.count {
         var built = high.built_functions[index]
-        var key = built.function.key
-        if not at_exit.contains(key) {
-            note_the_steady_locals(built.body)
-            rewriting.rewrite_block(built.body)
-            leave_out_the_unread_locals(built.body)
-        }
+        note_the_steady_locals(built.body)
+        rewriting.rewrite_block(built.body)
+        leave_out_the_unread_locals(built.body)
         index = index + 1
     }
     var folded_index = 0
@@ -134,7 +126,7 @@ func keep_a_steady(statement: Compiler.Statement) {
         var is_once = declared_counts[statement.name] == 1 and not assigned.contains(statement.name)
         fallback is_once
         var object = known_object_of(statement.value)
-        if object and not seen_at_exit.contains("{object.reflection_kind}:{object.described}") {
+        if object {
             steady_locals[statement.name] = object
         }
     } else if statement.class == HighIntermediaryRepresentation.Statements.If {
@@ -176,7 +168,7 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 
 func present_answer_of(test: HighIntermediaryRepresentation.Values.PresenceTest): Compiler.Value {
     var object = known_object_of(test.tested)
-    if object and not seen_at_exit.contains("{object.reflection_kind}:{object.described}") {
+    if object {
         return HighIntermediaryRepresentation.Values.WholeNumber(test.value_type, 1, false)
     }
     return test
@@ -253,7 +245,6 @@ func steady_answer_of(value: Compiler.Value): Compiler.Value? {
     fallback attribute_name != null
     var object = known_object_of(value.receiver)
     fallback object and object.reflection_kind == value.function.owner
-    fallback not seen_at_exit.contains("{object.reflection_kind}:{object.described}")
     var given = steady["{object.reflection_kind}:{object.described}.{attribute_name}"]
     fallback given
     if not folded_keys.contains(key) {

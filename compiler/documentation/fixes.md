@@ -126,8 +126,11 @@ When `Level` is taken, the enum is called `LevelKind` (`tests/settings/an_enum_o
 A function that only answers a value of its object becomes a getter, and a getter that makes something new becomes a function
 ([the rule](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)), with all their reads and calls,
 in every file and in the same compile. A name stays where the
-function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, a `type` reads
-the getter as an attribute, or a read stands inside an argument.
+function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, or a `type` reads
+the getter as an attribute. A read inside an argument becomes the call there, and the next round takes it out onto a line of
+its own, as [every call in an argument](../../documentation/style.md#one-call-per-line) is, or names the line where that would change something.
+A function in which another fix of the same compile still waits is judged in the next round, on its changed code: a class test that is decided
+while compiling is no change to the object.
 
 A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
 call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
@@ -276,9 +279,21 @@ comparison out, and otherwise the error is told.
 
 ### A comparison no copy builds
 
-`value.class == Named` with a `type` or a union is fixed while the function is built. A generic class that nothing fills and a function that nobody calls are
+`value.class == Named` with a `type` or a union is fixed while the function is built ([the rule](#a-class-compared-with-a-type)). A generic class that nothing fills and a function that nobody calls are
 never built. So after building, the compiler looks for such comparisons in the program's files that no copy built, and fixes or refuses them in the same
 way.
+
+### A class compared with a type
+
+`==` and `!=` ask which class a value is, so a class is never equal to a `type` or a union (D5793). The fix asks what the compared value *is*, not how
+the comparison is written (D5794): when one side is a `Class` and the other names a type, it writes `kind.satisfies_type(Named)`, with `not` in front for `!=`,
+in either order. A class reached as `held.class`, as a variable, a parameter, an attribute, an item of a list or the answer of a call is one case, because the
+fix builds the value and asks its type. Where the comparison is an argument of a call, it is written there, and the rule that computes a call in an argument
+on a line of its own then runs on it as on any other call.
+
+What the fix writes compiles: `satisfies_type` of a class known only while running is [answered while running](../../documentation/reflection.md#a-class-handed-over-is-narrowed-first),
+and it narrows where `==` does (D5795). It fixes a comparison in a file that is rewritten. A file of a library or a package is never rewritten, so there the
+error names the spelling. A side that names a class in the code on both sides (`$element_type == List`) is no question about a held class and is left alone.
 
 ### A function that only hands on
 

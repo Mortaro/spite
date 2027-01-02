@@ -1,4 +1,5 @@
 var renewed_lines = RenewedLines()
+var differing = ""
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func skeleton_of(model: Model.ClassModel): String {
@@ -63,21 +64,27 @@ func type_text(of_type: Model.Type): String {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func only_adds_private_parts(kept_skeleton: String, now_skeleton: String, private_functions: String): Boolean {
+    differing = differing_lines(kept_skeleton, now_skeleton)
     var kept_lines = kept_skeleton.split("\n")
     var now_lines = now_skeleton.split("\n")
     var index = 0
     while index < kept_lines.count {
         var kept_line = kept_lines[index]
-        fallback now_lines.contains(kept_line) or only_takes_back(kept_line)
+        var is_dropped = kept_line.starts_with("var ") or is_an_accessor_of_a_changed_attribute(kept_line, kept_lines, now_lines)
+        var is_taken = only_takes_back(kept_line) or is_dropped or changes_an_enum(kept_line, now_lines)
+        fallback now_lines.contains(kept_line) or is_taken
         index = index + 1
     }
     index = 0
     while index < now_lines.count {
         var now_line = now_lines[index]
         var is_private = now_line.starts_with("var _") or now_line.starts_with(private_functions)
-        fallback kept_lines.contains(now_line) or is_private
+        var is_retyped = retypes_an_attribute(now_line, kept_lines) or is_an_accessor_of_a_changed_attribute(now_line, now_lines, kept_lines)
+        var is_changed = is_retyped or changes_an_enum(now_line, kept_lines)
+        fallback kept_lines.contains(now_line) or is_private or is_changed
         index = index + 1
     }
+    differing = ""
     return true
 }
 
@@ -128,6 +135,92 @@ func removed_functions(kept_skeleton: String, now_skeleton: String): List<String
         index = index + 1
     }
     return removed
+}
+
+# ../../../documentation/hot_reload.md#an-attribute-of-another-type-is-laid-out-again
+func retypes_an_attribute(now_line: String, kept_lines: List<String>): Boolean {
+    fallback now_line.starts_with("var ")
+    return declares_the_same_name(now_line, kept_lines)
+}
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func changes_an_enum(line: String, lines: List<String>): Boolean {
+    fallback line.starts_with("enum ")
+    var words = line.split(" ")
+    var key = words[1]
+    crash key != null
+    var declared = "enum {key} "
+    var index = 0
+    while index < lines.count {
+        var other = lines[index]
+        if other.starts_with(declared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+func is_an_accessor_of_a_changed_attribute(line: String, own_lines: List<String>, other_lines: List<String>): Boolean {
+    fallback line.starts_with("func ")
+    var before_the_parameters = line.split("(")
+    var key = before_the_parameters[0]
+    crash key != null
+    var pieces = key.split(".")
+    var name = pieces[pieces.count - 1]
+    crash name != null
+    fallback name.starts_with("get_") or name.starts_with("set_")
+    var attribute = name.slice(4, name.length)
+    crash attribute != null
+    var declared = "var {attribute}:"
+    var index = 0
+    while index < own_lines.count {
+        var own = own_lines[index]
+        if own.starts_with(declared) {
+            return not other_lines.contains(own)
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func declares_the_same_name(line: String, lines: List<String>): Boolean {
+    var named = line.split(":")
+    var declared = "{named[0]}:"
+    var index = 0
+    while index < lines.count {
+        var other = lines[index]
+        if other.starts_with(declared) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
+func differing_lines(kept_skeleton: String, now_skeleton: String): String {
+    var kept_lines = kept_skeleton.split("\n")
+    var now_lines = now_skeleton.split("\n")
+    var apart = List<String>()
+    var index = 0
+    while index < kept_lines.count {
+        var kept_line = kept_lines[index]
+        if not now_lines.contains(kept_line) {
+            apart.append("gone: {kept_line}")
+        }
+        index = index + 1
+    }
+    index = 0
+    while index < now_lines.count {
+        var now_line = now_lines[index]
+        if not kept_lines.contains(now_line) {
+            apart.append("new: {now_line}")
+        }
+        index = index + 1
+    }
+    return apart.join(" | ")
 }
 
 # ../../../../documentation/markup.md#a-tag-made-while-a-piece-runs-is-taken-back

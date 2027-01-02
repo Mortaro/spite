@@ -1,4 +1,5 @@
 uses console = Console()
+uses code = WrittenCode()
 uses build = Build()
 uses shelf = Shelf()
 
@@ -7,6 +8,7 @@ var _shelf_files = 5
 var _page_files = 7
 
 func BandPassesAskAMemoAndReadFiles() {
+    load "../../../.shared/written_code"
     write_the_files()
     var first = shelf.length_of("shelf_0")
     console.print("first shelf:", first)
@@ -60,20 +62,6 @@ func write_some(kind: String, count: Integer) {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    crash report.contains("## Loops run in order (")
-    var lines = report.split("\n")
-    var in_order = 0
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.contains("/measurer.spite:") and line.contains("Item>` runs in order") {
-            in_order = in_order + 1
-            console.print(line)
-        }
-        index = index + 1
-    }
+    var in_order = code.in_order(["BandPassesAskAMemoAndReadFiles.Measurer.measure_all"])
     console.print("loops run in order:", in_order)
 }

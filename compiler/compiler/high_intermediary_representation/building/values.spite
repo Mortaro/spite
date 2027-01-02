@@ -655,38 +655,6 @@ func judge_a_private_member_of_a_type(shape_type: Model.Type, name: String) {
     context.tell(rule_answer)
 }
 
-func singular_candidates(written: String, is_plural: Boolean): List<String> {
-    var candidates = List<String>()
-    candidates.append(written)
-    if not is_plural {
-        return candidates
-    }
-    var length = written.length
-    if written.ends_with("ies") {
-        var stem = written.slice(0, length - 3)
-        crash stem != null
-        candidates.append("{stem}y")
-    }
-    if written.ends_with("s") {
-        var without_s = written.slice(0, length - 1)
-        crash without_s != null
-        candidates.append(without_s)
-    }
-    if written.ends_with("es") {
-        var without_es = written.slice(0, length - 2)
-        crash without_es != null
-        candidates.append(without_es)
-    }
-    return candidates
-}
-
-func template_takes_a_plural(template: Model.FunctionModel): Boolean {
-    crash template.declaration
-    var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
-    var after = declaration.name_after_the_slot
-    return after == "s" or after.starts_with("s_")
-}
-
 func walked_word(template: Model.FunctionModel): String {
     crash template.declaration
     var declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration = template.declaration
@@ -992,6 +960,17 @@ func parameters_of_a_call(into: Model.FunctionModel, current: Model.FunctionMode
         return Model.Type('parameters', "{into.owner}|{bound_pattern.pattern}")
     }
     return Model.Type('parameters', "{into.owner}|{into.name}")
+}
+
+# ../../../documentation/high_representation.md#a-function-is-built-the-same-whatever-was-built-before-it
+func kept_object_class(model: Model.ClassModel): Model.ClassModel {
+    var key = stable_object_key(model)
+    var kept = context.program.class_named(key)
+    if kept {
+        return kept
+    }
+    context.program.add(model)
+    return model
 }
 
 # ../../../documentation/hot_reload.md#a-reload-is-refused-when
