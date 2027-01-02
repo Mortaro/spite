@@ -63,3 +63,11 @@ All tests as one release program need more than 6 GB. The last measurement stand
 A small one. Read the issue, then `compiler/compiler/fixes/after_late_reading/repeated_declaration/fix.spite` and `compiler/compiler/symbols/repeated_declarations.spite` on `landing_54`: mortaro/spite#2196 changed both today. Two unions are the same when their members mean the same classes, also when one is written shorter, so compare what the names find and not their text. Near tests: `unions`, `types`, `enums`, and `programs` for `compiler_rules_are_validators` (a fix holds no question of its own).
 
 Then mortaro/spite#2202, in a pull request of its own: a fix that decides by a name where it must decide by the class. The place being written is known after building (`fixes/after_building/singleton_use`), so ask there which class the written object is of. The last step is the compiler's own source: build it with your compiler and commit what it heals, in a commit of its own that holds nothing else.
+
+## compiler_calls: mortaro/spite#1959, then #1698, continues pull request 2176
+
+Its session stands still. Make your branch from `claude/...` of #2176 (`gh pr view 2176 --json headRefName`), merge `landing_54`, and go on from its text: only the command line reads the environment, and every other part is told by its call. Decisions: D5690, D5692, D5693, D5695 (one function for each flag, `run(hot_reload)`, hot reload on by default). Near tests: `settings` and `plan` tests in `compiling`, `programs`, `reloading`. #1698 only when #1959 is Ready, in a pull request of its own.
+
+## both_systems: mortaro/spite#1579
+
+Tests about something that Linux has too but that run on Windows only. Read the rule first ("A test about one system" in tests/README.md): a feature of one system keeps its `fallback` with its reason, general behaviour runs on both. Make the list of what is left today, sort it into the two groups in the pull request, and move the general ones, a topic at a time. A general test that then fails on Linux has found a fault: repair it if it is small, else leave the test in and name it under "Found" with its smallest program.
