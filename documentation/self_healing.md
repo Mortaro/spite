@@ -85,7 +85,6 @@ shows you an error.
 | | `is_on and lamp`, when `lamp` is always there | `is_on` |
 | A check that's missing | `return player.level == 3` with a `Player?`, in a function that answers a `Boolean` | `fallback player` in front of it |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
-| | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
 | [Calls inside a line](style.md#one-call-per-line) | `resize(widest())` | `var widest_width = widest()` and `resize(widest_width)` |
@@ -95,7 +94,7 @@ shows you an error.
 | | `"{path}".split("/").last`, where it gives the same as `path.name` | `path.name` |
 | | `path.name.replace(".png", "")`, where every path that arrives gives the same | `path.name_without_extension()` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
-| | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
+| | `items.clear()` or `owner = null` in a `dispose_foreign_resources()` | nothing, since [that happens by itself](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
 | | a file or folder with the wrong case | renamed, with each `load` of it |

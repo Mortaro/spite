@@ -3,6 +3,8 @@
 var library_members = Symbols.LibraryMembers()
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var by_place: ReadByPlace? = null
+var moved_along = false
+var followed = List<String>()
 var statements: List<Compiler.Statement>
 var appending: HighIntermediaryRepresentation.Statements.Evaluate
 var call: HighIntermediaryRepresentation.Values.Call
@@ -52,7 +54,11 @@ func get_stands_beside_its_making(): Boolean {
 }
 
 # ../../../documentation/optimizations.md#a-name-holding-an-item-or-an-attribute-is-not-counted
-func can_be_read_again(assignments: HighIntermediaryRepresentation.Assignments, reassigned: List<String>): Boolean {
+func can_be_read_again(
+    assignments: HighIntermediaryRepresentation.Assignments,
+    reassigned: List<String>,
+    given: GivenToLists,
+): Boolean {
     var after = statements_until_the_last_read()
     if after.is_empty {
         return true
@@ -60,29 +66,58 @@ func can_be_read_again(assignments: HighIntermediaryRepresentation.Assignments, 
     var watched = List<String>()
     watched.append("[]{list_key}")
     watched.append("[+]{list_key}")
-    fallback watches_the_way_to(call.receiver, watched, reassigned)
+    fallback watches_the_way_to(call.receiver, watched, reassigned, given)
     if assignments.leaves_alone(after, 0, watched) {
         return true
     }
     var unless_it_grows = watched.copy()
     unless_it_grows.remove("[+]{list_key}")
-    fallback assignments.leaves_alone(after, 0, unless_it_grows)
+    fallback not moved_along and assignments.leaves_alone(after, 0, unless_it_grows)
     var placed = ReadByPlace(name, watched, assignments)
     fallback placed.each_read_is_done_at_once(after, 0)
     by_place = placed
     return true
 }
 
-func watches_the_way_to(place: Compiler.Value?, watched: List<String>, reassigned: List<String>): Boolean {
+func watches_the_way_to(
+    place: Compiler.Value?,
+    watched: List<String>,
+    reassigned: List<String>,
+    given: GivenToLists,
+): Boolean {
     if place.class == HighIntermediaryRepresentation.Values.ThisRead {
         return true
     }
     if place.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return place.name != name and not reassigned.contains(place.name)
+        fallback place.name != name and not reassigned.contains(place.name)
+        return watches_the_lists_given(place.name, watched, reassigned, given)
     }
     fallback place.class == HighIntermediaryRepresentation.Values.AttributeRead
     watched.append(place.attribute.key)
-    return watches_the_way_to(place.object, watched, reassigned)
+    return watches_the_way_to(place.object, watched, reassigned, given)
+}
+
+# ../../../documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+func watches_the_lists_given(
+    holder: String,
+    watched: List<String>,
+    reassigned: List<String>,
+    given: GivenToLists,
+): Boolean {
+    if followed.contains(holder) {
+        return true
+    }
+    followed.append(holder)
+    var lists = given.lists_given(holder)
+    var index = 0
+    while index < lists.count {
+        var list = lists[index]
+        moved_along = true
+        watched.append("[]{list.value_type.name}")
+        fallback watches_the_way_to(list, watched, reassigned, given)
+        index = index + 1
+    }
+    return true
 }
 
 func statements_until_the_last_read(): List<Compiler.Statement> {

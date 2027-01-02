@@ -1,0 +1,392 @@
+# ../../../documentation/optimizations.md#a-check-the-loop-cannot-change-is-asked-once-before-it
+
+var operands = LowOptimizationPasses.Operands()
+var flow = LowOptimizationPasses.Flow()
+var dominance = LowOptimizationPasses.Dominance()
+var most_blocks = 400
+var most_copied = 24
+var most_steps = 8
+var most_depth = 8
+var asked = 0
+var function: LowIntermediaryRepresentation.LowFunction
+
+var _body = List<Boolean>()
+var _writes = List<Integer>()
+var _written_at = List<Integer>()
+var _path = List<Integer>()
+var _inside = List<Integer>()
+var _copied = List<Compiler.Instruction>()
+var _counted = List<Integer>()
+var _noted = List<Integer>()
+
+func Pass(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+# ../../../documentation/optimizations.md#every-loop-after-lowering-settles-with-no-round-limit
+func ask_the_checks_once() {
+    fallback function.blocks.count <= most_blocks and function.may_loop
+    fallback ends_the_last_block
+    while _writes.count < function.register_count {
+        _writes.append(0)
+        _written_at.append(-1)
+    }
+    var has_asked = true
+    while has_asked {
+        has_asked = asked_one()
+    }
+}
+
+func get_ends_the_last_block(): Boolean {
+    fallback function.blocks.last
+    fallback function.blocks.last.instructions.last
+    return flow.ends_the_block(function.blocks.last.instructions.last)
+}
+
+func asked_one(): Boolean {
+    flow.find_the_edges(function)
+    dominance.read_the_edges(flow.successors, flow.predecessors)
+    var header = 1
+    while header < function.blocks.count {
+        if is_a_header(header) and found_a_check(header) {
+            ask_before(header)
+            return true
+        }
+        header = header + 1
+    }
+    return false
+}
+
+func is_a_header(header: Integer): Boolean {
+    var coming = flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        if dominance.dominates(header, coming[index]) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func found_a_check(header: Integer): Boolean {
+    find_the_body(header)
+    count_the_writes()
+    _noted.each(forget_the_write)
+    _noted.clear()
+    _path.clear()
+    _inside.clear()
+    _copied.clear()
+    var current = header
+    while _path.count < most_steps {
+        fallback not _path.contains(current)
+        var block = function.blocks[current]
+        crash block
+        _path.append(current)
+        fallback copies_plainly(block)
+        var next = next_on_the_path(block, current)
+        if next < 0 {
+            return true
+        }
+        fallback next > 0 and next != header and _body[next] == true
+        current = next
+    }
+    return false
+}
+
+func find_the_body(header: Integer) {
+    _body = List<Boolean>()
+    while _body.count < function.blocks.count {
+        _body.append(false)
+    }
+    _body[header] = true
+    var pending = List<Integer>()
+    var coming = flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        var latch = coming[index]
+        if dominance.dominates(header, latch) and _body[latch] != true {
+            _body[latch] = true
+            pending.append(latch)
+        }
+        index = index + 1
+    }
+    while not pending.is_empty {
+        var taken = pending.remove_last()
+        crash taken != null
+        var before = flow.predecessors_of(taken)
+        var before_index = 0
+        while before_index < before.count {
+            var earlier = before[before_index]
+            if _body[earlier] != true {
+                _body[earlier] = true
+                pending.append(earlier)
+            }
+            before_index = before_index + 1
+        }
+    }
+}
+
+func count_the_writes() {
+    _counted.each(uncount)
+    _counted.clear()
+    var block_index = 0
+    while block_index < function.blocks.count {
+        if _body[block_index] == true {
+            var block = function.blocks[block_index]
+            block.instructions.each(count_what_it_writes)
+        }
+        block_index = block_index + 1
+    }
+}
+
+func count_what_it_writes(instruction: Compiler.Instruction) {
+    operands.read(instruction)
+    operands.defines.each(count_a_write)
+}
+
+func count_a_write(register: Integer) {
+    fallback register >= 0 and register < _writes.count
+    var writes = _writes[register]
+    if writes == 0 {
+        _counted.append(register)
+    }
+    _writes[register] = writes + 1
+}
+
+func uncount(register: Integer) {
+    _writes[register] = 0
+}
+
+func forget_the_write(register: Integer) {
+    _written_at[register] = -1
+}
+
+func copies_plainly(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if flow.ends_the_block(instruction) {
+            return index == block.instructions.count - 1
+        }
+        fallback is_plain(instruction) and _copied.count < most_copied
+        operands.read(instruction)
+        operands.defines.each(note_the_write)
+        _copied.append(instruction)
+        index = index + 1
+    }
+    return true
+}
+
+func note_the_write(register: Integer) {
+    fallback register >= 0 and register < _written_at.count
+    if _written_at[register] == -1 {
+        _noted.append(register)
+    }
+    _written_at[register] = _copied.count
+}
+
+func is_plain(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return instruction.cannot_fault
+    }
+    var kind = instruction.class
+    return kind == LowIntermediaryRepresentation.Instructions.Constant or kind == LowIntermediaryRepresentation.Instructions.Copy or kind == LowIntermediaryRepresentation.Instructions.Arithmetic or kind == LowIntermediaryRepresentation.Instructions.Compare or kind == LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic or kind == LowIntermediaryRepresentation.Instructions.Decimal.Compare or kind == LowIntermediaryRepresentation.Instructions.Decimal.Conversion or kind == LowIntermediaryRepresentation.Instructions.Select
+}
+
+func next_on_the_path(block: LowIntermediaryRepresentation.LowBlock, current: Integer): Integer {
+    var leaving = flow.successors[current]
+    crash leaving != null
+    if leaving.count == 1 {
+        _inside.append(-1)
+        return leaving[0]
+    }
+    fallback leaving.count == 2
+    fallback block.instructions.last and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var inside = inside_side(block.instructions.last)
+    fallback inside > 0
+    _inside.append(inside)
+    if is_steady(block.instructions.last.condition, _copied.count, 0) {
+        return -1
+    }
+    return inside
+}
+
+func inside_side(branch: LowIntermediaryRepresentation.Instructions.Branch): Integer {
+    var goes_on = _body[branch.when_true] == true
+    var stays = _body[branch.when_false] == true
+    if goes_on and not stays {
+        return branch.when_true
+    }
+    if stays and not goes_on {
+        return branch.when_false
+    }
+    return -1
+}
+
+func is_steady(register: Integer, before: Integer, depth: Integer): Boolean {
+    fallback register >= 0 and register < _writes.count
+    var writes = _writes[register]
+    if writes == 0 {
+        return true
+    }
+    fallback writes == 1 and depth < most_depth
+    var at = _written_at[register]
+    crash at != null
+    fallback at >= 0 and at < before
+    var writer = _copied[at]
+    crash writer
+    fallback writer.class != LowIntermediaryRepresentation.Instructions.Load
+    operands.read(writer)
+    var reads = operands.uses.copy()
+    var index = 0
+    while index < reads.count {
+        var read = reads[index]
+        fallback is_steady(read, at, depth + 1)
+        index = index + 1
+    }
+    return true
+}
+
+func ask_before(header: Integer) {
+    var start = function.blocks.count
+    var last = _path.count - 1
+    var index = 0
+    while index <= last {
+        var source_index = _path[index]
+        crash source_index != null
+        var source = function.blocks[source_index]
+        crash source
+        var onward = start + index + 1
+        if index == last {
+            onward = header
+        }
+        var inside = _inside[index]
+        crash inside != null
+        var made = copy_of(source, onward, inside)
+        function.blocks.append(made)
+        index = index + 1
+    }
+    var checking_index = _path[last]
+    crash checking_index != null
+    var checking = function.blocks[checking_index]
+    crash checking
+    var kept = _inside[last]
+    crash kept != null
+    checking.instructions[checking.instructions.count - 1] = LowIntermediaryRepresentation.Instructions.Jump(kept)
+    enter_through(header, start)
+    asked = asked + 1
+}
+
+func copy_of(
+    source: LowIntermediaryRepresentation.LowBlock,
+    onward: Integer,
+    inside: Integer,
+): LowIntermediaryRepresentation.LowBlock {
+    var made = LowIntermediaryRepresentation.LowBlock()
+    made.place = source.place
+    made.is_rare = source.is_rare
+    var index = 0
+    while index < source.instructions.count {
+        var instruction = source.instructions[index]
+        if flow.ends_the_block(instruction) {
+            var ending_value = ending_of(instruction, onward, inside)
+            made.instructions.append(ending_value)
+            return made
+        }
+        var copied_value = copied(instruction)
+        made.instructions.append(copied_value)
+        index = index + 1
+    }
+    var jump = LowIntermediaryRepresentation.Instructions.Jump(onward)
+    made.instructions.append(jump)
+    return made
+}
+
+func ending_of(instruction: Compiler.Instruction, onward: Integer, inside: Integer): Compiler.Instruction {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Branch and inside >= 0 {
+        var when_true = instruction.when_true
+        var when_false = instruction.when_false
+        if when_true == inside {
+            when_true = onward
+        } else {
+            when_false = onward
+        }
+        return LowIntermediaryRepresentation.Instructions.Branch(instruction.condition, when_true, when_false)
+    }
+    return LowIntermediaryRepresentation.Instructions.Jump(onward)
+}
+
+func copied(instruction: Compiler.Instruction): Compiler.Instruction {
+    switch instruction {
+        LowIntermediaryRepresentation.Instructions.Constant: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Copy: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Check: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Compare: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Load: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Store: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.CopyBytes: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Call: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.CallAt: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.ImportCall: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.DataAddress: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Allocate: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Retain: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Free: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Resize: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Jump: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Branch: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Return: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Stop: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.FrameAddress: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.StartThread: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.JoinThread: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.CompareExchange: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Exit: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.VectorLoop: return instruction.copy()
+        LowIntermediaryRepresentation.Instructions.Select: return instruction.copy()
+    }
+}
+
+func enter_through(header: Integer, front: Integer) {
+    var coming = flow.predecessors_of(header)
+    var index = 0
+    while index < coming.count {
+        var entering = coming[index]
+        if _body[entering] != true {
+            lead(entering, header, front)
+        }
+        index = index + 1
+    }
+}
+
+func lead(block_index: Integer, header: Integer, front: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    if block.instructions.last == null or not flow.ends_the_block(block.instructions.last) {
+        var jump = LowIntermediaryRepresentation.Instructions.Jump(front)
+        block.instructions.append(jump)
+        return
+    }
+    if block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Jump {
+        block.instructions.last.block = front
+        return
+    }
+    fallback block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
+    if block.instructions.last.when_true == header {
+        block.instructions.last.when_true = front
+    }
+    fallback block.instructions.last.when_false == header
+    block.instructions.last.when_false = front
+}

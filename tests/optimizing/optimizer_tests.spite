@@ -29,10 +29,52 @@ func test_an_item_outlives_the_place_of_its_list() {
     crash program.answers(["the boxes sit in their list: true", "a name: 22 0", "through another list: 2 4 0", "a call that throws the list away: 21 0", "a call that grows the list: 1001 2 40800", "a list nobody else holds: 200000 600000", "made from the one before: 39999800001 400001"])
 }
 
+func test_what_moved_into_a_list_outlives_it() {
+    var program = Started("optimizing", "what_moved_into_a_list_outlives_it")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["read after its row moved: 1525", "named before its row moved: 1525", "read after its holder moved: 1525", "named before its holder moved: 1525", "its list named before the holder moved: 1525", "read after its moved row grew: 1825 1325", "its list replaced before the append: 1425", "an item that may be missing: 1425", "named through a row: 9 9 0", "rows changed in a loop: 245000", "a text of a row: other number 3 0", "rows grown while one is walked: 301 3 6", "rows thrown away while one is walked: 1 1", "allocations: A frees: A"])
+}
+
+func test_objects_moved_in_a_circle_are_followed_once() {
+    var program = Started("optimizing", "objects_moved_in_a_circle_are_followed_once")
+    program.flags = ["--release"]
+    crash program.answers(["two that hold each other: 1525", "one that holds itself: 1275", "names that lead to each other: 1400", "thirty steps, each in two lists: 7 12 12 7 1"])
+}
+
 func test_items_handed_to_a_reader_sit_in_their_list() {
     var program = Started("optimizing", "items_handed_to_a_reader_sit_in_their_list")
     program.flags = ["--release"]
     crash program.answers(["walked by reflection, they sit in their list: true", "people 1043100", "handed on to a second function that writes them, they sit in their list: true", "coins 749000 749000", "kept by the function, they sit in their list: false", "kept mark 7", "a step while its list grows 1001 2000", "handed around in a circle, they sit in their list: true", "leaves 502500", "handing itself to a reader, they sit in their list: true", "lamps 1000000", "handing itself to one that keeps it, they sit in their list: false", "hung 8 0"])
+}
+
+func test_decimals_of_a_list_sit_in_one_array_each() {
+    var program = Started("optimizing", "decimals_of_a_list_sit_in_one_array_each")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["drops 139375 2000 1000", "read from one array each: true"])
+}
+
+func test_items_written_in_bands_sit_in_their_list() {
+    var program = Started("optimizing", "items_written_in_bands_sit_in_their_list")
+    program.flags = ["--release"]
+    crash program.answers(["written in bands, they sit in their list: true", "written in bands and kept in two lists, they sit in their list: false", "orders 1904667 2857000 2857000"])
+}
+
+func test_band_neighbours_keep_their_own() {
+    var program = Started("optimizing", "band_neighbours_keep_their_own")
+    program.flags = ["--release"]
+    crash program.answers(["they sit in their list: true", "each width: 380858 120003 900025 3618651.625 1781174.0625", "read through the first: 506370 100003 300007 2362433.25 2381144.625", "read the one before: 608863 100003 300007 2362433.25 2381144.625", "read the one after: 230601 100003 300007 2362433.25 2381144.625", "the same list twice: 144334 100003 300007 2362433.25 2381144.625", "two lists: 375722 100003 300007 2362433.25 2381144.625 583255 100003 300007 2362433.25 2381144.625", "two walks in a row: 178461 42858 300007 2362433.25 2381144.625", "grown: 333342 60240", "replaced: 992193"])
+}
+
+func test_decimals_in_one_array_keep_their_bits() {
+    var program = Started("optimizing", "decimals_in_one_array_keep_their_bits")
+    program.flags = ["--release"]
+    crash program.answers(["they sit in their list: true", "settled: 299993.25 902006.5 9900003 156101", "0 0 inf 0 0 false", "1 0.25 4 0.5 1 false", "2 0.5 2 1 2 false", "3 nan nan 1.5 3 false", "4 -0 -inf 2 4 false", "5 1.25 0.8 inf 5 false", "6 1.5 0.6666667 -inf 6 false", "7 1.75 0.5714286 3.5 7 false", "8 2 0.5 4 8 false", "least: 0 unequal to itself: 1"])
+}
+
+func test_items_of_a_band_hold_shared_owners() {
+    var program = Started("optimizing", "items_of_a_band_hold_shared_owners")
+    program.flags = ["--release"]
+    crash program.answers(["they sit in their list: true", "handed over: 367194720000 100 10", "nothing is left behind: true", "sung: 869517 738868", "sung alone: 1452381"])
 }
 
 func test_items_holding_texts_or_objects_sit_in_their_list() {
@@ -51,6 +93,12 @@ func test_a_list_held_only_by_a_list_lies_in_its_slot() {
     var program = Started("optimizing", "a_list_held_only_by_a_list_lies_in_its_slot")
     program.flags = ["--release"]
     crash program.answers(["rows of numbers, allocations for a row: 1", "total 18157948 8 1000", "given back: true 0", "grown in between 2000 304204", "from the row before 1001.5 1", "left before the append 4", "a row kept elsewhere 1 true 0", "empty rows, allocations for a row: 0", "one is filled later 1 0 2.5"])
+}
+
+func test_rows_of_objects_or_lists_lie_in_their_slot() {
+    var program = Started("optimizing", "rows_of_objects_or_lists_lie_in_their_slot")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["rows of objects, allocations for a row: 2", "spots 1002000", "rows of objects given back: true", "rows of lists, allocations for a row: 3", "sum 1498500", "rows of lists given back: true", "grown in between 2000 1506500", "grown in between given back: true", "grown after the append, allocations for a row: 3", "marks 1000 1002000", "grown after the append given back: true", "asked rows, allocations for a row: 1", "the asked row 2 7", "allocations: A frees: A"])
 }
 
 func test_an_item_with_a_part_lies_whole_only_while_it_is_small() {
@@ -848,7 +896,7 @@ func test_down_counter_ranges() {
 func test_drop_places_reported() {
     var program = Started("optimizing", "drop_places_reported")
     program.flags = ["--inspect=low-ir"]
-    crash program.answers(["guest 1 0", "member", "`first` at line 9: its last use hands it, uncounted, to the place that keeps it", "`shown` at line 14: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero", "`shown` at line 16: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero"])
+    crash program.answers(["guest 1 0", "member", "`shown` at line 14: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero", "`shown` at line 16: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero"])
 }
 
 func test_fallback_parts_traced_optimized() {
@@ -920,7 +968,7 @@ func test_free_memory_is_left_alone_for_objects_that_go() {
 func test_fused_chain_allocations() {
     var program = Started("optimizing", "fused_chain_allocations")
     program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["82000", "retired: 1", "chains that are one loop: 4", "of them ask for memory: 0", "a list that is kept asks for memory: true"])
+    crash program.answers(["82000", "retired: 1", "chains that are one loop: 5", "of them ask for memory: 1", "only a chain whose list is kept asks: true", "a list that is kept asks for memory: true"])
 }
 
 func test_generic_class_function_copied_per_class() {
@@ -957,6 +1005,12 @@ func test_items_with_decimals_or_functions_sit_in_their_list() {
     var program = Started("optimizing", "items_with_decimals_or_functions_sit_in_their_list")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["sums: 4495.5 1502501 8890", "a weight has its own memory: false", "a step has its own memory: false", "a label has its own memory: false"])
+}
+
+func test_items_with_decimals_lie_in_one_array_per_attribute() {
+    var program = Started("optimizing", "items_with_decimals_lie_in_one_array_per_attribute")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["weighed 93814, sensors 3007", "in one array per attribute: true"])
 }
 
 func test_jsx_generated_names_follow_tag_and_line() {
@@ -1067,6 +1121,18 @@ func test_own_chains_ask_for_no_memory_as_the_librarys() {
     crash program.answers(["filtered and added up: 27 27", "mapped and added up: 270 270", "_fused_filter_active__then__sum_size asks for memory: false", "_fused_keep_active__then__add_up_size asks for memory: false", "_fused_filter_active__then__map_lead__then__sum_score asks for memory: false", "_fused_keep_active__then__pick_lead__then__add_up_score asks for memory: false"])
 }
 
+func test_loops_a_program_writes_stay_in_order_where_it_shows() {
+    var program = Started("optimizing", "loops_a_program_writes_stay_in_order_where_it_shows")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["large: 2", "large: 3", "large: 4", "large: 5", "large: 6", "large: 7", "found: 5 5 5 5 5", "marked before the first was found: 6", "larger_than_one is one loop with find_by_size: true", "printed_larger_than_one is one loop with find_by_size: false", "marked_larger_than_one is one loop with find_by_size: false", "waited_larger_than_one is one loop with find_by_size: false", "stopped_larger_than_one is one loop with find_by_size: false"])
+}
+
+func test_loops_a_program_writes_answer_as_written() {
+    var program = Started("optimizing", "loops_a_program_writes_answer_as_written")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["a size of an attribute: 5", "a size of an object: 7", "the place among the gathered: 2", "the place among nobody: -1", "gathered before the argument shrank them: 6", "the last one seen: 7 3", "reads of the board: 8 3", "tickets made: 6 1", "five is a second team: false", "larger_than_one is part of one loop: true", "larger_than_two is part of one loop: true", "larger_than_three is part of one loop: true"])
+}
+
 func test_the_code_of_a_crash_is_small() {
     var program = Started("optimizing", "the_code_of_a_crash_is_small")
     program.flags = ["--release"]
@@ -1095,6 +1161,12 @@ func test_plain_counts_of_a_function_value() {
     var program = Started("optimizing", "plain_counts_of_a_function_value")
     program.flags = ["--inspect=low-ir"]
     crash program.answers(["reshaped: 260584", "tallied: 4141", "functions of an object no pass reaches: locked counts false", "a class the passes share: locked counts true"])
+}
+
+func test_a_function_only_one_thread_runs_counts_plainly() {
+    var program = Started("optimizing", "a_function_only_one_thread_runs_counts_plainly")
+    program.flags = ["--inspect=low-ir"]
+    crash program.answers(["reshaped: 260584", "gathered: 3000 3000", "after the join, only the program's thread runs it: locked counts false", "a band runs beside it: locked counts true"])
 }
 
 func test_plain_counts_of_a_union() {
@@ -1691,4 +1763,35 @@ func test_an_attribute_named_like_a_lists_is_its_number() {
     var program = Started("optimizing", "an_attribute_named_like_a_lists_is_its_number")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["174825000", "loads the length: false", "loads the handle: false"])
+}
+
+func test_a_class_with_the_librarys_names_is_like_any_other() {
+    var program = Started("optimizing", "a_class_with_the_librarys_names_is_like_any_other")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["40012280", "40012280 7 3", "true true false", "loaded: []"])
+    var development = Started("optimizing", "a_class_with_the_librarys_names_is_like_any_other")
+    crash development.answers(["40012280", "40012280 7 3", "true true false", "loaded: not inspected"])
+}
+
+func test_a_member_named_like_the_librarys_is_read_through_a_union_in_one_place() {
+    var program = Started("optimizing", "a_member_named_like_the_librarys_is_read_through_a_union_in_one_place")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["78750 69300", "holder in one place: true", "handle in one place: true", "context in one place: true", "address in one place: true", "filled_bytes in one place: true"])
+}
+
+func test_a_reopened_slot_of_the_library_stays_one() {
+    var answers = ["499500 4000 thing number 999 of many, 999 29 0", "allocations: A frees: A"]
+    var program = Started("optimizing", "a_reopened_slot_of_the_library_stays_one")
+    program.flags = ["--debug-memory"]
+    crash program.answers(answers)
+    var released = Started("optimizing", "a_reopened_slot_of_the_library_stays_one")
+    released.flags = ["--release", "--debug-memory"]
+    crash released.answers(answers)
+}
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_an_empty_list_filled_on_every_pass_is_not_shared() {
+    var program = Started("optimizing", "an_empty_list_filled_on_every_pass_is_not_shared")
+    program.flags = ["--release", "--inspect=high-ir", "--debug-memory"]
+    crash program.answers(["calls 1000 2500", "guards in note: 0", "allocations: A frees: A"])
 }
