@@ -17,6 +17,8 @@ func test_a_pass_nobody_asks_is_found() {
     crash not _answers_whether_it_runs("func optimized(low: Low) \{")
     crash _asks_before_it_runs("if pass.should_run(low) \{\n    pass.optimized(low)\n}")
     crash not _asks_before_it_runs("pass.optimized(low)\nawaited.look()")
+    crash _asks_before_it_runs("fallback pass.should_run(low)\npass.optimized(low)")
+    crash not _asks_before_it_runs("if pass.should_run(low) \{\n    pass.optimized(low)\n}\npass.optimized(low)")
 }
 
 func _read_a_stage(name: String) {
@@ -62,8 +64,21 @@ func _answers_whether_it_runs(text: String): Boolean {
 }
 
 func _asks_before_it_runs(text: String): Boolean {
-    var before_the_run = text.split("pass.optimized(")
-    fallback before_the_run.count == 2 and before_the_run[0]
-    var asked = before_the_run[0].trimmed
-    return asked.ends_with("\{") and asked.contains("if pass.should_run(")
+    var runs = text.split("pass.optimized(")
+    fallback runs.count > 1
+    var index = 0
+    while index < runs.count - 1 {
+        fallback _asks_right_before(runs[index])
+        index = index + 1
+    }
+    return true
+}
+
+func _asks_right_before(before: String): Boolean {
+    var lines = before.trimmed.split("\n")
+    var last_line = lines[lines.count - 1]
+    crash last_line != null
+    var last = last_line.trimmed
+    var asks_around_it = last.starts_with("if pass.should_run(") and last.ends_with("\{")
+    return asks_around_it or last.starts_with("fallback pass.should_run(")
 }

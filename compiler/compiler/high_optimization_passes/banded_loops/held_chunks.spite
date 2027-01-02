@@ -1,0 +1,216 @@
+# ../../../documentation/optimizations.md#each-band-checks-the-objects-of-a-chunk-before-it-runs-it
+
+var check: Model.FunctionModel? = null
+var marks = ""
+var loops: PositionLoops
+
+var _chunk = "band$chunk"
+var _chunk_end = "band$chunk_end"
+var _per = "band$per"
+
+func HeldChunks(starting_loops: PositionLoops) {
+    loops = starting_loops
+}
+
+func add_the_marks(index_name: String) {
+    marks = "{index_name}$marks"
+    loops.free_names.append(marks)
+    loops.free_types.append(loops.integer)
+}
+
+func start_without_marks(block: HighIntermediaryRepresentation.Statements.Block) {
+    var no_marks = loops.number(0)
+    loops.declare(block, marks, no_marks)
+}
+
+func make_the_marks(block: HighIntermediaryRepresentation.Statements.Block, per_name: String, span_name: String) {
+    var making = HighIntermediaryRepresentation.Statements.Block(0)
+    var span = loops.read(span_name, loops.integer)
+    var per = loops.read(per_name, loops.integer)
+    var padded = loops.operation('add', span, per, loops.integer)
+    var divided_by = loops.read(per_name, loops.integer)
+    var count = loops.operation('divide', padded, divided_by, loops.integer)
+    var room = loops.intrinsic_call("_parts_room$made")
+    room.arguments.append(count)
+    var made = HighIntermediaryRepresentation.Statements.Assign(marks, room, 0)
+    making.statements.append(made)
+    when_in_chunks(block, per_name, making)
+}
+
+func when_in_chunks(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    per_name: String,
+    inside: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var per = loops.read(per_name, loops.integer)
+    var one = loops.number(1)
+    var is_in_chunks = loops.operation('greater_or_equal', per, one, loops.boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_in_chunks, inside, null, 0, "")
+    block.statements.append(choosing)
+}
+
+func run_when_held_alone(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    chunk: HighIntermediaryRepresentation.Statements.Block,
+) {
+    crash check
+    var running = HighIntermediaryRepresentation.Statements.Block(0)
+    loops.in_rounds(running, chunk)
+    var from = loops.read(_chunk, loops.integer)
+    var to = loops.read(_chunk_end, loops.integer)
+    var is_held_alone = loops.call_with_free_but_the_tables(check, from, to)
+    var marking = asked_of_the_chunk("_chunk_mark$made")
+    var marked = HighIntermediaryRepresentation.Statements.Evaluate(marking, 0)
+    var leaving_out = HighIntermediaryRepresentation.Statements.Block(0)
+    leaving_out.statements.append(marked)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_held_alone, running, leaving_out, 0, "")
+    block.statements.append(choosing)
+}
+
+func asked_of_the_chunk(name: String): HighIntermediaryRepresentation.Values.Call {
+    var asking = loops.intrinsic_call(name)
+    var table = loops.read(marks, loops.integer)
+    asking.arguments.append(table)
+    var chunk = loops.read(_chunk, loops.integer)
+    var start = loops.read("band$start", loops.integer)
+    var offset = loops.operation('subtract', chunk, start, loops.integer)
+    var per = loops.read(_per, loops.integer)
+    var place = loops.operation('divide', offset, per, loops.integer)
+    asking.arguments.append(place)
+    return asking
+}
+
+func run_the_marked(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    names: BandNames,
+    band: Model.FunctionModel,
+    index_name: String,
+) {
+    var made = made_finishing(names, band)
+    var finishing = HighIntermediaryRepresentation.Statements.Block(0)
+    var start = loops.read(index_name, loops.integer)
+    var end = loops.read("{index_name}$length", loops.integer)
+    var claims = loops.read("{index_name}$claims", loops.integer)
+    var per = loops.read("{index_name}$per", loops.integer)
+    var arguments: List<Compiler.Value> = [start, end, claims, per]
+    if loops.is_in_rounds {
+        var rounds = loops.read(loops.rounds_name, loops.integer)
+        arguments.append(rounds)
+    }
+    var finished = loops.call_passing_free(made, arguments)
+    var running = HighIntermediaryRepresentation.Statements.Evaluate(finished, 0)
+    finishing.statements.append(running)
+    var freeing = loops.intrinsic_call("_parts_free$made")
+    var freed_marks = loops.read(marks, loops.integer)
+    freeing.arguments.append(freed_marks)
+    var freed = HighIntermediaryRepresentation.Statements.Evaluate(freeing, 0)
+    finishing.statements.append(freed)
+    when_in_chunks(block, "{index_name}$per", finishing)
+}
+
+func made_finishing(names: BandNames, band: Model.FunctionModel): Model.FunctionModel {
+    var made = loops.function_named(names.marked, loops.integer)
+    loops.parameter(made, "band$start", loops.integer)
+    loops.parameter(made, "band$end", loops.integer)
+    loops.parameter(made, "band$claims", loops.integer)
+    loops.parameter(made, _per, loops.integer)
+    if loops.is_in_rounds {
+        loops.parameter(made, loops.rounds_name, loops.integer)
+    }
+    loops.free_parameters(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var made_log = loops.intrinsic_call("_log_room$made")
+    loops.declare(body, "band$log", made_log)
+    var round = HighIntermediaryRepresentation.Statements.Block(0)
+    var first = loops.read("band$start", loops.integer)
+    loops.declare(round, _chunk, first)
+    var passing = HighIntermediaryRepresentation.Statements.Block(0)
+    loops.end_the_chunk(passing)
+    var running = HighIntermediaryRepresentation.Statements.Block(0)
+    var own = loops.this_value()
+    loops.run_a_chunk(running, band, own)
+    var is_marked = asked_of_the_chunk("_chunk_is_marked$made")
+    var some = loops.number(1)
+    var is_left = loops.operation('equal', is_marked, some, loops.boolean)
+    var choosing = HighIntermediaryRepresentation.Statements.If(is_left, running, null, 0, "")
+    passing.statements.append(choosing)
+    var chunk = loops.read(_chunk, loops.integer)
+    var per = loops.read(_per, loops.integer)
+    var next = loops.operation('add', chunk, per, loops.integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign(_chunk, next, 0)
+    passing.statements.append(stepped)
+    var reached = loops.read(_chunk, loops.integer)
+    var end = loops.read("band$end", loops.integer)
+    var more = loops.operation('less', reached, end, loops.boolean)
+    var walking = HighIntermediaryRepresentation.Statements.While(more, passing, 0)
+    round.statements.append(walking)
+    loops.in_rounds(body, round)
+    var nothing = loops.number(0)
+    var answered = HighIntermediaryRepresentation.Statements.Return(nothing, 0)
+    body.statements.append(answered)
+    loops.add(made, body)
+    return made
+}
+
+# ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
+func made_check(
+    names: BandNames,
+    place: Compiler.Value,
+    list_class: Model.ClassModel,
+    element: Model.Type,
+    walks: Owned.Walks,
+    asks_only_the_items: Boolean,
+): Model.FunctionModel {
+    var made = loops.function_named(names.held, loops.boolean)
+    loops.parameter(made, "band$start", loops.integer)
+    loops.parameter(made, "band$end", loops.integer)
+    loops.free_parameters_but_the_tables(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var start = loops.read("band$start", loops.integer)
+    loops.declare(body, "band$index", start)
+    var passing = HighIntermediaryRepresentation.Statements.Block(0)
+    var asking = walks.intrinsic(list_class, "_item_held_once$made", loops.boolean)
+    var asked = List<Compiler.Value>()
+    var position = loops.read("band$index", loops.integer)
+    asked.append(position)
+    var listed = loops.rebuilt(place)
+    var held = HighIntermediaryRepresentation.Values.Call(asking, listed, asked, "", "")
+    walks.false_unless(passing, held)
+    if not asks_only_the_items {
+        walk_the_item(passing, place, list_class, element, walks)
+    }
+    var counted = loops.read("band$index", loops.integer)
+    var one = loops.number(1)
+    var next = loops.operation('add', counted, one, loops.integer)
+    var stepped = HighIntermediaryRepresentation.Statements.Assign("band$index", next, 0)
+    passing.statements.append(stepped)
+    var reached = loops.read("band$index", loops.integer)
+    var end = loops.read("band$end", loops.integer)
+    var more = loops.operation('less', reached, end, loops.boolean)
+    var loop = HighIntermediaryRepresentation.Statements.While(more, passing, 0)
+    body.statements.append(loop)
+    var yes = walks.boolean_value(true)
+    var all_alone = HighIntermediaryRepresentation.Statements.Return(yes, 0)
+    body.statements.append(all_alone)
+    loops.add(made, body)
+    return made
+}
+
+func walk_the_item(
+    passing: HighIntermediaryRepresentation.Statements.Block,
+    place: Compiler.Value,
+    list_class: Model.ClassModel,
+    element: Model.Type,
+    walks: Owned.Walks,
+) {
+    var library_members = Symbols.LibraryMembers()
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var read_at = List<Compiler.Value>()
+    var read_position = loops.read("band$index", loops.integer)
+    read_at.append(read_position)
+    var read_list = loops.rebuilt(place)
+    var item_value = HighIntermediaryRepresentation.Values.Call(reading, read_list, read_at, "", "")
+    loops.declare(passing, "band$item", item_value)
+    walks.walk_an_item(passing, element, "band$item")
+}

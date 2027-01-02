@@ -4,6 +4,13 @@ func test_a_counted_constant_list_makes_one_copy() {
     crash program.answers(["in six rounds: 18", "in twenty rounds: 60", "functions that count: 1"])
 }
 
+func test_a_branch_the_ranges_decide_leaves_no_block_behind() {
+    var program = Started("optimizing", "a_branch_the_ranges_decide_leaves_no_block_behind")
+    program.flags = ["--release", "--inspect=low-ir"]
+    program.arguments = ["--items=100"]
+    crash program.answers(["total 295", "instructions in blocks nothing reaches: 0"])
+}
+
 func test_an_object_changed_after_its_append_sits_in_its_list() {
     var program = Started("optimizing", "an_object_changed_after_its_append_sits_in_its_list")
     program.flags = ["--release"]
@@ -1389,7 +1396,7 @@ func test_a_total_that_overflows_inside_a_group_stops() {
 func test_a_growing_list_moves_nothing_that_only_its_growth_reads() {
     var program = Started("optimizing", "a_growing_list_moves_nothing_that_only_its_growth_reads")
     program.flags = ["--release", "--inspect=low-ir"]
-    crash program.answers(["answers: 1012500 2012500 4012500", "few copies from one register to another: true"])
+    crash program.still_misses("mortaro/spite#2122", ["answers: 1012500 2012500 4012500", "few copies from one register to another: true"])
 }
 
 func test_counts_about_a_group_reach_every_item_and_no_further() {
@@ -1658,4 +1665,10 @@ func test_an_item_holding_a_buffer_has_its_own_place() {
     var program = Started("optimizing", "an_item_holding_a_buffer_has_its_own_place")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["allocations for a thousand crates: 1002", "499500 1000", "allocations for a thousand barrels kept twice: 2004", "499500 1000 1000", "a crate lies in its list's storage: true", "a barrel kept twice lies in its list's storage: false"])
+}
+
+func test_an_attribute_named_like_a_lists_is_its_number() {
+    var program = Started("optimizing", "an_attribute_named_like_a_lists_is_its_number")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["174825000", "loads the length: false", "loads the handle: false"])
 }

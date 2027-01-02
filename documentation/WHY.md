@@ -311,7 +311,9 @@ the cores and lets a frame go on while a call waits, with no `async`, no handle 
 [concurrency.md](concurrency.md)
 
 **What tooling is there?** The compiler is the formatter and linter; a REPL of Spite lines and live reload come
-with it; `--debug-memory` counts every allocation. There is no language server and no editor highlighting.
+with it; `--debug-memory` counts every allocation. Highlighting,
+going to a definition and errors in the editor come with the
+[VS Code extension](https://github.com/Mortaro/spite_vscode_extension); other editors have nothing yet.
 [repl.md](repl.md)
 
 **Is there a package manager?** No, by design: a dependency is a git URL pinned to a commit in a `load` line, and
