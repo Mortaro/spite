@@ -5230,7 +5230,9 @@ function begins with its `_reserve`, with nothing before it but local names, and
 its attributes and calls what the compiler writes itself. Items of any kind, several appends in one pass and a `Buffer` alike. A new list of
 numbers filled by one `append` is [written in place](#a-new-list-of-numbers-is-written-in-place) instead.
 
-**When it does not apply:** a list that was handed out, or that the loop names anywhere else, keeps each question.
+**When it does not apply:** a list that was handed out, or that the loop names anywhere else, keeps each question. So does a list whose
+objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage): an object is made in its slot, or copied there and let go of,
+only by `append` itself.
 
 **What a program can observe:** only the time. The loop's code is there twice.
 Checked by: tests/optimizing/an_append_asks_for_no_room_in_a_loop_that_has_it.

@@ -234,6 +234,7 @@ func without_asking(
         fallback target.class == HighIntermediaryRepresentation.Values.LocalRead and target.name == list.name
         index = index + 1
     }
+    fallback fills.all(holds_its_items_apart)
     var unasked = Unasked(asked, list, fills, unasked_made)
     fallback unasked.applies(loop, statements, at)
     var quick = unasked.loop_without_asking(loop)
@@ -244,6 +245,16 @@ func without_asking(
     testing.else_branch = kept
     setting_aside.remove_at(1)
     return testing
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func holds_its_items_apart(fill: Compiler.Statement): Boolean {
+    fallback fill.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback fill.value.class == HighIntermediaryRepresentation.Values.Call
+    var layout = program.layout
+    fallback layout
+    var list_key = fill.value.function.owner
+    return layout.inline_stride_of(list_key) == 0 and not layout.columnar.contains(list_key)
 }
 
 func room_for_all(loop: HighIntermediaryRepresentation.Statements.While, in_place: InPlace): Compiler.Statement {
