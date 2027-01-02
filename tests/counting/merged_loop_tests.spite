@@ -1,0 +1,45 @@
+var _few_teams = 40
+var _many_teams = 4000
+var _blocks = 0
+var _allocations = 3
+
+# ../../compiler/documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func test_loops_a_program_writes_over_a_list_are_one_loop() {
+    var program = CountedProgram("merged_loops")
+    var executable = program.built()
+    var few = program.count(executable, _few_teams)
+    var many = program.count(executable, _many_teams)
+    var in_two_functions = ["size_found_in_two_functions", "larger_than_one", "first_of_size"]
+    crash asks_the_same(few, many, in_two_functions)
+    var in_one_function = ["size_found_in_one_function", "own_team"]
+    crash asks_the_same(few, many, in_one_function)
+}
+
+# ../../compiler/documentation/optimizations.md#two-loops-in-one-function-are-one-loop-too
+func asks_the_same(few: List<Work>, many: List<Work>, names: List<String>): Boolean {
+    var of_few = work_of(few, names)
+    var of_many = work_of(many, names)
+    fallback of_few.amount_at(_blocks) > 0
+    fallback of_many.amount_at(_blocks) == of_few.amount_at(_blocks)
+    return of_many.amount_at(_allocations) == 0
+}
+
+func work_of(works: List<Work>, names: List<String>): Work {
+    var total = Work()
+    total.function = names.join(", ")
+    var index = 0
+    while index < works.count {
+        var work = works[index]
+        var is_asked = false
+        var place = 0
+        while place < names.count {
+            is_asked = is_asked or work.function.contains(names[place])
+            place = place + 1
+        }
+        if is_asked {
+            total.add(work)
+        }
+        index = index + 1
+    }
+    return total
+}

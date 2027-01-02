@@ -1,0 +1,30 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var last: Holder? = null
+var kept: Holder? = null
+
+var _count = 100
+
+# ../../../../compiler/documentation/optimizations.md#a-shape-holds-only-the-classes-that-fill-it
+func ALinkThatReachesNoOtherWaitsOnNoList() {
+    load "../../../.shared/written_code"
+    var total = 0
+    var index = 0
+    while index < _count {
+        var leaf = Leaf(index)
+        var twin = Leaf(0)
+        var holder = Holder(leaf, twin)
+        last = holder
+        if index % 7 == 0 {
+            kept = holder
+        }
+        total = total + holder.size()
+        index = index + 1
+    }
+    crash kept
+    var weight = kept.size()
+    console.print("total:", total, weight)
+    var waits = code.functions_naming("_free_onto_ALinkThatReachesNoOtherWaitsOnNoList.")
+    console.print("classes of the program freed onto a pending list:", waits)
+}

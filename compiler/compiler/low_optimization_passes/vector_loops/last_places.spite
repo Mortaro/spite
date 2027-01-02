@@ -30,8 +30,21 @@ func makes_a_last_place(arithmetic: LowIntermediaryRepresentation.Instructions.A
 }
 
 func stay_below(limit: Integer) {
-    fallback not state.looping.limits.contains(limit)
-    state.looping.limits.append(limit)
+    stay_below_by(limit, 0)
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func stay_below_by(limit: Integer, shift: Long) {
+    var lanes = Lanes(state)
+    var index = state.looping.limits.index_of(limit)
+    if index == null {
+        state.looping.limits.append(limit)
+        state.limit_shifts.append(shift)
+        return
+    }
+    var held = lanes.long_at(state.limit_shifts, index)
+    fallback shift > held
+    state.limit_shifts[index] = shift
 }
 
 func is_a_last_place(kind: Integer): Boolean {

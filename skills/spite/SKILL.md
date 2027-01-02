@@ -277,8 +277,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
 - Wrap it in a class of its own, and let nothing else touch the `DynamicLibrary`. Only Spite shapes come out: full
   word snake_case names, a Spite enum for each status (map each C number with an `if` per number, then a bare
   `crash`, so a number it does not list halts at the boundary), `T?` instead of a null handle or a not-found code,
-  an object that holds the handle and gives it back in `drop()`, and `String` for text.
-- A `drop()` only gives back to C. Everything an object holds goes by itself, so most classes have none. In it you may call C (or
+  an object that holds the handle and gives it back in `dispose_foreign_resources()`, and `String` for text.
+- A `dispose_foreign_resources()` only gives back to C. Everything an object holds goes by itself, so most classes have none. In it you may call C (or
   a function that does nothing but one such call), read anything, write the object's own numbers and texts, and make values for
   the call. Lines that only let go (`list = null`, `list.clear()`) are taken out; printing, counting, writing another object or a
   singleton, and `held.close()` are errors. A goodbye goes into a function the program calls by name (`close()`).
@@ -376,8 +376,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   types. No single letters except the axis names `x`, `y`, `z`, `w`. Any word that is not a keyword is free, and a
   class of yours may be called `Lock` or `Color`.
 - No `for`, `break` or `continue`. Prefer the list templates (`monsters.filter_alive().sum_health()`,
-  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Naming the item or its value first, or reaching the list through attributes (`team.ages`), changes nothing; a loop stays when a call in it could assign another list to that attribute. Add up
-  a list of numbers with `var total: Integer = prices.sum()`.
+  `names.each(say_hello)`); a `while` that only does what a template does is rewritten to the template's line (`fixed:`), except in a generic class or a walk, where it is an error naming it. Naming the item or its value first, or reaching the list through attributes (`team.ages`), changes nothing; a loop stays when a call in it could assign another list to that attribute. `prices.sum()`
+  is `null` for an empty list: narrow it before it goes where a number is needed.
 - A condition is the cast `Boolean(from: x)`: `""`, empty lists and dictionaries, `0` and `null` are false. A union asks
   the member it holds (`0` in an `Integer | String` is false). Presence
   alone is `x != null` (`if count != null` holds for `0`), its opposite `x == null`. For a value that can't be false (a class with no
@@ -494,12 +494,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`place = place + 1`), it proves `names[place - 1]` too. A parameter or a counter from 0 proves no place below it.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
-  below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
+  below the branch. A call in a condition counts too, also inside a text, a list or an `equals` you wrote: `if rack.item and clear(rack)` proves nothing about `rack.item`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
   and a `then` never undoes its `else`. An `else` starts with the opposite of its condition: `if one == null or one.animal == null { }
-  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). What follows a `while` starts with it too: after `while value == null { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
+  else { one.animal.name }` needs no second check (the `else` of an `and` proves nothing). Where a class test rules out every class of a union but one, the `else` is that one: after `if held.class == Lamp { }` a `Lamp | Cat` is a `Cat` in the `else`, in the rest after an `if` that leaves, in the last `else` of an `else if` chain and for `satisfies_type`; a union that may be null or has two classes left isn't narrowed, and testing the last class again is removed (`fixed:`). What follows a `while` starts with it too: after `while value == null { value = next_value() }`, `value.name` needs no check. A path or `path.class == T` proves every
   link before it wherever it stands in a condition (`if is_open and node.next.next { node.next.name }`); being false, or one side of an `or`, it proves
   none, so `if not shelf.items.is_empty { shelf.items[0] }` is refused while `shelf` may be null. A `[]` proof also falls to a shrink through a local, parameter or other attribute that may be
   the same list (`var alias = items`, `alias.clear()`) and to a count kept in a `var` before a shrinking call.
@@ -532,7 +532,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   and `Pet.satisfies_type(Named)` is true when every class of the union `Pet` fits. `if amount > 100 or
   amount < 0 { return 1 }` proves both sides below it.
 - `==` and `!=` take a `T?` on either side with no narrowing: `maybe_name == "ada"`. A member read through a `T?` is compared with no narrowing only in the condition of a `fallback` or a `crash`: `fallback made.kind == "make"` ends the function when `made` is null (the `T?` in front is read once and asked for presence; `label.length == 0` holds for `""`). Everywhere else (`var`, argument, `if`, `while`, `return`) write `made and made.kind == "make"`; for `!=` choose `not made or made.kind != "make"` (holds with nothing there) or `made and made.kind != "make"`. A `return` in a function answering a plain `Boolean`, or an `if` without `else` that ends a function with no answer, is healed into `fallback made` in front of the line.
-- A number that may be null is narrowed before arithmetic, a comparison, an argument or a `return`, whatever its width; only `==` and `!=` take it as it is, and `var zeroed: Integer = pair` on its own line is 0 when `pair` is null.
+- A value that may be null is narrowed before arithmetic, a comparison, an argument, a `return`, a local or an attribute that can't be null, whatever its width; only `==` and `!=` take it as it is. It never becomes 0 by itself: `var count: Integer = maybe` is refused, in a constructor too, and the place is an `Integer?` if null is fine.
 - A comparison is a call on its left side (`a == b` is `a.equals(b)`, `a < b` is `a.less_than(b)`), so the right side goes into the left's type like any argument: write the wider number on the left, `total > count` with a `Long` `total`, `color_type == buffer[0]` with an `Integer` `color_type` (a `Byte?`; a missing byte equals no number). The other order is swapped by the compiler with a `fixed:` line when the swapped form fits, and refused naming both fixes (narrow by hand on its own line, or swap the sides) where it cannot rewrite the line. Where neither order fits (an `UnsignedInteger` or `UnsignedLong` beside a signed number) it is the assignment's error: narrow one side first. Arithmetic also wants the wider operand first.
 - Comparisons beside each other: `left < 0 == right < 0` is written `(left < 0) == (right < 0)` for you, and `low < value < high` becomes `low < value and value < high` (`fixed:`; with a call in the middle it is refused: keep the value in a `var` first). A `Boolean` has no order: `ready < true` is refused like `ready.less_than(true)`, and `<`, `<=`, `>`, `>=` on an enum and on any class that writes no `less_than`/`greater_than` too (give an enum a function that answers a number: `ranks.sort_by(experience)`). Arithmetic follows its left side: `1 + mood`, `10 - mood` and `1 < mood` take the enum's number, `mood + 1` and `-mood` are refused (`+` and `*` swapped to `1 + mood` where a number is asked). An enum value becomes the value of another enum with the same name: `var tonemap: Gpu.Tonemap = curve` when every value has its namesake there, otherwise `Gpu.Tonemap?`, `null` for a value it lacks; with no name in common it is refused.
 - A number put into a narrower one is `null` when it does not fit: `var small: Tiny? = count`, then narrow `small`; `var small: Tiny = count` compiles only where the compiler proves it fits: inside `if count >= smallest and count <= largest { }`, or past `fallback held and held <= largest` for a `T?` local `held`. Where it always fits, `var small: Tiny? = count` with a plain check of `small` behind it is rewritten to the plain type with a `fixed:` line. A decimal into a whole number or a `Double` into a `Float` is written only on its own line, `var whole: Integer? = reading`, or `var whole: Integer = reading` where a condition that holds bounds it on both sides (`if reading >= smallest and reading <= largest { }`); `if reading > largest or reading < smallest { return 0 }` does not bound a decimal, since `nan` fails every comparison and gets past it.
@@ -599,12 +599,12 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `null` once nothing else holds the parent. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
   in its list, used only while the parent is held by `this`, a parameter or an outer-block local never assigned again;
-  never returned, stored elsewhere, copied or handed to a function value, and neither class's `drop()` reads the list
+  never returned, stored elsewhere, copied or handed to a function value, and neither class's `dispose_foreign_resources()` reads the list
   or `parent`. Every other cycle is freed too, with nothing written or cleared: the compiler marks where a cycle can be
-  closed (never a store into an object nothing else holds yet, such as a tree a function builds before handing it on) and frees it at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold), all its `drop()`s before any of its memory, in a program that
+  closed (never a store into an object nothing else holds yet, such as a tree a function builds before handing it on) and frees it at a drop point (the one that lets it go while such objects are few, later as they grow, at the latest once they have grown fourfold), all its `dispose_foreign_resources()` calls before any of its memory, in a program that
   runs work on threads too (checked where no other thread runs the program's code). Two objects made side by side and linked to each other directly are freed when
   neither leaves that function, through one `partner` attribute both ways too (the compiler clears the slot that
-  closed the cycle as the names go, so that `drop()` sees `null`), and so is a pair where one is reached through an
+  closed the cycle as the names go, so that `dispose_foreign_resources()` sees `null`), and so is a pair where one is reached through an
   attribute of an object the function made (`last.first`) and the other is held by an outer-block `var`, even when
   another function links them, as long as nothing the function made leaves it and that function is called nowhere
   else (the one reached through the attribute points back); when one leaves it, another function called from

@@ -123,7 +123,7 @@ func test_a_loop_loads_nothing_once_its_repeated_test_is_gone() {
 func test_a_loop_notes_its_taken_fallback_without_a_call() {
     var program = Started("optimizing", "a_loop_notes_its_taken_fallback_without_a_call")
     program.flags = ["--inspect=low-ir"]
-    crash program.answers(["in bands: 30000000", "alone: 1500000", "the loop holds the note and calls its rare part: true"])
+    crash program.answers(["in bands: 30000000", "alone: 1500000", "the loop holds the note and calls its rare part: true", "the band's note returns before it calls its rare part: true"])
 }
 
 func test_a_loop_passed_over_for_bands_is_reported() {
@@ -760,6 +760,13 @@ func test_decimals_a_call_answers_run_in_lanes() {
     var program = Started("optimizing", "decimals_a_call_answers_run_in_lanes")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["374625", "41604187.5", "166500", "scaled_total runs in lanes: true", "weighed_total runs in lanes: true", "divided_total runs in lanes: false"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func test_a_loop_that_looks_ahead_runs_in_lanes() {
+    var program = Started("optimizing", "a_loop_that_looks_ahead_runs_in_lanes")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["every count is right: true", "changed_bits runs in lanes: true", "common_bits_two_apart runs in lanes: true", "smoothed runs in lanes: true", "by_a_step runs in lanes: false", "running runs in lanes: false"])
 }
 
 # ../../compiler/documentation/optimizations.md#the-counter-is-a-number-too

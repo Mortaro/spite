@@ -3,6 +3,7 @@ var state = VectorLoopState()
 var _no_limit = -2
 var _top_bit_of_a_long = 63
 var _top_bit_of_an_integer = 31
+var _largest_shift = 65536
 
 func GuardTranslating(starting_state: VectorLoopState) {
     state = starting_state
@@ -28,6 +29,10 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     }
     if left_kind == 6 and last_places.is_a_last_place(right_kind) or right_kind == 6 and last_places.is_a_last_place(left_kind) {
         make_a_guard(compare, left_kind, right_kind)
+        return
+    }
+    if shift_of_the_counter(compare.left) > 0 and is_outside(right_kind) {
+        make_a_shifted_guard(compare)
         return
     }
     if left_kind < 0 or right_kind < 0 {
@@ -159,6 +164,33 @@ func make_a_guard(
     state.guard_positive[compare.target] = stays_below
 }
 
+# ../../../documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func shift_of_the_counter(register: Integer): Long {
+    var lanes = Lanes(state)
+    fallback register >= 0 and lanes.operand_kind(register) == 2
+    fallback lanes.long_at(state.scales, register) == 1 and lanes.integer_at(state.bases, register) < 0
+    var shift = lanes.long_at(state.shifts, register)
+    fallback shift > 0 and shift <= _largest_shift
+    return shift
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func make_a_shifted_guard(compare: LowIntermediaryRepresentation.Instructions.Compare) {
+    var last_places = LastPlaces(state)
+    var stays_below = compare.comparison == 'less'
+    if not stays_below and compare.comparison != 'greater_or_equal' {
+        state.failed = true
+        return
+    }
+    if not compare.is_signed {
+        state.looping.counts_from_zero = true
+    }
+    state.kinds[compare.target] = 4
+    state.guard_limits[compare.target] = last_places.held_outside(compare.right)
+    state.guard_shifts[compare.target] = shift_of_the_counter(compare.left)
+    state.guard_positive[compare.target] = stays_below
+}
+
 func negate_a_guard(
     compare: LowIntermediaryRepresentation.Instructions.Compare,
     left_kind: Integer,
@@ -204,5 +236,6 @@ func translate_a_guard(branch: LowIntermediaryRepresentation.Instructions.Branch
         return
     }
     var last_places = LastPlaces(state)
-    last_places.stay_below(limit)
+    var shift = lanes.long_at(state.guard_shifts, branch.condition)
+    last_places.stay_below_by(limit, shift)
 }

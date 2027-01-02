@@ -1,0 +1,80 @@
+uses program = Program()
+
+var _written = ""
+
+func changed_bits(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index + 1 < numbers.count {
+        crash numbers[index + 1] != null and numbers[index] != null
+        into[index] = numbers[index + 1].bits_exclusive_or(numbers[index])
+        index = index + 1
+    }
+}
+
+func common_bits_two_apart(numbers: List<Integer>): Long {
+    var total: Long = 0
+    var index = 0
+    while index + 2 < numbers.count {
+        crash numbers[index + 2] != null and numbers[index] != null
+        var common: Long = numbers[index].bits_and(numbers[index + 2])
+        total = total + common
+        index = index + 1
+    }
+    return total
+}
+
+func smoothed(numbers: List<Float>, into: List<Float>) {
+    var index = 0
+    while index + 2 < numbers.count {
+        crash numbers[index] != null and numbers[index + 1] != null and numbers[index + 2] != null
+        into[index] = (numbers[index] + numbers[index + 1] + numbers[index + 2]) / 3.0
+        index = index + 1
+    }
+}
+
+func running(numbers: List<Integer>) {
+    var index = 0
+    while index + 1 < numbers.count {
+        crash numbers[index + 1] != null and numbers[index] != null
+        numbers[index + 1] = numbers[index + 1] + numbers[index]
+        index = index + 1
+    }
+}
+
+func by_a_step(numbers: List<Integer>, into: List<Integer>, step: Integer) {
+    var index = 0
+    while index + step < numbers.count {
+        crash numbers[index] != null
+        into[index] = numbers[index] * 3
+        index = index + 1
+    }
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func loops_in_lanes(name: String): Integer {
+    if _written.is_empty {
+        _written = low_text()
+    }
+    var found = 0
+    var pieces = _written.split("\nfunction ")
+    var index = 0
+    while index < pieces.count {
+        var piece = pieces[index]
+        if piece.starts_with("ALoopThatLooksAheadRunsInLanes.{name}") {
+            found = found + piece.split("vector loop of").count - 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func low_text(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}
