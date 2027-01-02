@@ -257,6 +257,22 @@ long chain still reads each left side once, as below. The building itself reads 
   tests/conditions/an_else_after_an_and_proves_nothing, tests/missing_values/a_write_in_an_else_undoes_what_it_starts_with,
   tests/paths/path_narrow_else.
 
+### An `else` knows the one class that is left
+
+- **Status**: built (mortaro/spite#2116, D5819).
+- **Rule**: a denied class test of a union, `path.class == T` or `path.class.satisfies_type(T)`, narrows the path to the one
+  member that is left, when exactly one is. It is read where every other denied fact is, so it holds in an `else`, after an
+  `if` that leaves and after a `while`. The members ruled out are those of the denied test, of the earlier sides of an `or`
+  and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
+  narrowed. A link whose condition runs a call ends what the chain rules out, and a call or a write in the `else` undoes
+  the proof as anywhere.
+- **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
+- **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+  called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
+  `built_up_to_its_else_if`).
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
+
 ### What follows a `while` starts with the opposite of its condition
 
 - **Status**: built (mortaro/spite#1267).

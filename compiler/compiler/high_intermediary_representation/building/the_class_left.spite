@@ -1,0 +1,137 @@
+var state: StatementsState
+
+func TheClassLeft(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_a_denied_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    fallback is_a_compared_class(binary)
+    var statements = Statements(state)
+    state.denied_classes.append(binary)
+    var tested_of_a_test_tested = statements.tested_of_a_test(binary)
+    read_what_is_left(tested_of_a_test_tested)
+    forget_the_last_denied()
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_a_denied_fit(asked: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var type_tests = TypeTests(state.values.context, state.values)
+    var tested = type_tests.value_asked_to_fit(asked)
+    fallback tested and type_tests.type_it_may_be_narrowed_to(asked)
+    state.denied_classes.append(asked)
+    read_what_is_left(tested)
+    forget_the_last_denied()
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_what_is_left(tested: Compiler.Expression?) {
+    var statements = Statements(state)
+    fallback tested and not statements.holds_an_untested_call(tested)
+    var value = state.values.value_of(tested, null)
+    var tested_type = value.value_type
+    fallback tested_type.kind == 'union' and not tested_type.is_nullable
+    var members = state.context.union_members_of(tested_type)
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var path = printer.text()
+    var left: Model.Type? = null
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        fallback not member.is_a_walked_name
+        if not is_denied(member, path) {
+            fallback left == null
+            left = member
+        }
+        index = index + 1
+    }
+    fallback left
+    var fact_path = statements.path_of(tested, path)
+    state.facts_paths.append(fact_path)
+    state.facts_types.append(left)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func is_denied(member: Model.Type, path: String): Boolean {
+    var index = 0
+    while index < state.denied_classes.count {
+        var denied = state.denied_classes[index]
+        if denies(denied, member, path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func denies(denied: Compiler.Expression, member: Model.Type, path: String): Boolean {
+    if denied.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and denied.operator == 'or' {
+        crash denied.left and denied.right
+        return denies(denied.left, member, path) or denies(denied.right, member, path)
+    }
+    var type_tests = TypeTests(state.values.context, state.values)
+    if denied.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var fitted = type_tests.value_asked_to_fit(denied)
+        fallback fitted and is_the_path(fitted, path)
+        var wanted = type_tests.type_it_may_be_narrowed_to(denied)
+        fallback wanted
+        return type_tests.fits_in_place(member, wanted)
+    }
+    fallback denied.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback is_a_compared_class(denied)
+    var statements = Statements(state)
+    var tested_of_a_test_tested = statements.tested_of_a_test(denied)
+    fallback is_the_path(tested_of_a_test_tested, path)
+    var compared = state.values.class_test_type_of(denied)
+    return compared.is_the_same_as(member)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func is_a_compared_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.operator == 'equal_equal' and binary.is_a_type_test and not binary.compares_with_null
+    var class_path = state.values.class_test_path_of(binary)
+    return not class_path.is_empty
+}
+
+func forget_the_last_denied() {
+    fallback not state.denied_classes.is_empty
+    crash state.denied_classes.remove_last()
+}
+
+func is_the_path(tested: Compiler.Expression?, path: String): Boolean {
+    fallback tested
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    return printer.text() == path
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func denied_by_the_chain(links: List<ElseIfLink>, condition: Compiler.Expression?): List<Compiler.Expression> {
+    var denied = List<Compiler.Expression>()
+    fallback condition and not runs_another_call(condition)
+    var index = links.count - 1
+    while index >= 0 {
+        var link = links[index]
+        var earlier = link.statement.condition
+        fallback earlier and not runs_another_call(earlier)
+        denied.append(earlier)
+        index = index - 1
+    }
+    return denied
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func runs_another_call(condition: Compiler.Expression?): Boolean {
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and condition.operator == 'or' {
+        return runs_another_call(condition.left) or runs_another_call(condition.right)
+    }
+    var statements = Statements(state)
+    if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var type_tests = TypeTests(state.values.context, state.values)
+        var fitted = type_tests.value_asked_to_fit(condition)
+        if fitted {
+            return statements.runs_a_call(fitted)
+        }
+    }
+    return statements.runs_a_call(condition)
+}

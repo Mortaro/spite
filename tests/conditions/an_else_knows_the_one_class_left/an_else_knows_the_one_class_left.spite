@@ -1,0 +1,98 @@
+union Held {
+    Lamp
+    Cat
+}
+
+union Thing {
+    Lamp
+    Cat
+    Dog
+}
+
+type Switchable {
+    switch_on: Function<String>
+}
+
+type Sounding {
+    sound: Function<String>
+}
+
+var _told = List<String>()
+
+# ../../../documentation/control_flow.md#the-else-knows-the-one-class-that-is-left
+func test_an_else_knows_the_one_class_left() {
+    var lamp = Lamp()
+    var cat = Cat()
+    var dog = Dog()
+    use(lamp)
+    use(cat)
+    _told.append(leave(lamp))
+    _told.append(leave(cat))
+    name(lamp)
+    name(cat)
+    name(dog)
+    fit(lamp)
+    fit(cat)
+    fit_one_of_three(lamp)
+    fit_one_of_three(dog)
+    not_fit(lamp)
+    not_fit(cat)
+    both(cat)
+    both(dog)
+    crash _told == ["on", "meow", "on", "meow", "lamp", "cat meow", "dog woof", "on", "meow", "on", "growl", "meow", "a lamp or a cat", "dog woof"]
+}
+
+func use(held: Held) {
+    if held.class == Lamp {
+        _told.append(held.switch_on())
+    } else {
+        _told.append(held.meow())
+    }
+}
+
+func leave(held: Held): String {
+    if held.class == Lamp {
+        return held.switch_on()
+    }
+    return held.meow()
+}
+
+func name(thing: Thing) {
+    if thing.class == Lamp {
+        _told.append("lamp")
+    } else if thing.class == Cat {
+        _told.append("cat {thing.meow()}")
+    } else {
+        _told.append("dog {thing.bark()}")
+    }
+}
+
+func fit(held: Held) {
+    if held.class.satisfies_type(Switchable) {
+        _told.append(held.switch_on())
+    } else {
+        _told.append(held.meow())
+    }
+}
+
+func fit_one_of_three(thing: Thing) {
+    if thing.class.satisfies_type(Sounding) {
+        _told.append(thing.sound())
+    } else {
+        _told.append(thing.switch_on())
+    }
+}
+
+func not_fit(held: Held) {
+    if not held.class.satisfies_type(Switchable) {
+        _told.append(held.meow())
+    }
+}
+
+func both(thing: Thing) {
+    if thing.class == Lamp or thing.class == Cat {
+        _told.append("a lamp or a cat")
+    } else {
+        _told.append("dog {thing.bark()}")
+    }
+}

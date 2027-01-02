@@ -647,6 +647,73 @@ size 3
 
 A value that may be null is there after such a line, since null is none of the tested classes.
 
+#### The `else` knows the one class that is left
+
+When a test rules out every class of a union but one, the `else` is that one. The same holds after an `if` that leaves, in the
+last `else` of an `else if` chain, and for `satisfies_type` when only one class doesn't fit:
+
+```gdscript title=class_left_doc/lamp.spite
+func switch_on(): String {
+    return "on"
+}
+```
+```gdscript title=class_left_doc/cat.spite
+func meow(): String {
+    return "meow"
+}
+```
+```gdscript title=class_left_doc/dog.spite
+func bark(): String {
+    return "woof"
+}
+```
+```gdscript title=class_left_doc/class_left_doc.spite entry
+union Held {
+    Lamp
+    Cat
+}
+
+union Thing {
+    Lamp
+    Cat
+    Dog
+}
+
+uses console = Console()
+
+func ClassLeftDoc() {
+    var cat = Cat()
+    use(cat)
+    var dog = Dog()
+    name(dog)
+}
+
+func use(held: Held) {
+    if held.class == Lamp {
+        console.print(held.switch_on())
+    } else {
+        console.print(held.meow())
+    }
+}
+
+func name(thing: Thing) {
+    if thing.class == Lamp {
+        console.print("a lamp")
+    } else if thing.class == Cat {
+        console.print("a cat")
+    } else {
+        console.print(thing.bark())
+    }
+}
+```
+```output
+meow
+woof
+```
+
+Where two or more classes are left, nothing is narrowed, and neither is a union that may be null, since its null is left too.
+A call or a write in between undoes it, as it undoes what an `if` proves.
+
 What one of the tested classes lacks is refused, and the message names every tested class that lacks it:
 
 ```text
