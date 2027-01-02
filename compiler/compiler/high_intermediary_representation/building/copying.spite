@@ -83,7 +83,7 @@ func copy_each_attribute(model: Model.ClassModel, is_deep: Boolean) {
         } else if part == 'place_of_the_children' and not is_deep {
             start_unheard(copied, attribute)
         } else if part == 'place' and not is_deep {
-            take_its_own_place(copied, attribute)
+            take_its_own_place(copied, attribute, model)
         } else if part == 'tree_node' and not is_deep {
             take_its_own_tree_node(copied, attribute, model)
         } else if bound {
@@ -101,14 +101,26 @@ func copy_each_attribute(model: Model.ClassModel, is_deep: Boolean) {
 }
 
 # ../../../documentation/proofs.md#what-belongs-to-one-object-is-never-copied-from-it
-func take_its_own_place(copied: Compiler.Value, attribute: Model.AttributeModel) {
+func take_its_own_place(copied: Compiler.Value, attribute: Model.AttributeModel, model: Model.ClassModel) {
     var place_type = attribute.attribute_type.present()
     var constructor = constructor_in_use(place_type)
-    crash constructor.parameters.last
-    var nothing = HighIntermediaryRepresentation.Values.NullConstant(constructor.parameters.last.parameter_type)
+    var above = constructor.parameters[1]
+    crash above and constructor.parameters.last
+    var nothing = HighIntermediaryRepresentation.Values.NullConstant(above.parameter_type)
+    var tree_names = AbstractSyntaxTree.Markup.TreeNames()
+    var has_one_parent: Long = 0
+    if model.attribute_named(tree_names.variable) {
+        has_one_parent = 1
+    }
+    var told = HighIntermediaryRepresentation.Values.WholeNumber(
+        constructor.parameters.last.parameter_type,
+        has_one_parent,
+        false,
+    )
     var arguments = List<Compiler.Value>()
     add_the_first_argument(arguments, copied, constructor)
     arguments.append(nothing)
+    arguments.append(told)
     give_it_anew(copied, attribute, constructor, arguments)
 }
 

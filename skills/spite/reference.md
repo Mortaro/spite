@@ -872,7 +872,9 @@ its read is the error everywhere.
   answer is not a copy). A getter path (`thing.reading`, `hero.best.life`: every getter on it, the middle ones too) narrows while `get_reading` only reads, until a call or a
   write may assign what it reads; a getter that may write anything is refused on its second read
   (`'thing.reading' calls 'get_reading' again here, and 'get_reading' may change what it answers, ...: hold it once
-  with 'var held = thing.reading' and narrow 'held'`). A member of a `type` (`fighter.life`) narrows as on a class,
+  with 'var held = thing.reading' and narrow 'held'`). The same holds for what the key of a `[]` runs (a function in a text, an operator, a getter): it
+  must change nothing and ask nothing of the system, and nothing it reads may be written between the check and the read, else the read is refused
+  (`keep the key in a local first`). A member of a `type` (`fighter.life`) narrows as on a class,
   asking every class given to the `type`; where one answers it with a getter, `var life = fighter.life` is never a copy
   made to narrow and stays. Comparing needs no narrowing: `maybe_name == "rat"` is simply false when it is null,
   but `target.name == "rat"` needs `target` narrowed, except in the condition of a `fallback` or a `crash`. After an `if` (with or without `else`, or a chain) a path is
@@ -1521,6 +1523,10 @@ its read is the error everywhere.
   `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
   `while` that only writes `{item}`. `null` places nothing. An append costs the same in a long list as in a short one, at the
   top of a constructor and inside another component's tag; in an `if` or `while`, or with a `set_children` of its own, it looks at every entry.
+- One object may stand in two placed lists: it is shown in both, stays one object, and taken out of one it stays in the other. Its `tree_node.parent` is where it
+  was placed last. A class that declares a `tree_node` is shown only there, and again in the other list when it leaves that one.
+  Twice in one list it is shown once. Make no copy for a second list.
+  [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#an-object-in-two-lists)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-list-in-a-brace-is-followed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#the-children-a-tag-is-passed)
   [markup.md](https://github.com/mortaro/spite/blob/master/documentation/markup.md#a-tree-the-language-keeps)
