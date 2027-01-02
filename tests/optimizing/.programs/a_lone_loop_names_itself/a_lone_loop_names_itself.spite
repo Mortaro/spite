@@ -1,0 +1,56 @@
+uses console = Console()
+
+var _function_count = 20000
+var _calls_of_a_function = 8
+var _prime = 1000003
+
+# ../../../../compiler/documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice
+func ALoneLoopNamesItself() {
+    var apart = functions_of(false)
+    optimized(apart)
+    var total_value = total_of(apart)
+    console.print("apart:", total_value)
+    var sharing = functions_of(true)
+    optimized(sharing)
+    var total_value_2 = total_of(sharing)
+    console.print("sharing:", total_value_2)
+}
+
+func functions_of(shares_a_call: Boolean): List<Function> {
+    var functions = List<Function>()
+    while functions.count < _function_count {
+        var function = Function()
+        var made = 0
+        while made < _calls_of_a_function {
+            var call = Call()
+            call.target = functions.count + made
+            function.calls.append(call)
+            made = made + 1
+        }
+        functions.append(function)
+    }
+    if shares_a_call {
+        var first = functions[0]
+        var last = functions[functions.count - 1]
+        crash first and last
+        var shared = first.calls[0]
+        crash shared
+        last.calls.append(shared)
+    }
+    return functions
+}
+
+func optimized(functions: List<Function>) {
+    functions.each_placed()
+}
+
+func total_of(functions: List<Function>): Integer {
+    var total = 0
+    var index = 0
+    while index < functions.count {
+        var function = functions[index]
+        total = (total + function.placed_total) % _prime
+        index = index + 1
+    }
+    return total
+}

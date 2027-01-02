@@ -340,9 +340,10 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
+| `lone_loops` | [puts lines into the executable that name each loop that runs in order because an object is held twice](#a-loop-that-runs-in-order-because-an-object-is-held-twice) |
 
-A check changes no output, fix or executable, but for two: `counted_work` puts counters into the executable, because counting is what it's for, and `own_heap` changes
-a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
+A check changes no output, fix or executable, but for three: `counted_work` puts counters into the executable, because counting is what it's for, `lone_loops` puts
+its lines there, and `own_heap` changes a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names
 the checks there are, so a typing mistake never looks like a clean check. A compile server ignores the variable, and a compile that asks for a check
 neither starts nor asks a server or a kept build. That way a check runs in the process that asked for it, or the
 compile fails.
@@ -351,6 +352,22 @@ Older test hooks have process variables of their own and could move here: `SPITE
 (`command_line.spite`), `SPITE_EDIT_BEFORE_WRITING`, `SPITE_BREAK_THE_WORDS`, `SPITE_REPORT_THE_WORDS`, `SPITE_WRITE_INSTEAD_OF_A_FIX`, `SPITE_DROP_WHILE_READING` (`fixes/fixes.spite`),
 `SPITE_FIX_RESTARTS`, `SPITE_RESTART_REQUEST` (`fixes/restarts.spite`), `SPITE_ONLY_BUILDS` (`../spite/environment.spite`), `SPITE_TESTS_IN_A_PART` (`testing/split.spite`) and `SPITE_MOVE_BEFORE_READING`
 (`symbols/files_on_disk.spite`).
+
+### A loop that runs in order because an object is held twice
+
+A loop over a list whose passes write the objects its items hold [runs in bands](optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands)
+only when each of those objects is held once. It asks that before the bands start, and when one object is held twice it runs
+in order. The answers are the same and the processor time too, only the wait is longer, so nothing else shows it. With the word `lone_loops` the
+executable says it on its error stream, two lines each time such a loop runs in order:
+
+    spite: lone loop: a Instructions.Call is held twice
+    spite: lone loop: Passes.optimized, line 42 runs in order
+
+The first names the class of the first object found held twice, the second the function and the line of the loop; for a walk given a named function, the walk.
+A build without the word has none of this code. The lines are written by the thread that asks, before the bands start.
+
+Build the compiler with the word and let it build a program, and it names its own loops that lost their threads. A compiler is timed as it was built by itself:
+when its processor time stays and its wait grows, a loop has lost its threads, and this check says which.
 
 ### The work a program does is counted
 

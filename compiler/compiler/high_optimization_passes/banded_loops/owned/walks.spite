@@ -19,6 +19,8 @@ var walk_name = ""
 var is_walkable = true
 var integer = Model.Type('scalar', "Integer")
 var boolean = Model.Type('scalar', "Boolean")
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var tells = LoneLoopTells(no_high)
 
 func Walks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -32,6 +34,7 @@ func Walks(
     walked_edges = starting_edges
     integer = context.scalar_type("Integer")
     boolean = context.boolean()
+    tells = LoneLoopTells(starting_program)
     walk_name = name_of_the_walk()
 }
 
@@ -378,7 +381,13 @@ func walk_what_it_holds(
     var no_values = List<Compiler.Value>()
     var held_value = held_as(attribute, held_type, own_type)
     var held = HighIntermediaryRepresentation.Values.Call(asking, held_value, no_values, "", "")
-    false_unless(checks, held)
+    if tells.is_asked {
+        var teller = program.model.class_named(own_type.name)
+        crash teller
+        tells.false_unless_held_once(checks, held, inner.key, teller)
+    } else {
+        false_unless(checks, held)
+    }
     fallback reaches(held_type)
     var walked_value = held_as(attribute, held_type, own_type)
     walk_a_value(checks, held_type, walked_value)
@@ -409,7 +418,12 @@ func walk_the_items(
     asked.append(position)
     var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
     var held = HighIntermediaryRepresentation.Values.Call(asking, own, asked, "", "")
-    false_unless(checks, held)
+    if tells.is_asked {
+        var told_item = item_of(model, own_type)
+        tells.false_unless_the_item_held_once(checks, held, told_item, element, model)
+    } else {
+        false_unless(checks, held)
+    }
     var item_value = item_of(model, own_type)
     declare(checks, "walk$item", item_value)
     walk_an_item(checks, element, "walk$item")
