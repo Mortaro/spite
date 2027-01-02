@@ -1,4 +1,4 @@
-# ../../../documentation/proofs.md#a-reflection-field-nothing-reads-has-no-slot
+# ../../../documentation/proofs.md#a-field-of-a-reflection-class-that-nothing-reads
 
 var described_by_the_compiler = [
     "Spite.Argument"
@@ -21,13 +21,13 @@ var unread = Dictionary<String, Boolean>()
 var made_with = Dictionary<String, List<List<Compiler.Value>>>()
 var names_read = List<String>()
 var reading_names = false
-var program: HighIntermediaryRepresentation.HighProgram?
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
 
 func is_described_by_the_compiler(class_key: String): Boolean {
     return described_by_the_compiler.contains(class_key)
 }
 
-# Which attributes of the classes the compiler describes nothing reads. Asked once, before anything is taken out.
 func unread_attributes(high: HighIntermediaryRepresentation.HighProgram): Dictionary<String, Boolean> {
     program = high
     var shapes = high.model.shapes.values()
@@ -37,12 +37,10 @@ func unread_attributes(high: HighIntermediaryRepresentation.HighProgram): Dictio
     return unread
 }
 
-# The places that make an object of a class the compiler describes, by its constructor, with their arguments.
 func makings_of(constructor: Model.FunctionModel): List<List<Compiler.Value>>? {
     return made_with[constructor.key]
 }
 
-# The names a function reads, so a constructor's parameter that is never read can be told.
 func locals_read_by(function: HighIntermediaryRepresentation.HighFunction): List<String> {
     names_read = List<String>()
     reading_names = true
@@ -107,7 +105,6 @@ func note_the_arguments(constructor: Model.FunctionModel, arguments: List<Compil
 }
 
 func find_what_is_unread(class_key: String) {
-    crash program
     var model = program.model.class_named(class_key)
     fallback model
     var index = 0
@@ -119,7 +116,6 @@ func find_what_is_unread(class_key: String) {
 }
 
 func note_when_unread(attribute: Model.AttributeModel) {
-    crash program
     var key = attribute.key
     fallback not read.contains(key) and not shape_members.contains(attribute.name)
     fallback not program.model.keeps_its_parent(attribute)
