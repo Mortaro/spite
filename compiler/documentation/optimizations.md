@@ -4140,11 +4140,13 @@ one outside the fills, so a change it makes to a declaration or a dictionary is 
 
 **When it does not apply:** a development build, a fill with any other statement, and every fill of a program where
 the proof fails. A list of the fills counts for the proof like a dictionary: a program that changes its own list of
-the same class keeps the fills as code. Those fills run at the start as before.
+the same class keeps the fills as code (`tests/reflection/arguments_a_program_adds_to_are_made_at_the_start`,
+`arguments_a_program_turns_round_are_made_at_the_start` and `arguments_kept_in_a_list_of_the_program`). Those fills run at the start as before.
 
 **What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
 first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`), also for a walk over
-the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`). A declaration read twice is the
+the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`), and for threads that ask at once
+(`tests/reflection/arguments_asked_on_every_thread`). A declaration read twice is the
 same object, as before.
 
 ## A class is described when the program asks it something
@@ -5624,7 +5626,8 @@ has no other holder: the first answer is `true` without a load, and two such ite
 So neither question keeps a list out of its storage.
 Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
 
-Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list.
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list, and for what the items say afterwards
+tests/optimizing/band_neighbours_keep_their_own and tests/optimizing/items_of_a_band_hold_shared_owners.
 
 ## A list's objects sit in one array per attribute
 
@@ -5646,7 +5649,8 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
-A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each, and
+tests/optimizing/decimals_in_one_array_keep_their_bits for infinities, `nan` and minus zero.
 
 **What a program can observe:** only time and memory.
 
