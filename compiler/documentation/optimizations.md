@@ -10263,7 +10263,11 @@ the same function written with an `if`, about 90 ms.
 **What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
 in turns show one line each with its `repeated=`, instead of a line for each turn.
 
-**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/failure/fallback_lines_of_threads_taking_turns,
+Reading the thread's slot is one load, so a call with it is copied into a loop as one that reads the thread's number
+is, and the short part of `_trail_note` stays in the loop.
+
+**Lives in:** `lowering/fallback_trails.spite`, `low_optimization_passes/inlining/pass.spite`. **Checked by:** tests/failure/fallback_lines_of_threads_taking_turns,
+tests/optimizing/a_loop_notes_its_taken_fallback_without_a_call,
 tests/failure/fallback_lines_keep_their_order_across_threads.
 
 ## A program that notes no fallback reports no trail
