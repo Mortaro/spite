@@ -1,0 +1,70 @@
+uses console = Console()
+uses program = Program()
+
+var _words = 200
+var _letters = 6
+
+# ../../../../compiler/documentation/optimizations.md#a-part-that-a-function-only-answers-is-made-where-it-is-asked-for
+func APartAFunctionAnswersCopiesNothing() {
+    var text = ""
+    var index = 0
+    while index < _words {
+        text = "{text}word {index},"
+        index = index + 1
+    }
+    var source = Source(text)
+    var by_a_function = walked(text)
+    var by_a_method = walked_in(source)
+    var kept = List<String>()
+    var when_kept = kept_one(text, kept)
+    console.print("made by a function:", by_a_function)
+    console.print("made by a method:", by_a_method)
+    console.print("made when kept:", when_kept, kept[0])
+}
+
+func walked(text: String): String {
+    var made: Long = 0
+    var found = 0
+    var at = 0
+    while at + _letters < text.length {
+        var before = program.live_allocations()
+        var word = word_at(text, at)
+        made = program.live_allocations() - before + made
+        fallback word != null
+        if word.starts_with("word") {
+            found = found + 1
+        }
+        at = at + 1
+    }
+    return "{made} found {found}"
+}
+
+func walked_in(source: Source): String {
+    var made: Long = 0
+    var found = 0
+    var at = 0
+    while at + _letters < source.length {
+        var before = program.live_allocations()
+        var word = source.word_at(at)
+        made = program.live_allocations() - before + made
+        fallback word != null
+        if word[5] == "1" {
+            found = found + 1
+        }
+        at = at + 1
+    }
+    return "{made} found {found}"
+}
+
+func kept_one(text: String, kept: List<String>): Long {
+    var before = program.live_allocations()
+    var word = word_at(text, 0)
+    var made = program.live_allocations() - before
+    fallback word != null
+    kept.append(word)
+    return made
+}
+
+func word_at(text: String, at: Integer): String? {
+    return text.slice(at, at + _letters)
+}

@@ -85,8 +85,9 @@ func look_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
 func read_where_it_stands(block: HighIntermediaryRepresentation.Statements.Block, at: Integer) {
     var declared = block.statements[at]
     fallback declared.class == HighIntermediaryRepresentation.Statements.Declare and declared.hides == ""
-    var making = declared.value
-    fallback making.class == HighIntermediaryRepresentation.Values.Call
+    var written = declared.value
+    fallback written.class == HighIntermediaryRepresentation.Values.Call
+    var making = made_where_it_is_asked_for(written)
     fallback making.receiver and is_a_plain_read(making.receiver)
     var maker = maker_of(making.function)
     fallback maker and declared.declared_type.name == maker.part_class
@@ -104,10 +105,29 @@ func read_where_it_stands(block: HighIntermediaryRepresentation.Statements.Block
     var rewritten = copying.statements_of(later)
     fallback reading.reads_only_the_part
     parts_made = number
+    if making !== written {
+        declared.value = making
+        high.replaced_functions.append(written.function)
+    }
     block.statements.truncate(at)
     declare_the_part(block.statements, declared, maker, reading)
     rewritten.each(block.statements.append)
     high.replaced_functions.append(making.function)
+}
+
+# ../../../documentation/optimizations.md#a-part-that-a-function-only-answers-is-made-where-it-is-asked-for
+func made_where_it_is_asked_for(
+    call: HighIntermediaryRepresentation.Values.Call,
+): HighIntermediaryRepresentation.Values.Call {
+    if maker_of(call.function) {
+        return call
+    }
+    var forwarding = Part.Forwarding(copies)
+    var within = forwarding.call_within(call)
+    if within and maker_of(within.function) {
+        return within
+    }
+    return call
 }
 
 func statements_after(statements: List<Compiler.Statement>, at: Integer): List<Compiler.Statement> {

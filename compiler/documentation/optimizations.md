@@ -5239,6 +5239,27 @@ and its last use.
 Checked by: tests/optimizing/a_part_that_is_only_read_copies_nothing, tests/optimizing/a_part_is_copied_when_bytes_may_change,
 tests/optimizing/a_part_is_copied_when_c_writes_the_bytes, tests/optimizing/a_part_is_copied_when_a_wait_changes_bytes.
 
+## A part that a function only answers is made where it is asked for
+A function of the program whose body is one `return` of a part is read by
+[parts in place](#a-part-that-is-only-read-is-read-where-it-stands) as the call it answers:
+
+```spite
+func word_at(text: String, at: Integer): String? {
+    return text.slice(at, at + _letters)
+}
+```
+
+Where its answer is declared in a local, `part/forwarding.spite` writes the library's call there in its place, with the arguments given to the
+function, and the part is then read where it stands like one made in that place.
+
+**When it applies:** when every argument of the call is a local or a whole number, the function answers nothing but that call, and
+the local meets every condition of [the part that is only read](#a-part-that-is-only-read-is-read-where-it-stands).
+
+**When it does not apply,** the function is called as written, and its part is copied.
+
+**What a program can observe:** the time, and fewer allocations.
+Checked by: tests/optimizing/a_part_a_function_answers_copies_nothing.
+
 ## A part of a list that is only read is read where it stands
 
 A part of a list is a new list that shares the items at some of its places (D5462). A program that only walks it, counts it or reads

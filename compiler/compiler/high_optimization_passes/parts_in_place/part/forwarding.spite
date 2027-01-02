@@ -1,0 +1,82 @@
+# ../../../../documentation/optimizations.md#a-part-that-a-function-only-answers-is-made-where-it-is-asked-for
+
+var copies: Copies
+
+var _parameters = List<String>()
+var _given = List<Compiler.Value>()
+var _receiver: Compiler.Value? = null
+var _fits = true
+
+func Forwarding(starting_copies: Copies) {
+    copies = starting_copies
+}
+
+# ../../../../documentation/optimizations.md#a-part-that-a-function-only-answers-is-made-where-it-is-asked-for
+func call_within(call: HighIntermediaryRepresentation.Values.Call): HighIntermediaryRepresentation.Values.Call? {
+    var built = copies.body_of(call.function)
+    fallback built and built.body.statements.count == 1
+    fallback built.function.parameters.count == call.arguments.count
+    fallback call.arguments.all(is_given_plainly)
+    var answered = built.body.statements[0]
+    fallback answered.class == HighIntermediaryRepresentation.Statements.Return
+    var inner = without_a_nullable(answered.value)
+    fallback inner.class == HighIntermediaryRepresentation.Values.Call and inner.receiver
+    _parameters = built.function.parameters.map(name_of_a_parameter)
+    _given = call.arguments
+    _receiver = call.receiver
+    if _receiver and not is_given_plainly(_receiver) and _receiver.class != HighIntermediaryRepresentation.Values.ThisRead {
+        _receiver = null
+    }
+    _fits = true
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    var made = copying.value_of(inner)
+    fallback _fits and made.class == HighIntermediaryRepresentation.Values.Call
+    return made
+}
+
+func without_a_nullable(value: Compiler.Value?): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion and value.kind == 'nullable' {
+        return value.converted
+    }
+    return value
+}
+
+func is_given_plainly(value: Compiler.Value): Boolean {
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+}
+
+func name_of_a_parameter(parameter: Model.ParameterModel): String {
+    return parameter.name
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copying = HighOptimizationPasses.BodyCopy(this)
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var at = _parameters.index_of(value.name)
+        if at == null {
+            _fits = false
+            return copying.own_node(value)
+        }
+        return copying.own_node(_given[at])
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        if _receiver == null {
+            _fits = false
+            return copying.own_node(value)
+        }
+        return copying.own_node(_receiver)
+    }
+    return copying.own_node(value)
+}
+
+func name_in_the_copy(name: String): String {
+    return name
+}
+
+func line_in_the_copy(line: Integer): Integer {
+    return line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}
