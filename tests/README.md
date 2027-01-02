@@ -171,6 +171,10 @@ work the answer out beforehand. Each of its functions stands in a list and is ca
 Each program is compiled in a copy under `.copies/`, never where it stands. As soon as a test has its answer it deletes what was built there, which is several MB for each program. The copy's
 source stays, so you can see what the compiler corrected. The next run replaces it.
 
+A program a test runs must not leave anything running. On Linux, once it has ended, the test looks for every program that still carries its
+`SPITE_TEST_PORT`, such as a compile server it started. The test waits up to 30 seconds for them to end by themselves. Those still running then are named,
+ended, and the test fails.
+
 A folder that a program loads is healed when it belongs to the same repository and refused when it is a package of someone else's. With `program.is_a_repository = true` the copy is a repository of
 its own, so whatever it loads from outside is a package.
 

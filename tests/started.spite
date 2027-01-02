@@ -1,3 +1,4 @@
+uses program = Program()
 uses console = Console()
 uses build = Build()
 uses ports = FreePort()
@@ -14,6 +15,8 @@ var _answers = Answers()
 var _printed = List<String>()
 var _exit_code: Integer? = null
 var _minutes_at_most = 15
+var _look_milliseconds = 100
+var _most_looks_for_what_is_left = 300
 var _heard_marks = ["spite: repl listening on 127.0.0.1:", "spite: the compile server is still reading the program"]
 var _compiled: Compiled
 
@@ -72,7 +75,74 @@ func runs(): Boolean {
         fallback _compiled.is_healed(fixes)
     }
     start()
-    return true
+    return leaves_nothing_running()
+}
+
+# README.md#what-a-test-leaves-behind
+func leaves_nothing_running(): Boolean {
+    if build.target_operating_system != 'linux' {
+        return true
+    }
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var left = still_running()
+    var looks = 0
+    while looks < _most_looks_for_what_is_left and not left.is_empty {
+        program.sleep(pause)
+        left = still_running()
+        looks = looks + 1
+    }
+    if left.is_empty {
+        return true
+    }
+    console.print("it ended and left {left.count} of the programs it started running:")
+    left.each(end_left)
+    return false
+}
+
+# README.md#what-a-test-leaves-behind
+func still_running(): List<String> {
+    var left = List<String>()
+    var folder: Path = "/proc"
+    var entries = Directory(folder).entries()
+    fallback entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        var number = entry.path.name
+        var numbered: Integer? = number
+        if numbered != null and carries_the_port(number) {
+            left.append(number)
+        }
+        index = index + 1
+    }
+    return left
+}
+
+func carries_the_port(number: String): Boolean {
+    var environment: Path? = "/proc/{number}/environ"
+    fallback environment
+    var text = File(environment).read_as_string()
+    fallback text != null
+    var zero_rune = Rune(0)
+    var zero: String = zero_rune
+    var mark = "SPITE_TEST_PORT={port}{zero}"
+    return text.starts_with(mark) or text.contains("{zero}{mark}")
+}
+
+# README.md#what-a-test-leaves-behind
+func end_left(number: String) {
+    var state: Path? = "/proc/{number}/cmdline"
+    crash state
+    var words = File(state).read_as_string()
+    var zero_rune = Rune(0)
+    var zero: String = zero_rune
+    if words != null {
+        var replace_value = words.replace(zero, " ")
+        console.print(replace_value.trimmed)
+    }
+    var ending = Process("kill", ["-9", number])
+    var code = ending.run()
+    crash code != null
 }
 
 func says(wanted: List<String>): Boolean {
