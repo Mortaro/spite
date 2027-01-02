@@ -4960,6 +4960,68 @@ fill a list in a `while` of their own are read like any other.
 **What a program can observe:** the time, the room (`reserved_bytes`), and fewer allocations under `--debug-memory`.
 Checked by: tests/loops/a_loop_that_fills_sets_its_room_aside_once, tests/optimizing/a_loop_that_may_end_early_sets_no_room_aside.
 
+## A list starts with the room its tests needed
+
+`spite --test` notes how many items each list a line of the program makes comes to hold, and a release build made in the same
+folder gives a list made there that room at once, instead of growing it by doubling on the way (D5433, mortaro/spite#1379).
+Only a count decides, never a time, so the same tests give the same notes and the same bytes (D5674).
+
+```gdscript piece
+func long_words(words: List<String>): List<String> {
+    var kept = List<String>()
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        if word.length > 3 {
+            kept.append(word)
+        }
+        index = index + 1
+    }
+    return kept
+}
+```
+
+No loop says how many words are long, so [the loop](#a-loop-that-fills-sets-its-room-aside-once) sets no room aside. A
+test that hands it a hundred words, sixty of them long, five times, notes for `Shelf.long_words 2` five lists that grew to a
+room of 64, and the release build writes `kept._reserve(64)` right after the list is made.
+
+**In a development test build** (`spite --test`) `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
+end of the block it is declared in, that notes its count under the function and the line it is made on. What it notes is
+the room the list reached: a list grows from 4 items by doubling, so its count falls into one of 15 steps, 4, 8, 16 and on
+to 65,536, and the note adds one to that step. The notes go to a singleton the compiler writes for the test run (`testing/tested_rooms.spite`). The pass gives each line a slot
+while it compiles, and the test run makes all of them before anything else, so noting allocates nothing and a test that
+counts its own allocations counts the same. Each test runs as a process of its own, and one that passes writes what it
+noted to a file of its own, `.spite/build/tested_rooms/<test>` beside the executable, only when that file says something
+else (D5577): a second run of the same tests writes nothing. A test that passes and notes nothing removes its file. A list
+made in a `test_` function is never noted: it doesn't exist in a release build.
+
+`spite --test --release` notes nothing and leaves the folder as it is, since its calls into the singleton would make the
+functions it tests other code than the release build has. It reads the notes like a release build, so it tests the code
+that ships.
+
+**In a release build** `high_optimization_passes/rooms_from_tests` runs after the loops have set their rooms aside. It
+reads every file of `.spite/build/tested_rooms` of the program's folder and adds up the steps of each line. The room is
+the largest step that at least three quarters of the lists made there reached, and `_reserve` is called with it right
+after the list is made. So one test that fills a list once with 40,000 items doesn't give that room to the thirty calls
+that hold ten: they get 16, and the large one grows as before. Where most lists hold three items and one holds 60,000, the
+room is 4, and nothing is reserved. The counts are added up as `Long`, so no number of tests makes them overflow.
+
+**When it applies:** to a local of the program's own files, not of the library and not of a `test_` function, that is made as an empty list
+(`List<String>()`) in its declaration, declared once and never assigned again, and not kept in the frame; when
+that room is more than four items, the room every list gets at its first item. The room is at most 65,536 items. A local whose room a loop sets aside already gets nothing more: what the code proves comes first.
+
+**What a program can observe:** fewer allocations under `--debug-memory`, and the time. A note is a guess, never a
+promise: a list that is given more grows as before, and one that is given less holds the room its tests needed until it
+goes. A build that finds no notes, such as one of a program without tests, is the same as before.
+
+**Not yet:** a file that a test which is gone or now fails left behind stays and counts, until the folder is removed;
+a dictionary, a `Buffer` or a text; a list that is held in an attribute or handed on before it is filled;
+objects that are made and freed together taken from one block; and tests that are a program of their own, which loads
+the program it tests: they write their notes beside their own build, where the release build of that program doesn't
+look.
+
+Checked by: tests/optimizing/a_list_starts_with_the_room_its_tests_needed.
+
 ## A loop that adds pieces sets their room aside
 
 A pass may add a whole run of bytes, or a piece to a text. How long it is stands in the piece, so the loop above it says as much as one

@@ -1,0 +1,77 @@
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var room_forms: HighIntermediaryRepresentation.Building.RoomForms? = null
+var function_key = ""
+var declared = Dictionary<String, Boolean>()
+var named_again = Dictionary<String, Boolean>()
+
+var _a_test_begins = "test_"
+
+func RoomSites(high: HighIntermediaryRepresentation.HighProgram) {
+    program = high
+    if high.context {
+        room_forms = HighIntermediaryRepresentation.Building.RoomForms(high.context)
+    }
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func read_the_function(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    function_key = built.function.key
+    declared = Dictionary<String, Boolean>()
+    named_again = Dictionary<String, Boolean>()
+    fallback built.function.declaration
+    fallback not library.holds(built.function.declaration.path)
+    fallback not built.function.name.starts_with(_a_test_begins)
+    note_the_names(built.body)
+    return true
+}
+
+func note_the_names(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            name_once_more(statement.name)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            named_again[statement.name] = true
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            note_the_names(statement.then_branch)
+            note_the_names(statement.else_branch)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            note_the_names(statement.body)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            note_the_names(statement)
+        }
+        index = index + 1
+    }
+}
+
+func name_once_more(name: String) {
+    if declared.contains(name) {
+        named_again[name] = true
+    }
+    declared[name] = true
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func counted_by(declare: HighIntermediaryRepresentation.Statements.Declare): Model.AttributeModel? {
+    crash room_forms
+    fallback not named_again.contains(declare.name)
+    fallback declare.frame_items == 0 and not declare.is_a_whole_list and not declare.holds_only_frames
+    var made = declare.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject and made.arguments.is_empty
+    var owner = program.model.class_named(made.value_type.name)
+    fallback owner and room_forms.is_a_list(owner)
+    fallback owner.function_named("_reserve")
+    return owner.attribute_named(library_members.length)
+}
+
+# ../../../documentation/optimizations.md#a-list-starts-with-the-room-its-tests-needed
+func site_of(declare: HighIntermediaryRepresentation.Statements.Declare): String {
+    return "{function_key} {declare.line}"
+}
