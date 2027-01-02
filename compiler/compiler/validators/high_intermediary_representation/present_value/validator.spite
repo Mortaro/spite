@@ -29,7 +29,7 @@ func check(
         return answer
     }
     var shown = context.shown(site.value_type)
-    if site.kind == 'fit' {
+    if site.kind == 'fit' or site.kind == 'narrower' {
         check_an_unproven_fit(context, site)
     }
     if site.kind == 'member' {
@@ -132,7 +132,23 @@ func check_an_unproven_fit(
             "'{site.value.index_path}' may be missing, since every '[ ]' answers a 'T?' (this one is {article} {shown}{way}), but {wanted_article} {shown_wanted} is needed: {narrowing}",
         )
     }
+    if site.kind == 'narrower' {
+        refuse_a_narrower_place(context, shown, shown_wanted)
+        return
+    }
     refuse_a_needed_value(context, shown, shown_wanted)
+}
+
+# ../../../../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null
+func refuse_a_narrower_place(context: HighIntermediaryRepresentation.Building.Context, shown: String, wanted: String) {
+    var article = article_of(shown)
+    var way = unproven_words
+    var wanted_article = article_of(wanted)
+    var narrowing = narrowing_advice
+    add_a_mistake(
+        context,
+        "this value may be null (it is {article} {shown}{way}), but {wanted_article} {wanted} is needed: {narrowing}",
+    )
 }
 
 func check_an_unproven_read(
