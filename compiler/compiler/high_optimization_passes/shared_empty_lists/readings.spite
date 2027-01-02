@@ -16,6 +16,7 @@ var declarations = Dictionary<String, HighIntermediaryRepresentation.Statements.
 var needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
 var spoiled_more = false
 var is_in_a_condition = false
+var is_behind_a_test = false
 var is_guarding = false
 var loop_depth = 0
 var hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
@@ -493,13 +494,25 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
     look(evaluated.waited)
 }
 
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
-    look(branch.condition)
-    look(branch.decided_condition)
     var outer = is_conditional
-    is_conditional = loop_depth > 0
-    walk_a_block(branch.then_branch)
-    walk_a_block(branch.else_branch)
+    var outer_test = is_behind_a_test
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look(current.condition)
+        look(current.decided_condition)
+        is_behind_a_test = outer_test
+        is_conditional = loop_depth > 0
+        walk_a_block(current.then_branch)
+        is_behind_a_test = true
+        link = current.else_if
+        if link == null {
+            is_behind_a_test = outer_test
+            walk_a_block(current.else_branch)
+        }
+    }
     is_conditional = outer
 }
 
@@ -617,7 +630,8 @@ func kept(read: HighIntermediaryRepresentation.Values.AttributeRead) {
     spoil_the_followed_of(key)
     var object = read.object
     var is_named = object.class == HighIntermediaryRepresentation.Values.ThisRead or object.class == HighIntermediaryRepresentation.Values.LocalRead
-    if not is_named or is_in_a_condition {
+    var may_be_null_before = is_behind_a_test and object.class == HighIntermediaryRepresentation.Values.LocalRead
+    if not is_named or is_in_a_condition or may_be_null_before {
         refused[key] = true
         look(object)
         return
@@ -690,20 +704,22 @@ func look_at_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
         return
     }
     var object = read.object
-    if object.class == HighIntermediaryRepresentation.Values.AttributeRead and keeps(object.attribute.key) {
+    var is_a_number = read.attribute.attribute_type.kind == 'scalar'
+    if is_a_number and object.class == HighIntermediaryRepresentation.Values.AttributeRead and keeps(object.attribute.key) {
         look_at_the_holder(object.object)
         return
     }
-    fallback object.class != HighIntermediaryRepresentation.Values.LocalRead or not followed.contains(object.name)
+    fallback not is_a_number or object.class != HighIntermediaryRepresentation.Values.LocalRead or not followed.contains(object.name)
     look(object)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     note_a_callee(call.function.key)
+    var may_change = may_change_what_it_is_given(call)
     var receiver = call.receiver
     if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and keeps(receiver.attribute.key) {
-        look_at_a_shared_receiver(call, receiver)
+        look_at_a_shared_receiver(call, receiver, may_change)
     } else if receiver.class == HighIntermediaryRepresentation.Values.LocalRead and followed.contains(receiver.name) {
         look_at_a_followed_receiver(call, receiver)
     } else {
@@ -713,7 +729,7 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        if is_a_held_list(argument) and parameters.leaves_the_argument(call, index) {
+        if not may_change and is_a_held_list(argument) and parameters.leaves_the_argument(call, index) {
             look_at_a_read_argument(argument)
         } else {
             look(argument)
@@ -722,6 +738,16 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     fallback not stays
     spoil_every_followed()
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_change_what_it_is_given(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback is_a_held_list(call.receiver) or call.arguments.any(is_held)
+    return call.arguments.any(parameters.may_run_the_program)
+}
+
+func is_held(value: Compiler.Value): Boolean {
+    return is_a_held_list(value)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
@@ -737,8 +763,9 @@ func look_at_a_read_argument(argument: Compiler.Value) {
 func look_at_a_shared_receiver(
     call: HighIntermediaryRepresentation.Values.Call,
     receiver: HighIntermediaryRepresentation.Values.AttributeRead,
+    may_change: Boolean,
 ) {
-    if parameters.leaves_its_receiver(call) {
+    if not may_change and parameters.leaves_its_receiver(call) {
         look_at_the_holder(receiver.object)
     } else {
         kept(receiver)
@@ -811,20 +838,25 @@ func look_at_a_room(room: HighIntermediaryRepresentation.Values.NumberRoom) {
 
 # ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
 func look_at_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var outer_test = is_behind_a_test
+    var joins = false
     var rights = List<Compiler.Value>()
     var lowest: Compiler.Value? = operation
     while lowest.class == HighIntermediaryRepresentation.Values.MachineOperation {
         var link = lowest
+        joins = joins or link.operator == 'and' or link.operator == 'or'
         if link.right {
             rights.append(link.right)
         }
         lowest = link.left
     }
     look(lowest)
+    is_behind_a_test = outer_test or joins
     var index = rights.count - 1
     while index >= 0 {
         var right = rights[index]
         look(right)
         index = index - 1
     }
+    is_behind_a_test = outer_test
 }

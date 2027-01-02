@@ -10,6 +10,7 @@ var library_members = Symbols.LibraryMembers()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var answers = Dictionary<String, Boolean>()
 var asked_name = ""
+var walk = Proofs.FixpointLoops.ValueWalk()
 var reading_intrinsics: List<String> = [library_members.list_read_value, "_item_size", "_is_the_shared_empty_list"]
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
@@ -57,7 +58,7 @@ func only_reads(function: Model.FunctionModel, index: Integer): Boolean {
     fallback found
     var outer = asked_name
     asked_name = parameter.name
-    var answer = reads_a_block(found.body)
+    var answer = reads_a_block(found.body) and not may_grow_a_list(function.key, parameter.parameter_type.name)
     asked_name = outer
     answers[asked] = answer
     return answer
@@ -82,8 +83,58 @@ func leaves_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Bool
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_grow_a_list(key: String, list_key: String): Boolean {
+    crash program.assignments
+    var assignments = program.assignments
+    var listing = program.model.class_named(list_key)
+    if listing == null or not assignments.indices.contains(key) {
+        return true
+    }
+    var length = listing.attribute_named(library_members.length)
+    if length == null or assignments.may_write_items([key], list_key) {
+        return true
+    }
+    return assignments.may_assign([key], length)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_run_the_program(value: Compiler.Value): Boolean {
+    var found = List<Compiler.Value>()
+    walk.add_deep(found, value)
+    return found.any(runs_the_program)
+}
+
+func runs_the_program(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return not stays_in_the_library(value)
+    }
+    var calls_a_value = value.class == HighIntermediaryRepresentation.Values.Function.ValueCall or value.class == HighIntermediaryRepresentation.Values.ShapeCall
+    return calls_a_value or value.class == HighIntermediaryRepresentation.Values.ForeignCall or value.class == HighIntermediaryRepresentation.Values.MakeObject
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_written_in_the_library(function: Model.FunctionModel): Boolean {
+    if function.declaration {
+        return library.holds(function.declaration.path.replace("\\", "/"))
+    }
+    return not bodies.contains(function.key)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func may_call_a_value(key: String): Boolean {
+    crash program.assignments
+    var assignments = program.assignments
+    fallback assignments.indices.contains(key)
+    var any_value = assignments.indices["$value"]
+    crash any_value != null
+    var reached = assignments.reach_of(key)
+    return reached.holds(any_value)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func stays_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback not call.arguments.any(is_a_function_value)
+    fallback is_written_in_the_library(call.function) and not may_call_a_value(call.function.key)
     var owner = program.model.class_named(call.function.owner)
     fallback owner
     var written = owner.file.path.replace("\\", "/")
@@ -125,9 +176,19 @@ func reads_a_statement(statement: Compiler.Statement): Boolean {
     return false
 }
 
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
 func reads_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
-    fallback reads(branch.condition) and reads(branch.decided_condition)
-    return reads_a_block(branch.then_branch) and reads_a_block(branch.else_branch)
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        fallback reads(current.condition) and reads(current.decided_condition)
+        fallback reads_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            fallback reads_a_block(current.else_branch)
+        }
+    }
+    return true
 }
 
 func reads_present(value: Compiler.Value): Boolean {

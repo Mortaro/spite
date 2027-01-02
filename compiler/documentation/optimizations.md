@@ -5472,7 +5472,8 @@ not the entry class) whose default is a library `List` made with nothing (`List<
   lists of a kept parent carry a flag in their count, and storing another list into it takes the marks of its children
   off;
 - every use that may change, keep or hand on the list reads it through `this` or a local, outside the condition of a
-  `while`. Such a use gets the test in front of its statement. Inside a loop that writes none of these attributes and
+  `while`. Behind an `and`, an `or` or in the condition of an `else if` it must be `this`: the test stands in front of the whole
+  statement, where a local may still be `null` (`if box and filled(box.marks) > 0`). Such a use gets the test in front of its statement. Inside a loop that writes none of these attributes and
   calls none of the program's own functions, a test on `this` stands once in front of the outermost loop instead, so
   the loop writes nothing of its object and keeps its attributes where they are
   (`tests/optimizing/attributes_kept_beside_threads`).
@@ -5480,9 +5481,12 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 A use that only reads gets no test: a call on the list that writes nothing of it and answers nothing it holds (`count`,
 `is_empty`, `contains`, `join`, a walk, `==`, `copy()`), a read of one of its items, and a local that holds the list
 when every use of the local is such a call and nothing between can reach the program's own code (only library calls of
-plain lists and texts, no function values). A function of the program that the list is handed to only reads it when
+plain lists and texts, no function values; a function the program adds to `List` is its own code). A call that is also given
+what runs the program's code (`marks.contains(added())`) gets the test, since that code may give the object its own list
+while the call already holds the shared one. A function of the program that the list is handed to only reads it when
 each use of that parameter is such a call, a read of a number it holds, or the same hand-over to a function that only
-reads it (`tests/memory/an_empty_list_handed_to_a_reader_makes_nothing`). Anything else, the list handed to a function
+reads it, and when nothing it calls may fill a list of that class: it could be the holder's own, and the parameter would still be
+the shared one (`tests/memory/a_list_filled_while_it_is_read`, `tests/memory/an_empty_list_handed_to_a_reader_makes_nothing`). Anything else, the list handed to a function
 that may write it, kept in another object,
 answered, compared by `===`, copied with its object by `copy()`, is a use that may change it. A development build, or
 one that swaps code, gives each object its own list.
