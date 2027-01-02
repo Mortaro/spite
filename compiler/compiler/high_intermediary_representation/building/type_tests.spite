@@ -317,3 +317,41 @@ func is_the_name_of_a_kind(whole: String): Boolean {
     var is_a_store = whole == "List" or whole == "Dictionary"
     return is_a_store or whole == "Enum" or whole == names.null_class or whole == names.empty
 }
+
+func same_class(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+): Compiler.Value {
+    var reflection = Reflection(context, values)
+    var described = member.name
+    if member.kind == 'nothing' {
+        described = "Nothing"
+    }
+    var object = reflection.class_objects.class_object(described)
+    var boolean = context.boolean()
+    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
+    if binary.operator == 'not_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(compared)
+    }
+    return compared
+}
+
+# ../../../../documentation/reflection.md#spitefunctiondeclaration
+func same_answer(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+    answer_type: Model.Type,
+): Compiler.Value {
+    var fitting = Fitting(context, values)
+    var reflection = Reflection(context, values)
+    var described = reflection.class_objects.answer_object(member)
+    var object = fitting.fitted(described, answer_type)
+    var boolean = context.boolean()
+    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
+    if binary.operator == 'not_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(compared)
+    }
+    return compared
+}

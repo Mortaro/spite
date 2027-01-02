@@ -1392,7 +1392,6 @@ func class_test_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
 }
 
 func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
-    var in_front = LocalsInFront(context, values)
     var null_tests = NullTests(context, values)
     var decided = null_tests.decided_by(binary)
     if decided {
@@ -1408,17 +1407,18 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
             return asked
         }
     }
-    var present = TypeTests(context, values).presence_asked_by(binary, tested, member)
+    var type_tests = TypeTests(context, values)
+    var present = type_tests.presence_asked_by(binary, tested, member)
     if present {
         null_tests.note_the_form(binary, tested, member)
         return present
     }
     check_a_tested_class(binary, member)
     if tested.value_type.name == "Spite.Class" and not asks_what_was_handed_in(binary, tested.value_type) {
-        return same_class(binary, tested, member)
+        return type_tests.same_class(binary, tested, member)
     }
     if tested.value_type.is_the_declared_answer {
-        return same_answer(binary, tested, member, tested.value_type)
+        return type_tests.same_answer(binary, tested, member, tested.value_type)
     }
     var copied = copied_class_test(binary, tested.value_type)
     if copied {
@@ -1426,8 +1426,8 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
         return copied
     }
     judge_a_test_for_no_member(binary, tested, member)
-    var type_tests = TypeTests(context, values)
     if type_tests.never_fits_in_this_copy(tested.value_type, member) {
+        var in_front = LocalsInFront(context, values)
         in_front.run_what_a_fold_drops(tested)
         return values.boolean_constant(binary.operator == 'not_equal')
     }
@@ -1703,44 +1703,6 @@ func type_compared_by(written: Compiler.Expression?): Model.Type? {
     var described = context.resolver.types.class_type_in(path, arguments, context.current_class, context.line)
     fallback described.kind == 'shape' or described.kind == 'union'
     return described
-}
-
-func same_class(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    tested: Compiler.Value,
-    member: Model.Type,
-): Compiler.Value {
-    var reflection = Reflection(context, values)
-    var described = member.name
-    if member.kind == 'nothing' {
-        described = "Nothing"
-    }
-    var object = reflection.class_objects.class_object(described)
-    var boolean = context.boolean()
-    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
-    if binary.operator == 'not_equal' {
-        return HighIntermediaryRepresentation.Values.Negation(compared)
-    }
-    return compared
-}
-
-# ../../../../documentation/reflection.md#spitefunctiondeclaration
-func same_answer(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    tested: Compiler.Value,
-    member: Model.Type,
-    answer_type: Model.Type,
-): Compiler.Value {
-    var fitting = Fitting(context, values)
-    var reflection = Reflection(context, values)
-    var described = reflection.class_objects.answer_object(member)
-    var object = fitting.fitted(described, answer_type)
-    var boolean = context.boolean()
-    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
-    if binary.operator == 'not_equal' {
-        return HighIntermediaryRepresentation.Values.Negation(compared)
-    }
-    return compared
 }
 
 func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
