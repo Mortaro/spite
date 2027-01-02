@@ -2672,7 +2672,7 @@ every build.
   that making's lines. Whether two names hold the same object is known when the run made one of the two objects; two constants
   may be one literal, so that stays unknown. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
   same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
-  leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
+  leaves it unknown otherwise, also an attribute the run didn't follow before, so the state afterwards holds for whichever branch the program takes; an object made in
   the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
   returned, the same holds for every object until the function ends (its own locals are read only by the way that goes
   on), and the function answers a value only when every `return` gives the same. The right side of an `and` or an `or`
@@ -4771,14 +4771,16 @@ refuses nothing (D1781).
 
 - **Status**: partly built (by whole-function evaluation).
 - **Rule**: a table filled by one setup function and never changed is read as constants. For a list of whole numbers or texts that an
-  attribute holds, a constructor without parameters or the call in its default is run while compiling
-  ([a table the program fills by itself is worked out](optimizations.md#a-table-the-program-fills-by-itself-is-worked-out)), and the
-  list may stand for all objects [as one written out may](#a-list-of-constants-nothing-changes).
-- **Missing**: a dictionary, or a list of decimals or objects, that a loop fills; a constructor that changes something else too.
+  attribute holds, or a dictionary of them keyed by texts or whole numbers, a constructor without parameters or the call in its default
+  is run while compiling ([a table the program fills by itself is worked out](optimizations.md#a-table-the-program-fills-by-itself-is-worked-out)),
+  and the table may stand for all objects [as one written out may](#a-list-of-constants-nothing-changes). A dictionary is written out
+  in the order the run put its keys in, which is the order a walk over it answers.
+- **Missing**: a list or a dictionary of decimals or objects that a loop fills; a constructor that changes something else too.
 - **Falls back**: the function as written.
 - **Lives in**: the pass `low_optimization_passes/compile_time_evaluation` for tables of one function;
   `high_optimization_passes/constant_tables` (`worked_out_tables.spite`, `filled_tables.spite`) for those of an attribute.
-- **Checked by**: tests/programs/configured_tables, tests/memory/a_table_the_program_fills_is_worked_out.
+- **Checked by**: tests/programs/configured_tables, tests/memory/a_table_the_program_fills_is_worked_out,
+  tests/memory/a_dictionary_the_program_fills_is_worked_out.
 
 ### A program that replaces a function of a list keeps its own
 
