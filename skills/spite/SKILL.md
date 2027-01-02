@@ -111,7 +111,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    - A line is ordinary code run in the program: an expression answers its value, a statement runs. `program` is
      the entry instance and its attributes and functions are named bare (`player.health`, `World().entity_count()`).
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
-   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
+   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions` (also `Monster.attribute_declarations` and
+     `Monster.function_declarations`, the names D5060 chose for a class; an instance keeps `attributes` and `functions`),
      `Program().live_allocations()`.
    - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
