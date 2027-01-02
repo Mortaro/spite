@@ -11765,8 +11765,10 @@ It asks what the functions do, never who wrote them or what they are called:
   body onto the list's class, with the parameter read as the list, and `Step` asks the two questions of the section above of
   that copy. The copy is never built: only its body stands in the merged loop, and a crash in it names the function as written.
 - **A function that answers one call on its list**, as `first_of_size` does once the compiler has written
-  `return all.find_by_size(wanted)` for its loop, is opened where it is called, when every other argument is a name or a
-  constant, so that nothing runs in another order.
+  `return all.find_by_size(wanted)` for its loop, is opened where it is called, when every other argument is a name, an
+  attribute or a constant, so that nothing runs in another order. `fused_chains/opened_call.spite` gives the function's own
+  names a mark first and puts the arguments in their place after it, since an argument may hold a name of the function's
+  (`wanted.size`) or the caller's own object (`wanted_size`).
 - **A local given once** to the call on the next line is handed on to it (`fused_chains/given_lists.spite`), when the
   local is read nowhere else and the chain that results is merged.
 
@@ -11793,7 +11795,9 @@ return large.find_by_size(wanted)
 `fused_chains/gathering_loops.spite` takes the three lines that make the list, start the position and walk a local list out into
 a step of their own, which is the body of a function of the walked list: the other locals the loop reads are its parameters.
 Then the list is [handed on](#a-function-a-program-writes-joins-a-chain) and merged as a chain. Where that is not done, the lines
-stay as they were. The loop may not write a local that it does not declare, and the position may not be read after it.
+stay as they were. The loop may not write a local that it does not declare, whether it reads it or not, and the position may not
+be read after it. The step has no code of its own, so the lines also stay when the merged loop would leave it out, as for a
+loop over every second item.
 
 ## Loops a program writes stay in their order where it shows
 
@@ -11802,14 +11806,20 @@ one after the other run in that order. So when such a chain holds a function a p
 `fused_chains/in_order.spite` asks every step, with `fused_chains/quiet_step.spite`, whether running it interleaved could be
 seen. A step can be seen when it
 
-- calls a function other than reading its list, since that may print or write what another step reads,
+- calls a function other than reading a list of the library's, since that may print or write what another step reads. A `[]` or
+  a `count` of a class of the program's own is such a call,
+- makes an object other than a new list, whose defaults or constructor may do anything,
 - writes an attribute or through a shape,
 - waits,
 - or may stop the program, by a `crash`, a number that may not fit, or a division by what may be 0: the merged loop may have
   left that item out, or have done another step's work first.
 
-Then the functions run as written. `tests/optimizing/loops_a_program_writes_stay_in_order_where_it_shows` has a producer for
-each of the first four and one that is quiet, and reads in the optimised code which of them became one loop.
+The same is asked of what the later steps are given, as `at_least(large, shrinker[0])`: the merged loop works it out before its
+first round, and as written it comes after the whole first loop.
+
+Then the functions run as written. `tests/optimizing/loops_a_program_writes_stay_in_order_where_it_shows` has a producer that
+prints, one that writes, one that waits, one that may stop and one that is quiet, and reads in the optimised code which of them
+became one loop. `tests/optimizing/loops_a_program_writes_answer_as_written` has the quieter ways to be seen.
 
 ## A parameter every call passes the same constant is that constant
 

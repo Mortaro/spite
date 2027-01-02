@@ -16,6 +16,12 @@ func is_quiet(): Boolean {
     return not is_loud
 }
 
+func are_quiet(values: List<Compiler.Value>): Boolean {
+    is_loud = false
+    values.each(look_at_a_value)
+    return not is_loud
+}
+
 func turn_loud() {
     is_loud = true
 }
@@ -104,7 +110,7 @@ func look_at_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Class.Object: return
         HighIntermediaryRepresentation.Values.Class.OfValue: look_at_a_value(value.described)
         HighIntermediaryRepresentation.Values.Class.Membership: look_at_a_value(value.tested)
-        HighIntermediaryRepresentation.Values.Function.Value: return
+        HighIntermediaryRepresentation.Values.Function.Value: look_at_a_value(value.receiver)
         HighIntermediaryRepresentation.Values.Function.Fact: return
     }
 }
@@ -114,7 +120,8 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback not step.reads_the_item(call) and not step.is_the_length(call)
     var name = call.function.name
     var reads = name == _library_members.list_read_value or name == _language_names.get_at_name
-    if reads or name == _library_members.list_count {
+    var asks_a_list = reads or name == _library_members.list_count
+    if asks_a_list and step.is_a_list(call.function.owner) {
         look_at_a_value(call.receiver)
         call.arguments.each(look_at_a_value)
         return
@@ -122,12 +129,10 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     turn_loud()
 }
 
+# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
 func look_at_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
-    if making.constructor {
-        turn_loud()
-        return
-    }
-    making.arguments.each(look_at_a_value)
+    fallback not step.is_a_new_library_object(making) or not step.is_a_list(making.value_type.name)
+    turn_loud()
 }
 
 func look_at_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {

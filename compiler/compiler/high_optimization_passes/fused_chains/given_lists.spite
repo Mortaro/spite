@@ -75,8 +75,20 @@ func hands_on(statements: List<Compiler.Statement>, index: Integer): Boolean {
         is_waiting = true
         return false
     }
-    fallback chain.is_a_chain and in_order.may_merge(chain.steps)
+    fallback chain.is_a_chain and not is_left_out(given) and in_order.may_merge(chain)
     set_the_value(next, handed)
+    return true
+}
+
+# ../../../documentation/optimizations.md#two-loops-in-one-function-are-one-loop-too
+func is_left_out(given: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback program_steps.is_a_loop_member(given.function)
+    var index = 0
+    while index < chain.calls.count {
+        var call = chain.calls[index]
+        fallback call.function.key != given.function.key
+        index = index + 1
+    }
     return true
 }
 

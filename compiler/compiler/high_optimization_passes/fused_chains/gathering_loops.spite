@@ -9,6 +9,7 @@ var _uses = HighIntermediaryRepresentation.Ownership.Uses()
 var _read_names = List<String>()
 var _read_types = List<Model.Type>()
 var _declared_names = List<String>()
+var _written_names = List<String>()
 var _reads_its_object = false
 
 func GatheringLoops(starting_given_lists: GivenLists, starting_program_steps: ProgramSteps) {
@@ -56,7 +57,6 @@ func take_out_at(statements: List<Compiler.Statement>, index: Integer) {
     var walked_class = program_steps.list_class_of(walked.value_type)
     fallback walked_class
     fallback reads_after(statements, index + 3, started.name) == 0
-    fallback not is_written_in(loop, walked.name)
     fallback reads_only_what_stays(loop, made.name, started.name, walked.name)
     var member = member_of(made, started, loop, walked, walked_class)
     var arguments = _read_names.map(read_of_a_name)
@@ -100,10 +100,6 @@ func reads_after(statements: List<Compiler.Statement>, first: Integer, name: Str
     return _uses.in_statements_from(statements, first, name)
 }
 
-func is_written_in(loop: HighIntermediaryRepresentation.Statements.While, name: String): Boolean {
-    return _uses.in_block(loop.body, name) >= _uses.many
-}
-
 # ../../../documentation/optimizations.md#two-loops-in-one-function-are-one-loop-too
 func reads_only_what_stays(
     loop: HighIntermediaryRepresentation.Statements.While,
@@ -114,8 +110,10 @@ func reads_only_what_stays(
     _read_names = List<String>()
     _read_types = List<Model.Type>()
     _declared_names = List<String>()
+    _written_names = List<String>()
     _reads_its_object = false
-    note_the_declared(loop.body.statements)
+    note_the_written(loop.body.statements)
+    fallback writes_only_its_own(position)
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_statement(loop)
     fallback not _reads_its_object
@@ -128,7 +126,6 @@ func reads_only_what_stays(
         crash of_type
         var is_its_own = name == gathered or name == position or name == walked
         if not is_its_own and not _declared_names.contains(name) {
-            fallback not is_written_in(loop, name)
             kept_names.append(name)
             kept_types.append(of_type)
         }
@@ -139,20 +136,33 @@ func reads_only_what_stays(
     return true
 }
 
-func note_the_declared(statements: List<Compiler.Statement>) {
+# ../../../documentation/optimizations.md#two-loops-in-one-function-are-one-loop-too
+func writes_only_its_own(position: String): Boolean {
+    var index = 0
+    while index < _written_names.count {
+        var name = _written_names[index]
+        fallback name == position or _declared_names.contains(name)
+        index = index + 1
+    }
+    return true
+}
+
+func note_the_written(statements: List<Compiler.Statement>) {
     var index = 0
     while index < statements.count {
         var statement = statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.Declare {
             _declared_names.append(statement.name)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            _written_names.append(statement.name)
         }
-        given_lists.inner_blocks_of(statement).each(note_the_declared_in)
+        given_lists.inner_blocks_of(statement).each(note_the_written_in)
         index = index + 1
     }
 }
 
-func note_the_declared_in(block: HighIntermediaryRepresentation.Statements.Block) {
-    note_the_declared(block.statements)
+func note_the_written_in(block: HighIntermediaryRepresentation.Statements.Block) {
+    note_the_written(block.statements)
 }
 
 func rewritten(value: Compiler.Value): Compiler.Value {

@@ -121,15 +121,11 @@ func expanded(
     rest: List<Compiler.Value>,
 ): HighIntermediaryRepresentation.Values.Call? {
     fallback rest.all(is_plain)
-    var first_type = first.value_type
-    var rule = ListParameterCopy("", first_type)
-    rule.stands_for_this = true
-    rule.given = rest
-    rule.given_names = member.parameters.map(name_of_a_parameter)
-    var copy = HighOptimizationPasses.BodyCopy(rule)
-    var made = copy.value_of(answering)
+    var names = member.parameters.map(name_of_a_parameter)
+    var opened = OpenedCall(names, rest)
+    var made = opened.written(answering)
     fallback made.class == HighIntermediaryRepresentation.Values.Call
-    fallback placed_at_the_bottom(made, rule.given_list, first)
+    fallback placed_at_the_bottom(made, opened.given_list, first)
     return made
 }
 
