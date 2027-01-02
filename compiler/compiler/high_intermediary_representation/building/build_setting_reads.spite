@@ -177,12 +177,12 @@ func is_a_constant_operation(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
     fallback not operators.is_a_comparison(binary.operator)
     var links = [binary]
     var lowest = binary
-    var next = constant_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         fallback not operators.is_a_comparison(next.operator)
         links.append(next)
         lowest = next
-        next = constant_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = is_a_constant_default(lowest.left)
     var index = links.count - 1
@@ -195,10 +195,3 @@ func is_a_constant_operation(binary: AbstractSyntaxTree.Shapes.Expressions.Binar
     return found
 }
 
-func constant_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
-}

@@ -186,11 +186,11 @@ func scan_index(indexed: AbstractSyntaxTree.Shapes.Expressions.IndexExpression) 
 func scan_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
     var links = [binary]
     var lowest = binary
-    var next = scanned_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = scanned_left_link_of(lowest)
+        next = lowest.left_link
     }
     scan_present(lowest.left)
     var index = links.count - 1
@@ -200,14 +200,6 @@ func scan_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         scan_present(link.right)
         index = index - 1
     }
-}
-
-func scanned_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func scan_piece(piece: AbstractSyntaxTree.Shapes.Expressions.TextPiece) {
