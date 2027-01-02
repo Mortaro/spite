@@ -1,0 +1,47 @@
+uses console = Console()
+uses program = Program()
+
+var shop: Path = ".spite/build/spite/shop"
+
+func WithoutABodyBelowABuildFolder() {
+    make(".spite/build/spite")
+    make(shop)
+    write(
+        "shop.spite",
+        "uses console = Console()\n\nfunc Shop() \{\n    var cat = Cat()\n    console.print(cat.name, cat.leaps)\n}\n",
+    )
+    write(
+        "cat.spite",
+        "var name = \"Tom\"\n\nfunc get_leaps(): Boolean \{\n    return _jumps_over_sleeps()\n}\n\nfunc _jumps_over_sleeps(): Boolean\n",
+    )
+    tell("--validate-unreached")
+    tell("--release")
+}
+
+func make(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write(name: Path, text: String) {
+    var path = shop.joined(name)
+    var file = File(path)
+    crash file.write_string(text)
+}
+
+func tell(flag: String) {
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var compiling = Process(compiler, [flag])
+    compiling.working_directory = shop
+    compiling.keeps_errors_apart = true
+    var code = compiling.run()
+    crash code != null
+    var errors = compiling.read_errors_as_string()
+    crash errors != null
+    var is_refused = errors.contains(
+        "'Cat._jumps_over_sleeps' has no body, and only a function whose body the compiler supplies is written without one: give it a body",
+    )
+    console.print(flag, "answers", code, "and refuses it:", is_refused)
+}

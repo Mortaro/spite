@@ -51,6 +51,7 @@ var restart_cause = ""
 var fixed_files: FixedFiles = WholeProgram()
 var wrote_after_reading = false
 var read_backs = Dictionary<String, ReadBack>()
+var removed_lines = Dictionary<String, Boolean>()
 
 # ../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
 func fixed_text(
@@ -888,6 +889,15 @@ func text_before_the_moves(path: String): String? {
         read_texts[path] = text
     }
     return read_texts[path]
+}
+
+# ../../documentation/architecture.md#a-read-a-fix-took-out-counts-for-nothing
+func note_a_removed_line(path: String, line: Integer) {
+    removed_lines["{path}:{line}"] = true
+}
+
+func removes_the_line(path: String, line: Integer): Boolean {
+    return removed_lines.contains("{path}:{line}")
 }
 
 # ../../documentation/architecture.md#a-fix-that-breaks-the-program-is-taken-back

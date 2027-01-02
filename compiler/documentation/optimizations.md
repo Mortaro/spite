@@ -1889,7 +1889,30 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+### A tree that keeps its children in a list keeps its pending list
+
+A class holding a `List` of its own kind could be freed as a [turned tree](#a-tree-nobody-sees-freed-is-turned-into-a-chain) too, with the parent
+kept in the count word of the child it goes into and the list's own length as the place to go on. That was built (#630) and taken out again,
+because it is faster only for some trees. Freeing them in a release program, first on fresh memory and then in the seventh round, once the
+memory of the rounds before is handed out again:
+
+| The tree | Pending list, first round | Turned, first round | Pending list, seventh round | Turned, seventh round |
+| --- | --- | --- | --- | --- |
+| 1,000,000 deep, a leaf beside each level | 68 to 75 ms | 55 to 59 ms | 199 to 206 ms | 300 to 367 ms |
+| full, 4 children to a node, 349,525 nodes | 12 to 14 ms | 14 to 16 ms | 34 to 35 ms | 34 to 49 ms |
+| one node with 1,000,000 children | 22 to 38 ms | 11 to 13 ms | 60 to 81 ms | 36 to 38 ms |
+| 100 children to a node, 1,010,101 nodes | 20 to 34 ms | 11 to 12 ms | 58 to 83 ms | 44 to 47 ms |
+
+Cachegrind counts one round of all four: 1,198 million instructions with the pending list and 748 million turned, 254 and 138 million reads, but
+6.3 and 7.2 million reads that miss the first cache. So the turned walk does less and waits more. Each of its steps loads the object, its list,
+the list's storage and the last item, and every load needs the one before it, so misses can't overlap. A deep tree with two children to a node
+pays that twice for each node: down into the leaf, back up through the count word, and down into the next. The pending list reads each next
+object from its own block, which stays in the cache. A node with many children is the other way round: the pending list then grows onto the heap
+and writes and reads every link once more, where the turned walk only counts down the list it already has.
+
+Which kind of tree a program builds is only known while it runs. What is left to try: a child that has no children of its own is freed where it
+lies, without going into it, so a leaf costs no way back up; and a list that holds more than the 16 links the frame has room for is turned,
+where a short one waits on the list.
 
 ### A tree nobody sees freed is turned into a chain
 
@@ -3765,8 +3788,10 @@ load, with no test of the object's class. The members a program reads together t
 side in every class, one dense block, as an `attacker` would be.
 
 It does not apply to a member some class of the union answers with a function, to a `T?` number, to a back
-reference, or when the classes cannot agree on a free offset because another union already placed the member
-elsewhere in one of them: that member is read by testing the class, as before.
+reference, to [a slot the lowering writes](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration),
+or when the classes cannot agree on a free offset because another union already placed the member elsewhere in one of
+them: that member is read by testing the class, as before. A program's own `handle` or `filled_bytes` is placed like
+any other member.
 
 ```gdscript piece
 union Combatant {
@@ -4101,13 +4126,16 @@ what the class says (its attributes, its functions) is written the same way, whe
 
 - `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
 - `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
-  constant text, a whole number, `null` or a class object in the data;
+  constant text, a whole number, `null`, a class object in the data, such a class object as a value of a union of
+  objects (what a function `returns`) or one of the lists below;
+- `var arguments = List<Spite.Argument>()`, a list of the library whose items are objects, empty, and
+  `arguments.append(said)`, each item one of those objects;
 - `table["name"] = said`, each key a constant text, once;
 - the class's constructor, given constants, class objects and those dictionaries.
 
 Each dictionary is then its keys, its values, its slots and its counts in the data, as
 [a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
-data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+data, and each list its count and its items in the data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
 makes and holds nothing:
 
 ```gdscript piece
@@ -4129,17 +4157,21 @@ func entries(): Integer {
 `Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
 `low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
 dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
-not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+not itself such an object or a class object (what `returns` answers), and none is turned into a union, a shape or a function value. Such a dictionary hashes what
 its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
 which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
 a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
 one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
 
-**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
-union), and every fill of a program where the proof fails. Those fills run at the start as before.
+**When it does not apply:** a development build, a fill with any other statement, and every fill of a program where
+the proof fails. A list of the fills counts for the proof like a dictionary: a program that changes its own list of
+the same class keeps the fills as code (`tests/reflection/arguments_a_program_adds_to_are_made_at_the_start`,
+`arguments_a_program_turns_round_are_made_at_the_start` and `arguments_kept_in_a_list_of_the_program`). Those fills run at the start as before.
 
 **What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
-first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`), also for a walk over
+the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`), and for threads that ask at once
+(`tests/reflection/arguments_asked_on_every_thread`). A declaration read twice is the
 same object, as before.
 
 ## A class is described when the program asks it something
@@ -5478,13 +5510,19 @@ row.append(index)
 rows.append(row)
 ```
 
-A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+A `List` is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
 under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
-more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
-`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
-since a list of those has items of its own to let go of.
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers.
 
-Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+- **A row of objects or of lists** lies in its slot too, when what it holds [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself).
+  Its own items may lie in its buffer in turn: the rows of a `List<List<Spot>>` and of a `List<List<List<Integer>>>` all do. Freeing the outer
+  list lets go of what each row's items hold, then of the row's buffer. A row copied into its slot leaves its items there: the
+  list it came from is emptied first, so letting it go frees nothing the slot still holds.
+- **A row asked for whether it is there and holds anything**, as `crash rows[3]` asks, is a name for its slot while that is asked.
+- **A row of texts** stays on pointers as long as the program has a list of texts with [a hash index](#a-list-used-as-a-set-keeps-a-hash-index):
+  the index is a `Dictionary<String, Integer>`, whose keys are a list of texts again, so the class can lead back to itself.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot and tests/optimizing/rows_of_objects_or_lists_lie_in_their_slot.
 
 ### An object is finished in the slot it will have
 
@@ -5554,7 +5592,42 @@ holds the list, which stays as long as `box` does.
 A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
 write one of its items or change the way to it, the list holds pointers, as before.
 
-Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+A list that may itself lie in the slot of another list can't be held this way, because an object in a slot has no count that keeps it.
+Where an item read through such a list would need the hold (`var spot = rows[2][0]`, and then `rows` grows), the lists of such lists
+hold pointers instead, and the row's own count keeps it.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list and tests/optimizing/what_moved_into_a_list_outlives_it.
+
+### A name read through an object that moved into its list
+
+```gdscript piece
+var spot = row[0]
+rows.append(row)
+rows = List<List<Spot>>()
+total = total + spot.size
+```
+
+Before the `append`, `row` is an object of its own. After it, `row` lies in the storage of `rows`, or has left its items there, so `spot`
+lives only as long as `rows` does, though no line between its making and its reading names `row`. So the way to a list follows a local into
+every list the function appends it to (`inline_items/given_to_lists.spite`, and `lists_holding` in the lowering): a write of that list's items,
+or anything that may change which list it is, counts as a change of the way to `row`. An attribute of an object that moved
+(`holder.spots`) is followed the same way.
+
+Objects may hold each other (`first.friends.append(second)` and `second.friends.append(first)`), two blocks may use the same names the other way
+round, and one object may move into many lists. So a walk follows each name once. A name met again is answered with yes, which is
+safe: the first meeting already put every class and attribute on its way among the watched ones, and a way that can't be followed ends the
+whole walk with no, wherever it was met. What is watched is compared with the statements only after the walk. The work so grows with the
+names and their appends, where thirty objects that each moved into two lists would have taken a billion steps.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it and tests/optimizing/objects_moved_in_a_circle_are_followed_once.
+
+### A name for an item in its slot is never counted
+
+`var door = doors[1]` names an address inside the list's storage when the items lie there, or `null` past the end. Its count says nothing, so
+none is taken and none is given back. Giving one back would write into the storage, and a block lets go of its names in the order they
+were declared: `doors` first, and then `door`, whose storage is gone by then.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
 
 ### An object made from an item is made before the list grows
 
@@ -5597,6 +5670,31 @@ of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The
 
 Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
+### An item in its list's storage is held once
+
+```gdscript piece
+func raise_prices(round: Integer) {
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        if order.customer % 40 == round {
+            order.price = order.price + 1
+        }
+        index = index + 1
+    }
+}
+```
+
+The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
+item is held exactly once (`_item_held_once$made`), and when one is not, whether another place of the list holds the same object
+(`_same_object$made`); a chunk with such an item runs in order. An item that lies in its list's storage, whole or in one array per attribute,
+has no other holder: the first answer is `true` without a load, and two such items are the same object only at the same place of the same list.
+So neither question keeps a list out of its storage.
+Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
+
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list, and for what the items say afterwards
+tests/optimizing/band_neighbours_keep_their_own and tests/optimizing/items_of_a_band_hold_shared_owners.
+
 ## A list's objects sit in one array per attribute
 
 A list whose objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage) goes one step further when
@@ -5606,9 +5704,10 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
-a function member included). The list's `get_at` as a function is never called
+a function member included), and never named by a read that may find nothing (`var door = painted[1]`, then `crash door`), since an array
+has no item there to name. The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
@@ -5617,6 +5716,12 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each, and
+tests/optimizing/decimals_in_one_array_keep_their_bits for infinities, `nan` and minus zero.
+
+A `Double` or a `Float` takes its array like a whole number, eight or four bytes an item. A walk over a million `Particle`s, each a `Double`,
+a `Float` and an `Integer`, that adds up the `Double`s took 0.85 to 0.90 ms while the objects lay whole in the storage, and takes 0.65 to 0.70 ms
+(tests/optimizing/items_with_decimals_lie_in_one_array_per_attribute).
 
 **What a program can observe:** only time and memory.
 
@@ -5641,7 +5746,7 @@ It is decided by the high pass `high_optimization_passes/inline_items`, which re
 
 ### An item with a part lies whole only while it is small
 
-An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a text, or a function is given
 the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
 list holds a pointer to it.
 
@@ -11743,6 +11848,83 @@ the steps before it run first (mortaro/spite#220). Its low representation has no
 
 A chain that ends in an `each` isn't built as one loop: the steps before it make their list,
 and the `each` [runs in bands over it](#a-walk-given-a-named-function-runs-in-bands).
+
+## A function a program writes joins a chain
+
+Two functions of a program that loop over a list are one loop too, when the first only gathers a list that the second
+only walks (D5681). The example of mortaro/spite#1943:
+
+```gdscript piece
+var large = larger_than_one(teams)
+var own = first_of_size(large, wanted)
+```
+
+`larger_than_one` appends the teams larger than one to a new list and answers it, and `first_of_size` answers the first one
+of the size asked. Built as written, the first loop makes a list of every large team and the second looks for one in it.
+`fused_chains` makes one loop of them that makes no list and ends at the first team that fits.
+
+It asks what the functions do, never who wrote them or what they are called:
+
+- **A function that walks its first parameter** is a step like a function of `List`, when that parameter is a list it
+  never assigns, and the body never names the object the function belongs to. `fused_chains/program_steps.spite` copies the
+  body onto the list's class, with the parameter read as the list, and `Step` asks the two questions of the section above of
+  that copy. The copy is never built: only its body stands in the merged loop, and a crash in it names the function as written.
+- **A function that answers one call on its list**, as `first_of_size` does once the compiler has written
+  `return all.find_by_size(wanted)` for its loop, is opened where it is called, when every other argument is a name, an
+  attribute or a constant, so that nothing runs in another order. `fused_chains/opened_call.spite` gives the function's own
+  names a mark first and puts the arguments in their place after it, since an argument may hold a name of the function's
+  (`wanted.size`) or the caller's own object (`wanted_size`).
+- **A local given once** to the call on the next line is handed on to it (`fused_chains/given_lists.spite`), when the
+  local is read nowhere else and the chain that results is merged.
+
+A chain a program writes this way runs in the order it is written, each function to its end before the next one starts, so
+it is merged only where [nobody can notice](#loops-a-program-writes-stay-in-their-order-where-it-shows). A build that swaps
+code keeps every function apart, since a reload swaps each alone.
+
+## Two loops in one function are one loop too
+
+The same holds for two loops that stand in one function, when the first fills a new list and the next line walks it:
+
+```gdscript piece
+var large = List<Team>()
+var index = 0
+while index < all.count {
+    if all[index].size > 1 {
+        large.append(all[index])
+    }
+    index = index + 1
+}
+return large.find_by_size(wanted)
+```
+
+`fused_chains/gathering_loops.spite` takes the three lines that make the list, start the position and walk a local list out into
+a step of their own, which is the body of a function of the walked list: the other locals the loop reads are its parameters.
+Then the list is [handed on](#a-function-a-program-writes-joins-a-chain) and merged as a chain. Where that is not done, the lines
+stay as they were. The loop may not write a local that it does not declare, whether it reads it or not, and the position may not
+be read after it. The step has no code of its own, so the lines also stay when the merged loop would leave it out, as for a
+loop over every second item.
+
+## Loops a program writes stay in their order where it shows
+
+A chain of `List`'s own functions calls its steps interleaved, and that order is the rule (D3350). Functions a program writes
+one after the other run in that order. So when such a chain holds a function a program wrote, or a local was handed on to it,
+`fused_chains/in_order.spite` asks every step, with `fused_chains/quiet_step.spite`, whether running it interleaved could be
+seen. A step can be seen when it
+
+- calls a function other than reading a list of the library's, since that may print or write what another step reads. A `[]` or
+  a `count` of a class of the program's own is such a call,
+- makes an object other than a new list, whose defaults or constructor may do anything,
+- writes an attribute or through a shape,
+- waits,
+- or may stop the program, by a `crash`, a number that may not fit, or a division by what may be 0: the merged loop may have
+  left that item out, or have done another step's work first.
+
+The same is asked of what the later steps are given, as `at_least(large, shrinker[0])`: the merged loop works it out before its
+first round, and as written it comes after the whole first loop.
+
+Then the functions run as written. `tests/optimizing/loops_a_program_writes_stay_in_order_where_it_shows` has a producer that
+prints, one that writes, one that waits, one that may stop and one that is quiet, and reads in the optimised code which of them
+became one loop. `tests/optimizing/loops_a_program_writes_answer_as_written` has the quieter ways to be seen.
 
 ## A parameter every call passes the same constant is that constant
 

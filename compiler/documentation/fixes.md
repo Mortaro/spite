@@ -150,9 +150,11 @@ error.
 
 ### A loop that adds up a list
 
-A `while` from 0 to `prices.count` that only does `total = total + prices[index]` becomes `var total: Integer = prices.sum()`. The type is written because
-`sum()` answers `null` for an empty list, and a typed place makes 0 of it. An attribute of each item becomes `sum_price()`, which is 0 by itself. The empty
-`total` and the index may stand in either order above the loop.
+A `while` from 0 to `prices.count` that only does `total = total + items[index].price` becomes `var total = items.sum_price()`, which is 0 for an empty
+list, as the loop is. The empty `total` and the index may stand in either order above the loop.
+
+A loop that adds up the items themselves, `total = total + prices[index]`, stays. `sum()` answers `null` for an empty list, and [a place that can't be null
+refuses it](../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null), so no line says the same.
 
 The loop stays when
 

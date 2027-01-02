@@ -4,6 +4,8 @@ var _every_file = List<SourceFile>()
 var _places = Dictionary<String, WrittenFunction>()
 var _places_by_name = Dictionary<String, List<String>>()
 var _callers = Dictionary<String, List<String>>()
+var _called_by_shared_code = Dictionary<String, Boolean>()
+var _follows_shared_code = true
 var _place = ""
 var _types = Dictionary<String, String>()
 var _check_point = "program.sleep"
@@ -15,11 +17,18 @@ func OneSystem(starting_shared: List<SourceFile>, starting_own: List<SourceFile>
     starting_shared.each(_every_file.append)
     starting_own.each(_every_file.append)
     _every_file.each(_note_the_places)
-    _every_file.each(_follow_a_file)
+    starting_shared.each(_follow_a_file)
+    _follows_shared_code = false
+    starting_own.each(_follow_a_file)
 }
 
 func file_of(stem: String): SourceFile? {
     return own.find_by_stem(stem)
+}
+
+# ../../../compiler/documentation/systems.md
+func is_called_by_shared_code(written: WrittenFunction): Boolean {
+    return _called_by_shared_code.contains(written.place)
 }
 
 # ../../../compiler/documentation/systems.md
@@ -271,6 +280,9 @@ func _note_calls_into(kind: String, word: String) {
 
 func _note_a_call(place: String) {
     fallback place != _place and _places.contains(place)
+    if _follows_shared_code {
+        _called_by_shared_code[place] = true
+    }
     var known = _callers[place]
     if known {
         if not known.contains(_place) {

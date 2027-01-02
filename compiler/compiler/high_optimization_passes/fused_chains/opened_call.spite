@@ -1,0 +1,66 @@
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+
+var given_list = "$given_list"
+var places_the_given = false
+var names: List<String>
+var given: List<Compiler.Value>
+
+var _given_names = List<String>()
+
+func OpenedCall(starting_names: List<String>, starting_given: List<Compiler.Value>) {
+    names = starting_names
+    given = starting_given
+}
+
+func name_of_what_is_given(name: String): String {
+    return "$given_{name}"
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func written(answering: Compiler.Value): Compiler.Value {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    _given_names = names.map(name_of_what_is_given)
+    places_the_given = false
+    var renamed = copy.value_of(answering)
+    places_the_given = true
+    return copy.value_of(renamed)
+}
+
+func rewritten(value: Compiler.Value): Compiler.Value {
+    var copy = HighOptimizationPasses.BodyCopy(this)
+    if places_the_given {
+        var standing = what_is_given_for(value)
+        return copy.own_node(standing)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, given_list)
+    }
+    return copy.own_node(value)
+}
+
+func what_is_given_for(value: Compiler.Value): Compiler.Value {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        var place = _given_names.index_of(value.name)
+        if place != null {
+            var argument = given[place]
+            crash argument
+            return argument
+        }
+    }
+    return value
+}
+
+func name_in_the_copy(written_name: String): String {
+    if not places_the_given and names.contains(written_name) {
+        return name_of_what_is_given(written_name)
+    }
+    return written_name
+}
+
+func line_in_the_copy(written_line: Integer): Integer {
+    return written_line
+}
+
+func placed(_statement: Compiler.Statement): List<Compiler.Statement>? {
+    return null
+}

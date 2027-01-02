@@ -372,13 +372,28 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
 
 func bound_function_value(function: Model.FunctionModel, receiver: Compiler.Value): Compiler.Value {
     values.judge_a_called_copy(function)
-    context.need(function)
-    var parameter_types = function.parameters.map_parameter_type()
-    var signature = Model.Signature(parameter_types, function.answer, false)
+    var taken = written_as_a_value(function, receiver)
+    context.need(taken)
+    var parameter_types = taken.parameters.map_parameter_type()
+    var signature = Model.Signature(parameter_types, taken.answer, false)
     var function_type = Model.Type('function', "Spite.Function")
     function_type.signature = signature
-    context.note_a_taken_function(function, receiver.value_type)
-    return HighIntermediaryRepresentation.Values.Function.Value(function_type, function, receiver)
+    context.note_a_taken_function(taken, receiver.value_type)
+    return HighIntermediaryRepresentation.Values.Function.Value(function_type, taken, receiver)
+}
+
+# ../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func written_as_a_value(function: Model.FunctionModel, receiver: Compiler.Value): Model.FunctionModel {
+    if function.declaration == null or function.declaration.body {
+        return function
+    }
+    var owner = values.present_class_of(receiver)
+    var forms = PassedForms(context, values)
+    var written = forms.written_under(owner, function, function.parameters, "_{function.name}_as_a_value")
+    if written {
+        return written
+    }
+    return function
 }
 
 # ../../../../documentation/values_and_types.md#named-numbers
@@ -396,7 +411,7 @@ func scalar_attribute(number: Compiler.Value, attribute: Model.AttributeModel): 
 }
 
 func is_a_library_number(attribute: Model.AttributeModel): Boolean {
-    fallback not values.machinery_names.contains(attribute.name)
+    fallback not attribute.is_a_slot_of_the_lowering
     var owner = context.program.class_named(attribute.owner)
     fallback owner
     var library = Mapping.LibraryFile()
@@ -688,9 +703,9 @@ func member_value(member: AbstractSyntaxTree.Shapes.Expressions.MemberExpression
         }
         var reflection = Reflection(context, values)
         if target.value_type.kind == 'enumeration' {
-            var operators = Operators(context, values)
+            var in_front = LocalsInFront(context, values)
             reflection.writing.check_a_maybe_enum(target)
-            operators.run_what_a_fold_drops(target)
+            in_front.run_what_a_fold_drops(target)
             return reflection.class_objects.enum_object(target.value_type.name)
         }
         return reflection.making.class_of_value(target)

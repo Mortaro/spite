@@ -86,10 +86,11 @@ func called_with_one(function: Compiler.Value, kind: String): Compiler.Value {
 
 # ../../../../documentation/functions_and_operators.md#comparing-function-values
 func identical(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var boolean = context.boolean()
-    var held_left = operators.held_once(left)
-    var held_right = operators.held_once(right)
+    var left_first = in_front.held_beside(left, right)
+    var held_left = in_front.held_once(left_first)
+    var held_right = in_front.held_once(right)
     var same_function = same_part(held_left, held_right, "address")
     var same_owner = same_part(held_left, held_right, "owner")
     return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', same_function, same_owner, null)

@@ -1156,6 +1156,20 @@ program could write itself by what the member does, and a name stays only where 
 - **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
   step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
 
+### The slots the lowering writes are known by their declaration
+
+Some attributes of the library are written by the lowering as well as by Spite code: the storage and length of a
+`String` or a `List`, a `Buffer`'s `filled_bytes`, a `DynamicLibrary`'s `handle`, a `ForeignCallback`'s parts. A
+stage that must not take such an attribute for one nothing writes, or must not move it, asks the attribute
+(`is_a_slot_of_the_lowering`), never its name (D5833). Name resolution sets the mark once, where it reads the
+declaration (`NameResolution.LoweringSlots`): the class has to be the library's, and the attribute one the lowering
+fills in that class. A program that reopens `List` and gives `_length` its default again still declares that slot. An
+attribute of a program's own class named `_length` or `handle` is an attribute like all others, and so is a `handle`
+that a program adds to `String`. A generic copy (`List<Integer>`), a build from the cache and a reload get the mark the
+same way, since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the
+places after name resolution that still compare a name with such a slot, or keep a list of their names, and don't ask the
+mark: the list only gets shorter.
+
 ### A getter with a wrapper is called
 
 A getter that only answers its attribute is read in place, so whether it has a wrapper is decided before any reader is
@@ -2335,6 +2349,10 @@ Since the caller goes on after a mistake it told, it never crashes on the value 
 call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
 would end the compile with the errors of the other functions untold.
 
+So the mistakes that need only the files are told together, before anything is built: a syntax mistake in one file and
+a name one file declares twice in another come from one compile that built no function
+(`tests/compiling/errors_of_the_files_are_told_together`).
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
@@ -2459,6 +2477,15 @@ When no fix rewrote the place, `being_fixed.tell_what_stays()` tells `being_fixe
 follows the other: `proven_check` after `known_if` at a `check`, and `unread_plain_local` after `ignored_parameter` at the
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it.
+
+#### A read a fix took out counts for nothing
+
+`unread_plain_local` runs over the built program before the proofs, and notes each line it takes out
+(`Fixes.note_a_removed_line`). `every_attribute_is_read` then passes over a read on such a line, in the built function and
+in the file, when the attribute is declared in the same file: an attribute whose only read was such a local is removed in
+the same start instead of the next one (`tests/compiling/an_attribute_read_only_by_a_removed_local_goes_in_the_same_start`).
+The same file, since a reload leaves out the fixes of a file the running program holds, and then both stay. In a session
+(a hot reload, the compile server) the proof keeps what it read for the next reload, so there every read counts as before.
 
 ### What a fix on the tree gets
 
@@ -3066,6 +3093,25 @@ answer, in an `if` that runs only when the left side did not decide. A `while` w
 answer the same way: a `Boolean` local starts true, and each round of the loop does the work, sets the local to the
 condition and runs the body in an `if` on it. The work is written once, so its temporaries live and die within a round
 and a fact a proof records on a value holds for every round that value is reached by.
+
+### The left side runs first
+
+What a value needs before it is written in front of the whole statement, so a call left inside the expression runs after
+it: `told("one") == asked("two")` asked `two` first when `asked` may answer null (mortaro/spite#2155). The builder holds
+the side on the left in a local in front of that work, whatever the operator is. It is decided in one place
+(`building/locals_in_front.spite`), which asks `building/what_runs.spite` what each value does:
+
+- **Work written while the right side is built or fitted** (`held_before_the_work`): an `and` with work of its own, a
+  comparison or a sum inside it, a number that becomes an enum. The side on the left is held when it calls something, or
+  when it reads an attribute or an item and the work calls something that may write it.
+- **A comparison where a side may be null** (`held_beside`, `held_when_it_runs`): the answer is an `and` of what is there
+  and what is equal, so a call in it would be skipped beside a null. Each side that calls something is held, the left
+  one first.
+
+A number or a text written in the code, a local, `this`, and an attribute beside a side that calls nothing stay where they
+are, so an ordinary comparison gets no local. The holes of a text and the value a function is called on ask the same
+place: an earlier hole is held when a later one has work, and `stepped().shown(number)` holds the answer of `stepped()`
+when `number` has to become an enum first.
 
 ### A fold keeps the calls it was asked of
 

@@ -1,0 +1,145 @@
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = Context(no_program, no_resolver)
+var values = Values(context)
+var work_start = 0
+
+func LocalsInFront(starting_context: Context, starting_values: Values) {
+    context = starting_context
+    values = starting_values
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func note_where_the_work_starts() {
+    work_start = context.pending.count
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func held_before_the_work(value: Compiler.Value): Compiler.Value {
+    if not is_overtaken(value) {
+        return value
+    }
+    var declared = declaration_of(value, "operand")
+    context.pending.insert(work_start, declared)
+    work_start = work_start + 1
+    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, declared.name)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func receiver_before_the_work(receiver: Compiler.Value): Compiler.Value {
+    var what_runs = WhatRuns()
+    if not what_runs.runs_something(receiver) {
+        return receiver
+    }
+    return held_before_the_work(receiver)
+}
+
+func is_overtaken(value: Compiler.Value): Boolean {
+    fallback context.pending.count > work_start and value.value_type.kind != 'nothing'
+    var what_runs = WhatRuns()
+    var work = what_runs.worked_out_in(context.pending, work_start)
+    var runs_first = work.any(what_runs.runs_something)
+    if what_runs.runs_something(value) {
+        return runs_first or work.any(what_runs.reads_what_may_change)
+    }
+    return runs_first and what_runs.reads_what_may_change(value)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func held_beside(left: Compiler.Value, right: Compiler.Value): Compiler.Value {
+    var what_runs = WhatRuns()
+    var may_change = what_runs.reads_what_may_change(left) and what_runs.runs_something(right)
+    if may_change {
+        return held_in_a_local(left)
+    }
+    return held_when_it_runs(left)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func held_when_it_runs(value: Compiler.Value): Compiler.Value {
+    var what_runs = WhatRuns()
+    if not what_runs.runs_something(value) {
+        return value
+    }
+    return held_in_a_local(value)
+}
+
+func declaration_of(value: Compiler.Value, named: String): HighIntermediaryRepresentation.Statements.Declare {
+    values.temporary_count = values.temporary_count + 1
+    var name = context.scope.declare("{named}_{values.temporary_count}", value.value_type)
+    return HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, context.line, "")
+}
+
+func held_once(value: Compiler.Value): Compiler.Value {
+    var is_a_read = value.class == HighIntermediaryRepresentation.Values.LocalRead
+    is_a_read = is_a_read or value.class == HighIntermediaryRepresentation.Values.AttributeRead
+    if is_a_read and reads_without_a_call(value) {
+        return value
+    }
+    return held_in_a_local(value)
+}
+
+# ../../../../documentation/control_flow.md#a-condition-on-a-union-asks-the-member-it-holds
+func held_in_a_local(value: Compiler.Value): HighIntermediaryRepresentation.Values.LocalRead {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return value
+    }
+    var declared = declaration_of(value, "compared")
+    context.pending.append(declared)
+    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, declared.name)
+}
+
+func held_operand(value: Compiler.Value): Compiler.Value {
+    var is_plain = value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.WholeNumber
+    if is_plain or value.class == HighIntermediaryRepresentation.Values.DecimalNumber {
+        return value
+    }
+    var declared = declaration_of(value, "operand")
+    context.pending.append(declared)
+    return HighIntermediaryRepresentation.Values.LocalRead(value.value_type, declared.name)
+}
+
+# ../../../documentation/architecture.md#a-fold-keeps-the-calls-it-was-asked-of
+func run_what_a_fold_drops(dropped: Compiler.Value) {
+    if reads_without_a_call(dropped) {
+        context.note_a_dropped_read(dropped)
+        return
+    }
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(dropped, context.line)
+    context.pending.append(evaluated)
+}
+
+func reads_without_a_call(value: Compiler.Value?): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.WholeNumber: return true
+        HighIntermediaryRepresentation.Values.DecimalNumber: return true
+        HighIntermediaryRepresentation.Values.TextConstant: return true
+        HighIntermediaryRepresentation.Values.NullConstant: return true
+        HighIntermediaryRepresentation.Values.LocalRead: return true
+        HighIntermediaryRepresentation.Values.ThisRead: return true
+        HighIntermediaryRepresentation.Values.AttributeRead: return reads_without_a_call(value.object)
+        HighIntermediaryRepresentation.Values.Conversion: return converts_without_a_call(value)
+        HighIntermediaryRepresentation.Values.Call: return false
+        HighIntermediaryRepresentation.Values.MakeObject: return false
+        HighIntermediaryRepresentation.Values.MachineOperation: return false
+        HighIntermediaryRepresentation.Values.Negation: return false
+        HighIntermediaryRepresentation.Values.ForeignCall: return false
+        HighIntermediaryRepresentation.Values.Class.Membership: return false
+        HighIntermediaryRepresentation.Values.PresenceTest: return false
+        HighIntermediaryRepresentation.Values.Function.Value: return false
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return false
+        HighIntermediaryRepresentation.Values.NumberRoom: return false
+        HighIntermediaryRepresentation.Values.ShapeCall: return false
+        HighIntermediaryRepresentation.Values.Class.Object: return false
+        HighIntermediaryRepresentation.Values.Class.OfValue: return false
+        HighIntermediaryRepresentation.Values.Function.Fact: return false
+        Null: return false
+    }
+}
+
+func converts_without_a_call(conversion: HighIntermediaryRepresentation.Values.Conversion): Boolean {
+    fallback conversion.kind == 'proven' or conversion.kind == 'present'
+    return reads_without_a_call(conversion.converted)
+}
