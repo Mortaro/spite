@@ -1,0 +1,120 @@
+uses console = Console()
+uses program = Program()
+
+var _role = "STARTED_ROLE"
+var _pause = Duration(10, 'milliseconds')
+var _most_looks = 6000
+var _a_moment = Duration(20, 'milliseconds')
+var _a_long_time = Duration(10, 'minutes')
+
+# ../../../../standard_library/documentation/processes.md#a-process-you-started
+func AStartedProcessCanBeAskedAndStopped() {
+    var role = program.environment(_role)
+    if role == "hears" {
+        hear_until_asked()
+        return
+    }
+    if role == "rests" {
+        rest()
+        return
+    }
+    var listening = File("listening")
+    var heard = File("heard")
+    forget(listening)
+    forget(heard)
+    never_started()
+    stopped()
+    asked(listening, heard)
+}
+
+func never_started() {
+    var never = Process("echo", ["never started"])
+    var is_stopped = never.stop()
+    var is_asked = never.ask_to_close()
+    var ended_with = never.wait_for_its_end(_a_moment)
+    console.print(
+        "never started: running",
+        never.is_running,
+        "stopped",
+        is_stopped,
+        "asked",
+        is_asked,
+        "ended with",
+        ended_with,
+    )
+}
+
+func stopped() {
+    var resting = as_a("rests")
+    crash resting.start()
+    var is_running = resting.is_running
+    var ended_with = resting.wait_for_its_end(_a_moment)
+    console.print("resting: running", is_running, "ended within a moment with", ended_with)
+    var is_stopped = resting.stop()
+    is_running = resting.is_running
+    ended_with = resting.wait_for_its_end(_a_moment)
+    console.print("stopped:", is_stopped, "running", is_running, "ended with", ended_with)
+    is_stopped = resting.stop()
+    console.print("stopped again:", is_stopped)
+}
+
+func asked(listening: File, heard: File) {
+    var hearing = as_a("hears")
+    crash hearing.start()
+    wait_for(listening)
+    var is_asked = hearing.ask_to_close()
+    console.print("asked:", is_asked)
+    var ended_with = hearing.wait_for_its_end(_a_long_time)
+    var has_heard = heard.exists()
+    console.print("it ended by itself with", ended_with, "and heard the ask:", has_heard)
+    is_asked = hearing.ask_to_close()
+    console.print("asked after its end:", is_asked, "running", hearing.is_running)
+}
+
+func hear_until_asked() {
+    var looks = 0
+    var listening = File("listening")
+    if not program.is_asked_to_close {
+        crash listening.write_string("now")
+    }
+    while looks < _most_looks and not program.is_asked_to_close {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+    if program.is_asked_to_close {
+        var heard = File("heard")
+        crash heard.write_string("now")
+    }
+    program.exit(3)
+}
+
+func rest() {
+    var looks = 0
+    while looks < _most_looks {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+}
+
+func wait_for(mark: File) {
+    var looks = 0
+    while looks < _most_looks and not mark.exists() {
+        program.sleep(_pause)
+        looks = looks + 1
+    }
+    crash mark.exists()
+}
+
+func forget(mark: File) {
+    fallback mark.exists()
+    crash mark.remove()
+}
+
+func as_a(role: String): Process {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.environment_variables[_role] = role
+    return process
+}
