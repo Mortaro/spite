@@ -2921,14 +2921,8 @@ every build.
 - **Buys**: a call of a function that only answers such an attribute (`get_name`, `get_is_singleton`, a value's text), on a class object written in the code, on another such answer (`Monster.outer_class.name`) or on a
   local given one and never assigned again, is the attribute's value, with no test of the object's slot and no fill
   (`high_optimization_passes/class_object_reads`).
-- **Keeps the order**: a class object is let go at exit, after the program's own singletons
-  ([the list let go at exit](architecture.md#the-list-let-go-at-exit)), so their `drop()`s still read it. A `drop()`
-  that runs later, while the library's singletons and the class objects go, halts when it reads one already let go,
-  which depends on when that object was first made. So a class object that a function a `drop()` can reach
-  names (through calls, `type` members of the same name, and, once such a function calls a function value, every
-  function the program takes as a value), one the fill of such an object names, and one whose fill names such an
-  object, is never folded anywhere, so each is made when it was and halts the same way; a `drop()` that reaches
-  a `.class` of a value folds nothing. The program's output never changes.
+- **A `drop()` too**: a `drop()` only gives things back to C (D5619), and a class object it reads is
+  [static data](#a-class-object-is-static-data) that is never let go, so a read there folds like any other.
 - **Falls back**: an attribute that is a list or a dictionary, one the fill works out from a late answer
   (`is_stateful` of a program class), a class object read from a list, an attribute that is not
   [only given by its defaults](#an-attribute-only-its-defaults-give-a-class-object-holds-it) or a parameter of a
@@ -2982,21 +2976,19 @@ every build.
 - **Lives in**: `high_optimization_passes/unread_fills/unread_parts.spite`.
 - **Checked by**: tests/unused/unread_fills_are_left_out, tests/classes/static_class_objects.
 
-### A class object is static data where no drop() at exit can see it
+### A class object is static data
 
-- **Status**: built (mortaro/spite#620).
+- **Status**: built (mortaro/spite#620; a class object a `drop()` reads too, mortaro/spite#1543).
 - **Rule**: a fill only makes objects and stores them into its own class object; it reads what no other fill writes,
   and no fill reads what another class object holds. So the fills can run in any order, once each, before the entry
   runs and before any other thread starts, with every class object at an address fixed in the executable, and each
-  read of a class object is that address. The one thing the order changes is the order things are let go at exit, which
-  only a `drop()` run at exit can see: a class object such a `drop()` can reach (`objects_seen_at_exit`, which counts a
-  fill that names one as reaching it too) keeps its fill on first read, and when a `drop()` asks the class of a value,
-  every class object does.
+  read of a class object is that address. Such an object is never let go, so a `drop()` at exit reads it like any
+  other code, and a `drop()` only gives things back to C (D5619): nothing in it can see when a fill ran.
 - **Buys**: no test, claim or wait at a read, no fill nesting inside another, and no allocation of the object itself
   (`high_optimization_passes/static_class_objects`, `low_intermediary_representation/lowering/static_class_objects.spite`).
 - **Falls back**: builds that keep everything (`Environment.optimizes_the_program` is false) fill on first read.
 - **Lives in**: `high_optimization_passes/static_class_objects`.
-- **Checked by**: tests/classes/static_class_objects, tests/lists/class_object_read_in_a_drop_at_exit, tests/classes/threaded_class_objects.
+- **Checked by**: tests/classes/static_class_objects, tests/classes/class_object_read_in_a_drop_is_static, tests/lists/class_object_read_in_a_drop_at_exit, tests/classes/threaded_class_objects.
 
 ### A reflection field's write that goes keeps what its value does
 
@@ -5783,9 +5775,6 @@ everywhere, each for a reason:
 - [A copy nothing changes](#a-copy-nothing-changes-is-the-original): a call that waits and is started, since a join
   anywhere may let it run on; and a `===` on a union or a shape, or a `Dictionary` keyed by one, since it may ask
   which object any member is.
-- [A class object is static data](#a-class-object-is-static-data-where-no-drop-at-exit-can-see-it): a `drop()` that
-  asks the class of a value held as a union or a shape. Which class object it reads is known only while running, and
-  the order those are let go in at exit is what the `drop()` could see.
 - [A text is written only while nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it): one text
   written while something else may hold it. The same bytes in the program's data answer every read of a literal, so
   one unknown write could change any of them. Only the library and a program that reopens `String` can write so.
