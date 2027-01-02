@@ -132,6 +132,13 @@ its own, as [every call in an argument](../../documentation/style.md#one-call-pe
 A function in which another fix of the same compile still waits is judged in the next round, on its changed code: a class test that is decided
 while compiling is no change to the object.
 
+### A fix waits for one that changed its name
+
+Each fix judges the program as it was built, so it doesn't see what another fix of the same round wrote. A fix that renames a getter or a function, or removes a
+function that only hands on, waits for the next round when a name it changes was written as a read by another fix, or a call it would rewrite is rewritten already.
+`get_summed()` is then `summed` in the source before `get_summed` is looked at again, and becomes `summed()` with the rename. Before anything is saved, what the other
+fixes of the round wrote is read once more: a bare read of a name that became a function stops the compile, with nothing saved, since it would answer the function itself.
+
 A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
 call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
 stands right of an `and` or an `or`, after something else that is worked out first, or in a tag. There the getter stays as it is, and the error names the line.
@@ -150,9 +157,11 @@ error.
 
 ### A loop that adds up a list
 
-A `while` from 0 to `prices.count` that only does `total = total + prices[index]` becomes `var total: Integer = prices.sum()`. The type is written because
-`sum()` answers `null` for an empty list, and a typed place makes 0 of it. An attribute of each item becomes `sum_price()`, which is 0 by itself. The empty
-`total` and the index may stand in either order above the loop.
+A `while` from 0 to `prices.count` that only does `total = total + items[index].price` becomes `var total = items.sum_price()`, which is 0 for an empty
+list, as the loop is. The empty `total` and the index may stand in either order above the loop.
+
+A loop that adds up the items themselves, `total = total + prices[index]`, stays. `sum()` answers `null` for an empty list, and [a place that can't be null
+refuses it](../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null), so no line says the same.
 
 The loop stays when
 
@@ -302,7 +311,10 @@ error names the spelling. A side that names a class in the code on both sides (`
 goes, and each caller writes what it handed on: `team.count` becomes `team.names.count`, and `team.append(name)` becomes `team.names.append(name)`, in every file of the
 program. `func held()`, which only reads an attribute, becomes the getter `get_held` first and goes in the next round.
 
-It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a `type`, a union or a member
+A function that a `type` the class is given to declares is left alone, with no error: without it the class no longer fits. The type may declare the function, or the
+attribute that a getter or a setter stands for.
+
+It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a union or a member
 template calls it, it is passed as a value, a caller is generic or stands in a package, or a function nobody calls names it.
 
 ### Bits written with the signs of another language

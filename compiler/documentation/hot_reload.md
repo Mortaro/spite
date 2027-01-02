@@ -817,8 +817,9 @@ What the studies answer differently is named by `Differences`.
 
 Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
 read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
-[close no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle) is asked only when a rebuilt function declares a new object, or stores into or
-calls an object that can sit in a cycle. The server's log says how many functions these two read.
+[close no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle) is asked only when a rebuilt function declares a new object, stores an
+object into its own `this` or into a local, or calls a local, where the holder can sit in a cycle: only those can be marked. A number stored into an attribute, a
+call of a function of the same object and a call through its attribute ask nothing. The server's log says how many functions these two read.
 
 Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
 a default are settled again only in a class with a default that changed.

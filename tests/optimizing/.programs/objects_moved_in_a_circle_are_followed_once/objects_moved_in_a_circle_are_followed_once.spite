@@ -1,0 +1,174 @@
+# ../../../../compiler/documentation/optimizations.md#a-name-read-through-an-object-that-moved-into-its-list
+
+uses console = Console()
+
+var _times = 50
+
+func ObjectsMovedInACircleAreFollowedOnce() {
+    hold_each_other()
+    hold_itself()
+    share_names_in_a_circle()
+    climb_the_steps()
+}
+
+func hold_each_other() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        var first = Friend(index)
+        var second = Friend(2)
+        first.friends.append(second)
+        second.friends.append(first)
+        crash first.friends[0]
+        var named = first.friends[0]
+        crash named.friends[0]
+        var back = named.friends[0]
+        first.friends = List<Friend>()
+        named.age = named.age + 1
+        total = total + back.age + named.age + second.age + first.friends.count
+        index = index + 1
+    }
+    console.print("two that hold each other:", total)
+}
+
+func hold_itself() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        var alone = Friend(index)
+        alone.friends.append(alone)
+        crash alone.friends[0]
+        var named = alone.friends[0]
+        alone.friends = List<Friend>()
+        named.age = named.age + 1
+        total = total + alone.age + named.friends.count
+        index = index + 1
+    }
+    console.print("one that holds itself:", total)
+}
+
+func share_names_in_a_circle() {
+    var total = 0
+    var index = 0
+    while index < _times {
+        if index % 2 == 0 {
+            var first = Nut(index, 2)
+            var second = Bolt()
+            second.nuts.append(first)
+            var nuts = second.nuts
+            crash nuts[0]
+            var nut = nuts[0]
+            total = total + nut.size + nuts.count
+        } else {
+            var second = Washer(index, 3)
+            var first = Ring()
+            first.washers.append(second)
+            crash first.washers[0]
+            var washer = first.washers[0]
+            total = total + washer.size + first.washers.count
+        }
+        index = index + 1
+    }
+    console.print("names that lead to each other:", total)
+}
+
+func climb_the_steps() {
+    var spot = Spot(3, 4)
+    var step1 = Step1()
+    step1.left.append(spot)
+    var other = Spot(5, 6)
+    step1.right.append(other)
+    crash step1.left[0]
+    var named = step1.left[0]
+    var step2 = Step2()
+    step2.left.append(step1)
+    step2.right.append(step1)
+    var step3 = Step3()
+    step3.left.append(step2)
+    step3.right.append(step2)
+    var step4 = Step4()
+    step4.left.append(step3)
+    step4.right.append(step3)
+    var step5 = Step5()
+    step5.left.append(step4)
+    step5.right.append(step4)
+    var step6 = Step6()
+    step6.left.append(step5)
+    step6.right.append(step5)
+    var step7 = Step7()
+    step7.left.append(step6)
+    step7.right.append(step6)
+    var step8 = Step8()
+    step8.left.append(step7)
+    step8.right.append(step7)
+    var step9 = Step9()
+    step9.left.append(step8)
+    step9.right.append(step8)
+    var step10 = Step10()
+    step10.left.append(step9)
+    step10.right.append(step9)
+    var step11 = Step11()
+    step11.left.append(step10)
+    step11.right.append(step10)
+    var step12 = Step12()
+    step12.left.append(step11)
+    step12.right.append(step11)
+    var step13 = Step13()
+    step13.left.append(step12)
+    step13.right.append(step12)
+    var step14 = Step14()
+    step14.left.append(step13)
+    step14.right.append(step13)
+    var step15 = Step15()
+    step15.left.append(step14)
+    step15.right.append(step14)
+    var step16 = Step16()
+    step16.left.append(step15)
+    step16.right.append(step15)
+    var step17 = Step17()
+    step17.left.append(step16)
+    step17.right.append(step16)
+    var step18 = Step18()
+    step18.left.append(step17)
+    step18.right.append(step17)
+    var step19 = Step19()
+    step19.left.append(step18)
+    step19.right.append(step18)
+    var step20 = Step20()
+    step20.left.append(step19)
+    step20.right.append(step19)
+    var step21 = Step21()
+    step21.left.append(step20)
+    step21.right.append(step20)
+    var step22 = Step22()
+    step22.left.append(step21)
+    step22.right.append(step21)
+    var step23 = Step23()
+    step23.left.append(step22)
+    step23.right.append(step22)
+    var step24 = Step24()
+    step24.left.append(step23)
+    step24.right.append(step23)
+    var step25 = Step25()
+    step25.left.append(step24)
+    step25.right.append(step24)
+    var step26 = Step26()
+    step26.left.append(step25)
+    step26.right.append(step25)
+    var step27 = Step27()
+    step27.left.append(step26)
+    step27.right.append(step26)
+    var step28 = Step28()
+    step28.left.append(step27)
+    step28.right.append(step27)
+    var step29 = Step29()
+    step29.left.append(step28)
+    step29.right.append(step28)
+    var step30 = Step30()
+    step30.left.append(step29)
+    step30.right.append(step29)
+    crash step1.right[0]
+    var late = step1.right[0]
+    other.across = other.across + 1
+    console.print("thirty steps, each in two lists:", named.size, late.size, other.size, spot.size, step30.left.count)
+}

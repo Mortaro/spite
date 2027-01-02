@@ -728,6 +728,8 @@ is true of all it reaches.
 
 **What a program can observe:** fewer allocations under `--debug-memory`. 1000 copies of one crate kept in a list went from 1009 allocations to 9 (mortaro/spite#98).
 
+**Checked by:** tests/memory/a_kept_copy_of_a_class_nothing_changes_is_the_original (allocations of the copies: 0).
+
 ## Arithmetic a range proves is not checked
 
 A `+`, `-` or `*` on whole numbers halts when its answer does not fit its type. Where the compiler proves while
@@ -1704,6 +1706,8 @@ registers or the answer of such a function, after every other pass and right bef
 counted as any text (a list that lets go of it takes its count down, which starts at 2^60 and never reaches zero);
 under `--hot-reload` no function is taken to answer only constants. What a moron can observe: the time.
 
+**Checked by:** tests/optimizing/data_constants_are_never_counted_in_the_low_ir (low IR: counted 0).
+
 ## Letting go of an object counts down in place
 
 A release of an object whose class is not known while compiling is written where it stands: the test for no
@@ -1889,7 +1893,30 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+### A tree that keeps its children in a list keeps its pending list
+
+A class holding a `List` of its own kind could be freed as a [turned tree](#a-tree-nobody-sees-freed-is-turned-into-a-chain) too, with the parent
+kept in the count word of the child it goes into and the list's own length as the place to go on. That was built (#630) and taken out again,
+because it is faster only for some trees. Freeing them in a release program, first on fresh memory and then in the seventh round, once the
+memory of the rounds before is handed out again:
+
+| The tree | Pending list, first round | Turned, first round | Pending list, seventh round | Turned, seventh round |
+| --- | --- | --- | --- | --- |
+| 1,000,000 deep, a leaf beside each level | 68 to 75 ms | 55 to 59 ms | 199 to 206 ms | 300 to 367 ms |
+| full, 4 children to a node, 349,525 nodes | 12 to 14 ms | 14 to 16 ms | 34 to 35 ms | 34 to 49 ms |
+| one node with 1,000,000 children | 22 to 38 ms | 11 to 13 ms | 60 to 81 ms | 36 to 38 ms |
+| 100 children to a node, 1,010,101 nodes | 20 to 34 ms | 11 to 12 ms | 58 to 83 ms | 44 to 47 ms |
+
+Cachegrind counts one round of all four: 1,198 million instructions with the pending list and 748 million turned, 254 and 138 million reads, but
+6.3 and 7.2 million reads that miss the first cache. So the turned walk does less and waits more. Each of its steps loads the object, its list,
+the list's storage and the last item, and every load needs the one before it, so misses can't overlap. A deep tree with two children to a node
+pays that twice for each node: down into the leaf, back up through the count word, and down into the next. The pending list reads each next
+object from its own block, which stays in the cache. A node with many children is the other way round: the pending list then grows onto the heap
+and writes and reads every link once more, where the turned walk only counts down the list it already has.
+
+Which kind of tree a program builds is only known while it runs. What is left to try: a child that has no children of its own is freed where it
+lies, without going into it, so a leaf costs no way back up; and a list that holds more than the 16 links the frame has room for is turned,
+where a short one waits on the list.
 
 ### A tree nobody sees freed is turned into a chain
 
@@ -2378,6 +2405,8 @@ once, and [asks before it locks](#a-function-both-kinds-of-code-call-asks-before
 
 **What a program can observe:** the time. A count is still the read and write of one word,
 so the gain is the lock: about twenty cycles a count on Mortaro's machine.
+
+**Checked by:** tests/optimizing/a_function_only_one_thread_runs_counts_plainly (low IR: no locked count in the function after the join).
 
 ## A function both kinds of code call asks before it locks
 
@@ -3269,6 +3298,8 @@ itself, so it does not stop that, and it is [no comparer candidate](#a-placehold
 A program that reads no reflection makes none of these classes, so it is unchanged. Builds that keep everything
 (`Environment.optimizes_the_program` is false) keep the slots too.
 
+**Checked by:** tests/optimizing/reflection_unread_field_has_no_slot (high IR).
+
 ## A tree nobody asks about is not kept
 
 Every object a tag makes stands in a tree ([markup.md](../../documentation/markup.md#a-tree-the-language-keeps)), and its place there takes two
@@ -3765,8 +3796,10 @@ load, with no test of the object's class. The members a program reads together t
 side in every class, one dense block, as an `attacker` would be.
 
 It does not apply to a member some class of the union answers with a function, to a `T?` number, to a back
-reference, or when the classes cannot agree on a free offset because another union already placed the member
-elsewhere in one of them: that member is read by testing the class, as before.
+reference, to [a slot the lowering writes](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration),
+or when the classes cannot agree on a free offset because another union already placed the member elsewhere in one of
+them: that member is read by testing the class, as before. A program's own `handle` or `filled_bytes` is placed like
+any other member.
 
 ```gdscript piece
 union Combatant {
@@ -4101,13 +4134,16 @@ what the class says (its attributes, its functions) is written the same way, whe
 
 - `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
 - `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
-  constant text, a whole number, `null` or a class object in the data;
+  constant text, a whole number, `null`, a class object in the data, such a class object as a value of a union of
+  objects (what a function `returns`) or one of the lists below;
+- `var arguments = List<Spite.Argument>()`, a list of the library whose items are objects, empty, and
+  `arguments.append(said)`, each item one of those objects;
 - `table["name"] = said`, each key a constant text, once;
 - the class's constructor, given constants, class objects and those dictionaries.
 
 Each dictionary is then its keys, its values, its slots and its counts in the data, as
 [a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
-data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+data, and each list its count and its items in the data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
 makes and holds nothing:
 
 ```gdscript piece
@@ -4129,17 +4165,21 @@ func entries(): Integer {
 `Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
 `low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
 dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
-not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+not itself such an object or a class object (what `returns` answers), and none is turned into a union, a shape or a function value. Such a dictionary hashes what
 its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
 which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
 a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
 one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
 
-**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
-union), and every fill of a program where the proof fails. Those fills run at the start as before.
+**When it does not apply:** a development build, a fill with any other statement, and every fill of a program where
+the proof fails. A list of the fills counts for the proof like a dictionary: a program that changes its own list of
+the same class keeps the fills as code (`tests/reflection/arguments_a_program_adds_to_are_made_at_the_start`,
+`arguments_a_program_turns_round_are_made_at_the_start` and `arguments_kept_in_a_list_of_the_program`). Those fills run at the start as before.
 
 **What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
-first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`), also for a walk over
+the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`), and for threads that ask at once
+(`tests/reflection/arguments_asked_on_every_thread`). A declaration read twice is the
 same object, as before.
 
 ## A class is described when the program asks it something
@@ -4370,6 +4410,8 @@ The layout is `generators/windows_x64/portable_executable.spite` (`shared_text_o
 `generators/x64/places.spite` with `place_entries.spite` and `shared_texts.spite`, which both targets share. A Linux
 build lays them out in `generators/linux_x64/executable_and_linkable_format.spite`, since `Fault`'s readers in the
 library's common/ read both systems' tables.
+
+**Checked by:** tests/templates/each_crash_text_is_written_once (copies of the overflow words in the executable: 1).
 
 ## A reported call's answer is let go after its check
 
@@ -4813,6 +4855,8 @@ address: its room is an address no other object has while it lives, and the grou
 there, so the comparison answers what it would on the heap. A loop that makes an object each pass and compares it
 with one made before the loop made one object per pass before (`compared_object_in_the_frame`: 1022 allocations
 for 1000 passes before, 20 after, the one less a written text in the frame). An ordering comparison of an address still makes the object leave.
+
+**Checked by:** tests/memory/compared_object_in_the_frame (allocations with --debug-memory).
 
 ### A row's count is followed while compiling
 
@@ -5478,13 +5522,19 @@ row.append(index)
 rows.append(row)
 ```
 
-A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+A `List` is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
 under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
-more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
-`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
-since a list of those has items of its own to let go of.
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers.
 
-Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+- **A row of objects or of lists** lies in its slot too, when what it holds [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself).
+  Its own items may lie in its buffer in turn: the rows of a `List<List<Spot>>` and of a `List<List<List<Integer>>>` all do. Freeing the outer
+  list lets go of what each row's items hold, then of the row's buffer. A row copied into its slot leaves its items there: the
+  list it came from is emptied first, so letting it go frees nothing the slot still holds.
+- **A row asked for whether it is there and holds anything**, as `crash rows[3]` asks, is a name for its slot while that is asked.
+- **A row of texts** stays on pointers as long as the program has a list of texts with [a hash index](#a-list-used-as-a-set-keeps-a-hash-index):
+  the index is a `Dictionary<String, Integer>`, whose keys are a list of texts again, so the class can lead back to itself.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot and tests/optimizing/rows_of_objects_or_lists_lie_in_their_slot.
 
 ### An object is finished in the slot it will have
 
@@ -5554,7 +5604,42 @@ holds the list, which stays as long as `box` does.
 A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
 write one of its items or change the way to it, the list holds pointers, as before.
 
-Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+A list that may itself lie in the slot of another list can't be held this way, because an object in a slot has no count that keeps it.
+Where an item read through such a list would need the hold (`var spot = rows[2][0]`, and then `rows` grows), the lists of such lists
+hold pointers instead, and the row's own count keeps it.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list and tests/optimizing/what_moved_into_a_list_outlives_it.
+
+### A name read through an object that moved into its list
+
+```gdscript piece
+var spot = row[0]
+rows.append(row)
+rows = List<List<Spot>>()
+total = total + spot.size
+```
+
+Before the `append`, `row` is an object of its own. After it, `row` lies in the storage of `rows`, or has left its items there, so `spot`
+lives only as long as `rows` does, though no line between its making and its reading names `row`. So the way to a list follows a local into
+every list the function appends it to (`inline_items/given_to_lists.spite`, and `lists_holding` in the lowering): a write of that list's items,
+or anything that may change which list it is, counts as a change of the way to `row`. An attribute of an object that moved
+(`holder.spots`) is followed the same way.
+
+Objects may hold each other (`first.friends.append(second)` and `second.friends.append(first)`), two blocks may use the same names the other way
+round, and one object may move into many lists. So a walk follows each name once. A name met again is answered with yes, which is
+safe: the first meeting already put every class and attribute on its way among the watched ones, and a way that can't be followed ends the
+whole walk with no, wherever it was met. What is watched is compared with the statements only after the walk. The work so grows with the
+names and their appends, where thirty objects that each moved into two lists would have taken a billion steps.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it and tests/optimizing/objects_moved_in_a_circle_are_followed_once.
+
+### A name for an item in its slot is never counted
+
+`var door = doors[1]` names an address inside the list's storage when the items lie there, or `null` past the end. Its count says nothing, so
+none is taken and none is given back. Giving one back would write into the storage, and a block lets go of its names in the order they
+were declared: `doors` first, and then `door`, whose storage is gone by then.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
 
 ### An object made from an item is made before the list grows
 
@@ -5597,6 +5682,31 @@ of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The
 
 Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
+### An item in its list's storage is held once
+
+```gdscript piece
+func raise_prices(round: Integer) {
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        if order.customer % 40 == round {
+            order.price = order.price + 1
+        }
+        index = index + 1
+    }
+}
+```
+
+The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
+item is held exactly once (`_item_held_once$made`), and when one is not, whether another place of the list holds the same object
+(`_same_object$made`); a chunk with such an item runs in order. An item that lies in its list's storage, whole or in one array per attribute,
+has no other holder: the first answer is `true` without a load, and two such items are the same object only at the same place of the same list.
+So neither question keeps a list out of its storage.
+Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
+
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list, and for what the items say afterwards
+tests/optimizing/band_neighbours_keep_their_own and tests/optimizing/items_of_a_band_hold_shared_owners.
+
 ## A list's objects sit in one array per attribute
 
 A list whose objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage) goes one step further when
@@ -5606,9 +5716,10 @@ long as the list's room, and no header at all. `points[position].down` is a load
 whole object took twenty-four. `append` copies each attribute of the object into its array, and growing the list
 moves each array to its place in the larger room.
 
-**When it applies:** to such a list whose element's attributes are all whole numbers held in their own slots, whose
+**When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
-a function member included). The list's `get_at` as a function is never called
+a function member included), and never named by a read that may find nothing (`var door = painted[1]`, then `crash door`), since an array
+has no item there to name. The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
@@ -5617,6 +5728,12 @@ and a name given `item.owner` or `items[index].owner` stands for that item's pla
 `Owner` to hand on then, so a list stays out of the arrays, and its items stay objects of their own, when a function is
 called on such a part (`items[index].owner.grow(4)`) or the part is replaced by a new object (`item.owner = Owner(9)`).
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
+A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each, and
+tests/optimizing/decimals_in_one_array_keep_their_bits for infinities, `nan` and minus zero.
+
+A `Double` or a `Float` takes its array like a whole number, eight or four bytes an item. A walk over a million `Particle`s, each a `Double`,
+a `Float` and an `Integer`, that adds up the `Double`s took 0.85 to 0.90 ms while the objects lay whole in the storage, and takes 0.65 to 0.70 ms
+(tests/optimizing/items_with_decimals_lie_in_one_array_per_attribute).
 
 **What a program can observe:** only time and memory.
 
@@ -5641,7 +5758,7 @@ It is decided by the high pass `high_optimization_passes/inline_items`, which re
 
 ### An item with a part lies whole only while it is small
 
-An item that holds another object inside it, and that doesn't fit one array per attribute (it has a decimal or a text, or a function is given
+An item that holds another object inside it, and that doesn't fit one array per attribute (it has a text, or a function is given
 the item whole), lies whole in its list's storage when it takes at most 80 bytes with its header. A larger one is an object of its own, and the
 list holds a pointer to it.
 
@@ -7136,7 +7253,7 @@ nothing could go on (mortaro/spite#1584). A later walk may forget that note, but
   that C called back wait in place, the upper one on the stack for the lower one: a standstill that is real, and told),
   tests/singletons/a_singleton_waits_for_a_call_that_waits_for_it (a constructor starts a call that waits for whoever waits for its singleton).
 
-- **Checked by**: tests/unused/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
+- **Checked by**: tests/functions/a_call_from_another_thread_ends_there and tests/foreign/a_call_from_a_thread_c_made_ends_there (a call from a
   thread the system or a C library made, on Windows and on Linux), tests/templates/two_threads_each_run_a_frame_loop (a frame loop on
   such a thread beside the program's, whose own calls keep their order), tests/other_languages/a_started_call_waits_for_the_pool_and_goes_on
   (a started call beside work on the pool).
@@ -7211,8 +7328,8 @@ function values the way `Frame.Reach` does (`Facts.follows_values`, on for a fra
 Counted by the number of its arguments, as every value call outside a frame's study is, one waiting function handed to
 an `each` made every `each` of the program wait. A server whose loop also noted something with
 `tests.each(before.append)` then started none of its calls and stood in its first `accept` for ever
-(tests/failure/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
-across its wait was lost (tests/json_texts/frame_waits_kept_through_a_function_value).
+(tests/functions/frame_starts_past_a_function_nothing_waits_in). And a handed function was not looked into, so a write it carried
+across its wait was lost (tests/functions/frame_waits_kept_through_a_function_value).
 
 ## A started call keeps the order of what follows it
 
@@ -7315,7 +7432,7 @@ assignments, arguments and answers. An attribute that keeps its object to itself
 lists of two loaders differ as soon as the loaders do. Two paths of a different number of steps
 are never the same object, and past eight steps a place is only `deep`. What a call makes for itself, and what happens inside the library's own
 singletons, counts for nothing. An attribute of a program's own class that a list function reads or writes, as `beds.sum_slept()` does, counts with
-the place `any` (tests/loops/a_sum_after_a_frame_loop_waits_for_what_it_started). Files are one place.
+the place `any` (tests/other_languages/a_sum_after_a_frame_loop_waits_for_what_it_started). Files are one place.
 
 An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
 its way. A singleton is never let go before the program ends, so its `drop()` doesn't count. An object taken out of a list while a
@@ -7375,7 +7492,7 @@ a client comes. So these late reads hold nobody (`Touches.may_be_changed_beside`
 - those of a call that runs until it is told, or that can't end;
 - those of a call that waits for a client.
 
-Two tests used to expect the opposite, tests/missing_values/frame_starts_past_an_object_a_call_makes and tests/failure/frame_starts_past_a_crash: a call read
+Two tests used to expect the opposite, tests/constructors/frame_starts_past_an_object_a_call_makes and tests/failure/frame_starts_past_a_crash: a call read
 `visitor.arrived` after its wait, to see that the visitor on the next line had started beside it. In the order of the lines the visitor
 comes afterwards, so the answer is `false`. They now ask from the frame loop, whose own lines poll.
 
@@ -7423,7 +7540,7 @@ frame loop around it is still looked at for what ends the call (`AfterLoops.foll
 gets a wait itself. The look at such a line ends where a loop begins that waits, as in `server.serve()`, since nothing behind that loop runs yet.
 Each branch of an `if` starts that look anew, so a first branch that starts the call doesn't hide the second one that ends it
 (`Touches.walk_an_if`). Without this the line after `server.serve()` waited in the first frame for a flag that only the fiftieth sets, and the program stood
-still (tests/functions/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/conditions/a_call_ended_in_a_later_frame_is_not_waited_for).
+still (tests/functions/a_call_that_runs_until_it_is_told_holds_no_other_call, tests/other_languages/a_call_ended_in_a_later_frame_is_not_waited_for).
 
 ## A call that can't end is never waited for
 
@@ -7523,7 +7640,7 @@ hands it on to a function that does keeps the object, and so does a call through
 nobody follows. A function the compiler writes is read like any other (`Frame.Starts.body_of`): it joins the program
 after this study, and `Buffer._reserve`, called before each write of `filled_bytes`, taken for an unknown one made
 every `Buffer` kept. A function of the system is no keeper: it stores nothing where Spite code finds it
-(tests/missing_values/frame_starts_past_an_object_a_call_makes).
+(tests/constructors/frame_starts_past_an_object_a_call_makes).
 
 Each function is read once for this, once for a `this` its caller made and once for any other, and gets a number
 (`Frame.Starts.read_a_step`, `Frame.ReachedStep`). What a call reaches is then a walk over numbers: the study asks it for
@@ -7701,6 +7818,8 @@ runs again when the tree changes. Only `find_first_parent` is folded; `find_all_
 as written. `TreeNode` keeps no index (no lookup table by class or key), so there is no unused index to leave out; its
 `Observer` is left out when no live piece listens ([below](#an-observer-nothing-subscribes-to-is-never-told)).
 
+**Checked by:** tests/optimizing/a_lookup_at_one_distance_reads_its_parents (low IR: lookups that walk their parents: 0).
+
 ## A setter's calls run once after a loop of writes
 
 A setter that stores its value and then calls functions of its object (a live piece's setter, mortaro/spite#483:
@@ -7713,6 +7832,8 @@ nothing it or another call of the loop writes; and the loop reads nothing those 
 again nowhere, and calls nothing else ([proofs.md](proofs.md#a-setters-calls-in-a-loop-of-writes-are-seen-only-after-it)).
 A call that builds a text, makes an object, prints or may stop keeps running on every write. Not in an inspectable
 build. What a moron can observe: the time.
+
+**Checked by:** tests/optimizing/live_writes_in_a_loop_run_the_piece_once (low IR).
 
 ## An observer nothing subscribes to is never told
 
@@ -7888,6 +8009,8 @@ copy, a making with no constructor, a singleton, the entry, a class object), or 
 reloaded.
 
 **What a program can observe:** a smaller executable and a shorter build, and nothing else.
+
+**Checked by:** tests/optimizing/a_placeholder_default_is_never_compared (high IR).
 
 ## A function value is compared only with the functions that reach the comparison
 
@@ -9789,6 +9912,8 @@ the lock that guards the list of loops.
 writes `_scheduler_start` and `_scheduler_wait_for` for this program, and `Spite.Work_of_Integer._settled` for the
 join; `--inspect=low-ir` shows them.
 
+**Checked by:** tests/optimizing/plain_program_carries_no_scheduler (low IR: scheduler functions: 0).
+
 ## Pool work runs on a thread the program keeps
 
 Pool work (and each band of a banded loop, which the compiler starts with the same work node) is handed to the program's thread pool, which the lowering writes as low functions
@@ -10302,6 +10427,8 @@ once and adds with plain loads and stores (8.4 ms).
 
 A loop that is not counted [asks once whether a task runs](#any-other-loop-of-calls-to-one-singleton-asks-once-whether-a-task-runs).
 
+**Checked by:** tests/optimizing/a_loop_with_no_count_takes_its_singletons_lock_once (low IR).
+
 ## Any other loop of calls to one singleton asks once whether a task runs
 
 A `while` that calls one locked singleton as [a counted loop does](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once),
@@ -10563,13 +10690,14 @@ func weight_of(corner: Corner?): Integer {
 ```
 
 **What the compiler writes.** A trail is 1088 bytes: where its newest line is, how many lines were written, and room for
-32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
+32 lines, each a place, how often it was taken in a row, an epoch and a moment. `_trail_note` compares the place with the newest
 line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
 list position is checked: a place is the address of a [text in the program's
 data](#a-text-literal-is-made-once-in-the-programs-data). The first trail is a room in the program's data, and a
 program without threads has no other. With threads each thread has its own, so no thread waits for another. A trail names
 the thread that has it, and the program keeps which trail wrote last: when that one belongs to the thread and its newest
-line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. Everything else is
+line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. It reads that newest
+line only for a trail of its own, so it never reads what another thread is counting. Everything else is
 `_trail_count$cold`, so the short part is copied into a loop.
 
 **Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
@@ -10582,6 +10710,39 @@ on each evaluation, and a development build call the library as written.
 **What a program can observe:** the time. Inside bands a place goes to the [log of the
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
 thread that started the bands.
+
+## A thread counts on its own line until threads meet
+
+Threads of a program meet only where one starts others and where it waits for them: a call that runs at once, a band,
+a callback from C on a thread of its own. Each of these takes a trail or gives one back, and that raises the moment, a
+number of the program in a room of its own. A line keeps the moment it was last written in. While the moment stays,
+`_trail_count$cold` adds one to the thread's own newest line when it is the same place, whatever other threads wrote
+meanwhile: they run at the same time, so no order between them was there to keep. It reads the moment and which trail
+wrote last, which change only at a meeting or a new line, and writes only its own trail, so threads that take one
+`fallback` in a loop no longer pass the same memory between processors.
+
+When the moment has moved, it counts on the line only if no other trail wrote a line since, and else writes a new one.
+So what a thread did before it started others and what it does after waiting for them are still lines of their own, in
+the order of [the epoch](#a-crash-report-joins-the-trails).
+
+Two threads that C started, each taking one `fallback` a hundred million times, took 4.8 to 6.4 s and take 0.5 s.
+
+**What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
+in turns show one line each with its `repeated=`, instead of a line for each turn.
+
+**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/failure/fallback_lines_of_threads_taking_turns,
+tests/failure/fallback_lines_keep_their_order_across_threads.
+
+## A band counts a taken fallback in its log without a call
+
+Inside bands a taken `fallback` goes to the log of its chunk, so that the replay after the join writes the lines in the
+order of the list. When the newest entry of the log is the same place, `_trail_note$logged` adds one to its count and
+is done; only a new place calls `_deferred_ring_record$cold`. A `map` over four threads whose function takes one
+`fallback` every time took 652 to 687 ms for 400 million calls and takes 399 to 587 ms; with an `if` it takes 90 ms.
+
+**What a program can observe:** the time. The log holds the same entries as before.
+
+**Lives in:** `lowering/deferred_writing.spite`. **Checked by:** tests/optimizing/a_loop_notes_its_taken_fallback_without_a_call.
 
 ## A program that notes no fallback reports no trail
 
@@ -10600,9 +10761,9 @@ what it would have printed if it had kept them itself.
 
 **The order between threads.** The epoch is one number of the program, and a line keeps the one it was written in. It
 rises when a trail writes a line and another trail wrote the line before it, and a place that is taken again after
-another trail wrote is a new line. So what a thread did before it called C comes before the lines of the threads C
+another trail wrote, once threads have met, is a new line. So what a thread did before it called C comes before the lines of the threads C
 started, and what it does after waiting for them comes after. A thread that alone takes fallbacks never raises it. Lines
-of threads that ran at the same time come in the order the trails took turns, as they did in the order the lock was won.
+of threads that ran at the same time come in the order each was first written in, and [a line counts on while they run](#a-thread-counts-on-its-own-line-until-threads-meet).
 
 **Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
 tests/failure/fallback_lines_keep_their_order_across_threads, tests/failure/fallback_ring_threads, tests/failure/fallback_ring_earlier,
@@ -10722,6 +10883,8 @@ arithmetic in each pass, bands take two thirds of the time running in order take
 **When it does not apply:** a pass whose own weight is a guess, which is [measured](#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item).
 
 **What a program can observe:** the time.
+
+**Checked by:** tests/optimizing/a_pass_that_mostly_asks_a_cache_runs_in_order (low IR).
 
 ## A pass whose weight is a guess is measured on its first item
 
@@ -11584,7 +11747,7 @@ var total = lamps.filter_is_lit().sum_brightness()
 console.print(total)
 ```
 
-calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/bytes/list_chain_order`), and allocates no
+calls `is_lit` then `brightness` on the first lamp, then on the second (`tests/lists/list_chain_order`), and allocates no
 list for the filtered lamps.
 
 The steps the fused call replaced are not compiled when nothing else calls them
@@ -11743,6 +11906,83 @@ the steps before it run first (mortaro/spite#220). Its low representation has no
 
 A chain that ends in an `each` isn't built as one loop: the steps before it make their list,
 and the `each` [runs in bands over it](#a-walk-given-a-named-function-runs-in-bands).
+
+## A function a program writes joins a chain
+
+Two functions of a program that loop over a list are one loop too, when the first only gathers a list that the second
+only walks (D5681). The example of mortaro/spite#1943:
+
+```gdscript piece
+var large = larger_than_one(teams)
+var own = first_of_size(large, wanted)
+```
+
+`larger_than_one` appends the teams larger than one to a new list and answers it, and `first_of_size` answers the first one
+of the size asked. Built as written, the first loop makes a list of every large team and the second looks for one in it.
+`fused_chains` makes one loop of them that makes no list and ends at the first team that fits.
+
+It asks what the functions do, never who wrote them or what they are called:
+
+- **A function that walks its first parameter** is a step like a function of `List`, when that parameter is a list it
+  never assigns, and the body never names the object the function belongs to. `fused_chains/program_steps.spite` copies the
+  body onto the list's class, with the parameter read as the list, and `Step` asks the two questions of the section above of
+  that copy. The copy is never built: only its body stands in the merged loop, and a crash in it names the function as written.
+- **A function that answers one call on its list**, as `first_of_size` does once the compiler has written
+  `return all.find_by_size(wanted)` for its loop, is opened where it is called, when every other argument is a name, an
+  attribute or a constant, so that nothing runs in another order. `fused_chains/opened_call.spite` gives the function's own
+  names a mark first and puts the arguments in their place after it, since an argument may hold a name of the function's
+  (`wanted.size`) or the caller's own object (`wanted_size`).
+- **A local given once** to the call on the next line is handed on to it (`fused_chains/given_lists.spite`), when the
+  local is read nowhere else and the chain that results is merged.
+
+A chain a program writes this way runs in the order it is written, each function to its end before the next one starts, so
+it is merged only where [nobody can notice](#loops-a-program-writes-stay-in-their-order-where-it-shows). A build that swaps
+code keeps every function apart, since a reload swaps each alone.
+
+## Two loops in one function are one loop too
+
+The same holds for two loops that stand in one function, when the first fills a new list and the next line walks it:
+
+```gdscript piece
+var large = List<Team>()
+var index = 0
+while index < all.count {
+    if all[index].size > 1 {
+        large.append(all[index])
+    }
+    index = index + 1
+}
+return large.find_by_size(wanted)
+```
+
+`fused_chains/gathering_loops.spite` takes the three lines that make the list, start the position and walk a local list out into
+a step of their own, which is the body of a function of the walked list: the other locals the loop reads are its parameters.
+Then the list is [handed on](#a-function-a-program-writes-joins-a-chain) and merged as a chain. Where that is not done, the lines
+stay as they were. The loop may not write a local that it does not declare, whether it reads it or not, and the position may not
+be read after it. The step has no code of its own, so the lines also stay when the merged loop would leave it out, as for a
+loop over every second item.
+
+## Loops a program writes stay in their order where it shows
+
+A chain of `List`'s own functions calls its steps interleaved, and that order is the rule (D3350). Functions a program writes
+one after the other run in that order. So when such a chain holds a function a program wrote, or a local was handed on to it,
+`fused_chains/in_order.spite` asks every step, with `fused_chains/quiet_step.spite`, whether running it interleaved could be
+seen. A step can be seen when it
+
+- calls a function other than reading a list of the library's, since that may print or write what another step reads. A `[]` or
+  a `count` of a class of the program's own is such a call,
+- makes an object other than a new list, whose defaults or constructor may do anything,
+- writes an attribute or through a shape,
+- waits,
+- or may stop the program, by a `crash`, a number that may not fit, or a division by what may be 0: the merged loop may have
+  left that item out, or have done another step's work first.
+
+The same is asked of what the later steps are given, as `at_least(large, shrinker[0])`: the merged loop works it out before its
+first round, and as written it comes after the whole first loop.
+
+Then the functions run as written. `tests/optimizing/loops_a_program_writes_stay_in_order_where_it_shows` has a producer that
+prints, one that writes, one that waits, one that may stop and one that is quiet, and reads in the optimised code which of them
+became one loop. `tests/optimizing/loops_a_program_writes_answer_as_written` has the quieter ways to be seen.
 
 ## A parameter every call passes the same constant is that constant
 
@@ -12637,12 +12877,16 @@ through the holder instead, and the address is left out where nothing else uses 
 This is done for an object the function itself makes, when both addresses are written once. The address stays where something
 else takes it, such as a call that isn't inlined; that holder is made on the heap, in one allocation with its parts.
 
+**Checked by:** tests/style/a_part_handed_to_a_reader_stays_inside_its_holder (allocations for a card: 0).
+
 ### What a placed object held is placed next
 
 An object stored in another one seems to leave the function until the other one is placed itself. The cleaning after a placement
 takes the store away, so the next placement finds the held object free to stand in the frame too. After the last placement
 `low_optimization_passes/held_by_placed.spite` therefore picks the functions where an object was placed and something is still
 made on the heap, and those alone are placed and cleaned once more.
+
+**Checked by:** tests/optimizing/parts_of_a_placed_object_count_as_their_class (low IR).
 
 ### What a counted object waits for
 

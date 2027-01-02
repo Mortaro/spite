@@ -1,0 +1,215 @@
+uses program = Program()
+
+var _a_claim_that_leaves_no_room = "0 1000000000"
+var _most_looks = 6000
+var _looks_while_it_waits = 15
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_a_run_beside_a_claim_that_leaves_no_room_starts_one_test_until_there_is_room() {
+    if program.environment("SPITE_INNER") == null {
+        keep_sleeps_real()
+        var claim = claim_of_another_run()
+        crash claim.write_string(_a_claim_that_leaves_no_room)
+        start_the_run()
+        crash came_at_least("started", 1)
+        look_for_a_while()
+        var before = count_of("started")
+        var has_room_for_two = room_for_two()
+        crash claim.remove()
+        crash before == 1
+        if has_room_for_two {
+            crash came_at_least("started", 2)
+        }
+        crash write_in_folder("go", "go")
+        crash came("run.ended")
+        var ended = said("run.ended")
+        var told = said("run.txt")
+        crash ended.replace("\n", "") == "0"
+        crash told.contains("3 tests, 3 passed, 0 failed")
+        var own = own_folder()
+        var folder = Directory(own)
+        crash folder.remove_all()
+        return
+    }
+    crash program.environment("SPITE_INNER") != ""
+}
+
+func test_the_first_waits_to_be_told() {
+    waits_to_be_told("first")
+}
+
+func test_the_second_waits_to_be_told() {
+    waits_to_be_told("second")
+}
+
+func waits_to_be_told(name: String) {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    keep_sleeps_real()
+    var marker: Path? = "started_{name}"
+    crash marker
+    crash write_in_folder(marker, "started")
+    crash came("go")
+}
+
+# ../../../../compiler/documentation/settings_and_plan.md#test-runs-share-the-computer
+func room_for_two(): Boolean {
+    var counting = Process("nproc", [])
+    var ended = counting.run()
+    crash ended == 0
+    var said_count = counting.read_output_as_string()
+    crash said_count != null
+    var processors: Integer? = said_count.trimmed
+    crash processors != null
+    var most = processors - processors / 4
+    return most > processors_in_use() + 1
+}
+
+func processors_in_use(): Integer {
+    var folder = Directory("/dev/shm/spite_runs")
+    var entries = folder.entries()
+    var total = 0
+    fallback entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            var text = entry.read_as_string()
+            if text != null and text != _a_claim_that_leaves_no_room {
+                var pieces = text.split(" ")
+                var first = pieces[0]
+                crash first
+                var number: Integer? = first
+                if number != null {
+                    total = total + number
+                }
+            }
+        }
+        index = index + 1
+    }
+    return total
+}
+
+func claim_of_another_run(): File {
+    var number = own_process_number()
+    var shared = Directory("/dev/shm/spite_runs")
+    crash shared.exists() or shared.create()
+    var path: Path? = "/dev/shm/spite_runs/{number}"
+    crash path
+    return File(path)
+}
+
+func own_process_number(): String {
+    var path: Path = "/proc/self/stat"
+    var status = File(path)
+    var text = status.read_as_string()
+    crash text != null
+    var fields = text.split(" ")
+    var number = fields[0]
+    crash number
+    return number
+}
+
+func start_the_run() {
+    var executable = program.executable_path()
+    crash executable
+    var folder = own_folder()
+    var script = "\"{executable}\" > \"{folder}/run.txt\" 2>&1; echo $? > \"{folder}/run.ended\""
+    var shell = Process("sh", ["-c", script])
+    shell.environment_variables["SPITE_INNER"] = "yes"
+    shell.environment_variables["SPITE_TEST"] = ""
+    shell.environment_variables["THE_FOLDER"] = folder
+    crash shell.start()
+}
+
+func look_for_a_while() {
+    var a_moment = Duration(100, 'milliseconds')
+    var looks = 0
+    while looks < _looks_while_it_waits {
+        program.sleep(a_moment)
+        looks = looks + 1
+    }
+}
+
+func count_of(start: String): Integer {
+    var count = 0
+    var names = ["first", "second"]
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var part: Path? = "{start}_{name}"
+        crash part
+        var file = file_named(part)
+        if file.exists() {
+            count = count + 1
+        }
+        index = index + 1
+    }
+    return count
+}
+
+func came_at_least(start: String, wanted: Integer): Boolean {
+    var a_moment = Duration(100, 'milliseconds')
+    var looks = 0
+    while count_of(start) < wanted and looks < _most_looks {
+        program.sleep(a_moment)
+        looks = looks + 1
+    }
+    return count_of(start) >= wanted
+}
+
+func came(name: Path): Boolean {
+    var file = file_named(name)
+    var a_moment = Duration(100, 'milliseconds')
+    var looks = 0
+    while not file.exists() and looks < _most_looks {
+        program.sleep(a_moment)
+        looks = looks + 1
+    }
+    return file.exists()
+}
+
+func said(name: Path): String {
+    var file = file_named(name)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func write_in_folder(name: Path, text: String): Boolean {
+    var file = file_named(name)
+    return file.write_string(text)
+}
+
+func file_named(name: Path): File {
+    var here = in_folder()
+    var path = here.joined(name)
+    return File(path)
+}
+
+func in_folder(): Path {
+    var given = program.environment("THE_FOLDER")
+    if given == null {
+        return own_folder()
+    }
+    var path: Path? = given
+    crash path
+    return path
+}
+
+func keep_sleeps_real() {
+    var here = own_folder()
+    var folder = Directory(here)
+    crash folder.exists() or folder.create()
+    var path = here.joined("looked.txt")
+    var looked = File(path)
+    crash looked.write_string("looked")
+}
+
+func own_folder(): Path {
+    var here = program.working_directory()
+    crash here
+    return here.joined("own_temporary")
+}

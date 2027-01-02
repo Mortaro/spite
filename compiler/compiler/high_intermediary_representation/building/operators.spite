@@ -275,7 +275,7 @@ func finished_binary(
         var typed = TypedCopies(context, values)
         left = typed.as_declared(binary.left, left)
         right = typed.as_declared(binary.right, right)
-        judge_a_text_beside_an_enum(binary, left.value_type, right.value_type)
+        EnumConversions(context).judge_a_text_beside_an_enum(binary, left.value_type, right.value_type)
     }
     var turned_sum = turned_enum_sum(binary, left, right)
     if turned_sum {
@@ -314,21 +314,6 @@ func turned_enum_sum(
     Rewriting(context).swap_an_enum_sum(binary, left.value_type, asked, answer)
     var number = values.value_of(number_side, asked)
     return operated_value(binary, number, left)
-}
-
-# ../../../../documentation/values_and_types.md#enums
-func judge_a_text_beside_an_enum(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    left_type: Model.Type,
-    right_type: Model.Type,
-) {
-    var symbols = Validators.HighIntermediaryRepresentation.TextForSymbol.Validator()
-    var answer = symbols.check_a_comparison(context, binary, left_type, right_type)
-    if answer.is_fixable {
-        Rewriting(context).rewrite_a_text_beside_an_enum(binary, left_type, right_type)
-        return
-    }
-    context.tell(answer)
 }
 
 # ../../../../documentation/functions_and_operators.md#a-comparison-is-a-call-on-its-left-side
@@ -1702,9 +1687,12 @@ func type_compared_by(written: Compiler.Expression?): Model.Type? {
 func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var boolean = context.boolean()
     var work_before = context.pending.count
+    var log_start = context.logged_calls.count
     var sites_before_both = context.check_sites.count
     var left = side_condition_of(binary.left)
     var left_type = context.asked_type
+    var logged_sides = LoggedSides(context)
+    logged_sides.log_a_side(binary.left, left, work_before, log_start)
     var left_ran_nothing = context.pending.count == work_before
     var null_tests = NullTests(context, values)
     null_tests.note_a_flag_asked_twice(binary, left)
@@ -1713,14 +1701,14 @@ func logic_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression)
         var decides_an_or = binary.operator == 'or' and left.number != 0
         if decides_an_and or decides_an_or {
             context.note_a_folded_branch()
-            context.chain_answers.forget_the_call()
+            binary.right_starts_at = context.logged_calls.count
             return left
         }
     }
     var outer_pending = context.pending
     context.pending = List<Compiler.Statement>()
     var sites_before = context.check_sites.count
-    var right = right_condition_of(binary, left)
+    var right = right_condition_of(binary)
     var right_type = context.asked_type
     note_what_a_kept_side_answers(binary.left, left_type, sites_before_both)
     note_what_a_kept_side_answers(binary.right, right_type, sites_before_both)
@@ -1808,26 +1796,19 @@ func logic_in_order(
     return HighIntermediaryRepresentation.Values.LocalRead(boolean, name)
 }
 
-func right_condition_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-    left: Compiler.Value,
-): Compiler.Value {
+func right_condition_of(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var facts_state = StatementsState(context)
     var facts = Statements(facts_state)
     facts.read_what_the_left_proves(binary)
     context.scope.enter()
-    facts.state.condition_start = context.logged_calls.count
-    var asked_part = context.chain_answers.part_to_ask(binary.left)
-    var left_runs_a_call = context.chain_answers.is_known_to_call(binary.left) or facts.runs_a_call(asked_part)
-    if left_runs_a_call {
-        var logged = LoggedWrites(facts_state)
-        logged.log_a_value(left, context.line)
-    }
+    var log_start = context.logged_calls.count
+    binary.right_starts_at = log_start
     facts.narrow_all(facts.state.facts_paths, facts.state.facts_types)
-    facts.stamp_the_facts_before_a_call()
+    facts.stamp_the_facts()
     facts.note_what_proves_the_rest(earlier_side)
     var right = side_condition_of(binary.right)
-    context.chain_answers.remember_the_side(binary.left, left_runs_a_call)
+    var logged_sides = LoggedSides(context)
+    logged_sides.log_a_side(binary.right, right, 0, log_start)
     context.scope.leave()
     return right
 }
