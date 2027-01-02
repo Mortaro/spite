@@ -1,0 +1,188 @@
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+
+var walk = Proofs.FixpointLoops.ValueWalk()
+var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
+var owner_key = ""
+var asked_key = ""
+var reads = List<String>()
+var found = List<Mark>()
+var gives_up = false
+var reaching = Dictionary<String, Boolean>()
+var own_functions = List<String>()
+var nothing_named = List<String>()
+
+func Marks(
+    starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches,
+    starting_owner: String,
+    starting_own_functions: List<String>,
+) {
+    reaches = starting_reaches
+    owner_key = starting_owner
+    own_functions = starting_own_functions
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func plan_for(key: String, read: List<String>) {
+    asked_key = key
+    reads = read
+    found = List<Mark>()
+    gives_up = false
+    reaching = Dictionary<String, Boolean>()
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func marks_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block and not gives_up
+    fallback not ends_the_program(block)
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        marks_at(block, index, statement)
+        index = index + 1
+    }
+}
+
+func ends_the_program(block: HighIntermediaryRepresentation.Statements.Block): Boolean {
+    fallback block.statements.last
+    return block.statements.last.class == HighIntermediaryRepresentation.Statements.Stop
+}
+
+func marks_at(block: HighIntermediaryRepresentation.Statements.Block, index: Integer, statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: marks_in_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: marks_around_a_loop(block, index, statement)
+        HighIntermediaryRepresentation.Statements.Block: marks_in(statement)
+        HighIntermediaryRepresentation.Statements.Stop: return
+        HighIntermediaryRepresentation.Statements.Return: marks_after(block, index, statement, "return")
+        HighIntermediaryRepresentation.Statements.Declare: marks_after(block, index, statement, "after")
+        HighIntermediaryRepresentation.Statements.Assign: marks_after(block, index, statement, "after")
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: marks_after(block, index, statement, "after")
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: marks_after(block, index, statement, "after")
+        HighIntermediaryRepresentation.Statements.Evaluate: marks_after(block, index, statement, "after")
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func marks_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        if value_writes(current.condition) {
+            gives_up = true
+        }
+        marks_in(current.then_branch)
+        link = current.else_if
+        if link == null {
+            marks_in(current.else_branch)
+        }
+    }
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func marks_around_a_loop(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    loop: HighIntermediaryRepresentation.Statements.While,
+) {
+    fallback statement_writes(loop)
+    var values = walk.values_in(loop.body)
+    walk.add_deep(values, loop.condition)
+    if not values.any(may_reach_the_asked) {
+        var before = Mark(block, index, "before")
+        found.append(before)
+        return
+    }
+    if value_writes(loop.condition) {
+        gives_up = true
+    }
+    marks_in(loop.body)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func marks_after(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    index: Integer,
+    statement: Compiler.Statement,
+    kind: String,
+) {
+    fallback statement_writes(statement)
+    var values = walk.values_of(statement)
+    if values.any(may_reach_the_asked) and values.any(writes_through_others) {
+        gives_up = true
+        return
+    }
+    var after = Mark(block, index, kind)
+    found.append(after)
+}
+
+func statement_writes(statement: Compiler.Statement): Boolean {
+    var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.note_a_statement(statement)
+    return effects.may_change_what_reads(nothing_named, reads)
+}
+
+func value_writes(value: Compiler.Value?): Boolean {
+    var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.note_a_value(value)
+    return effects.may_change_what_reads(nothing_named, reads)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func may_reach_the_asked(value: Compiler.Value): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: return key_reaches(value.function.key)
+        HighIntermediaryRepresentation.Values.MakeObject: return making_reaches(value)
+        HighIntermediaryRepresentation.Values.Function.Value: return true
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
+        HighIntermediaryRepresentation.Values.ShapeCall: return true
+        HighIntermediaryRepresentation.Values.ForeignCall: return true
+    }
+    return false
+}
+
+func making_reaches(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var defaults = "{made.value_type.name}._attribute_defaults"
+    if reaches.has_a_body(defaults) and key_reaches(defaults) {
+        return true
+    }
+    fallback made.constructor
+    return key_reaches(made.constructor.key)
+}
+
+func key_reaches(key: String): Boolean {
+    var known = reaching[key]
+    if known != null {
+        return known
+    }
+    var reached = reaches.reached_from(key)
+    var does = reached.contains(asked_key)
+    reaching[key] = does
+    return does
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func writes_through_others(value: Compiler.Value): Boolean {
+    switch value {
+        HighIntermediaryRepresentation.Values.Call: return other_writes(value.function.key)
+        HighIntermediaryRepresentation.Values.MakeObject: return making_writes(value)
+        HighIntermediaryRepresentation.Values.Function.Value: return true
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return true
+        HighIntermediaryRepresentation.Values.ShapeCall: return true
+        HighIntermediaryRepresentation.Values.ForeignCall: return true
+        HighIntermediaryRepresentation.Values.NumberRoom: return true
+    }
+    return false
+}
+
+func making_writes(made: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.note_a_making(made)
+    return effects.may_change_what_reads(nothing_named, reads)
+}
+
+func other_writes(key: String): Boolean {
+    fallback not own_functions.contains(key)
+    var effects = HighOptimizationPasses.RepeatedCalls.Effects(reaches)
+    effects.note_what_runs(key)
+    return effects.may_change_what_reads(nothing_named, reads)
+}

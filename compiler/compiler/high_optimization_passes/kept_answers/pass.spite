@@ -1,0 +1,371 @@
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+
+uses environment = Environment()
+uses scalars = Model.Scalars()
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var reaches: HighOptimizationPasses.RepeatedCalls.Reaches? = null
+var library = Mapping.LibraryFile()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var asked = Dictionary<String, Integer>()
+var loops_around = 0
+var owner_key = ""
+var own_type = Model.Type('nothing', "")
+var boolean = Model.Type('nothing', "")
+var own_functions = List<String>()
+var own_bodies = List<HighIntermediaryRepresentation.HighFunction>()
+var no_type = Model.Type('nothing', "")
+var fresh = Model.AttributeModel("", "", no_type, null, false)
+var answer = Model.AttributeModel("", "", no_type, null, false)
+var given = List<Model.AttributeModel>()
+var stem = ""
+var kept_count = 0
+var answer_count = 0
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.RepeatedCalls.Pass, HighOptimizationPasses.GivenFunctions.Pass]
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    fallback environment.optimizes_the_program and not environment.keeps_every_fallback
+    fallback starting_high.is_optimized and starting_high.entry
+    var others = HighOptimizationPasses.RepeatedCalls.Pass()
+    return not others.lets_others_in(starting_high)
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    crash starting_high.context
+    crash starting_high.entry
+    high = starting_high
+    owner_key = high.entry.owner
+    var owner = high.model.class_named(owner_key)
+    fallback owner
+    own_type = owner.type_of_an_instance()
+    boolean = high.context.boolean()
+    own_bodies = high.built_functions.filter(is_an_own_function)
+    own_functions = List<String>()
+    own_bodies.each(note_an_own_key)
+    asked = Dictionary<String, Integer>()
+    high.built_functions.each(count_the_asked)
+    var candidates = own_bodies.filter(is_asked_often)
+    fallback not candidates.is_empty
+    fallback not high.built_functions.any(makes_the_owner_again)
+    reaches = HighOptimizationPasses.RepeatedCalls.Reaches(high)
+    var kept = candidates.filter(is_worth_keeping)
+    kept.each(keep_the_answers_of)
+}
+
+func note_an_own_key(built: HighIntermediaryRepresentation.HighFunction) {
+    own_functions.append(built.function.key)
+}
+
+func is_an_own_function(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    return built.is_from_the_source and built.function.owner == owner_key
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func count_the_asked(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback built.is_from_the_source
+    loops_around = 0
+    count_in(built.body)
+}
+
+func count_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(count_in_a_statement)
+}
+
+func count_in_a_statement(statement: Compiler.Statement) {
+    var values = walk.values_of(statement)
+    values.each(count_a_value)
+    if statement.class == HighIntermediaryRepresentation.Statements.If {
+        count_in_branches(statement)
+    } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+        loops_around = loops_around + 1
+        count_in(statement.body)
+        loops_around = loops_around - 1
+    } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+        count_in(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func count_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        count_in(current.then_branch)
+        link = current.else_if
+        if link == null {
+            count_in(current.else_branch)
+        } else {
+            var condition = walk.values_of(link)
+            condition.each(count_a_value)
+        }
+    }
+}
+
+func count_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var key = value.function.key
+    var before = asked[key]
+    if before == null {
+        before = 0
+    }
+    asked[key] = before + 1 + loops_around
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func is_asked_often(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var count = asked[built.function.key]
+    fallback count and count > 1
+    var function = built.function
+    fallback not function.is_a_constructor and function.answer
+    fallback is_a_kept_type(function.answer)
+    return function.parameters.all(is_a_kept_parameter)
+}
+
+func is_a_kept_parameter(parameter: Model.ParameterModel): Boolean {
+    fallback not parameter.is_variadic
+    return is_a_kept_type(parameter.parameter_type)
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func is_a_kept_type(kept_type: Model.Type): Boolean {
+    fallback not kept_type.is_nullable
+    if kept_type.kind == 'enumeration' {
+        return true
+    }
+    fallback kept_type.kind == 'scalar'
+    var scalar = scalars.of(kept_type.name)
+    fallback scalar
+    return not scalar.is_decimal
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func makes_the_owner_again(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    var values = walk.values_in(built.body)
+    return values.any(makes_the_owner)
+}
+
+func makes_the_owner(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
+    return value.value_type.name == owner_key
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func is_worth_keeping(built: HighIntermediaryRepresentation.HighFunction): Boolean {
+    crash reaches
+    var key = built.function.key
+    fallback reaches.does_much_work(key) and not reaches.does_hidden_work(key)
+    fallback not reaches.reads_a_back_reference(key)
+    return reaches.only_answers(built.function)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func keep_the_answers_of(built: HighIntermediaryRepresentation.HighFunction) {
+    crash reaches
+    var key = built.function.key
+    var reads = reaches.everything_read_by(key)
+    var marks = Marks(reaches, owner_key, own_functions)
+    marks.plan_for(key, reads)
+    var index = 0
+    while index < own_bodies.count {
+        var own = own_bodies[index]
+        if own.function.key != key {
+            marks.marks_in(own.body)
+        }
+        index = index + 1
+    }
+    fallback not marks.gives_up
+    kept_count = kept_count + 1
+    stem = "_kept{kept_count}$"
+    give_the_attributes(built.function)
+    var placed = marks.found.copy()
+    while not placed.is_empty {
+        var mark = placed.remove_last()
+        crash mark
+        place_a_mark(mark)
+    }
+    ask_the_kept_first(built)
+}
+
+func give_the_attributes(function: Model.FunctionModel) {
+    var owner = high.model.class_named(owner_key)
+    crash owner
+    fresh = Model.AttributeModel("{stem}fresh", owner_key, boolean, null, false)
+    owner.declared_attributes.append(fresh)
+    crash function.answer
+    answer = Model.AttributeModel("{stem}answer", owner_key, function.answer, null, false)
+    owner.declared_attributes.append(answer)
+    given = List<Model.AttributeModel>()
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        var held = Model.AttributeModel("{stem}given{index}", owner_key, parameter.parameter_type, null, false)
+        owner.declared_attributes.append(held)
+        given.append(held)
+        index = index + 1
+    }
+    var every_defaults = high.defaults_blocks_of(owner_key)
+    every_defaults.each(start_old)
+}
+
+func start_old(defaults: HighIntermediaryRepresentation.Statements.Block) {
+    var starting = fresh_written_as(0, 0)
+    defaults.statements.append(starting)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func place_a_mark(mark: Mark) {
+    var statement = mark.block.statements[mark.place]
+    crash statement
+    var old = fresh_written_as(0, statement.line)
+    if mark.kind == "before" {
+        mark.block.statements.insert(mark.place, old)
+    } else if mark.kind == "after" {
+        mark.block.statements.insert(mark.place + 1, old)
+    } else {
+        var answered = answered_after_a_mark(statement, old)
+        mark.block.statements[mark.place] = answered
+    }
+}
+
+func answered_after_a_mark(
+    statement: HighIntermediaryRepresentation.Statements.Return,
+    old: Compiler.Statement,
+): HighIntermediaryRepresentation.Statements.Block {
+    var made = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    var value = statement.value
+    crash value
+    answer_count = answer_count + 1
+    var name = "kept$answer{answer_count}"
+    var holding = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, statement.line, "")
+    made.statements.append(holding)
+    made.statements.append(old)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var answered = HighIntermediaryRepresentation.Statements.Return(read, statement.line)
+    made.statements.append(answered)
+    return made
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func ask_the_kept_first(built: HighIntermediaryRepresentation.HighFunction) {
+    var function = built.function
+    var line = built.body.line
+    keep_at_each_answer(built.body, function)
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    var own = this_value()
+    var is_fresh = HighIntermediaryRepresentation.Values.AttributeRead(own, fresh)
+    var condition: Compiler.Value = is_fresh
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        var held = given[index]
+        var kept_read = attribute_read(held)
+        var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
+        var same = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', kept_read, passed, null)
+        condition = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', condition, same, null)
+        var given_name = "{stem}given{index}"
+        var passed_again = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
+        var noted = HighIntermediaryRepresentation.Statements.Declare(given_name, parameter.parameter_type, passed_again, line, "")
+        body.statements.append(noted)
+        index = index + 1
+    }
+    var answered = HighIntermediaryRepresentation.Statements.Block(line)
+    var kept_answer = attribute_read(answer)
+    var giving = HighIntermediaryRepresentation.Statements.Return(kept_answer, line)
+    answered.statements.append(giving)
+    var asking = HighIntermediaryRepresentation.Statements.If(condition, answered, null, line, "")
+    body.statements.insert(0, asking)
+    built.body.statements.each(body.statements.append)
+    built.body = body
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func keep_at_each_answer(block: HighIntermediaryRepresentation.Statements.Block?, function: Model.FunctionModel) {
+    fallback block
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Return {
+            block.statements[index] = kept_before(statement, function)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.If {
+            keep_in_branches(statement, function)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.While {
+            keep_at_each_answer(statement.body, function)
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
+            keep_at_each_answer(statement, function)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func keep_in_branches(branch: HighIntermediaryRepresentation.Statements.If, function: Model.FunctionModel) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        keep_at_each_answer(current.then_branch, function)
+        link = current.else_if
+        if link == null {
+            keep_at_each_answer(current.else_branch, function)
+        }
+    }
+}
+
+func kept_before(
+    statement: HighIntermediaryRepresentation.Statements.Return,
+    function: Model.FunctionModel,
+): HighIntermediaryRepresentation.Statements.Block {
+    var made = HighIntermediaryRepresentation.Statements.Block(statement.line)
+    var value = statement.value
+    crash value
+    answer_count = answer_count + 1
+    var name = "kept$answer{answer_count}"
+    var holding = HighIntermediaryRepresentation.Statements.Declare(name, value.value_type, value, statement.line, "")
+    made.statements.append(holding)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var noted_answer = attribute_written(answer, read, statement.line)
+    made.statements.append(noted_answer)
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        var given_read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, "{stem}given{index}")
+        var noted = attribute_written(given[index], given_read, statement.line)
+        made.statements.append(noted)
+        index = index + 1
+    }
+    var now_fresh = fresh_written_as(1, statement.line)
+    made.statements.append(now_fresh)
+    var read_again = HighIntermediaryRepresentation.Values.LocalRead(value.value_type, name)
+    var answered = HighIntermediaryRepresentation.Statements.Return(read_again, statement.line)
+    made.statements.append(answered)
+    return made
+}
+
+func fresh_written_as(written: Long, line: Integer): HighIntermediaryRepresentation.Statements.Assign.Attribute {
+    var truth = HighIntermediaryRepresentation.Values.WholeNumber(boolean, written, false)
+    return attribute_written(fresh, truth, line)
+}
+
+func attribute_written(
+    attribute: Model.AttributeModel,
+    value: Compiler.Value,
+    line: Integer,
+): HighIntermediaryRepresentation.Statements.Assign.Attribute {
+    var own = this_value()
+    return HighIntermediaryRepresentation.Statements.Assign.Attribute(own, attribute, value, line)
+}
+
+func attribute_read(attribute: Model.AttributeModel): HighIntermediaryRepresentation.Values.AttributeRead {
+    var own = this_value()
+    return HighIntermediaryRepresentation.Values.AttributeRead(own, attribute)
+}
+
+func this_value(): HighIntermediaryRepresentation.Values.ThisRead {
+    return HighIntermediaryRepresentation.Values.ThisRead(own_type)
+}
