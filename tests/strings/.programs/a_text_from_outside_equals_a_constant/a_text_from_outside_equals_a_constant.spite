@@ -4,14 +4,10 @@ union Held {
 }
 
 uses console = Console()
-uses ports = FreePort()
 
 var kept: Held = "none"
 
-var _port = ports.take_for("first")
-
 func ATextFromOutsideEqualsAConstant() {
-    load "../../../.shared/free_port"
     var json: Json? = "\{\"name\": 1, \"favourite_color\": \"dark green\"}"
     crash json != null
     compare_a_json(json)
@@ -88,10 +84,10 @@ func compare_a_buffer() {
 
 func compare_a_socket() {
     var server = Tcp.Server()
-    var is_listening = server.listen_locally(_port)
+    var is_listening = server.listen_at_any_free_port()
     crash is_listening
     var client = Tcp.Client()
-    var is_connected = client.connect_locally(_port)
+    var is_connected = client.connect_locally(server.port)
     crash is_connected
     var connection = server.accept()
     crash connection

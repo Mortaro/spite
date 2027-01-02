@@ -1,15 +1,11 @@
 uses console = Console()
-uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _echo_port = ports.take_for("first")
-
 func TcpEcho() {
-    load "../../../.shared/free_port"
-    crash server.listen_locally(_echo_port)
+    crash server.listen_at_any_free_port()
     var client = Tcp.Client()
-    crash client.connect_locally(_echo_port)
+    crash client.connect_locally(server.port)
     var peer = server.accept()
     crash peer
     crash client.write_line("ping")

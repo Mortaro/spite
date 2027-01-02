@@ -1,20 +1,16 @@
 uses console = Console()
-uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _port = ports.take_for("first")
 var _third_byte: Byte = 250
 var _invalid_utf8_byte: Byte = 255
 
 func SocketBytes() {
-    load "../../../.shared/free_port"
-    var address: IpAddress? = "127.0.0.1"
-    crash server.listen_at(address, _port)
+    crash server.listen_at_any_free_port()
     var client = Tcp.Client()
     var local_host: IpAddress? = "localhost"
     crash local_host
-    crash client.connect(local_host, _port)
+    crash client.connect(local_host, server.port)
     var peer = server.accept()
     crash peer
     console.print("the peer is open:", not peer.closed)
