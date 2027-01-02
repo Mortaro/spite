@@ -33,8 +33,9 @@ func learn(
 ) {
     var assignments = Proofs.PresentAssignments.Proof()
     var answers = Proofs.PresentAnswers.Proof()
-    assignments.gather(context.built_so_far, context.program, facts, left_out)
-    answers.gather(context.built_so_far, context.program, facts, left_out)
+    var run = functions_that_may_run(context)
+    assignments.gather(run, context.program, facts, left_out)
+    answers.gather(run, context.program, facts, left_out)
     var learned = true
     while learned {
         var by_assignments = assignments.proved()
@@ -42,4 +43,20 @@ func learn(
         learned = by_assignments or by_answers
     }
     facts.is_proven = true
+}
+
+# ../../../documentation/proofs.md#a-value-proven-present-is-a-t
+func functions_that_may_run(
+    context: HighIntermediaryRepresentation.Building.Context,
+): List<HighIntermediaryRepresentation.HighFunction> {
+    var run = List<HighIntermediaryRepresentation.HighFunction>()
+    var index = 0
+    while index < context.built_so_far.count {
+        var built = context.built_so_far[index]
+        if not context.asked.is_only_asked(built.function.key) {
+            run.append(built)
+        }
+        index = index + 1
+    }
+    return run
 }
