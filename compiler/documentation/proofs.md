@@ -289,13 +289,15 @@ long chain still reads each left side once, as below. The building itself reads 
   and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
   narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
   of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
-  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does. A value that may be null and was
+  proven present before the test is read as proven there, also when a call stood in between: the test asks again, and the
+  proof of the class that is left begins where the value was proven present, so a call in between that may change it undoes both.
 - **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
 - **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
-- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`, `type_proven_before`),
   called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
   `built_up_to_its_else_if`).
-- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left, tests/conditions/a_class_ruled_out_before_a_call_is_asked_again.
 
 ### What follows a `while` starts with the opposite of its condition
 

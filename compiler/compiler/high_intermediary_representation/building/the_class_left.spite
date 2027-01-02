@@ -49,12 +49,17 @@ func read_the_denied_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
 func read_what_is_left(tested: Compiler.Expression?) {
     var statements = Statements(state)
     fallback tested and not statements.holds_an_untested_call(tested)
-    var value = state.values.value_of(tested, null)
-    var tested_type = value.value_type
-    fallback tested_type.kind == 'union' and not tested_type.is_nullable
-    var members = state.context.union_members_of(tested_type)
     var printer = Printers.Spite.ExpressionPrinter(tested)
     var path = printer.text()
+    var fact_path = statements.path_of(tested, path)
+    var value = state.values.value_of(tested, null)
+    var tested_type = value.value_type
+    var type_before = type_proven_before(tested, fact_path)
+    if type_before {
+        tested_type = type_before
+    }
+    fallback tested_type.kind == 'union' and not tested_type.is_nullable
+    var members = state.context.union_members_of(tested_type)
     var left: Model.Type? = null
     var index = 0
     while index < members.count {
@@ -67,11 +72,22 @@ func read_what_is_left(tested: Compiler.Expression?) {
         index = index + 1
     }
     fallback left
-    var fact_path = statements.path_of(tested, path)
     state.facts_paths.append(fact_path)
     state.facts_types.append(left)
+    if type_before {
+        var proven_at = state.context.scope.stamp_of(fact_path)
+        state.facts_counted_paths.append(fact_path)
+        state.facts_counted_starts.append(proven_at)
+    }
     fallback needs_an_earlier_test(members, left, path)
     note_where_the_first_was_denied(fact_path)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func type_proven_before(tested: Compiler.Expression, fact_path: String): Model.Type? {
+    var loop_tests = LoopTests(state.context)
+    fallback fact_path == state.context.rechecked_path and not loop_tests.is_asked_in_a_loop(tested, fact_path)
+    return state.context.scope.narrowed_type_of(fact_path)
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
