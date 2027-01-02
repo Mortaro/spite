@@ -3001,7 +3001,20 @@ every build.
 - **Buys**: the field's slot and its write go without changing what the program prints or changes; the evaluation
   lets go of what it answered, so nothing made leaks.
 - **Falls back**: keeps the evaluation, never drops one that could do something.
-- **Lives in**: `high_optimization_passes/unread_fields` (embedded).
+- **Lives in**: `high_optimization_passes/unread_fields`, which asks [`proofs/attributes_nothing_reads`](#a-field-of-a-reflection-class-that-nothing-reads).
+- **Checked by**: tests/compiling/unread_reflection_field_keeps_its_effects.
+
+### A field of a reflection class that nothing reads
+
+- **Status**: built.
+- **Rule**: an attribute of a class the compiler describes to programs (`Spite.Class`, `Spite.Function` and the others of
+  that list) that no built function reads, that no shape names as a member and that no parent keeps, is unread. The
+  proof also tells where those classes are made, with which arguments, and which names a constructor's body reads, so a
+  parameter nothing reads can be told.
+- **Buys**: the attribute has no slot and no write, and a constructor's unread parameter is dropped with its arguments
+  ([a reflection field nothing reads has no slot](optimizations.md#a-reflection-field-nothing-reads-has-no-slot)).
+- **Falls back**: the attribute stays.
+- **Lives in**: `proofs/attributes_nothing_reads`, asked by `high_optimization_passes/unread_fields`.
 - **Checked by**: tests/compiling/unread_reflection_field_keeps_its_effects.
 
 ## Memory
@@ -3128,7 +3141,7 @@ every build.
 
 ### A text is written only while nothing else holds it
 
-- **Status**: built, embedded in the pass `high_optimization_passes/constant_texts` (D2120).
+- **Status**: built, a proof of its own that the pass `high_optimization_passes/constant_texts` asks (D2120).
 - **Rule**: every write into a text (into its length, its `Buffer` or the bytes, by any function, through `this`,
   a parameter or a local) writes a text one local of one function holds: the local starts from a text nothing else
   holds (made there, a join, a literal, or the answer of a function that answers only such texts), and until the
@@ -3145,7 +3158,7 @@ every build.
   nothing writes keeps its bytes for the whole run.
 - **Falls back**: every literal is made on each evaluation and every split is made, as before. A literal that starts
   a local the function writes into is made on each evaluation in a program where the rule holds.
-- **Lives in**: `high_optimization_passes/constant_texts/written_texts.spite`, embedded.
+- **Lives in**: `proofs/written_texts`, asked by the pass `high_optimization_passes/constant_texts`.
 - **Checked by**: tests/memory/constant_texts (counts with `--debug-memory`, and literals appended to and kept),
   tests/optimizing/a_function_value_may_write_a_buffer (the entry makes no text). Since
   D4090 no public function of `String` writes into a text, so only the library and a program reopening `String`
@@ -7025,7 +7038,7 @@ it changes only goes one way over finitely many things.
   program's classes. Before, 16 rounds for what is stored and 8 for the names, past which the loop was refused
   ("did not settle").
 - [A text is written only while nothing else holds it](#a-text-is-written-only-while-nothing-else-holds-it)
-  (`high_optimization_passes/constant_texts/written_texts.spite`): what holds the text at a loop's head is the
+  (`proofs/written_texts/proof.spite`): what holds the text at a loop's head is the
   larger of itself and what the body leaves, so it only rises over three states (held by nothing, held alone,
   handed on) and settles in three rounds at most, which the old limit of 3 allowed.
 - The registers never negative that [a signed test](#a-counted-loop-reads-its-items-unchecked) proves bounds with
