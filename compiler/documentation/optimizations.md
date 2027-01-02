@@ -7288,7 +7288,8 @@ Lives in `high_optimization_passes/repeated_calls`, before loops are split over 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
 anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
 **What a program can observe:** the time. Checked by
-`tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
+`tests/optimizing/a_repeated_call_is_made_once`, `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again` and
+`tests/optimizing/two_equal_lookups_are_made_once`, whose lookup in a dictionary of numbers is asked once.
 
 ## A call that does nothing is left out
 
