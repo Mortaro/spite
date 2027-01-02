@@ -1,0 +1,171 @@
+uses console = Console()
+
+var compiler: Path = "../../../../compiler/compiler"
+var page: Path = "../../../../compiler/documentation/desugaring.md"
+var section = "## The words that were counted"
+var stages = [
+    "proofs"
+    "high_optimization_passes"
+    "low_intermediary_representation"
+    "low_optimization_passes"
+    "generators"
+    "outputs"
+]
+var texts = List<String>()
+var grown = 0
+var word_characters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+
+# ../../../../compiler/documentation/desugaring.md#the-words-that-were-counted
+func NothingAfterBuildingAsksMoreThanItsList() {
+    stages.each(read_a_stage)
+    var file = File(page)
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var start = lines.index_of(section)
+    crash start != null
+    var index = start + 1
+    var rows = 0
+    while index < lines.count and not lines[index].starts_with("## ") {
+        var line = lines[index]
+        if line.starts_with("| ") and not line.starts_with("| Form ") {
+            judge_a_row(line)
+            rows = rows + 1
+        }
+        index = index + 1
+    }
+    crash rows > 0
+    if grown == 0 {
+        console.print("nothing after building asks more than the list allows")
+    }
+}
+
+func read_a_stage(stage: String) {
+    var name: Path? = stage
+    crash name
+    var joined_path = compiler.joined(name)
+    read_a_folder(joined_path)
+}
+
+func read_a_folder(path: Path) {
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_folder_in(path, entry)
+            File: read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_folder_in(path: Path, inner: Directory) {
+    var name: Path? = inner.folder_name
+    crash name
+    var joined_path = path.joined(name)
+    read_a_folder(joined_path)
+}
+
+func read_a_file(file: File) {
+    fallback file.file_name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    texts.append(text)
+}
+
+# ../../../../compiler/documentation/desugaring.md#the-words-that-were-counted
+func judge_a_row(row: String) {
+    var cells = row.split("|")
+    crash cells.count >= 5
+    var form = cells[1].trimmed
+    var words = words_of(cells[2])
+    var allowed = cells[3].trimmed
+    var counts = allowed.split(" / ")
+    crash counts.count == 2
+    var allowed_files: Integer? = counts[0]
+    var allowed_lines: Integer? = counts[1]
+    crash allowed_files != null and allowed_lines != null
+    var files = 0
+    var lines = 0
+    var index = 0
+    while index < texts.count {
+        var asked = lines_asking(texts[index], words)
+        if asked > 0 {
+            files = files + 1
+            lines = lines + asked
+        }
+        index = index + 1
+    }
+    fallback files > allowed_files or lines > allowed_lines
+    grown = grown + 1
+    console.print("{form}: {files} / {lines}, the list allows {allowed}")
+}
+
+func words_of(cell: String): List<String> {
+    var words = List<String>()
+    var parts = cell.split("`")
+    var index = 1
+    while index < parts.count {
+        words.append(parts[index])
+        index = index + 2
+    }
+    crash not words.is_empty
+    return words
+}
+
+func lines_asking(text: String, words: List<String>): Integer {
+    var asked = 0
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        if asks(lines[index], words) {
+            asked = asked + 1
+        }
+        index = index + 1
+    }
+    return asked
+}
+
+func asks(line: String, words: List<String>): Boolean {
+    var index = 0
+    while index < words.count {
+        if meets(line, words[index]) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../compiler/documentation/desugaring.md#the-words-that-were-counted
+func meets(line: String, word: String): Boolean {
+    var bounded_before = word.starts_with("\\b")
+    var bounded_after = word.ends_with("\\b")
+    var plain = word.replace("\\b", "").replace("\\", "")
+    var from = 0
+    while from < line.length {
+        var rest = line.slice(from, line.length)
+        crash rest != null
+        var found = rest.index_of(plain)
+        fallback found != null
+        var start = from + found
+        var end = start + plain.length
+        var fits_before = not bounded_before or not is_a_word_at(line, start - 1)
+        var fits_after = not bounded_after or not is_a_word_at(line, end)
+        if fits_before and fits_after {
+            return true
+        }
+        from = start + 1
+    }
+    return false
+}
+
+func is_a_word_at(line: String, index: Integer): Boolean {
+    fallback index >= 0 and index < line.length
+    var character = line.slice(index, index + 1)
+    crash character != null
+    return word_characters.contains(character)
+}
