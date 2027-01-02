@@ -144,9 +144,13 @@ func drain_a_list(
     var from = number(0)
     declare(each_part, at_name, from)
     var each_item = HighIntermediaryRepresentation.Statements.Block(0)
-    var appended = passed_on(name, list_type, list_class, got_name, at_name)
-    var appended_one = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
-    each_item.statements.append(appended_one)
+    if parted.is_guarded(name) {
+        add_what_is_missing(each_item, name, list_type, list_class, got_name, at_name)
+    } else {
+        var appended = passed_on(name, list_type, list_class, got_name, at_name)
+        var appended_one = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
+        each_item.statements.append(appended_one)
+    }
     step(each_item, at_name)
     var count = count_of_a_part(list_type, list_class, got_name)
     var at_now = read(at_name, integer)
@@ -164,6 +168,47 @@ func drain_a_list(
     freeing.arguments.append(freed_table)
     var freed = HighIntermediaryRepresentation.Statements.Evaluate(freeing, 0)
     block.statements.append(freed)
+}
+
+# ../../../documentation/proofs.md#an-item-added-only-when-its-list-lacks-it-merges-without-doubles
+func add_what_is_missing(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    name: String,
+    list_type: Model.Type,
+    list_class: Model.ClassModel,
+    got_name: String,
+    at_name: String,
+) {
+    var library_members = Symbols.LibraryMembers()
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var asking = list_class.function_named(library_members.list_contains)
+    crash asking
+    var appending = list_class.function_named(library_members.list_append)
+    crash appending
+    var got = read(got_name, list_type)
+    var at = read(at_name, integer)
+    var at_arguments = List<Compiler.Value>()
+    at_arguments.append(at)
+    var item = HighIntermediaryRepresentation.Values.Call(reading, got, at_arguments, "", "")
+    var item_name = "{got_name}$item"
+    declare(block, item_name, item)
+    var asked_for = read(item_name, item.value_type)
+    var asked_arguments = List<Compiler.Value>()
+    asked_arguments.append(asked_for)
+    var asked_target = read(name, list_type)
+    var asked = HighIntermediaryRepresentation.Values.Call(asking, asked_target, asked_arguments, "", "")
+    var missing = HighIntermediaryRepresentation.Values.Negation(asked)
+    var adding = HighIntermediaryRepresentation.Statements.Block(0)
+    var added_item = read(item_name, item.value_type)
+    var item_arguments = List<Compiler.Value>()
+    item_arguments.append(added_item)
+    var target = read(name, list_type)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, target, item_arguments, "", "")
+    var appended_one = HighIntermediaryRepresentation.Statements.Evaluate(appended, 0)
+    adding.statements.append(appended_one)
+    var choosing = HighIntermediaryRepresentation.Statements.If(missing, adding, null, 0, "")
+    block.statements.append(choosing)
 }
 
 func passed_on(
