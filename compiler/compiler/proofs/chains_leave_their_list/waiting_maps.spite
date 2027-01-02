@@ -6,6 +6,8 @@ var is_unseen = true
 var purity: HighIntermediaryRepresentation.Building.Purity? = null
 var high: HighIntermediaryRepresentation.HighProgram
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func WaitingMaps(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
 }
@@ -14,8 +16,7 @@ func WaitingMaps(starting_high: HighIntermediaryRepresentation.HighProgram) {
 func are_unseen(asked: List<Compiler.Statement>): Boolean {
     fallback asked.all(is_a_plain_statement)
     is_unseen = true
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    asked.each(rewriting.rewrite_statement)
+    asked.each(_read_a_statement)
     return is_unseen
 }
 
@@ -34,10 +35,11 @@ func is_a_plain_statement(statement: Compiler.Statement): Boolean {
     return is_a_declaration or statement.class == HighIntermediaryRepresentation.Statements.Assign
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     is_unseen = is_unseen and is_an_unseen_value(value)
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func is_an_unseen_value(value: Compiler.Value): Boolean {
     switch value {
@@ -96,4 +98,8 @@ func study(): HighIntermediaryRepresentation.Building.Purity {
     }
     crash purity
     return purity
+}
+
+func _read_a_statement(statement: Compiler.Statement) {
+    _visitor.read(statement, this)
 }

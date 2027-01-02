@@ -9,6 +9,7 @@ var _named = Dictionary<String, List<String>>()
 var _touched = List<String>()
 var _run_by_threads = Dictionary<String, Boolean>()
 var _any_may_run_there = false
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func RunningBodies(starting_high: HighIntermediaryRepresentation.HighProgram, starting_host: Model.ReloadHost) {
     high = starting_high
@@ -115,20 +116,20 @@ func note_the_call(caller: String, reached: String, is_the_programs: Boolean) {
 
 func attributes_touched_by(built: HighIntermediaryRepresentation.HighFunction): String {
     _touched = List<String>()
-    var walking = HighOptimizationPasses.Rewriting(this)
-    walking.rewrite_block(built.body)
+    _visitor.read(built.body, this)
     note_the_writes_in(built.body)
     return _touched.join(",")
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         note_an_attribute(value.attribute.key)
     } else if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
         note_a_shape_member(value.member.name)
     }
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func note_an_attribute(key: String) {
     fallback not _touched.contains(key)

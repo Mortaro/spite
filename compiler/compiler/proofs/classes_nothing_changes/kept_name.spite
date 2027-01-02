@@ -4,6 +4,7 @@ var times_named = 0
 
 var _walk = Proofs.FixpointLoops.ValueWalk()
 var _times_read_through = 0
+var _visitor = HighIntermediaryRepresentation.Visitor()
 var _name: String
 
 # ../../../documentation/proofs.md#a-copy-of-a-class-nothing-changes-is-the-original
@@ -17,8 +18,7 @@ func is_only_read_through(statement: Compiler.Statement): Boolean {
     var inside = statements_in(statement)
     fallback not inside.any(gives_it_anew)
     inside.each(note_a_write)
-    var reading = HighOptimizationPasses.Rewriting(this)
-    reading.rewrite_statement(statement)
+    _visitor.read(statement, this)
     return times_named == _times_read_through
 }
 
@@ -32,15 +32,15 @@ func writes_in(statement: Compiler.Statement): List<String> {
     return inside.filter(writes_through_it).map(owner_written)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if is_it(value) {
         times_named = times_named + 1
     }
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_it(value.object) {
-        _times_read_through = _times_read_through + 1
-    }
-    return value
+    fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_it(value.object)
+    _times_read_through = _times_read_through + 1
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func statements_in(statement: Compiler.Statement): List<Compiler.Statement> {
     var found: List<Compiler.Statement> = [statement]

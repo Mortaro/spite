@@ -8,14 +8,15 @@ var made_reads = 0
 var declared = 0
 var written = 0
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func Mentions(starting_folding: Proof) {
     folding = starting_folding
 }
 
 func count_in(body: HighIntermediaryRepresentation.Statements.Block) {
     count_names_in(body)
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(body)
+    _visitor.read(body, this)
 }
 
 func count_names_in(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -61,10 +62,11 @@ func count_a_write(name: String) {
     written = written + 1
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     count_a_mention(value)
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func count_a_mention(value: Compiler.Value) {
     switch value {

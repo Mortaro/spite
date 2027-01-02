@@ -64,6 +64,8 @@ var reading_names = [
 var text_owners = ["String", "Buffer"]
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
     fallback starting_high.is_optimized and starting_high.collections_are_the_librarys
     study(starting_high)
@@ -153,7 +155,6 @@ func is_not_refused(owner: String): Boolean {
 # ../../../documentation/proofs.md#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses
 func mark_the_dictionaries() {
     var proven = owners_of_constant_keys()
-    var rewriting = HighOptimizationPasses.Rewriting(this)
     var index = 0
     while index < high.built_functions.count {
         var function = high.built_functions[index]
@@ -162,7 +163,7 @@ func mark_the_dictionaries() {
         var name = function.function.name
         var hashes = name == library_members.dictionary_tag_of or name == library_members.dictionary_same_key
         if is_proven and hashes and has_text_keys(marked_owner) {
-            rewriting.rewrite_block(function.body)
+            _visitor.read(function.body, this)
         }
         index = index + 1
     }
@@ -176,12 +177,12 @@ func has_text_keys(owner: String): Boolean {
     return is_a_text(key_type)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        mark_a_key_call(value)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    mark_a_key_call(value)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func mark_a_key_call(call: HighIntermediaryRepresentation.Values.Call) {
     fallback call.function.owner == marked_owner

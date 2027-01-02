@@ -21,6 +21,7 @@ var _names_found = List<String>()
 var _has_looked = false
 var _looked_through = 0
 var _most_looked_through = 4
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func KnownValues(high: HighIntermediaryRepresentation.HighProgram) {
     makings.model = high.model
@@ -153,17 +154,16 @@ func names_in(value: Compiler.Value): List<String> {
 
 func names_looked_at(statement: Compiler.Statement): List<String> {
     _names_found = List<String>()
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_statement(statement)
+    _visitor.read(statement, this)
     return _names_found
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name) {
-        _names_found.append(value.name)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and not _names_found.contains(value.name)
+    _names_found.append(value.name)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func know_the_locals_in(value: Compiler.Value) {
     var names = names_in(value)

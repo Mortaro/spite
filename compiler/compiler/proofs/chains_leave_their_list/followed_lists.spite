@@ -11,6 +11,7 @@ var _function_key = ""
 var _is_reading = false
 var _is_changed = false
 var _follows_everything = true
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func FollowedLists(
     starting_studied: HighIntermediaryRepresentation.Assignments,
@@ -76,18 +77,18 @@ func is_reached(called: List<String>, wanted: Integer): Boolean {
 
 func walk(statements: List<Compiler.Statement>, function_key: String) {
     _function_key = function_key
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    statements.each(rewriting.rewrite_statement)
+    statements.each(_read_a_statement)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if _is_reading {
         note_a_read(value)
     } else {
         note_a_change(value)
     }
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func note_a_read(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
@@ -153,4 +154,8 @@ func writes_a_touched_key(called: String): Boolean {
         index = index + 1
     }
     return false
+}
+
+func _read_a_statement(statement: Compiler.Statement) {
+    _visitor.read(statement, this)
 }

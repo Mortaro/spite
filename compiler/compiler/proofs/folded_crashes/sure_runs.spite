@@ -27,6 +27,7 @@ var _finite_classes = [
     "Spite.Function"
     "Spite.FunctionDeclaration"
 ]
+var _visitor = HighIntermediaryRepresentation.Visitor()
 
 func SureRuns(high: HighIntermediaryRepresentation.HighProgram, starting_proof: Proof) {
     program = high
@@ -240,19 +241,18 @@ func value_comes_back(value: Compiler.Value?): Boolean {
     var outer = all_come_back
     all_come_back = true
     var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(value, 0)
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_statement(evaluated)
+    _visitor.read(evaluated, this)
     var answer = all_come_back
     all_come_back = outer
     return answer
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
-    if all_come_back {
-        all_come_back = one_value_comes_back(value)
-    }
-    return value
+func shown_a_value(value: Compiler.Value) {
+    fallback all_come_back
+    all_come_back = one_value_comes_back(value)
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func one_value_comes_back(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.Call {

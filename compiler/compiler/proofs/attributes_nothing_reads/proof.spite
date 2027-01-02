@@ -24,6 +24,8 @@ var reading_names = false
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func is_described_by_the_compiler(class_key: String): Boolean {
     return described_by_the_compiler.contains(class_key)
 }
@@ -44,8 +46,7 @@ func makings_of(constructor: Model.FunctionModel): List<List<Compiler.Value>>? {
 func locals_read_by(function: HighIntermediaryRepresentation.HighFunction): List<String> {
     names_read = List<String>()
     reading_names = true
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(function.body)
+    _visitor.read(function.body, this)
     reading_names = false
     return names_read
 }
@@ -59,19 +60,19 @@ func note_a_shape_member(member: Model.FunctionModel) {
 }
 
 func note_a_function(function: HighIntermediaryRepresentation.HighFunction) {
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(function.body)
+    _visitor.read(function.body, this)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if reading_names {
         note_a_name_read(value)
-        return value
+        return
     }
     note_a_read(value)
     note_a_making(value)
-    return value
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func note_a_name_read(value: Compiler.Value) {
     fallback value.class == HighIntermediaryRepresentation.Values.LocalRead

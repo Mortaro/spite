@@ -9,6 +9,8 @@ var step = 1
 var loses_code = false
 var name: String
 
+var _visitor = HighIntermediaryRepresentation.Visitor()
+
 func LocalUses(starting_name: String, body: HighIntermediaryRepresentation.Statements.Block) {
     name = starting_name
     count_the_values(body)
@@ -21,11 +23,10 @@ func get_only_checks_and_narrowed_reads(): Boolean {
 }
 
 func count_the_values(block: HighIntermediaryRepresentation.Statements.Block) {
-    var rewriting = HighOptimizationPasses.Rewriting(this)
-    rewriting.rewrite_block(block)
+    _visitor.read(block, this)
 }
 
-func rewritten(value: Compiler.Value): Compiler.Value {
+func shown_a_value(value: Compiler.Value) {
     if value.class == HighIntermediaryRepresentation.Values.LocalRead and is_nullable_read(value) {
         nullable_reads = nullable_reads + step
     }
@@ -33,11 +34,11 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         tests = tests + step
         narrowed_reads = narrowed_reads + step
     }
-    if value.class == HighIntermediaryRepresentation.Values.Conversion and is_nullable_read(value.converted) and (value.kind == 'present' or value.kind == 'proven') {
-        narrowed_reads = narrowed_reads + step
-    }
-    return value
+    fallback value.class == HighIntermediaryRepresentation.Values.Conversion and is_nullable_read(value.converted) and (value.kind == 'present' or value.kind == 'proven')
+    narrowed_reads = narrowed_reads + step
 }
+
+func shown_a_statement(_statement: Compiler.Statement) { }
 
 func is_nullable_read(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
