@@ -573,11 +573,11 @@ func gather_both_reads(read: AbstractSyntaxTree.Shapes.Expressions.IndexExpressi
 func gather_both_sides(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, names: List<String>) {
     var links = [binary]
     var lowest = binary
-    var next = every_name_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = every_name_left_link_of(lowest)
+        next = lowest.left_link
     }
     gather_every_name(lowest.left, names)
     var index = links.count - 1
@@ -587,14 +587,6 @@ func gather_both_sides(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpre
         gather_every_name(link.right, names)
         index = index - 1
     }
-}
-
-func every_name_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func gather_every_call_name(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, names: List<String>) {
@@ -1248,11 +1240,11 @@ func gather_the_names(expression: Compiler.Expression?, names: List<String>) {
 func gather_both(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, names: List<String>) {
     var links = [binary]
     var lowest = binary
-    var next = shown_name_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = shown_name_left_link_of(lowest)
+        next = lowest.left_link
     }
     gather_the_names(lowest.left, names)
     var index = links.count - 1
@@ -1262,14 +1254,6 @@ func gather_both(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
         gather_the_names(link.right, names)
         index = index - 1
     }
-}
-
-func shown_name_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func note_a_shown_name(identifier: AbstractSyntaxTree.Shapes.Expressions.IdentifierExpression, names: List<String>) {

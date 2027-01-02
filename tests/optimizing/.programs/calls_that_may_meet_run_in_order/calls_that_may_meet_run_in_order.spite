@@ -1,24 +1,35 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var meetings = Meetings()
 
 # ../../../../compiler/documentation/proofs.md#calls-in-a-row-that-write-apart
 func CallsThatMayMeetRunInOrder() {
+    load "../../../.shared/written_code"
     meetings.answer()
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n").filter(tells_of_calls)
-    lines.each(show)
+    var starting = List<String>()
+    var function = ""
+    var index = 0
+    while index < code.every_low_line.count {
+        var line = code.every_low_line[index]
+        if line.starts_with("function ") {
+            function = meeting_in(line)
+        } else if line.contains("$running") and not function.is_empty and not starting.contains(function) {
+            starting.append(function)
+        }
+        index = index + 1
+    }
+    starting.each(tell_the_calls)
 }
 
-func tells_of_calls(line: String): Boolean {
-    fallback not line.contains("`Meetings.") or line.contains("`Meetings.add_threes`")
-    return line.contains("run one after the other: ") or line.contains(" run at once: ")
+func meeting_in(line: String): String {
+    var heading = line.split(": ").first
+    crash heading != null
+    var start = "function CallsThatMayMeetRunInOrder.Meetings."
+    fallback heading.starts_with(start)
+    return heading.replace(start, "")
 }
 
-func show(line: String) {
-    var told = line.split("): ").last
-    console.print(told)
+func tell_the_calls(name: String) {
+    console.print("{name} starts calls beside the others")
 }

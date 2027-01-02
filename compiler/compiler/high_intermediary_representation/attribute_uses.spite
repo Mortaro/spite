@@ -64,7 +64,15 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_never_given_another(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
-    return not protected_names.contains(attribute.name) and not written.contains(key)
+    return not is_a_slot_of_the_lowering(attribute) and not written.contains(key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_a_slot_of_the_lowering(attribute: Model.AttributeModel): Boolean {
+    fallback protected_names.contains(attribute.name)
+    var owner = attribute.owner
+    var is_a_store = owner == "String" or owner == "Buffer" or owner.starts_with("List_of_") or owner.starts_with("Spite.")
+    return is_a_store or owner == "DynamicLibrary" or owner == "ForeignCallback" or scalars.is_a_scalar(owner)
 }
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
@@ -504,11 +512,11 @@ func look(value: Compiler.Value?) {
 func look_in_a_chain(operation: Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = look_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = look_left_link_of(lowest)
+        next = lowest.left_link
     }
     look(lowest.left)
     var index = links.count - 1
@@ -518,12 +526,6 @@ func look_in_a_chain(operation: Values.MachineOperation) {
         look(link.right)
         index = index - 1
     }
-}
-
-func look_left_link_of(operation: Values.MachineOperation): Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == Values.MachineOperation
-    return left
 }
 
 func look_a_foreign_call(call: Values.ForeignCall) {
@@ -680,7 +682,6 @@ func judge_the_receivers_of(asked: List<String>) {
 
 func judge_the_receivers() {
     facts = Building.Facts(context.program, built, no_exclusions)
-    facts.only_reading = library_members.dictionary_key_bits
     var asked = Dictionary<String, Boolean>()
     var index = 0
     while index < receiving_calls.count {

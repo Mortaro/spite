@@ -449,7 +449,7 @@ func note_unseen_callers(function: HighFunction) {
 
 func walk_a_function(function: HighFunction) {
     current_key = function.function.key
-    own_parameters = function.function.parameters.map_names()
+    own_parameters = function.function.parameters.map_name()
     compares_what_it_is_handed = function.function.owner == host_of_the_comparers
     walk_a_block(function.body)
 }
@@ -593,11 +593,11 @@ func visit_an_unknown(value: Compiler.Value) {
 func visit_a_chain(operation: Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = left_link_of(lowest)
+        next = lowest.left_link
     }
     visit(lowest.left)
     var index = links.count - 1
@@ -608,12 +608,6 @@ func visit_a_chain(operation: Values.MachineOperation) {
         index = index - 1
     }
     visited = -1
-}
-
-func left_link_of(operation: Values.MachineOperation): Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == Values.MachineOperation
-    return left
 }
 
 func visit_a_local(local: Values.LocalRead) {

@@ -138,9 +138,23 @@ func check_arguments(arguments: List<AbstractSyntaxTree.Shapes.Types.GenericArgu
 func check_written(written: String) {
     var machinery = Symbols.MachineryNames()
     var is_internal = written == "Spite.Internal" or written.starts_with("Spite.Internal.")
+    if written == machinery.tree_of_anything or names_the_librarys_tree_of_anything(written) {
+        refuse(
+            "{written} is internal to Spite and cannot be used outside the standard library: a tree names what it holds, such as TreeNode<Stage.Piece>",
+        )
+        return
+    }
     fallback is_internal or machinery.names.contains(written)
     var text = "{written} is internal to Spite and cannot be used outside the standard library: read bytes with Buffer, describe foreign data with a plain type, and leave threads to the compiler"
     refuse(text)
+}
+
+# ../../../../../documentation/markup.md#a-tree-the-language-keeps
+func names_the_librarys_tree_of_anything(written: String): Boolean {
+    fallback written == "Tree.Placed" and questions
+    var found = questions.find("Tree", walk.file.namespace)
+    fallback found
+    return found.namespace == "Spite.Tree"
 }
 
 # ../../../../../documentation/classes_and_files.md#a-folder-is-a-class

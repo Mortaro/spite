@@ -42,7 +42,6 @@ var untold_observers = List<String>()
 var follows_attributes = false
 var follows_values = false
 var asks_what_a_caller_sees = false
-var only_reading = ""
 var parameter_callees = Dictionary<String, List<String>>()
 var attribute_reads = Dictionary<String, List<String>>()
 var attribute_writes = Dictionary<String, List<String>>()
@@ -580,7 +579,7 @@ func supplied_writes(function: Model.FunctionModel, slot: String): Boolean {
     var library_members = Symbols.LibraryMembers()
     var name = function.name
     fallback function.owner != "Buffer" or not slot.starts_with("h:")
-    fallback not name.starts_with("_read") and name != "_item_size" and name != only_reading
+    fallback not name.starts_with("_read") and name != "_item_size" and name != library_members.dictionary_key_bits
     if name.starts_with("_forget") or name.starts_with("_resize") or name == library_members.list_write_value {
         return slot == "this"
     }
@@ -919,11 +918,11 @@ func look(value: Compiler.Value?) {
 func look_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = look_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = look_left_link_of(lowest)
+        next = lowest.left_link
     }
     look(lowest.left)
     more.note_the_numbers(links, current_key, current_path)
@@ -934,14 +933,6 @@ func look_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         look(link.right)
         index = index - 1
     }
-}
-
-func look_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func look_both(first: Compiler.Value?, second: Compiler.Value?) {

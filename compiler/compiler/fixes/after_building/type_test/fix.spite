@@ -49,6 +49,14 @@ func fixed(
     }
     if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
         written.operand = fixed(context, values, written.operand)
+    } else if written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var index = 0
+        while index < written.arguments.count {
+            var made = fixed(context, values, written.arguments[index])
+            crash made
+            written.arguments[index] = made
+            index = index + 1
+        }
     }
     return written
 }
@@ -65,7 +73,7 @@ func fixed_a_statement(
         AbstractSyntaxTree.Shapes.Statements.ReturnStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.WhileStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
         AbstractSyntaxTree.Shapes.Statements.FallbackStatement: statement.condition = fixed_a_condition(context, values, statement.condition)
-        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: return
+        AbstractSyntaxTree.Shapes.Statements.ExpressionStatement: statement.value = fixed(context, values, statement.value)
         AbstractSyntaxTree.Shapes.Statements.IfStatement: return
         AbstractSyntaxTree.Shapes.Statements.SwitchStatement: return
         AbstractSyntaxTree.Shapes.Statements.CrashStatement: return
@@ -103,34 +111,65 @@ func fixed_a_binary(
     }
     context.note_a_built_comparison(binary)
     var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
+    var turned = rule.names_a_class_on_the_left(values, binary)
+    if turned {
+        swap_sides(binary)
+    }
     if not operators.is_a_class_test(binary) {
-        return binary
+        return undone(turned, binary)
     }
     if rule.asks_presence_behind_its_links(context, values, binary) {
-        return binary
+        return undone(turned, binary)
     }
     var known = rule.check_a_known_class_compared(context, binary, values)
     if known.is_fixable {
         var known_tree = sites.tree_of_known_code(context)
         crash known_tree
-        return rewritten_in(context, known_tree, binary)
+        var written_form_shown = written_form(turned, binary)
+        return rewritten_in(context, known_tree, binary, written_form_shown)
     }
-    var left = binary.left
-    var asks_a_value = false
-    if left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class" {
-        asks_a_value = operators.is_a_value_path(left.target)
+    if not values.tested_class_path_of(binary.left).is_empty {
+        return undone(turned, binary)
     }
-    if not asks_a_value {
-        return binary
+    var member = operators.type_compared_by(binary.right)
+    if member == null {
+        return undone(turned, binary)
     }
-    var member = values.class_test_type_of(binary)
     var answer = rule.check_a_type_compared(context, binary, member, values)
     if not answer.is_fixable {
-        return binary
+        return undone(turned, binary)
     }
     var tree = sites.tree_of_known_code(context)
     crash tree
-    return rewritten_in(context, tree, binary)
+    var written_form_shown_2 = written_form(turned, binary)
+    return rewritten_in(context, tree, binary, written_form_shown_2)
+}
+
+# ../../../../documentation/fixes.md#a-class-compared-with-a-type
+func written_form(turned: Boolean, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): String {
+    if turned {
+        swap_sides(binary)
+    }
+    var shown = Printers.Spite.ExpressionPrinter(binary).text()
+    if turned {
+        swap_sides(binary)
+    }
+    return shown
+}
+
+# ../../../../documentation/fixes.md#a-class-compared-with-a-type
+func undone(turned: Boolean, binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Expression {
+    if turned {
+        swap_sides(binary)
+    }
+    return binary
+}
+
+# ../../../../documentation/fixes.md#a-class-compared-with-a-type
+func swap_sides(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var left = binary.left
+    binary.left = binary.right
+    binary.right = left
 }
 
 # ../../../../../documentation/control_flow.md#the-left-of-and-is-there-for-the-right
@@ -151,18 +190,18 @@ func fixed_unbuilt(
 ): Compiler.Expression {
     var tree = sites.tree_of_known_code(context)
     crash tree
-    return rewritten_in(context, tree, binary)
+    var written = Printers.Spite.ExpressionPrinter(binary).text()
+    return rewritten_in(context, tree, binary, written)
 }
 
 func rewritten_in(
     context: HighIntermediaryRepresentation.Building.Context,
     tree: AbstractSyntaxTree.Shapes.SourceFile,
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    shown: String,
 ): Compiler.Expression {
     crash binary.left
     crash binary.right
-    var printer = Printers.Spite.ExpressionPrinter(binary)
-    var shown = printer.text()
     var callee = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(binary.left, "satisfies_type")
     callee.line = binary.line
     callee.column = binary.column
