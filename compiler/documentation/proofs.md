@@ -2672,7 +2672,7 @@ every build.
   that making's lines. Whether two names hold the same object is known when the run made one of the two objects; two constants
   may be one literal, so that stays unknown. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
   same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
-  leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
+  leaves it unknown otherwise, also an attribute the run didn't follow before, so the state afterwards holds for whichever branch the program takes; an object made in
   the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
   returned, the same holds for every object until the function ends (its own locals are read only by the way that goes
   on), and the function answers a value only when every `return` gives the same. The right side of an `and` or an `or`

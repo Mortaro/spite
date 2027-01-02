@@ -1,0 +1,110 @@
+uses console = Console()
+uses cellar = Cellar()
+uses larder = Larder()
+
+# ../../../../compiler/documentation/optimizations.md#a-read-through-a-constant-list-of-objects-is-its-constant
+func DictionariesOfObjectsThatChange() {
+    var held = cellar.aliased
+    held["pear"] = Jar("pickle", 1)
+    refill(cellar.handed)
+    cellar.replaced = {"pear": Jar("olive", 3)}
+    cellar.taken.remove_at("pear")
+    var copied = cellar.copied.copy()
+    copied["pear"] = Jar("leek", 4)
+    console.print(name_in_the_aliased, name_in_the_handed, name_in_the_replaced)
+    console.print(name_in_the_taken, name_in_the_copied, copied.count)
+    var below_zero = grams_below_zero()
+    var of_the_twelfth = grams_of_the_twelfth()
+    console.print(name_of_a_missing_jar, below_zero, of_the_twelfth, grams_of_a_quoted_name)
+    var walked = cellar.walked.keys()
+    console.print(walked, name_in_the_walked)
+    enlarge_the_tin()
+    larder.attributes["reflected"].value = {"pear": Jar("radish", 5)}
+    console.print(size_of_the_tin, name_in_the_reflected)
+}
+
+func refill(jars: Dictionary<String, Jar>) {
+    jars["pear"] = Jar("beet", 2)
+}
+
+func get_name_in_the_aliased(): String {
+    var jar = cellar.aliased["pear"]
+    crash jar
+    return jar.name
+}
+
+func get_name_in_the_handed(): String {
+    var jar = cellar.handed["pear"]
+    crash jar
+    return jar.name
+}
+
+func get_name_in_the_replaced(): String {
+    var jar = cellar.replaced["pear"]
+    crash jar
+    return jar.name
+}
+
+func get_name_in_the_taken(): String {
+    var jar = cellar.taken["pear"]
+    if jar {
+        return jar.name
+    }
+    return "nothing"
+}
+
+func get_name_in_the_copied(): String {
+    var jar = cellar.copied["pear"]
+    crash jar
+    return jar.name
+}
+
+func get_name_in_the_walked(): String {
+    var jar = cellar.walked["fig"]
+    crash jar
+    return jar.name
+}
+
+func get_name_of_a_missing_jar(): String {
+    var jar = cellar.kept["Pear"]
+    if jar {
+        return jar.name
+    }
+    return "no jar"
+}
+
+func grams_below_zero(): Integer {
+    var jar = cellar.numbered[-3]
+    crash jar
+    return jar.grams
+}
+
+func grams_of_the_twelfth(): Integer {
+    var jar = cellar.numbered[12]
+    crash jar
+    return jar.grams
+}
+
+func get_grams_of_a_quoted_name(): Integer {
+    var jar = cellar.kept["a \"pear\""]
+    crash jar
+    return jar.grams
+}
+
+func enlarge_the_tin() {
+    var tin = cellar.tins["tuna"]
+    crash tin
+    tin.attributes["size"].value = 12
+}
+
+func get_size_of_the_tin(): Integer {
+    var tin = cellar.tins["tuna"]
+    crash tin
+    return tin.size
+}
+
+func get_name_in_the_reflected(): String {
+    var jar = larder.reflected["pear"]
+    crash jar
+    return jar.name
+}

@@ -3599,7 +3599,8 @@ appended to, and an attribute that holds another object, a decimal or `null`.
 - **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
 - **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
   tint that is only read, and every one of a list something is appended to; tests/dictionaries/a_read_through_a_constant_dictionary_of_objects,
-  which finds no lookup left in a dictionary of jars, and finds one in a dictionary something writes into and in one whose scale gets heavier.
+  which finds no lookup left in a dictionary of jars, and finds one in a dictionary something writes into and in one whose scale gets heavier;
+  tests/dictionaries/dictionaries_of_objects_that_change.
 
 ## A constant table is read while compiling
 
@@ -3687,7 +3688,9 @@ compiler writes it out in the order the run put its keys in, so `keys()` and a w
 The run is `constant_tables/worked_out_tables.spite`, asked by the pass `constant_tables`; `filled_tables.spite` finds the constructors, and
 takes a change back if the list can't be shared after all.
 
-- **Checked by**: tests/memory/a_table_the_program_fills_is_worked_out, tests/memory/a_dictionary_the_program_fills_is_worked_out
+- **Checked by**: tests/memory/a_table_the_program_fills_is_worked_out, tests/memory/a_dictionary_the_program_fills_is_worked_out,
+  tests/memory/filled_dictionaries_answer_the_same, tests/memory/a_table_filled_beside_a_choice (a constructor that also sets something only
+  sometimes keeps its loop)
 
 ## Dense, aligned slots
 
