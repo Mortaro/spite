@@ -6056,6 +6056,25 @@ everywhere, each for a reason:
 - **Checked by**: tests/optimizing/band_passes_call_through_a_shape, tests/optimizing/bands_show_numbers_that_may_be_missing,
   tests/optimizing/bands_hold_beside_another_class_that_fills_their_shape.
 
+### A pass calls each function a value may hold
+
+- **Status**: built for the band proof (mortaro/spite#1299 box 3).
+- **Rule**: a call of a function value that no binding of the pass names, such as `step(number)` where `step` is an
+  attribute the item holds, is studied as a call of every function that
+  [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), and its answer joins theirs. The object
+  a function value was taken from is not known at the call, so each function is studied on an object other passes may
+  reach: it may read it, and a write to it keeps the loop in order. So nothing is written through a function value, and
+  the check before the bands never walks into one the item holds. The flow is worked out once for the banding of a
+  program, and only when a pass calls such a value (`owned/reached_values.spite`).
+- **Buys**: bands for passes whose items hold a function chosen when they are made.
+- **Missing**: a function value read from a local the pass did not bind.
+- **Falls back**: when something flows into the value that the compiler cannot follow (a parameter of a function handed
+  to C, say) or one of its functions has no body, the pass runs in order and the optimization report says
+  `it calls a function value it cannot name`.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_reached_call`),
+  `owned/reached_values.spite`.
+- **Checked by**: tests/optimizing/a_pass_calls_each_function_a_value_may_hold.
+
 ### Calls a proof follows only because a class exists
 
 Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
@@ -6188,6 +6207,23 @@ in order there without `Loud` as well, since the shape could be another pass's i
   tests/optimizing/band_passes_tell_a_listener_in_order,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
+
+### A list an attribute holds is appended to as a local
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1299 box 6).
+- **Rule**: a loop whose passes append to a list an attribute of its own object holds (`texts.append(...)` in a
+  function of `Meter`) appends to it as to a list it was handed: before the loop, the attribute is read once into a
+  local (`band$held0`), and the appends of the loop go to that local, so the bands keep their parts by chunk and join
+  them in the order of the items, as [above](#a-list-the-function-made-is-appended-to-by-chunks). It holds when the
+  loop reads the attribute only to append to it, assigns it nowhere in its body, the object is not a singleton, and no
+  pass writes the attribute, directly or through a function it calls: a pass that replaces the list would append to
+  the new one where the local still holds the old (`its passes write the attribute that holds a list they append to`).
+- **Missing**: an attribute of another object, and a list a function the pass calls appends to.
+- **Falls back**: the appends stay as written, and the loop is refused as any loop that appends to a list it does
+  not own.
+- **Lives in**: `high_optimization_passes/banded_loops/held_lists.spite`, asked by `position_loops.spite`
+  (`band_a_loop`).
+- **Checked by**: tests/optimizing/a_list_an_attribute_holds_is_appended_to_in_bands.
 
 ### A dictionary the passes only write gets its entries from the chunks
 

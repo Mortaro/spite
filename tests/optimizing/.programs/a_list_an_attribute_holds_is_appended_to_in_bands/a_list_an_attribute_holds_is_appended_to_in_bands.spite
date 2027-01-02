@@ -1,0 +1,27 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _count = 20000
+
+# ../../../../compiler/documentation/proofs.md#a-list-an-attribute-holds-is-appended-to-as-a-local
+func AListAnAttributeHoldsIsAppendedToInBands() {
+    load "../../../.shared/written_code"
+    var cars = List<Car>()
+    var index = 0
+    while index < _count {
+        var car = Car(index)
+        cars.append(car)
+        index = index + 1
+    }
+    var meter = Meter()
+    meter.measure_all(cars)
+    var out_of_place = meter.out_of_place
+    console.print("texts:", meter.texts.count, "out of place:", out_of_place)
+    var restarting = RestartingMeter()
+    restarting.measure_all(cars)
+    console.print("kept after the last start:", restarting.texts.count)
+    var banded = code.has_function("AListAnAttributeHoldsIsAppendedToInBands.Meter.measure_all$band1")
+    console.print("a pass that appends to its own list runs in bands:", banded)
+    var restarted = code.has_function("AListAnAttributeHoldsIsAppendedToInBands.RestartingMeter.measure_all$band1")
+    console.print("a pass that replaces its own list runs in bands:", restarted)
+}

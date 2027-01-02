@@ -37,6 +37,8 @@ var counted_rounds: CountedRounds? = null
 var rounds_name = "band$rounds"
 var program_mentions = Dictionary<String, Owned.Mentions>()
 var mentioning: Owned.MentioningFunctions? = null
+var reached_values: Owned.ReachedValues? = null
+var held_lists = HeldLists()
 var walked_function: HighIntermediaryRepresentation.HighFunction? = null
 var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
@@ -216,11 +218,14 @@ func band_a_loop(
     index: Integer,
     loop: HighIntermediaryRepresentation.Statements.While,
 ) {
+    held_lists.take_out_of(loop.body, not owner.is_singleton)
     var banded = banded_loop(loop)
     if banded {
+        held_lists.declare_in(banded)
         block.statements[index] = banded
         return
     }
+    held_lists.put_back()
     band_in_block(loop.body)
 }
 
@@ -362,6 +367,7 @@ func banded_loop(
     guarded = proof.guarded_singletons
     own_written = proof.own_written
     fallback is_proven
+    fallback not held_lists.is_written_by(proof.own_written)
     fallback not places.reads_one_of(list_place, owner.key, proof.own_written)
     fallback not proof.guarded_places.any(is_written_by_the_passes)
     walked_place = list_place
@@ -515,6 +521,16 @@ func leave_where_it_stopped(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements.append(choosing)
 }
 
+# ../../../documentation/proofs.md#a-pass-calls-each-function-a-value-may-hold
+func values_reached(): Owned.ReachedValues {
+    if reached_values {
+        return reached_values
+    }
+    var made = Owned.ReachedValues(program)
+    reached_values = made
+    return made
+}
+
 func functions_by_class(): Owned.MentioningFunctions {
     if mentioning {
         return mentioning
@@ -541,6 +557,7 @@ func proof_of(parted: PartedLists, holds_only_the_item: Boolean): Owned.Writes {
     forget_the_mentions_of_another_program()
     proof.program_mentions = program_mentions
     proof.mentioning = mentioning
+    proof.reached_values = values_reached()
     proof.answer_slot = answer_slot
     proof.guards_made_singletons = true
     proof.holds_only_the_item = holds_only_the_item
