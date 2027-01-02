@@ -42,8 +42,11 @@ Some things are simpler in the high representation than in the language:
 
 The names the builder makes up (a temporary, the class of a literal) are numbered per function, and each function keeps the
 list of its own crash sites. So building a function gives the same result whichever functions were built before it. Building
-it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
-first), it marks the changed tree, and a second build starts from the written one.
+it twice does as well: each build of a function counts its literals from the start again, and takes the class the first build
+made for one, since the class's name says which attributes it has (`Values.kept_object_class`). Where
+the builder changes a condition before it builds it (`crash found.statement` tests `found` first), it marks the changed tree,
+and a second build starts from the written one. The [`body_reads` check](#checking-the-records) builds every body a second time,
+so it finds a count that goes on.
 
 ### A setter reads its slot before it is filled
 
@@ -115,13 +118,18 @@ would be checked against before it is used again. With the check off nothing is 
 ### Checking the records
 
 Once the build settles, the `body_reads` check builds every body from the source again from a `Checkpoint`. It compares
-the printed high representation and the record of each body with its first build, then puts the build back. Three
+the printed high representation and the record of each body with its first build, then puts the build back. It compares
+the text each build ended with, through a digest kept at the end of the build, since a study over the whole program may
+change a body after it was built (the [frame starts](optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place)
+mark a loop and move a call, a proof marks a call worked out while compiling), and a kept body would be given to those
+studies again. Three
 outcomes:
 
 - **same**: the body did not change.
 - **changed with its record**: the body changed and so did its record, so a kept body would have been built again.
 - **missed**: the body changed while its record stayed the same. The check writes `a record missed what it read:
-  Owner.name`, since a kept body would have stayed stale (D4530).
+  Owner.name` and the first line where the body as it stands now differs from the new one, as `it says:` and
+  `it would say:`, since a kept body would have stayed stale (D4530).
 
 It ends with `body reads: N same, N changed with their record, N missed`. The spec
 `a_body_record_names_what_it_missed` runs it with `drop_a_read` and expects one missed body. A run over the compiler's
