@@ -5,13 +5,35 @@ uses gathering = Diagnostics.Gathering()
 uses program = Program()
 
 var _size_name = "SPITE_TESTS_IN_A_PART"
+var _largest_part = 200
+var _smallest_part = 60
 var _tests_in_a_part = 200
 var _parts_worth_it = 2
 var _named: NamedTests
 
 func Split(starting_named: NamedTests) {
     _named = starting_named
+    var processors = program.processor_count()
+    choose_the_size(processors)
     take_the_size()
+}
+
+# ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
+func choose_the_size(processors: Integer) {
+    var at_once = processors - processors / 4
+    fallback at_once > 1
+    var tests = _named.wanted.count
+    var parts = (tests + _largest_part - 1) / _largest_part
+    var small_ones = tests / _smallest_part
+    if small_ones > at_once {
+        small_ones = at_once
+    }
+    if small_ones > parts {
+        parts = small_ones
+    }
+    fallback parts > 1
+    _tests_in_a_part = (tests + parts - 1) / parts
+    _parts_worth_it = 1
 }
 
 # ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
