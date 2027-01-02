@@ -340,6 +340,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `another_turn` | [gives every pass one more turn at the end of its stage](architecture.md#another-turn-for-every-pass) and tells what it still changes; the turns stay in the executable |
 | `own_heap` | a Windows build without hot reload takes its blocks from [the compiler's own heap](architecture.md#the-compilers-own-heap), as a Linux build always does, so that heap can be tried on Windows |
 | `listings` | [counts how often the functions of a known class were listed whole](optimizations.md#a-function-looked-up-by-name-is-not-listed-with-the-others) while the program was built |
+| `printed_classes` | lets a program name what only the library may name, so the classes that `--inspect=classes` prints can be built again |
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
 | `first_callers` | [replays the first caller of every copy from the call lists and compares it](high_representation.md#checking-the-first-callers) |
