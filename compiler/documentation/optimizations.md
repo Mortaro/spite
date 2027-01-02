@@ -10673,8 +10673,9 @@ all of them only read a name from, and the loop runs in bands. Should a written 
 attribute, its count says that two hold it, and its chunk runs in order. Attributes of the library's classes
 are walked as the class rule says, since their functions are not read for this. Only the check of a loop over a list's
 positions goes by ways (`Walks.go_only_by`); any other walk, such as the one that asks whether an item is held once,
-keeps the class rule, since its proof notes no ways. A pass that writes through a `type` cannot be walked, so its loop
-runs in order, also when the shared catalog holds what it writes. Checked by
+keeps the class rule, since its proof notes no ways. A pass that writes through a `type` has every class that
+stands behind it in the program walked, so its loop runs in bands too, and a chunk whose object the shared catalog
+also holds runs in order; a loop whose classes can't all be walked runs in order as a whole. Checked by
 tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
 catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
 write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order)
