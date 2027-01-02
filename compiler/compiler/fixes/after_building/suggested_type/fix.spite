@@ -7,7 +7,7 @@ func at_a_name(): List<Fixes.PlaceBeingFixed.Kind> {
     return ['named_type', 'called_type']
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return List<Class>()
 }
 
@@ -45,12 +45,44 @@ func fixed(
     crash tree
     var before = named.path.join(".")
     named.path = suggestion.split(".")
+    rename_the_member(tree, named, suggestion)
     var problem = Diagnostics.Problem(place.path, place.line, "{said}; wrote '{suggestion}'")
     problem.rewrites(before, suggestion)
     problem.class_name = place.class_name
     problem.function_name = place.function_name
     problem.is_fix = true
     writer.found_later(tree, problem)
+}
+
+# ../../../../documentation/fixes.md#a-union-member-is-written-with-its-name
+func rename_the_member(
+    tree: AbstractSyntaxTree.Shapes.SourceFile,
+    named: AbstractSyntaxTree.Shapes.Types.NamedType,
+    suggestion: String,
+) {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declaration.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
+            rename_in_the_union(declaration, named, suggestion)
+        }
+        index = index + 1
+    }
+}
+
+func rename_in_the_union(
+    declaration: AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration,
+    named: AbstractSyntaxTree.Shapes.Types.NamedType,
+    suggestion: String,
+) {
+    var index = 0
+    while index < declaration.member_types.count {
+        var member = declaration.member_types[index]
+        if member and member === named {
+            declaration.member_names[index] = suggestion
+        }
+        index = index + 1
+    }
 }
 
 # ../../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix

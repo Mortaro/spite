@@ -1,0 +1,63 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _told = 0
+var _mapped = List<Integer>()
+
+# ../../../../compiler/documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+# ../../../../compiler/documentation/optimizations.md#a-closure-its-copy-reads-only-for-its-receiver-is-never-made
+func AWalkOfARangeMakesNoFunctionValue() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var numbers = List<Integer>()
+    var index = 0
+    while index < wanted {
+        numbers.append(index)
+        index = index + 1
+    }
+    var measured: List<Function<List<Integer>, Integer>> = [ranged, mapped]
+    index = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function(numbers)
+        console.print(answer)
+        index = index + 1
+    }
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "AWalkOfARangeMakesNoFunctionValue"
+    var ranging = code.low("{name}.ranged")
+    code.tell("function values made for a walk of a range", ranging, "Spite.FunctionValue")
+    code.tell("calls by address in it", ranging, " = call r")
+    var mapping = code.low("{name}.mapped")
+    code.tell("function values made for a map", mapping, "Spite.FunctionValue")
+    code.tell("calls by address in it", mapping, " = call r")
+    var copied = code.functions_naming("_map_to_Integer$known")
+    console.print("map has a copy for the function it is given:", copied > 0)
+}
+
+func ranged(numbers: List<Integer>): Integer {
+    _told = 0
+    var last = numbers.count - 1
+    (0..last).each(told)
+    return _told
+}
+
+func told(number: Integer) {
+    _told = _told.bits_exclusive_or(number * 3)
+}
+
+func mapped(numbers: List<Integer>): Integer {
+    _told = 0
+    _mapped = numbers.map(tripled)
+    var total = _mapped.sum()
+    crash total != null
+    return total + _told
+}
+
+func tripled(number: Integer): Integer {
+    _told = _told.bits_exclusive_or(number)
+    return number * 3
+}

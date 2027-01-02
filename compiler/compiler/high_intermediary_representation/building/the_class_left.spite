@@ -1,0 +1,280 @@
+var denied = List<Compiler.Expression>()
+var first_start = -1
+var state: StatementsState
+
+func TheClassLeft(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_a_denied_comparison(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    fallback is_a_compared_class(binary)
+    var statements = Statements(state)
+    var tested = statements.tested_of_a_test(binary)
+    read_what_is_left(tested, binary)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_a_denied_fit(asked: AbstractSyntaxTree.Shapes.Expressions.CallExpression) {
+    var type_tests = TypeTests(state.values.context, state.values)
+    var tested = type_tests.value_asked_to_fit(asked)
+    fallback tested and type_tests.type_it_may_be_narrowed_to(asked)
+    read_what_is_left(tested, asked)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_the_denied_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var statements = Statements(state)
+    state.denied_ors.append(binary)
+    statements.read_a_negated_fact(binary.right)
+    crash state.denied_ors.remove_last()
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_what_is_left(tested: Compiler.Expression?, asked: Compiler.Expression) {
+    var statements = Statements(state)
+    fallback tested and not statements.holds_an_untested_call(tested)
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    var path = printer.text()
+    var fact_path = statements.path_of(tested, path)
+    var value = state.values.value_of(tested, null)
+    var tested_type = value.value_type
+    var type_before = type_proven_before(tested, fact_path)
+    if type_before {
+        tested_type = type_before
+    }
+    fallback tested_type.kind == 'union' and not tested_type.is_nullable
+    var members = state.context.union_members_of(tested_type)
+    var enough = members.count - 1
+    fallback sides_asked(asked, enough) >= enough
+    gather_what_is_denied(asked)
+    var left: Model.Type? = null
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        fallback not member.is_a_walked_name
+        if not is_denied(member, path) {
+            fallback left == null
+            left = member
+        }
+        index = index + 1
+    }
+    fallback left
+    state.facts_paths.append(fact_path)
+    state.facts_types.append(left)
+    if type_before {
+        var proven_at = state.context.scope.stamp_of(fact_path)
+        state.facts_counted_paths.append(fact_path)
+        state.facts_counted_starts.append(proven_at)
+    }
+    fallback needs_an_earlier_test(members, left, path)
+    note_where_the_first_was_denied(fact_path)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func type_proven_before(tested: Compiler.Expression, fact_path: String): Model.Type? {
+    var loop_tests = LoopTests(state.context)
+    fallback fact_path == state.context.rechecked_path and not loop_tests.is_asked_in_a_loop(tested, fact_path)
+    return state.context.scope.narrowed_type_of(fact_path)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func sides_asked(asked: Compiler.Expression, enough: Integer): Integer {
+    var sides = classes_ruled_out_by(asked, enough)
+    var index = state.denied_ors.count - 1
+    while index >= 0 and sides < enough {
+        var link = state.denied_ors[index]
+        crash link
+        sides = sides + classes_ruled_out_by(link.left, enough - sides)
+        index = index - 1
+    }
+    index = state.denied_links.count - 1
+    while index >= 0 and sides < enough {
+        var link = state.denied_links[index]
+        crash link
+        sides = sides + classes_ruled_out_by(link.statement.condition, enough - sides)
+        index = index - 1
+    }
+    return sides
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func classes_ruled_out_by(condition: Compiler.Expression?, enough: Integer): Integer {
+    var sides = 0
+    var next = condition
+    while next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and next.operator == 'or' {
+        sides = sides + classes_ruled_out_by(next.right, enough - sides)
+        if sides >= enough {
+            return sides
+        }
+        next = next.left
+    }
+    if next.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        return enough
+    }
+    if next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and next.is_a_type_test {
+        return sides + 1
+    }
+    return sides
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func gather_what_is_denied(asked: Compiler.Expression) {
+    denied = List<Compiler.Expression>()
+    first_start = -1
+    var first = first_or_that_counts()
+    var index = first
+    while index < state.denied_ors.count {
+        var link = state.denied_ors[index]
+        crash link.left
+        denied.append(link.left)
+        index = index + 1
+    }
+    if first < state.denied_ors.count {
+        var lowest = lowest_or_of(state.denied_ors[first])
+        first_start = state.start_of_the_right(lowest)
+    }
+    if first == 0 {
+        gather_what_the_chain_denies()
+    }
+    denied.append(asked)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func first_or_that_counts(): Integer {
+    var index = state.denied_ors.count - 1
+    while index >= 0 {
+        if runs_another_call(state.denied_ors[index]) {
+            return index + 1
+        }
+        index = index - 1
+    }
+    return 0
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func gather_what_the_chain_denies() {
+    fallback not state.denied_links.is_empty and not runs_another_call(state.denied_condition)
+    var index = state.denied_links.count - 1
+    while index >= 0 {
+        var link = state.denied_links[index]
+        crash link
+        var earlier = link.statement.condition
+        fallback earlier and not runs_another_call(earlier)
+        denied.append(earlier)
+        first_start = link.condition_start
+        index = index - 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func note_where_the_first_was_denied(fact_path: String) {
+    state.facts_counted_paths.append(fact_path)
+    state.facts_counted_starts.append(first_start)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func lowest_or_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    var lowest = binary
+    var next = lowest.left_link
+    while next and next.operator == 'or' {
+        lowest = next
+        next = lowest.left_link
+    }
+    return lowest
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func needs_an_earlier_test(members: List<Model.Type>, left: Model.Type, path: String): Boolean {
+    var last = denied.last
+    crash last
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        if not member.is_the_same_as(left) and not denies(last, member, path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func is_denied(member: Model.Type, path: String): Boolean {
+    var index = 0
+    while index < denied.count {
+        if denies(denied[index], member, path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func denies(condition: Compiler.Expression, member: Model.Type, path: String): Boolean {
+    var next: Compiler.Expression? = condition
+    while next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and next.operator == 'or' {
+        crash next.right
+        if denies(next.right, member, path) {
+            return true
+        }
+        next = next.left
+    }
+    crash next
+    return denies_alone(next, member, path)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func denies_alone(asked: Compiler.Expression, member: Model.Type, path: String): Boolean {
+    var type_tests = TypeTests(state.values.context, state.values)
+    if asked.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var fitted = type_tests.value_asked_to_fit(asked)
+        fallback fitted and is_the_path(fitted, path)
+        var wanted = type_tests.type_it_may_be_narrowed_to(asked)
+        fallback wanted
+        return type_tests.fits_in_place(member, wanted)
+    }
+    fallback asked.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback is_a_compared_class(asked)
+    var statements = Statements(state)
+    var tested = statements.tested_of_a_test(asked)
+    fallback is_the_path(tested, path)
+    var compared = state.values.class_test_type_of(asked)
+    return compared.is_the_same_as(member)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func is_a_compared_class(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    fallback binary.operator == 'equal_equal' and binary.is_a_type_test and not binary.compares_with_null
+    var class_path = state.values.class_test_path_of(binary)
+    return not class_path.is_empty
+}
+
+func is_the_path(tested: Compiler.Expression?, path: String): Boolean {
+    fallback tested
+    var printer = Printers.Spite.ExpressionPrinter(tested)
+    return printer.text() == path
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func runs_another_call(condition: Compiler.Expression?): Boolean {
+    var next = condition
+    while next.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and next.operator == 'or' {
+        if runs_another_call(next.right) {
+            return true
+        }
+        next = next.left
+    }
+    var statements = Statements(state)
+    if next.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var type_tests = TypeTests(state.values.context, state.values)
+        var fitted = type_tests.value_asked_to_fit(next)
+        if fitted {
+            return statements.runs_a_call(fitted)
+        }
+    }
+    return statements.runs_a_call(next)
+}

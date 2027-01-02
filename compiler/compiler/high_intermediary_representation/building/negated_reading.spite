@@ -8,7 +8,9 @@ var rechecked_count = 0
 var paths = List<String>()
 var types = List<Model.Type>()
 var checks = List<String>()
-var before_a_call = List<String>()
+var starts = List<Integer>()
+var log_shift = 0
+var right_started_at = -1
 var counted_paths = List<String>()
 var counted_starts = List<Integer>()
 
@@ -24,7 +26,9 @@ func remember(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, st
     paths = state.facts_paths.copy()
     types = state.facts_types.copy()
     checks = state.facts_checks.copy()
-    before_a_call = state.facts_before_a_call.copy()
+    starts = state.facts_starts.copy()
+    log_shift = state.log_shift
+    right_started_at = binary.right_starts_at
     counted_paths = state.facts_counted_paths.copy()
     counted_starts = state.facts_counted_starts.copy()
 }
@@ -32,6 +36,7 @@ func remember(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression, st
 # ../../../documentation/proofs.md#a-chain-of-or-reads-each-left-side-once
 func holds(condition: Compiler.Expression?, state: StatementsState): Boolean {
     fallback read and condition === read
+    fallback log_shift == state.log_shift and right_started_at == read.right_starts_at
     fallback reads_nothing_yet(state)
     var scope = state.context.scope
     fallback scope.narrowed.last != null and scope.narrowed.last === frame and scope.narrowed.last.count == frame_count
@@ -41,7 +46,7 @@ func holds(condition: Compiler.Expression?, state: StatementsState): Boolean {
 
 func reads_nothing_yet(state: StatementsState): Boolean {
     fallback state.facts_paths.is_empty and state.facts_types.is_empty and state.facts_checks.is_empty
-    fallback state.facts_before_a_call.is_empty and state.facts_counted_paths.is_empty
+    fallback state.facts_starts.is_empty and state.facts_counted_paths.is_empty
     return state.facts_counted_starts.is_empty
 }
 
@@ -50,7 +55,7 @@ func give_to(state: StatementsState) {
     state.facts_paths = paths.copy()
     state.facts_types = types.copy()
     state.facts_checks = checks.copy()
-    state.facts_before_a_call = before_a_call.copy()
+    state.facts_starts = starts.copy()
     state.facts_counted_paths = counted_paths.copy()
     state.facts_counted_starts = counted_starts.copy()
 }
