@@ -37,6 +37,16 @@ with nothing in between ([a checked operation](architecture.md#a-checked-operati
 The lowering also writes functions that no program contains: the letting go of an object of each class, the pool of
 threads, the loop that runs waiting work, the handler of a fault.
 
+## A register is a class of its own
+
+An instruction holds its registers as `Register`, and its sizes, offsets, block numbers and labels as `Integer` (D5639). So a walk
+over an instruction's attributes tells them apart by their class: the one that copies an instruction into another function moves
+each `Attribute<Register>` and each `Attribute<List<Register>>` by the same rule, whatever the instruction is, and only the
+instructions that leave or enter a block are written out by hand.
+
+`Register(from: Integer)` lets every place that makes an instruction hand it a number, and `register.number` is the number
+again. A register prints as its number, so `--inspect=low-ir` reads as before.
+
 ## A function's lowering writes only its own unit
 
 Lowering one function writes a `LoweredUnit` and never the program: its instructions, its data under labels of its own, and
@@ -155,6 +165,7 @@ wrote, and stops if one does, since that is a fault of its own.
 | what a stop in a band needs to name its callers | `lowering/starter_notes.spite` |
 | a parent kept by a held child of it | `lowering/family_writing.spite`, what a store asks in `lowering/family_places.spite`, the look that starts nearby in `lowering/nearby_looks.spite` |
 | the instructions, a file each | `instructions/`, `vector/` |
+| a register | `register.spite` |
 | a function, a block, the program | `low_function.spite`, `low_block.spite`, `lowered_program.spite` |
 | a function's unit | `lowered_unit.spite`, `lowering/unit_join.spite` |
 
