@@ -174,7 +174,7 @@ func runs_after(): List<Class> {
     return [
         LowOptimizationPasses.FurtherRooms
         LowOptimizationPasses.Inlining.LateInlining
-        LowOptimizationPasses.QuestionsBeforeLoops
+        LowOptimizationPasses.ChecksBeforeLoops
     ]
 }
 ```
