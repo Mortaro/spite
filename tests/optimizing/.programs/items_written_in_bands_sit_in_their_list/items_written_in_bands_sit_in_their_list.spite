@@ -1,0 +1,72 @@
+# ../../../../compiler/documentation/optimizations.md#an-item-in-its-lists-storage-is-held-once
+
+uses console = Console()
+uses program = Program()
+
+var orders = List<Order>()
+var shared = List<Order>()
+var others = List<Order>()
+
+var _made = 2000
+var _customers = 7
+var _rounds = 3
+
+func ItemsWrittenInBandsSitInTheirList() {
+    var at_first = program.live_allocations()
+    var index = 0
+    while index < _made {
+        var order = Order(index, index % _customers, index % 3 != 0)
+        orders.append(order)
+        index = index + 1
+    }
+    var after_orders = program.live_allocations()
+    index = 0
+    while index < _made {
+        var kept = Order(index, index % _customers, true)
+        shared.append(kept)
+        others.append(kept)
+        index = index + 1
+    }
+    var after_shared = program.live_allocations()
+    tell("written in bands", after_orders - at_first)
+    tell("written in bands and kept in two lists", after_shared - after_orders)
+    var round = 0
+    while round < _rounds {
+        raise_prices(orders, round)
+        raise_prices(shared, round)
+        round = round + 1
+    }
+    var revenue_value = revenue(orders)
+    var revenue_value_2 = revenue(shared)
+    var revenue_value_3 = revenue(others)
+    console.print("orders", revenue_value, revenue_value_2, revenue_value_3)
+}
+
+func tell(what: String, grown: Long) {
+    var sits_inside = grown < _made
+    console.print("{what}, they sit in their list:", sits_inside)
+}
+
+func raise_prices(list: List<Order>, round: Integer) {
+    var index = 0
+    while index < list.count {
+        var order = list[index]
+        if order.customer == round {
+            order.price = order.price + 1000
+        }
+        index = index + 1
+    }
+}
+
+func revenue(list: List<Order>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < list.count {
+        var order = list[index]
+        if order.shipped {
+            total = total + order.price
+        }
+        index = index + 1
+    }
+    return total
+}

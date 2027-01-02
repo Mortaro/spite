@@ -42,6 +42,7 @@ var parts = HighIntermediaryRepresentation.CountedParts(high, layout)
 var function_at_hand = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
 
 var _largest_whole_item = 80
+var _held_once = "_item_held_once$made"
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.EmbeddedAttributes.Pass, HighOptimizationPasses.InnerLists.Pass]
@@ -961,6 +962,10 @@ func walk_an_argument(argument: Compiler.Value) {
 func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
     walk_a_value(call.receiver)
     var name = call.function.name
+    if name == _held_once {
+        call.arguments.each(walk_an_argument)
+        return
+    }
     var is_read_here = call.function.has_a_body and not call.function.is_synthetic
     if name == language_names.get_at_name or not is_read_here {
         rule_out(list_key)

@@ -5345,6 +5345,28 @@ of 1,000 objects that reflection walks makes 2 allocations instead of 1,002. The
 
 Checked by: tests/optimizing/items_handed_to_a_reader_sit_in_their_list.
 
+### An item in its list's storage is held once
+
+```gdscript piece
+func raise_prices(round: Integer) {
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        if order.customer % 40 == round {
+            order.price = order.price + 1
+        }
+        index = index + 1
+    }
+}
+```
+
+The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
+item is held exactly once (`_item_held_once$made`), and run a chunk in order when one is held twice. An item that lies in its list's storage,
+whole or in one array per attribute, has no other holder, so the answer is `true` without a load, and that question keeps no list out of its storage.
+Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
+
+Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list.
+
 ## A list's objects sit in one array per attribute
 
 A list whose objects [sit inside its storage](#a-lists-objects-sit-inside-its-storage) goes one step further when
