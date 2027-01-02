@@ -1068,6 +1068,11 @@ func test_hot_reload_gives_a_changed_default_to_live_objects() {
     crash program.answers(["spite> started", "spite> counter.spite changed", "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again", "spite> rebuilt HotReloadGivesAChangedDefaultToLiveObjects.Counter", "spite> kept 25, written 7, new 25", "spite> "])
 }
 
+func test_hot_reload_gives_a_changed_object_default_to_live_objects() {
+    var program = Started("reloading", "hot_reload_gives_a_changed_object_default_to_live_objects")
+    crash program.answers(["sizes: kept 1 1 ann, written 1 9 dan, changed inside 1 5 ann,cy, more 1 1 ann, new 1 1 ann", "sizes: kept 2 2 bob, written 2 9 dan, changed inside 2 5 ann,cy, more 2 2 bob, new 2 2 bob", "old defaults made at the save: 1", "whole builds: 0", "exit 0"])
+}
+
 func test_hot_reload_gives_changed_texts_and_enums_to_live_objects() {
     var program = Started("reloading", "hot_reload_gives_changed_texts_and_enums_to_live_objects")
     program.flags = ["--repl", "--hot-reload=false"]
@@ -1661,4 +1666,9 @@ func test_hot_reload_a_server_ends_when_its_folder_went_first() {
 func test_a_keeper_whose_run_is_over_says_nothing() {
     var program = Started("reloading", "a_keeper_whose_run_is_over_says_nothing")
     crash program.answers(["the keeper answered 0", "the next run is told that its start ended: false"])
+}
+
+func test_hot_reload_lets_started_work_finish_in_its_old_code() {
+    var program = Started("reloading", "hot_reload_lets_started_work_finish_in_its_old_code")
+    crash program.answers(["started work: version 1, worker old, ended 0", "started work: version 2, worker old, ended 0", "started work: version 2, worker new, ended 1", "started work: done, version 2, worker new, ended 2", "exit 0"])
 }

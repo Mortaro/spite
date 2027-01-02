@@ -135,6 +135,23 @@ changed, and it doesn't grow while the program runs.
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
 that no function starts there.
 
+### Started work finishes in the code it began in
+
+A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
+when its wait is over. If the next step went in at the function's start, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). The start is where a reload
+[writes its jump](#a-function-gets-its-jump-when-it-changes), so a step goes in by **its resuming entry** instead: a few bytes after the function's last
+instruction that do its first one, `push rbp`, and jump on to the instruction behind it (`write_the_resuming_entry`). Nothing writes into these bytes, and the
+reload library copies them with the function. So each time a step stops to wait, it writes the address of that entry into its frame (`note_the_body_it_waits_in`,
+an address that `is_its_own_body`), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there. A function that
+waits for its first call has no body yet and never stops to wait, so it has no such entry.
+
+- **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
+- **Work started after the save** begins in the new code, since its first step goes through the slot.
+- **The reload never waits for started work**, however long it runs: it stops its thread at the next check point, as any other.
+
+Only a build that swaps code does this; another build steps by the function's name.
+
 ### An old body never reads an attribute that is gone
 
 A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
@@ -223,8 +240,15 @@ takes the last one away, would change every crash in the program and in the libr
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
-stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+stands. A value that the program wrote is left alone. Texts are compared by content. It includes attributes that the program adds to a class of the library,
+and so its settings in `Environment`.
+
+A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
+`_attribute_defaults` that made it (`OldObjectDefaults`). The settling makes the old default once for each class, at the first object of that class it finds
+(`the_old_default`, which keeps it for the walk), and compares every object with it, with `==` (`settle_the_objects`). So a constructor that prints or opens
+something runs once at a save, not once for each object, and the old default is let go when the walk is done. Only where they are equal does the new default
+go in: an object whose attribute the program replaced, or whose default object it changed inside, keeps what it has. A reload compiled in full has no old
+statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).

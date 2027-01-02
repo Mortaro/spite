@@ -1,0 +1,67 @@
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+
+var no_model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_model)
+
+func OldObjectDefaults(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func keep_the_old_ones(old: HighIntermediaryRepresentation.HighFunction, changed_names: List<String>) {
+    var owner = high.model.class_named(old.function.owner)
+    fallback owner
+    var making = List<Compiler.Statement>()
+    var index = 0
+    while index < old.body.statements.count {
+        var statement = old.body.statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign.Attribute and writes_its_own(owner, statement) {
+            var key = "{owner.key}.{statement.attribute.name}"
+            if changed_names.contains(key) {
+                keep_one(owner, statement, making)
+            }
+            making = List<Compiler.Statement>()
+        } else {
+            making.append(statement)
+        }
+        index = index + 1
+    }
+}
+
+func writes_its_own(
+    owner: Model.ClassModel,
+    written: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+): Boolean {
+    fallback written.object and written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    return written.attribute.owner == owner.key
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func keep_one(
+    owner: Model.ClassModel,
+    statement: HighIntermediaryRepresentation.Statements.Assign.Attribute,
+    making: List<Compiler.Statement>,
+) {
+    var written = statement.attribute
+    var attribute = owner.attribute_named(written.name)
+    fallback attribute and is_an_object(attribute.attribute_type)
+    fallback attribute.attribute_type.is_the_same_as(written.attribute_type)
+    fallback high.model.reload_host and high.model.reload_host.defaults[attribute.key] == null
+    fallback statement.value
+    crash high.context
+    var values = HighIntermediaryRepresentation.Building.Values(high.context)
+    var operators = HighIntermediaryRepresentation.Building.Operators(high.context, values)
+    var instance = owner.type_of_an_instance()
+    var this_value = HighIntermediaryRepresentation.Values.ThisRead(instance)
+    var held = HighIntermediaryRepresentation.Values.AttributeRead(this_value, attribute)
+    var held_name = "reload_old_{attribute.name}"
+    var old_value = HighIntermediaryRepresentation.Values.LocalRead(attribute.attribute_type, held_name)
+    var same = operators.values_equal(held, old_value)
+    var kept = HighIntermediaryRepresentation.OldObjectDefault(attribute, making, held_name, statement.value, same)
+    high.old_object_defaults.append(kept)
+}
+
+func is_an_object(held: Model.Type): Boolean {
+    fallback held.kind == 'object' and not held.is_nullable
+    return held.name != "String"
+}
