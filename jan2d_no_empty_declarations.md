@@ -34,4 +34,8 @@ A release build of the compiler's small programs must give the same optimised co
 
 mortaro/spite#2131 is worked on by another session (attributes the compiler fills): leave those.
 
+## First: mortaro/spite#2137
+
+The owner wants a function without a body in a program always refused. The issue names the two ways it still fails, both in the installed compiler. Do this one first, in a pull request of its own, because it is a bug. `forms_without_a_body.py` on this branch writes the 27 programs that were tried: make them the test. For box 1, look at every caller of `LibraryFile.is_below_a_library` and why it goes by words (commit a75f68faaa): a build from the cache and `--standard-library-path` must still know their library.
+
 Tick nothing yourself: say per box which test shows it.
