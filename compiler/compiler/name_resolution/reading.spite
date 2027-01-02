@@ -1,4 +1,5 @@
 uses fixing = Fixes.AfterBuilding()
+uses slots = LoweringSlots()
 
 var state = ResolutionState()
 var types = Types(state)
@@ -350,6 +351,8 @@ func read_attribute(declaration: AbstractSyntaxTree.Shapes.Declarations.Attribut
     var attribute_type = attribute_type_of(declaration)
     var made = Model.AttributeModel(declaration.name, state.context.key, attribute_type, declaration, false)
     made.only_binds_a_singleton = is_a_singleton(attribute_type)
+    var path = path_of(declaration)
+    made.is_a_slot_of_the_lowering = slots.holds(state.context.key, declaration.name, path, state.symbols)
     state.context.declared_attributes.append(made)
     note_the_room(declaration, attribute_type)
 }

@@ -1,0 +1,24 @@
+# ../../documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+
+singleton
+
+uses scalars = Model.ScalarAnswers()
+
+var library_members = Symbols.LibraryMembers()
+var names: List<String> = [
+    library_members.buffer
+    library_members.length
+    library_members.buffer_filled_bytes
+    library_members.dynamic_library_handle
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
+
+# ../../documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+func holds(owner: String, name: String, path: String, symbols: Symbols.SymbolTable): Boolean {
+    fallback names.contains(name) and symbols.is_standard_library_path(path)
+    var is_a_store = owner == "String" or owner == "Buffer" or owner.starts_with("List_of_") or owner.starts_with("Spite.")
+    return is_a_store or owner == "DynamicLibrary" or owner == "ForeignCallback" or scalars.is_a_scalar(owner)
+}
