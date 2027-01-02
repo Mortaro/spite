@@ -134,9 +134,8 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 What a class for them must keep is the words of the errors: `switch` is judged for a missing case by the code that was written.
 Each `if` that a `switch` builds keeps the case and the line it came from, and only for one error: the builder names the case when a
 path of it ends without a `return`. After building, an `if` of a `switch` is an `if` like any other, with one exception:
-`fitted_checks` leaves a local alone that a `switch` tests. Its fix takes the `?` off the declaration, and a `Null:` case can't
-stand on a plain number, so the file it writes would not compile. That is a question about what was written, asked to write the
-file, like an error.
+`fitted_checks` leaves a local alone that a `switch` tests, as [its rule](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)
+says. Its fix rewrites the file, so it asks what was written, like an error.
 
 ## Forms that plain Spite can't say
 
