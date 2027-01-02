@@ -1,0 +1,61 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _order_count = 20000
+var _prime = 1000003
+
+# ../../../../compiler/documentation/optimizations.md#a-check-walks-only-the-ways-its-passes-go
+func AWriteThroughASharedObjectKeepsItsWalk() {
+    load "../../../.shared/written_code"
+    var catalog = Catalog()
+    var stocked = Part()
+    catalog.parts.append(stocked)
+    var orders = orders_of(catalog)
+    orders.each_stock()
+    var watching = orders_of(catalog)
+    hand_on(watching)
+    watching.each_watch()
+    var watched = total_of(watching)
+    console.print(stocked.amount, watched)
+    var written = code.low_of_every("")
+    var walks = code.how_many(written, "Catalog.$held_alone")
+    console.print("walks into the catalog:", walks > 0)
+}
+
+func orders_of(catalog: Catalog): List<Order> {
+    var orders = List<Order>()
+    var made = 0
+    while made < _order_count {
+        var order = Order()
+        order.catalog = catalog
+        var part = Part()
+        order.parts.append(part)
+        orders.append(order)
+        made = made + 1
+    }
+    return orders
+}
+
+func hand_on(orders: List<Order>) {
+    var index = 1
+    while index < orders.count {
+        var before = orders[index - 1]
+        var order = orders[index]
+        crash before and order
+        var part = before.parts[0]
+        crash part
+        order.extra = part
+        index = index + 1
+    }
+}
+
+func total_of(orders: List<Order>): Integer {
+    var total = 0
+    var index = 0
+    while index < orders.count {
+        var order = orders[index]
+        total = (total + order.seen) % _prime
+        index = index + 1
+    }
+    return total
+}

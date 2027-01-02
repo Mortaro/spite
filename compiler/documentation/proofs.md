@@ -4957,7 +4957,8 @@ refuses nothing (D1781).
 - **Checked by**: tests/lists/a_list_used_as_a_queue_takes_from_its_front (a million pops go through the queue form, a queue of
   objects lets go of each, and a list read by `each` or held in another list answers as before),
   tests/optimizing/lists_of_its_own_object_keep_their_form_in_bands (a queue each item of a loop in bands holds takes from its
-  front without moving the rest),
+  front without moving the rest), tests/optimizing/a_queue_each_item_drains_in_bands_keeps_its_form (the issue's own program:
+  64 items of `each_` in bands each fill and empty a queue of 32,000, which keeps its form, and the report names no list),
   tests/templates/a_queue_of_objects_is_walked_from_its_first_item (a queue whose items the bands write is walked item by item
   before they start, so it stays as written and answers the same).
 
@@ -5567,6 +5568,8 @@ console.print(ledger.total)
   plain count beside another thread. A band's `<key>$logged` copy
   ([a call that only changes a singleton waits for the join](optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join))
   never counts alone, whatever its function's mark: only bands call it, and they run at once.
+  A function that starts work itself is followed only
+  [where its work runs](#a-function-that-starts-work-runs-beside-it-only-until-the-join).
   A function both kinds of code call is written once and
   [asks before it locks](optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks): from every function that runs
   alone (and `_start`, which runs before any thread), each function a direct call reaches and that does not run alone asks the
@@ -5585,6 +5588,23 @@ console.print(ledger.total)
 - **Checked by**: tests/optimizing/plain_counts_alone (a function only the program's thread runs lets go of a class the bands
   count without a locked count, while one the bands call too keeps its locked counts; read from the low
   representation), tests/programs/set_searched_in_bands, tests/programs/band_passes (the same output on every run).
+
+### A function that starts work runs beside it only until the join
+
+- **Status**: built.
+- **Rule**: a function that starts work, and that no started work reaches, runs on the program's own thread. Something runs
+  beside it only between a start and the join of it. So of the calls it makes, only those that can run in between may meet
+  another thread, and only those are followed when [the lowering checks its plain counts](#a-function-only-one-thread-runs-counts-plainly).
+  What it calls before the start or after the join counts plainly.
+- **Why it matters**: the main line of a program often starts something. Following everything it calls made nearly the whole
+  program count with locks: the compiler itself needed half as long again for the same program.
+- **How**: `WorkRegions` walks the blocks of the lowered function with the number of works that are unfinished at each place,
+  the largest over all ways that lead there. Every function named while the number isn't zero is followed.
+- **Falls back**: a function that starts a thread of its own, or has a start without a join of its own, is followed whole. The
+  function's own counts stay locked or ask first.
+- **Lives in**: `RunAtOnce.only_starts_work`, `low_intermediary_representation/lowering/work_regions.spite`, asked by
+  `lowering/alone_counts.spite`.
+- **Checked by**: tests/optimizing/calls_at_once_leave_the_rest_counting_plainly.
 
 ### What one of the calls run at once counts
 

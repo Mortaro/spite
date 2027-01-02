@@ -1,0 +1,45 @@
+uses console = Console()
+uses build = Build()
+uses code = WrittenCode()
+
+var _holder_count = 64
+
+# ../../../../compiler/documentation/proofs.md#a-list-used-only-as-a-queue
+func AQueueEachItemDrainsInBandsKeepsItsForm() {
+    load "../../../.shared/written_code"
+    var holders = List<Holder>()
+    var made = 0
+    while made < _holder_count {
+        var holder = Holder()
+        holders.append(holder)
+        made = made + 1
+    }
+    holders.each_fill_and_empty()
+    var alone = Holder()
+    alone.count = 10
+    alone.fill_and_empty()
+    var taken = holders.sum_taken()
+    console.print(taken, alone.taken)
+    var banded = code.has_function("List_of_AQueueEachItemDrainsInBandsKeepsItsForm_Holder._each_range_fill_and_empty$bands")
+    console.print("its loop runs in bands:", banded)
+    var emptying = code.low("AQueueEachItemDrainsInBandsKeepsItsForm.Holder.fill_and_empty")
+    code.tell("takes from the front without moving the rest", emptying, "remove_first$queue")
+    print_the_report()
+}
+
+func print_the_report() {
+    var report_path = build.program.joined(".spite/reports/optimization_report.md")
+    var report = File(report_path).read_as_string()
+    crash report != null
+    var headings = report.split("\n").filter(_is_the_heading)
+    var index = 0
+    while index < headings.count {
+        var heading = headings[index]
+        console.print(heading)
+        index = index + 1
+    }
+}
+
+func _is_the_heading(line: String): Boolean {
+    return line.starts_with("## Lists code run at once keeps as written")
+}

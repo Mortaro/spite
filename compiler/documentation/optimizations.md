@@ -10688,6 +10688,23 @@ attribute it cannot walk (a union, a function value, or a back reference that ho
 A pass that [reads what another pass writes](proofs.md#a-pass-that-reads-what-another-pass-writes-runs-in-order)
 runs in order too.
 
+### A check walks only the ways its passes go
+
+The walk before the bands follows an attribute of the program's own classes only when a pass reads it from an object
+the pass owns, or writes through it (`Owned.Writes.owned_ways`, D5630, mortaro/spite#1569). Every object a pass writes
+is reached that way, so it is still walked and asked whether it is held once. An attribute no pass goes through is
+left alone, even when its class leads to a written one: each item of `orders.each_work()` may hold the one `catalog`
+all of them only read a name from, and the loop runs in bands. Should a written object also hang below such an
+attribute, its count says that two hold it, and the loop runs in order as before. Attributes of the library's classes
+are walked as the class rule says, since their functions are not read for this. Only the check of a loop over a list's
+positions goes by ways (`Walks.go_only_by`); any other walk, such as the one that asks whether an item is held once,
+keeps the class rule, since its proof notes no ways. A pass that writes through a `type` cannot be walked, so its loop
+runs in order, also when the shared catalog holds what it writes. Checked by
+tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
+catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
+write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order)
+and tests/optimizing/a_write_through_a_type_the_catalog_also_holds_answers_as_in_order.
+
 ### A list still empty is held by its owner alone
 
 A list never given an item holds the one [shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count
@@ -10708,6 +10725,11 @@ whose passes write only each pair's own weight (mortaro/spite#1308). Which class
 settled over all the classes an item reaches before any answer is kept, from the written ones back to those that hold
 them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
 about first.
+
+An item that may be of several classes (a union or a `type`) is asked as well, by the class it has. So one object that stands in two places
+is enough to run a whole loop on one thread, and nothing shows it but the time. That happened to the compiler itself: a list
+of six calls, read once after the lowering and kept until the end, held six instructions a second time, and 17 passes over all
+functions ran on one thread (a self-build took half as long again). The list is used up as it is read now.
 
 A list without items [holds the one shared empty `Buffer`](#an-empty-list-holds-no-room-of-its-own), whose count is
 never 1. The walk takes it as held once, by its address, since nothing writes into it: the first item gives the list a
