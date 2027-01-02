@@ -207,8 +207,8 @@ func load_attribute_in(object_register: Integer, attribute: Model.AttributeModel
     }
     var attribute_type = attribute.attribute_type
     var target = lowering.new_register()
-    var width = lowering.width_of(attribute_type)
-    var signed = lowering.is_signed(attribute_type)
+    var width = lowering.attribute_width(attribute)
+    var signed = lowering.attribute_is_signed(attribute)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(
         target,
         object.value,
@@ -326,10 +326,10 @@ func copy_an_attribute(from: Integer, into: Integer, copied: Model.AttributeMode
     }
     crash state.layout.class_word_offset_of(copied) < 0
     var offset = state.layout.offset_of(copied)
-    var width = lowering.width_of(copied.attribute_type)
+    var width = lowering.attribute_width(copied)
     var region = copied.key
     var number = lowering.new_register()
-    var signed = lowering.is_signed(copied.attribute_type)
+    var signed = lowering.attribute_is_signed(copied)
     var loaded = LowIntermediaryRepresentation.Instructions.Load(number, from, offset, width, signed, region, false)
     lowering.emit(loaded)
     var stored = LowIntermediaryRepresentation.Instructions.Store(into, offset, number, width, region, false)

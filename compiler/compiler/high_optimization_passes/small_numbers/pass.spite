@@ -1,0 +1,385 @@
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+
+uses environment = Environment()
+uses scalars = Model.ScalarAnswers()
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var candidates = Dictionary<String, Model.AttributeModel>()
+var ranges = Dictionary<String, Proofs.Ranges.NumberRange>()
+var written_keys = List<String>()
+var written_values = List<Compiler.Value>()
+var changed = Dictionary<String, Boolean>()
+var unbounded = Dictionary<String, Boolean>()
+var growths = Dictionary<String, Integer>()
+var protected_names: List<String> = [
+    library_members.buffer
+    library_members.length
+    library_members.buffer_filled_bytes
+    library_members.dynamic_library_handle
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
+
+var _growths_before_the_whole_range = 8
+var _largest_step: Long = 1099511627776
+var _largest_factor: Long = 1073741824
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.UntouchedAttributes.Pass, HighOptimizationPasses.UnaskedCallDeclarations.Pass]
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return environment.optimizes_the_program and high.is_optimized and high.packs_layouts
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+# ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
+func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    program = high
+    candidates = Dictionary<String, Model.AttributeModel>()
+    ranges = Dictionary<String, Proofs.Ranges.NumberRange>()
+    written_keys = List<String>()
+    written_values = List<Compiler.Value>()
+    unbounded = Dictionary<String, Boolean>()
+    growths = Dictionary<String, Integer>()
+    high.model.order.each(note_the_candidates_of)
+    fallback not candidates.is_empty
+    high.attributes_through_shapes.each(leave_unbounded)
+    high.built_functions.each(note_the_writes_of)
+    settle_the_ranges()
+    var keys = candidates.keys()
+    keys.each(narrow)
+}
+
+func note_the_candidates_of(model: Model.ClassModel) {
+    fallback not library.holds(model.file.path)
+    var key = model.key
+    fallback not key.starts_with("Spite.") and not scalars.is_a_scalar(key)
+    model.declared_attributes.each(note_a_candidate)
+}
+
+func note_a_candidate(attribute: Model.AttributeModel) {
+    var of_type = attribute.attribute_type
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable
+    fallback attribute.foreign_names.is_empty and not protected_names.contains(attribute.name)
+    var key = attribute.key
+    fallback not program.absent_attributes.contains(key) and not program.rebuilt_attributes.contains(key)
+    fallback not program.folded_attributes.contains(key)
+    var scalar = scalars.of(of_type.name)
+    fallback scalar and not scalar.is_decimal and scalar.size > 1
+    var whole = range_of_a_type(of_type)
+    fallback whole
+    candidates[key] = attribute
+    var zero = Proofs.Ranges.NumberRange(0, 0)
+    ranges[key] = zero
+}
+
+func leave_unbounded(key: String) {
+    fallback candidates.contains(key)
+    unbounded[key] = true
+}
+
+func note_the_writes_of(function: HighIntermediaryRepresentation.HighFunction) {
+    note_the_writes_in(function.body)
+    note_the_writes_in(function.defaults)
+}
+
+func note_the_writes_in(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(note_a_write)
+}
+
+func note_a_write(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: note_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.If: note_the_writes_of_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: note_the_writes_in(statement.body)
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+        HighIntermediaryRepresentation.Statements.Block: note_the_writes_in(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_writes_of_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_writes_in(current.then_branch)
+        link = current.else_if
+        if link == null {
+            note_the_writes_in(current.else_branch)
+        }
+    }
+}
+
+func note_an_attribute_write(statement: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    var key = statement.attribute.key
+    fallback candidates.contains(key) and not unbounded.contains(key)
+    var value = statement.value
+    if value == null {
+        unbounded[key] = true
+        return
+    }
+    written_keys.append(key)
+    written_values.append(value)
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
+func settle_the_ranges() {
+    var goes_on = true
+    while goes_on {
+        changed = Dictionary<String, Boolean>()
+        var index = 0
+        while index < written_keys.count {
+            var key = written_keys[index]
+            var value = written_values[index]
+            crash key != null and value
+            widen_by(key, value)
+            index = index + 1
+        }
+        goes_on = not changed.is_empty
+    }
+}
+
+func widen_by(key: String, value: Compiler.Value) {
+    fallback not unbounded.contains(key)
+    var known = ranges[key]
+    crash known
+    var written = range_of(value)
+    var lowest = known.lowest
+    var highest = known.highest
+    if written.lowest < lowest {
+        lowest = written.lowest
+    }
+    if written.highest > highest {
+        highest = written.highest
+    }
+    fallback lowest != known.lowest or highest != known.highest
+    ranges[key] = Proofs.Ranges.NumberRange(lowest, highest)
+    changed[key] = true
+    var grown = growths[key]
+    if grown == null {
+        grown = 0
+    }
+    growths[key] = grown + 1
+    fallback grown + 1 >= _growths_before_the_whole_range
+    unbounded[key] = true
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
+func range_of(value: Compiler.Value): Proofs.Ranges.NumberRange {
+    var whole = range_of_the_value_type(value)
+    var found = found_range(value)
+    fallback found and fits_in(found, whole)
+    return found
+}
+
+func found_range(value: Compiler.Value): Proofs.Ranges.NumberRange? {
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return Proofs.Ranges.NumberRange(value.number, value.number)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        return range_of_a_read(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return range_of_a_conversion(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        return range_of_an_operation(value)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Call {
+        return range_of_a_call(value)
+    }
+    return null
+}
+
+func range_of_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead): Proofs.Ranges.NumberRange? {
+    var key = read.attribute.key
+    fallback candidates.contains(key)
+    if unbounded.contains(key) {
+        return null
+    }
+    return ranges[key]
+}
+
+func range_of_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion): Proofs.Ranges.NumberRange? {
+    var kind = conversion.kind
+    fallback kind == 'widen' or kind == 'narrow' or kind == 'proven'
+    fallback not conversion.value_type.is_nullable
+    var converted = conversion.converted
+    fallback converted and converted.value_type.kind == 'scalar' and not converted.value_type.is_nullable
+    return range_of(converted)
+}
+
+func range_of_an_operation(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): Proofs.Ranges.NumberRange? {
+    var left = operation.left
+    var right = operation.right
+    fallback left and right
+    var left_range = range_of(left)
+    var right_range = range_of(right)
+    var operator = operation.operator
+    if operator == 'add' {
+        fallback is_a_step(left_range) and is_a_step(right_range)
+        return Proofs.Ranges.NumberRange(
+            left_range.lowest + right_range.lowest,
+            left_range.highest + right_range.highest,
+        )
+    }
+    if operator == 'subtract' {
+        fallback is_a_step(left_range) and is_a_step(right_range)
+        return Proofs.Ranges.NumberRange(
+            left_range.lowest - right_range.highest,
+            left_range.highest - right_range.lowest,
+        )
+    }
+    if operator == 'multiply' {
+        return product_of(left_range, right_range)
+    }
+    if operator == 'remainder' {
+        return remainder_of(left_range, right_range)
+    }
+    return null
+}
+
+func product_of(left: Proofs.Ranges.NumberRange, right: Proofs.Ranges.NumberRange): Proofs.Ranges.NumberRange? {
+    fallback is_a_factor(left) and is_a_factor(right)
+    var first = left.lowest * right.lowest
+    var second = left.lowest * right.highest
+    var third = left.highest * right.lowest
+    var fourth = left.highest * right.highest
+    var lowest = first.minimum(second).minimum(third).minimum(fourth)
+    var highest = first.maximum(second).maximum(third).maximum(fourth)
+    return Proofs.Ranges.NumberRange(lowest, highest)
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
+func remainder_of(left: Proofs.Ranges.NumberRange, right: Proofs.Ranges.NumberRange): Proofs.Ranges.NumberRange? {
+    fallback right.holds_one_value and is_a_step(right) and right.lowest != 0
+    var divisor = right.lowest.absolute
+    var largest = divisor - 1
+    if left.lowest >= 0 {
+        return Proofs.Ranges.NumberRange(0, largest)
+    }
+    return Proofs.Ranges.NumberRange(0 - largest, largest)
+}
+
+func range_of_a_call(call: HighIntermediaryRepresentation.Values.Call): Proofs.Ranges.NumberRange? {
+    var function = call.function
+    fallback scalars.is_a_scalar(function.owner) and call.receiver
+    var scalar = scalars.of(function.owner)
+    fallback scalar and not scalar.is_decimal
+    var receiver = range_of(call.receiver)
+    var name = function.name
+    if name == library_members.number_clamp and call.arguments.count == 2 {
+        return clamped(call.arguments[0], call.arguments[1])
+    }
+    fallback call.arguments.count == 1
+    var given = call.arguments[0]
+    crash given
+    var other = range_of(given)
+    if name == library_members.number_minimum {
+        return Proofs.Ranges.NumberRange(receiver.lowest.minimum(other.lowest), receiver.highest.minimum(other.highest))
+    }
+    if name == library_members.number_maximum {
+        return Proofs.Ranges.NumberRange(receiver.lowest.maximum(other.lowest), receiver.highest.maximum(other.highest))
+    }
+    if name == library_members.number_bits_and or name == library_members.number_intrinsic_bits_and {
+        return masked(receiver, other)
+    }
+    return null
+}
+
+# ../../../documentation/proofs.md#the-range-of-a-number-attribute-over-the-whole-program
+func clamped(lowest: Compiler.Value?, highest: Compiler.Value?): Proofs.Ranges.NumberRange? {
+    fallback lowest and highest
+    var low = range_of(lowest)
+    var high = range_of(highest)
+    return Proofs.Ranges.NumberRange(low.lowest.minimum(high.lowest), low.highest.maximum(high.highest))
+}
+
+func masked(left: Proofs.Ranges.NumberRange, right: Proofs.Ranges.NumberRange): Proofs.Ranges.NumberRange? {
+    if left.lowest >= 0 and right.lowest >= 0 {
+        return Proofs.Ranges.NumberRange(0, left.highest.minimum(right.highest))
+    }
+    if left.lowest >= 0 {
+        return Proofs.Ranges.NumberRange(0, left.highest)
+    }
+    fallback right.lowest >= 0
+    return Proofs.Ranges.NumberRange(0, right.highest)
+}
+
+func is_a_step(range: Proofs.Ranges.NumberRange): Boolean {
+    var smallest_step = 0 - _largest_step
+    return range.lowest >= smallest_step and range.highest <= _largest_step
+}
+
+func is_a_factor(range: Proofs.Ranges.NumberRange): Boolean {
+    var smallest_factor = 0 - _largest_factor
+    return range.lowest >= smallest_factor and range.highest <= _largest_factor
+}
+
+func fits_in(inner: Proofs.Ranges.NumberRange, outer: Proofs.Ranges.NumberRange): Boolean {
+    return inner.lowest >= outer.lowest and inner.highest <= outer.highest
+}
+
+func range_of_the_value_type(value: Compiler.Value): Proofs.Ranges.NumberRange {
+    var whole = range_of_a_type(value.value_type)
+    if whole {
+        return whole
+    }
+    var smallest: Long = -9223372036854775807
+    return Proofs.Ranges.NumberRange(smallest - 1, 9223372036854775807)
+}
+
+func range_of_a_type(of_type: Model.Type): Proofs.Ranges.NumberRange? {
+    fallback of_type.kind == 'scalar' and not of_type.is_nullable
+    var scalar = scalars.of(of_type.name)
+    fallback scalar and not scalar.is_decimal
+    var smallest: Long? = scalar.smallest
+    var largest: Long? = scalar.largest
+    fallback smallest != null and largest != null
+    return Proofs.Ranges.NumberRange(smallest, largest)
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func narrow(key: String) {
+    fallback not unbounded.contains(key)
+    var attribute = candidates[key]
+    var range = ranges[key]
+    crash attribute and range
+    var scalar = scalars.of(attribute.attribute_type.name)
+    crash scalar
+    var bytes = bytes_for(range)
+    fallback bytes < scalar.size
+    program.small_numbers[key] = bytes
+    fallback range.lowest < 0
+    program.signed_small_numbers[key] = true
+}
+
+func bytes_for(range: Proofs.Ranges.NumberRange): Integer {
+    var lowest = range.lowest
+    var highest = range.highest
+    if lowest >= 0 and highest <= 255 or lowest >= -128 and highest <= 127 {
+        return 1
+    }
+    if lowest >= 0 and highest <= 65535 or lowest >= -32768 and highest <= 32767 {
+        return 2
+    }
+    if lowest >= 0 and highest <= 4294967295 or lowest >= -2147483648 and highest <= 2147483647 {
+        return 4
+    }
+    return 8
+}

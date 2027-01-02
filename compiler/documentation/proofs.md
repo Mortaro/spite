@@ -2044,6 +2044,24 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Checked by**: tests/lists/proven_ranges, tests/times/half_precision, tests/programs/divisions, tests/programs/divisions_by_powers,
   tests/optimizing/a_buffer_written_in_a_counted_loop_tests_nothing.
 
+### The range of a number attribute over the whole program
+
+`high_optimization_passes/small_numbers/pass.spite` gives each whole number attribute of the program's classes one
+range: the smallest and largest value any write can give it, over every function of the program. It starts at 0, the
+slot before its default runs, and takes in the range of every write's value, in rounds, until a round widens nothing.
+A write that reads bounded attributes is worked out from their ranges of that round, so `phase = (phase + 1) % 4`
+stays between 0 and 3 and a copy of a bounded attribute is bounded too. The answer holds because every write, given
+values in the ranges, gives a value in them again, and the first value, 0, is in them.
+
+The range of a value is the range of its type unless it is one of these: a written number; a read of an attribute
+with a range; a conversion between whole numbers; `+`, `-` or `*` of two ranges, when the answer fits its type; `%`
+by a written number; `clamp`, `minimum` and `maximum`; `bits_and` with a side never negative. An attribute written
+through a shape, or with a value that answers nothing, has its type's range.
+
+A counter that only grows widens in every round. An attribute that has widened 8 times takes its type's whole range at
+once, so each attribute widens at most 8 times and then never again, and the rounds end.
+[An attribute with a small range takes fewer bytes](optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes).
+
 ### A round looks only where something was learned
 
 - **Status**: built (mortaro/spite#1160), for [The range of a register](#the-range-of-a-register).

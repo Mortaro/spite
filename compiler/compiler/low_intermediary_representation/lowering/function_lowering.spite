@@ -762,3 +762,27 @@ func is_signed(of_type: Model.Type): Boolean {
     var meanings = Meanings()
     return meanings.is_signed(of_type)
 }
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func attribute_width(attribute: Model.AttributeModel): LowIntermediaryRepresentation.Instructions.Load.Width {
+    if not state.layout.is_a_small_number(attribute) {
+        return width_of(attribute.attribute_type)
+    }
+    var bytes = state.layout.bytes_of_an_attribute(attribute)
+    if bytes == 1 {
+        return 'bits_8'
+    }
+    if bytes == 2 {
+        return 'bits_16'
+    }
+    crash bytes == 4
+    return 'bits_32'
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func attribute_is_signed(attribute: Model.AttributeModel): Boolean {
+    if not state.layout.is_a_small_number(attribute) {
+        return is_signed(attribute.attribute_type)
+    }
+    return state.layout.is_a_signed_small_number(attribute)
+}

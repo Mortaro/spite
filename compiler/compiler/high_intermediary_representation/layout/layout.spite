@@ -46,6 +46,8 @@ var used_bytes = Dictionary<String, List<Boolean>>()
 var shared_offsets = Dictionary<String, Integer>()
 var rebuilt = Dictionary<String, Model.FunctionModel>()
 var folded = Dictionary<String, Compiler.Value>()
+var small_numbers = Dictionary<String, Integer>()
+var signed_small_numbers = Dictionary<String, Boolean>()
 var embedded = Dictionary<String, String>()
 var counts_inside = Dictionary<String, Integer>()
 var lent = List<String>()
@@ -154,6 +156,8 @@ func lay_out_by_use(high: HighProgram) {
     absent = high.absent_attributes
     rebuilt = high.rebuilt_attributes
     folded = high.folded_attributes
+    small_numbers = high.small_numbers
+    signed_small_numbers = high.signed_small_numbers
     offsets = Dictionary<String, Integer>()
     presence_offsets = Dictionary<String, Integer>()
     class_word_offsets = Dictionary<String, Integer>()
@@ -574,7 +578,7 @@ func place_the_width(model: Model.ClassModel, bytes: List<Boolean>, width: Integ
         var attribute = model.declared_attributes[index]
         var key = "{model.key}.{attribute.name}"
         var is_waiting = not absent.contains(key) and not offsets.contains(key)
-        var attribute_width = width_in_bytes(attribute.attribute_type)
+        var attribute_width = bytes_of_an_attribute(attribute)
         if is_waiting and attribute_width == width {
             var offset = first_free(bytes, width)
             take(bytes, offset, width)
@@ -650,6 +654,25 @@ func take(bytes: List<Boolean>, offset: Integer, width: Integer) {
         bytes[index] = true
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func bytes_of_an_attribute(attribute: Model.AttributeModel): Integer {
+    var small = small_numbers[attribute.key]
+    if small != null {
+        return small
+    }
+    return width_in_bytes(attribute.attribute_type)
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func is_a_small_number(attribute: Model.AttributeModel): Boolean {
+    return small_numbers.contains(attribute.key)
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func is_a_signed_small_number(attribute: Model.AttributeModel): Boolean {
+    return signed_small_numbers.contains(attribute.key)
 }
 
 func width_in_bytes(of_type: Model.Type): Integer {

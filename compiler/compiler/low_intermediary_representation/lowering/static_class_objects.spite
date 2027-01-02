@@ -244,7 +244,7 @@ func is_given_whole(attribute: Model.AttributeModel): Boolean {
         return value.lives_in_data and state.layout.holds_texts_whole
     }
     if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        return is_a_written_number(held)
+        return state.layout.is_a_small_number(attribute) or is_a_written_number(held)
     }
     if value.class == HighIntermediaryRepresentation.Values.NullConstant {
         return held.kind == 'object'
@@ -280,7 +280,7 @@ func write_an_attribute(label: Integer, attribute: Model.AttributeModel) {
     if value.class == HighIntermediaryRepresentation.Values.TextConstant {
         point_at_a_text(label, offset, value.text)
     } else if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
-        write_a_number(label, offset, attribute.attribute_type, value.number)
+        write_a_number(label, offset, attribute, value.number)
     } else if value.class == HighIntermediaryRepresentation.Values.Class.Object {
         point_at_an_object(label, offset, value)
     } else if value.class == HighIntermediaryRepresentation.Values.LocalRead {
@@ -307,11 +307,15 @@ func point_at_an_object(label: Integer, offset: Integer, object: HighIntermediar
     state.note_a_pointer_to(label, offset, object_label, 0)
 }
 
-func write_a_number(label: Integer, offset: Integer, held: Model.Type, number: Long) {
+func write_a_number(label: Integer, offset: Integer, attribute: Model.AttributeModel, number: Long) {
     var lowering = FunctionLowering(state)
     var bytes = state.bytes_at(label)
     crash bytes != null
-    var width = lowering.width_of(held)
+    var width = lowering.attribute_width(attribute)
+    if state.layout.is_a_small_number(attribute) {
+        write_a_small_number(bytes, offset, attribute, number)
+        return
+    }
     if width == 'bits_64' {
         bytes.write_long_little_endian_at(offset, number)
         return
@@ -325,4 +329,25 @@ func write_a_number(label: Integer, offset: Integer, held: Model.Type, number: L
     var low: Byte? = narrowed
     crash low != null
     bytes[offset] = low
+}
+
+# ../../../documentation/optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes
+func write_a_small_number(bytes: Buffer, offset: Integer, attribute: Model.AttributeModel, number: Long) {
+    var size = state.layout.bytes_of_an_attribute(attribute)
+    var signed = state.layout.is_a_signed_small_number(attribute)
+    var written = 0
+    while written < size {
+        var shifted = number.shifted_right(written * 8)
+        var part: Byte? = shifted.bits_and(255)
+        crash part != null
+        bytes[offset + written] = part
+        written = written + 1
+    }
+    if signed {
+        var sign = number.shifted_right(size * 8 - 1)
+        crash sign == 0 or sign == -1
+    } else {
+        var rest = number.shifted_right(size * 8)
+        crash rest == 0
+    }
 }

@@ -3643,6 +3643,51 @@ A C function still gets the number in a whole register, so what crosses to C doe
 `Model.ByteEnums` decides once per build, before anything is built, and the layout, the loads and stores, the list
 items and what the compiler works out while compiling all ask it.
 
+## A number whose whole range is proven small takes fewer bytes
+
+A whole number attribute whose every write the compiler can bound over the whole program takes the fewest bytes its
+[range](proofs.md#the-range-of-a-number-attribute-over-the-whole-program) needs: 1, 2 or 4, unsigned when it is never
+negative and signed otherwise. It is read with the widening load of that width, so the program still sees its
+`Integer` or `Long`, and written with the store of that width, which cuts nothing off since every value fits.
+
+```gdscript piece
+var kind = 0
+var light = 0
+var health = 100
+
+func lit(by: Integer) {
+    light = (light + by).clamp(0, 15)
+}
+
+func hurt(by: Integer) {
+    health = (health - by).clamp(0, 100)
+    if health == 0 {
+        kind = 3
+    }
+}
+```
+
+`kind`, `light` and `health` take one byte each instead of four, so the object takes 24 bytes where it took 32.
+
+**When it applies:** an attribute of a class of the program (not of the library), of a whole number type of more than
+one byte, not nullable, with a slot of its own, in a release build. Every write must be bounded: a written number, a
+read of a bounded attribute, a number of a smaller type widened, `+`, `-` and `*` of bounded numbers, `%` by a written
+number, `clamp`, `minimum` and `maximum`, and `bits_and` with a number never negative. Its range starts with 0, the
+value of a slot before its default runs.
+
+What keeps the declared size, and why:
+
+- **A write the compiler can't bound**: a parameter, a local, a call, a number read from bytes, `Json` or a file, a
+  counter that only grows. Reading a value from bytes, `Json`, reflection's `set_value` and a constructor's parameter
+  are all writes of a parameter or a call.
+- **An attribute written through a shape**, and so a struct handed to C: the fillers' layout is shared.
+- **An attribute of the library**, whose lowering writes some attributes that no statement shows.
+- **A build that swaps code in, `--hot-reload` or a development build**: a reload may add a write the running objects
+  can't hold.
+
+**What a program can observe:** the memory, `program.live_bytes()`
+(`tests/numbers/a_number_whose_whole_range_is_proven_small_takes_fewer_bytes`).
+
 ## Attributes read together through a union share one block
 
 When code reads or writes a member through a union (`fighter.attack`, `fighter: Combatant` where `Combatant` is
