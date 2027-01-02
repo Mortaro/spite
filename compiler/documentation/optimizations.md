@@ -5134,7 +5134,8 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 
 - nobody subscribes to a change of a list of that class, so the list holds nothing but its counts and its room;
 - the attribute is not reached through a `type` or a shape, and its object is not laid inside its holder or lent;
-- its class is neither a parent [its children keep](proofs.md#a-held-child-keeps-its-parent) nor such a child: the
+- its class is neither a parent [its children keep](proofs.md#a-held-child-keeps-its-parent) nor such a child, and
+  the list's items have no attribute of the holder's class (for items of a `type` or a union, no class has one): the
   lists of a kept parent carry a flag in their count, and storing another list into it takes the marks of its children
   off;
 - every use that may change, keep or hand on the list reads it through `this` or a local, outside the condition of a

@@ -9,6 +9,7 @@ var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var candidates = Dictionary<String, Model.AttributeModel>()
 var reading = Readings()
+var asked_holder = ""
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func must_run_after(): List<Class> {
@@ -93,7 +94,39 @@ func may_share(attribute: Model.AttributeModel): Boolean {
     fallback not layout.is_in_a_family(attribute.owner)
     var model = program.model.class_named(held.name)
     fallback model and is_a_quiet_list(model)
-    return not layout.is_back_held(model.key)
+    fallback not layout.is_back_held(model.key)
+    return not holds_what_points_back(model, attribute.owner)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func holds_what_points_back(listing: Model.ClassModel, holder: String): Boolean {
+    var items = listing.bound_types.values()
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        if item.kind != 'scalar' and item.name != "String" and may_point_back(item, holder) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func may_point_back(item: Model.Type, holder: String): Boolean {
+    asked_holder = holder
+    var model = program.model.class_named(item.name)
+    if model == null or model.key == holder {
+        return program.model.order.any(names_the_holder_somewhere)
+    }
+    return model.declared_attributes.any(names_the_holder)
+}
+
+func names_the_holder_somewhere(model: Model.ClassModel): Boolean {
+    return model.declared_attributes.any(names_the_holder)
+}
+
+func names_the_holder(attribute: Model.AttributeModel): Boolean {
+    return attribute.attribute_type.name == asked_holder
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
