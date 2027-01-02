@@ -12009,8 +12009,10 @@ Two functions of a program that loop over a list are one loop too, when the firs
 only walks (D5681). The example of mortaro/spite#1943:
 
 ```gdscript piece
-var large = larger_than_one(teams)
-var own = first_of_size(large, wanted)
+func first_large_one_of(teams: List<Team>, wanted: Integer): Team? {
+    var large = larger_than_one(teams)
+    return first_of_size(large, wanted)
+}
 ```
 
 `larger_than_one` appends the teams larger than one to a new list and answers it, and `first_of_size` answers the first one
