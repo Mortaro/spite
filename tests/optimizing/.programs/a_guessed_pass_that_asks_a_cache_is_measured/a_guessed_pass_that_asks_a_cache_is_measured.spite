@@ -1,0 +1,37 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _many = 20000
+var _rounds = 20
+
+# ../../../../compiler/documentation/optimizations.md#a-pass-that-mostly-asks-a-cache-runs-in-order
+func AGuessedPassThatAsksACacheIsMeasured() {
+    load "../../../.shared/written_code"
+    var items = List<Item>()
+    while items.count < _many {
+        var item = Item(items.count, _rounds)
+        items.append(item)
+    }
+    items.each_ask()
+    show("asking", items)
+    items.each_work_out()
+    show("working it out", items)
+    print_report()
+}
+
+func show(title: String, items: List<Item>) {
+    var answers = items.sum_answer()
+    console.print("{title}: {answers}")
+}
+
+func print_report() {
+    tell_the_driver("asking", "ask")
+    tell_the_driver("working it out", "work_out")
+}
+
+func tell_the_driver(words: String, pass: String) {
+    var lines = code.low("List_of_AGuessedPassThatAsksACacheIsMeasured_Item._each_range_{pass}$bands")
+    var counts = code.how_many(lines, "_processors_counted(")
+    var measures = code.how_many(lines, "= the ticks of the processor's counter")
+    console.print("{words}: bands by the count of processors {counts}, readings of the counter {measures}")
+}

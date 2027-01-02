@@ -27,6 +27,7 @@ var banded_count = 0
 var most_bands = 64
 var chunks_per_band = 8
 var measures_an_item = false
+var waits_beside_a_lock = false
 var asks_each_item = false
 var items_of_a_band = 0
 var least_weight = 0
@@ -423,6 +424,7 @@ func banded_loop(
     fallback may_run_in_rounds(proof, parted, body)
     proof.keep_the_deferred()
     measures_an_item = is_a_guess and weight >= weights.lightest_banded and parted.names.is_empty
+    waits_beside_a_lock = measures_an_item and not proof.asked_memos.is_empty
     var least = weights.least_count_of(counted_weight, weights.work_per_band_start)
     if items_of_a_band > 0 {
         least = items_of_a_band * 2
@@ -1229,13 +1231,21 @@ func driver(
     var measuring: HighIntermediaryRepresentation.Statements.Block? = null
     if measures_an_item {
         var first_item = MeasuredStarts(this, band, index_name)
+        if waits_beside_a_lock {
+            first_item.least_ticks_of_an_item = weights.lightest_beside_a_lock
+        }
         measuring = first_item.of_an_item()
     }
-    var counted_span = read(span_name, integer)
-    var least_number = shared_by_the_rounds(least)
-    var is_enough = operation('greater_or_equal', counted_span, least_number, boolean)
-    var choosing = HighIntermediaryRepresentation.Statements.If(is_enough, asking, measuring, 0, "")
-    block.statements.append(choosing)
+    if waits_beside_a_lock {
+        crash measuring
+        block.statements.append(measuring)
+    } else {
+        var counted_span = read(span_name, integer)
+        var least_number = shared_by_the_rounds(least)
+        var is_enough = operation('greater_or_equal', counted_span, least_number, boolean)
+        var choosing = HighIntermediaryRepresentation.Statements.If(is_enough, asking, measuring, 0, "")
+        block.statements.append(choosing)
+    }
     var most = number(most_bands)
     lower_to(block, bands_name, most)
     var spanned = read(span_name, integer)
