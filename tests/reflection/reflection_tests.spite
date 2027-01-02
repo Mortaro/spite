@@ -173,7 +173,7 @@ func test_reflection_names_class_attribute() {
 
 func test_reflection_names_contains_crash() {
     var program = Compiled("reflection", "reflection_names_contains_crash")
-    crash program.is_refused(["reflection_names_contains_crash.spite:8: error: 'crash Part.nested_classes.map_names().contains(\"Gamma\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamesContainsCrash.ReflectionNamesContainsCrash)"])
+    crash program.is_refused(["reflection_names_contains_crash.spite:8: error: 'crash Part.nested_classes.map_name().contains(\"Gamma\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamesContainsCrash.ReflectionNamesContainsCrash)"])
 }
 
 func test_reflection_names_function() {
@@ -415,6 +415,31 @@ func test_a_misspelling_behind_a_narrowed_class_is_told() {
 func test_a_class_known_while_running_is_narrowed() {
     var program = Started("reflection", "a_class_known_while_running_is_narrowed")
     crash program.answers(["Cat meow", "Dog woof", "one woof long"])
+}
+
+func test_satisfies_type_narrows_where_equal_does() {
+    var program = Started("reflection", "satisfies_type_narrows_where_equal_does")
+    crash program.answers(["if Cat meow", "if done Cat", "if done Fish", "if Dog woof", "if done Dog", "else Cat meow", "else Fish is silent", "else Dog woof", "crash Cat meow", "crash Dog woof", "and Cat", "and done Cat", "and done Fish", "and Dog", "and done Dog"])
+}
+
+func test_a_decided_satisfies_type_in_if_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_if_names_what_the_class_lacks")
+    crash program.is_healed(["a_decided_satisfies_type_in_if_names_what_the_class_lacks.spite:8: fixed: 'if Fish.satisfies_type(Sounding)' was decided while compiling and was always false here, since 'ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the code it guarded never ran; removed it (in ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks.ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks)"])
+}
+
+func test_a_decided_satisfies_type_in_fallback_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_fallback_names_what_the_class_lacks")
+    crash program.is_refused(["a_decided_satisfies_type_in_fallback_names_what_the_class_lacks.spite:13: error: 'fallback Fish.satisfies_type(Sounding)' is decided while compiling and is always false here, since 'ADecidedSatisfiesTypeInFallbackNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the function always answers nothing from here: remove it with the code after it"])
+}
+
+func test_a_decided_satisfies_type_in_crash_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_crash_names_what_the_class_lacks")
+    crash program.is_refused(["a_decided_satisfies_type_in_crash_names_what_the_class_lacks.spite:8: error: 'crash Fish.satisfies_type(Sounding)' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; 'ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound' (in ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks.ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks)"])
+}
+
+func test_a_decided_satisfies_type_in_while_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_while_names_what_the_class_lacks")
+    crash program.is_healed(["a_decided_satisfies_type_in_while_names_what_the_class_lacks.spite:8: fixed: 'while Fish.satisfies_type(Sounding)' was decided while compiling and was always false here, since 'ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the loop never ran; removed it (in ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks.ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks)"])
 }
 
 func test_an_unnarrowed_class_is_told_wherever_it_is_used() {

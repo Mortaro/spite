@@ -1,0 +1,59 @@
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+
+var rules = Validators.CommandLine.HotReload.Validator()
+var keys = List<String>()
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func keep_their_numbers(program: Model.ProgramModel, now: Model.ClassModel): Boolean {
+    var kept = program.class_named(now.key)
+    crash kept
+    fallback kept.enums.count == now.enums.count
+    var index = 0
+    while index < now.enums.count {
+        var enumeration = now.enums[index]
+        var kept_enum = kept.enum_named(enumeration.name)
+        fallback kept_enum
+        var answer = rules.check_enum_values(now, enumeration.name, kept_enum.described, enumeration.described)
+        fallback answer.is_fine
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func take_the_values(kept: Model.ClassModel, now: Model.ClassModel) {
+    var index = 0
+    while index < now.enums.count {
+        var enumeration = now.enums[index]
+        var kept_enum = kept.enum_named(enumeration.name)
+        crash kept_enum
+        if kept_enum.described != enumeration.described {
+            kept_enum.values = enumeration.values
+            kept_enum.numbers = enumeration.numbers
+            keys.append(kept_enum.key)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func names_one_of(text: String): Boolean {
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        if text.contains(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../documentation/hot_reload.md#an-enum-value-added-last-is-swapped-in
+func rebuilds(built: HighIntermediaryRepresentation.HighFunction, text: String, pairs: TreePairs): Boolean {
+    fallback names_one_of(text)
+    crash built.function.declaration
+    var place_index = pairs.place_of(built.function.declaration)
+    pairs.replaced[place_index] = built.function.declaration
+    return true
+}

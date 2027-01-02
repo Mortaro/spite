@@ -2,6 +2,9 @@
 
 var no_program = Model.ProgramModel()
 var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var careful: HighIntermediaryRepresentation.Assignments? = null
+var function_key = ""
 var copies = Part.Copies(high)
 var makers = Dictionary<String, Part.Maker>()
 var refused = Dictionary<String, Boolean>()
@@ -28,6 +31,7 @@ func optimized(program: HighIntermediaryRepresentation.HighProgram) {
     copies = Part.Copies(program)
     makers = Dictionary<String, Part.Maker>()
     refused = Dictionary<String, Boolean>()
+    careful = null
     var built_before = program.built_functions.copy()
     built_before.each(look_in_a_function)
     copies.made.each(copies.add_to_its_class)
@@ -36,6 +40,7 @@ func optimized(program: HighIntermediaryRepresentation.HighProgram) {
 func look_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     crash high.waits
     var key = built.function.key
+    function_key = key
     fallback not high.waits.resumable.contains(key) and not high.waits.waits_itself.contains(key)
     parts_made = 0
     look_in_a_block(built.body)
@@ -85,8 +90,9 @@ func read_where_it_stands(block: HighIntermediaryRepresentation.Statements.Block
     fallback making.receiver and is_a_plain_read(making.receiver)
     var maker = maker_of(making.function)
     fallback maker and declared.declared_type.name == maker.part_class
+    fallback not maker.is_a_list or not high.another_thread_counts(maker.part_class)
     var later = statements_after(block.statements, at)
-    fallback stays_the_same(declared.name, later)
+    fallback stays_the_same(declared.name, later, maker)
     var number = parts_made + 1
     var whole_name = "___whole_{number}"
     var owner = high.model.class_named(maker.part_class)
@@ -123,7 +129,6 @@ func is_a_plain_read(value: Compiler.Value?): Boolean {
 }
 
 func maker_of(function: Model.FunctionModel): Part.Maker? {
-    fallback function.owner == "Buffer" or function.owner == "String"
     var key = function.key
     var known = makers[key]
     if known {
@@ -131,10 +136,16 @@ func maker_of(function: Model.FunctionModel): Part.Maker? {
     }
     fallback not refused.contains(key)
     refused[key] = true
+    var owner = high.model.class_named(function.owner)
+    fallback owner
+    var items = Part.RunOfItems()
+    var is_a_list = items.is_a_list(owner)
+    fallback is_a_list or function.owner == "Buffer" or function.owner == "String"
     fallback function.declaration and library.holds(function.declaration.path)
     var built = copies.body_of(function)
     fallback built
     var maker = Part.Maker(built)
+    maker.is_a_list = is_a_list
     fallback maker.only_copies_a_part()
     maker.write_the_places()
     crash maker.counting and maker.starting
@@ -145,7 +156,7 @@ func maker_of(function: Model.FunctionModel): Part.Maker? {
 }
 
 # ../../../documentation/proofs.md#nothing-writes-the-bytes-while-a-part-is-read
-func stays_the_same(part: String, later: List<Compiler.Statement>): Boolean {
+func stays_the_same(part: String, later: List<Compiler.Statement>, maker: Part.Maker): Boolean {
     crash high.assignments
     var reads = Part.Reads(part)
     var last = -1
@@ -168,7 +179,43 @@ func stays_the_same(part: String, later: List<Compiler.Statement>): Boolean {
     var bytes = attribute_keys.bytes_of_a_buffer
     var from_c = attribute_keys.bytes_c_may_write
     var watched = [bytes, from_c, "String.{library_members.buffer}"]
-    return high.assignments.leaves_alone(running, 0, watched)
+    if maker.is_a_list {
+        watched = what_changes_a_list(maker.part_class, from_c)
+    }
+    if high.assignments.leaves_alone(running, 0, watched) {
+        return true
+    }
+    var handed = Part.HandedFunctions()
+    fallback maker.is_a_list and handed.hands_one_on(running)
+    var study = careful_study()
+    study.logged_function_key = function_key
+    study.read_out_of_any_function()
+    return study.leaves_alone(running, 0, watched)
+}
+
+# ../../../documentation/proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read
+func careful_study(): HighIntermediaryRepresentation.Assignments {
+    if careful == null {
+        var made = HighIntermediaryRepresentation.Assignments(no_high)
+        made.read_for_narrowings(high)
+        careful = made
+    }
+    crash careful
+    return careful
+}
+
+# ../../../documentation/proofs.md#nothing-changes-a-list-while-a-part-of-it-is-read
+func what_changes_a_list(list_class: String, from_c: String): List<String> {
+    var watched = ["[]{list_class}", "[+]{list_class}", from_c]
+    var owner = high.model.class_named(list_class)
+    crash owner
+    var index = 0
+    while index < owner.declared_attributes.count {
+        var attribute = owner.declared_attributes[index]
+        watched.append(attribute.key)
+        index = index + 1
+    }
+    return watched
 }
 
 func declare_the_part(

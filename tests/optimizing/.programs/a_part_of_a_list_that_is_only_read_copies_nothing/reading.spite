@@ -1,0 +1,76 @@
+uses program = Program()
+
+var seen = 0
+var kept = List<List<String>>()
+
+func letters(names: List<String>): Integer {
+    var part = names.copy()
+    seen = 0
+    part.each(count_the_letters)
+    return seen + part.count
+}
+
+func count_the_letters(name: String) {
+    seen = seen + name.length
+}
+
+func longest_of_a_part(names: List<String>): Integer {
+    var part = names.copy()
+    return longest(part)
+}
+
+func longest(names: List<String>): Integer {
+    var found = 0
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        if name and name.length > found {
+            found = name.length
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func made_for_a_walked_part(names: List<String>): Long {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    seen = 0
+    part.each(count_the_letters)
+    var first = part[0]
+    if first == null or seen != 18 {
+        return -1
+    }
+    return after - before
+}
+
+func made_for_a_part_given_on(names: List<String>): Long {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    if longest(part) != 6 {
+        return -1
+    }
+    return after - before
+}
+
+func made_for_an_empty_part(names: List<String>): Long {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    seen = 0
+    part.each(count_the_letters)
+    if part.count != 0 or part[0] != null {
+        return -1
+    }
+    return after - before
+}
+
+func made_for_a_kept_part(names: List<String>): Long {
+    var before = program.live_allocations()
+    var part = names.copy()
+    var after = program.live_allocations()
+    kept.append(part)
+    return after - before
+}

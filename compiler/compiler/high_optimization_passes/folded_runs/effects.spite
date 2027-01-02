@@ -2,12 +2,11 @@
 
 var writes_of = Dictionary<String, List<String>>()
 var reads_of = Dictionary<String, List<String>>()
-var refusals = Dictionary<String, String>()
+var refusals = Dictionary<String, Boolean>()
 var visiting = List<String>()
 var writes = List<String>()
 var reads = List<String>()
 var tested = List<String>()
-var why = ""
 var comparisons: List<HighIntermediaryRepresentation.Values.MachineOperation.Operator> = [
     'equal'
     'not_equal'
@@ -170,16 +169,9 @@ func is_a_silent_function(function: Model.FunctionModel): Boolean {
     if writes_of.contains(key) {
         return true
     }
-    var refused = refusals[key]
-    if refused != null {
-        why = refused
-        return false
-    }
+    fallback not refusals.contains(key)
     var built = bodies[key]
-    if built == null or visiting.contains(key) {
-        why = "'{key}', which the compiler cannot read through"
-        return false
-    }
+    fallback built and not visiting.contains(key)
     var outer_writes = writes
     var outer_reads = reads
     var outer_tested = tested
@@ -195,7 +187,7 @@ func is_a_silent_function(function: Model.FunctionModel): Boolean {
     reads = outer_reads
     tested = outer_tested
     if not silent {
-        refusals[key] = why
+        refusals[key] = true
         return false
     }
     writes_of[key] = own_writes
@@ -226,12 +218,10 @@ func is_a_silent_statement(statement: Compiler.Statement): Boolean {
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
         return is_a_silent_value(statement.value)
     }
-    why = "a statement other than a store, a local, a setter call or a return when something is missing"
     return false
 }
 
 func is_a_presence_return(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
-    why = "a branch other than a return when something is missing"
     fallback branch.else_branch == null and branch.then_branch.statements.count == 1
     var only = branch.then_branch.statements[0]
     fallback only.class == HighIntermediaryRepresentation.Statements.Return and only.value == null
@@ -261,7 +251,6 @@ func is_a_silent_store(written: HighIntermediaryRepresentation.Statements.Assign
 }
 
 func is_a_silent_setter_call(evaluated: HighIntermediaryRepresentation.Statements.Evaluate): Boolean {
-    why = "a call other than a setter that stores and calls only such functions"
     fallback evaluated.waited == null
     fallback evaluated.value and evaluated.value.class == HighIntermediaryRepresentation.Values.Call
     var call = evaluated.value
@@ -284,7 +273,6 @@ func is_a_silent_value(value: Compiler.Value?): Boolean {
     if value == null {
         return true
     }
-    why = "a value that calls, makes or may stop"
     switch value {
         HighIntermediaryRepresentation.Values.WholeNumber: return true
         HighIntermediaryRepresentation.Values.DecimalNumber: return true

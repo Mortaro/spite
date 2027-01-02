@@ -111,7 +111,6 @@ func overlapped_from(block: HighIntermediaryRepresentation.Statements.Block, sta
     var run = RunOfWork(high, built_by_key, owner, enclosing.body, weights)
     var between = List<Compiler.Statement>()
     var waiting = List<Compiler.Statement>()
-    var last = first
     var end = start + 1
     var index = start + 1
     while index < block.statements.count {
@@ -124,12 +123,10 @@ func overlapped_from(block: HighIntermediaryRepresentation.Statements.Block, sta
             study(next)
             var is_begun = not run.works.is_empty or run.takes(first)
             if not is_begun or not run.takes(next) {
-                note_in_order(last, next, run.clash)
                 return ended_at(block, start, end, run, between, index)
             }
             waiting.each(between.append)
             waiting = List<Compiler.Statement>()
-            last = next
             end = index + 1
         } else if may_stand_before(statement, run) {
             waiting.append(statement)
@@ -218,18 +215,12 @@ func overlapped(
         var here = HeldHere(enclosing.body, last)
         var walks = run.walks_of_the_run()
         if here.finds_one(run.needing_a_check, walks) {
-            crash here.holder
-            note_all_in_order(
-                run,
-                "this function still uses `{here.name}` after them, which `{here.holder.shown}` may write",
-            )
             return end
         }
         checks_made = checks_made + 1
         var held = HeldApart(high, owner, run)
         asked = held.asked_as("{enclosing.function.name}$apart{checks_made}")
         if asked == null {
-            note_all_in_order(run, held.refusal)
             return end
         }
     }
@@ -259,7 +250,6 @@ func overlapped(
         place(block, start + index, statement)
         index = index + 1
     }
-    note_at_once(run)
     return start + written.count
 }
 
@@ -429,51 +419,4 @@ func take_out_of_the_frame(listed: HighIntermediaryRepresentation.Statements.Dec
     }
     fallback not source_name.is_empty and not handed.contains(source_name)
     handed.append(source_name)
-}
-
-func note_in_order(first: Work, second: Work, reason: String) {
-    crash owner
-    fallback first.size_asked == null and second.size_asked == null
-    high.ordered_call_paths.append(owner.file.path)
-    high.ordered_call_lines.append(second.line)
-    high.ordered_call_texts.append("`{first.shown}` and `{second.shown}` run one after the other: {reason}")
-}
-
-func note_all_in_order(run: RunOfWork, reason: String) {
-    var index = 1
-    while index < run.works.count {
-        var first = run.works[index - 1]
-        var second = run.works[index]
-        crash first
-        note_in_order(first, second, reason)
-        index = index + 1
-    }
-}
-
-func note_at_once(run: RunOfWork) {
-    crash owner
-    var first = run.works[0]
-    crash first
-    var names = List<String>()
-    var index = 0
-    while index < run.works.count {
-        var work = run.works[index]
-        names.append("`{work.shown}`")
-        index = index + 1
-    }
-    var shown = names.join(", ")
-    var reason = "none of them uses what another writes"
-    if not run.needing_a_check.is_empty {
-        reason = "each writes only what it alone holds, which is asked first, and when something else holds it too they run one after the other"
-    }
-    if run.works.any(is_asked_for_its_size) {
-        reason = "{reason}. They run one after the other when the program finds them too small"
-    }
-    high.calls_at_once_paths.append(owner.file.path)
-    high.calls_at_once_lines.append(first.line)
-    high.calls_at_once_texts.append("{shown} run at once: {reason}")
-}
-
-func is_asked_for_its_size(work: Work): Boolean {
-    return work.size_asked != null
 }

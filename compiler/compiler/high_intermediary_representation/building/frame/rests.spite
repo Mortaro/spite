@@ -19,9 +19,6 @@ var blocks = List<HighIntermediaryRepresentation.Statements.Block>()
 var made = List<HighIntermediaryRepresentation.HighFunction>()
 var made_count = 0
 var kept_reason = ""
-var kept_statements = List<Compiler.Statement>()
-var kept_paths = List<String>()
-var kept_reasons = List<String>()
 var nothing_is_started = false
 var polling_calls = List<HighIntermediaryRepresentation.Statements.Evaluate>()
 var reruns: Reruns
@@ -95,11 +92,7 @@ func pieces_in(block: HighIntermediaryRepresentation.Statements.Block?) {
         var statement = block.statements[index]
         pieces_inside(statement)
         if waits_in_place(statement) {
-            var before = calls.count
             make_a_piece(block, index)
-            if calls.count == before and not kept_reason.is_empty {
-                note_a_kept_wait(statement)
-            }
         }
         if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
             take_the_rest(block, index, statement)
@@ -152,20 +145,6 @@ func pieces_inside(statement: Compiler.Statement) {
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         pieces_in(statement)
     }
-}
-
-# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
-func note_a_kept_wait(statement: Compiler.Statement) {
-    var index = 0
-    while index < kept_statements.count {
-        fallback kept_statements[index] !== statement
-        index = index + 1
-    }
-    var owner = program.class_named(current.function.owner)
-    crash owner
-    kept_statements.append(statement)
-    kept_paths.append(owner.file.path)
-    kept_reasons.append(kept_reason)
 }
 
 func own_values_of(statement: Compiler.Statement): Accesses {
@@ -401,21 +380,6 @@ func take_back_the_tickets(
 func is_queued(high: HighIntermediaryRepresentation.HighFunction): Boolean {
     fallback high.function.parameters.last
     return high.function.parameters.last.name.starts_with("$")
-}
-
-# ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
-func runs_beside_the_frame(key: String, among: Reach): Boolean {
-    var index = 0
-    while index < calls.count {
-        var high = made[index]
-        var calling = calls[index]
-        if high and calling and high.function.key == key {
-            var number = among.site_number_of(calling)
-            return number >= 0 and among.is_a_started_site(number)
-        }
-        index = index + 1
-    }
-    return false
 }
 
 func enters_the_holder_of(turn: Turn): Boolean {

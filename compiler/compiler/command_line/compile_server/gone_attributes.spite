@@ -1,0 +1,135 @@
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+
+var names = List<String>()
+var rules = Validators.CommandLine.HotReload.Validator()
+var kept_defaults = Dictionary<String, String>()
+var moved_classes = List<String>()
+var added_names = List<String>()
+var changed_names = List<String>()
+var changed_classes = List<String>()
+var skeletons = ClassSkeletons()
+
+func start(
+    defaults: Dictionary<String, String>,
+    classes_to_move: List<String>,
+    names_added: List<String>,
+    defaults_changed: List<String>,
+    classes_changed: List<String>,
+    enums: ChangedEnums,
+) {
+    enums.keys = List<String>()
+    names = List<String>()
+    kept_defaults = defaults
+    moved_classes = classes_to_move
+    added_names = names_added
+    changed_names = defaults_changed
+    changed_classes = classes_changed
+}
+
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+func drop_the_removed(kept: Model.ClassModel, now: Model.ClassModel, removed_keys: List<String>) {
+    var staying = List<Model.AttributeModel>()
+    var index = 0
+    while index < kept.declared_attributes.count {
+        var attribute = kept.declared_attributes[index]
+        var key = "{now.key}.{attribute.name}"
+        if now.attribute_named(attribute.name) == null {
+            kept_defaults.remove_at(key)
+            names.append(key)
+            note_a_class(moved_classes, now.key)
+            drop_the_accessors(kept, attribute.name, removed_keys)
+        } else {
+            staying.append(attribute)
+        }
+        index = index + 1
+    }
+    fallback staying.count != kept.declared_attributes.count
+    kept.declared_attributes = staying
+}
+
+# ../../../documentation/hot_reload.md#an-attribute-of-another-type-is-laid-out-again
+func retype(kept: Model.ClassModel, now: Model.ClassModel) {
+    var index = 0
+    while index < kept.declared_attributes.count {
+        var attribute = kept.declared_attributes[index]
+        var retyped = now.attribute_named(attribute.name)
+        crash retyped
+        if not retyped.attribute_type.is_the_same_as(attribute.attribute_type) {
+            var key = "{now.key}.{attribute.name}"
+            kept.declared_attributes[index] = retyped
+            kept_defaults[key] = skeletons.default_text(retyped)
+            names.append(key)
+            added_names.append(key)
+            changed_names.append(key)
+            note_a_class(moved_classes, now.key)
+            note_a_class(changed_classes, now.key)
+            var renewed = List<String>()
+            drop_the_accessors(kept, attribute.name, renewed)
+        }
+        index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-removed-attribute-is-dropped
+func drop_the_accessors(kept: Model.ClassModel, attribute_name: String, dropped: List<String>) {
+    var staying = List<Model.FunctionModel>()
+    var getter = "get_{attribute_name}"
+    var setter = "set_{attribute_name}"
+    var index = 0
+    while index < kept.declared_functions.count {
+        var function = kept.declared_functions[index]
+        if function.name == getter or function.name == setter {
+            dropped.append(function.key)
+        } else {
+            staying.append(function)
+        }
+        index = index + 1
+    }
+    fallback staying.count != kept.declared_functions.count
+    kept.declared_functions = staying
+}
+
+func note_a_class(classes: List<String>, key: String) {
+    fallback not classes.contains(key)
+    classes.append(key)
+}
+
+# ../../../documentation/hot_reload.md#an-old-body-never-reads-an-attribute-that-is-gone
+func first_read(
+    high: HighIntermediaryRepresentation.HighProgram,
+    host: Model.ReloadHost,
+    rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
+): String {
+    fallback not names.is_empty
+    var keys = host.old_bodies.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var read = host.attributes_read_by_an_old_body(key, names)
+        if not read.is_empty {
+            return "the old body of {key} may still run and reads {read}, which the save removes"
+        }
+        index = index + 1
+    }
+    var renewed = Dictionary<String, Boolean>()
+    index = 0
+    while index < rebuilt.count {
+        var function = rebuilt[index].function
+        var is_known = host.digests.contains(function.key) and rules.is_written_by_the_program(high.model, function)
+        if is_known and host.is_called_otherwise(function.key, function.call_form) {
+            renewed[function.key] = true
+        }
+        index = index + 1
+    }
+    var renewed_keys = renewed.keys()
+    index = 0
+    while index < renewed_keys.count {
+        var key = renewed_keys[index]
+        var read = host.attributes_read_by(key, names)
+        if not read.is_empty and host.is_called_as_it_was(key, renewed) {
+            return "the old body of {key} may still run and reads {read}, which the save removes"
+        }
+        index = index + 1
+    }
+    return ""
+}

@@ -1,0 +1,37 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var state = FunctionLoweringState()
+
+func WorkingMemory(starting_state: FunctionLoweringState) {
+    state = starting_state
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func let_go_before_leaving() {
+    fallback state.high_function and not state.high_function.empties_at_its_end.is_empty
+    fallback not state.resumable_mode and not state.copies_for_the_bands
+    fallback state.locals.contains("this")
+    var holder = state.layout.program.class_named(state.high_function.function.owner)
+    fallback holder
+    var index = 0
+    while index < state.high_function.empties_at_its_end.count {
+        var name = state.high_function.empties_at_its_end[index]
+        var attribute = holder.attribute_named(name)
+        if attribute {
+            let_go_of(attribute)
+        }
+        index = index + 1
+    }
+}
+
+func let_go_of(attribute: Model.AttributeModel) {
+    var this_register = state.locals["this"]
+    crash this_register != null
+    fallback not state.layout.is_embedded(attribute) and not state.layout.is_lent(attribute)
+    fallback not state.layout.is_back(attribute) and not state.layout.links_to_its_maker(attribute)
+    var values = Values(state)
+    var nothing = values.lower_null(attribute.attribute_type)
+    nothing.owned = true
+    var statements = Statements(state)
+    statements.store_an_attribute(this_register, attribute, nothing, attribute.key)
+}
