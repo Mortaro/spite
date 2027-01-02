@@ -6,6 +6,7 @@ var kernel = DynamicLibrary()
 var mine: Long = 0
 var other: Long = 0
 var done = 0
+var waits_for_the_last_turn = false
 
 var _turns = 100
 var _for_ever = -1
@@ -30,19 +31,16 @@ func FirstTurns() {
     )
 }
 
-func start(own: Long, next: Long) {
+func start(own: Long, next: Long, is_the_first: Boolean) {
     mine = own
     other = next
+    waits_for_the_last_turn = is_the_first
 }
 
 func run() {
     var turn = 0
     while turn < _turns {
-        var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
-        call.arguments["waited"] = mine
-        call.arguments["milliseconds"] = _for_ever
-        var waited: Integer = call.call()
-        crash waited == 0
+        wait_for_my_turn()
         done = done + 1 + first_left(turn)
         var setting = DynamicLibrary.Call(kernel.declarations["SetEvent"])
         setting.arguments["event"] = other
@@ -50,6 +48,16 @@ func run() {
         crash answered != 0
         turn = turn + 1
     }
+    fallback waits_for_the_last_turn
+    wait_for_my_turn()
+}
+
+func wait_for_my_turn() {
+    var call = DynamicLibrary.Call(kernel.declarations["WaitForSingleObject"])
+    call.arguments["waited"] = mine
+    call.arguments["milliseconds"] = _for_ever
+    var waited: Integer = call.call()
+    crash waited == 0
 }
 
 func first_left(turn: Integer): Integer {

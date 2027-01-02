@@ -10257,13 +10257,13 @@ func weight_of(corner: Corner?): Integer {
 }
 ```
 
-Called a hundred million times on each of four threads, half with no corner, it took 640 ms before and takes as long as
+Called a hundred million times on each of four threads, always with no corner, it took 625 to 697 ms before and takes as long as
 the same function written with an `if`, about 90 ms.
 
 **What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
 in turns show one line each with its `repeated=`, instead of a line for each turn.
 
-**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/optimizing/threads_count_a_taken_fallback_on_their_own_line,
+**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/failure/fallback_lines_of_threads_taking_turns,
 tests/failure/fallback_lines_keep_their_order_across_threads.
 
 ## A program that notes no fallback reports no trail
