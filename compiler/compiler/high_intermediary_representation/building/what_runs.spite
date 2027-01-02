@@ -48,11 +48,17 @@ func reads_what_may_change(value: Compiler.Value): Boolean {
     if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
         return true
     }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
+    if value.class == HighIntermediaryRepresentation.Values.Call and not fills_a_made_list(value) {
         return true
     }
     var parts = path_parts.of(value)
     return parts.any(reads_what_may_change)
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func is_a_step_of_a_chain(value: Compiler.Value): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and not reads_an_item(value)
+    return lists.holds_items(value.function.owner) and lists.holds_items(value.value_type.name)
 }
 
 # ../../../documentation/architecture.md#the-left-side-runs-first

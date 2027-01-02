@@ -29,6 +29,18 @@ func test_an_item_outlives_the_place_of_its_list() {
     crash program.answers(["the boxes sit in their list: true", "a name: 22 0", "through another list: 2 4 0", "a call that throws the list away: 21 0", "a call that grows the list: 1001 2 40800", "a list nobody else holds: 200000 600000", "made from the one before: 39999800001 400001"])
 }
 
+func test_what_moved_into_a_list_outlives_it() {
+    var program = Started("optimizing", "what_moved_into_a_list_outlives_it")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["read after its row moved: 1525", "named before its row moved: 1525", "read after its holder moved: 1525", "named before its holder moved: 1525", "its list named before the holder moved: 1525", "read after its moved row grew: 1825 1325", "its list replaced before the append: 1425", "an item that may be missing: 1425", "named through a row: 9 9 0", "rows changed in a loop: 245000", "a text of a row: other number 3 0", "rows grown while one is walked: 301 3 6", "rows thrown away while one is walked: 1 1", "allocations: A frees: A"])
+}
+
+func test_objects_moved_in_a_circle_are_followed_once() {
+    var program = Started("optimizing", "objects_moved_in_a_circle_are_followed_once")
+    program.flags = ["--release"]
+    crash program.answers(["two that hold each other: 1525", "one that holds itself: 1275", "names that lead to each other: 1400", "thirty steps, each in two lists: 7 12 12 7 1"])
+}
+
 func test_items_handed_to_a_reader_sit_in_their_list() {
     var program = Started("optimizing", "items_handed_to_a_reader_sit_in_their_list")
     program.flags = ["--release"]
@@ -81,6 +93,12 @@ func test_a_list_held_only_by_a_list_lies_in_its_slot() {
     var program = Started("optimizing", "a_list_held_only_by_a_list_lies_in_its_slot")
     program.flags = ["--release"]
     crash program.answers(["rows of numbers, allocations for a row: 1", "total 18157948 8 1000", "given back: true 0", "grown in between 2000 304204", "from the row before 1001.5 1", "left before the append 4", "a row kept elsewhere 1 true 0", "empty rows, allocations for a row: 0", "one is filled later 1 0 2.5"])
+}
+
+func test_rows_of_objects_or_lists_lie_in_their_slot() {
+    var program = Started("optimizing", "rows_of_objects_or_lists_lie_in_their_slot")
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(["rows of objects, allocations for a row: 2", "spots 1002000", "rows of objects given back: true", "rows of lists, allocations for a row: 3", "sum 1498500", "rows of lists given back: true", "grown in between 2000 1506500", "grown in between given back: true", "grown after the append, allocations for a row: 3", "marks 1000 1002000", "grown after the append given back: true", "asked rows, allocations for a row: 1", "the asked row 2 7", "allocations: A frees: A"])
 }
 
 func test_an_item_with_a_part_lies_whole_only_while_it_is_small() {
@@ -878,7 +896,7 @@ func test_down_counter_ranges() {
 func test_drop_places_reported() {
     var program = Started("optimizing", "drop_places_reported")
     program.flags = ["--inspect=low-ir"]
-    crash program.answers(["guest 1 0", "member", "`first` at line 9: its last use hands it, uncounted, to the place that keeps it", "`shown` at line 14: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero", "`shown` at line 16: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero"])
+    crash program.answers(["guest 1 0", "member", "`shown` at line 14: overwritten: its holder takes a new value; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero", "`shown` at line 16: the end of its scope; nothing it reaches can close a cycle, so its count alone frees it; lives in registers: its count is a register, and its parts go when it reaches zero"])
 }
 
 func test_fallback_parts_traced_optimized() {
@@ -987,6 +1005,12 @@ func test_items_with_decimals_or_functions_sit_in_their_list() {
     var program = Started("optimizing", "items_with_decimals_or_functions_sit_in_their_list")
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["sums: 4495.5 1502501 8890", "a weight has its own memory: false", "a step has its own memory: false", "a label has its own memory: false"])
+}
+
+func test_items_with_decimals_lie_in_one_array_per_attribute() {
+    var program = Started("optimizing", "items_with_decimals_lie_in_one_array_per_attribute")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["weighed 93814, sensors 3007", "in one array per attribute: true"])
 }
 
 func test_jsx_generated_names_follow_tag_and_line() {

@@ -1889,7 +1889,30 @@ block when more than 16 links wait, and a call per link that is not a list's ite
 **What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
 `--debug-memory` counts.
 
-A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
+### A tree that keeps its children in a list keeps its pending list
+
+A class holding a `List` of its own kind could be freed as a [turned tree](#a-tree-nobody-sees-freed-is-turned-into-a-chain) too, with the parent
+kept in the count word of the child it goes into and the list's own length as the place to go on. That was built (#630) and taken out again,
+because it is faster only for some trees. Freeing them in a release program, first on fresh memory and then in the seventh round, once the
+memory of the rounds before is handed out again:
+
+| The tree | Pending list, first round | Turned, first round | Pending list, seventh round | Turned, seventh round |
+| --- | --- | --- | --- | --- |
+| 1,000,000 deep, a leaf beside each level | 68 to 75 ms | 55 to 59 ms | 199 to 206 ms | 300 to 367 ms |
+| full, 4 children to a node, 349,525 nodes | 12 to 14 ms | 14 to 16 ms | 34 to 35 ms | 34 to 49 ms |
+| one node with 1,000,000 children | 22 to 38 ms | 11 to 13 ms | 60 to 81 ms | 36 to 38 ms |
+| 100 children to a node, 1,010,101 nodes | 20 to 34 ms | 11 to 12 ms | 58 to 83 ms | 44 to 47 ms |
+
+Cachegrind counts one round of all four: 1,198 million instructions with the pending list and 748 million turned, 254 and 138 million reads, but
+6.3 and 7.2 million reads that miss the first cache. So the turned walk does less and waits more. Each of its steps loads the object, its list,
+the list's storage and the last item, and every load needs the one before it, so misses can't overlap. A deep tree with two children to a node
+pays that twice for each node: down into the leaf, back up through the count word, and down into the next. The pending list reads each next
+object from its own block, which stays in the cache. A node with many children is the other way round: the pending list then grows onto the heap
+and writes and reads every link once more, where the turned walk only counts down the list it already has.
+
+Which kind of tree a program builds is only known while it runs. What is left to try: a child that has no children of its own is freed where it
+lies, without going into it, so a leaf costs no way back up; and a list that holds more than the 16 links the frame has room for is turned,
+where a short one waits on the list.
 
 ### A tree nobody sees freed is turned into a chain
 
@@ -5487,13 +5510,19 @@ row.append(index)
 rows.append(row)
 ```
 
-A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+A `List` is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
 under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
-more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
-`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
-since a list of those has items of its own to let go of.
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers.
 
-Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+- **A row of objects or of lists** lies in its slot too, when what it holds [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself).
+  Its own items may lie in its buffer in turn: the rows of a `List<List<Spot>>` and of a `List<List<List<Integer>>>` all do. Freeing the outer
+  list lets go of what each row's items hold, then of the row's buffer. A row copied into its slot leaves its items there: the
+  list it came from is emptied first, so letting it go frees nothing the slot still holds.
+- **A row asked for whether it is there and holds anything**, as `crash rows[3]` asks, is a name for its slot while that is asked.
+- **A row of texts** stays on pointers as long as the program has a list of texts with [a hash index](#a-list-used-as-a-set-keeps-a-hash-index):
+  the index is a `Dictionary<String, Integer>`, whose keys are a list of texts again, so the class can lead back to itself.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot and tests/optimizing/rows_of_objects_or_lists_lie_in_their_slot.
 
 ### An object is finished in the slot it will have
 
@@ -5563,7 +5592,42 @@ holds the list, which stays as long as `box` does.
 A function called on an item (`boxes[1].told(this)`) has the same question, and no name to hold anything by. If the call may grow the list,
 write one of its items or change the way to it, the list holds pointers, as before.
 
-Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list.
+A list that may itself lie in the slot of another list can't be held this way, because an object in a slot has no count that keeps it.
+Where an item read through such a list would need the hold (`var spot = rows[2][0]`, and then `rows` grows), the lists of such lists
+hold pointers instead, and the row's own count keeps it.
+
+Checked by: tests/optimizing/an_item_outlives_the_place_of_its_list and tests/optimizing/what_moved_into_a_list_outlives_it.
+
+### A name read through an object that moved into its list
+
+```gdscript piece
+var spot = row[0]
+rows.append(row)
+rows = List<List<Spot>>()
+total = total + spot.size
+```
+
+Before the `append`, `row` is an object of its own. After it, `row` lies in the storage of `rows`, or has left its items there, so `spot`
+lives only as long as `rows` does, though no line between its making and its reading names `row`. So the way to a list follows a local into
+every list the function appends it to (`inline_items/given_to_lists.spite`, and `lists_holding` in the lowering): a write of that list's items,
+or anything that may change which list it is, counts as a change of the way to `row`. An attribute of an object that moved
+(`holder.spots`) is followed the same way.
+
+Objects may hold each other (`first.friends.append(second)` and `second.friends.append(first)`), two blocks may use the same names the other way
+round, and one object may move into many lists. So a walk follows each name once. A name met again is answered with yes, which is
+safe: the first meeting already put every class and attribute on its way among the watched ones, and a way that can't be followed ends the
+whole walk with no, wherever it was met. What is watched is compared with the statements only after the walk. The work so grows with the
+names and their appends, where thirty objects that each moved into two lists would have taken a billion steps.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it and tests/optimizing/objects_moved_in_a_circle_are_followed_once.
+
+### A name for an item in its slot is never counted
+
+`var door = doors[1]` names an address inside the list's storage when the items lie there, or `null` past the end. Its count says nothing, so
+none is taken and none is given back. Giving one back would write into the storage, and a block lets go of its names in the order they
+were declared: `doors` first, and then `door`, whose storage is gone by then.
+
+Checked by: tests/optimizing/what_moved_into_a_list_outlives_it.
 
 ### An object made from an item is made before the list grows
 
@@ -5642,7 +5706,8 @@ moves each array to its place in the larger room.
 
 **When it applies:** to such a list whose element's attributes are all numbers, whole or decimal, held in their own slots, whose
 items are only read and written for attributes (never the receiver of a function of the class, `sum_fingerprint` with
-a function member included). The list's `get_at` as a function is never called
+a function member included), and never named by a read that may find nothing (`var door = painted[1]`, then `crash door`), since an array
+has no item there to name. The list's `get_at` as a function is never called
 then; if it were, it would stop the program saying the item cannot be handed out whole.
 
 An object an item holds inside it is laid out the same way, one array per number it holds: an `Item` holding its
@@ -5653,6 +5718,10 @@ called on such a part (`items[index].owner.grow(4)`) or the part is replaced by 
 Checked by tests/unused/a_part_of_an_item_is_read_from_its_column and tests/lists/a_part_a_list_needs_whole.
 A list of drops with a `Float` position keeps one array of positions too: tests/optimizing/decimals_of_a_list_sit_in_one_array_each, and
 tests/optimizing/decimals_in_one_array_keep_their_bits for infinities, `nan` and minus zero.
+
+A `Double` or a `Float` takes its array like a whole number, eight or four bytes an item. A walk over a million `Particle`s, each a `Double`,
+a `Float` and an `Integer`, that adds up the `Double`s took 0.85 to 0.90 ms while the objects lay whole in the storage, and takes 0.65 to 0.70 ms
+(tests/optimizing/items_with_decimals_lie_in_one_array_per_attribute).
 
 **What a program can observe:** only time and memory.
 
@@ -10599,13 +10668,14 @@ func weight_of(corner: Corner?): Integer {
 ```
 
 **What the compiler writes.** A trail is 1088 bytes: where its newest line is, how many lines were written, and room for
-32 lines, each a place, how often it was taken in a row, and an epoch. `_trail_note` compares the place with the newest
+32 lines, each a place, how often it was taken in a row, an epoch and a moment. `_trail_note` compares the place with the newest
 line's and adds one to its count, or writes the next line over the oldest. Nothing is counted, no lock is taken and no
 list position is checked: a place is the address of a [text in the program's
 data](#a-text-literal-is-made-once-in-the-programs-data). The first trail is a room in the program's data, and a
 program without threads has no other. With threads each thread has its own, so no thread waits for another. A trail names
 the thread that has it, and the program keeps which trail wrote last: when that one belongs to the thread and its newest
-line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. Everything else is
+line is the same place, `_trail_note` adds one and is done, without asking for the thread's slot. It reads that newest
+line only for a trail of its own, so it never reads what another thread is counting. Everything else is
 `_trail_count$cold`, so the short part is copied into a loop.
 
 **Threads.** A thread takes a trail with its first line and gives it back when its work ends, with its lines still in
@@ -10618,6 +10688,39 @@ on each evaluation, and a development build call the library as written.
 **What a program can observe:** the time. Inside bands a place goes to the [log of the
 chunk](#a-call-that-only-changes-a-singleton-waits-for-the-join) as before, and the replay writes it on the trail of the
 thread that started the bands.
+
+## A thread counts on its own line until threads meet
+
+Threads of a program meet only where one starts others and where it waits for them: a call that runs at once, a band,
+a callback from C on a thread of its own. Each of these takes a trail or gives one back, and that raises the moment, a
+number of the program in a room of its own. A line keeps the moment it was last written in. While the moment stays,
+`_trail_count$cold` adds one to the thread's own newest line when it is the same place, whatever other threads wrote
+meanwhile: they run at the same time, so no order between them was there to keep. It reads the moment and which trail
+wrote last, which change only at a meeting or a new line, and writes only its own trail, so threads that take one
+`fallback` in a loop no longer pass the same memory between processors.
+
+When the moment has moved, it counts on the line only if no other trail wrote a line since, and else writes a new one.
+So what a thread did before it started others and what it does after waiting for them are still lines of their own, in
+the order of [the epoch](#a-crash-report-joins-the-trails).
+
+Two threads that C started, each taking one `fallback` a hundred million times, took 4.8 to 6.4 s and take 0.5 s.
+
+**What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
+in turns show one line each with its `repeated=`, instead of a line for each turn.
+
+**Lives in:** `lowering/fallback_trails.spite`. **Checked by:** tests/failure/fallback_lines_of_threads_taking_turns,
+tests/failure/fallback_lines_keep_their_order_across_threads.
+
+## A band counts a taken fallback in its log without a call
+
+Inside bands a taken `fallback` goes to the log of its chunk, so that the replay after the join writes the lines in the
+order of the list. When the newest entry of the log is the same place, `_trail_note$logged` adds one to its count and
+is done; only a new place calls `_deferred_ring_record$cold`. A `map` over four threads whose function takes one
+`fallback` every time took 652 to 687 ms for 400 million calls and takes 399 to 587 ms; with an `if` it takes 90 ms.
+
+**What a program can observe:** the time. The log holds the same entries as before.
+
+**Lives in:** `lowering/deferred_writing.spite`. **Checked by:** tests/optimizing/a_loop_notes_its_taken_fallback_without_a_call.
 
 ## A program that notes no fallback reports no trail
 
@@ -10636,9 +10739,9 @@ what it would have printed if it had kept them itself.
 
 **The order between threads.** The epoch is one number of the program, and a line keeps the one it was written in. It
 rises when a trail writes a line and another trail wrote the line before it, and a place that is taken again after
-another trail wrote is a new line. So what a thread did before it called C comes before the lines of the threads C
+another trail wrote, once threads have met, is a new line. So what a thread did before it called C comes before the lines of the threads C
 started, and what it does after waiting for them comes after. A thread that alone takes fallbacks never raises it. Lines
-of threads that ran at the same time come in the order the trails took turns, as they did in the order the lock was won.
+of threads that ran at the same time come in the order each was first written in, and [a line counts on while they run](#a-thread-counts-on-its-own-line-until-threads-meet).
 
 **Lives in:** `lowering/fallback_trails.spite`, `high_optimization_passes/trail_readers`. **Checked by:**
 tests/failure/fallback_lines_keep_their_order_across_threads, tests/failure/fallback_ring_threads, tests/failure/fallback_ring_earlier,
