@@ -935,6 +935,13 @@ func need_a_filling_function(
         values.go_on_past_a_mistake()
         return
     }
+    var forms = PassedForms(context, values)
+    var names = Model.AccessorNames()
+    var answering_name = names.answered_through(member.name, shape.key)
+    var written = forms.written_under(filler, function, member.parameters, answering_name)
+    if written {
+        function = written
+    }
     judge_the_function_types(function, filler.key, member, shape, shown)
     context.need(function)
 }
@@ -1474,6 +1481,10 @@ func has_the_member(
         return is_read_by_name(held_type, asked) or fits_the_needed_type(held_type, asked)
     }
     var function = model.function_named(member.name)
+    var forms = PassedForms(context, values)
+    if function and forms.is_written_for_each_call(model, function) {
+        return forms.can_be_written(function, member.parameters)
+    }
     if function {
         return has_the_function_types(function, model.key, member, shape)
     }

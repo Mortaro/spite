@@ -51,15 +51,111 @@ func mapped_call(
     var wanted = mapped_function_type(element, given_signature.answer, with_index)
     var fitting = Fitting(context, values)
     var fitted = fitting.fitted(function, wanted)
+    return written_call(receiver, owner, name, given_signature.answer, fitted)
+}
+
+# ../../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func written_call(
+    receiver: Compiler.Value,
+    owner: Model.ClassModel,
+    name: String,
+    answer: Model.Type,
+    passed: Compiler.Value,
+): Compiler.Value {
+    var library_members = Symbols.LibraryMembers()
+    var listed = receiver
+    var listing = owner
+    if owner.key.starts_with("Dictionary_of_") {
+        var held = owner.attribute_named(library_members.dictionary_held_values)
+        crash held
+        listed = HighIntermediaryRepresentation.Values.AttributeRead(receiver, held)
+        listing = context.class_of(held.attribute_type)
+    }
     var met = Desugaring.MetForm('list_form', context, values)
-    met.owner = owner
+    met.owner = listing
     met.name = name
-    met.held = given_signature.answer
+    met.held = answer
     desugaring.desugar(met)
     crash met.made
     var arguments = List<Compiler.Value>()
-    arguments.append(fitted)
-    return HighIntermediaryRepresentation.Values.Call(met.made, receiver, arguments, "", "")
+    arguments.append(passed)
+    return HighIntermediaryRepresentation.Values.Call(met.made, listed, arguments, "", "")
+}
+
+# ../../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func is_written_for_each_call(owner: Model.ClassModel, function: Model.FunctionModel): Boolean {
+    var declaration = function.declaration
+    fallback declaration
+    fallback declaration.body == null and not function.name.starts_with("_")
+    var library = Mapping.LibraryFile()
+    fallback library.holds(declaration.path)
+    return walked_element_of(owner) != null or owner.key.starts_with("Dictionary_of_")
+}
+
+# ../../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func can_be_written(function: Model.FunctionModel, taken: List<Model.ParameterModel>): Boolean {
+    fallback taken.count == 1
+    var first = taken[0]
+    crash first != null
+    var passed = first.parameter_type
+    fallback passed.kind == 'function' and not passed.is_nullable
+    var signature = passed.signature_or_empty()
+    fallback signature.answer
+    var declared = function.parameters.first
+    if declared == null {
+        return true
+    }
+    var declared_signature = declared.parameter_type.signature_or_empty()
+    fallback declared_signature.answer
+    var fitting = Fitting(context, values)
+    return fitting.satisfies(signature.answer, declared_signature.answer)
+}
+
+# ../../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func written_under(
+    owner: Model.ClassModel,
+    function: Model.FunctionModel,
+    taken: List<Model.ParameterModel>,
+    name: String,
+): Model.FunctionModel? {
+    fallback is_written_for_each_call(owner, function) and can_be_written(function, taken)
+    var known = owner.function_named(name)
+    if known {
+        context.need(known)
+        return known
+    }
+    var first = taken[0]
+    crash first != null
+    var signature = first.parameter_type.signature_or_empty()
+    crash signature.answer
+    var own_type = owner.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var read = HighIntermediaryRepresentation.Values.LocalRead(first.parameter_type, first.name)
+    var called = written_call(own, owner, function.name, signature.answer, read)
+    var is_synthetic = true
+    var made = Model.FunctionModel(
+        name,
+        owner.key,
+        called.value_type,
+        null,
+        null,
+        null,
+        null,
+        is_synthetic,
+        false,
+        false,
+        false,
+    )
+    made.answers_for = function.name
+    made.parameters.append(first)
+    owner.declared_functions.append(made)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    var answered = HighIntermediaryRepresentation.Statements.Return(called, 0)
+    body.statements.append(answered)
+    var forwarding = HighIntermediaryRepresentation.HighFunction(made, body)
+    context.synthetic_functions.append(forwarding)
+    context.need(made)
+    return made
 }
 
 # ../../../../documentation/collections.md#a-range-of-numbers

@@ -372,13 +372,29 @@ func function_value(function: Model.FunctionModel): Compiler.Value {
 
 func bound_function_value(function: Model.FunctionModel, receiver: Compiler.Value): Compiler.Value {
     values.judge_a_called_copy(function)
-    context.need(function)
-    var parameter_types = function.parameters.map_parameter_type()
-    var signature = Model.Signature(parameter_types, function.answer, false)
+    var taken = written_as_a_value(function, receiver)
+    context.need(taken)
+    var parameter_types = taken.parameters.map_parameter_type()
+    var signature = Model.Signature(parameter_types, taken.answer, false)
     var function_type = Model.Type('function', "Spite.Function")
     function_type.signature = signature
-    context.note_a_taken_function(function, receiver.value_type)
-    return HighIntermediaryRepresentation.Values.Function.Value(function_type, function, receiver)
+    context.note_a_taken_function(taken, receiver.value_type)
+    return HighIntermediaryRepresentation.Values.Function.Value(function_type, taken, receiver)
+}
+
+# ../../../../documentation/high_representation.md#a-form-a-list-answers-is-a-plain-member
+func written_as_a_value(function: Model.FunctionModel, receiver: Compiler.Value): Model.FunctionModel {
+    var declaration = function.declaration
+    if declaration == null or declaration.body != null {
+        return function
+    }
+    var owner = values.present_class_of(receiver)
+    var forms = PassedForms(context, values)
+    var written = forms.written_under(owner, function, function.parameters, "_{function.name}_as_a_value")
+    if written {
+        return written
+    }
+    return function
 }
 
 # ../../../../documentation/values_and_types.md#named-numbers

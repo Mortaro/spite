@@ -690,10 +690,10 @@ func call_a_filler(
         lowering.switch_to(next)
         return
     }
-    check_own_class_arguments(call, filler, arguments)
+    var own_arguments = check_own_class_arguments(call, filler, arguments)
     var passed = List<Integer>()
     passed.append(own)
-    arguments.each(passed.append)
+    own_arguments.each(passed.append)
     var member_name = call.member.name
     var filling_class = state.layout.program.class_named(filler.name)
     if filling_class and call.member.is_an_attribute {
@@ -936,22 +936,42 @@ func check_own_class_arguments(
     call: HighIntermediaryRepresentation.Values.ShapeCall,
     filler: Model.Type,
     arguments: List<Integer>,
-) {
+): List<Integer> {
+    var given = arguments.copy()
     var model = state.layout.program.class_named(filler.name)
-    fallback model
+    if model == null {
+        return given
+    }
     var filling = model.function_named(call.member.name)
-    fallback filling
+    if filling == null {
+        return given
+    }
     var index = 0
     while index < filling.parameters.count and index < arguments.count {
         var parameter = filling.parameters[index]
         var wanted = call.member.parameters[index]
         var argument = arguments[index]
-        var takes_its_own = parameter.parameter_type.name == filler.name and parameter.parameter_type.kind == 'object'
+        var takes_a_number = parameter.parameter_type.kind == 'scalar'
+        var takes_an_object = parameter.parameter_type.kind == 'object'
+        var takes_its_own = parameter.parameter_type.name == filler.name and (takes_an_object or takes_a_number)
         if wanted and takes_its_own and wanted.parameter_type.kind == 'shape' {
             check_an_own_class(call, model, argument)
+            if takes_a_number {
+                given[index] = number_out_of_its_box(argument)
+            }
         }
         index = index + 1
     }
+    return given
+}
+
+# ../../../../documentation/values_and_types.md#a-number-library-declares-the-type-it-needs
+func number_out_of_its_box(boxed: Integer): Integer {
+    var lowering = FunctionLowering(state)
+    var number = lowering.new_register()
+    var unboxed = LowIntermediaryRepresentation.Instructions.Load(number, boxed, 16, 'bits_64', true, "", false)
+    lowering.emit(unboxed)
+    return number
 }
 
 func check_an_own_class(
