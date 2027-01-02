@@ -87,9 +87,7 @@ func place_the_loop() {
     var head = state.function.blocks[state.header]
     crash head
     made.place = head.place
-    if state.head_sum >= 0 {
-        take_the_shift_off_the_bound(made)
-    }
+    take_the_shifts_off_the_limits(made)
     made.instructions.append(state.looping)
     var back = LowIntermediaryRepresentation.Instructions.Jump(state.header)
     made.instructions.append(back)
@@ -131,25 +129,32 @@ func place_the_loop() {
 }
 
 # ../../../documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
-func take_the_shift_off_the_bound(made: LowIntermediaryRepresentation.LowBlock) {
-    var bound = state.looping.limits[0]
-    crash bound != null
-    var shift = state.function.register_count
-    var shifted = shift + 1
-    state.function.register_count = shift + 2
-    var constant = LowIntermediaryRepresentation.Instructions.Constant(shift, state.head_shift)
-    made.instructions.append(constant)
-    var taking = LowIntermediaryRepresentation.Instructions.Arithmetic(
-        shifted,
-        'subtract',
-        bound,
-        shift,
-        'bits_64',
-        true,
-        false,
-    )
-    made.instructions.append(taking)
-    state.looping.limits[0] = shifted
+func take_the_shifts_off_the_limits(made: LowIntermediaryRepresentation.LowBlock) {
+    var lanes = Lanes(state)
+    var index = 0
+    while index < state.looping.limits.count {
+        var shift = lanes.long_at(state.limit_shifts, index)
+        if shift > 0 {
+            var limit = lanes.integer_at(state.looping.limits, index)
+            var held = state.function.register_count
+            var shifted = held + 1
+            state.function.register_count = held + 2
+            var constant = LowIntermediaryRepresentation.Instructions.Constant(held, shift)
+            made.instructions.append(constant)
+            var taking = LowIntermediaryRepresentation.Instructions.Arithmetic(
+                shifted,
+                'subtract',
+                limit,
+                held,
+                'bits_64',
+                true,
+                false,
+            )
+            made.instructions.append(taking)
+            state.looping.limits[index] = shifted
+        }
+        index = index + 1
+    }
 }
 
 func redirect(from_block: Integer, to_block: Integer) {

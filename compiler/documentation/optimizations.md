@@ -12399,11 +12399,11 @@ Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
 ### A loop that looks ahead runs in lanes
 
 ```gdscript piece
-func differences(numbers: List<Integer>, into: List<Integer>) {
+func changed_bits(numbers: List<Integer>, into: List<Integer>) {
     var index = 0
     while index + 1 < numbers.count {
         crash numbers[index + 1] != null and numbers[index] != null
-        into[index] = numbers[index + 1] - numbers[index]
+        into[index] = numbers[index + 1].bits_exclusive_or(numbers[index])
         index = index + 1
     }
 }
@@ -12411,9 +12411,10 @@ func differences(numbers: List<Integer>, into: List<Integer>) {
 
 A loop may test its counter plus a number in its head, to read the items after the one it stands at. The vector loop runs while
 the counter is below the bound less that number, worked out once before the loop, and reads `index + 1` as the counter of each lane
-plus one.
+plus one. A test of a list's bounds on `index + 2` inside the loop is a limit the same way: the vector loop stays below the count less 2.
 
-- **When it applies:** to a head that adds a whole number from 1 to 65536 to the counter, in 32 bits, where the compiler knows the sum fits.
+- **When it applies:** to a head that adds a whole number from 1 to 65536 to the counter, in 32 bits, where the compiler knows the sum fits,
+  and to a test `index + n < limit` or `index + n >= limit` inside the loop that stops the program, with `n` from 1 to 65536.
 - **When it does not:** a head that adds a number the loop is given, or one that subtracts.
 - **What a program can observe:** only time. A loop that writes an item a later pass reads, as `numbers[index + 1] = numbers[index + 1] + numbers[index]`
   does, runs as written, because its two places in the list overlap.
