@@ -230,7 +230,7 @@ func forget_the_released(call: LowIntermediaryRepresentation.Instructions.Call, 
     fallback call.function == "_release"
     var index = 0
     while index < call.arguments.count {
-        var argument = call.arguments[index]
+        var argument = call.arguments[index].number
         move_the_count(argument, known, -1)
         index = index + 1
     }
@@ -500,7 +500,13 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
     var made_limit = LowIntermediaryRepresentation.Instructions.Constant(limit, block_size)
     placed.append(made_limit)
     var fits = new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(fits, 'less_or_equal', allocate.size.number, limit, true)
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(
+        fits,
+        'less_or_equal',
+        allocate.size.number,
+        limit,
+        true,
+    )
     placed.append(compared)
     var block = function.blocks[placing_block]
     crash block
@@ -542,7 +548,11 @@ func place_a_text(allocate: LowIntermediaryRepresentation.Instructions.Allocate)
 func room_of(allocate: LowIntermediaryRepresentation.Instructions.Allocate, size: Integer): List<Compiler.Instruction> {
     var made = List<Compiler.Instruction>()
     if facts.tag_offset == 0 or allocate.class_id <= 0 {
-        var room = LowIntermediaryRepresentation.Instructions.FrameRoom(allocate.target.number, size, allocate.zeroed_bytes)
+        var room = LowIntermediaryRepresentation.Instructions.FrameRoom(
+            allocate.target.number,
+            size,
+            allocate.zeroed_bytes,
+        )
         made.append(room)
         return made
     }
@@ -793,8 +803,9 @@ func place_a_call(call: LowIntermediaryRepresentation.Instructions.Call): Boolea
         placed.append(call)
         return false
     }
-    var object = call.arguments[0]
-    crash object != null
+    var object_register = call.arguments[0]
+    crash object_register
+    var object = object_register.number
     var mode = facts.mode_of(object)
     if mode == 0 or mode == 4 or mode == 5 {
         placed.append(call)
@@ -918,7 +929,7 @@ func free_the_parts_at_zero(
         while index < children.count {
             var child = children[index]
             var held = held_part(root, object, child, freeing)
-            var arguments = List<Integer>()
+            var arguments = List<LowIntermediaryRepresentation.Register>()
             arguments.append(held)
             var plainly = counts_a_part_plainly(root, index)
             var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
@@ -996,7 +1007,7 @@ func count_down_known(
         var child_field = facts.field_of(root, child)
         crash child_field >= 0
         var held = shared_register(child_field)
-        var arguments = List<Integer>()
+        var arguments = List<LowIntermediaryRepresentation.Register>()
         arguments.append(held)
         var plainly = counts_a_part_plainly(root, index)
         var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
@@ -1008,8 +1019,9 @@ func count_down_known(
 
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func keep_a_suspect(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
-    var object = call.arguments[0]
-    crash object != null
+    var object_register = call.arguments[0]
+    crash object_register
+    var object = object_register.number
     var mode = facts.mode_of(object)
     fallback mode == 0 or mode == 4 or mode == 5
     placed.append(call)

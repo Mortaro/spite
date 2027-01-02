@@ -10,9 +10,11 @@ func Calls(starting_state: FunctionLoweringState) {
     state = starting_state
 }
 
-func lowered_call_arguments(call: HighIntermediaryRepresentation.Values.Call): List<Integer> {
+func lowered_call_arguments(
+    call: HighIntermediaryRepresentation.Values.Call,
+): List<LowIntermediaryRepresentation.Register> {
     var lowering = FunctionLowering(state)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     var receiver = lowering.lower_value(call.receiver)
     crash call.receiver
     var unknown = unknown_callees()
@@ -158,7 +160,11 @@ func keeps_the_attribute(attribute: Model.AttributeModel, called_keys: List<Stri
     return not state.assignments.may_assign(called_keys, attribute)
 }
 
-func add_arguments(arguments: List<Integer>, values: List<Compiler.Value>, called_keys: List<String>) {
+func add_arguments(
+    arguments: List<LowIntermediaryRepresentation.Register>,
+    values: List<Compiler.Value>,
+    called_keys: List<String>,
+) {
     var lowering = FunctionLowering(state)
     var callee = taking_callee(called_keys)
     var index = 0
@@ -296,7 +302,7 @@ func lower_call(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     }
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     var calling = List<String>()
     calling.append(called_key)
     crash call.receiver
@@ -326,7 +332,7 @@ func sleep_answering_the_prompt(call: HighIntermediaryRepresentation.Values.Call
     var lowering = FunctionLowering(state)
     var statements = Statements(state)
     var milliseconds = sleep_milliseconds(call)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(milliseconds)
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, "_prompt_sleep", arguments, -1, false)
     lowering.emit(called)
@@ -371,7 +377,7 @@ func noted_on_the_trail(call: HighIntermediaryRepresentation.Values.Call): Lower
     var joins = TextJoins(lowering)
     var text = joins.constant_text(site.text)
     var nobody = lowering.constant(0)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(nobody)
     passed.append(text.value)
     var noted = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_note", passed, -1, false)
@@ -383,7 +389,7 @@ func noted_on_the_trail(call: HighIntermediaryRepresentation.Values.Call): Lower
 func gather_the_trails(call: HighIntermediaryRepresentation.Values.Call) {
     var lowering = FunctionLowering(state)
     var ring = lowering.lower_value(call.receiver)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(ring.value)
     var gathered = LowIntermediaryRepresentation.Instructions.Call(-1, "_trail_gather", passed, -1, false)
     lowering.emit(gathered)
@@ -395,7 +401,11 @@ func leaves_the_items(calling: List<String>, list_key: String): Boolean {
 }
 
 # ../../../documentation/optimizations.md#an-item-a-call-cannot-let-go-is-passed-without-counting
-func add_arguments_nobody_takes(arguments: List<Integer>, values: List<Compiler.Value>, called_keys: List<String>) {
+func add_arguments_nobody_takes(
+    arguments: List<LowIntermediaryRepresentation.Register>,
+    values: List<Compiler.Value>,
+    called_keys: List<String>,
+) {
     var index = 0
     while index < values.count {
         var value = values[index]
@@ -408,7 +418,10 @@ func add_arguments_nobody_takes(arguments: List<Integer>, values: List<Compiler.
     }
 }
 
-func finished_call(call: HighIntermediaryRepresentation.Values.Call, arguments: List<Integer>): Lowered {
+func finished_call(
+    call: HighIntermediaryRepresentation.Values.Call,
+    arguments: List<LowIntermediaryRepresentation.Register>,
+): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var target = -1
@@ -549,7 +562,7 @@ func point_back_at_the_owner(object: Integer, receiver: Lowered, owner_type: Mod
     var slot_register = lowering.constant(slot)
     var stored_slot = LowIntermediaryRepresentation.Instructions.Store(object, 48, slot_register, 'bits_64', "", false)
     lowering.emit(stored_slot)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(receiver.value)
     arguments.append(slot_register)
     var pointed = LowIntermediaryRepresentation.Instructions.Call(-1, "_point_back", arguments, -1, false)
@@ -589,7 +602,7 @@ func lower_function_value_call(call: HighIntermediaryRepresentation.Values.Funct
         false,
     )
     lowering.emit(loaded_receiver)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(receiver)
     add_arguments_nobody_takes(arguments, call.arguments, callees)
     var target = -1
@@ -626,7 +639,7 @@ func functions_that_reach(called: Compiler.Value): List<String> {
 func call_a_value_that_may_wait(
     plain: LowIntermediaryRepresentation.Instructions.CallAt,
     called: Integer,
-    arguments: List<Integer>,
+    arguments: List<LowIntermediaryRepresentation.Register>,
     target: Integer,
     presence: Integer,
 ) {
@@ -688,7 +701,7 @@ func lower_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall)
     } else {
         address = symbol_address(call, library.value)
     }
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     var decimal_sizes = List<Integer>()
     var struct_words = List<Integer>()
     var callbacks = Callbacks(lowering)
@@ -838,7 +851,7 @@ func site_number_of(text: String): Long {
 func set_the_foreign_slot(offset: Integer, value: Integer) {
     var lowering = FunctionLowering(state)
     var slot = foreign_slot(offset)
-    var setting = List<Integer>()
+    var setting = List<LowIntermediaryRepresentation.Register>()
     setting.append(slot)
     setting.append(value)
     var set = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_written", setting)
@@ -848,7 +861,7 @@ func set_the_foreign_slot(offset: Integer, value: Integer) {
 func foreign_slot_value(offset: Integer): Integer {
     var lowering = FunctionLowering(state)
     var slot = foreign_slot(offset)
-    var asking = List<Integer>()
+    var asking = List<LowIntermediaryRepresentation.Register>()
     asking.append(slot)
     var value = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(value, "thread_slot_read", asking)

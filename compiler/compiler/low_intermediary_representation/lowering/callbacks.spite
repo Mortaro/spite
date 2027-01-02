@@ -26,7 +26,7 @@ func handed_for_the_call(argument: Compiler.Value): Integer {
     var message = "spite: C called '{name}' ({source}:{line}) after the foreign call that handed it over had returned, or on another thread: a function C keeps, or calls from a thread of its own, is handed over as a ForeignCallback the program keeps for as long as C may call it\n"
     var key = call_trampoline(argument.value_type, label, message)
     var index = thread_slot_of(label)
-    var asking = List<Integer>()
+    var asking = List<LowIntermediaryRepresentation.Register>()
     asking.append(index)
     var old_value = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(old_value, "thread_slot_read", asking)
@@ -41,7 +41,7 @@ func handed_for_the_call(argument: Compiler.Value): Integer {
 }
 
 func set_the_thread_slot(making: FunctionLowering, index: Integer, value: Integer) {
-    var setting = List<Integer>()
+    var setting = List<LowIntermediaryRepresentation.Register>()
     setting.append(index)
     setting.append(value)
     var set = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_written", setting)
@@ -65,7 +65,7 @@ func thread_slot_of(label: Integer): Integer {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_new, claiming, known)
     lowering.emit(test)
     lowering.switch_to(claiming)
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var made = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.SystemPrimitive(made, "thread_slot", no_arguments)
     lowering.emit(allocated)
@@ -105,7 +105,7 @@ func thread_slot_of(label: Integer): Integer {
     var lost_test = LowIntermediaryRepresentation.Instructions.Branch(lost, giving_back, won)
     lowering.emit(lost_test)
     lowering.switch_to(giving_back)
-    var freeing = List<Integer>()
+    var freeing = List<LowIntermediaryRepresentation.Register>()
     freeing.append(made)
     var freed = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "thread_slot_given_back", freeing)
     lowering.emit(freed)
@@ -193,7 +193,7 @@ func call_trampoline(function_type: Model.Type, label: Integer, message: String)
         false,
     )
     making.emit(taken)
-    var asking = List<Integer>()
+    var asking = List<LowIntermediaryRepresentation.Register>()
     asking.append(index)
     var value = making.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(value, "thread_slot_read", asking)
@@ -216,7 +216,7 @@ func take_the_c_parameters(
     making: FunctionLowering,
     parameter_types: List<Model.Type>,
     context_at: Integer,
-): List<Integer> {
+): List<LowIntermediaryRepresentation.Register> {
     var count = parameter_types.count
     if context_at >= 0 {
         count = count + 1
@@ -229,7 +229,7 @@ func take_the_c_parameters(
         index = index + 1
     }
     making.state.function.parameter_count = count
-    var converted = List<Integer>()
+    var converted = List<LowIntermediaryRepresentation.Register>()
     var written_index = 0
     var parameter_index = 0
     while written_index < count {
@@ -325,7 +325,7 @@ func stop_in(making: FunctionLowering, stopping: Integer, message: String) {
 func call_through(
     making: FunctionLowering,
     value: Integer,
-    parameters: List<Integer>,
+    parameters: List<LowIntermediaryRepresentation.Register>,
     function_type: Model.Type,
     entered: Integer,
 ) {
@@ -352,7 +352,7 @@ func call_through(
         false,
     )
     making.emit(loaded_receiver)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(receiver)
     parameters.each(arguments.append)
     var target = -1
@@ -374,7 +374,7 @@ func call_through(
 func call_through_held_back(
     making: FunctionLowering,
     value: Integer,
-    parameters: List<Integer>,
+    parameters: List<LowIntermediaryRepresentation.Register>,
     function_type: Model.Type,
     entered: Integer,
 ) {
@@ -402,12 +402,12 @@ func call_through_held_back(
         false,
     )
     making.emit(loaded_receiver)
-    var counted = List<Integer>()
+    var counted = List<LowIntermediaryRepresentation.Register>()
     counted.append(receiver)
     var owner = making.new_register()
     var held = LowIntermediaryRepresentation.Instructions.Call(owner, "_back_counted", counted, -1, false)
     making.emit(held)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(owner)
     parameters.each(arguments.append)
     var target = -1
@@ -560,7 +560,7 @@ func kept_with_a_context(
     dropped: String,
 ): String {
     write_the_place_taker()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(value)
     var ticket = lowering.new_register()
     var cell = lowering.new_register()
@@ -930,7 +930,7 @@ func enter(making: FunctionLowering): Integer {
     }
     lowering.state.note_it_enters_the_cycles()
     var entered = making.new_register()
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var called = LowIntermediaryRepresentation.Instructions.Call(entered, "_cycle_enter", no_arguments, -1, false)
     making.emit(called)
     return entered
@@ -940,7 +940,7 @@ func leave(making: FunctionLowering, entered: Integer) {
     var singletons = Singletons(making.state)
     singletons.give_the_trail_back()
     fallback entered >= 0
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(entered)
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_leave", arguments, -1, false)
     making.emit(called)

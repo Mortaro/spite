@@ -410,10 +410,10 @@ func registers_of(wants_uses: Boolean): List<Integer> {
     return found
 }
 
-func live_ins(defined: List<Boolean>): List<Integer> {
+func live_ins(defined: List<Boolean>): List<LowIntermediaryRepresentation.Register> {
     var read = registers_of(true)
     var used = marks_of(read)
-    var found = List<Integer>()
+    var found = List<LowIntermediaryRepresentation.Register>()
     var register = 0
     while register < register_total {
         var comes_in = used[register] == true and defined[register] != true
@@ -453,7 +453,7 @@ func move_the_region(entry: Integer) {
     var parameter = 0
     while parameter < shift {
         var passed = incoming[parameter]
-        renaming.renames[passed] = parameter
+        renaming.renames[passed.number] = parameter
         parameter = parameter + 1
     }
     var line = 0
@@ -571,7 +571,12 @@ func kept_position(block_index: Integer, positions: List<Integer>): Integer {
     return positions[block_index]
 }
 
-func write_the_call(entry: Integer, key: String, incoming: List<Integer>, line: Integer) {
+func write_the_call(
+    entry: Integer,
+    key: String,
+    incoming: List<LowIntermediaryRepresentation.Register>,
+    line: Integer,
+) {
     var stub = function.blocks[entry]
     crash stub
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, incoming, -1, false)

@@ -59,7 +59,7 @@ func read_unless_eight_at_a_time(instruction: Compiler.Instruction) {
 func read_join(joining: LowIntermediaryRepresentation.Instructions.Join) {
     uses.clear()
     defines.clear()
-    joining.sources.each(use)
+    joining.sources.each(use_a_register)
     define(joining.target.number)
 }
 
@@ -83,13 +83,13 @@ func read_select(selecting: LowIntermediaryRepresentation.Instructions.Select) {
 
 func read_vector_loop(looping: LowIntermediaryRepresentation.Instructions.VectorLoop) {
     use(looping.counter.number)
-    looping.limits.each(use)
-    looping.accumulators.each(use)
+    looping.limits.each(use_a_register)
+    looping.accumulators.each(use_a_register)
     looping.setup.each(use_a_step)
     looping.body.each(use_a_step)
-    looping.disjoint_bases.each(use)
+    looping.disjoint_bases.each(use_a_register)
     define(looping.counter.number)
-    looping.accumulators.each(define)
+    looping.accumulators.each(define_a_register)
 }
 
 func use_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
@@ -99,6 +99,14 @@ func use_a_step(step: LowIntermediaryRepresentation.Vector.Step) {
 
 func read_frame_room(room: LowIntermediaryRepresentation.Instructions.FrameRoom) {
     define(room.target.number)
+}
+
+func use_a_register(register: LowIntermediaryRepresentation.Register) {
+    use(register.number)
+}
+
+func define_a_register(register: LowIntermediaryRepresentation.Register) {
+    define(register.number)
 }
 
 func use(register: Integer) {
@@ -187,13 +195,13 @@ func read_store(store: LowIntermediaryRepresentation.Instructions.Store) {
 }
 
 func read_call(call: LowIntermediaryRepresentation.Instructions.Call) {
-    call.arguments.each(use)
+    call.arguments.each(use_a_register)
     define(call.target.number)
     define(call.presence.number)
 }
 
 func read_call_at(call: LowIntermediaryRepresentation.Instructions.CallAt) {
-    call.arguments.each(use)
+    call.arguments.each(use_a_register)
     use(call.address.number)
     define(call.target.number)
     define(call.presence.number)
@@ -205,12 +213,12 @@ func read_return(returned: LowIntermediaryRepresentation.Instructions.Return) {
 }
 
 func read_import_call(calling: LowIntermediaryRepresentation.Instructions.ImportCall) {
-    calling.arguments.each(use)
+    calling.arguments.each(use_a_register)
     define(calling.target.number)
 }
 
 func read_system_primitive(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive) {
-    calling.arguments.each(use)
+    calling.arguments.each(use_a_register)
     define(calling.target.number)
 }
 
@@ -222,7 +230,7 @@ func read_compare_exchange(exchanging: LowIntermediaryRepresentation.Instruction
 }
 
 func read_stop(stop: LowIntermediaryRepresentation.Instructions.Stop) {
-    stop.numbers.each(use)
+    stop.numbers.each(use_a_register)
 }
 
 func most_register_of(function: LowIntermediaryRepresentation.LowFunction): Integer {

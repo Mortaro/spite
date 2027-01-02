@@ -529,7 +529,7 @@ func lower_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Lo
     var receiver = lowered_receiver(call.receiver)
     crash call.receiver
     calls.passed_on(receiver, call.receiver, filled, call.arguments, 0)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     calls.add_arguments(arguments, call.arguments, filled)
     var target = -1
     var presence = -1
@@ -558,7 +558,7 @@ func lower_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall): Lo
 func call_the_fillers(
     call: HighIntermediaryRepresentation.Values.ShapeCall,
     receiver: Lowered,
-    arguments: List<Integer>,
+    arguments: List<LowIntermediaryRepresentation.Register>,
     target: Integer,
     presence: Integer,
 ) {
@@ -614,7 +614,7 @@ func call_a_filler(
     filler: Model.Type,
     received: Lowered,
     class_id: Integer,
-    arguments: List<Integer>,
+    arguments: List<LowIntermediaryRepresentation.Register>,
     target: Integer,
     presence: Integer,
     after: Integer,
@@ -691,7 +691,7 @@ func call_a_filler(
         return
     }
     check_own_class_arguments(call, filler, arguments)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(own)
     arguments.each(passed.append)
     var member_name = call.member.name
@@ -750,7 +750,13 @@ func filling_answer(filling_class: Model.ClassModel?, member_name: String): Mode
 }
 
 # ../../../../documentation/values_and_types.md#what-fits-a-type
-func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, read: Model.Type, target: Integer) {
+func call_and_box(
+    key: String,
+    passed: List<LowIntermediaryRepresentation.Register>,
+    answer_type: Model.Type,
+    read: Model.Type,
+    target: Integer,
+) {
     var lowering = FunctionLowering(state)
     var two_words = TwoWordValues(state)
     var answer = answer_of_a_filler(key, passed, answer_type)
@@ -763,7 +769,7 @@ func call_and_box(key: String, passed: List<Integer>, answer_type: Model.Type, r
 # ../../../documentation/low_representation.md#a-number-in-a-union-is-two-words
 func call_into_a_union(
     key: String,
-    passed: List<Integer>,
+    passed: List<LowIntermediaryRepresentation.Register>,
     answer_type: Model.Type,
     target: Integer,
     presence: Integer,
@@ -777,7 +783,11 @@ func call_into_a_union(
     lowering.emit(copied_class)
 }
 
-func answer_of_a_filler(key: String, passed: List<Integer>, answer_type: Model.Type): Lowered {
+func answer_of_a_filler(
+    key: String,
+    passed: List<LowIntermediaryRepresentation.Register>,
+    answer_type: Model.Type,
+): Lowered {
     var lowering = FunctionLowering(state)
     var answered = lowering.new_register()
     var answered_presence = -1
@@ -818,19 +828,21 @@ func compare_a_held_class(
     call: HighIntermediaryRepresentation.Values.ShapeCall,
     filler: Model.Type,
     received: Lowered,
-    arguments: List<Integer>,
+    arguments: List<LowIntermediaryRepresentation.Register>,
     target: Integer,
     after: Integer,
 ) {
     var lowering = FunctionLowering(state)
     var two_words = TwoWordValues(state)
     var receiver = received.value
-    var other = arguments[0]
-    crash other != null
+    var other_register = arguments[0]
+    crash other_register
+    var other = other_register.number
     var their_value = Lowered(other, -1)
     if call.arguments.first and lowering.carries_its_class(call.arguments.first.value_type) {
-        var their_class = arguments[1]
-        crash their_class != null
+        var their_class_register = arguments[1]
+        crash their_class_register
+        var their_class = their_class_register.number
         their_value = Lowered(other, their_class)
         their_value.holds_a_class = true
     }
@@ -898,7 +910,7 @@ func compare_a_held_class(
         lowering.jump_to(after)
         return
     }
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(own)
     passed.append(theirs)
     var called = LowIntermediaryRepresentation.Instructions.Call(target, equals_key, passed, -1, false)
@@ -935,7 +947,7 @@ func enum_model_of(enum_key: String): Model.EnumModel {
 func check_own_class_arguments(
     call: HighIntermediaryRepresentation.Values.ShapeCall,
     filler: Model.Type,
-    arguments: List<Integer>,
+    arguments: List<LowIntermediaryRepresentation.Register>,
 ) {
     var model = state.layout.program.class_named(filler.name)
     fallback model
@@ -945,7 +957,7 @@ func check_own_class_arguments(
     while index < filling.parameters.count and index < arguments.count {
         var parameter = filling.parameters[index]
         var wanted = call.member.parameters[index]
-        var argument = arguments[index]
+        var argument = arguments[index].number
         var takes_its_own = parameter.parameter_type.name == filler.name and parameter.parameter_type.kind == 'object'
         if wanted and takes_its_own and wanted.parameter_type.kind == 'shape' {
             check_an_own_class(call, model, argument)

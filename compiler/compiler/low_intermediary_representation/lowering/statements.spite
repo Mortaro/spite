@@ -1008,7 +1008,7 @@ func exchange_the_link(object: Integer, attribute: Model.AttributeModel, value: 
         if is_a_node and not state.program.uses_threads {
             return moved_when_marked(object, attribute, value.value)
         }
-        var arguments = List<Integer>()
+        var arguments = List<LowIntermediaryRepresentation.Register>()
         arguments.append(object)
         arguments.append(value.value)
         var key = "_family_move_{attribute.owner}"
@@ -1048,7 +1048,7 @@ func moved_when_marked(object: Integer, attribute: Model.AttributeModel, parent:
 func count_back(object: Integer, slot: Integer, helper: String, attribute_name: String, reason: String) {
     var lowering = FunctionLowering(state)
     var slot_register = lowering.constant(slot)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(object)
     arguments.append(slot_register)
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, helper, arguments, -1, false)
@@ -1368,7 +1368,7 @@ func write_a_check_point() {
     var lowered_flag = LowIntermediaryRepresentation.Instructions.Store(flag, 0, zero, 'bits_64', "prompt.flag", false)
     lowering.emit(lowered_flag)
     if state.program.stop_label >= 0 {
-        var no_arguments = List<Integer>()
+        var no_arguments = List<LowIntermediaryRepresentation.Register>()
         var parked = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_park", no_arguments, -1, false)
         lowering.emit(parked)
     }
@@ -1406,7 +1406,7 @@ func call_the_reload_check_point(objects: Integer) {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_running, calling, after)
     lowering.emit(test)
     lowering.switch_to(calling)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(reloader)
     var checking = state.program.reload_check_point
     var rescues = state.rescues_this_check_point and not state.resumable_mode
@@ -1553,7 +1553,7 @@ func closes_a_cycle(assign: HighIntermediaryRepresentation.Statements.Assign.Att
 func suspect_the_holder(holder: Integer) {
     var lowering = FunctionLowering(state)
     state.note_it_marks_suspects()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(holder)
     var suspected = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_suspect", arguments, -1, false)
     var counting = Counting(state)

@@ -918,7 +918,7 @@ func take_the_foreign_slots(lowering: FunctionLowering) {
 }
 
 func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Integer) {
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var slot = lowering.new_register()
     var allocated = LowIntermediaryRepresentation.Instructions.SystemPrimitive(slot, "thread_slot", no_arguments)
     lowering.emit(allocated)
@@ -1024,7 +1024,7 @@ func note_where_the_program_ends() {
 # ../../../documentation/optimizations.md#a-program-that-ends-looks-for-no-free-pages
 func stop_looking_for_free_pages(lowering: FunctionLowering) {
     fallback high.ends_with_much_to_let_go
-    var nothing_passed = List<Integer>()
+    var nothing_passed = List<LowIntermediaryRepresentation.Register>()
     var ending = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "free_pages_left_alone", nothing_passed)
     lowering.emit(ending)
 }
@@ -1032,7 +1032,7 @@ func stop_looking_for_free_pages(lowering: FunctionLowering) {
 # ../../../documentation/settings_and_plan.md#the-work-a-program-does-is-counted
 func mark_the_counted_work(lowering: FunctionLowering, key: String) {
     fallback program.settings.counts_the_work
-    var nothing_passed = List<Integer>()
+    var nothing_passed = List<LowIntermediaryRepresentation.Register>()
     var marking = LowIntermediaryRepresentation.Instructions.Call(-1, key, nothing_passed, -1, false)
     lowering.emit(marking)
 }
@@ -1049,7 +1049,7 @@ func ends_a_piece(class_key: String, end_key: String): Boolean {
 func end_the_pieces(lowering: FunctionLowering) {
     var guards_comparisons = layout.program.class_named("Spite._PairsBeingCompared")
     if guards_comparisons {
-        var none_given = List<Integer>()
+        var none_given = List<LowIntermediaryRepresentation.Register>()
         var freed_pairs = LowIntermediaryRepresentation.Instructions.Call(
             -1,
             "_pairs_being_compared_end",
@@ -1073,7 +1073,7 @@ func end_the_pieces(lowering: FunctionLowering) {
 
 # ../../../documentation/optimizations.md#a-singleton-still-held-at-exit-outlives-its-turn
 func give_back_the_kept_singletons(lowering: FunctionLowering) {
-    var nothing_passed = List<Integer>()
+    var nothing_passed = List<LowIntermediaryRepresentation.Register>()
     var given_back = LowIntermediaryRepresentation.Instructions.Call(
         -1,
         "_give_back_the_kept",
@@ -1150,7 +1150,7 @@ func free_the_callback_table(lowering: FunctionLowering) {
 }
 
 func report_the_memory(lowering: FunctionLowering) {
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var leaks_named = LowIntermediaryRepresentation.Instructions.Call(-1, "_leak_report", no_arguments, -1, false)
     lowering.emit(leaks_named)
     var allocations = count_at(lowering, program.allocation_count_label)
@@ -1183,14 +1183,14 @@ func listen_for_faults(lowering: FunctionLowering) {
     var handler = lowering.new_register()
     var found = LowIntermediaryRepresentation.Instructions.FunctionAddress(handler, "_fault_handler")
     lowering.emit(found)
-    var adding = List<Integer>()
+    var adding = List<LowIntermediaryRepresentation.Register>()
     adding.append(handler)
     var added = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "first_fault_handler", adding)
     lowering.emit(added)
     var filter = lowering.new_register()
     var found_filter = LowIntermediaryRepresentation.Instructions.FunctionAddress(filter, "_unhandled_fault")
     lowering.emit(found_filter)
-    var filtering = List<Integer>()
+    var filtering = List<LowIntermediaryRepresentation.Register>()
     filtering.append(filter)
     var filtered = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, "last_fault_handler", filtering)
     lowering.emit(filtered)
@@ -1276,7 +1276,7 @@ func branch_on_the_watched_codes(handling: FunctionLowering, code: Integer, watc
 }
 
 func report_the_fault(handling: FunctionLowering, record: Integer, context: Integer) {
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(record)
     arguments.append(context)
     var reported = LowIntermediaryRepresentation.Instructions.Call(-1, "_report_the_fault", arguments, -1, false)
@@ -1338,7 +1338,7 @@ func pass_what_a_foreign_call_raised(
     handling.emit(tested_site)
     handling.switch_to(checking_the_start)
     var address = loaded_at(handling, record, 16)
-    var asking = List<Integer>()
+    var asking = List<LowIntermediaryRepresentation.Register>()
     var own_start = handling.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(own_start, "own_image", asking)
     handling.emit(asked)
@@ -1536,7 +1536,7 @@ func destroy_the_singletons(lowering: FunctionLowering) {
 # ../../../../documentation/programs.md#run-time-settings-environment
 func check_the_settings(lowering: FunctionLowering, check: Model.FunctionModel) {
     var nobody = lowering.constant(0)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(nobody)
     var check_key = check.key
     var called = LowIntermediaryRepresentation.Instructions.Call(-1, check_key, arguments, -1, false)
@@ -1551,7 +1551,7 @@ func made_entry(lowering_values: Values, entry_key: String): Integer {
     var object = lowering_values.make_object_with(entry_key, "")
     if not entry_defaults.is_empty {
         var lowering = FunctionLowering(lowering_values.state)
-        var arguments = List<Integer>()
+        var arguments = List<LowIntermediaryRepresentation.Register>()
         arguments.append(object)
         var defaults = LowIntermediaryRepresentation.Instructions.Call(-1, entry_defaults, arguments, -1, false)
         lowering.emit(defaults)
@@ -1592,7 +1592,7 @@ func built_named(key: String): HighIntermediaryRepresentation.HighFunction? {
 }
 
 func call_the_entry(lowering: FunctionLowering, object: Integer, entry: Model.FunctionModel): Integer {
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(object)
     var code = lowering.constant(0)
     var target = -1
@@ -1613,7 +1613,7 @@ func get_searches_at_the_end(): Boolean {
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func collect_the_cycles(lowering: FunctionLowering) {
     fallback searches_at_the_end
-    var nothing_passed = List<Integer>()
+    var nothing_passed = List<LowIntermediaryRepresentation.Register>()
     var collected = LowIntermediaryRepresentation.Instructions.Call(
         -1,
         "_cycle_collect_at_exit",
@@ -1645,7 +1645,7 @@ func class_id_of_a_filler(filler: Model.Type): Integer {
 func note_the_program_thread(lowering: FunctionLowering) {
     fallback program.collects_cycles
     fallback program.hot_reload or program.marks_suspects and program.enters_the_cycles
-    var nothing_passed = List<Integer>()
+    var nothing_passed = List<LowIntermediaryRepresentation.Register>()
     var noted = LowIntermediaryRepresentation.Instructions.Call(
         -1,
         "_cycle_note_the_program_thread",

@@ -186,7 +186,7 @@ func kept(source: Integer): Integer {
     return target
 }
 
-func called(key: String, arguments: List<Integer>): Integer {
+func called(key: String, arguments: List<LowIntermediaryRepresentation.Register>): Integer {
     var target = writing.new_register()
     var own_arguments = arguments.copy()
     var made = LowIntermediaryRepresentation.Instructions.Call(target, key, own_arguments, -1, false)
@@ -194,13 +194,13 @@ func called(key: String, arguments: List<Integer>): Integer {
     return target
 }
 
-func called_for_nothing(key: String, arguments: List<Integer>) {
+func called_for_nothing(key: String, arguments: List<LowIntermediaryRepresentation.Register>) {
     var own_arguments = arguments.copy()
     var made = LowIntermediaryRepresentation.Instructions.Call(-1, key, own_arguments, -1, false)
     writing.emit(made)
 }
 
-func called_at(address: Integer, arguments: List<Integer>): Integer {
+func called_at(address: Integer, arguments: List<LowIntermediaryRepresentation.Register>): Integer {
     var target = writing.new_register()
     var own_arguments = arguments.copy()
     var made = LowIntermediaryRepresentation.Instructions.CallAt(target, address, own_arguments, false, -1, 0)
@@ -222,14 +222,14 @@ func joined_thread(thread: Integer) {
 }
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
-func system_primitive(primitive: String, arguments: List<Integer>) {
+func system_primitive(primitive: String, arguments: List<LowIntermediaryRepresentation.Register>) {
     var own_arguments = arguments.copy()
     var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, primitive, own_arguments)
     writing.emit(made)
 }
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
-func answered_by_the_system(primitive: String, arguments: List<Integer>): Integer {
+func answered_by_the_system(primitive: String, arguments: List<LowIntermediaryRepresentation.Register>): Integer {
     var target = writing.new_register()
     var own_arguments = arguments.copy()
     var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(target, primitive, own_arguments)
@@ -327,23 +327,27 @@ func loop_back(top: Integer, done: Integer) {
     writing.switch_to(done)
 }
 
-func none_listed(): List<Integer> {
-    return List<Integer>()
+func none_listed(): List<LowIntermediaryRepresentation.Register> {
+    return List<LowIntermediaryRepresentation.Register>()
 }
 
-func one_listed(first_register: Integer): List<Integer> {
-    var made = List<Integer>()
+func one_listed(first_register: Integer): List<LowIntermediaryRepresentation.Register> {
+    var made = List<LowIntermediaryRepresentation.Register>()
     made.append(first_register)
     return made
 }
 
-func two_listed(first_register: Integer, second_register: Integer): List<Integer> {
+func two_listed(first_register: Integer, second_register: Integer): List<LowIntermediaryRepresentation.Register> {
     var made = one_listed(first_register)
     made.append(second_register)
     return made
 }
 
-func three_listed(first_register: Integer, second_register: Integer, third_register: Integer): List<Integer> {
+func three_listed(
+    first_register: Integer,
+    second_register: Integer,
+    third_register: Integer,
+): List<LowIntermediaryRepresentation.Register> {
     var made = two_listed(first_register, second_register)
     made.append(third_register)
     return made

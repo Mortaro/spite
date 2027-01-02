@@ -68,7 +68,7 @@ func stepped(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var address = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(address, frame.value, 32, 'bits_64', true, "", false)
     lowering.emit(loaded)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(frame.value)
     var done = lowering.new_register()
     var called = LowIntermediaryRepresentation.Instructions.CallAt(done, address, arguments, false, -1, 0)
@@ -128,7 +128,7 @@ func foreign_slot_read(offset: Integer): Lowered {
 }
 
 func foreign_sites(): Lowered {
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var address = lowering.new_register()
     var called = LowIntermediaryRepresentation.Instructions.Call(
         address,
@@ -231,7 +231,7 @@ func read_memory(
 
 # ../../../../documentation/programs.md#run-time-settings-environment
 func command_line_address(): Lowered {
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var address = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(address, "command_line", no_arguments)
     lowering.emit(asked)
@@ -510,7 +510,7 @@ func counted_at(label: Integer): Lowered {
 func processor_count(): Lowered {
     lowering.state.note_it_uses_the_pool()
     var count = lowering.new_register()
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var counted = LowIntermediaryRepresentation.Instructions.Call(count, "_processors_counted", no_arguments, -1, false)
     lowering.emit(counted)
     return lowering.single(count)
@@ -518,7 +518,7 @@ func processor_count(): Lowered {
 
 # ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
 func ticks_now(): Lowered {
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var answered = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.SystemPrimitive(answered, "counted_ticks", no_arguments)
     lowering.emit(asked)
@@ -546,7 +546,7 @@ func bands_a_chunk_pays(call: HighIntermediaryRepresentation.Values.Call): Lower
 func asked_of_the_pool(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var started = argument(call, 0)
     var left = argument(call, 1)
-    var arguments = [started, left]
+    var arguments: List<LowIntermediaryRepresentation.Register> = [started, left]
     lowering.state.note_it_uses_the_pool()
     var bands = lowering.new_register()
     var asked = LowIntermediaryRepresentation.Instructions.Call(bands, "_bands_that_pay", arguments, -1, false)
@@ -589,7 +589,7 @@ func log_call(call: HighIntermediaryRepresentation.Values.Call, routine: String)
     if lowering.state.program.deferred_keys.is_empty {
         return lowering.single(nothing)
     }
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     var index = 0
     while index < call.arguments.count {
         var passed = argument(call, index)
@@ -620,7 +620,7 @@ func claim_next(call: HighIntermediaryRepresentation.Values.Call): Lowered {
 # ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
 func settled_reload(): Lowered {
     if lowering.state.program.settings.swaps_code {
-        var no_arguments = List<Integer>()
+        var no_arguments = List<LowIntermediaryRepresentation.Register>()
         var settled = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_settle", no_arguments, -1, false)
         lowering.emit(settled)
     }
@@ -630,7 +630,7 @@ func settled_reload(): Lowered {
 # ../../../documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
 func called_with_the_threads(key: String): Lowered {
     if lowering.state.program.stop_label >= 0 {
-        var no_arguments = List<Integer>()
+        var no_arguments = List<LowIntermediaryRepresentation.Register>()
         var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, no_arguments, -1, false)
         lowering.emit(called)
     }
@@ -669,7 +669,7 @@ func crashed_calling(call: HighIntermediaryRepresentation.Values.Call): Lowered 
     var crashed = lowering.new_register()
     var rescue = lowering.state.program.rescue
     if lowering.state.resumable_mode or not rescue.calls_a_value(lowering, crashed, address, receiver) {
-        var passed = List<Integer>()
+        var passed = List<LowIntermediaryRepresentation.Register>()
         passed.append(receiver)
         var plain = LowIntermediaryRepresentation.Instructions.CallAt(-1, address, passed, false, -1, 0)
         lowering.emit(plain)
@@ -805,7 +805,7 @@ func crashed_after_the_swap(): Lowered {
 # ../../../documentation/optimizations.md#the-first-crash-stops-every-thread
 func crash_gate(): Lowered {
     if lowering.state.program.uses_threads {
-        var no_arguments = List<Integer>()
+        var no_arguments = List<LowIntermediaryRepresentation.Register>()
         var gated = LowIntermediaryRepresentation.Instructions.Call(
             -1,
             library_members.fault_crash_gate,
@@ -1484,7 +1484,7 @@ func close_library(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_open, closing, after)
     lowering.emit(test)
     lowering.switch_to(closing)
-    var freeing = List<Integer>()
+    var freeing = List<LowIntermediaryRepresentation.Register>()
     freeing.append(handle)
     var freed = lowering.new_register()
     var closed = LowIntermediaryRepresentation.Instructions.SystemPrimitive(freed, "library_closed", freeing)

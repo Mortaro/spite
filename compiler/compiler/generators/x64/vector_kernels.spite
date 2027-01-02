@@ -499,12 +499,13 @@ func emit_the_kernel(looping: LowIntermediaryRepresentation.Instructions.VectorL
         var below_zero = encoder.jump_if(_jump_if_sign_opcode)
         skips.append(below_zero)
     }
-    var first_limit = looping.limits[0]
-    crash first_limit != null
+    var first_limit_register = looping.limits[0]
+    crash first_limit_register
+    var first_limit = first_limit_register.number
     read_into(encoder.rcx, first_limit)
     var limit_index = 1
     while limit_index < looping.limits.count {
-        var limit = looping.limits[limit_index]
+        var limit = looping.limits[limit_index].number
         read_into(encoder.rdx, limit)
         code("48 39 D1 48 0F 4F CA")
         limit_index = limit_index + 1
@@ -614,8 +615,9 @@ func read_the_bases() {
 }
 
 func accumulator_lane(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer): Integer {
-    var accumulator = looping.accumulators[index]
-    crash accumulator != null
+    var accumulator_register = looping.accumulators[index]
+    crash accumulator_register
+    var accumulator = accumulator_register.number
     var step_index = 0
     while step_index < looping.setup.count {
         var step = looping.setup[step_index]
@@ -633,13 +635,15 @@ func check_a_pair(
     pair: Integer,
     overlaps: List<Integer>,
 ) {
-    var first = looping.disjoint_bases[2 * pair]
-    var second = looping.disjoint_bases[2 * pair + 1]
+    var first_register = looping.disjoint_bases[2 * pair]
+    var second_register = looping.disjoint_bases[2 * pair + 1]
     var first_offset = looping.disjoint_offsets[2 * pair]
     var second_offset = looping.disjoint_offsets[2 * pair + 1]
     var size = looping.disjoint_sizes[pair]
-    crash first != null
-    crash second != null
+    crash first_register
+    var first = first_register.number
+    crash second_register
+    var second = second_register.number
     crash first_offset != null
     crash second_offset != null
     crash size != null
@@ -1229,9 +1233,10 @@ func check_the_sum(
     check_lane: Integer,
     rollbacks: List<Integer>,
 ) {
-    var accumulator = looping.accumulators[index]
+    var accumulator_register = looping.accumulators[index]
     var most = looping.check_limits[index]
-    crash accumulator != null
+    crash accumulator_register
+    var accumulator = accumulator_register.number
     crash most != null
     var checked = physical_of(check_lane, 0)
     encoder.vector_registers(1, 1, true, false, _move_out_of_vector_opcode, checked, 0, encoder.rdx)
@@ -1244,9 +1249,10 @@ func check_the_sum(
 }
 
 func write_the_sum(looping: LowIntermediaryRepresentation.Instructions.VectorLoop, index: Integer) {
-    var accumulator = looping.accumulators[index]
+    var accumulator_register = looping.accumulators[index]
     var format = looping.accumulator_formats[index]
-    crash accumulator != null
+    crash accumulator_register
+    var accumulator = accumulator_register.number
     crash format
     var lane = accumulator_lane(looping, index)
     var total = physical_of(lane, 0)

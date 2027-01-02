@@ -378,7 +378,7 @@ func rewrite(block: LowIntermediaryRepresentation.LowBlock) {
 func counts_the_steady_one_alone(instruction: Compiler.Instruction): Boolean {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
         fallback instruction.function == "_release" and instruction.arguments.count == 1
-        var released = instruction.arguments[0]
+        var released = instruction.arguments[0].number
         return is_always_steady(released)
     }
     return counts_a_steady_one(instruction)
@@ -388,7 +388,7 @@ func count_another(instruction: Compiler.Instruction) {
     if instruction.class == LowIntermediaryRepresentation.Instructions.Retain {
         instruction.object = counted_register(instruction.object.number)
     } else if instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.function == "_release" and instruction.arguments.count == 1 {
-        var released = instruction.arguments[0]
+        var released = instruction.arguments[0].number
         var counted = counted_register(released)
         instruction.arguments = [counted]
     }

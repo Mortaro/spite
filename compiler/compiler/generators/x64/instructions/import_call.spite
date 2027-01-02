@@ -97,17 +97,17 @@ func clear_the_bytes() {
     routine_code.code("49 89 F9 48 89 CF 48 89 D1 31 C0 F3 AA 4C 89 CF")
 }
 
-func place_the_arguments(arguments: List<Integer>, decimal_sizes: List<Integer>) {
+func place_the_arguments(arguments: List<LowIntermediaryRepresentation.Register>, decimal_sizes: List<Integer>) {
     var stacked = 4
     while stacked < arguments.count {
-        var passed = arguments[stacked]
+        var passed = arguments[stacked].number
         frames.read_into(encoder.rax, passed)
         encoder.store_outgoing(stacked)
         stacked = stacked + 1
     }
     var index = 0
     while index < arguments.count and index < 4 {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         var register = routine_registers[index]
         crash register != null
         frames.read_into(register, argument)

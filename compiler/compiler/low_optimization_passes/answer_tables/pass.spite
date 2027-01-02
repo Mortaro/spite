@@ -181,7 +181,7 @@ func note_the_arguments(
     }
     var position = 0
     while position < call.arguments.count {
-        var argument = call.arguments[position]
+        var argument = call.arguments[position].number
         if passed_on.contains(position) {
             var one = [argument]
             note_the_parameters(one, caller, read)
@@ -234,8 +234,9 @@ func table_of(call: LowIntermediaryRepresentation.Instructions.Call): AnswerTabl
     var index = 0
     while index < inputs.count {
         var parameter = inputs[index]
-        var argument = call.arguments[parameter]
-        fallback argument != null
+        var argument_register = call.arguments[parameter]
+        fallback argument_register
+        var argument = argument_register.number
         var allowed = callee.parameter_values[parameter]
         var low = ranges.low_at(current_block, argument)
         var high = ranges.high_at(current_block, argument)
@@ -389,10 +390,11 @@ func read_the_table(call: LowIntermediaryRepresentation.Instructions.Call, table
     var index = 0
     while index < inputs.count {
         var parameter = inputs[index]
-        var argument = call.arguments[parameter]
+        var argument_register = call.arguments[parameter]
         var low = table.lows[index]
         var count = table.counts[index]
-        crash argument != null and low != null and count != null
+        crash argument_register and low != null and count != null
+        var argument = argument_register.number
         var step = taken_from(argument, low)
         if place < 0 {
             place = step
@@ -410,7 +412,15 @@ func read_the_table(call: LowIntermediaryRepresentation.Instructions.Call, table
     var address = LowIntermediaryRepresentation.Instructions.DataAddress(base, table.label)
     kept.append(address)
     var entry = arithmetic('add', base, offset, false)
-    var read = LowIntermediaryRepresentation.Instructions.Load(call.target.number, entry, 0, table.width, true, "", false)
+    var read = LowIntermediaryRepresentation.Instructions.Load(
+        call.target.number,
+        entry,
+        0,
+        table.width,
+        true,
+        "",
+        false,
+    )
     kept.append(read)
 }
 

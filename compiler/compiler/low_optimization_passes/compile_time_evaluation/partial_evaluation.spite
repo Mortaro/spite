@@ -21,7 +21,7 @@ var number_copies_made = 0
 var clone_keys = List<String>()
 var clones = List<LowIntermediaryRepresentation.LowFunction>()
 var clone_states = List<Known.State>()
-var clone_arguments = List<List<Integer>>()
+var clone_arguments = List<List<LowIntermediaryRepresentation.Register>>()
 var clone_chains = Dictionary<String, List<String>>()
 var clone_origins = Dictionary<String, String>()
 var heat: LowOptimizationPasses.Heat? = null
@@ -549,8 +549,9 @@ func name_the_copy(site: CallSite, constants: Dictionary<Integer, Long>) {
     var index = 0
     while index < worth_knowing.count {
         var position = worth_knowing[index]
-        var argument = site.called.arguments[position]
-        crash argument != null
+        var argument_register = site.called.arguments[position]
+        crash argument_register
+        var argument = argument_register.number
         var number = constants[argument]
         if number != null {
             site.given[position] = number
@@ -636,8 +637,9 @@ func hands_on_the_same(
     var index = 0
     while index < positions.count {
         var position = positions[index]
-        var argument = called.arguments[position]
-        crash argument != null
+        var argument_register = called.arguments[position]
+        crash argument_register
+        var argument = argument_register.number
         var number = constants[argument]
         fallback argument == position or number != null and number == given[position]
         index = index + 1

@@ -118,12 +118,13 @@ func keep_what_the_log_holds(objects: List<Boolean>) {
     }
 }
 
-func let_go_of_what_the_log_held(objects: List<Boolean>, passed: List<Integer>) {
+func let_go_of_what_the_log_held(objects: List<Boolean>, passed: List<LowIntermediaryRepresentation.Register>) {
     var index = 0
     while index < objects.count {
         if objects[index] {
-            var argument = passed[index + 1]
-            crash argument != null
+            var held = passed[index + 1]
+            crash held
+            var argument = held.number
             var present = opened_when_present(argument)
             var passing = opened_when_counted(argument)
             var released = machine.one_listed(argument)
@@ -259,13 +260,18 @@ func entry_at(block: Integer, index: Integer): Integer {
     return machine.sum_of(entries, offset)
 }
 
-func write_entry(entry: Integer, number: Integer, receiver: Integer, words: List<Integer>) {
+func write_entry(
+    entry: Integer,
+    number: Integer,
+    receiver: Integer,
+    words: List<LowIntermediaryRepresentation.Register>,
+) {
     machine.stored(entry, _entry_number, number)
     machine.stored_number(entry, _entry_times, 1)
     machine.stored(entry, _entry_receiver, receiver)
     var index = 0
     while index < words.count {
-        var word = words[index]
+        var word = words[index].number
         machine.stored(entry, _entry_first + index * _word, word)
         index = index + 1
     }
@@ -277,7 +283,7 @@ func write_record() {
     var log = 0
     var number = 1
     var receiver = 2
-    var words = List<Integer>()
+    var words = List<LowIntermediaryRepresentation.Register>()
     while words.count < logged_words {
         words.append(first_word + words.count)
     }
@@ -296,7 +302,7 @@ func write_record() {
     var repeated = machine.both(same_number, same_receiver)
     var index = 0
     while index < words.count {
-        var word = words[index]
+        var word = words[index].number
         var last_word = machine.loaded(last, _entry_first + index * _word)
         var same_word = machine.compared('equal', last_word, word)
         repeated = machine.both(repeated, same_word)
@@ -413,7 +419,7 @@ func replay_an_entry(entry: Integer, suffix: String) {
     machine.closed(other)
 }
 
-func replay_a_call(place: Integer, words: List<Integer>, suffix: String) {
+func replay_a_call(place: Integer, words: List<LowIntermediaryRepresentation.Register>, suffix: String) {
     var key = lowering.state.program.deferred_keys[place]
     var arguments = lowering.state.program.deferred_argument_counts[place]
     var objects = lowering.state.program.deferred_objects[place]
@@ -426,7 +432,12 @@ func replay_a_call(place: Integer, words: List<Integer>, suffix: String) {
     let_go_of_what_the_log_held(objects, passed)
 }
 
-func replay_every_time(place: Integer, words: List<Integer>, site: Integer, times: Integer) {
+func replay_every_time(
+    place: Integer,
+    words: List<LowIntermediaryRepresentation.Register>,
+    site: Integer,
+    times: Integer,
+) {
     if lowering.state.program.notes_on_trails {
         var counted = machine.two_listed(site, times)
         machine.called_for_nothing("_trail_count$cold", counted)
@@ -436,13 +447,20 @@ func replay_every_time(place: Integer, words: List<Integer>, site: Integer, time
 }
 
 # ../../../documentation/optimizations.md#a-call-that-only-changes-a-singleton-waits-for-the-join
-func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>, suffix: String): Integer {
+func opened_after_the_ring(
+    number: Integer,
+    times: Integer,
+    words: List<LowIntermediaryRepresentation.Register>,
+    suffix: String,
+): Integer {
     var place = lowering.state.program.deferred_keys.index_of(lowering.state.program.deferred_ring_key)
-    var receiver = words[0]
-    var site = words[1]
+    var held_receiver = words[0]
+    var held_site = words[1]
     crash place != null
-    crash receiver != null
-    crash site != null
+    crash held_receiver
+    crash held_site
+    var receiver = held_receiver.number
+    var site = held_site.number
     var is_ringing = machine.compared_to('equal', number, place + 1)
     var ringing = machine.opened_when(is_ringing)
     var is_left_out = machine.is_zero(site)
@@ -465,7 +483,7 @@ func opened_after_the_ring(number: Integer, times: Integer, words: List<Integer>
     return machine.opened_unless(is_ringing)
 }
 
-func replay_every_round(place: Integer, words: List<Integer>, times: Integer) {
+func replay_every_round(place: Integer, words: List<LowIntermediaryRepresentation.Register>, times: Integer) {
     var round = machine.variable(0)
     var top = machine.loop_top()
     var more = machine.compared('less', round, times)

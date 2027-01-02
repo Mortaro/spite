@@ -15,7 +15,7 @@ func before_a_place_is_stored(owner: Integer, attribute: Model.AttributeModel) {
     fallback holds_a_place(attribute)
     var children = state.layout.kept_children
     fallback not children.contains(attribute.attribute_type.name)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(owner)
     var back = state.layout.back_offset_of(attribute.owner)
     call_from(owner, back, _kept, "_family_reopen_{attribute.owner}", passed)
@@ -25,7 +25,7 @@ func after_a_place_is_stored(owner: Integer, attribute: Model.AttributeModel, va
     fallback holds_a_place(attribute)
     var child = attribute.attribute_type.name
     fallback state.layout.kept_children.contains(child)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(value)
     passed.append(owner)
     var back = state.layout.back_offset_of(attribute.owner)
@@ -34,7 +34,7 @@ func after_a_place_is_stored(owner: Integer, attribute: Model.AttributeModel, va
 
 func after_an_item_is_written(list: Integer, element: Model.Type, value: Integer) {
     fallback element.kind == 'object' and state.layout.kept_children.contains(element.name)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(value)
     passed.append(list)
     call_from(list, _count, _flag, "_family_added_{element.name}", passed)
@@ -51,7 +51,7 @@ func after_an_object_is_written(list: Integer, element: Model.Type, value: Integ
 # ../../../documentation/proofs.md#a-held-child-keeps-its-parent
 func after_a_shared_item_is_written(list: Integer, element: Model.Type, value: Integer, class_word: Integer) {
     fallback state.layout.program.kept_parents.may_be_a_kept_child(element)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(value)
     passed.append(list)
     passed.append(class_word)
@@ -75,7 +75,13 @@ func holds_a_place(attribute: Model.AttributeModel): Boolean {
     return false
 }
 
-func call_from(object: Integer, offset: Integer, least: Long, key: String, passed: List<Integer>) {
+func call_from(
+    object: Integer,
+    offset: Integer,
+    least: Long,
+    key: String,
+    passed: List<LowIntermediaryRepresentation.Register>,
+) {
     var lowering = FunctionLowering(state)
     var word = lowering.new_register()
     var loaded = LowIntermediaryRepresentation.Instructions.Load(word, object, offset, 'bits_64', true, "", false)
@@ -149,7 +155,7 @@ func unless_it_is_looked_at(object: Integer, is_freed: Integer): Integer {
     var test = LowIntermediaryRepresentation.Instructions.Branch(is_freed, asking, after)
     lowering.emit(test)
     lowering.switch_to(asking)
-    var passed = List<Integer>()
+    var passed = List<LowIntermediaryRepresentation.Register>()
     passed.append(object)
     var gone = lowering.new_register()
     var called = LowIntermediaryRepresentation.Instructions.Call(gone, "_family_gone", passed, -1, false)

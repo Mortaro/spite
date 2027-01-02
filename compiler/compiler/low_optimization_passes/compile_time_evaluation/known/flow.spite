@@ -135,13 +135,13 @@ func enter_a_parameter(start: State, index: Integer) {
     start.forget(index, false)
 }
 
-func start_from(snapshot: State, arguments: List<Integer>) {
+func start_from(snapshot: State, arguments: List<LowIntermediaryRepresentation.Register>) {
     start_kinds = List<Integer>()
     start_values = List<Long>()
     start_tags = List<Integer>()
     var index = 0
     while index < arguments.count {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         var kind = snapshot.kind_of(argument)
         var value: Long = 0
         var tag = -1
@@ -1087,11 +1087,11 @@ func branch_step(test: LowIntermediaryRepresentation.Instructions.Branch): Boole
 }
 
 # ../../../../documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
-func unknown_call(arguments: List<Integer>) {
+func unknown_call(arguments: List<LowIntermediaryRepresentation.Register>) {
     var reached = List<Integer>()
     var index = 0
     while index < arguments.count {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         if state.may_point(argument) and not reaches_known_objects(argument, reached) {
             poison()
             return
@@ -1107,10 +1107,10 @@ func reaches_known_objects(argument: Integer, reached: List<Integer>): Boolean {
     return state.adds_what_it_reaches(object, reached)
 }
 
-func arguments_are_known(arguments: List<Integer>): Boolean {
+func arguments_are_known(arguments: List<LowIntermediaryRepresentation.Register>): Boolean {
     var index = 0
     while index < arguments.count {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         fallback state.holds(argument)
         index = index + 1
     }
@@ -1121,12 +1121,12 @@ func is_simulable(key: String): Boolean {
     return never_pure[key] != true and known_program.by_key.contains(key) and not key.contains("$cold")
 }
 
-func memo_key_of(key: String, arguments: List<Integer>): String {
+func memo_key_of(key: String, arguments: List<LowIntermediaryRepresentation.Register>): String {
     var pieces = List<String>()
     pieces.append(key)
     var index = 0
     while index < arguments.count {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         fallback state.tag_of(argument) == -1
         var value = state.value_of(argument)
         var written: String = value
@@ -1136,7 +1136,7 @@ func memo_key_of(key: String, arguments: List<Integer>): String {
     return pieces.join(" ")
 }
 
-func simulated(key: String, arguments: List<Integer>): Boolean {
+func simulated(key: String, arguments: List<LowIntermediaryRepresentation.Register>): Boolean {
     var memo_key = memo_key_of(key, arguments)
     fallback memo_key.is_empty or not failed_calls.contains(memo_key)
     var site = "{walking} {key}"
@@ -1153,7 +1153,7 @@ func simulated(key: String, arguments: List<Integer>): Boolean {
     var argument_tags = List<Integer>()
     var index = 0
     while index < arguments.count {
-        var argument = arguments[index]
+        var argument = arguments[index].number
         var value = state.value_of(argument)
         var tag = state.tag_of(argument)
         values.append(value)
@@ -1266,8 +1266,12 @@ func call_step(called: LowIntermediaryRepresentation.Instructions.Call): Boolean
     return false
 }
 
-func passes_a_known_closure(arguments: List<Integer>): Boolean {
-    return arguments.any(is_a_known_closure)
+func passes_a_known_closure(arguments: List<LowIntermediaryRepresentation.Register>): Boolean {
+    return arguments.any(holds_a_known_closure)
+}
+
+func holds_a_known_closure(register: LowIntermediaryRepresentation.Register): Boolean {
+    return is_a_known_closure(register.number)
 }
 
 func is_a_known_closure(register: Integer): Boolean {
@@ -1334,7 +1338,13 @@ func call_at_step(called: LowIntermediaryRepresentation.Instructions.CallAt): Bo
 func keep_direct(called: LowIntermediaryRepresentation.Instructions.CallAt, name: String) {
     fallback rewriting
     var arguments = called.arguments.copy()
-    var direct = LowIntermediaryRepresentation.Instructions.Call(called.target.number, name, arguments, called.presence.number, false)
+    var direct = LowIntermediaryRepresentation.Instructions.Call(
+        called.target.number,
+        name,
+        arguments,
+        called.presence.number,
+        false,
+    )
     direct.line = called.line
     direct.frames = called.frames
     direct.place = called.place

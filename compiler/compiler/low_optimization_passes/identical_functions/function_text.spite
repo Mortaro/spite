@@ -180,7 +180,7 @@ func check_text(check: LowIntermediaryRepresentation.Instructions.Check): String
 }
 
 func call_text(call: LowIntermediaryRepresentation.Instructions.Call): String {
-    var arguments = numbers_text(call.arguments)
+    var arguments = registers_text(call.arguments)
     var frames = call.frames.join("\t")
     var callee = callee_text(call.function)
     var shown = "call {call.target} {call.presence} {callee} {arguments} {call.line} {call.place} [{frames}]"
@@ -200,7 +200,7 @@ func known_arguments_text(call: LowIntermediaryRepresentation.Instructions.Call)
 }
 
 func call_at_text(call: LowIntermediaryRepresentation.Instructions.CallAt): String {
-    var arguments = numbers_text(call.arguments)
+    var arguments = registers_text(call.arguments)
     var sizes = numbers_text(call.decimal_sizes)
     var words = numbers_text(call.struct_words)
     var frames = call.frames.join("\t")
@@ -218,29 +218,29 @@ func start_thread_text(starting: LowIntermediaryRepresentation.Instructions.Star
 }
 
 func import_call_text(calling: LowIntermediaryRepresentation.Instructions.ImportCall): String {
-    var arguments = numbers_text(calling.arguments)
+    var arguments = registers_text(calling.arguments)
     var sizes = numbers_text(calling.decimal_sizes)
     return "import {calling.target} {calling.name} {arguments} [{calling.family}] {sizes} {calling.answer_decimal_size}"
 }
 
 func system_primitive_text(calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive): String {
-    var arguments = numbers_text(calling.arguments)
+    var arguments = registers_text(calling.arguments)
     return "system {calling.target} {calling.primitive} {arguments}"
 }
 
 func stop_text(stopping: LowIntermediaryRepresentation.Instructions.Stop): String {
     var labels = numbers_text(stopping.labels)
-    var numbers = numbers_text(stopping.numbers)
+    var numbers = registers_text(stopping.numbers)
     var signed_numbers = numbers_text(stopping.signed_numbers)
     return "stop {stopping.label} {labels} {numbers} {signed_numbers} {stopping.continues}"
 }
 
 func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.VectorLoop): String {
     var parts = List<String>()
-    var limits = numbers_text(looping.limits)
-    var accumulators = numbers_text(looping.accumulators)
+    var limits = registers_text(looping.limits)
+    var accumulators = registers_text(looping.accumulators)
     var check_lanes = numbers_text(looping.check_lanes)
-    var bases = numbers_text(looping.disjoint_bases)
+    var bases = registers_text(looping.disjoint_bases)
     var offsets = numbers_text(looping.disjoint_offsets)
     var sizes = numbers_text(looping.disjoint_sizes)
     parts.append(
@@ -277,6 +277,19 @@ func vector_loop_text(looping: LowIntermediaryRepresentation.Instructions.Vector
 
 func step_text(step: LowIntermediaryRepresentation.Vector.Step): String {
     return "{step.operation} {step.target} {step.left} {step.right} {step.format} {step.from_format} {step.arithmetic} {step.comparison} {step.width} {step.base} {step.offset} {step.is_signed} {step.source} {step.number}"
+}
+
+func registers_text(registers: List<LowIntermediaryRepresentation.Register>): String {
+    var parts = List<String>()
+    var index = 0
+    while index < registers.count {
+        var register = registers[index]
+        var shown: String = register.number
+        parts.append(shown)
+        index = index + 1
+    }
+    var joined = parts.join(",")
+    return "({joined})"
 }
 
 func numbers_text(numbers: List<Integer>): String {

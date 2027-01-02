@@ -76,11 +76,21 @@ func lets_a_store_pass(
 ): Boolean {
     var stored_place = NumberPlace(store.address.number, store.offset, store.width, store.region)
     if instruction.class == LowIntermediaryRepresentation.Instructions.Load {
-        var read_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
+        var read_place = NumberPlace(
+            instruction.address.number,
+            instruction.offset,
+            instruction.width,
+            instruction.region,
+        )
         return not overlaps(read_place, stored_place)
     }
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var written_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
+        var written_place = NumberPlace(
+            instruction.address.number,
+            instruction.offset,
+            instruction.width,
+            instruction.region,
+        )
         return not overlaps(written_place, stored_place)
     }
     return leaves_memory_alone(instruction)
@@ -117,7 +127,12 @@ func may_write(place: Integer, reading: LowIntermediaryRepresentation.Instructio
     var instruction = instructions[place]
     crash instruction
     if instruction.class == LowIntermediaryRepresentation.Instructions.Store {
-        var written_place = NumberPlace(instruction.address.number, instruction.offset, instruction.width, instruction.region)
+        var written_place = NumberPlace(
+            instruction.address.number,
+            instruction.offset,
+            instruction.width,
+            instruction.region,
+        )
         var read_place = NumberPlace(reading.address.number, reading.offset, reading.width, reading.region)
         return overlaps(written_place, read_place)
     }

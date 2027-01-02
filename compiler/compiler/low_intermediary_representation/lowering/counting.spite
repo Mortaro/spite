@@ -81,7 +81,7 @@ func let_the_goodbye_come() {
     state.goodbye = null
     fallback not state.terminated
     var lowering = FunctionLowering(state)
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var asked = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_drop_point", no_arguments, -1, false)
     asked.dropping = goodbye
     lowering.emit(asked)
@@ -122,7 +122,7 @@ func follow_the_new_node(old: Integer, new: Integer, of_type: Model.Type) {
 func release_counted_at(register: Integer, of_type: Model.Type, site: LowIntermediaryRepresentation.DropSite) {
     var lowering = FunctionLowering(state)
     var after = skip_unless_it_points(register)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(register)
     var plainly = counts_plainly(of_type)
     var released = LowIntermediaryRepresentation.Instructions.Call(-1, "_release", arguments, -1, plainly)
@@ -414,7 +414,7 @@ func release_read_through(register: Integer) {
 func release_because(register: Integer, reason: String) {
     var lowering = FunctionLowering(state)
     var after = skip_unless_it_points(register)
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(register)
     var plainly = state.plain_registers.contains(register) and not state.atomic_registers.contains(register)
     if state.counts_alone {
@@ -594,7 +594,7 @@ func note_a_drop_point(of_type: Model.Type, register: Integer) {
         return
     }
     var lowering = FunctionLowering(state)
-    var no_arguments = List<Integer>()
+    var no_arguments = List<LowIntermediaryRepresentation.Register>()
     var dropped = LowIntermediaryRepresentation.Instructions.Call(-1, "_cycle_drop_point", no_arguments, -1, false)
     dropped.dropping = drop_site(
         register,
@@ -621,7 +621,7 @@ func note_the_drop(instruction: Compiler.Instruction) {
     }
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call and instruction.dropping == null
     fallback instruction.function == "_release" and instruction.arguments.count == 1
-    var released = instruction.arguments[0]
+    var released = instruction.arguments[0].number
     instruction.dropping = drop_site(released, null, _last_use)
 }
 

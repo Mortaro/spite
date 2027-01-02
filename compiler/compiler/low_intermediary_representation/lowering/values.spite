@@ -340,7 +340,7 @@ func rebuilt_in_place(object: Integer, rebuilder: Model.FunctionModel): Lowered 
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var target = lowering.new_register()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(object)
     var key = rebuilder.key
     var called = LowIntermediaryRepresentation.Instructions.Call(target, key, arguments, -1, false)
@@ -356,7 +356,7 @@ func held_back(object: Integer): Lowered {
     var lowering = FunctionLowering(state)
     var counting = Counting(state)
     var held = lowering.new_register()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(object)
     var called = LowIntermediaryRepresentation.Instructions.Call(held, "_back_counted", arguments, -1, false)
     lowering.emit(called)
@@ -669,7 +669,7 @@ func call_the_constructor(object: Integer, made: HighIntermediaryRepresentation.
     var constructor_key = made.constructor.key
     var outer = state.pending_releases
     state.pending_releases = List<Integer>()
-    var arguments = List<Integer>()
+    var arguments = List<LowIntermediaryRepresentation.Register>()
     arguments.append(object)
     var constructing = List<String>()
     constructing.append(constructor_key)
@@ -1236,7 +1236,7 @@ func lower_class_object(object: HighIntermediaryRepresentation.Values.Class.Obje
     var stored = LowIntermediaryRepresentation.Instructions.Store(slot, 0, fresh, 'bits_64', "", false)
     lowering.emit(stored)
     singletons.record_with(slot, "_let_go_of_reflected_{kind}")
-    var fill_arguments = List<Integer>()
+    var fill_arguments = List<LowIntermediaryRepresentation.Register>()
     fill_arguments.append(fresh)
     var filling = LowIntermediaryRepresentation.Instructions.Call(
         -1,
