@@ -50,15 +50,17 @@ Little is written yet: read the old pull request's text. The program is one of t
 
 `3 == 3` is false when one number is an Integer, the other a Long, and both are typed `Number`. The code is written and has never been built. Build it, correct it, prove it. Look first at `lowering/number_worths.spite`: the choice between two addresses, the narrow loads, and a development build that is split into units. Equality must be exact (Long beside Double above 2^53 too), never stop the program, and cost nothing more where both numbers have the same class. The code for mixed classes stands once in a program and only in a program that can need it. The text says the rule now also covers any `type` or union that holds numbers: keep that only if a test shows that such values compared by worth before, or else leave those as they are. Merge `landing_54` (the decision row needs a free number there: write D-next). Topics: numbers, types, lists, dictionaries, optimizing, unions, in both modes.
 
-## small_builds: mortaro/spite#2192, then #1135
+## small_builds: mortaro/spite#2192 (#1135 has gone to `fast_starts` below)
 
 Landings wait for this: nearly 5,000 tests build a program of a few lines each. Measure first (box 1) and put the table into the pull request. Then take what costs most, one cause in one pull request, and end when the first is proven: the next landing wants it. A build that finds nothing changed is the simplest win for people; work done for parts of the library that the program never reaches is probably the largest for the tests. Session "no work at all" (#2140 to #2142) works beside you on passes that find nothing: read its branch before you touch the same pass. #1135's open boxes ask for the second start of a large program; measure them once with your result and say what is left. Compiling must stay right with a cache that is empty, filled, older or half written.
 
 ## described_classes: mortaro/spite#1709, continues its last comments
 
+(18:15 UTC-3: handed to `described_again` below. If you were started as `described_classes` and there is a branch of it on GitHub already, write `Stopped: taken over` and end.)
+
 All tests as one release program need more than 6 GB. The last measurement stands on the issue: 2.5 GB after the functions are built, 3.5 to 3.7 GB while the copies are written (`BackReferences`), 4.3 to 5.2 GB and rising while the reflection is filled in (`fill_the_reflection`: facts, reach of function values). Take the reflection first: what is kept for each class or function that could be worked out when it is asked for, or kept once. Session "large builds" (#1521) works on passes that copy code: leave those. D5722: no memory handling by hand in the compiler's source and no setting; if plain code holds too much, the compiler has to get better at it. Every run under a memory limit.
 
-## same_union: mortaro/spite#2201, then #2202
+## same_union: mortaro/spite#2201 (#2202 has gone to `singleton_type` below)
 
 A small one. Read the issue, then `compiler/compiler/fixes/after_late_reading/repeated_declaration/fix.spite` and `compiler/compiler/symbols/repeated_declarations.spite` on `landing_54`: mortaro/spite#2196 changed both today. Two unions are the same when their members mean the same classes, also when one is written shorter, so compare what the names find and not their text. Near tests: `unions`, `types`, `enums`, and `programs` for `compiler_rules_are_validators` (a fix holds no question of its own).
 
@@ -75,3 +77,15 @@ Tests about something that Linux has too but that run on Windows only. Read the 
 ## two_refusals: mortaro/spite#2209
 
 The compiler stops with its own crash report after the first refusal, when a second function holds another one. Base: `landing_54`. The issue has the program. Begin with the question which value is read by name and not found at `context.spite` (`class_of`): a refused expression should leave something that the rest of the building can ask for its class, as other refusals do (look how the builder goes on after `unknown_member`). Repair it there, not with a check at the one place that stops. Then try ten other pairs of refusals in two functions (an unknown function, a value that may be null, a wrong argument, a missing attribute, each after the other) and add those that stop it to the test. Near tests: conditions, unions, missing_values, classes.
+
+## singleton_type: mortaro/spite#2202
+
+A singleton held in a `var` becomes `uses` by its type, not by a search for writes to its name. D5864 is the rule: a singleton without constructor arguments is always `uses`, and assigning it is refused; one with arguments is `uses` unless this very attribute is assigned; `Score?` stays `var`. Write D5864's row (D5864, no other number). Today `Validators.TreeRules.SingletonUse.check_a_variable` asks `assigns_a_member(attribute.name)` of every file, so a write to any other class's member of that name keeps the `var`. The place being written is known after building (`fixes/after_building/singleton_use`; pull request 2182, in `landing_55`, moved its parts, so base your branch on `landing_55`). The last step is the compiler's own source: 24 files still say `var program = Program()`; build the compiler with your change and commit what it heals in a commit of its own that holds nothing else. Near tests: `singletons`, `classes`, `attributes`, and `programs` for `compiler_rules_are_validators`.
+
+## described_again: mortaro/spite#1709
+
+What stands under `described_classes` above is your part. Base: `landing_54`.
+
+## fast_starts: mortaro/spite#1135
+
+Three boxes are open, and all of them are measurements first: a second start with nothing changed, a start after one changed file, and that the writing beside the program costs it nothing. Use the compiler itself as the large program, and the public repository mortaro/slop if it builds. Put the table into the pull request. Then take the largest cause that it shows, one in one pull request. The session `small_builds` (#2192, pull request 2200) works on what a small program reads and builds: read its branch first and leave its causes to it. No compiler stays in memory after its program ends (D5239). Base: `landing_54`. Near tests: `caching` if there is such a topic, `reloading`, `settings`, `programs`.
