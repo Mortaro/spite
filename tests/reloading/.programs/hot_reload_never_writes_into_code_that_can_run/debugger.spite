@@ -1,0 +1,555 @@
+singleton
+
+var asked = List<String>()
+var made_both = 0
+var came_through = false
+var exit_code = -1
+
+var _system = DynamicLibrary()
+var _lowest = DynamicLibrary()
+var _process_number = 0
+var _process: Long = 0
+var _start_was: Byte = 0
+var _protecting: Long = 0
+var _writing: Long = 0
+var _watched_at: Long = 0
+var _watched_end: Long = 0
+var _asking_thread = 0
+var _sent_thread = 0
+var _event = Buffer()
+var _registers_at: Long = 0
+var _every_right = 2097151
+var _stop_instruction: Byte = 204
+var _return_instruction: Byte = 195
+var _moves_rcx_into_r10 = [76, 139, 209]
+var _for_ever = -1
+var _event_size = 176
+var _exception_event = 1
+var _thread_ended_event = 4
+var _process_ended_event = 5
+var _stop_code: Long = 2147483651
+var _handled = 65538
+var _not_handled: Long = 2147549185
+var _page = 4096
+var _reserved_and_committed = 12288
+var _registers_size = 1232
+var _flags_at = 48
+var _whole_numbers_and_control = 1048579
+var _rcx_at = 128
+var _rdx_at = 136
+var _rsp_at = 152
+var _r9_at = 192
+var _r10_at = 200
+var _rip_at = 248
+var _buffer_on_the_stack = 48
+var _length_on_the_stack = 56
+var _only_readable = 2
+var _readable_writable = 4
+var _only_runnable = 16
+var _readable_runnable = 32
+var _everything = 64
+var _everything_copied = 128
+
+func Debugger() {
+    crash _system.load_file("kernel32.dll")
+    crash _lowest.load_file("ntdll.dll")
+    _system.declarations["attach"] = DynamicLibrary.FunctionDeclaration(
+        "DebugActiveProcess",
+        [DynamicLibrary.Argument("process", DynamicLibrary.CInt)],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["wait"] = DynamicLibrary.FunctionDeclaration(
+        "WaitForDebugEvent",
+        [
+            DynamicLibrary.Argument("event", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("milliseconds", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["continue"] = DynamicLibrary.FunctionDeclaration(
+        "ContinueDebugEvent",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("thread", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("how", Long)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["open_process"] = DynamicLibrary.FunctionDeclaration(
+        "OpenProcess",
+        [
+            DynamicLibrary.Argument("rights", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("inherits", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["open_thread"] = DynamicLibrary.FunctionDeclaration(
+        "OpenThread",
+        [
+            DynamicLibrary.Argument("rights", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("inherits", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("thread", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["read"] = DynamicLibrary.FunctionDeclaration(
+        "ReadProcessMemory",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("room", DynamicLibrary.CBuffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("done", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        "WriteProcessMemory",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("bytes", Buffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("done", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["registers"] = DynamicLibrary.FunctionDeclaration(
+        "GetThreadContext",
+        [
+            DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("registers", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["take_registers"] = DynamicLibrary.FunctionDeclaration(
+        "SetThreadContext",
+        [
+            DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("registers", DynamicLibrary.CPointer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["suspend"] = DynamicLibrary.FunctionDeclaration(
+        "SuspendThread",
+        [DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["resume"] = DynamicLibrary.FunctionDeclaration(
+        "ResumeThread",
+        [DynamicLibrary.Argument("thread", DynamicLibrary.CPointer)],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["close"] = DynamicLibrary.FunctionDeclaration(
+        "CloseHandle",
+        [DynamicLibrary.Argument("handle", DynamicLibrary.CPointer)],
+        DynamicLibrary.CInt,
+    )
+    _system.declarations["start_a_thread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateRemoteThread",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("attributes", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("stack_size", Long)
+            DynamicLibrary.Argument("start", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("parameter", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("identity", DynamicLibrary.CBuffer)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["room"] = DynamicLibrary.FunctionDeclaration(
+        "VirtualAlloc",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt)
+        ],
+        DynamicLibrary.CPointer,
+    )
+    _system.declarations["move"] = DynamicLibrary.FunctionDeclaration(
+        "RtlMoveMemory",
+        [
+            DynamicLibrary.Argument("to", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("bytes", Buffer)
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize)
+        ],
+        Nothing,
+    )
+    _protecting = address_of("NtProtectVirtualMemory")
+    _writing = address_of("NtWriteFile")
+}
+
+func attach(number: Integer) {
+    _process_number = number
+    var opening = DynamicLibrary.Call(_system.declarations["open_process"])
+    opening.arguments["rights"] = _every_right
+    opening.arguments["inherits"] = 0
+    opening.arguments["process"] = number
+    _process = opening.call()
+    crash _process != 0
+    var size: Long = _page
+    var making = DynamicLibrary.Call(_system.declarations["room"])
+    making.arguments["address"] = 0
+    making.arguments["size"] = size
+    making.arguments["kind"] = _reserved_and_committed
+    making.arguments["protection"] = _readable_writable
+    _registers_at = making.call()
+    crash _registers_at != 0
+    var attaching = DynamicLibrary.Call(_system.declarations["attach"])
+    attaching.arguments["process"] = number
+    crash attaching.call() != 0
+    wait_for_an_event()
+    while not stopped_at_an_instruction {
+        go_on()
+        wait_for_an_event()
+    }
+}
+
+func stop_at(address: Long) {
+    _start_was = byte_at(address)
+    write_a_byte(address, _stop_instruction)
+}
+
+func thread_that_reaches(address: Long): Integer {
+    go_on()
+    wait_for_an_event()
+    while not stopped_at_an_instruction or fault_address != address {
+        go_on()
+        wait_for_an_event()
+    }
+    write_a_byte(address, _start_was)
+    var thread = open_thread(event_thread)
+    read_the_registers(thread)
+    write_a_register(_rip_at, address)
+    take_the_registers(thread)
+    close(thread)
+    return event_thread
+}
+
+func hold(number: Integer) {
+    var thread = open_thread(number)
+    var call = DynamicLibrary.Call(_system.declarations["suspend"])
+    call.arguments["thread"] = thread
+    var holds: Integer = call.call()
+    crash holds >= 0
+    close(thread)
+}
+
+func let_go(number: Integer) {
+    var thread = open_thread(number)
+    var call = DynamicLibrary.Call(_system.declarations["resume"])
+    call.arguments["thread"] = thread
+    var holds: Integer = call.call()
+    crash holds >= 0
+    close(thread)
+}
+
+func watch_the_writes(address: Long, size: Integer) {
+    _watched_at = address
+    _watched_end = address + size
+    stop_in_the_system(_protecting)
+    stop_in_the_system(_writing)
+}
+
+func go_on_until_it_says(words: String) {
+    var said = false
+    while not said {
+        next_call()
+        if fault_address == _writing {
+            said = written_text().contains(words)
+        }
+    }
+}
+
+func go_on_until_the_bytes_are_open() {
+    while asked.count < 2 {
+        next_call()
+    }
+    _asking_thread = event_thread
+}
+
+func send_a_thread_into_the_page() {
+    var page = _watched_at - _watched_at % _page
+    var bytes = memory_at(page, _page)
+    var index = 0
+    while bytes[index] != _return_instruction {
+        index = index + 1
+        crash index < _page
+    }
+    hold(_asking_thread)
+    var identity = DynamicLibrary.CBuffer(4)
+    var call = DynamicLibrary.Call(_system.declarations["start_a_thread"])
+    call.arguments["process"] = _process
+    call.arguments["attributes"] = 0
+    call.arguments["stack_size"] = 0
+    call.arguments["start"] = page + index
+    call.arguments["parameter"] = 0
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = identity
+    var thread: Long = call.call()
+    crash thread != 0
+    close(thread)
+    identity.count = 4
+    var identity_bytes: Buffer? = identity
+    crash identity_bytes != null
+    var number = identity_bytes.read_integer_little_endian_at(0)
+    crash number != null
+    _sent_thread = number
+    next_event()
+    while event_thread != _sent_thread or not ended_or_faulted {
+        next_event()
+    }
+    let_go(_asking_thread)
+}
+
+func get_ended_or_faulted(): Boolean {
+    return event_code == _thread_ended_event or event_code == _exception_event
+}
+
+func go_on_to_the_end() {
+    while event_code != _process_ended_event {
+        if event_code == _thread_ended_event and event_thread == _sent_thread {
+            came_through = true
+        }
+        next_event()
+    }
+    exit_code = event_number_at(16)
+    go_on()
+}
+
+func next_call() {
+    next_event()
+    while not stopped_at_an_instruction {
+        crash event_code != _process_ended_event
+        next_event()
+    }
+}
+
+func next_event() {
+    go_on()
+    wait_for_an_event()
+    fallback stopped_at_an_instruction
+    do_the_first_instruction()
+    fallback fault_address == _protecting
+    note_what_is_asked()
+}
+
+func do_the_first_instruction() {
+    var thread = open_thread(event_thread)
+    read_the_registers(thread)
+    var rcx = register_at(_rcx_at)
+    write_a_register(_r10_at, rcx)
+    write_a_register(_rip_at, fault_address + _moves_rcx_into_r10.count)
+    take_the_registers(thread)
+    close(thread)
+}
+
+func note_what_is_asked() {
+    var protection: Integer? = register_at(_r9_at) % 4294967296
+    crash protection != null
+    if protection == _everything or protection == _everything_copied {
+        made_both = made_both + 1
+    }
+    var register_at_address = register_at(_rdx_at)
+    var asked_at = long_at(register_at_address)
+    fallback asked_at >= _watched_at and asked_at < _watched_end
+    var name_value = name_of(protection)
+    asked.append(name_value)
+}
+
+func name_of(protection: Integer): String {
+    if protection == _only_readable {
+        return "readable"
+    }
+    if protection == _readable_writable {
+        return "writable"
+    }
+    if protection == _readable_runnable or protection == _only_runnable {
+        return "runnable"
+    }
+    if protection == _everything or protection == _everything_copied {
+        return "writable and runnable"
+    }
+    return protection
+}
+
+func written_text(): String {
+    var stack = register_at(_rsp_at)
+    var address = long_at(stack + _buffer_on_the_stack)
+    var length: Integer? = long_at(stack + _length_on_the_stack) % 4294967296
+    crash length != null
+    var text = memory_at(address, length).read_as_string()
+    fallback text != null
+    return text
+}
+
+func stop_in_the_system(address: Long) {
+    var index = 0
+    while index < _moves_rcx_into_r10.count {
+        var is_there: Integer = byte_at(address + index)
+        crash is_there == _moves_rcx_into_r10[index]
+        index = index + 1
+    }
+    write_a_byte(address, _stop_instruction)
+}
+
+func address_of(name: String): Long {
+    var found = _lowest.exports().find_by_name(name)
+    crash found
+    return found.address
+}
+
+func wait_for_an_event() {
+    var room = DynamicLibrary.CBuffer(_event_size)
+    var call = DynamicLibrary.Call(_system.declarations["wait"])
+    call.arguments["event"] = room
+    call.arguments["milliseconds"] = _for_ever
+    crash call.call() != 0
+    room.count = _event_size
+    var bytes: Buffer? = room
+    crash bytes != null
+    _event = bytes
+}
+
+func go_on() {
+    var how: Long = _handled
+    if event_code == _exception_event and not stopped_at_an_instruction {
+        how = _not_handled
+    }
+    var call = DynamicLibrary.Call(_system.declarations["continue"])
+    call.arguments["process"] = _process_number
+    call.arguments["thread"] = event_thread
+    call.arguments["how"] = how
+    crash call.call() != 0
+}
+
+func get_event_code(): Integer {
+    return event_number_at(0)
+}
+
+func get_event_thread(): Integer {
+    return event_number_at(8)
+}
+
+func get_stopped_at_an_instruction(): Boolean {
+    fallback event_code == _exception_event
+    var code = _event.read_unsigned_integer_little_endian_at(16)
+    crash code != null
+    var number: Long = code
+    return number == _stop_code
+}
+
+func get_fault_address(): Long {
+    var address = _event.read_long_little_endian_at(32)
+    crash address != null
+    return address
+}
+
+func event_number_at(at: Integer): Integer {
+    var number = _event.read_integer_little_endian_at(at)
+    crash number != null
+    return number
+}
+
+func open_thread(number: Integer): Long {
+    var call = DynamicLibrary.Call(_system.declarations["open_thread"])
+    call.arguments["rights"] = _every_right
+    call.arguments["inherits"] = 0
+    call.arguments["thread"] = number
+    var thread: Long = call.call()
+    crash thread != 0
+    return thread
+}
+
+func close(handle: Long) {
+    var call = DynamicLibrary.Call(_system.declarations["close"])
+    call.arguments["handle"] = handle
+    crash call.call() != 0
+}
+
+func read_the_registers(thread: Long) {
+    var flags = Buffer()
+    flags.append_integer_little_endian(_whole_numbers_and_control)
+    move(_registers_at + _flags_at, flags)
+    var call = DynamicLibrary.Call(_system.declarations["registers"])
+    call.arguments["thread"] = thread
+    call.arguments["registers"] = _registers_at
+    crash call.call() != 0
+}
+
+func take_the_registers(thread: Long) {
+    var call = DynamicLibrary.Call(_system.declarations["take_registers"])
+    call.arguments["thread"] = thread
+    call.arguments["registers"] = _registers_at
+    crash call.call() != 0
+}
+
+func register_at(at: Integer): Long {
+    var pointer: DynamicLibrary.CPointer = _registers_at
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = _registers_size
+    var bytes: Buffer? = memory
+    crash bytes != null
+    var value = bytes.read_long_little_endian_at(at)
+    crash value != null
+    return value
+}
+
+func write_a_register(at: Integer, value: Long) {
+    var bytes = Buffer()
+    bytes.append_long_little_endian(value)
+    move(_registers_at + at, bytes)
+}
+
+func move(to: Long, bytes: Buffer) {
+    var size: Long = bytes.filled_bytes
+    var call = DynamicLibrary.Call(_system.declarations["move"])
+    call.arguments["to"] = to
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    call.call()
+}
+
+func memory_at(address: Long, size: Integer): Buffer {
+    var room = DynamicLibrary.CBuffer(size)
+    var wanted: Long = size
+    var call = DynamicLibrary.Call(_system.declarations["read"])
+    call.arguments["process"] = _process
+    call.arguments["address"] = address
+    call.arguments["room"] = room
+    call.arguments["size"] = wanted
+    call.arguments["done"] = 0
+    crash call.call() != 0
+    room.count = size
+    var bytes: Buffer? = room
+    crash bytes != null
+    return bytes
+}
+
+func byte_at(address: Long): Byte {
+    var read = memory_at(address, 1)[0]
+    crash read != null
+    return read
+}
+
+func long_at(address: Long): Long {
+    var read = memory_at(address, 8).read_long_little_endian_at(0)
+    crash read != null
+    return read
+}
+
+func write_a_byte(address: Long, value: Byte) {
+    var bytes = Buffer()
+    bytes.append(value)
+    var size: Long = 1
+    var call = DynamicLibrary.Call(_system.declarations["write"])
+    call.arguments["process"] = _process
+    call.arguments["address"] = address
+    call.arguments["bytes"] = bytes
+    call.arguments["size"] = size
+    call.arguments["done"] = 0
+    crash call.call() != 0
+}
