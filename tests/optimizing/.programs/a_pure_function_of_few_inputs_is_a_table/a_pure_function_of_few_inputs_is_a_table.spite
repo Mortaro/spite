@@ -15,38 +15,51 @@ var _seeds = 64
 var _rows = 8
 var _columns = 4
 var _missing_seed = 7
+var _once_seed = 5
+var _cheap_factor = 37
 
 # ../../../../compiler/documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
 func APureFunctionOfFewInputsIsATable() {
     load "../../../.shared/written_code"
-    var seeded = seeded_total
-    console.print("seeded", seeded)
-    var headed = headed_total
-    console.print("headed", headed)
-    var flipped = flipped_total
-    console.print("flipped", flipped)
-    var paired = paired_total
-    console.print("paired", paired)
-    var open = open_total
-    console.print("open", open)
-    tell("a seed from 0 to 63 is worked out", "seeded_total")
-    tell("a heading is worked out", "headed_total")
-    tell("a Boolean is worked out", "flipped_total")
-    tell("two small inputs are worked out", "paired_total")
-    tell("a seed of an open range is worked out", "open_total")
-    tell("a seed whose answer stops is worked out", "stopped_total")
-    var stopped = stopped_total
-    console.print("stopped", stopped)
+    var totals = List<Function<Integer>>()
+    totals.append(seeded)
+    totals.append(headed)
+    totals.append(flipped)
+    totals.append(paired)
+    totals.append(opened)
+    totals.append(once)
+    totals.append(cheap)
+    var index = 0
+    while index < totals.count {
+        var total = totals[index]
+        crash total
+        var answer = total()
+        console.print(answer)
+        index = index + 1
+    }
+    tell("a seed from 0 to 63", "seeded", ".mixed(")
+    tell("a heading", "headed", ".weight(")
+    tell("a Boolean", "flipped", ".turned(")
+    tell("two small inputs", "paired", ".crossed(")
+    tell("a seed of an open range", "opened", ".mixed(")
+    tell("a seed outside a loop", "once", ".mixed(")
+    tell("a cheap function", "cheap", ".tripled(")
+    tell("a seed whose answer stops", "stopped", ".checked(")
+    var last = stopped()
+    console.print(last)
 }
 
-func tell(words: String, caller: String) {
+func tell(words: String, caller: String, mark: String) {
     var lines = code.low("APureFunctionOfFewInputsIsATable.{caller}")
-    var works = code.how_many(lines, "= 1009 |") + code.how_many(lines, "APureFunctionOfFewInputsIsATable.mixed")
-    var more = code.how_many(lines, "APureFunctionOfFewInputsIsATable.weight") + code.how_many(lines, "APureFunctionOfFewInputsIsATable.checked")
-    console.print("{words}: {works + more > 0}")
+    var own = code.how_many(lines, mark)
+    var called = code.how_many(lines, ".mixed(")
+    var inlined = code.how_many(lines, "= 31 |")
+    var calls = own + called + inlined
+    var tables = code.how_many(lines, "address of data")
+    console.print("{words} is worked out: {calls > 0}, read from a table: {tables > 0}")
 }
 
-func get_seeded_total(): Integer {
+func seeded(): Integer {
     var total = 0
     var round = 0
     while round < _rounds {
@@ -57,7 +70,7 @@ func get_seeded_total(): Integer {
     return total
 }
 
-func get_headed_total(): Integer {
+func headed(): Integer {
     var headings: List<Heading> = ['north', 'east', 'south', 'west']
     var total = 0
     var round = 0
@@ -71,29 +84,29 @@ func get_headed_total(): Integer {
     return total
 }
 
-func get_flipped_total(): Integer {
+func flipped(): Integer {
     var total = 0
     var round = 0
     while round < _rounds {
-        var answer = flipped(round % _rows < _columns)
+        var answer = turned(round % _rows < _columns)
         total = (total + answer) % _modulus
         round = round + 1
     }
     return total
 }
 
-func get_paired_total(): Integer {
+func paired(): Integer {
     var total = 0
     var round = 0
     while round < _rounds {
-        var answer = paired(round % _rows, round % _columns)
+        var answer = crossed(round % _rows, round % _columns)
         total = (total + answer) % _modulus
         round = round + 1
     }
     return total
 }
 
-func get_open_total(): Integer {
+func opened(): Integer {
     var total = 0
     var round = 0
     while round < _rounds {
@@ -104,7 +117,23 @@ func get_open_total(): Integer {
     return total
 }
 
-func get_stopped_total(): Integer {
+func once(): Integer {
+    var seed = code.unknown(_once_seed)
+    return mixed(seed % _seeds)
+}
+
+func cheap(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = tripled(round % _seeds)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func stopped(): Integer {
     var total = 0
     var round = 0
     while round < _rounds {
@@ -135,7 +164,7 @@ func weight(heading: Heading): Integer {
     return mixed(value)
 }
 
-func flipped(is_up: Boolean): Integer {
+func turned(is_up: Boolean): Integer {
     var value = 3
     if is_up {
         value = 5
@@ -143,8 +172,12 @@ func flipped(is_up: Boolean): Integer {
     return mixed(value)
 }
 
-func paired(row: Integer, column: Integer): Integer {
+func crossed(row: Integer, column: Integer): Integer {
     return mixed(row * _rows + column)
+}
+
+func tripled(seed: Integer): Integer {
+    return seed * _cheap_factor + 1
 }
 
 func checked(seed: Integer): Integer {

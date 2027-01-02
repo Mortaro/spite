@@ -7,6 +7,9 @@ var operands = LowOptimizationPasses.Operands()
 var inputs_of = Dictionary<String, List<Integer>>()
 var sites_of = Dictionary<String, Integer>()
 var tables = Dictionary<String, AnswerTable>()
+var tries_of = Dictionary<String, Integer>()
+var reads_of = Dictionary<String, List<Integer>>()
+var being_read = Dictionary<String, Boolean>()
 var function = LowIntermediaryRepresentation.LowFunction("", 0)
 var ranges = LowIntermediaryRepresentation.RegisterRanges(0, 0)
 var depths: LowOptimizationPasses.LoopDepths? = null
@@ -18,6 +21,7 @@ var _most_entries: Long = 1024
 var _steps_per_table: Long = 1000000
 var _fewest_steps = 24
 var _many_sites = 8
+var _most_tries = 4
 var _byte_limit: Long = 127
 var _short_limit: Long = 32767
 var _integer_limit: Long = 2147483647
@@ -68,7 +72,6 @@ func tabulate_in(lowered: LowIntermediaryRepresentation.LowFunction) {
         block.instructions = kept
         block_index = block_index + 1
     }
-    lowered.register_ranges = null
 }
 
 func calls_a_candidate(block: LowIntermediaryRepresentation.LowBlock): Boolean {
@@ -98,6 +101,21 @@ func inputs_read_by(key: String): List<Integer> {
     var callee = known_program.by_key[key]
     fallback callee and not callee.is_resumable
     fallback callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0
+    var read = parameters_read_by(callee)
+    fallback not read.is_empty and read.count <= _most_inputs
+    return read
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func parameters_read_by(callee: LowIntermediaryRepresentation.LowFunction): List<Integer> {
+    var known = reads_of[callee.key]
+    if known != null {
+        return known
+    }
+    if being_read[callee.key] == true {
+        return every_parameter_of(callee.parameter_count)
+    }
+    being_read[callee.key] = true
     var read = List<Integer>()
     var block_index = 0
     while block_index < callee.blocks.count {
@@ -105,15 +123,51 @@ func inputs_read_by(key: String): List<Integer> {
         var index = 0
         while index < block.instructions.count {
             var instruction = block.instructions[index]
-            operands.read(instruction)
-            note_the_parameters(operands.uses, callee, read)
-            note_the_parameters(operands.defines, callee, read)
+            if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+                note_the_arguments(instruction, callee, read)
+            } else {
+                operands.read(instruction)
+                note_the_parameters(operands.uses, callee, read)
+                note_the_parameters(operands.defines, callee, read)
+            }
             index = index + 1
         }
         block_index = block_index + 1
     }
-    fallback not read.is_empty and read.count <= _most_inputs
+    being_read[callee.key] = false
+    reads_of[callee.key] = read
     return read
+}
+
+func every_parameter_of(count: Integer): List<Integer> {
+    var every = List<Integer>()
+    while every.count < count {
+        every.append(every.count)
+    }
+    return every
+}
+
+func note_the_arguments(
+    call: LowIntermediaryRepresentation.Instructions.Call,
+    caller: LowIntermediaryRepresentation.LowFunction,
+    read: List<Integer>,
+) {
+    var written = [call.target, call.presence]
+    note_the_parameters(written, caller, read)
+    var inner = known_program.by_key[call.function]
+    var passed_on = every_parameter_of(call.arguments.count)
+    if inner {
+        passed_on = parameters_read_by(inner)
+    }
+    var position = 0
+    while position < call.arguments.count {
+        var argument = call.arguments[position]
+        if passed_on.contains(position) {
+            var one = [argument]
+            note_the_parameters(one, caller, read)
+        }
+        position = position + 1
+    }
 }
 
 func note_the_parameters(
@@ -193,6 +247,12 @@ func table_of(call: LowIntermediaryRepresentation.Instructions.Call): AnswerTabl
     if known {
         return known
     }
+    var tries = tries_of[call.function]
+    if tries == null {
+        tries = 0
+    }
+    fallback tries < _most_tries
+    tries_of[call.function] = tries + 1
     var filling = AnswerFilling(callee, inputs, asked, machine)
     filling.fill()
     if filling.is_worth_it(_fewest_steps, _steps_per_table) {
