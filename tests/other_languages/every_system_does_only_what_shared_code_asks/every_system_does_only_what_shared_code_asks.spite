@@ -45,15 +45,17 @@ func test_every_system_does_only_what_shared_code_asks() {
     var linux = OneSystem(_shared, for_linux)
     read_the_page()
     var only_windows = asked_and_missing(windows, linux)
-    tell("declared in common, but only windows has it", only_windows)
+    tell("asked for, but only on windows", only_windows)
     var only_linux = asked_and_missing(linux, windows)
-    tell("declared in common, but only linux has it", only_linux)
-    var undeclared = both_without_asking(windows, linux)
-    tell("on both systems, but not declared in common", undeclared)
-    var public_on_windows = public_on_one(windows, linux)
-    tell("public, but only on windows", public_on_windows)
-    var public_on_linux = public_on_one(linux, windows)
-    tell("public, but only on linux", public_on_linux)
+    tell("asked for, but only on linux", only_linux)
+    var without_shared = without_a_shared_file(windows, linux)
+    tell("on both systems, in a file that common doesn't have", without_shared)
+    var declared_twice = empty_in_common(windows, linux)
+    tell("without a body in common, though a system has the function", declared_twice)
+    var supplied_on_windows = without_a_body(windows)
+    tell("written by the compiler on windows", supplied_on_windows)
+    var supplied_on_linux = without_a_body(linux)
+    tell("written by the compiler on linux", supplied_on_linux)
     var differing = other_signatures(windows, linux)
     tell("other parameters or another answer", differing)
     var on_windows = windows.ways_to_a_check_point()
@@ -77,7 +79,7 @@ func test_every_system_does_only_what_shared_code_asks() {
     tell("asked, but not on the page", left_off)
     var left_over = left_out(_listed, _asked)
     tell("on the page, but not asked", left_over)
-    crash _told == ["declared in common, but only windows has it: none", "declared in common, but only linux has it: dynamic_library/dynamic_library._open_a_system_library, dynamic_library/dynamic_library._open_library, dynamic_library/dynamic_library._close_library", "on both systems, but not declared in common: dynamic_library/c_long.CLong", "public, but only on windows: time_zone.drop", "public, but only on linux: none", "other parameters or another answer: none", "reaches a check point on windows: none", "reaches a check point on linux: none", "does what another public question is for on windows: none", "does what another public question is for on linux: none", "could call the program on windows: none", "could call the program on linux: none", "takes an interrupted call for an answer on linux: none", "asked, but not on the page: none", "on the page, but not asked: none"]
+    crash _told == ["asked for, but only on windows: time_zone.drop", "asked for, but only on linux: none", "on both systems, in a file that common doesn't have: dynamic_library/c_long.CLong", "without a body in common, though a system has the function: none", "written by the compiler on windows: dynamic_library/dynamic_library._open_a_system_library, dynamic_library/dynamic_library._open_library, dynamic_library/dynamic_library._close_library", "written by the compiler on linux: fault._foreign_frame, fault._read_whole_file", "other parameters or another answer: none", "reaches a check point on windows: none", "reaches a check point on linux: none", "does what another public question is for on windows: none", "does what another public question is for on linux: none", "could call the program on windows: none", "could call the program on linux: none", "takes an interrupted call for an answer on linux: none", "asked, but not on the page: none", "on the page, but not asked: none"]
     crash _asked.count > _fewest_asked
 }
 
@@ -87,19 +89,14 @@ func may_wait(place: String): Boolean {
 
 func asked_to_do_something(one: OneSystem, other: OneSystem): List<String> {
     var found = List<String>()
-    var file_index = 0
-    while file_index < _shared.count {
-        var file = _shared[file_index]
-        var index = 0
-        while index < file.written_functions.count {
-            var asked = file.written_functions[index]
-            var is_filled = has(one, file.stem, asked.name) and has(other, file.stem, asked.name)
-            if is_filled and not asked.has_a_body and not asked.is_private and not _only_read.contains(asked.place) {
-                found.append(asked.place)
-            }
-            index = index + 1
+    var every = asked_of(one)
+    var index = 0
+    while index < every.count {
+        var asked = every[index]
+        if has(other, asked) and not asked.is_private and not _only_read.contains(asked.place) {
+            found.append(asked.place)
         }
-        file_index = file_index + 1
+        index = index + 1
     }
     return found
 }
@@ -115,32 +112,55 @@ func tell(what: String, found: List<String>) {
 
 func asked_and_missing(one: OneSystem, other: OneSystem): List<String> {
     var found = List<String>()
+    var every = asked_of(one)
+    var index = 0
+    while index < every.count {
+        var asked = every[index]
+        if not has(other, asked) {
+            found.append(asked.place)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+# ../../../compiler/documentation/systems.md
+func asked_of(system: OneSystem): List<WrittenFunction> {
+    var found = List<WrittenFunction>()
     var file_index = 0
-    while file_index < _shared.count {
-        var file = _shared[file_index]
-        var index = 0
-        while index < file.written_functions.count {
-            var asked = file.written_functions[index]
-            if not asked.has_a_body and has(one, file.stem, asked.name) and not has(other, file.stem, asked.name) {
-                found.append(asked.place)
+    while file_index < system.own.count {
+        var file = system.own[file_index]
+        var shared = shared_file_of(file.stem)
+        if shared {
+            var index = 0
+            while index < file.written_functions.count {
+                var written = file.written_functions[index]
+                var is_asked = not written.is_private or system.is_called_by_shared_code(written)
+                if is_asked and not is_written_in(shared, written) {
+                    found.append(written)
+                }
+                index = index + 1
             }
-            index = index + 1
         }
         file_index = file_index + 1
     }
     return found
 }
 
-func both_without_asking(one: OneSystem, other: OneSystem): List<String> {
+func is_written_in(shared: SourceFile, written: WrittenFunction): Boolean {
+    var same = shared.function_named(written.name)
+    return same != null
+}
+
+func without_a_shared_file(one: OneSystem, other: OneSystem): List<String> {
     var found = List<String>()
     var file_index = 0
     while file_index < one.own.count {
         var file = one.own[file_index]
-        var shared = shared_file_of(file.stem)
         var index = 0
         while index < file.written_functions.count {
             var written = file.written_functions[index]
-            if has(other, file.stem, written.name) and is_needed(written, shared) and not is_declared(written, shared) {
+            if shared_file_of(file.stem) == null and has(other, written) {
                 found.append(written.place)
             }
             index = index + 1
@@ -150,31 +170,33 @@ func both_without_asking(one: OneSystem, other: OneSystem): List<String> {
     return found
 }
 
-func is_needed(written: WrittenFunction, shared: SourceFile?): Boolean {
-    if not written.is_private {
-        return true
-    }
-    fallback shared
-    return shared.text.contains("{written.name}(")
-}
-
-func is_declared(written: WrittenFunction, shared: SourceFile?): Boolean {
-    fallback shared
-    var declared = shared.function_named(written.name)
-    return declared != null
-}
-
-func public_on_one(one: OneSystem, other: OneSystem): List<String> {
+func empty_in_common(one: OneSystem, other: OneSystem): List<String> {
     var found = List<String>()
     var file_index = 0
-    while file_index < one.own.count {
-        var file = one.own[file_index]
-        var shared = shared_file_of(file.stem)
+    while file_index < _shared.count {
+        var file = _shared[file_index]
         var index = 0
         while index < file.written_functions.count {
             var written = file.written_functions[index]
-            var is_alone = not has(other, file.stem, written.name) and not is_declared(written, shared)
-            if shared and is_alone and not written.is_private {
+            if not written.has_a_body and (has(one, written) or has(other, written)) {
+                found.append(written.place)
+            }
+            index = index + 1
+        }
+        file_index = file_index + 1
+    }
+    return found
+}
+
+func without_a_body(system: OneSystem): List<String> {
+    var found = List<String>()
+    var file_index = 0
+    while file_index < system.own.count {
+        var file = system.own[file_index]
+        var index = 0
+        while index < file.written_functions.count {
+            var written = file.written_functions[index]
+            if not written.has_a_body {
                 found.append(written.place)
             }
             index = index + 1
@@ -186,38 +208,30 @@ func public_on_one(one: OneSystem, other: OneSystem): List<String> {
 
 func other_signatures(one: OneSystem, other: OneSystem): List<String> {
     var found = List<String>()
-    var file_index = 0
-    while file_index < one.own.count {
-        var file = one.own[file_index]
-        var shared = shared_file_of(file.stem)
-        var index = 0
-        while index < file.written_functions.count {
-            var written = file.written_functions[index]
-            var twin = function_of(other, file.stem, written.name)
-            if twin and is_needed(written, shared) and twin.with_plain_names != written.with_plain_names {
-                found.append(written.place)
-            }
-            index = index + 1
+    var every = asked_of(one)
+    var index = 0
+    while index < every.count {
+        var asked = every[index]
+        var twin = function_of(other, asked)
+        if twin and twin.with_plain_names != asked.with_plain_names {
+            found.append(asked.place)
         }
-        file_index = file_index + 1
+        index = index + 1
     }
     return found
 }
 
 func note_what_is_asked(one: OneSystem, other: OneSystem) {
-    var file_index = 0
-    while file_index < _shared.count {
-        var file = _shared[file_index]
-        var index = 0
-        while index < file.written_functions.count {
-            var asked = file.written_functions[index]
-            if not asked.has_a_body and has(one, file.stem, asked.name) and has(other, file.stem, asked.name) {
-                var heading = heading_of(file.stem)
-                _asked.append("{heading} {asked.as_listed}")
-            }
-            index = index + 1
+    var every = asked_of(one)
+    var index = 0
+    while index < every.count {
+        var asked = every[index]
+        var twin = function_of(other, asked)
+        if twin and asked.has_a_body and twin.has_a_body {
+            var heading = heading_of(asked.stem)
+            _asked.append("{heading} {asked.as_listed}")
         }
-        file_index = file_index + 1
+        index = index + 1
     }
 }
 
@@ -263,15 +277,15 @@ func left_out(from: List<String>, inside: List<String>): List<String> {
     return found
 }
 
-func has(system: OneSystem, stem: String, name: String): Boolean {
-    var written = function_of(system, stem, name)
+func has(system: OneSystem, asked: WrittenFunction): Boolean {
+    var written = function_of(system, asked)
     return written != null
 }
 
-func function_of(system: OneSystem, stem: String, name: String): WrittenFunction? {
-    var file = system.file_of(stem)
+func function_of(system: OneSystem, asked: WrittenFunction): WrittenFunction? {
+    var file = system.file_of(asked.stem)
     fallback file
-    return file.function_named(name)
+    return file.function_named(asked.name)
 }
 
 func shared_file_of(stem: String): SourceFile? {
