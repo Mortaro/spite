@@ -1,6 +1,6 @@
 # How cloud sessions work on Spite
 
-**Issues another session has taken since you were started (2027-01-02, 17:10 UTC): #1353 #1497 #1709 #1950 #2059 #2090 #2095 #2118 #2137 #2154 #2163 #2164 #2184 #2187 #2188 #1521 #2030 #1135 #2192 #2201 #2167.** If one of them is yours, leave it out and do the others. If none is left, end at once. Look at [this file](https://github.com/Mortaro/spite/blob/cloud_briefs/how_to_work.md) once more before your first push: the list may have grown.
+**Issues another session has taken since you were started (2027-01-02, 17:10 UTC): #1353 #1497 #1709 #1950 #2059 #2090 #2095 #2118 #2137 #2154 #2163 #2164 #2184 #2187 #2188 #1521 #2030 #1135 #2192 #2201 #2202 #2167.** If one of them is yours, leave it out and do the others. If none is left, end at once. Look at [this file](https://github.com/Mortaro/spite/blob/cloud_briefs/how_to_work.md) once more before your first push: the list may have grown.
 
 **Read this first, 2026-12-30.** It goes before whatever is older below.
 
