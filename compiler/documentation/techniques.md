@@ -17,6 +17,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | What the program does | Technique | Measured |
 |---|---|---|
 | a list is filled with new objects and read back | [A list's objects sit inside its storage](optimizations.md#a-lists-objects-sit-inside-its-storage) | 64 ms to 39 ms |
+| a list of lists of objects or of lists, each row made, filled and appended | [A list held only by another list lies in its slot](optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot) | allocations for 1,000 rows of two objects: 4,000 to 2,000; of one list of numbers: 4,000 to 3,000 |
 | objects of whole numbers in a list, each walk reads one or two of their attributes | [A list's objects sit in one array per attribute](optimizations.md#a-lists-objects-sit-in-one-array-per-attribute) | 6.6 ms to 4.4 ms |
 | a list whose length is known, used in one function | [A local list of known size lives in the frame](optimizations.md#a-local-list-of-known-size-lives-in-the-frame) | 695 ms to 98 ms |
 | an object that never leaves the function that makes it | [Objects that never leave their function live in registers or the frame](optimizations.md#objects-that-never-leave-their-function-live-in-registers-or-the-frame) | 753 ms to 530 ms |

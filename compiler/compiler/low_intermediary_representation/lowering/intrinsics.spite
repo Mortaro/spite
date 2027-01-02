@@ -1819,8 +1819,26 @@ func write_in_place(address: Integer, value: Lowered, stride: Integer, class_key
     var count = lowering.constant(lowering.state.layout.immortal_count)
     var stored = LowIntermediaryRepresentation.Instructions.Store(address, 8, count, 'bits_64', "", false)
     lowering.emit(stored)
+    leave_the_items_to_the_slot(value.value, class_key)
     fallback value.owned
     lowering_counting.release(value.value)
+}
+
+# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+func leave_the_items_to_the_slot(list: Integer, class_key: String) {
+    var owner = lowering.state.layout.program.class_named(class_key)
+    crash owner
+    var written = owner.file.path.replace("\\", "/")
+    var element = owner.bound_types["$element_type"]
+    fallback element and written.ends_with("/common/spite/list.spite")
+    var holds_items_inside = lowering.state.layout.inline_stride_of(class_key) > 0
+    fallback holds_items_inside or lowering.counts_in_a_place(element)
+    var length = owner.attribute_named(library_members.length)
+    crash length
+    var offset = lowering.state.layout.offset_of(length)
+    var zero = lowering.constant(0)
+    var emptied = LowIntermediaryRepresentation.Instructions.Store(list, offset, zero, 'bits_32', "", false)
+    lowering.emit(emptied)
 }
 
 # ../../../documentation/optimizations.md#an-object-handed-to-the-place-that-keeps-it-is-not-counted

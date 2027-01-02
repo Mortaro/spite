@@ -5226,13 +5226,19 @@ row.append(index)
 rows.append(row)
 ```
 
-A `List` of numbers, `Boolean`s or enums is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
+A `List` is an object like any other, so the rows of a `List<List<Integer>>` lie in the storage of the outer list
 under the same rules, each with a count on its buffer. 1,000 rows are 1,000 allocations for the buffers, where the rows made 1,000
-more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers, and so does one that
-`crash rows[3]` asks if it holds anything (`crash rows[3] != null` asks only if it is there). Rows that hold texts or objects stay on pointers too,
-since a list of those has items of its own to let go of.
+more. A row that is kept elsewhere, returned or replaced (`rows[index] = other`) keeps the whole list on pointers.
 
-Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot.
+- **A row of objects or of lists** lies in its slot too, when what it holds [can never lead back to itself](proofs.md#a-class-that-can-never-lead-back-to-itself).
+  Its own items may lie in its buffer in turn: the rows of a `List<List<Spot>>` and of a `List<List<List<Integer>>>` all do. Freeing the outer
+  list lets go of what each row's items hold, then of the row's buffer. A row copied into its slot leaves its items there: the
+  list it came from is emptied first, so letting it go frees nothing the slot still holds.
+- **A row asked for whether it is there and holds anything**, as `crash rows[3]` asks, is a name for its slot while that is asked.
+- **A row of texts** stays on pointers as long as the program has a list of texts with [a hash index](#a-list-used-as-a-set-keeps-a-hash-index):
+  the index is a `Dictionary<String, Integer>`, whose keys are a list of texts again, so the class can lead back to itself.
+
+Checked by: tests/optimizing/a_list_held_only_by_a_list_lies_in_its_slot and tests/optimizing/rows_of_objects_or_lists_lie_in_their_slot.
 
 ### An object is finished in the slot it will have
 

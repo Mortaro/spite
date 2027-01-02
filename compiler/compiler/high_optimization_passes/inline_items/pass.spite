@@ -514,6 +514,9 @@ func walk_a_declare(
         list_key = plainly_read_list(declare.value)
     }
     if list_key.is_empty {
+        list_key = got_list(declare.value)
+    }
+    if list_key.is_empty {
         note_a_named_part(declare)
         walk_a_value(declare.value)
         return
@@ -613,7 +616,7 @@ func walk_a_proven_read(value: Compiler.Value?) {
 
 func walk_a_got(value: Compiler.Value?) {
     fallback value.class == HighIntermediaryRepresentation.Values.Call
-    walk_a_value(value.receiver)
+    walk_a_list(value.receiver)
     value.arguments.each(walk_a_present)
 }
 
@@ -701,7 +704,7 @@ func appends_what_is_read_again(
     fallback reads > 1 and is_a_new_object(given.name, element)
     var appended = AppendedAndRead(statements, evaluated, call, given.name, list_key)
     fallback appended.stands_beside_its_making and appended.can_be_read_again(assignments, reassigned)
-    walk_a_value(call.receiver)
+    walk_a_list(call.receiver)
     made_locals[given.name] = list_key
     note_a_name_in(list_key, given.name)
     appended_again.append(appended)
@@ -722,6 +725,16 @@ func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
     walk_a_value(stop.then)
 }
 
+# ../../../documentation/optimizations.md#a-list-held-only-by-another-list-lies-in-its-slot
+func walk_a_list(list: Compiler.Value?) {
+    var list_key = list_key_of(list)
+    if is_an_element(list_key) {
+        walk_an_object(list)
+        return
+    }
+    walk_a_value(list)
+}
+
 func walk_a_present(value: Compiler.Value) {
     walk_a_value(value)
 }
@@ -733,6 +746,10 @@ func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
 
 func walk_an_object(object: Compiler.Value?) {
     fallback object
+    if object.class == HighIntermediaryRepresentation.Values.Conversion and object.kind == 'present' {
+        walk_an_object(object.converted)
+        return
+    }
     if object.class == HighIntermediaryRepresentation.Values.LocalRead {
         allow(object.name)
         return
@@ -806,6 +823,10 @@ func walk_a_value_left_link_of(
 }
 
 func walk_a_tested(tested: Compiler.Value?) {
+    if tested.class == HighIntermediaryRepresentation.Values.LocalRead {
+        allow(tested.name)
+        return
+    }
     var list_key = got_list(tested)
     if list_key.is_empty {
         walk_a_value(tested)
@@ -881,13 +902,20 @@ func hands_an_item(
     var taken_as = parameter.parameter_type
     fallback taken_as.kind == 'object' and not taken_as.is_nullable and taken_as.name == element.name
     var handed_to = handed.name_in(key, parameter.name)
-    if argument.class == HighIntermediaryRepresentation.Values.LocalRead {
+    if argument.class == HighIntermediaryRepresentation.Values.Conversion and argument.kind == 'present' {
+        var named = argument.converted
+        if named.class == HighIntermediaryRepresentation.Values.LocalRead {
+            allow(named.name)
+            var held_name = handed.name_in(function_at_hand.key, named.name)
+            handed.note_a_handing(held_name, handed_to)
+            return true
+        }
+    } else if argument.class == HighIntermediaryRepresentation.Values.LocalRead {
         allow(argument.name)
         var held_name = handed.name_in(function_at_hand.key, argument.name)
         handed.note_a_handing(held_name, handed_to)
         return true
-    }
-    if argument.class == HighIntermediaryRepresentation.Values.ThisRead and function_at_hand.owner == element.name {
+    } else if argument.class == HighIntermediaryRepresentation.Values.ThisRead and function_at_hand.owner == element.name {
         allowed_this_reads = allowed_this_reads + 1
         note_this_handed_on(element.name, handed_to)
         return true
@@ -959,7 +987,7 @@ func walk_an_argument(argument: Compiler.Value) {
 }
 
 func walk_a_list_call(call: HighIntermediaryRepresentation.Values.Call, list_key: String) {
-    walk_a_value(call.receiver)
+    walk_a_list(call.receiver)
     var name = call.function.name
     var is_read_here = call.function.has_a_body and not call.function.is_synthetic
     if name == language_names.get_at_name or not is_read_here {
