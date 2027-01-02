@@ -1,5 +1,7 @@
 # ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
 
+uses scalars = Model.ScalarAnswers()
+
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var made = Dictionary<String, Model.FunctionModel>()
@@ -10,6 +12,7 @@ var building: HighOptimizationPasses.FunctionBuilding
 
 var _asked_one_after_another = 8
 var _asked_in_one_half = 4
+var _most_numbers_told_apart = 64
 
 func KnownLookups(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -116,6 +119,7 @@ func lookup_of(
     if is_a_text(key_type) {
         fallback tell_texts_apart(body.statements, pairs, key_type, answer)
     } else {
+        fallback pairs.count <= _most_numbers_told_apart
         tell_numbers_apart(body.statements, pairs, key_type, answer)
     }
     var missing = HighIntermediaryRepresentation.Values.NullConstant(answer)
@@ -167,8 +171,38 @@ func tell_numbers_apart(
     key_type: Model.Type,
     answer: Model.Type,
 ) {
-    var ordered = pairs.sort_by(number_of)
+    var ordered = in_the_order_compared(pairs, key_type)
     ask_numbers_in(statements, ordered, 0, ordered.count, key_type, answer)
+}
+
+# ../../../documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+func in_the_order_compared(pairs: List<KnownEntry>, key_type: Model.Type): List<KnownEntry> {
+    var ordered = pairs.sort_by(number_of)
+    if not is_unsigned(key_type) {
+        return ordered
+    }
+    var placed = List<KnownEntry>()
+    var largest = List<KnownEntry>()
+    var index = 0
+    while index < ordered.count {
+        var entry = ordered[index]
+        var number = number_of(entry)
+        if number < 0 {
+            largest.append(entry)
+        } else {
+            placed.append(entry)
+        }
+        index = index + 1
+    }
+    largest.each(placed.append)
+    return placed
+}
+
+func is_unsigned(key_type: Model.Type): Boolean {
+    fallback key_type.kind == 'scalar'
+    var scalar = scalars.of(key_type.name)
+    fallback scalar
+    return not scalar.is_signed
 }
 
 func number_of(entry: KnownEntry): Long {

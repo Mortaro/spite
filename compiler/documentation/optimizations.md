@@ -3536,11 +3536,13 @@ func worth_of(chosen: Integer): Integer? {
 Nothing is hashed. The function asks:
 
 - for up to 8 numbers or enum values, each in turn;
-- for more, whether the key is below the middle one, again and again, and then each of the 4 or fewer left;
+- for 9 to 64, whether the key is below the middle one, again and again, and then each of the 4 or fewer left. An `UnsignedLong`
+  above the largest `Long` is held as a negative number while compiling, so such keys are put last, where the comparison of the run expects them;
 - for up to 8 texts, each in turn, its length before its bytes;
 - for more texts, first the length, and then each text of that length.
 
 When more than 4 texts have one length, the dictionary is asked as before: comparing them one by one was slower than hashing.
+So is one with more than 64 numbers: the function grows with every key, and nothing larger was measured.
 
 When no other read of the dictionary is left, the dictionary isn't made at all. A read such as `keys()`, `values()` or `count` keeps it, with
 its order.
@@ -3552,7 +3554,8 @@ table was handed to.
 to 64 numbers took 47 to 93 ms in place of 150 to 205, as many enum values 20 to 89 in place of 97 to 142, 2 and 4 texts 90 and 130 in
 place of 277 and 318, and 8 and 16 texts of different lengths 137 and 188 in place of 347 and 313.
 
-**Checked by**: tests/dictionaries/a_dictionary_that_never_changes_is_looked_up_by_its_keys.
+**Checked by**: tests/dictionaries/a_dictionary_that_never_changes_is_looked_up_by_its_keys,
+tests/dictionaries/the_largest_numbers_are_found_in_a_constant_dictionary, tests/dictionaries/a_large_constant_dictionary_is_hashed.
 
 **Where:** `high_optimization_passes/constant_tables/known_lookups.spite`, before the reads by a constant key are folded.
 
