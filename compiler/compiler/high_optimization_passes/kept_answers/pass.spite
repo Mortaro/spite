@@ -8,6 +8,8 @@ var high = HighIntermediaryRepresentation.HighProgram(no_program)
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches? = null
 var walk = Proofs.FixpointLoops.ValueWalk()
 var asked = Dictionary<String, Integer>()
+var asked_again = Dictionary<String, Boolean>()
+var constant_inputs = Dictionary<String, List<String>>()
 var loops_around = 0
 var owner_key = ""
 var own_type = Model.Type('nothing', "")
@@ -48,10 +50,16 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
     own_functions = List<String>()
     own_bodies.each(note_an_own_key)
     asked = Dictionary<String, Integer>()
+    asked_again = Dictionary<String, Boolean>()
+    constant_inputs = Dictionary<String, List<String>>()
     high.built_functions.each(count_the_asked)
     var candidates = own_bodies.filter(is_asked_often)
     fallback not candidates.is_empty
     fallback not high.built_functions.any(makes_the_owner_again)
+    var rebuilt = high.rebuilt_attributes.keys()
+    var absent = high.absent_attributes.keys()
+    var folded = high.folded_attributes.keys()
+    fallback not rebuilt.any(is_of_the_owner) and not absent.any(is_of_the_owner) and not folded.any(is_of_the_owner)
     reaches = HighOptimizationPasses.RepeatedCalls.Reaches(high)
     var kept = candidates.filter(is_worth_keeping)
     kept.each(keep_the_answers_of)
@@ -59,6 +67,10 @@ func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
 
 func note_an_own_key(built: HighIntermediaryRepresentation.HighFunction) {
     own_functions.append(built.function.key)
+}
+
+func is_of_the_owner(key: String): Boolean {
+    return key.starts_with("{owner_key}.")
 }
 
 func is_an_own_function(built: HighIntermediaryRepresentation.HighFunction): Boolean {
@@ -115,12 +127,43 @@ func count_a_value(value: Compiler.Value) {
         before = 0
     }
     asked[key] = before + 1 + loops_around
+    if loops_around > 0 {
+        asked_again[key] = true
+        return
+    }
+    note_the_input(key, value)
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func note_the_input(key: String, call: HighIntermediaryRepresentation.Values.Call) {
+    var written = List<String>()
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.WholeNumber {
+            written.append(argument.number)
+        } else {
+            asked_again[key] = true
+            return
+        }
+        index = index + 1
+    }
+    var input = written.join(",")
+    var seen = constant_inputs[key]
+    if seen == null {
+        seen = List<String>()
+        constant_inputs[key] = seen
+    }
+    if seen.contains(input) {
+        asked_again[key] = true
+    }
+    seen.append(input)
 }
 
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
 func is_asked_often(built: HighIntermediaryRepresentation.HighFunction): Boolean {
     var count = asked[built.function.key]
-    fallback count and count > 1
+    fallback count and count > 1 and asked_again[built.function.key] == true
     var function = built.function
     fallback not function.is_a_constructor and function.answer
     fallback is_a_kept_type(function.answer)
@@ -161,7 +204,22 @@ func is_worth_keeping(built: HighIntermediaryRepresentation.HighFunction): Boole
     var key = built.function.key
     fallback reaches.does_much_work(key) and not reaches.does_hidden_work(key)
     fallback not reaches.reads_a_back_reference(key)
+    var reads = reaches.everything_read_by(key)
+    fallback not reads.any(is_made_again_when_read)
+    var reached = reaches.reached_from(key)
+    var makings = high.rebuilt_attributes.values()
+    var making_keys = makings.map_keys()
+    fallback not reached.any(making_keys.contains)
     return reaches.only_answers(built.function)
+}
+
+# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func is_made_again_when_read(slot: String): Boolean {
+    crash reaches
+    var owner = reaches.slots.owner_of(slot)
+    var name = reaches.slots.name_of(slot)
+    var key = "{owner}.{name}"
+    return high.rebuilt_attributes.contains(key) or high.absent_attributes.contains(key) or high.folded_attributes.contains(key)
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read

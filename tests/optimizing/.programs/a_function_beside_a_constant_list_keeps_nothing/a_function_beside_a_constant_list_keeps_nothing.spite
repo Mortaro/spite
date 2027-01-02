@@ -1,0 +1,61 @@
+uses console = Console()
+uses program = Program()
+
+var words = ["cactus", "spider", "cave"]
+var numbers = [1, 5, 7]
+
+# ../../../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-last-answer
+func AFunctionBesideAConstantListKeepsNothing() {
+    var found = 0
+    var round = 0
+    while round < 2 {
+        found = found + words_with_ca(100) + above(2)
+        round = round + 1
+    }
+    numbers.append(9)
+    var above_value = above(2)
+    console.print("asked in a loop:", found, above_value)
+    show_what_is_kept()
+}
+
+func words_with_ca(limit: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < limit {
+        var word = words[index % 3]
+        crash word != null
+        if word.starts_with("ca") {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func above(lowest: Integer): Integer {
+    var found = 0
+    var index = 0
+    while index < numbers.count {
+        if numbers[index] > lowest {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func show_what_is_kept() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction AFunctionBesideAConstantListKeepsNothing.above(")
+    crash functions.last != null
+    var own = functions.last.split("\nfunction ").first
+    crash own != null
+    var parts = own.split("$fresh")
+    console.print("kept answers:", parts.count - 1)
+}

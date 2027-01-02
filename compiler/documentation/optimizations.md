@@ -7293,7 +7293,8 @@ anything but locals, attributes, singletons, numbers and texts; an answer that i
 ## A function asked often keeps its last answer
 
 A function of the entry class that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), holds a loop or
-calls one that does, and is asked in two places or inside a loop keeps its last answer (D5647, D5644). Its parameters and its answer are
+calls one that does, and may be asked again with the same input keeps its last answer (D5647, D5644): it is asked inside a loop, or in
+two places that don't both pass constants, or twice with the same constants. Its parameters and its answer are
 whole numbers, `Boolean`s or an enum's values, so a kept answer holds no object and no memory. The entry class gets, for each such
 function, a flag `_keptN$fresh`, the answer and the arguments it was given. The function asks first: when the flag is set and each
 argument is the one kept, it answers the kept answer. Each of its answers is kept before it is given.
@@ -7304,11 +7305,14 @@ it, and not at each turn.
 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its
 own, since a second thread could see half an answer; a program that makes its entry class a second time; a function given a list, a text, an
-object or a decimal number, since keeping it would hold the object or compare `-0.0` with `0.0`; a function asked once; a statement that writes
+object or a decimal number, since keeping it would hold the object or compare `-0.0` with `0.0`; a function asked once, or only with constants that all differ, since
+[calls in a row](#independent-calls-in-a-row-run-at-once) run such calls at once and a kept answer would stop that; a function
+that reads a list of constants the compiler [makes once](#a-list-of-constants-nothing-changes-is-made-once), and any function of an entry
+class with an attribute the compiler made again, took out or folded, since the new attributes would not fit that class's shape; a statement that writes
 what the function reads through a function of another class and also asks the function, since the write could come first. A program without such a
 function is compiled as before.
-**What a program can observe:** the time. Checked by `tests/optimizing/a_function_asked_often_keeps_its_last_answer` and
-`tests/optimizing/a_function_beside_a_started_call_keeps_nothing`.
+**What a program can observe:** the time. Checked by `tests/optimizing/a_function_asked_often_keeps_its_last_answer`,
+`tests/optimizing/a_function_beside_a_started_call_keeps_nothing` and `tests/optimizing/a_function_beside_a_constant_list_keeps_nothing`.
 
 Lives in `high_optimization_passes/kept_answers`, after the passes that work out answers while compiling, which a written function would stop,
 and before loops are split over threads.
