@@ -51,3 +51,15 @@ func test_a_list_an_attribute_holds_is_appended_to_in_bands() {
     program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
     crash program.answers(["texts: 20000 out of place: 0", "kept after the last start: 50", "kept after its own pass: 8000", "a pass that appends to its own list runs in bands: true", "a pass that replaces its own list runs in bands: false", "a pass whose item may be the object that holds the list runs in bands: false", "allocations: A frees: A"])
 }
+
+func test_a_loop_never_writes_what_its_memo_reads() {
+    var program = Started("optimizing", "a_loop_never_writes_what_its_memo_reads")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["by number: 2000696244549", "by heat: 5748004664549", "a loop that asks for what it never writes runs in bands: true", "a loop that asks for what it writes runs in bands: false"])
+}
+
+func test_an_appended_list_read_in_another_way_keeps_its_loop_in_order() {
+    var program = Started("optimizing", "an_appended_list_read_in_another_way_keeps_its_loop_in_order")
+    program.flags = ["--release"]
+    crash program.answers(["plain: 235203620", "through a type: 235203620", "by the item: 235203620", "remembered: 210223615", "through a function value: 197712943", "neither: 197711120"])
+}
