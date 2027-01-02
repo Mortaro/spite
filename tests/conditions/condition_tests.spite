@@ -361,9 +361,9 @@ func test_passed_find_wants_boolean() {
     crash program.is_refused(["passed_find_wants_boolean.spite:5: error: 'find(measure)': 'measure' is an Integer, but 'find' needs it to return Boolean (in PassedFindWantsBoolean.PassedFindWantsBoolean)"])
 }
 
-func test_plural_not_pluralized() {
-    var program = Compiled("conditions", "plural_not_pluralized")
-    crash program.is_refused(["plural_not_pluralized.spite:7: error: 'map_persons' answers every 'person', so it is written in the plural: 'map_people' (in PluralNotPluralized.PluralNotPluralized)"])
+func test_a_plural_map_names_the_exact_one() {
+    var program = Compiled("conditions", "a_plural_map_names_the_exact_one")
+    crash program.is_refused(["a_plural_map_names_the_exact_one.spite:7: error: List has no function 'map_persons': a template takes the exact name of the member, and no plural is guessed, so for a member 'person' write 'map_person()' (in APluralMapNamesTheExactOne.APluralMapNamesTheExactOne)"])
 }
 
 func test_a_call_after_a_condition_that_changes_something() {
@@ -386,9 +386,9 @@ func test_repeated_not_written() {
     crash program.is_refused(["vendor/standard_library/linux/first.spite:1: error: 'union Pet' is declared with the same content by 'First' and 'Second', in files the compiler does not write: move it to the class of their folder, 'Linux' by hand, where every class inside it names it plainly (in First)"])
 }
 
-func test_report_not_writable() {
-    var program = Compiled("conditions", "report_not_writable")
-    program.flags = ["--optimization-report=blocked"]
+func test_executable_not_writable() {
+    var program = Compiled("conditions", "executable_not_writable")
+    program.flags = ["--executable-path=blocked"]
     crash program.is_refused(["error: could not write 'blocked'"])
 }
 
@@ -574,23 +574,12 @@ func test_a_call_in_both_branches_is_told_when_the_condition_moves_nothing_it_re
 
 func test_comparisons_beside_each_other_get_brackets() {
     var program = Compiled("conditions", "comparisons_beside_each_other_get_brackets")
-    crash program.is_healed([
-        "comparisons_beside_each_other_get_brackets.spite:9: fixed: 'first < 0 == second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) == (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
-        "comparisons_beside_each_other_get_brackets.spite:10: fixed: 'first < 0 != second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) != (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
-        "comparisons_beside_each_other_get_brackets.spite:11: fixed: 'same_sign == second < third' orders the answer of a comparison, and true and false have no order: wrote 'same_sign == (second < third)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
-        "comparisons_beside_each_other_get_brackets.spite:12: fixed: 'first < second < third' orders the answer of a comparison, and true and false have no order: wrote 'first < second and second < third' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
-        "comparisons_beside_each_other_get_brackets.spite:13: fixed: 'third >= second > first >= -1' orders the answer of a comparison, and true and false have no order: wrote 'third >= second and second > first and first >= -1' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"
-    ])
+    crash program.is_healed(["comparisons_beside_each_other_get_brackets.spite:9: fixed: 'first < 0 == second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) == (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)", "comparisons_beside_each_other_get_brackets.spite:10: fixed: 'first < 0 != second < 0' orders the answer of a comparison, and true and false have no order: wrote '(first < 0) != (second < 0)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)", "comparisons_beside_each_other_get_brackets.spite:11: fixed: 'same_sign == second < third' orders the answer of a comparison, and true and false have no order: wrote 'same_sign == (second < third)' in its place (in ComparisonsBesideEachOtherGetBrackets.show)", "comparisons_beside_each_other_get_brackets.spite:12: fixed: 'first < second < third' orders the answer of a comparison, and true and false have no order: wrote 'first < second and second < third' in its place (in ComparisonsBesideEachOtherGetBrackets.show)", "comparisons_beside_each_other_get_brackets.spite:13: fixed: 'third >= second > first >= -1' orders the answer of a comparison, and true and false have no order: wrote 'third >= second and second > first and first >= -1' in its place (in ComparisonsBesideEachOtherGetBrackets.show)"])
 }
 
 func test_a_boolean_has_no_order() {
     var program = Compiled("conditions", "a_boolean_has_no_order")
-    crash program.is_refused([
-        "a_boolean_has_no_order.spite:14: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (in ABooleanHasNoOrder.show_less)"
-        "a_boolean_has_no_order.spite:18: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (in ABooleanHasNoOrder.show_less_or_equal)"
-        "a_boolean_has_no_order.spite:22: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (as above)"
-        "a_boolean_has_no_order.spite:26: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (as above)"
-    ])
+    crash program.is_refused(["a_boolean_has_no_order.spite:14: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (in ABooleanHasNoOrder.show_less)", "a_boolean_has_no_order.spite:18: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (in ABooleanHasNoOrder.show_less_or_equal)", "a_boolean_has_no_order.spite:22: error: this operator on a 'Boolean' needs it to define 'greater_than(other)' (as above)", "a_boolean_has_no_order.spite:26: error: this operator on a 'Boolean' needs it to define 'less_than(other)' (as above)"])
 }
 
 func test_a_comparison_in_brackets_has_no_order() {
@@ -606,8 +595,16 @@ func test_a_chain_of_orders_with_a_call_in_the_middle() {
 func test_a_chain_of_orders_in_a_package() {
     var program = Compiled("conditions", "a_chain_of_orders_in_a_package")
     program.is_a_repository = true
-    crash program.is_refused([
-        "a_chain_of_orders_in_a_package/../parts/gauge.spite:2: error: 'low < value < high' orders the answer of a comparison, and true and false have no order: write 'low < value and value < high' (in Gauge.is_within)"
-        "a_chain_of_orders_in_a_package/../parts/gauge.spite:6: error: 'left < 0 == right < 0' orders the answer of a comparison, and true and false have no order: write '(left < 0) == (right < 0)' (in Gauge.is_same_sign)"
-    ])
+    crash program.is_refused(["a_chain_of_orders_in_a_package/../parts/gauge.spite:2: error: 'low < value < high' orders the answer of a comparison, and true and false have no order: write 'low < value and value < high' (in Gauge.is_within)", "a_chain_of_orders_in_a_package/../parts/gauge.spite:6: error: 'left < 0 == right < 0' orders the answer of a comparison, and true and false have no order: write '(left < 0) == (right < 0)' (in Gauge.is_same_sign)"])
+}
+
+func test_a_member_several_guarded_classes_lack_is_named() {
+    var program = Compiled("conditions", "a_member_several_guarded_classes_lack_is_named")
+    crash program.is_refused(["a_member_several_guarded_classes_lack_is_named.spite:24: error: an AMemberSeveralGuardedClassesLackIsNamed.Triangle and an AMemberSeveralGuardedClassesLackIsNamed.Line have no attribute or function 'size' (in AMemberSeveralGuardedClassesLackIsNamed.show)", "a_member_several_guarded_classes_lack_is_named.spite:29: error: an AMemberSeveralGuardedClassesLackIsNamed.Line has no attribute or function 'corners' (in AMemberSeveralGuardedClassesLackIsNamed.show_inside)", "a_member_several_guarded_classes_lack_is_named.spite:36: error: an AMemberSeveralGuardedClassesLackIsNamed.Circle has no attribute or function 'corners' (in AMemberSeveralGuardedClassesLackIsNamed.show_corners)", "a_member_several_guarded_classes_lack_is_named.spite:41: error: an AMemberSeveralGuardedClassesLackIsNamed.Square has no attribute or function 'length' (in AMemberSeveralGuardedClassesLackIsNamed.show_length)"])
+}
+
+func test_a_guard_on_classes_the_rest_never_tells_apart_is_built_once() {
+    var program = Started("conditions", "a_guard_on_classes_the_rest_never_tells_apart_is_built_once")
+    program.flags = ["--hot-reload=false", "--inspect=low-ir"]
+    crash program.answers(["named circle", "named triangle", "sized 2", "sized 3", "prints for a name every class has: 1", "prints for a size one class lacks: 2"])
 }

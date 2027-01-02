@@ -1,0 +1,103 @@
+uses console = Console()
+uses program = Program()
+
+var _line = 64
+var _most_no_operation = 8
+var _digits = "0123456789abcdef"
+
+# ../../../../compiler/documentation/optimizations.md#a-small-hot-loop-begins-on-a-cache-line
+func ALoopOnlyACrashRunsKeepsItsPlace() {
+    var path = program.executable_path()
+    crash path
+    var depth = path.written.length
+    if depth < 0 {
+        tell_before_the_crash(depth)
+        crash
+    }
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.machine_code.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("function ")
+    var for_a_crash = 0
+    var elsewhere = 0
+    var index = 1
+    while index < functions.count {
+        var function = functions[index]
+        var placed = placed_starts(function)
+        if function.starts_with("Spite.Fault.") or function.starts_with("ALoopOnlyACrashRunsKeepsItsPlace.tell_before_the_crash") or name_of(function).contains("$cold") {
+            for_a_crash = for_a_crash + placed
+        } else {
+            elsewhere = elsewhere + placed
+        }
+        index = index + 1
+    }
+    console.print("loops moved onto a line in what only a crash runs:", for_a_crash)
+    console.print("loops moved onto a line elsewhere:", elsewhere > 0)
+}
+
+func tell_before_the_crash(depth: Integer) {
+    var total = 0
+    var step = 0
+    while step < depth * -1 {
+        total = total + step * 3 % 7
+        step = step + 1
+    }
+    console.print("never told:", total)
+}
+
+func name_of(function: String): String {
+    var end = function.index_of(":")
+    crash end != null
+    var name = function.slice(0, end)
+    crash name != null
+    return name
+}
+
+func placed_starts(function: String): Integer {
+    var lines = function.lines()
+    var placed = 0
+    var index = 1
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("    ") and line.contains(" | ") and jumps_onto_a_line(line) {
+            placed = placed + 1
+        }
+        index = index + 1
+    }
+    return placed
+}
+
+func jumps_onto_a_line(line: String): Boolean {
+    var at = line.index_of(": ")
+    var end = line.index_of(" | ")
+    crash at != null and end != null
+    var written = line.slice(at + 2, end)
+    crash written != null
+    var bytes = written.split(" ")
+    var slice_hexadecimal = line.slice(4, at)
+    var place = number_of(slice_hexadecimal)
+    var position = bytes.count - 2
+    while position >= 0 {
+        var over = bytes.count - position - 2
+        if bytes[position] == "eb" and over > _most_no_operation - 2 and number_of(bytes[position + 1]) == over {
+            return (place + bytes.count) % _line == 0
+        }
+        position = position - 1
+    }
+    return false
+}
+
+func number_of(hexadecimal: String?): Integer {
+    crash hexadecimal != null
+    var number = 0
+    var index = 0
+    while index < hexadecimal.length {
+        var digit = _digits.index_of("{hexadecimal[index]}")
+        crash digit != null
+        number = number * 16 + digit
+        index = index + 1
+    }
+    return number
+}

@@ -1,0 +1,83 @@
+uses console = Console()
+uses program = Program()
+
+var kept: Link? = null
+
+var _kept_size = 20000
+var _ring_size = 100000
+var _bead_count = 1000
+var _rounds = 2
+var _few = 16
+
+# ../../../../compiler/documentation/optimizations.md#a-cycle-let-go-where-its-function-runs-once-is-freed-there
+func ARingLetGoOnceIsFreedThere() {
+    load "../../../.shared/witness"
+    kept = links_in_a_ring(_kept_size)
+    var before = program.live_allocations()
+    var total = ring_total
+    var after = program.live_allocations()
+    console.print("the ring held {total}, and it is gone:", after - before < _few)
+    string_beads_once()
+    console.print("after the string")
+    var round = 0
+    while round < _rounds {
+        string_beads_in_a_round(round)
+        round = round + 1
+    }
+    console.print("after the rounds")
+    crash kept
+    console.print("the kept ring starts with link {kept.number}")
+}
+
+func get_ring_total(): Long {
+    var first = links_in_a_ring(_ring_size)
+    var step = first.next
+    var total: Long = 0
+    var steps = 1
+    while step and steps < _ring_size {
+        total = total + step.number
+        step = step.next
+        steps = steps + 1
+    }
+    return total
+}
+
+func links_in_a_ring(size: Integer): Link {
+    var first = Link(0)
+    var last = first
+    var index = 1
+    while index < size {
+        var made = Link(index)
+        last.next = made
+        last = made
+        index = index + 1
+    }
+    last.next = first
+    return first
+}
+
+func string_beads_once() {
+    var first = beads_of("the string")
+    console.print("the string starts with bead {first.number}")
+}
+
+func string_beads_in_a_round(round: Integer) {
+    var first = beads_of("round {round}")
+    console.print("round {round} starts with bead {first.number}")
+}
+
+func beads_of(name: String): Bead {
+    var first = Bead(0, name)
+    var last = first
+    var index = 1
+    while index < _bead_count {
+        var made = Bead(index, name)
+        last.next = made
+        last = made
+        index = index + 1
+    }
+    last.next = first
+    crash first.next
+    crash first.next.number == 1
+    return first
+}

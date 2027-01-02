@@ -158,7 +158,8 @@ left 13.04 MB where one left 2.17 MB. So the builds of one cache read in turns (
   the turn back. Before it takes the turn again it lets everybody go first who waited, by locking their files too: each is free as soon as its build has the turn.
   When nobody waits, it goes on and writes one pack as ever.
 - So only one build at a time makes what is missing in a folder, also when the programs have nothing in common. A build that finds everything takes no turn.
-- The turn ends when every file is read, and before a build waits for anything else, such as [another build's fetching of a package](reading.md#the-copy-of-a-pinned-commit).
+- A build gives its turn back when it has read its files and the classes they mention, and before it waits for anything else, such as
+  [another build's fetching of a package](reading.md#the-copy-of-a-pinned-commit).
 
 **A killed build makes nobody wait**, because the system takes its locks away with it. Its file in `waiting/` stays, held by nobody, until [the sweep](#where-it-lives) takes it after a day. What it
 hadn't written is made again. Where the folder can't be locked, each build makes what it needs, as before.
@@ -169,6 +170,18 @@ Before a build writes a pack it lists the folder again and leaves out the entrie
 - **Checked by**: tests/compiling/six_compiles_at_once_make_each_entry_once (counts the bytes and the entries made, never the time),
   tests/compiling/a_killed_compile_makes_nobody_wait, tests/testing/the_parts_of_a_test_run_make_each_entry_once,
   tests/reloading/a_reload_writes_into_the_cache_it_was_given.
+
+### A class found later is read in a turn of its own
+
+mortaro/spite#2045. Some classes of the library are only found while names are resolved or the program is built: a test run finds the classes that start and watch the tests,
+215 entries. Until landing 48 they were read with no turn, so builds that started together each made them.
+
+- Names are resolved with turns on. Between two such classes a build looks whether somebody waits. If so, it writes its pack and gives the turn back. If not, it goes on, so they usually
+  end up in one pack.
+- When the names are resolved, the turn is given back. A class that is found after that is read in a turn of its own, which ends with the class, because building goes on for a long time and
+  nobody should wait for it.
+- Before the program is proven, turns are over.
+- **Checked by**: tests/compiling/a_class_found_later_is_read_in_a_turn, which holds the turn itself and sees the compile wait.
 
 ## Sealed by this machine
 

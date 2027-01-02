@@ -11,16 +11,13 @@ var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var chained_program = HighIntermediaryRepresentation.HighProgram(no_program)
 var chain = Chain(no_program, building)
-var walking: HighOptimizationPasses.Rewriting? = null
 var walked_function: Model.FunctionModel? = null
 var waiting_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var built = List<HighIntermediaryRepresentation.HighFunction>()
 var is_waiting = false
-var copied_chains = List<String>()
 var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var maps_apart = MapsApart(no_high, chain, proving)
-var changing_member = ""
 var library_members = Symbols.LibraryMembers()
 var keeps_to_its_first_items: Boolean
 
@@ -113,11 +110,9 @@ func fuse_the_chains_in(functions: List<HighIntermediaryRepresentation.HighFunct
 
 func fuse_the_chains_of(function: HighIntermediaryRepresentation.HighFunction) {
     var rewriting = HighOptimizationPasses.Rewriting(this)
-    walking = rewriting
     walked_function = function.function
     is_waiting = false
     rewriting.rewrite_block(function.body)
-    walking = null
     fallback is_waiting
     waiting_functions.append(function)
 }
@@ -141,7 +136,6 @@ func fuse(call: HighIntermediaryRepresentation.Values.Call) {
     var walks_a_copy = may_change_its_list(first_class)
     if walks_a_copy {
         walked = copied(first, first_class)
-        note_a_copy(first_class)
     }
     var fused = fused_function(chain.steps, first_class)
     if not walks_a_copy {
@@ -194,7 +188,6 @@ func step_may_change_the_list(index: Integer, first_class: Model.ClassModel): Bo
     var worked_out = chain.worked_out_first(index)
     var first_copy = AskedCopy(step, call.arguments)
     var given = first_copy.values_worked_out(worked_out)
-    changing_member = step.function.written_name
     if first_copy.asks_something and not proving.leaves_the_list(given, first_copy.called, first_class) {
         return true
     }
@@ -202,7 +195,6 @@ func step_may_change_the_list(index: Integer, first_class: Model.ClassModel): Bo
     var copy = AskedCopy(step, call.arguments)
     var asked = copy.statements()
     fallback copy.asks_something
-    changing_member = copy.shown_name
     return not proving.leaves_the_list(asked, copy.called, first_class)
 }
 
@@ -230,19 +222,4 @@ func fused_function(steps: List<Step>, first_class: Model.ClassModel): Model.Fun
     var made = merged.written()
     context.synthetic_functions.append(made)
     return merged.function
-}
-
-# ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
-func note_a_copy(first_class: Model.ClassModel) {
-    crash walking
-    crash walked_function
-    fallback walked_function.declaration
-    var path = walked_function.declaration.path
-    var copy_text = "a chain over a `{first_class.shown}` walks a copy of it: '{changing_member}' may change the list"
-    var copy_key = "{path}:{walking.line}:{copy_text}"
-    fallback not copied_chains.contains(copy_key)
-    copied_chains.append(copy_key)
-    chained_program.copied_chain_paths.append(path)
-    chained_program.copied_chain_lines.append(walking.line)
-    chained_program.copied_chain_texts.append(copy_text)
 }

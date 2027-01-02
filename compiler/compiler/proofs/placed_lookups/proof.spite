@@ -5,6 +5,9 @@ enum Verdict {
     'root'
 }
 
+uses checks = CommandLine.AskedChecks()
+uses error_lines = Diagnostics.ErrorLines()
+
 var program = Model.ProgramModel()
 var library = Mapping.LibraryFile()
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
@@ -26,6 +29,7 @@ var starts_of = Dictionary<String, List<String>>()
 var named_functions = Dictionary<String, List<String>>()
 var function_values = Dictionary<String, List<String>>()
 var reached_while_made = Dictionary<String, Dictionary<String, Boolean>>()
+var steps = 0
 var reading_key = ""
 var told = List<String>()
 var path = ""
@@ -74,6 +78,23 @@ func prove(context: HighIntermediaryRepresentation.Building.Context, is_the_whol
         judge_a_lookup(lookup, holder, reader, is_read_while_made, is_the_whole_build)
         index = index + 1
     }
+    tell_the_steps()
+}
+
+# ../../../../documentation/markup.md#placement-is-proven-while-compiling
+func tell_the_steps() {
+    fallback checks.counts_the_searches
+    var reached = 0
+    var index = 0
+    var made = reached_while_made.keys()
+    while index < made.count {
+        var key = made[index]
+        var found = reached_while_made[key]
+        crash found
+        reached = reached + found.count
+        index = index + 1
+    }
+    error_lines.tell("placed lookups: {steps} steps for {reached} reached")
 }
 
 # ../../../../documentation/markup.md#placement-is-proven-while-compiling
@@ -111,39 +132,12 @@ func note_the_steps(
     verdict: Verdict,
     is_read_while_made: Boolean,
 ) {
-    var shown_wanted = shown_name(wanted)
-    var shown_holder = shown_name(holder)
-    var walks = "`find_first_parent({shown_wanted})` walks the parents of a `{shown_holder}`"
-    if verdict == 'missing' or verdict == 'root' {
-        lookup.walk_reason = "{walks}: a `{shown_holder}` is placed with no `{shown_wanted}` above it"
-        return
-    }
-    if verdict == 'unknown' {
-        lookup.walk_reason = "{walks}: it, or a class above it, is made by code, placed or taken out by hand, or placed by a live block, so where it stands is known only while running"
-        return
-    }
-    if is_read_while_made {
-        lookup.walk_reason = "{walks}: it is read while the `{shown_holder}` is made, before it is placed"
-        return
-    }
+    fallback verdict != 'missing' and verdict != 'root' and verdict != 'unknown' and not is_read_while_made
     var known = Dictionary<String, List<Integer>>()
     var steps = steps_of(holder, wanted, known)
-    if steps.count == 1 {
-        var only = steps[0]
-        lookup.placed_steps = only
-        lookup.walk_reason = "{walks}: a build that swaps code (hot reload or a REPL) keeps every walk"
-        return
-    }
-    var shown_steps = List<String>()
-    var index = 0
-    while index < steps.count {
-        var step = steps[index]
-        var shown_step: String = step
-        shown_steps.append(shown_step)
-        index = index + 1
-    }
-    var listed = shown_steps.join(" or ")
-    lookup.walk_reason = "{walks}: where it is placed, the `{shown_wanted}` is {listed} parents up, not one distance"
+    fallback steps.count == 1
+    var only = steps[0]
+    lookup.placed_steps = only
 }
 
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
@@ -489,11 +483,11 @@ func read_a_value(value: Compiler.Value?) {
 func read_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = left_link_of(lowest)
+        next = lowest.left_link
     }
     read_a_value(lowest.left)
     var index = links.count - 1
@@ -503,14 +497,6 @@ func read_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperat
         read_a_value(link.right)
         index = index - 1
     }
-}
-
-func left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func read_a_shape_call(receiver: Compiler.Value?, arguments: List<Compiler.Value>) {
@@ -707,6 +693,7 @@ func is_reached_while_placing(holder: String, wanted: String, reading_function: 
     while index < made.count {
         var made_class = made[index]
         var reached = reached_while_making(made_class)
+        steps = steps + 1
         if reached.contains(reading_function) {
             return true
         }
@@ -777,10 +764,24 @@ func reach_the_targets(
     var index = 0
     while index < targets.count {
         var target = targets[index]
+        steps = steps + 1
         if not expanded.contains(target) {
             expanded[target] = true
             var found = functions_a_target_names(target)
             add_the_unseen(reached, seen, found)
+        }
+        index = index + 1
+    }
+}
+
+func add_the_unseen(reached: List<String>, seen: Dictionary<String, Boolean>, called: List<String>) {
+    var index = 0
+    while index < called.count {
+        var key = called[index]
+        steps = steps + 1
+        if not seen.contains(key) {
+            seen[key] = true
+            reached.append(key)
         }
         index = index + 1
     }
@@ -841,19 +842,6 @@ func functions_run_while_made(): Dictionary<String, Boolean> {
         index = index + 1
     }
     return seen
-}
-
-# ../../../../documentation/markup.md#placement-is-proven-while-compiling
-func add_the_unseen(reached: List<String>, seen: Dictionary<String, Boolean>, called: List<String>) {
-    var index = 0
-    while index < called.count {
-        var key = called[index]
-        if not seen.contains(key) {
-            seen[key] = true
-            reached.append(key)
-        }
-        index = index + 1
-    }
 }
 
 func add_the_new(reached: List<String>, called: List<String>) {

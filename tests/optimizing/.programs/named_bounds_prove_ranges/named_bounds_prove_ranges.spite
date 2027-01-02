@@ -1,5 +1,5 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 var limit = 1000
 
@@ -8,7 +8,8 @@ var _thousand = 1000
 var _too_big = 3000000
 
 func NamedBoundsProveRanges() {
-    var small = 50
+    load "../../../.shared/written_code"
+    var small = code.unbounded(50)
     var clamped = under_a_named_minimum(small)
     var guarded = after_a_named_fallback(small)
     var kept = after_a_written_bound(small)
@@ -38,16 +39,5 @@ func after_a_written_bound(amount: Integer): Integer? {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/named_bounds_prove_ranges.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.contains("keeps its overflow check") and line.contains("named_bounds_prove_ranges.spite") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_checks("named_bounds_prove_ranges.spite")
 }

@@ -16,12 +16,27 @@ func ListedFunctions(starting_context: Context, starting_values: Values) {
     reflection = Reflection(starting_context, starting_values)
 }
 
+# ../../../documentation/optimizations.md#a-class-lists-its-functions-in-one-order
 func of(model: Model.ClassModel): List<Model.FunctionModel> {
     if checks.counts_the_listings {
         context.whole_function_listings = context.whole_function_listings + 1
     }
     var equality = Equality(context, values)
     equality.list_the_given_equals(model)
+    context.listings_asked = context.listings_asked + 1
+    var kept = context.kept_listings[model.key]
+    if kept and kept.still_fits(model) {
+        return kept.listed
+    }
+    var placed = made_for(model)
+    context.listings_made = context.listings_made + 1
+    if has_no_member_template(model) {
+        context.kept_listings[model.key] = Listing(model, placed)
+    }
+    return placed
+}
+
+func made_for(model: Model.ClassModel): List<Model.FunctionModel> {
     var placed = List<Model.FunctionModel>()
     var placed_names = Dictionary<String, Boolean>()
     add_what_the_class_writes(model, placed, placed_names)
@@ -82,6 +97,17 @@ func given_named(model: Model.ClassModel, name: String): Model.FunctionModel? {
         index = index + 1
     }
     return null
+}
+
+# ../../../documentation/optimizations.md#a-class-lists-its-functions-in-one-order
+func has_no_member_template(model: Model.ClassModel): Boolean {
+    var index = 0
+    while index < model.declared_functions.count {
+        var declared = model.declared_functions[index]
+        fallback not declared.is_a_member_template
+        index = index + 1
+    }
+    return true
 }
 
 func named(model: Model.ClassModel, name: String): Model.FunctionModel? {

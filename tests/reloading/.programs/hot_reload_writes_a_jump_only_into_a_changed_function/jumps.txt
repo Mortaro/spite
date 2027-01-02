@@ -1,0 +1,184 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _most_waits = 2400
+var _most_passes = 200000
+var _room = 8
+var _written = 10
+var _own_first_instruction = [64, 85]
+var _jump_back_into_the_room = [235, 249]
+var _jump_opcode = 233
+var _one_millisecond = Duration(1, 'milliseconds')
+
+func Jumps() {
+    var piece = Piece()
+    var sayings = List<Function<String>>()
+    sayings.append(piece.said)
+    console.print("before a save: {piece.said()} {piece.kept}")
+    wait_for_the_server()
+    wait_for_the_manifest()
+    var said_start = start_of("Jumps.Piece.said")
+    var kept_start = start_of("Jumps.Piece.get_kept")
+    tell_the_slots()
+    tell("before a save", said_start, kept_start)
+    var before = code_at(said_start - _room)
+    save_the_piece("new_piece.txt")
+    wait_for(piece, "new")
+    console.print("after one save: {piece.said()} {piece.kept}")
+    var kept_saying = sayings.first
+    crash kept_saying
+    console.print("a function value kept in a list says {kept_saying()}")
+    tell("after one save", said_start, kept_start)
+    var first = code_at(said_start - _room)
+    save_the_piece("newer_piece.txt")
+    wait_for(piece, "newer")
+    console.print("after two saves: {piece.said()} {piece.kept}")
+    tell("after two saves", said_start, kept_start)
+    var second = code_at(said_start - _room)
+    tell_what_changed("the first save", before, first)
+    tell_what_changed("the second save", first, second)
+}
+
+func tell(when: String, said_start: Long, kept_start: Long) {
+    console.print("{when}: said {how_it_starts(said_start)}, kept {how_it_starts(kept_start)}")
+}
+
+func how_it_starts(start: Long): String {
+    var written = code_at(start - _room)
+    var first = [number_at(written, _room), number_at(written, _room + 1)]
+    if first == _own_first_instruction {
+        return "runs its own code"
+    }
+    if first == _jump_back_into_the_room and number_at(written, _room - 5) == _jump_opcode {
+        return "jumps through its room"
+    }
+    return "starts with {first}"
+}
+
+func tell_what_changed(which: String, before: Buffer, after: Buffer) {
+    var changed = List<Integer>()
+    var index = 0
+    while index < _written {
+        if number_at(before, index) != number_at(after, index) {
+            changed.append(index)
+        }
+        index = index + 1
+    }
+    var in_the_distance = changed.all(is_in_the_distance)
+    var in_the_jump = changed.all(is_in_the_jump)
+    if not changed.is_empty and in_the_distance {
+        console.print("{which} changed only where the jump leads")
+    } else if changed.contains(_room - 5) and changed.contains(_room) and in_the_jump {
+        console.print("{which} wrote the jump into the room and over the start")
+    } else {
+        console.print("{which} wrote the bytes {changed} of the room and the start")
+    }
+}
+
+func is_in_the_distance(index: Integer): Boolean {
+    return index > _room - 5 and index < _room
+}
+
+func is_in_the_jump(index: Integer): Boolean {
+    return index >= _room - 5 and index < _written
+}
+
+func number_at(bytes: Buffer, index: Integer): Integer {
+    var read = bytes[index]
+    crash read != null
+    return read
+}
+
+func code_at(address: Long): Buffer {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = _written
+    var bytes: Buffer? = memory
+    crash bytes != null
+    return bytes.copy()
+}
+
+func tell_the_slots() {
+    var slots = manifest_lines().filter(is_a_slot)
+    console.print("states named as slots: {slots.count}")
+}
+
+func is_a_slot(line: String): Boolean {
+    return line.starts_with("state\tslot.")
+}
+
+func start_of(key: String): Long {
+    var lines = manifest_lines()
+    var index = 0
+    while index < lines.count {
+        var parts = lines[index].split("\t")
+        if parts.count > 2 and parts[0] == "function" and parts[1] == key {
+            var start: Long? = parts[2]
+            crash start != null
+            return start
+        }
+        index = index + 1
+    }
+    crash
+    return 0
+}
+
+func manifest_lines(): List<String> {
+    var file_path = beside("build_host")
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text != null
+    return text.split("\n")
+}
+
+func wait_for(piece: Piece, wanted: String) {
+    var passes = 0
+    while piece.said() != wanted and passes < _most_passes {
+        program.sleep(_one_millisecond)
+        passes = passes + 1
+    }
+}
+
+func save_the_piece(name: Path) {
+    var text = file_text(name)
+    var file_path = build.program.joined("piece.spite")
+    var file = File(file_path)
+    crash file.write_string(text)
+}
+
+func wait_for_the_server() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("compile_server") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func wait_for_the_manifest() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not exists("build_host") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/jumps").with_extension(extension)
+}
+
+func exists(extension: String): Boolean {
+    var file_path = beside(extension)
+    var file = File(file_path)
+    return file.exists()
+}
+
+func file_text(name: Path): String {
+    var file_path = build.program.joined(name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}

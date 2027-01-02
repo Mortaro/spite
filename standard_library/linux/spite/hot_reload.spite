@@ -3,7 +3,10 @@
 uses _system = Linux.Kernel()
 var _room_at: Long = 1073741824
 var _no_access = 0
-var _readable_writable_runnable = 7
+var _readable_writable = 3
+var _readable_runnable = 5
+var _page: Long = 4096
+var _moved_over_a_place = 3
 var _private_and_anonymous = 34
 var _fixed = 16
 var _fixed_unless_taken = 1048576
@@ -19,16 +22,97 @@ func _room_start(): Long {
     return _room_at
 }
 
-func _placed_runnable(bytes: Buffer, address: Long, size: Integer): String {
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-library-is-runnable-or-writable
+func _placed_runnable(bytes: Buffer, address: Long, size: Integer, code_size: Integer): String {
     var mapped_size: Long = size
     var flags = _private_and_anonymous + _fixed
-    var made_runnable = _system.map_memory(address, mapped_size, _readable_writable_runnable, flags, _no_file, _no_offset)
-    if made_runnable != address {
-        return "the room for the new code could not be made runnable (at {address} for {size} bytes)"
+    var mapped = _system.map_memory(address, mapped_size, _readable_writable, flags, _no_file, _no_offset)
+    if mapped != address {
+        return "the room for the new code could not be taken (at {address} for {size} bytes)"
     }
     var placed = address._memory(size)
-    placed.write_buffer_at(0, bytes, 16, size)
+    placed.write_buffer_at(0, bytes, _library_header, size)
+    var code: Long = code_size
+    if _protected(address, code, _readable_runnable) != 0 {
+        return "the new code could not be made runnable (at {address} for {code_size} bytes)"
+    }
     return ""
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func _write_code(at: Long, written: Buffer) {
+    var done = 0
+    while done < written.filled_bytes {
+        var place = at + done
+        var page = place - place % _page
+        var room_in_the_page: Long = page + _page - place
+        var count = written.filled_bytes - done
+        if room_in_the_page < count {
+            var narrowed: Integer? = room_in_the_page
+            crash narrowed != null
+            count = narrowed
+        }
+        var inside: Integer? = place - page
+        crash inside != null
+        _replace_a_page(page, inside, written, done, count)
+        done = done + count
+    }
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func _replace_a_page(page: Long, inside: Integer, written: Buffer, from: Integer, count: Integer) {
+    var page_size: Integer? = _page
+    crash page_size != null
+    var fresh = _system.map_memory(_no_offset, _page, _readable_writable, _private_and_anonymous, _no_file, _no_offset)
+    crash fresh > 0
+    var copy = fresh._memory(page_size)
+    var running = page._memory(page_size)
+    copy.write_buffer_at(0, running, 0, page_size)
+    copy.write_buffer_at(inside, written, from, count)
+    crash _protected(fresh, _page, _readable_runnable) == 0
+    crash _moved_over(fresh, page) == page
+}
+
+func _protected(address: Long, size: Long, protection: Integer): Integer {
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["protect"] = DynamicLibrary.FunctionDeclaration(
+        "mprotect",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("protection", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var call = DynamicLibrary.Call(system.declarations["protect"])
+    call.arguments["address"] = address
+    call.arguments["size"] = size
+    call.arguments["protection"] = protection
+    return call.call()
+}
+
+func _moved_over(fresh: Long, page: Long): Long {
+    var system = DynamicLibrary()
+    system._open_the_kernel()
+    system.declarations["remap"] = DynamicLibrary.FunctionDeclaration(
+        "mremap",
+        [
+            DynamicLibrary.Argument("address", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("new_size", DynamicLibrary.CSize),
+            DynamicLibrary.Argument("flags", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("new_address", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(system.declarations["remap"])
+    call.arguments["address"] = fresh
+    call.arguments["size"] = _page
+    call.arguments["new_size"] = _page
+    call.arguments["flags"] = _moved_over_a_place
+    call.arguments["new_address"] = page
+    return call.call()
 }
 
 func _settle_the_new_code(_address: Long, _size: Integer) {

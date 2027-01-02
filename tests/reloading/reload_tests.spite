@@ -290,8 +290,8 @@ func test_a_development_build_lets_go_of_its_program_before_its_singletons() {
 
 func test_a_drop_in_a_development_build_is_placed_at_its_written_line() {
     var program = Started("reloading", "a_drop_in_a_development_build_is_placed_at_its_written_line")
-    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/markup_drops.md"]
-    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "drop places in slot.spite: true", "drop places past the end of slot.spite: 0"])
+    program.flags = ["--hot-reload", "--inspect=low-ir"]
+    crash program.answers([" -> none!", "none! -> first!", "first! -> second!", "second", "the drops of the panel in slot.spite are at lines: 4"])
 }
 
 func test_a_fault_on_a_damaged_heap_is_reported_in_a_session() {
@@ -434,7 +434,7 @@ func test_hot_reload_a_good_save_ends_the_told_errors() {
 
 func test_hot_reload_a_kept_variable_goes_the_quick_way() {
     var program = Started("reloading", "hot_reload_a_kept_variable_goes_the_quick_way")
-    program.flags = ["--hot-reload", "--repl-port=47399"]
+    program.flags = ["--hot-reload", "--repl-port={program.port}"]
     crash program.answers(["ok: true", "ok: true", "ok: true", "12", "ok: true", "full for a kept variable: 0"])
 }
 
@@ -524,8 +524,8 @@ func test_hot_reload_keeps_the_passed_children() {
 
 func test_hot_reload_proves_ranges() {
     var program = Started("reloading", "hot_reload_proves_ranges")
-    program.flags = ["--hot-reload", "--optimization-report=.spite/reports/hot_reload_proves_ranges.md"]
-    crash program.answers(["24", "14", "no parts", "2147441940", "`total + digit` keeps its overflow check: 'total' runs from -2147483648 to 2147483647 and 'digit' runs from 0 to 6, so the answer may not fit in an Integer", "`first * second` keeps its overflow check: 'first' runs from -2147483648 to 2147483647 and 'second' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--hot-reload", "--inspect=low-ir"]
+    crash program.answers(["24", "14", "no parts", "2147441940", "`total + digit` keeps its overflow check", "`amount / parts` keeps its overflow check", "`first * second` keeps its overflow check", "checks kept in hot_reload_proves_ranges.spite: 3"])
 }
 
 func test_hot_reload_reads_a_changed_enum_of_the_build() {
@@ -560,7 +560,7 @@ func test_hot_reload_settles_while_threads_allocate() {
 
 func test_hot_reload_shows_a_plain_value_quickly() {
     var program = Started("reloading", "hot_reload_shows_a_plain_value_quickly")
-    program.flags = ["--hot-reload", "--repl-port=47398"]
+    program.flags = ["--hot-reload", "--repl-port={program.port}"]
     crash program.answers(["\{\"ok\":true,\"value\":\"text\",\"type\":\"String\"}", "\{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}", "\{\"ok\":true,\"value\":\"true\",\"type\":\"Boolean\"}", "\{\"ok\":true,\"value\":\"2.5\",\"type\":\"Float\"}", "printed", "\{\"ok\":true,\"value\":\"\",\"type\":\"String\"}", "lamp", "\{\"ok\":true,\"value\":\"\",\"type\":\"String\"}", "answers: 6, full: 0"])
 }
 
@@ -650,59 +650,55 @@ func test_proven_present_repl() {
 
 func test_range_proofs_repl_build() {
     var program = Started("reloading", "range_proofs_repl_build")
-    program.flags = ["--optimization-report=.spite/reports/range_proofs_repl_build.md", "--repl", "--hot-reload=false"]
-    crash program.answers(["spite> 20 20 10 8 100000 4", "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", ""])
+    program.flags = ["--inspect=low-ir", "--repl", "--hot-reload=false"]
+    crash program.answers(["spite> 20 20 10 8 100000 4", "`held + held` keeps its overflow check", "`growing + growing` keeps its overflow check", "checks kept in range_proofs_repl_build.spite: 2", ""])
 }
 
 func test_range_proofs_repl_port_build() {
     var program = Started("reloading", "range_proofs_repl_port_build")
-    program.flags = [
-        "--optimization-report=.spite/reports/range_proofs_repl_port_build.md"
-        "--repl-port=47331"
-        "--hot-reload=false"
-    ]
-    crash program.answers(["20 20 10 8 100000 4", "`held + held` keeps its overflow check: 'held' runs from -2147483648 to 2147483647 and 'held' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer", "`growing + growing` keeps its overflow check: 'growing' runs from -2147483648 to 2147483647 and 'growing' runs from -2147483648 to 2147483647, so the answer may not fit in an Integer"])
+    program.flags = ["--inspect=low-ir", "--repl-port={program.port}", "--hot-reload=false"]
+    crash program.answers(["20 20 10 8 100000 4", "`held + held` keeps its overflow check", "`growing + growing` keeps its overflow check", "checks kept in range_proofs_repl_port_build.spite: 2"])
 }
 
 func test_repl_line_waits_for_what_it_reads() {
     var program = Started("reloading", "repl_line_waits_for_what_it_reads")
-    program.flags = ["--repl-port=47361", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["\{\"ok\":true,\"value\":\"2\",\"type\":\"Integer\"}", "the constructor sets snapshot", "\{\"ok\":true,\"value\":\"10\",\"type\":\"Integer\"}", "the constructor returns", "\{\"ok\":false,\"error\":\"'missing' is not set yet at this point\"}"])
 }
 
 func test_repl_port_build() {
     var program = Started("reloading", "repl_port_build")
-    program.flags = ["--repl-port=47327", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["\{\"ok\":true,\"value\":\"hello\",\"type\":\"String\"}"])
 }
 
 func test_repl_port_check_point_in_a_spin_loop() {
     var program = Started("reloading", "repl_port_check_point_in_a_spin_loop")
-    program.flags = ["--repl-port=47341", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["spinning"])
 }
 
 func test_repl_port_drops_a_silent_client() {
     var program = Started("reloading", "repl_port_drops_a_silent_client")
-    program.flags = ["--repl-port=47396", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["a line after a silent client ran", "twelve seconds passed", "the line after a silent client is answered: true"])
 }
 
 func test_repl_port_line_crash_answers_with_the_report() {
     var program = Started("reloading", "repl_port_line_crash_answers_with_the_report")
-    program.flags = ["--repl-port=47362", "--hot-reload=false"]
-    crash program.answers(["spite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)", "spite.frame\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24\tReplPortLineCrashAnswersWithTheReport\tget_third", "\{\"ok\":false,\"error\":\"the line crashed, and the program goes on:\\nspite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)\\nspite.frame\\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:24\\tReplPortLineCrashAnswersWithTheReport\\tget_third\"}", "\{\"ok\":true,\"value\":\"1\",\"type\":\"Integer\"}", "\{\"ok\":true,\"value\":\"2\",\"type\":\"Integer\"}", "the constructor returns"])
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
+    crash program.answers(["spite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:26 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)", "spite.frame\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:26\tReplPortLineCrashAnswersWithTheReport\tget_third", "\{\"ok\":false,\"error\":\"the line crashed, and the program goes on:\\nspite: the program stopped at repl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:26 in ReplPortLineCrashAnswersWithTheReport.get_third, site fc77eb9b (item is null)\\nspite.frame\\trepl_port_line_crash_answers_with_the_report/repl_port_line_crash_answers_with_the_report.spite:26\\tReplPortLineCrashAnswersWithTheReport\\tget_third\"}", "\{\"ok\":true,\"value\":\"1\",\"type\":\"Integer\"}", "\{\"ok\":true,\"value\":\"2\",\"type\":\"Integer\"}", "the constructor returns"])
 }
 
 func test_repl_port_refuses_an_unparsable_number() {
     var program = Started("reloading", "repl_port_refuses_an_unparsable_number")
-    program.flags = ["--repl-port=47339", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["\{\"ok\":false,\"error\":\"turns = 99999999999999999999: error: 99999999999999999999 does not fit in any whole number: a Long holds up to 9223372036854775807, so write a smaller number, or keep it as text\"}"])
 }
 
 func test_repl_port_runs_lines() {
     var program = Started("reloading", "repl_port_runs_lines")
-    program.flags = ["--repl-port=47353", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["\{\"ok\":true,\"value\":\"hello\",\"type\":\"String\"}", "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}", "\{\"ok\":true,\"value\":\"HELLO\",\"type\":\"String\"}", "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}", "\{\"ok\":true,\"value\":\"bye\",\"type\":\"String\"}", "\{\"ok\":false,\"error\":\"missing_name: error: 'missing_name' is not a local, an attribute or a function of 'Spite.Session'\"}", "\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}", "\{\"ok\":true,\"value\":\"\",\"type\":\"\",\"continues\":true}", "inside the block", "\{\"ok\":true,\"value\":\"\",\"type\":\"\"}"])
 }
 
@@ -726,7 +722,7 @@ func test_what_classes_say_of_themselves_takes_little_room_with_hot_reload() {
 
 func test_a_refused_line_leaves_nothing_behind() {
     var program = Started("reloading", "a_refused_line_leaves_nothing_behind")
-    program.flags = ["--hot-reload", "--repl-port=47879"]
+    program.flags = ["--hot-reload", "--repl-port={program.port}"]
     crash program.answers(["opened at 3", "shelf.count_of_books(1): ok true, names '2' true", "shelf.book_at(1).title: ok false, names 'may be null' true", "shelf.count_of_books(1): ok true, names '2' true", "shelf.book_at(1).title: ok false, names 'may be null' true", "spite: rebuilt ARefusedLineLeavesNothingBehind.Shelf", "shelf.count_of_books(1): ok true, names '20' true", "List<Page>().first.number: ok false, names 'may be null' true", "List<Page>().count: ok true, names '0' true", "shelf.book_at(1): ok true, names 'tides' true", "spite: rebuilt ARefusedLineLeavesNothingBehind.Shelf", "checks that refused what runs: 0"])
 }
 
@@ -776,6 +772,11 @@ func test_hot_reload_a_class_a_save_adds_keeps_its_parent() {
 func test_hot_reload_a_class_becomes_a_singleton() {
     var program = Started("reloading", "hot_reload_a_class_becomes_a_singleton")
     crash program.answers(["shared: each its own 2", "shared: one for all 3", "exit 0"])
+}
+
+func test_hot_reload_writes_a_jump_only_into_a_changed_function() {
+    var program = Started("reloading", "hot_reload_writes_a_jump_only_into_a_changed_function")
+    crash program.answers(["before a save: old kept", "states named as slots: 0", "before a save: said runs its own code, kept runs its own code", "after one save: new kept", "a function value kept in a list says new", "after one save: said jumps through its room, kept runs its own code", "after two saves: newer kept", "after two saves: said jumps through its room, kept runs its own code", "the first save wrote the jump into the room and over the start", "the second save changed only where the jump leads", "exit 0"])
 }
 
 func test_hot_reload_a_crash_after_a_sleep_takes_the_save_back() {
@@ -838,6 +839,11 @@ func test_hot_reload_a_new_constant_runs_its_branch() {
 func test_hot_reload_a_new_file_nothing_names_changes_nothing() {
     var program = Started("reloading", "hot_reload_a_new_file_nothing_names_changes_nothing")
     crash program.answers(["teller: two 1", "teller: three 1", "whole builds after a new unused file: 0", "greeter: Calm.Game.Clock 1", "whole compiles after the file is used: 1", "exit 0"])
+}
+
+func test_hot_reload_a_new_text_among_many_files_writes_only_its_own() {
+    var program = Started("reloading", "hot_reload_a_new_text_among_many_files_writes_only_its_own")
+    crash program.answers(["ready 104", "the compile server listens", "saved", "rebuilt Rooms.RoomAa", "written: Rooms.RoomAa.get_word, of more than 100 functions: true", "new room aa", "the plaque of room az, read 0 times", "unchanged", "written: nothing"])
 }
 
 func test_hot_reload_a_new_text_rebuilds_only_its_own() {
@@ -929,6 +935,11 @@ func test_hot_reload_a_silent_asker_keeps_no_server() {
     crash program.answers(["the program runs: true", "someone connects and says nothing: true", "the program ends: true", "its compile server ends: true"])
 }
 
+func test_hot_reload_a_server_started_alone_ends_without_its_port_file() {
+    var program = Started("reloading", "hot_reload_a_server_started_alone_ends_without_its_port_file")
+    crash program.answers(["the program told its server's port: true", "it took the port file away: true", "its compile server ends: true"])
+}
+
 func test_hot_reload_a_text_with_a_brace_stays_quick() {
     var program = Started("reloading", "hot_reload_a_text_with_a_brace_stays_quick")
     crash program.answers(["first", "the compile server listens", "the save went in: true", "answered quickly: true", "exit 0"])
@@ -975,7 +986,7 @@ func test_hot_reload_refuses_a_drop_that_does_more() {
 
 func test_hot_reload_answers_a_refused_line() {
     var program = Started("reloading", "hot_reload_answers_a_refused_line")
-    program.flags = ["--hot-reload", "--repl-port=47371"]
+    program.flags = ["--hot-reload", "--repl-port={program.port}"]
     crash program.answers(["ok true, names 'hello' true", "spite: greeter.spite changed", "...greeter.spite:2: error: 'missing_name' is not a local, an attribute or a function of 'HotReloadAnswersARefusedLine.Greeter' (in HotReloadAnswersARefusedLine.Greeter.greeting)", "1 error", "ok false, names 'missing_name' true", "spite: greeter.spite changed", "void: ...greeter.spite:2", "...greeter.spite: fixed: a line ended with '\\r\\n', and a Spite file ends every line with '\\n' alone; wrote '\\n' at the end of every line (in Greeter)", "...greeter.spite:1: error: unknown type 'Missing' (in HotReloadAnswersARefusedLine.Greeter.)", "1 error", "spite: greeter.spite changed", "1 error, 1 from before: ...greeter.spite:1", "ok false, names 'Missing' true", "spite: unchanged", "void: ...greeter.spite:1", "no errors", "ok true, names 'hello' true", "the server ended while it answered: false"])
 }
 
@@ -1241,8 +1252,8 @@ func test_hot_reload_reloads_after_its_shell_is_killed() {
 
 func test_hot_reload_run_it_starts_leaves_it_the_repl_port() {
     var program = Started("reloading", "hot_reload_run_it_starts_leaves_it_the_repl_port")
-    program.flags = ["--hot-reload", "--repl-port=47391"]
-    crash program.answers(["spite: another run of this program serves 127.0.0.1:47391, so lines sent there reach that run, not this one", "the run apart reads its own socket: hello", "the run apart ended with 0", "this run answers its port: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}"])
+    program.flags = ["--hot-reload", "--repl-port={program.port}"]
+    crash program.answers(["spite: another run of this program serves 127.0.0.1:{program.port}, so lines sent there reach that run, not this one", "the run apart reads its own socket: hello", "the run apart ended with 0", "this run answers its port: \{\"ok\":true,\"value\":\"3\",\"type\":\"Integer\"}"])
 }
 
 func test_hot_reload_a_refused_save_leaves_nothing_behind() {
@@ -1505,9 +1516,19 @@ func test_repl_lines_after_a_first_use_are_quick() {
     crash program.answers(["used", "ready", "3", "30", "4", "3", "6", "5", "saved", "300", "6", "whole builds: 0", "forgotten", "ready", "30", "3", "4", "saved", "5", "308", "6", "308", "whole builds: 2"])
 }
 
+func test_repl_lines_among_many_files_build_nothing_whole() {
+    var program = Started("reloading", "repl_lines_among_many_files_build_nothing_whole")
+    crash program.answers(["ready 104", "the compile server listens", "room bz", "6", "10", "the vault holds 900 coins", "room aa", "7", "42", "written again: nothing, of more than 100 functions: true", "saved", "new room aa", "written again: Rooms.RoomAa.get_word", "whole builds: 0"])
+}
+
 func test_repl_lines_after_a_refused_line_are_quick() {
     var program = Started("reloading", "repl_lines_after_a_refused_line_are_quick")
     crash program.answers(["refused", "ready", "3", "30", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "typed", "ready", "var label: Json = name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "3", "4", "30", "5", "whole builds that refused: 1, that took a line: 0", "mistaken", "ready", "func wrong(): Integer \{ return \"x\" }: error: the literal \"x\" does not convert: 'Integer(from: String)' answers null for it", "3", "4", "whole builds that refused: 1, that took a line: 0", "saved", "ready", "3", "var label: Json = Dragon().name: error: this value may be null (it is a Json?), but a Json is needed: narrow it first with 'if value != null \{ }', 'fallback value != null' or 'crash value != null'", "saved", "300", "4", "whole builds that refused: 1, that took a line: 1"])
+}
+
+func test_repl_a_save_after_a_typed_line_leaves_the_line_alone() {
+    var program = Started("reloading", "repl_a_save_after_a_typed_line_leaves_the_line_alone")
+    crash program.answers(["a typed line: \{\"ok\":true,\"value\":\"30\",\"type\":\"Integer\"} 0", "a save after it is answered alone", "the line after it: \{\"ok\":true,\"value\":\"300\",\"type\":\"Integer\"} 0", "a save of the same bytes is answered unchanged", "whole builds: 0"])
 }
 
 func test_repl_line_keeps_the_names_of_foreign_calls() {
@@ -1528,13 +1549,13 @@ func test_repl_lines_reading_a_kept_variable_compile_nothing() {
 
 func test_repl_port_closes_a_web_request() {
     var program = Started("reloading", "repl_port_closes_a_web_request")
-    program.flags = ["--repl-port=47395", "--hot-reload=false"]
+    program.flags = ["--repl-port={program.port}", "--hot-reload=false"]
     crash program.answers(["a POST with the line in its body is closed: true", "a request line sent in pieces is closed: true", "a very long request line is closed: true", "a WebSocket handshake is closed: true", "a first line holding control bytes is closed: true", "a connected line ran", "the connected line is answered: true"])
 }
 
 func test_repl_typed_functions_compile_nothing() {
     var program = Started("reloading", "repl_typed_functions_compile_nothing")
-    crash program.answers(["ready", "6", "9", "many 3", "spite: the program stopped at lines/.spite/build/spite/typed_lines.spite:8 in Spite.Session.checked, site 426851f8 (limit=9)", "the line crashed, and the program goes on", "many 4", "the typed functions changed"])
+    crash program.answers(["ready", "6", "9", "many 3", "spite: the program stopped at lines/.spite/build/spite/typed_lines.spite:8 in Spite.Session.checked, site c1dc7e48 (limit=9)", "the line crashed, and the program goes on", "many 4", "the typed functions changed"])
 }
 
 func test_repl_variable_and_function_are_answered_quickly() {
@@ -1612,4 +1633,32 @@ func test_hot_reload_a_start_goes_on_when_its_keeper_is_killed() {
 func test_hot_reload_a_program_that_starts_late_hears_of_a_save() {
     var program = Started("reloading", "hot_reload_a_program_that_starts_late_hears_of_a_save")
     crash program.answers(["the program was stopped: false", "exit 0", "the program runs the saved number", "the server answers its end with null"])
+}
+
+func test_hot_reload_a_copy_names_the_call_as_it_stands_now() {
+    var program = Started("reloading", "hot_reload_a_copy_names_the_call_as_it_stands_now")
+    crash program.answers(["7 of 5", "the copy is made at line 4 in Gauges.Panel.get_shown", "exit 0"])
+}
+
+func test_a_server_ends_when_another_took_its_place() {
+    var program = Started("reloading", "a_server_ends_when_another_took_its_place")
+    crash program.answers(["the server ended by itself: true", "it answered 0", "the port of the other server stays: true"])
+}
+
+func test_hot_reload_a_server_ends_when_its_folder_went_first() {
+    fallback build.target_operating_system == "linux"
+    var program = Started("reloading", "hot_reload_a_server_ends_when_its_folder_went_first")
+    crash program.answers([
+        "the server of a program started alone ended: true"
+        "the server of a run ended: true"
+        "its keeper ended: true"
+        "the server whose stop file can't be written ended: true"
+        "the server of a folder made anew ended: true"
+        "a folder made anew is told that its start ended: false"
+    ])
+}
+
+func test_a_keeper_whose_run_is_over_says_nothing() {
+    var program = Started("reloading", "a_keeper_whose_run_is_over_says_nothing")
+    crash program.answers(["the keeper answered 0", "the next run is told that its start ended: false"])
 }

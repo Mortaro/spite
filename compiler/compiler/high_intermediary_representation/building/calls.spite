@@ -573,9 +573,8 @@ func class_form_call(
             if member {
                 var fitting = Fitting(context, values)
                 var united = fitting.union_model_of(element)
-                var candidates = values.singular_candidates(written_class, true)
                 var one_reading = Validators.HighIntermediaryRepresentation.UnionMemberOrAttribute.Validator()
-                var one_reading_answer = one_reading.check(context, name, united, member, candidates)
+                var one_reading_answer = one_reading.check(context, name, united, member, written_class)
                 context.tell(one_reading_answer)
                 var met = Desugaring.MetForm('list_form', context, values)
                 met.owner = owner
@@ -594,25 +593,18 @@ func class_form_call(
 
 func union_member_class(element: Model.Type, written: String): Model.Type? {
     var fitting = Fitting(context, values)
-    var candidates = values.singular_candidates(written, true)
     var united = fitting.union_model_of(element)
-    var names = Mapping.Names()
-    var index = 0
-    while index < candidates.count {
-        var candidate = candidates[index]
-        var pascal = names.class_name_of(candidate)
-        var member_index = 0
-        while member_index < united.members.count {
-            var held = united.members[member_index]
-            var parts = held.name.split(".")
-            var last = parts.count - 1
-            var simple = parts[last]
-            if simple == pascal {
-                return held
-            }
-            member_index = member_index + 1
+    var pascal = Mapping.Names().class_name_of(written)
+    var member_index = 0
+    while member_index < united.members.count {
+        var held = united.members[member_index]
+        var parts = held.name.split(".")
+        var last = parts.count - 1
+        var simple = parts[last]
+        if simple == pascal {
+            return held
         }
-        index = index + 1
+        member_index = member_index + 1
     }
     return null
 }
@@ -692,7 +684,8 @@ func own_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpression, name: 
     }
     var walked_class = made_from_the_walked_class(call, name)
     if walked_class {
-        return walked_class
+        var narrowing = NarrowedClasses(context, values)
+        return narrowing.made_in_a_copy(walked_class, name)
     }
     var rebound = templates.rebound_template_call(call, name)
     if rebound {
@@ -793,12 +786,10 @@ func function_value_call(call: AbstractSyntaxTree.Shapes.Expressions.CallExpress
     var local_type = context.scope.type_of(internal_name)
     crash local_type
     if is_a_class_object(local_type) and call.arguments.is_empty {
-        var walked_class = made_from_the_walked_class(call, name)
-        if walked_class {
-            return walked_class
-        }
+        var narrowing = NarrowedClasses(context, values)
         var described = HighIntermediaryRepresentation.Values.LocalRead(local_type, internal_name)
-        return made_from_a_held_class(described, name)
+        var held_made = made_from_a_held_class(described, name)
+        return narrowing.made_at_run_time(held_made, name)
     }
     var not_callable = Validators.HighIntermediaryRepresentation.NotCallable.Validator()
     var not_callable_answer = not_callable.check(context, local_type, name)
@@ -818,10 +809,7 @@ func made_from_a_held_class(described: Compiler.Value, written: String): Compile
     var making = reflection.making.made_anew()
     var no_arguments = List<Compiler.Value>()
     var made = HighIntermediaryRepresentation.Values.Call(making, held, no_arguments, "", "")
-    var made_type = made.value_type.copy()
-    made_type.made_by_the_class = written
-    made.value_type = made_type
-    return made
+    return NarrowedClasses(context, values).marked(made, written)
 }
 
 func is_a_class_object(value_type: Model.Type): Boolean {
@@ -1102,6 +1090,11 @@ func member_call(
     var attribute_read = Rewriting(context).read_a_called_attribute(owner, callee.name, callee.target, call)
     if attribute_read {
         return called(attribute_read, receiver, call.arguments)
+    }
+    var narrowing = NarrowedClasses(context, values)
+    var satisfied_while_running = narrowing.satisfied_at_run_time(receiver, owner.key, callee, call)
+    if satisfied_while_running {
+        return satisfied_while_running
     }
     var satisfied = Validators.HighIntermediaryRepresentation.SatisfiedType.Validator()
     var satisfied_answer = satisfied.check_a_class_known_while_compiling(context, owner.key, callee, call)

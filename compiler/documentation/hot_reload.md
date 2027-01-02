@@ -13,7 +13,7 @@ change, for the morons who use it. [Development builds](development_builds.md) e
    second process that keeps the whole compiled program in memory.
 2. The server reads the changed file, builds its functions again, and compares them with what the program runs.
 3. It writes the changed functions into a small library file, laid out for the place in memory where it will go.
-4. The program copies the library in and changes the **slots** of the changed functions, so that every call now reaches the new code.
+4. The program copies the library in and writes a **jump** at the start of each changed function, so that every call now reaches the new code.
 5. It settles the objects: new attributes get their values, and changed defaults reach the objects that still have the old ones.
 6. The server then proves the whole program with the new code. If a proof fails, the program prints the error.
 
@@ -21,13 +21,13 @@ The program never stands still for this. It asks, goes on with the code it has, 
 
 Most changes take this quick way. The others are compiled in full, by a compiler that the server starts, and are then swapped in in the same way.
 
-None of this is in a build without hot reload: no slots, no watcher and no reload code.
+None of this is in a build without hot reload: no room for a jump, no watcher and no reload code.
 
 ## The parts
 
-- **The slot.** Every function starts with a jump through eight bytes of data that hold the address of its body. Calls, function values and threads all go to
-  the function's start, so changing its slot redirects all of them. Functions are aligned to 32 bytes here, so that the code of one doesn't depend on where
-  it lands.
+- **The room for a jump.** Every function starts with its own code, and eight bytes of room lie before it. Calls, function values and threads all go to
+  the function's start, so the jump that a change writes there [redirects all of them](#a-function-gets-its-jump-when-it-changes). Functions start on 32 bytes
+  here, so that the code of one doesn't depend on where it lands.
 - **The manifest**, `<program>.build_host` with the changes in `<program>.reload_host`, says what the running program has. A reload is compiled against it.
 - **The reloader** is ordinary Spite in the standard library: `Spite.HotReload`, with a part for Windows. The compiler writes only
   `Spite.ReloadPoint`, which holds what differs from build to build: the folder, the flags, the folders to watch.
@@ -39,7 +39,7 @@ None of this is in a build without hot reload: no slots, no watcher and no reloa
   doesn't wait for the first reload, since each thread of a development build reserves 1 GB for its stack, and the system may place
   one there. Where something lies there already, it tries the next 63 places, 1 MB apart, which are all near enough too. A library is never
   unloaded, since a call may still be running in it and values may still point into it.
-- **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends` with a slot of its own,
+- **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends`,
   which a reload can change like any other. From then on, a `drop()` that loops or sleeps reaches no reload code any more.
 
 ## The manifest
@@ -48,7 +48,7 @@ One fact on each line, with tabs between the fields:
 
 | Line | Holds |
 |---|---|
-| `function <key> <start> <slot> <digest> <class>` | each function: where it starts, its slot, the digest of its machine code and its class |
+| `function <key> <start> <digest> <class>` | each function: where it starts, the digest of its machine code and its class |
 | `lowered <key> <digest>` | what its [low representation](low_representation.md) was |
 | `waiting <key>` | a function that [waits for its first call](development_builds.md#a-function-waits-for-its-first-call) |
 | `standard <class>` | a class that only the library writes: [a save doesn't name it](#a-save-names-only-what-you-wrote) |
@@ -95,7 +95,7 @@ the code that runs.
 ### What a reload never writes is read only
 
 A reload writes the state that the manifest names. It never writes constants without a name, such as the words of a crash or a decimal: a library brings its own copies
-of those it reads. So they lie in the read-only part of the executable (`read_only_labels` in `x64/slotted/`), and the system counts them as memory only when they are read. For
+of those it reads. So they lie in the read-only part of the executable (`read_only_labels` in `x64/patched/`), and the system counts them as memory only when they are read. For
 a large program that is tens of megabytes less at the start. A constant that the manifest names stays writable.
 
 ## A reload is refused when
@@ -116,8 +116,8 @@ The program then keeps all of its code.
 
 ### A function that takes other things is a new one
 
-A call goes through the slot, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
-of a function's parameters, or the type of its answer, the new body doesn't get the old slot. It gets a start and a slot of its own, like a function the program never
+A call goes to the function's start, and code that still runs hands over what the function took when that code was written. So when a save changes the types, the number or the order
+of a function's parameters, or the type of its answer, the old start gets no jump to the new body. The new body gets a start of its own, like a function the program never
 had (`RenewedFunctions`, mortaro/spite#1486):
 
 - **Code that still runs**, such as the program's own loop, and a function value that was taken before the save keep the old start. That leads to the old body.
@@ -129,7 +129,7 @@ that they changed places. A parameter that only gets a new name keeps the functi
 
 A setter, a constructor and a function of a generic class are functions like any other here.
 
-**What stays behind** is the old body and its eight bytes of slot, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
+**What stays behind** is the old body, as with every replaced body: a library is never unloaded. It is a fixed amount for each function that
 changed, and it doesn't grow while the program runs.
 
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
@@ -161,9 +161,48 @@ putting the attribute back lets the save in. These cases refuse, always only if 
 | whoever holds it as a function value | nothing counts who does |
 | a function that C calls back or that runs as started work, or what one of them calls | another thread may stand in it while the new code goes in |
 
+### A function gets its jump when it changes
+
+A function nobody changed runs as it is: its start is its own first instruction, as in a release build, and no call pays for a
+detour (D5434). The way is Microsoft's hot patching:
+
+- **The room.** The eight bytes before each start are padding that nothing runs, and the first instruction of each function is at
+  least two bytes long. A development build's frame begins with `push rbp`, so there it is written in its two-byte form, `40 55`.
+  A function that waits for its first call starts with its call of the stub, five bytes.
+- **The first change** of a function writes `jmp <new body>` into the last five bytes of the room, and then the two bytes
+  `EB F9` over the start: a short jump back into the room. Both land in one write.
+- **A later change** writes only the distance in the room. The start already leads there.
+- The new code lies in the room kept 1 GB above the program, so the distance fits in 32 bits, and the compile server refuses a
+  library whose jump would not reach (`the new code of '<key>' lands too far from the program to reach it`).
+
+A thread stops only at a check point or a wait, never inside the first two bytes of a function, and a thread that C calls back
+into goes through them whole or not at all, since two bytes inside one word are written at once. Every other thread is stopped
+while the jumps are written (`_stop_the_other_threads` around them, the same stop [a reload settles
+with](#a-reload-settles-with-every-other-thread-stopped)).
+
+Code is written through `_write_code`, the one part that each system does in its own way:
+
+- **Linux** never makes the page writable. It maps a fresh page, copies the running one into it with the jump, makes it runnable,
+  and moves it over the old one with `mremap`. A thread that runs there meanwhile runs the old page or the new one, both whole.
+- **Windows** makes the bytes writable and runnable for the write with `VirtualProtect`, writes them, makes them runnable and
+  readable again and flushes the instruction cache. A page there is never only writable, since the thread that writes may be running on
+  that very page.
+
+Each of these system calls makes its own `DynamicLibrary` in the function that calls it, the form the compiler follows while
+compiling ([a declaration only a call reads is never made](optimizations.md#a-declaration-only-a-call-reads-is-never-made)), so a
+build that swaps code carries no declaration and no reflection for them.
+
+What stays in memory for a change is the page the jump was written into, once for each page. The program has no slot: a function that never
+changes costs nothing in writable memory.
+
+### A library is runnable or writable
+
+A library's code fills whole pages, and its data begins on the page after. The program maps the library writable, copies it in,
+and then makes its code runnable and no longer writable. Its data stays writable and never runs.
+
 ### System functions a reload adds
 
-New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any slot changes, the
+New code may call a function of the system that the program never imported. The library has an empty cell for each such function. Before any jump is written, the
 program fills the cells with `LoadLibraryExW`, which looks only in the system's folder, and `GetProcAddress`. If the system lacks the function, the reload is refused. On Linux, a build that swaps code
 [already has all of them](architecture.md#the-linux-target).
 
@@ -305,8 +344,8 @@ for an armed record of this thread, puts the registers back and goes on there.
 
 - **A line** runs through `_crashed_calling(...)`, which arms the record, calls the line, and answers whether it crashed. The report is printed as always and
   is also kept for the answer.
-- **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the old
-  addresses of the slots and the old manifest. If the new code crashes before the loop comes round again or its function returns, the old addresses are
+- **A swap** can be taken back only at the end of a pass of a loop in the program's own code. That check point arms the record, and the reloader keeps the bytes
+  its jumps replaced and the old manifest. If the new code crashes before the loop comes round again or its function returns, those bytes are
   written back, and the program goes on with the old code. A function called for the first time in between, such as one the crash report needs, is taken
   back with it and waits for its first call again. What the crashed code wrote stays. A save that arrives at another check point waits for such a one,
   up to 20 times, and is then swapped in without this protection. While a swap can still be taken back, every check point raises the flag again
@@ -394,6 +433,13 @@ session and returns, and each later check point asks `answered_line` whether the
 
 A program that was started alone waits for its line, as it does for a save.
 
+### A save leaves the last typed line alone
+
+The session file keeps the last typed line after it ran. Only a question that says `line` brings a line, so a save that comes later is answered for
+the saved files alone: the old line is neither built nor checked again, a save of the same bytes is `unchanged`, and a line the quick checks once refused
+doesn't send the save to a whole compile. Before, a save on Linux often came while the next server was still starting, so it was asked alone and counted
+as the line once more (`tests/reloading/.programs/repl_a_save_after_a_typed_line_leaves_the_line_alone`).
+
 ### A program used on another one does not watch
 
 A tool built as a development build, such as the compiler itself, carries the reloader too, and its sources may change while it works on something else. So a program
@@ -429,7 +475,10 @@ compile may read a file again, and what it finds then isn't what the build was m
 ### A program started alone starts its compile server
 
 When you start the executable by hand, or a test does, no run has started a server for it. The program then starts one itself the first time it
-needs it, with `Process.start()`, and that server ends with it.
+needs it, with `Process.start()`, and that server ends with it. Such a server starts its own watcher once it listens, and hands it its port
+(`--ends-the-server-at`), so the watcher can tell it to stop even when `<program>.compile_server` went with the rest of `.spite` before the program's
+end was noticed. A test removes that folder as soon as its program ends
+(`tests/reloading/.programs/hot_reload_a_server_started_alone_ends_without_its_port_file`).
 
 #### One reload waits at a time
 
@@ -555,6 +604,9 @@ holds the gate and finds none, the watcher writes the stop file and removes its 
 one whose run was killed before it got this far, finds that file gone and [starts its own server](#a-program-started-alone-starts-its-compile-server). The run itself stops
 nothing when its program ends, so a copy that the program started and did not wait for keeps the server, and the end of an older run does not stop a newer run's.
 
+A watcher that can't write the stop file, because somebody is deleting the folder at that moment, tries for three seconds and then tells the server over its port all the same
+(`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
+
 **A program whose keeper is gone says so**, once: "the compile server is gone, so no save and no typed line is taken any more: start the program again". The keeper holds the
 lock of `<program>.compile_server_keeper_<id>.lock` as long as it runs, and the system lets go of it when the keeper ends, killed included. Once it holds the lock, it writes its mark,
 `<program>.compile_server_keeper_<id>`. The program looks once a second, without waiting (`_is_held_by_another`). The keeper has gone when nobody holds the lock and the mark is there, or
@@ -567,6 +619,15 @@ hears it over its port, and someone who connects there and says nothing for five
 
 Nothing is stopped by its command line, and every file carries the run's id, so a late watcher leaves the next run alone, and a start never writes a file that
 the watcher of the run before still holds. That watcher's own file, `<program>.compile_server_watch_<id>`, tells a server that it has one already.
+
+Two runs of one program can begin together. `<program>.compile_server` tells the program one port, that of the server that wrote it last, so each server also leaves its port in
+`<program>.compile_server_port_<id>`, and its watcher reads that one (`tests/reloading/a_server_ends_when_another_took_its_place`). Else the other server would wait for a
+question for ever.
+
+One file carries no id: `<program>.development_start_ended`, with which a keeper tells its run that no start is coming. A keeper whose
+run is over doesn't write it, because nobody waits for it any more and the next run would take it for its own
+(`tests/reloading/a_keeper_whose_run_is_over_says_nothing`). When the folder was deleted and made again meanwhile, the stop file is gone, but the keeper's own mark is gone with it, and that
+tells the keeper the same.
 
 A program may end before its server has written the kept build. The watcher then waits for the server's lock, so it waits as long as the server writes, and no longer
 when the server is killed. A run that finds such a start still writing waits for the same lock, and `build_kept` says how long. What a killed server left half written is
@@ -593,11 +654,20 @@ lock free removes the file and takes a free port. The port is part of the lock's
 
 The watcher may be unable to reach the server: the folder that held the port is gone, or the watcher was killed. So a server that a keeper runs
 (`--is-kept-by-a-keeper`) starts one more process once its build stands and it takes questions, `--ends-with-its-keeper=<id>`, and hands it its port. A server that
-couldn't start leaves none behind, however often the keeper tries again. That process only waits for the
-lock of `<program>.compile_server_keeper_<id>.lock`. The system frees it when the keeper ends, killed included, and the process then sends `stop <id>` to the port, which a
-server waiting for a question hears at once and a busy one after its work. It needs no file, and a lock it cannot take because the folder is gone counts as
-free. The id in the line keeps it from stopping another run's server that got the same port. It removes the keeper's file only when the run was stopped, so a
-program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program). A server that a program started alone has no keeper.
+couldn't start leaves none behind, however often the keeper tries again. Once a second that process looks for three things, and ends the server at the first or the second:
+
+- the stop file of the run is there, or the program's folder is gone, or the keeper's mark is, since a folder deleted and made again holds no stop file. The keeper can't act on that
+  itself, because it waits for its server;
+- nobody listens at the port that the keeper's mark names, so the keeper ended, killed included;
+- nobody listens at the server's port, so the server is gone and the process ends too.
+
+It sends `stop <id>` to the port, which a server waiting for a question hears at once and a busy one after its work. The id in the line keeps it from stopping another run's
+server that got the same port. Without a mark it waits for the lock of `<program>.compile_server_keeper_<id>.lock` instead. The system frees that when the keeper ends, and a lock it
+cannot take because the folder is gone counts as free. It removes the keeper's file only when the run was stopped, so a
+program whose keeper was killed still [says so](#a-compile-server-ends-with-its-program).
+
+A server that a program started alone has no keeper. It starts its own watcher, and hands it its port the same way, so the watcher needs no file to reach it. Before, a folder deleted
+right after its program ended left either kind of server in memory for good (`tests/reloading/hot_reload_a_server_ends_when_its_folder_went_first`).
 
 ### A start whose folder is taken away ends
 
@@ -779,7 +849,7 @@ Checked by tests/reloading/hot_reload_a_save_that_stores_a_new_object_into_a_bac
 
 ### A public function with another signature is swapped in
 
-A function whose parameters or answer changed is removed and added in one save, and [gets a slot of its own](#a-function-that-takes-other-things-is-a-new-one). A save
+A function whose parameters or answer changed is removed and added in one save, and [gets a start of its own](#a-function-that-takes-other-things-is-a-new-one). A save
 builds every function of the files it changed again, so their calls lead to the new one. Private functions are treated the same way. The answer is `full` if
 
 - a function in a file the save left alone still calls it (`RemovedFunctions.still_called`),
@@ -887,8 +957,8 @@ file that isn't saved yet.
 
 ### An unread attribute is told while a session runs
 
-So during a session nothing is removed. A public attribute that nobody reads is told as an error, but the save goes in. A private one is an error at once, since only its own file could
-read it.
+So during a session nothing is removed. An attribute that nobody reads is told as an error right after the save, and the save goes in, whether the attribute is public or private
+(`tests/reloading/hot_reload_tells_a_private_attribute_a_save_adds`).
 
 The judge is the one of a release build, `EveryAttributeIsRead`. The server keeps what each function and each file reads (`SessionReads`), from the start it writes itself on, and
 replaces that for what a save built again. The start is judged as a release build is. It judges after the answer is sent, so an answer takes no longer. A program with `--repl` or `--repl-port` isn't judged, since a typed line may read any
@@ -1008,6 +1078,12 @@ The proofs judge the sites and the narrowed reads the builder recorded, and the 
 A function that is built again records its own, so what its body before recorded is let go first
 (`Building.RebuiltSites`): a mistake that a save repaired is not found again, and a proof that rested on a body nobody
 runs is not asked for.
+
+The count of its sites goes too. A site's number is a digest of its function, its condition and how many sites with the same
+condition came before it in the function, so a count that went on from the first body would give every `crash` of it another
+number, and a function nobody changed would look changed and be written again. A line that keeps a variable or types a function
+builds the whole session again, and a save builds its whole file again, so each `crash` of them was written anew before
+(`tests/reloading/repl_lines_among_many_files_build_nothing_whole`).
 
 ## Proofs and checks
 

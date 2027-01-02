@@ -53,6 +53,39 @@ nothing in this program ever runs: a program runs by constructing its class, and
 You need no constructor when an attribute starts the work, as in `var level = Level()`, or when the folder is only loaded by other
 programs. `--validate-unreached` and `--repl` never ask for one.
 
+## Asked to close
+
+A program with a window learns from it that somebody wants it to end ([window](../standard_library/documentation/window.md)). Any other
+program asks `program.is_asked_to_close`. It is `false` until somebody asks: Ctrl+C or Ctrl+Break, closing the console, logging off or
+shutting down on Windows, and `SIGINT`, `SIGTERM` or `SIGHUP` on Linux. So a server finishes what it was doing and saves first:
+
+```gdscript title=server/server.spite entry
+uses console = Console()
+uses program = Program()
+
+var served = 0
+
+func Server() {
+    while not program.is_asked_to_close and served < 3 {
+        served = served + 1
+        var pause = Duration(10, 'milliseconds')
+        program.sleep(pause)
+    }
+    console.print("served", served, "and saved")
+}
+```
+```output
+served 3 and saved
+```
+
+- From the first time a program reads it, the program hears the ask. A program that never reads it ends at once, as before, and carries
+  nothing of this.
+- In a release build, `program.sleep` ends as soon as the program is asked, and doesn't wait at all once it was asked, so the loop sees it at
+  once. A development build, and a program that starts work of its own, still sleep to the end, so keep each sleep short. Reading a line from
+  the console and waiting for a connection go on waiting.
+- A second ask ends the program at once, so a program that hangs can still be stopped.
+- On Windows, the system ends a program a few seconds after its console was closed, or when somebody logs off or shuts down.
+
 ## Two kinds of settings: `Environment` and `Build`
 
 A program has settings that are chosen when it starts, and settings that are chosen when it is compiled:
@@ -379,7 +412,7 @@ func UnknownFlagError() {
 What to know about the fields:
 
 - **Every option of the compiler is a field too** ([compiler.md](compiler.md#build-options)), so `spite/build.spite` can change its default.
-  `var optimization_report = ".spite/report.md"` writes the report on every build. Such a default has to be written out: `true`, a number or
+  `var trace_fallbacks = true` traces the fallbacks of every build. Such a default has to be written out: `true`, a number or
   a text.
 - **Your own fields** may also be worked out from literals or from another field: `var seconds: Integer = 2 * 60`.
 - **`target_operating_system`** is only set by its flag. `operating_system` and `program` are only read.

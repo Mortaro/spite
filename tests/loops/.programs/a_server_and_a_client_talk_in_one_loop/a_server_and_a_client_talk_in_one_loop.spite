@@ -1,16 +1,18 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var http_server = Http.Server()
 var web_socket_server = Http.Server()
 var frames = 0
 
-var _http_port = 47963
-var _web_socket_port = 47964
+var _http_port = ports.take_for("first")
+var _web_socket_port = ports.take_for("second")
 var _most_frames = 5000
 
 # ../../../../documentation/concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame
 func AServerAndAClientTalkInOneLoop() {
+    load "../../../.shared/free_port"
     crash http_server.listen_locally(_http_port)
     crash web_socket_server.listen_locally(_web_socket_port)
     var first = Asker()

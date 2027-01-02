@@ -1,0 +1,35 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var weights = List<Integer>()
+
+# ../../../../compiler/documentation/optimizations.md#a-read-from-a-known-object-cannot-fault-and-goes-when-nothing-reads-it
+func AReadNobodyUsesOfAKnownObjectGoes() {
+    load "../../../.shared/written_code"
+    var three = code.unknown(3)
+    weights.append(three)
+    var measured: List<Function<Integer>> = [first, second, third]
+    var index = 0
+    var total = 0
+    while index < measured.count {
+        var function = measured[index]
+        var answer = function()
+        total = total + answer
+        index = index + 1
+    }
+    console.print(total)
+    var walked = code.low("AReadNobodyUsesOfAKnownObjectGoes.AReadNobodyUsesOfAKnownObjectGoes")
+    code.tell("reads of a known function's address that nothing uses", walked, "16, signed true, in Spite.FunctionValue.address")
+}
+
+func first(): Integer {
+    return weights.count + 1
+}
+
+func second(): Integer {
+    return weights.count + 2
+}
+
+func third(): Integer {
+    return weights.count + 3
+}

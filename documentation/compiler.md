@@ -20,7 +20,6 @@ spite --eval="x"                    run a line of Spite in the program that runs
 spite --repl                        the same with a prompt. Starts the program first if it does not run
 spite --executable-path=out/game.exe    put the executable there
 spite --target-operating-system=linux    build for Linux
-spite --optimization-report=report.md   write down what could not be made faster, and why
 spite --inspect=classes            write every class out as Spite, with all its files merged
 spite --debug-memory                count what is allocated and freed
 spite --player-count=4               set a field of the program's own Build
@@ -116,7 +115,6 @@ These flags write something in addition, and can be combined with each other and
 | Flag | What it writes |
 |---|---|
 | `--inspect=<what>` | [what the compiler made of your program](#see-what-the-compiler-made) |
-| `--optimization-report=<file>` | [what could not be made faster](#read-what-was-not-optimised), and why |
 
 ## Where the outputs go
 
@@ -191,7 +189,6 @@ Every option but `--inspect`, `--eval` and `--help` is a field of the class `Bui
 | `test` | `""` | [runs the tests of the program](testing.md#run-the-tests-of-a-program), or those that `--test=name` names, and ends. Only the flag sets it |
 | `validate_unreached` | `false` | looks for mistakes in what nothing reaches, too, and builds nothing |
 | `executable_path` | `""` | where the executable goes. `""` is `.spite/build/<name>.exe` |
-| `optimization_report` | `""` | writes what could not be made faster to this file |
 | `hot_reload` | `true` without `--release` | swaps saved changes into the running program and listens for lines |
 | `repl` | `false` | opens a REPL in the terminal beside the running program |
 | `repl_port` | `0` | the port to listen on, from 1 to 65535. `0` takes a free one |
@@ -225,7 +222,7 @@ A default there is a number, a text or `true` or `false`, written out. In the bu
 
 ### A place the program's files name
 
-`executable_path` and `optimization_report` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
+`executable_path` in `spite/build.spite`, and `CACHE_PATH` in the program's `.env`, name a
 place inside the program's folder. So compiling a program you got from somebody else never writes over a file of yours. What counts is
 where the place ends up: `..` and links are followed first.
 
@@ -393,6 +390,25 @@ $ spite --release --inspect=classes,low-ir
 
 `low-ir` and `machine-code` need a build, so they can't be combined with `--validate-unreached`.
 
+### See what an optimisation did
+
+The compiler makes your program fast without being asked, and says nothing about it. What it did stands in the optimised code:
+build with `--release --inspect=low-ir` and read `.spite/build/<name>.low_ir.txt`. For example:
+
+| You look for | In the low representation |
+|---|---|
+| a loop that runs in bands | a function of its own, `_parallel_<function>$band...`. A walk of a list is `_parallel_List_of_X._each_range_<function>$bands...` |
+| an overflow check that stays | a line `check that it fits, at line N`, with the expression it checks after `shown=` |
+| an object made on the heap | an `allocate` line with its `class_key=`. One kept in the frame is `room for N bytes in the frame` |
+| a text literal | `address of data N` when it is read from the program, an `allocate ... class_key=String` or a room in the frame when it is made on each evaluation |
+| a call that lets the frame go on while it waits | a function `<name>$step` |
+| calls in a row that run at once | a local `apart<line>$running<number>` for each call started beside the others |
+| a singleton that takes its lock | a call of `_waits_lock` |
+| a counted write of a link | a `retain` right before the store |
+| where a value is let go | a note `site: ` at each drop, and `proven, no drop written: ` where a drop is left out, each with the name, its line and why |
+
+The representation describes the program that is built: an unused function isn't in it, and the library's functions are.
+
 ### Inspect merged classes
 
 ```bash
@@ -472,47 +488,6 @@ if not stock > 0 {
 
 These files are for reading. In a program you write [the operator, not its
 function](functions_and_operators.md#use-the-operator-not-its-function).
-
-## Read what was not optimised
-
-```bash
-spite --optimization-report=.spite/optimization.md --validate-unreached
-```
-
-The compiler makes your program fast without being asked, and says nothing about it. This report lists the places where it
-couldn't, each with a link to the line and the reason:
-
-```markdown
-- [game/game.spite:23](game/game.spite#L23): `badge` (`Badge`) is made on the heap: line 24 lets it go: `badges.append(badge)`
-```
-
-With `--release` in place of `--validate-unreached`, the report says what the build really made on the heap. `--validate-unreached` takes the time of a
-check and can only say what a line may let go: a build may still keep some of those objects in the frame.
-
-| Section | What it lists | What may help |
-|---|---|---|
-| Lists that hold references | lists whose items are not stored in the list itself | plain attributes, items made for the list |
-| Lists not in the frame | small local lists that need an allocation | |
-| Objects not in the frame | objects that need an allocation, with the line that keeps them | |
-| Copies not elided | copies that need one | |
-| Overflow checks kept | arithmetic whose result may not fit | a wider type, or a bound on the value where it is made |
-| Waits that hold the frame | waits that could not happen beside [the frame's other work](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) | read a value again after the wait |
-| Frame work that may end in a later frame | the calls, and the rests of blocks, that [go on beside the frames](concurrency.md#a-wait-in-a-frame-does-not-hold-the-frame) when they wait | |
-| Text literals made on each evaluation | texts written in the code that are made new every time, because something writes into them | write into a copy |
-| Loops whose room grows as they fill | loops that add to a list or a `Buffer` and could not [set the room aside once](optimizations.md#a-loop-that-fills-gets-its-room-once) | |
-| Loops run in order | big loops over a list that could not be [split over the processors](concurrency.md#a-loop-over-a-lists-positions-runs-in-bands), with the first thing that stops it | |
-| Singletons other threads reach | which lock each one has and with which others it shares it, or why it needs none | |
-| Links to a parent | each attribute that names an object which keeps this one, as `Player.team` where `Team.players` holds the player, and whether [a held child keeps its parent](memory.md#a-held-child-keeps-its-parent) | hold the parent as well |
-| Lookups that walk their parents | `find_first_parent` calls whose [distance isn't always the same](optimizations.md#a-lookup-at-one-distance-reads-its-parents) | |
-| Setter calls in loops of writes | whether the setter's calls run [once after the loop](optimizations.md#a-setters-calls-run-once-after-a-loop-of-writes) or for each write | |
-| Neighbouring numbers computed in pairs | the functions where [two `Float`s side by side](optimizations.md#two-neighbouring-numbers-are-computed-at-once) share their instructions, with how many that saves | |
-| Drop places | where each value is let go | |
-
-With `--validate-unreached` alone the report takes no longer than the check, but the loops, singletons and drop places are only known to a
-build. Take `--release` for a report of what you ship: a development build optimises nothing, so its report is short.
-
-The report describes the program that is built. An unused function isn't in it, and lines of the library are, since they cost you the
-same.
 
 ## Errors and usage
 

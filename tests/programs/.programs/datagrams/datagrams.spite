@@ -1,8 +1,10 @@
 uses console = Console()
+uses ports = FreePort()
 
-var _server_port = 47811
+var _server_port = ports.take_for("first")
 
 func Datagrams() {
+    load "../../../.shared/free_port"
     var server = Udp.Server()
     var client = Udp.Client()
     var server_open = server.open_locally(_server_port)
@@ -11,7 +13,8 @@ func Datagrams() {
     var server_port = server.port
     var client_port = client.port
     var picked = client_port > 0
-    console.print("server port: {server_port}, the client was given a port: {picked}")
+    var is_the_asked_port = server_port == _server_port
+    console.print("the server has the port asked for: {is_the_asked_port}, the client was given a port: {picked}")
     var ping_text = "ping"
     var ping: Buffer = ping_text
     var server_address: IpAddress? = "127.0.0.1"

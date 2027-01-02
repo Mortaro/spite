@@ -1,0 +1,83 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var badges = List<Badge>()
+var spots = List<Spot>()
+
+func WhatABuildCouldNotOptimiseStaysInItsCode() {
+    load "../../../.shared/written_code"
+    keep_badge()
+    keep_copies()
+    var names = List<String>()
+    var index = 0
+    while index < 3 {
+        names.append("name {index}")
+        index = index + 1
+    }
+    var joined = names.join(", ")
+    var badge_count = badges.count
+    var spot_count = spots.count
+    console.print(joined, badge_count, spot_count)
+    for_each_kept()
+    kept_checks()
+    print_report()
+}
+
+func keep_badge() {
+    var badge = Badge("visitor")
+    badges.append(badge)
+    var twin = badge.copy()
+    badges.append(twin)
+}
+
+func keep_copies() {
+    var spot = Spot(1.0, 2.0)
+    var copied = spot.copy()
+    spots.append(copied)
+    var shared = spot.copy()
+    remember(shared)
+}
+
+func for_each_kept() {
+    var index = 0
+    while index < badges.count {
+        var badge = badges[index]
+        var spot = spots[index]
+        crash spot
+        var described = badge.described
+        var total = spot.total
+        console.print(described, total)
+        index = index + 1
+    }
+}
+
+func kept_checks() {
+    var total: Long = 0
+    var product = 1
+    var index = 0
+    while index < badges.count {
+        total = total + index
+        product = product * 3
+        index = index + 1
+    }
+    console.print(total, product)
+}
+
+func remember(kept: Spot) {
+    spots.append(kept)
+}
+
+func print_report() {
+    code.tell_checks("what_a_build_could_not_optimise_stays_in_its_code.spite")
+    var named = "WhatABuildCouldNotOptimiseStaysInItsCode"
+    var badges_made = code.made_on_the_heap("{named}.Badge")
+    var spots_made = code.made_on_the_heap("{named}.Spot")
+    console.print("badges made on the heap:", badges_made, "spots:", spots_made)
+    change_what_was_copied()
+}
+
+func change_what_was_copied() {
+    crash badges.first and spots.first
+    badges.first.title = "changed"
+    spots.first.x = 3.0
+}

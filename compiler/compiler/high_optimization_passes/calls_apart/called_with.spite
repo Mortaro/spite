@@ -1,0 +1,87 @@
+# ../../../documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first
+
+var library_members = Symbols.LibraryMembers()
+var body: HighIntermediaryRepresentation.Statements.Block
+
+var _given = Dictionary<String, Compiler.Value>()
+var _receiver: Compiler.Value?
+
+func CalledWith(
+    function: HighIntermediaryRepresentation.HighFunction,
+    call: HighIntermediaryRepresentation.Values.Call,
+    outer: CalledWith?,
+) {
+    body = function.body
+    _receiver = seen_from(outer, call.receiver)
+    var index = 0
+    while index < function.function.parameters.count and index < call.arguments.count {
+        var parameter = function.function.parameters[index]
+        var argument = call.arguments[index]
+        var given = seen_from(outer, argument)
+        if given {
+            _given[parameter.name] = given
+        }
+        index = index + 1
+    }
+}
+
+func seen_from(outer: CalledWith?, value: Compiler.Value?): Compiler.Value? {
+    fallback value
+    if outer {
+        return outer.outside(value)
+    }
+    return value
+}
+
+func outside(value: Compiler.Value): Compiler.Value? {
+    if value.class == HighIntermediaryRepresentation.Values.WholeNumber {
+        return value
+    }
+    if value.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return _receiver
+    }
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        fallback not is_assigned(value.name)
+        return _given[value.name]
+    }
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object
+        var object = outside(value.object)
+        fallback object and not object.value_type.is_nullable
+        return HighIntermediaryRepresentation.Values.AttributeRead(object, value.attribute)
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    fallback value.function.name == library_members.list_count and value.arguments.is_empty and value.receiver
+    var listed = outside(value.receiver)
+    fallback listed and not listed.value_type.is_nullable
+    var no_values = List<Compiler.Value>()
+    return HighIntermediaryRepresentation.Values.Call(value.function, listed, no_values, "", "")
+}
+
+func is_assigned(name: String): Boolean {
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Assign and statement.name == name {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func starts_at_a_number(name: String): Boolean {
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == name {
+            return statement.value.class == HighIntermediaryRepresentation.Values.WholeNumber
+        }
+        index = index + 1
+    }
+    return false
+}

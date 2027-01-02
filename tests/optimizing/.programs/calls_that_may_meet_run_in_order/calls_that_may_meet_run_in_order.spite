@@ -1,0 +1,35 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var meetings = Meetings()
+
+# ../../../../compiler/documentation/proofs.md#calls-in-a-row-that-write-apart
+func CallsThatMayMeetRunInOrder() {
+    load "../../../.shared/written_code"
+    meetings.answer()
+    var starting = List<String>()
+    var function = ""
+    var index = 0
+    while index < code.every_low_line.count {
+        var line = code.every_low_line[index]
+        if line.starts_with("function ") {
+            function = meeting_in(line)
+        } else if line.contains("$running") and not function.is_empty and not starting.contains(function) {
+            starting.append(function)
+        }
+        index = index + 1
+    }
+    starting.each(tell_the_calls)
+}
+
+func meeting_in(line: String): String {
+    var heading = line.split(": ").first
+    crash heading != null
+    var start = "function CallsThatMayMeetRunInOrder.Meetings."
+    fallback heading.starts_with(start)
+    return heading.replace(start, "")
+}
+
+func tell_the_calls(name: String) {
+    console.print("{name} starts calls beside the others")
+}

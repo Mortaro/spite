@@ -1,0 +1,62 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _made = 1200
+var _mix = 1009
+var _rounds = 2000
+
+# ../../../../compiler/documentation/optimizations.md#a-heavy-chain-stays-in-order
+func AHeavyChainInOrderIsNamed() {
+    load "../../../.shared/written_code"
+    var particles = List<Particle>()
+    while particles.count < _made {
+        var particle = Particle(particles.count)
+        particles.append(particle)
+    }
+    in_bands(particles)
+    in_order(particles)
+    light(particles)
+    print_report()
+}
+
+func in_bands(particles: List<Particle>) {
+    var energies = particles.filter_is_awake().map_energy()
+    console.print("a filter, then a map:", energies.count)
+    particles.filter_is_awake().each_move()
+    var total = particles.sum_speed()
+    console.print("a filter, then an each:", total)
+}
+
+func in_order(particles: List<Particle>) {
+    var total = particles.filter_is_awake().sum_energy()
+    console.print("a filter, then a sum:", total)
+    var is_there = particles.map_energy().any(is_far)
+    console.print("a map, then a question:", is_there)
+    var near = particles.filter_is_awake().map(stirred).sum()
+    console.print("a map that no name keeps:", near)
+}
+
+func stirred(particle: Particle): Integer {
+    var total = particle.speed
+    var round = 0
+    while round < _rounds {
+        total = (total * 5 + round) % _mix
+        round = round + 1
+    }
+    return total
+}
+
+func light(particles: List<Particle>) {
+    var total = particles.filter_is_awake().sum_speed()
+    console.print("light steps:", total)
+}
+
+func is_far(value: Integer): Boolean {
+    return value > _mix
+}
+
+func print_report() {
+    code.tell_bands("in_bands", "AHeavyChainInOrderIsNamed.in_bands")
+    code.tell_walk_bands("the walk of move", "move")
+    code.tell_bands("in_order", "AHeavyChainInOrderIsNamed.in_order")
+}

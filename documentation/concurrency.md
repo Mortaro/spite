@@ -29,14 +29,14 @@ Where the compiler can't prove that work is independent, the work runs in order.
 
 | Written | Runs at once |
 |---|---|
-| calls in a row, each kept in a `var` | if each only computes a number, and long enough |
+| calls in a row | if none of them changes what another one uses, and each takes long enough |
 | `particles.each_step()` | if each step only changes its own item, and the list is long enough |
-| `particles.each(settle)`, `particles.map(measured)` | the same |
+| `particles.each(settle)`, `particles.map(measured)`, `particles.filter(is_rare)` | the same |
 | a `while` over the positions of a list | the same |
 | a call that waits, in the loop of a game | the frames go on meanwhile |
 
-Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see why a loop
-runs in order, build with `--optimization-report` ([compiler.md](compiler.md#read-what-was-not-optimised)).
+Everything else runs in order. That goes for whatever prints or uses files, and for two calls of which one changes what the other reads. To see whether a loop
+runs in bands, build with `--inspect=low-ir`: such a loop has a function `_parallel_...` of its own ([compiler.md](compiler.md#see-what-an-optimisation-did)).
 
 ### Reads in a row wait in turn
 
@@ -44,8 +44,18 @@ Reading two files, one after the other, does just that.
 
 ### Calls in a row run at once
 
-Such a call takes numbers and returns one, and nothing else can be noticed of it: it prints nothing, makes no foreign call and keeps nothing. It also has
-to be worth a thread, about a million simple steps ([optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once)).
+```gdscript piece
+var left = Worker(3)
+var right = Worker(5)
+left.work()
+right.work()
+```
+
+Such a call returns nothing or a number. It may change the object it is called on and what that object holds, as long as the calls beside it don't use the
+same things. Two workers that share one list they both change run in order, also when that only shows while the program runs. The call prints nothing, uses no file, no
+singleton and no foreign function, and only numbers are worked out between two of them. It also has to be worth a thread, about a million simple steps
+([optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once)). When that depends on a number only the program knows, it is asked while
+the program runs.
 
 ### `each_` on a long list runs in bands
 
@@ -71,7 +81,7 @@ func reshape(shapes: List<Shape>) {
 }
 ```
 
-Before it starts, the loop checks that no two items share something that a step changes. If they do, it runs in order.
+The items may be of different classes, as in a `List<Shape>` where `Shape` is a `type` or a union. Before it starts, the loop checks that no two items share something that a step changes. If they do, it runs in order.
 A loop whose steps add to or take from the very list it walks is run as written: it sees the new items and ends where
 its list ends.
 
@@ -236,7 +246,7 @@ What to know about it:
   change it in between. So this waits in place too. Read it again after the wait, and it doesn't have to.
 - **A crash in it** stops the program, as anywhere.
 
-The compiler decides this for each wait. `--optimization-report` lists those that hold the frame, and why.
+The compiler decides this for each wait. In `--inspect=low-ir`, a call that lets the frame go on while it waits has a function `<name>$step`.
 
 ## The REPL answers at the waits
 

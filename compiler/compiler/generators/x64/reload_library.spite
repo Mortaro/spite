@@ -20,6 +20,7 @@ var placed_labels = Dictionary<Integer, Integer>()
 var placed_sites = Dictionary<Integer, Integer>()
 var new_states = Dictionary<String, Integer>()
 var slot_writes = List<Long>()
+var jump_writes = List<Long>()
 var import_cells = List<Long>()
 var import_libraries = List<String>()
 var import_names = List<String>()
@@ -32,6 +33,8 @@ var known_names = Model.ReloadNames()
 var address: Long
 
 var _breakpoint_padding: Byte = 204
+var _start_alignment = 32
+var _page_size = 4096
 
 func ReloadLibrary(starting_spans: FunctionSpans, starting_host: Model.ReloadHost, starting_address: Long) {
     spans = starting_spans
@@ -54,7 +57,7 @@ func written(): Boolean {
     copy_the_code()
     copied_keys.each(relocate)
     emitter.system.write_the_unwinding(this)
-    write_the_slots()
+    write_the_jumps()
     var reports_faults = host.states.contains("table.places")
     if reports_faults {
         write_the_places()
@@ -122,7 +125,7 @@ func is_of_the_library(key: String): Boolean {
 
 # ../../../../documentation/repl.md#what-a-reload-can-change
 func keep_the_new_files() {
-    while image.filled_bytes < 16 {
+    while image.filled_bytes < _page_size {
         image.append(_breakpoint_padding)
     }
     code_room = image.filled_bytes
@@ -140,18 +143,14 @@ func copy_the_code() {
         var end = spans.ends[span]
         crash start != null
         crash end != null
-        if changed_keys.contains(key) {
-            var body = emitter.state.call_shape.body_offsets[key]
-            crash body != null
-            start = body
-        }
-        while image.filled_bytes % 32 != 0 {
+        var room = emitter.state.call_shape.room_before_a_start
+        while (image.filled_bytes + room) % _start_alignment != 0 {
             image.append(_breakpoint_padding)
         }
-        var placed = image.filled_bytes
+        var placed = image.filled_bytes + room
         copy_starts[key] = placed
         copy_deltas[key] = placed - start
-        var at = start
+        var at = start - room
         while at < end {
             var read = code[at]
             crash read != null
@@ -160,7 +159,7 @@ func copy_the_code() {
         }
         index = index + 1
     }
-    while image.filled_bytes % 16 != 0 {
+    while image.filled_bytes % _page_size != 0 {
         image.append(_breakpoint_padding)
     }
     code_room = image.filled_bytes
@@ -325,29 +324,20 @@ func placed_site(site: Integer): Integer {
     return placed
 }
 
-func write_the_slots() {
+# ../../../documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func write_the_jumps() {
     var index = 0
     while index < changed_keys.count {
         var key = changed_keys[index]
-        var slot = host.slots[key]
+        var start = host.stubs[key]
         var placed = copy_starts[key]
-        crash slot != null
+        crash start != null
         crash placed != null
-        slot_writes.append(slot)
-        slot_writes.append(address + placed)
-        index = index + 1
-    }
-    index = 0
-    while index < new_keys.count {
-        var key = new_keys[index]
-        var body = body_in_the_image(key)
-        var label = emitter.state.call_shape.slot_labels[key]
-        crash label != null
-        var placed = placed_labels[label]
-        crash placed != null
-        var place_in_data = placed - code_room
-        var value: Long = address + body
-        data.write_long_little_endian_at(place_in_data, value)
+        var target: Long = address + placed
+        var reload_answer = rules.check_a_reach(target - start, key)
+        reload_answer.tell()
+        jump_writes.append(start)
+        jump_writes.append(target)
         index = index + 1
     }
 }
@@ -496,20 +486,16 @@ func places_of(key: String, kept: PlaceEntries) {
     kept.add(only_start, in_effect)
 }
 
-func body_in_the_image(key: String): Integer {
-    var body = emitter.state.call_shape.body_offsets[key]
-    var delta = copy_deltas[key]
-    crash body != null
-    crash delta != null
-    return body + delta
-}
-
+# ../../../documentation/hot_reload.md#a-library-is-runnable-or-writable
 func write_the_library() {
     var size = code_room + data.filled_bytes
     var slot_count = slot_writes.count / 2
+    var jump_count = jump_writes.count / 2
     bytes.append_long_little_endian(address)
     bytes.append_integer_little_endian(size)
     bytes.append_integer_little_endian(slot_count)
+    bytes.append_integer_little_endian(code_room)
+    bytes.append_integer_little_endian(jump_count)
     var index = 0
     while index < image.filled_bytes {
         var read = image[index]
@@ -526,6 +512,12 @@ func write_the_library() {
     while index < slot_writes.count {
         var written_long = slot_writes[index]
         bytes.append_long_little_endian(written_long)
+        index = index + 1
+    }
+    index = 0
+    while index < jump_writes.count {
+        var written_jump = jump_writes[index]
+        bytes.append_long_little_endian(written_jump)
         index = index + 1
     }
     write_the_imports()
@@ -573,10 +565,8 @@ func update_the_host() {
         host.written_at_last(key)
         if changed_keys.contains(key) {
             var stub = host.stubs[key]
-            var slot = host.slots[key]
             crash stub != null
-            crash slot != null
-            host.add_a_function(key, stub, slot, digest, owner)
+            host.add_a_function(key, stub, digest, owner)
         } else {
             add_a_new_function(key, digest, owner)
         }
@@ -595,14 +585,9 @@ func update_the_host() {
 
 func add_a_new_function(key: String, digest: String, owner: String) {
     var placed = copy_starts[key]
-    var label = emitter.state.call_shape.slot_labels[key]
     crash placed != null
-    crash label != null
-    var slot_placed = placed_labels[label]
-    crash slot_placed != null
     var stub: Long = address + placed
-    var slot: Long = address + slot_placed
-    host.add_a_function(key, stub, slot, digest, owner)
+    host.add_a_function(key, stub, digest, owner)
 }
 
 # ../../../../documentation/repl.md#what-a-reload-can-change

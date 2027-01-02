@@ -1,0 +1,170 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _letters = "abcdefghijklmnopqrstuvwxyz"
+var _capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+# ../../../../compiler/documentation/hot_reload.md#a-line-may-use-a-class-nothing-used-before
+func ReplLinesAmongManyFilesBuildNothingWhole() {
+    var outside = build.program.joined("served_rooms")
+    var child = outside.joined("rooms")
+    make_a_folder(outside)
+    make_a_folder(child)
+    write_the_rooms(child)
+    var changed_path = child.joined("changed.txt")
+    copy_a_text("changed.txt", changed_path)
+    var vault_path = child.joined("vault.spite")
+    copy_a_text("vault.txt", vault_path)
+    var log_path = child.joined(".spite/build/rooms.compile_server.log")
+    var typed_text = outside.joined("typed.txt")
+    copy_a_text("typed.txt", typed_text)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var library = "{here}/../../../../standard_library"
+    var typed = "../typed.txt"
+    if build.target_operating_system == 'windows' {
+        typed = "..\\typed.txt"
+    }
+    var no_arguments = List<String>()
+    var running = Process(
+        "{compiler} --repl --hot-reload --standard-library-path={library} <{typed}",
+        no_arguments,
+    )
+    var child_path: Path? = child
+    crash child_path
+    running.working_directory = child_path
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var build_folder = child.joined(".spite/build")
+    stop_the_compile_server(build_folder)
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var prompts_apart = printed.replace("spite> ", "\n")
+    var lines = prompts_apart.split("\n")
+    lines.each(print_a_line)
+    var builds = whole_builds(log_path)
+    console.print("whole builds: {builds}")
+}
+
+func whole_builds(path: Path): Integer {
+    var text = File(path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var found = lines.filter(is_a_whole_build)
+    return found.count
+}
+
+func is_a_whole_build(line: String): Boolean {
+    return line.starts_with("answered full in ") and line.contains("compiled by the server's own compiler")
+}
+
+func class_name_of(index: Integer): String {
+    var first = index / _letters.length
+    var second = index % _letters.length
+    var one = _capitals.slice(first, first + 1)
+    var two = _letters.slice(second, second + 1)
+    crash one != null and two != null
+    return "Room{one}{two}"
+}
+
+func room_names(): List<String> {
+    var names = List<String>()
+    var first = 0
+    while first < 2 {
+        var second = 0
+        while second < _letters.length {
+            var one = _letters.slice(first, first + 1)
+            var two = _letters.slice(second, second + 1)
+            crash one != null and two != null
+            names.append("{one}{two}")
+            second = second + 1
+        }
+        first = first + 1
+    }
+    return names
+}
+
+func write_the_rooms(folder: Path) {
+    var room_text = read_a_text("room.txt")
+    var names = room_names()
+    var made = List<String>()
+    var words = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var room_path: Path? = "{folder}/room_{name}.spite"
+        crash room_path
+        var named_text = room_text.replace("NAME", name)
+        write_a_text(room_path, named_text)
+        made.append("var room_{name} = {class_name_of(index)}()")
+        words.append("    words.append(room_{name}.word)\n    words.append(room_{name}.plaque)")
+        index = index + 1
+    }
+    var declared = made.join("\n")
+    var appended = words.join("\n")
+    var every_word = "func every_word(): List<String> \{\n    var words = List<String>()\n{appended}\n    return words\n}"
+    var template = read_a_text("rooms.txt")
+    var with_the_rooms = template.replace("# the rooms", declared)
+    var rooms_text = with_the_rooms.replace("# every word", every_word)
+    var rooms_path = folder.joined("rooms.spite")
+    write_a_text(rooms_path, rooms_text)
+}
+
+func stop_the_compile_server(folder: Path) {
+    var port_path = folder.joined("rooms.compile_server")
+    var port_file = File(port_path)
+    fallback port_file.exists()
+    var told = port_file.read_as_string()
+    fallback told != null
+    var parts = told.trimmed.split(" ")
+    fallback parts.count == 2
+    var id = parts[1]
+    var stop_file: Path? = "{folder}/rooms.compile_server_stop_{id}"
+    crash stop_file
+    write_a_text(stop_file, id)
+    var port_text = parts[0]
+    var port: Integer? = port_text
+    fallback port != null
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback not trimmed.is_empty and not is_told_by_the_watcher(trimmed)
+    console.print(trimmed)
+}
+
+func is_told_by_the_watcher(line: String): Boolean {
+    var reads = line.starts_with("spite: the compile server is still reading")
+    var rebuilt = line.starts_with("spite: rebuilt ")
+    return reads or rebuilt or line.starts_with("spite: no code the program runs changed")
+}
+
+func read_a_text(name: Path): String {
+    var from_path = build.program.joined(name)
+    var text = File(from_path).read_as_string()
+    crash text != null
+    return text
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var text = read_a_text(name)
+    write_a_text(to, text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

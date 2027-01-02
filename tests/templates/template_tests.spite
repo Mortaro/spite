@@ -73,8 +73,8 @@ func test_a_loop_that_empties_a_member_behind_a_type() {
 
 func test_a_map_nobody_reads_becomes_an_each() {
     var program = Compiled("templates", "a_map_nobody_reads_becomes_an_each")
-    crash program.is_healed(["a_map_nobody_reads_becomes_an_each.spite:7: fixed: 'map_barks' collected what 'bark' returns, which is nothing, and nobody read the list; wrote 'each_bark' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)", "a_map_nobody_reads_becomes_an_each.spite:9: fixed: 'map_sits' collected what 'sit' returns, which is nothing, and nobody read the list; wrote 'each_sit' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)"])
-    crash program.is_changed("a_map_nobody_reads_becomes_an_each.spite", ["-     dogs.map_barks()", "+     dogs.each_bark()", "-         dogs.map_sits()", "+         dogs.each_sit()"])
+    crash program.is_healed(["a_map_nobody_reads_becomes_an_each.spite:7: fixed: 'map_bark' collected what 'bark' returns, which is nothing, and nobody read the list; wrote 'each_bark' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)", "a_map_nobody_reads_becomes_an_each.spite:9: fixed: 'map_sit' collected what 'sit' returns, which is nothing, and nobody read the list; wrote 'each_sit' (in AMapNobodyReadsBecomesAnEach.AMapNobodyReadsBecomesAnEach)"])
+    crash program.is_changed("a_map_nobody_reads_becomes_an_each.spite", ["-     dogs.map_bark()", "+     dogs.each_bark()", "-         dogs.map_sit()", "+         dogs.each_sit()"])
 }
 
 func test_a_member_template_named_the_other_way_round_is_told_the_right_name() {
@@ -90,11 +90,6 @@ func test_a_note_is_told_once_beside_a_wrapper() {
 func test_a_piece_under_a_wrapper_placed_outside_its_lookup() {
     var program = Compiled("templates", "a_piece_under_a_wrapper_placed_outside_its_lookup")
     crash program.is_refused(["a_piece_under_a_wrapper_placed_outside_its_lookup.spite:8: error: 'Scene' is placed here with no World above it, and Body.start reads tree_node.find_first_parent(World)"])
-}
-
-func test_a_plural_template_collects_each_member() {
-    var program = Started("templates", "a_plural_template_collects_each_member")
-    crash program.answers(["ann,bob", "3,5", "cid,dee"])
 }
 
 func test_a_slot_of_an_ordinary_type_is_refused() {
@@ -362,17 +357,17 @@ func test_member_template_mistakes() {
 
 func test_member_template_over_lists() {
     var program = Compiled("templates", "member_template_over_lists")
-    crash program.is_refused(["member_template_over_lists.spite:5: error: a List<List<MemberTemplateOverLists.Monster>> has no attribute or function 'map_names' (in MemberTemplateOverLists.MemberTemplateOverLists)"])
+    crash program.is_refused(["member_template_over_lists.spite:5: error: a List<List<MemberTemplateOverLists.Monster>> has no attribute or function 'map_name' (in MemberTemplateOverLists.MemberTemplateOverLists)"])
 }
 
 func test_member_template_over_nullable_items() {
     var program = Compiled("templates", "member_template_over_nullable_items")
-    crash program.is_refused(["standard_library://common/spite/list.spite:545: error: this value may be null (it is a MemberTemplateOverNullableItems.Monster?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in List.map_names)"])
+    crash program.is_refused(["standard_library://common/spite/list.spite:545: error: this value may be null (it is a MemberTemplateOverNullableItems.Monster?): narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in List.map_name)"])
 }
 
 func test_member_template_over_numbers() {
     var program = Compiled("templates", "member_template_over_numbers")
-    crash program.is_refused(["member_template_over_numbers.spite:5: error: a List<Integer> has no attribute or function 'map_names' (in MemberTemplateOverNumbers.MemberTemplateOverNumbers)"])
+    crash program.is_refused(["member_template_over_numbers.spite:5: error: a List<Integer> has no attribute or function 'map_name' (in MemberTemplateOverNumbers.MemberTemplateOverNumbers)"])
 }
 
 func test_member_template_sort_boolean() {
@@ -408,11 +403,6 @@ func test_own_member_template_mistakes() {
 func test_own_walk_declaration_value() {
     var program = Compiled("templates", "own_walk_declaration_value")
     crash program.is_refused(["monster.spite:9: error: 'attribute.value' reads an attribute of an instance, and 'attribute' describes a declaration: walk the instance's own attributes, 'attributes', or read 'attributes[attribute]' (in OwnWalkDeclarationValue.Monster.show)"])
-}
-
-func test_plural_templates() {
-    var program = Compiled("templates", "plural_templates")
-    crash program.is_refused(["plural_templates/person.spite:2: fixed: the attribute 'datum' was never read, and making it does nothing; removed it (in Person.)", "plural_templates/plural_templates.spite:8: error: 'names' is never read: remove it (in PluralTemplates.PluralTemplates)", "plural_templates/plural_templates.spite:9: error: 'data' is never read: remove it (in PluralTemplates.PluralTemplates)"])
 }
 
 func test_setters_always_write_each_other() {
@@ -591,22 +581,8 @@ func test_walk_any_member() {
 
 func test_walk_calls_a_held_function() {
     var program = Compiled("templates", "walk_calls_a_held_function")
-    crash program.is_healed([
-        "walk_calls_a_held_function.spite:7: fixed: this 'while' walked every element of 'names' only to call 'shout' with each; wrote 'names.each(shout)'"
-        "walk_calls_a_held_function.spite:10: fixed: 'name.split(\"a\").join(\"A\")' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var join_value = name.split(\"a\").join(\"A\")', and passed 'join_value'"
-    ])
-    crash program.is_changed("walk_calls_a_held_function.spite", [
-        "-     var index = 0"
-        "-     while index < names.count \{"
-        "-         var name = names[index]"
-        "-         shout(name)"
-        "-         index = index + 1"
-        "-     }"
-        "+     names.each(shout)"
-        "-     console.print(name.split(\"a\").join(\"A\"))"
-        "+     var join_value = name.split(\"a\").join(\"A\")"
-        "+     console.print(join_value)"
-    ])
+    crash program.is_healed(["walk_calls_a_held_function.spite:7: fixed: this 'while' walked every element of 'names' only to call 'shout' with each; wrote 'names.each(shout)'", "walk_calls_a_held_function.spite:10: fixed: 'name.split(\"a\").join(\"A\")' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var join_value = name.split(\"a\").join(\"A\")', and passed 'join_value'"])
+    crash program.is_changed("walk_calls_a_held_function.spite", ["-     var index = 0", "-     while index < names.count \{", "-         var name = names[index]", "-         shout(name)", "-         index = index + 1", "-     }", "+     names.each(shout)", "-     console.print(name.split(\"a\").join(\"A\"))", "+     var join_value = name.split(\"a\").join(\"A\")", "+     console.print(join_value)"])
 }
 
 func test_walk_calls_a_member_of_a_local() {
@@ -986,7 +962,7 @@ func test_kept_templates() {
 func test_a_child_kept_by_a_walk_holds_its_parent() {
     var program = Started("templates", "a_child_kept_by_a_walk_holds_its_parent")
     program.flags = ["--release"]
-    crash program.answers(["hello grace of ada", "out of reach", "grace still belongs to ada", "end", "grace is freed", "ada is freed"])
+    crash program.answers(["hello grace of ada", "out of reach", "grace still belongs to ada", "grace is freed", "ada is freed", "end"])
 }
 
 func test_a_class_is_made_from_its_value_beside_a_wrapping_singleton() {
