@@ -1,18 +1,12 @@
 uses console = Console()
-uses ports = FreePort()
 
 var server = Tcp.Server()
 
-var _port = ports.take_for("first")
-
 func SocketWaits() {
-    load "../../../.shared/free_port"
-    var local_host: IpAddress? = "localhost"
-    crash local_host
-    crash server.listen_at(local_host, _port)
+    crash server.listen_at_any_free_port()
     var client = Tcp.Client()
     var address: IpAddress? = "127.0.0.1"
-    crash client.connect(address, _port)
+    crash client.connect(address, server.port)
     var message = Buffer()
     message.append(10)
     message.append(20)

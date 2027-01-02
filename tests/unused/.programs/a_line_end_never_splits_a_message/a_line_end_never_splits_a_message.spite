@@ -1,23 +1,20 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var host = Host()
 var visitor = Visitor()
 var server = Http.Server()
 var frames = 0
 
-var _port = ports.take_for("second")
-
 func ALineEndNeverSplitsAMessage() {
-    load "../../../.shared/free_port"
-    crash server.listen_locally(_port)
+    crash server.listen_at_any_free_port()
     answer("a second header", "x-name", "ada\r\nset-cookie: stolen=1")
     answer("a second response", "x-name", "ada\r\n\r\nHTTP/1.1 200 OK")
     answer("a name with a line end", "x-name: ada\r\nset-cookie", "stolen=1")
     answer("a whole answer", "x-name", "ada")
     server.close()
     crash host.listen()
+    visitor.port = host.port
     var one_millisecond = Duration(1, 'milliseconds')
     while not visitor.done or not host.done {
         frames = frames + 1
@@ -34,7 +31,7 @@ func ALineEndNeverSplitsAMessage() {
 
 func answer(label: String, name: String, value: String) {
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(server.port)
     crash client.write_string("GET / HTTP/1.1\r\nhost: here\r\nconnection: close\r\n\r\n")
     var request = server.next_request()
     crash request

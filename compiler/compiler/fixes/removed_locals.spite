@@ -1,0 +1,44 @@
+uses writer = Fixes()
+
+var code = Printers.Spite.WrittenCode()
+var removed_texts = List<String>()
+var path = ""
+
+# ../../../documentation/style.md#nothing-unused
+func remove_the_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
+    crash found.holder
+    crash found.statement
+    remove_from(found.holder, found.statement)
+}
+
+func remove_from(holder: AbstractSyntaxTree.Shapes.Statements.Block, removed: Compiler.WrittenStatement) {
+    var index = holder.statements.count - 1
+    while index >= 0 {
+        var held = holder.statements[index]
+        crash held
+        if held.line == removed.line {
+            var removed_text = code.of_a_statement(held)
+            removed_texts.append(removed_text)
+            holder.statements.remove_at(index)
+            writer.note_a_removed_line(path, held.line)
+        }
+        index = index - 1
+    }
+}
+
+# ../../../documentation/style.md#nothing-unused
+func problem_of(
+    path: String,
+    statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement,
+    text: String,
+    class_name: String,
+    function_name: String,
+): Diagnostics.Problem {
+    var problem = Diagnostics.Problem(path, statement.line, text)
+    problem.class_name = class_name
+    problem.function_name = function_name
+    problem.is_fix = true
+    var removed = removed_texts.join("\n")
+    problem.removes(removed)
+    return problem
+}
