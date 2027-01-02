@@ -1,0 +1,44 @@
+union Thing {
+    Apple
+    Stone
+}
+
+uses program = Program()
+uses console = Console()
+
+var _letters = 0
+var _answers_a_number = 0
+var _less_than_one_description: Long = 1_000
+
+# ../../../../compiler/documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func ArgumentsAndAnswersTakeNoMemoryInARelease() {
+    var at_the_start = program.live_bytes()
+    var red = Apple("red")
+    var heavy = Stone(4)
+    var things: List<Thing> = [red, heavy]
+    var before = program.live_bytes()
+    things.each(look)
+    var after = program.live_bytes()
+    console.print("letters said:", _letters, "answers a number:", _answers_a_number)
+    console.print("nothing was made for them before the first line:", at_the_start < _less_than_one_description)
+    console.print("the walk made nothing:", after == before)
+    var ripening = Apple.functions["ripen"]
+    crash ripening
+    var days = ripening.arguments[0]
+    console.print("ripen takes", days.name, "and answers a text:", ripening.returns == String)
+}
+
+func look(thing: Thing) {
+    thing.class.functions.each(note_a_function)
+}
+
+func note_a_function(function: FunctionDeclaration) {
+    _letters = _letters + function.name.length
+    function.arguments.each(note_an_argument)
+    fallback function.returns == Integer
+    _answers_a_number = _answers_a_number + 1
+}
+
+func note_an_argument(argument: Argument) {
+    _letters = _letters + argument.name.length
+}

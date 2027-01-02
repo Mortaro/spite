@@ -4002,13 +4002,16 @@ what the class says (its attributes, its functions) is written the same way, whe
 
 - `var table = Dictionary<String, ...>()`, a dictionary of the library with text keys, empty;
 - `var said = Spite.FunctionDeclaration(...)` or another class whose constructor only stores its arguments, each a
-  constant text, a whole number, `null` or a class object in the data;
+  constant text, a whole number, `null`, a class object in the data, such a class object as a value of a union of
+  objects (what a function `returns`) or one of the lists below;
+- `var arguments = List<Spite.Argument>()`, a list of the library whose items are objects, empty, and
+  `arguments.append(said)`, each item one of those objects;
 - `table["name"] = said`, each key a constant text, once;
 - the class's constructor, given constants, class objects and those dictionaries.
 
 Each dictionary is then its keys, its values, its slots and its counts in the data, as
 [a dictionary of constants](#a-list-of-constants-nothing-changes-is-made-once) is, and each value is an object of the
-data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
+data, and each list its count and its items in the data. Their counts never reach zero. The fill is not built and does not run at the start, so walking what a class says
 makes and holds nothing:
 
 ```gdscript piece
@@ -4030,17 +4033,19 @@ func entries(): Integer {
 `Ledger`'s `functions` is a dictionary of the data whose values are `FunctionDeclaration`s of the data. The proof is
 `low_intermediary_representation/lowering/only_read_descriptions.spite`: no call outside the fills may write such a
 dictionary or declaration (`Facts.callee_writes`, for the object and what it holds), or answer one of its parts that is
-not itself such an object, and none is turned into a union, a shape or a function value. Such a dictionary hashes what
+not itself such an object or a class object (what `returns` answers), and none is turned into a union, a shape or a function value. Such a dictionary hashes what
 its keys say, never [their address](#a-dictionary-whose-keys-only-ever-hold-constant-texts-hashes-their-addresses),
 which isn't known while compiling: the class objects' high pass lists its class in `HighProgram.hashed_by_content`. What a function handed to such
 a call writes (the `note` of `functions.each(note)`) is not counted for the call: that function is read like every other
 one outside the fills, so a change it makes to a declaration or a dictionary is a call the proof judges there.
 
-**When it does not apply:** a development build, a fill with any other statement (a list of arguments, a value of a
-union), and every fill of a program where the proof fails. Those fills run at the start as before.
+**When it does not apply:** a development build, a fill with any other statement, and every fill of a program where
+the proof fails. A list of the fills counts for the proof like a dictionary: a program that changes its own list of
+the same class keeps the fills as code. Those fills run at the start as before.
 
 **What a program can observe:** the memory: `program.live_bytes()` counts nothing for what a class says, before the
-first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`). A declaration read twice is the
+first line and after a walk (`tests/reflection/what_a_class_says_takes_no_memory_in_a_release`), also for a walk over
+the arguments and answers of the functions (`tests/reflection/arguments_and_answers_take_no_memory_in_a_release`). A declaration read twice is the
 same object, as before.
 
 ## A class is described when the program asks it something

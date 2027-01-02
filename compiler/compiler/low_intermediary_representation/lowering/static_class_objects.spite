@@ -253,12 +253,26 @@ func is_given_whole(attribute: Model.AttributeModel): Boolean {
         return is_static(value)
     }
     if value.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return descriptions and descriptions.is_a_table(value.name)
+        return descriptions and descriptions.is_made_here(value.name)
+    }
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return is_a_static_object_in_a_union(attribute, value)
     }
     if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         return only_read and descriptions and descriptions.takes_an_empty_table(attribute.name, value)
     }
     return false
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func is_a_static_object_in_a_union(
+    attribute: Model.AttributeModel,
+    conversion: HighIntermediaryRepresentation.Values.Conversion,
+): Boolean {
+    fallback conversion.kind == 'into_union'
+    fallback state.layout.class_word_offset_of(attribute) < 0
+    fallback conversion.converted and conversion.converted.class == HighIntermediaryRepresentation.Values.Class.Object
+    return is_static(conversion.converted)
 }
 
 func is_a_written_number(held: Model.Type): Boolean {
@@ -285,8 +299,11 @@ func write_an_attribute(label: Integer, attribute: Model.AttributeModel) {
         point_at_an_object(label, offset, value)
     } else if value.class == HighIntermediaryRepresentation.Values.LocalRead {
         crash descriptions
-        var table_label = descriptions.label_of_the_table(value.name)
-        state.note_a_pointer_to(label, offset, table_label, 0)
+        var made_label = descriptions.label_of_the_made(value.name)
+        state.note_a_pointer_to(label, offset, made_label, 0)
+    } else if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        crash value.converted and value.converted.class == HighIntermediaryRepresentation.Values.Class.Object
+        point_at_an_object(label, offset, value.converted)
     } else if value.class == HighIntermediaryRepresentation.Values.MakeObject {
         crash descriptions
         var made_name = descriptions.made_name(attribute.name)

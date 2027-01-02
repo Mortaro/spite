@@ -2,6 +2,7 @@
 
 var fill_keys = Dictionary<String, Boolean>()
 var described = Dictionary<String, Boolean>()
+var class_kinds = Dictionary<String, Boolean>()
 var calls = List<HighIntermediaryRepresentation.Values.Call>()
 var is_refused = false
 var walk = Proofs.FixpointLoops.ValueWalk()
@@ -29,6 +30,8 @@ func only_read(high: HighIntermediaryRepresentation.HighProgram): Boolean {
     program = high.context.program
     var made = fills.values()
     made.each(note_a_fill)
+    var slots = fills.keys()
+    slots.each(note_a_class_kind)
     if described.is_empty {
         return true
     }
@@ -55,12 +58,31 @@ func note_a_fill(fill: HighIntermediaryRepresentation.HighFunction) {
     }
 }
 
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func note_a_class_kind(slot_key: String) {
+    var colon = slot_key.index_of(":")
+    crash colon != null
+    var kind = slot_key.slice(0, colon)
+    crash kind != null
+    class_kinds[kind] = true
+}
+
+func is_a_class_object(answer: Model.Type): Boolean {
+    if answer.kind == 'object' {
+        return class_kinds.contains(answer.name)
+    }
+    fallback answer.kind == 'union'
+    var united = program.union_keyed(answer.name)
+    fallback united and not united.members.is_empty
+    return united.members.all(is_a_class_object)
+}
+
 func note_a_making(value: Compiler.Value) {
     fallback value.class == HighIntermediaryRepresentation.Values.MakeObject
     var kind = value.value_type.name
     var model = program.class_named(kind)
     fallback model
-    fallback value.constructor or model.bound_types.contains("$key_type")
+    fallback value.constructor or model.bound_types.contains("$key_type") or model.bound_types.contains("$element_type")
     described[kind] = true
 }
 
@@ -134,6 +156,9 @@ func leaves_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Bool
         return true
     }
     if function.answer.kind == 'object' and described.contains(function.answer.name) {
+        return true
+    }
+    if is_a_class_object(function.answer) {
         return true
     }
     return not facts.lists_a_return(key, "this")
