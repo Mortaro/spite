@@ -176,6 +176,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_end_process(code)`: ends the program, and never answers.
 - `_processor_count()`: how many processors the program may use, which says how many tests may run at once.
 - `_free_megabytes()`: how much memory is free for the program, so tests that run at once don't fill it. On Linux its memory group counts too.
+- `_milliseconds_now()`: a count that never goes back, which says how old the last look at the other test runs is.
 - `_total_megabytes()`: how much memory the program may use at most, which sets the reserve a test run leaves.
 - `_memory_kills()`: how many processes the system has stopped because memory ran out; 0 where it doesn't count them.
 - `_claims_folder()`: where [test runs tell each other](settings_and_plan.md#test-runs-share-the-computer) what they run; `null` where they can't.
