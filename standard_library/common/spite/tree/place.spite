@@ -111,7 +111,7 @@ func _put_in(child: Spite.Tree.Place, index: Integer, written_spot: Integer) {
     } else if child.spot <= 0 {
         child._leave()
     }
-    var left = child.parent
+    var left = child._listed_above()
     if left {
         left._leave_a_second(child)
     }
@@ -209,7 +209,6 @@ func _give_back(second: Spite.Tree.Place, child: Spite.Tree.Place) {
     children[place] = child
     _count_a_second(-1)
 }
-
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
 func _set_aside_by(holder: Spite.Tree.Place): Spite.Tree.Place? {
@@ -324,7 +323,7 @@ func _set_aside(place: Integer, aside: List<Spite.Tree.Place>) {
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
 func _put_back(child: Spite.Tree.Place, index: Integer, written_spot: Integer): Boolean {
-    fallback written_spot > 0 and child._elsewhere
+    fallback written_spot > 0 and child._elsewhere and child.parent
     var entry = child._set_aside_by(this)
     fallback entry
     entry.is_listed = true
