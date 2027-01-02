@@ -5221,7 +5221,8 @@ func named(count: Integer): List<String> {
 
 `filled_rooms/unasked.spite` copies the loop. The copy runs where the room was set aside, with the body of each `append` in place of its
 call, less the `_reserve` it starts with; the loop as written runs where the room doesn't fit, so a list that would need more than the
-2147483647 bytes it can have halts in the same pass as before.
+2147483647 bytes it can have halts in the same pass as before. A write at the list's own count is a write past its end, as it is inside
+`append`: that slot holds nothing to let go of, whether the list is `this` or a local (`lowering/intrinsics.spite`, `writes_past_the_end`).
 
 **When it applies:** where the room is set aside for one local, the local is made in the block the loop stands in, nothing between its
 making and the loop names it, and the loop names it only in its appends. So no other name can reach the list and grow it. The called

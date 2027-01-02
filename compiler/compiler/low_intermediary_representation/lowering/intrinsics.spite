@@ -1829,8 +1829,17 @@ func writes_past_the_end(call: HighIntermediaryRepresentation.Values.Call): Bool
     fallback reads.gets.is_the_library_list(call.function, "list.spite")
     var index = call.arguments[0]
     fallback index.class == HighIntermediaryRepresentation.Values.AttributeRead
-    var on_this = index.object.class == HighIntermediaryRepresentation.Values.ThisRead
-    return on_this and index.attribute.name == library_members.length
+    fallback index.attribute.name == library_members.length
+    return is_the_same_list(index.object, call.receiver)
+}
+
+# ../../../documentation/optimizations.md#an-append-asks-for-no-room-in-a-loop-that-has-it
+func is_the_same_list(counted: Compiler.Value?, written: Compiler.Value?): Boolean {
+    if counted.class == HighIntermediaryRepresentation.Values.ThisRead {
+        return written.class == HighIntermediaryRepresentation.Values.ThisRead
+    }
+    fallback counted.class == HighIntermediaryRepresentation.Values.LocalRead
+    return written.class == HighIntermediaryRepresentation.Values.LocalRead and written.name == counted.name
 }
 
 # ../../../documentation/optimizations.md#a-place-that-can-only-hold-singletons-is-not-counted
