@@ -1098,6 +1098,7 @@ func built_up_to_its_else_if(
     var inner = ifs.else_if_of(statement)
     if inner {
         var link = ifs.opened_else_if(statement, condition, written_condition, then_branch, then_start)
+        link.condition_start = condition_start
         links.append(link)
         start_a_statement(inner)
         return inner
@@ -1208,6 +1209,7 @@ func read_what_is_denied(condition: Compiler.Expression?) {
     read_a_negated_fact(condition)
     state.context.pending = kept
     state.denied_classes = List<Compiler.Expression>()
+    state.denied_start = -1
 }
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
@@ -1291,11 +1293,8 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
         note_the_facts_before_a_call(binary.right)
         state.context.scope.enter()
         narrow_all(state.facts_paths, state.facts_types)
-        crash binary.left
         var the_class_left = TheClassLeft(state)
-        state.denied_classes.append(binary.left)
-        read_a_negated_fact(binary.right)
-        the_class_left.forget_the_last_denied()
+        the_class_left.read_the_denied_right(binary)
         state.context.scope.leave()
         return
     }

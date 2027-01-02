@@ -264,8 +264,9 @@ long chain still reads each left side once, as below. The building itself reads 
   member that is left, when exactly one is. It is read where every other denied fact is, so it holds in an `else`, after an
   `if` that leaves and after a `while`. The members ruled out are those of the denied test, of the earlier sides of an `or`
   and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
-  narrowed. A link whose condition runs a call ends what the chain rules out, and a call or a write in the `else` undoes
-  the proof as anywhere.
+  narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
+  of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
 - **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
 - **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
 - **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),

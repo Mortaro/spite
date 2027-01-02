@@ -25,6 +25,22 @@ func read_a_denied_fit(asked: AbstractSyntaxTree.Shapes.Expressions.CallExpressi
 }
 
 # ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func read_the_denied_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var statements = Statements(state)
+    if runs_another_call(binary) {
+        var denied_before = state.denied_classes
+        state.denied_classes = List<Compiler.Expression>()
+        statements.read_a_negated_fact(binary.right)
+        state.denied_classes = denied_before
+        return
+    }
+    crash binary.left
+    state.denied_classes.append(binary.left)
+    statements.read_a_negated_fact(binary.right)
+    forget_the_last_denied()
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
 func read_what_is_left(tested: Compiler.Expression?) {
     var statements = Statements(state)
     fallback tested and not statements.holds_an_untested_call(tested)
@@ -49,6 +65,33 @@ func read_what_is_left(tested: Compiler.Expression?) {
     var fact_path = statements.path_of(tested, path)
     state.facts_paths.append(fact_path)
     state.facts_types.append(left)
+    fallback needs_an_earlier_test(members, left, path)
+    note_where_the_first_was_denied(fact_path)
+}
+
+# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
+func note_where_the_first_was_denied(fact_path: String) {
+    if state.denied_start >= 0 {
+        state.facts_counted_paths.append(fact_path)
+        state.facts_counted_starts.append(state.denied_start)
+        return
+    }
+    state.facts_before_a_call.append(fact_path)
+}
+
+# ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
+func needs_an_earlier_test(members: List<Model.Type>, left: Model.Type, path: String): Boolean {
+    var last = state.denied_classes.last
+    crash last
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        if not member.is_the_same_as(left) and not denies(last, member, path) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left
@@ -115,8 +158,11 @@ func denied_by_the_chain(links: List<ElseIfLink>, condition: Compiler.Expression
         var link = links[index]
         crash link
         var earlier = link.statement.condition
-        fallback earlier and not runs_another_call(earlier)
+        if earlier == null or runs_another_call(earlier) {
+            return denied
+        }
         denied.append(earlier)
+        state.denied_start = link.condition_start
         index = index - 1
     }
     return denied
