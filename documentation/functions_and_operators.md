@@ -1114,7 +1114,7 @@ A few functions are called for you, so they have to look the way the compiler ca
 | `func copy(): Class` | by nobody but you, in place of the one every class has ([memory.md](memory.md#do-call-copydeep_copy-for-an-independent-object)) |
 | `func deep_copy(): Class` | the same, and wherever a deep copy reaches such an object |
 
-Every other name is yours. A game's `func drop(item: Item)`, or a `func drop()`, is an ordinary function that runs where you call it.
+An everyday word such as `drop` means nothing to the compiler: a game's `func drop(item: Item)` runs only where you call it.
 
 `Class` stands for the class itself. Anything else is an error that shows the right form:
 

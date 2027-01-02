@@ -31,7 +31,7 @@ To add a function: call it in `common`, write it for each system, and add its li
 
 Three functions of `DynamicLibrary` (`_open_library`, `_open_a_system_library` and `_close_library`) have a body for Linux only: on Windows the compiler writes them, so the
 file in `windows/` declares them without one.
-`DynamicLibrary.CLong` is made from a `Long` on every system, and Windows, where C's `long` is 4 bytes, halts on one that doesn't fit. `TimeZone.drop` stands on Windows alone: it closes the
+`DynamicLibrary.CLong` is made from a `Long` on every system, and Windows, where C's `long` is 4 bytes, halts on one that doesn't fit. `TimeZone.dispose_foreign_resources` stands on Windows alone: it closes the
 calendar of the system, and Linux opens none.
 
 ## One program is lowered alike for every system
@@ -42,7 +42,7 @@ functions that free an object by its class). Numbers may differ: a class has ano
 
 The test `shared_code_is_lowered_alike` builds one program for both systems on one computer and compares every function that both have, about 900 of them. It uses a development
 build, in which no function is copied into another. A function of the program or of `standard_library/common` that differs is named. Today only
-`DynamicLibrary.drop` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
+`DynamicLibrary.dispose_foreign_resources` is, since on Windows the compiler writes `_close_library`. Two more programs do the same for files and folders
 (`files_and_folders_are_lowered_alike`) and for started programs, sockets and waiting (`processes_and_sockets_are_lowered_alike`).
 
 A class with a file for each system has attributes of its own there, and the function the compiler merges to make such an object names every attribute it leaves out

@@ -8,7 +8,7 @@ var _root: Path = "../../../../compiler/compiler"
 func TheCompilerNamesItsDisposalOnce() {
     var directory = Directory(_root)
     look_into(directory)
-    console.print("files that write the name:", found.count)
+    console.print("lines that write the name:", found.count)
     found.each(show)
 }
 
@@ -38,7 +38,15 @@ func read(file: File) {
     fallback file.path.extension == "spite"
     var text = file.read_as_string()
     crash text != null
-    fallback text.contains("\"dispose_foreign_resources\"") or text.contains("'dispose_foreign_resources'")
+    fallback text.contains("dispose_foreign_resources")
     var shown = file.path.written.replace("{_root}/", "")
-    found.append(shown)
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index].trimmed
+        if line.contains("dispose_foreign_resources") and not line.starts_with("#") {
+            found.append("{shown}: {line}")
+        }
+        index = index + 1
+    }
 }

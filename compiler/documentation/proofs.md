@@ -857,7 +857,7 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Falls back**: the drop counts as one that may run at every call that can let go of one of its objects
   ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)), the refusal of
   [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change) naming "a call here, through
-  '<Class>.drop'". After a save, a class that no longer stays local builds the program again
+  '<Class>.dispose_foreign_resources'". After a save, a class that no longer stays local builds the program again
   ([hot_reload.md](hot_reload.md#a-drop-kept-local-is-asked-again-after-a-save)).
 - **Lives in**: `high_intermediary_representation/local_drops.spite` (`LocalDrops`), asked by `assignments.spite`
   (`read_a_function`, `keep_the_local_drops_apart`, `note_the_drops_that_may_run`).
@@ -893,7 +893,7 @@ long chain still reads each left side once, as below. The building itself reads 
   ([A call runs only the drops it can let go of](#a-call-runs-only-the-drops-it-can-let-go-of)).
   A proof the drop may undo, a `[]` or count proof whose list it may shrink or a narrowing of an attribute it may
   assign, is refused after the assignment as after a call, the refusal naming "the assignment, letting go of what it
-  overwrites, runs '<Class>.drop', which ...". The assignment is marked on the value it logs
+  overwrites, runs '<Class>.dispose_foreign_resources', which ...". The assignment is marked on the value it logs
   (`Context.let_go_points`, `NarrowedRead.lets_go_at`), so it counts where the value is assigned, after that value
   is worked out. An assignment of a number, an enum or a text lets go of nothing,
   nor does one of a list of those. The list that `console.print(label, count)` is handed counts by the values the
@@ -905,7 +905,7 @@ long chain still reads each left side once, as below. The building itself reads 
   `NarrowedRead.ends_a_block_at`). The mark counts only for a read whose proof was made inside that block: a proof
   made before the block opened reaches every local's object being given and every let-go of an older holder inside
   the block, a call or an assignment, which already count, so the block's end adds nothing for it and the ordinary
-  case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.drop', which ...".
+  case keeps its proof. The refusal names "the block's end, letting go of its locals, runs '<Class>.dispose_foreign_resources', which ...".
   A loop body hands no proof on, so a pass's end needs no mark. The end of a statement is logged the same way when it made
   something [under a name of the compiler](high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement),
   which goes there (mortaro/spite#1537).
