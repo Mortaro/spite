@@ -1,5 +1,7 @@
 # How cloud sessions work on Spite
 
+**Issues another session has taken since you were started (2027-01-02, 10:50 UTC): #1353 #1950 #2059 #2095 #2154.** If one of them is yours, leave it out and do the others. If none is left, end at once. Look at [this file](https://github.com/Mortaro/spite/blob/cloud_briefs/how_to_work.md) once more before your first push: the list may have grown.
+
 **Read this first, 2026-12-30.** It goes before whatever is older below.
 
 - Start your branch from `next`, and open your pull request against `next`. The tests are in `tests/` now: every test crashes when it's wrong, and there is no `specification/` to add to.
