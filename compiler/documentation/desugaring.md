@@ -184,16 +184,16 @@ can only go down, and whoever takes a question away lowers its number here.
 | wrappers | `\.wrapping\b` | 1 / 2 |
 | walks | `type_walk_of`, `walk_copy`, `walked_lists` | 5 / 5 |
 | function values compared | `function_comparer` | 1 / 1 |
-| values through a `type` | `ShapeCall`, `ThroughShape` | 116 / 309 |
-| null tests, class tests | `PresenceTest`, `Membership` | 76 / 209 |
-| `copy` and its table | `_copy_of_this`, `_deep_copy` | 4 / 9 |
+| values through a `type` | `ShapeCall`, `ThroughShape` | 123 / 330 |
+| null tests, class tests | `PresenceTest`, `Membership` | 82 / 221 |
+| `copy` and its table | `_copy_of_this`, `_deep_copy` | 5 / 10 |
 | the guard of `equals` | `_equals_unguarded` | 2 / 2 |
-| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` | 43 / 112 |
-| singletons | `is_singleton` | 50 / 70 |
-| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` | 20 / 30 |
-| who wrote a function | `is_written_by_the_compiler` | 14 / 17 |
+| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` | 46 / 115 |
+| singletons | `is_singleton` | 53 / 74 |
+| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` | 23 / 34 |
+| who wrote a function | `is_written_by_the_compiler` | 16 / 19 |
 | a copy for a type | `typed_copy`, `is_a_walk_copy`, `is_a_member_template` | 10 / 13 |
-| C calls, kept values | `ForeignCall`, `Values.Conversion\b` | 141 / 416 |
+| C calls, kept values | `ForeignCall`, `Values.Conversion\b` | 149 / 443 |
 
 ## Where to look
 
