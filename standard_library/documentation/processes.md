@@ -87,6 +87,9 @@ After `start()` you can still reach the program:
 | `process.ask_to_close()` | asks it to end by itself, as Ctrl+C does. A Spite program sees it as [`program.is_asked_to_close`](../../documentation/programs.md#asked-to-close). `false` if it doesn't run |
 | `process.stop()` | ends it at once, with everything it started. It answers whether it is gone. `false` if nothing was started |
 
+`ask_to_close()` is `SIGTERM` on Linux and Ctrl+Break on Windows. On Windows it needs a console: a program you start shares yours, so it
+also ends when somebody closes that console, and in a program without a console `ask_to_close()` is `false`.
+
 A program ended by `stop()` answers 137 on Linux and 1 on Windows. `stop()` never reaches another program: the number of the one
 you started stays its own until you stop it or start the next one. It takes along what the program started itself, also with
 `start()`, and what that one started in turn.
@@ -107,6 +110,35 @@ func WaitedFor() {
 ```
 ```output
 0 false true
+```
+
+## Talk to it while it runs
+
+Set `process.keeps_in_touch = true` before `start()`, and the program reads what you write and prints to you:
+
+| Write | It does |
+|---|---|
+| `process.write_string("yes\n")` | gives it text to read. `false` if it doesn't read any more, or you didn't keep in touch |
+| `process.close_its_input()` | tells it that nothing more comes: it reads the end of its input |
+| `process.read_line()` | the next line it printed, without its end. It waits until the line is whole. `null` once it printed nothing more and its output is closed, and for a line that isn't text |
+
+Such a program ends when your program ends, since nobody reads it any more. With `with_errors` its errors come into the lines too; otherwise they
+go where your own program's errors go. `read_line` and `write_string` hold up the thread until they are done, as `run` does.
+
+```gdscript title=in_touch/in_touch.spite entry
+uses console = Console()
+
+func InTouch() {
+    var process = Process("echo", ["ready"])
+    process.keeps_in_touch = true
+    crash process.start()
+    var first = process.read_line()
+    var second = process.read_line()
+    console.print(first, second)
+}
+```
+```output
+ready null
 ```
 
 ## Say how

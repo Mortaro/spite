@@ -17,6 +17,14 @@ var _security_size = 24
 var _limit_size = 144
 var _kills_on_close = 8192
 var _extended_limits = 9
+var _started_process: Long = 0
+var _started_job: Long = 0
+var _started_number = 0
+var _in_a_group_of_its_own = 512
+var _a_break = 1
+var _longest_stop_milliseconds = 5000
+var _input_writing: Long = 0
+var _output_reading: Long = 0
 var _starts_suspended = 4
 var _uses_standard_handles = 256
 var _inherits_handle = 1
@@ -114,16 +122,193 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
+    _let_go_of_the_started()
     var startup = _startup()
     startup.write_integer_little_endian_at(60, _uses_standard_handles)
     var information = _information()
-    var made = _launched(" >nul 2>&1 <nul", 0, _alone_without_a_window, startup, information)
+    var flags = _alone_without_a_window + _starts_suspended
+    if _has_a_console() {
+        flags = _in_a_group_of_its_own + _starts_suspended
+    }
+    var made = false
+    if keeps_in_touch {
+        made = _launched_in_touch(flags, startup, information)
+    } else {
+        made = _launched(" >nul 2>&1 <nul", 0, flags, startup, information)
+    }
     fallback made
     var child = _first_handle(information)
     var first_thread = _second_handle(information)
+    _started_job = _job_that_holds(child)
+    _resume_thread(first_thread)
     _close_handle(first_thread)
-    _close_handle(child)
+    _started_process = child
+    var number = information.read_integer_little_endian_at(16)
+    crash number != null
+    _started_number = number
     return true
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
+func get_is_running(): Boolean {
+    fallback _started_process != 0 and _started_ended_with == null
+    var waited = _wait_for_single_object(_started_process, 0)
+    if waited != _finished_waiting {
+        return true
+    }
+    var answer = Buffer(4)
+    answer._take_zeroed(4)
+    var asked = _exit_code_of_process(_started_process, answer)
+    if asked != 0 {
+        _started_ended_with = answer.read_integer_little_endian_at(0)
+    }
+    return false
+}
+
+func stop(): Boolean {
+    if _started_process == 0 {
+        return _started_ended_with != null
+    }
+    if _started_job != 0 {
+        _terminate_job_object(_started_job, 1)
+    }
+    _terminate_process(_started_process, 1)
+    _wait_for_object(_started_process, _longest_stop_milliseconds)
+    fallback not get_is_running()
+    close_its_input()
+    _close_if_open(_started_job)
+    _close_if_open(_started_process)
+    _started_job = 0
+    _started_process = 0
+    _started_number = 0
+    return true
+}
+
+func ask_to_close(): Boolean {
+    fallback get_is_running() and _has_a_console()
+    var asked = kernel._send_a_console_event(_a_break, _started_number)
+    return asked != 0
+}
+
+func _let_go_of_the_started() {
+    close_its_input()
+    _close_if_open(_output_reading)
+    _output_reading = 0
+    _output_ended = true
+    _waiting_output = Buffer(0)
+    _looked_through = 0
+    _close_if_open(_started_job)
+    _close_if_open(_started_process)
+    _started_job = 0
+    _started_process = 0
+    _started_number = 0
+    _started_ended_with = null
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#talk-to-it-while-it-runs
+func _launched_in_touch(flags: Integer, startup: Buffer, information: Buffer): Boolean {
+    var input_ends = _pipe_ends()
+    fallback input_ends != null
+    var input_reading = _first_handle(input_ends)
+    var input_writing = _second_handle(input_ends)
+    _set_handle_information(input_reading, _inherits_handle, _inherits_handle)
+    _set_handle_information(input_writing, _inherits_handle, 0)
+    var output_ends = _pipe_ends()
+    if output_ends == null {
+        _close_handle(input_reading)
+        _close_handle(input_writing)
+        return false
+    }
+    var output_reading = _first_handle(output_ends)
+    var output_writing = _second_handle(output_ends)
+    var errors_writing = _inherited_standard_handle(_standard_error)
+    var child_errors = errors_writing
+    if with_errors {
+        child_errors = output_writing
+    }
+    startup.write_long_little_endian_at(80, input_reading)
+    startup.write_long_little_endian_at(88, output_writing)
+    startup.write_long_little_endian_at(96, child_errors)
+    var made = _launched("", 1, flags, startup, information)
+    _close_handle(input_reading)
+    _close_handle(output_writing)
+    _close_if_open(errors_writing)
+    if not made {
+        _close_handle(input_writing)
+        _close_handle(output_reading)
+        return false
+    }
+    _input_writing = input_writing
+    _output_reading = output_reading
+    _output_ended = false
+    return true
+}
+
+func close_its_input() {
+    _close_if_open(_input_writing)
+    _input_writing = 0
+}
+
+func _is_in_touch(): Boolean {
+    return _input_writing != 0
+}
+
+func _write_to_its_input(bytes: Buffer, count: Integer): Integer {
+    if _input_writing == 0 {
+        return -1
+    }
+    var written = Buffer(4)
+    written._take_zeroed(4)
+    var no_value: Long = 0
+    var wrote = kernel.write_bytes(_input_writing, bytes, count, written, no_value)
+    if wrote == 0 {
+        return -1
+    }
+    var counted = written.read_integer_little_endian_at(0)
+    crash counted != null
+    return counted
+}
+
+func _read_more_output() {
+    if _output_reading == 0 {
+        _output_ended = true
+        return
+    }
+    var room = Buffer(_chunk_size)
+    var got = Buffer(4)
+    got._take_zeroed(4)
+    var no_value: Long = 0
+    var read = _read_file(_output_reading, room, _chunk_size, got, no_value)
+    var got_count = got.read_integer_little_endian_at(0)
+    crash got_count != null
+    if read == 0 {
+        _close_handle(_output_reading)
+        _output_reading = 0
+        _output_ended = true
+        return
+    }
+    room._take_written(got_count)
+    _waiting_output.append_buffer(room, 0, got_count)
+}
+
+func _has_a_console(): Boolean {
+    return kernel._console_output_code_page() != 0
+}
+
+func _job_that_holds(child: Long): Long {
+    var no_value: Long = 0
+    var job = _create_job_object(no_value, no_value)
+    fallback job != 0
+    var assigned = _assign_process_to_job_object(job, child)
+    if assigned == 0 {
+        _close_handle(job)
+        return 0
+    }
+    return job
+}
+
+func _rest_a_moment() {
+    _sleep(_pause_milliseconds)
 }
 
 func _startup(): Buffer {

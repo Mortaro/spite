@@ -32,6 +32,11 @@ var _freezes = 19
 var _longest_stop_looks = 500
 var _exit_code_field = 49
 var _replaces_the_shell = false
+var _input_writing = -1
+var _output_reading = -1
+var _broken_pipe = 13
+var _ignored_signal: Long = 1
+var _default_signal: Long = 0
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
@@ -39,7 +44,7 @@ func run_attached(): Integer? {
     if with_errors {
         errors_writing = _standard_output
     }
-    var child = _started("", -1, errors_writing, false)
+    var child = _started("", -1, -1, errors_writing, false)
     fallback child > 0
     var status = _status_when_ended(child)
     fallback status != null
@@ -51,7 +56,12 @@ func start(): Boolean {
     fallback _runs_on_the_disk()
     _let_go_of_the_started()
     _replaces_the_shell = true
-    var child = _started("exec > /dev/null 2>&1 < /dev/null; ", -1, -1, true)
+    var child = -1
+    if keeps_in_touch {
+        child = _started_in_touch()
+    } else {
+        child = _started("exec > /dev/null 2>&1 < /dev/null; ", -1, -1, -1, true)
+    }
     _replaces_the_shell = false
     fallback child > 0
     _started_child = child
@@ -90,6 +100,7 @@ func stop(): Boolean {
         looks = looks + 1
     }
     fallback not get_is_running()
+    close_its_input()
     var status = _status_when_ended(_started_child)
     _started_child = 0
     if _started_ended_with == null and status != null {
@@ -105,6 +116,14 @@ func ask_to_close(): Boolean {
 }
 
 func _let_go_of_the_started() {
+    close_its_input()
+    if _output_reading >= 0 {
+        _system.close(_output_reading)
+        _output_reading = -1
+    }
+    _output_ended = true
+    _waiting_output = Buffer(0)
+    _looked_through = 0
     var has_ended = not get_is_running()
     var child = _started_child
     _started_child = 0
@@ -172,6 +191,101 @@ func _code_in(fields: List<String>): Integer? {
     return _exit_code_of(status)
 }
 
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#talk-to-it-while-it-runs
+func _started_in_touch(): Integer {
+    var input_ends = _pipe_ends()
+    fallback input_ends != null
+    var input_reading = _end_at(input_ends, 0)
+    var input_writing = _end_at(input_ends, 4)
+    var output_ends = _pipe_ends()
+    if output_ends == null {
+        _system.close(input_reading)
+        _system.close(input_writing)
+        return -1
+    }
+    var output_reading = _end_at(output_ends, 0)
+    var output_writing = _end_at(output_ends, 4)
+    var errors_writing = -1
+    if with_errors {
+        errors_writing = output_writing
+    }
+    var child = _started("", input_reading, output_writing, errors_writing, true)
+    _system.close(input_reading)
+    _system.close(output_writing)
+    if child <= 0 {
+        _system.close(input_writing)
+        _system.close(output_reading)
+        return -1
+    }
+    _input_writing = input_writing
+    _output_reading = output_reading
+    _output_ended = false
+    return child
+}
+
+func close_its_input() {
+    fallback _input_writing >= 0
+    _system.close(_input_writing)
+    _input_writing = -1
+}
+
+func _is_in_touch(): Boolean {
+    return _input_writing >= 0
+}
+
+func _write_to_its_input(bytes: Buffer, count: Integer): Integer {
+    if _input_writing < 0 {
+        return -1
+    }
+    _hear_broken_pipes(_ignored_signal)
+    var size: Long = count
+    var sent = _system.write_from(_input_writing, bytes, size)
+    while sent == _interrupted {
+        sent = _system.write_from(_input_writing, bytes, size)
+    }
+    _hear_broken_pipes(_default_signal)
+    if sent <= 0 {
+        return -1
+    }
+    var counted: Integer? = sent
+    crash counted != null
+    return counted
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/systems.md#process
+func _hear_broken_pipes(handler: Long) {
+    var action = Buffer(32)
+    action.append_long_little_endian(handler)
+    action.append_long_little_endian(0)
+    action.append_long_little_endian(0)
+    action.append_long_little_endian(0)
+    var set = _system.set_signal_action(_broken_pipe, action)
+    crash set == 0
+}
+
+func _read_more_output() {
+    if _output_reading < 0 {
+        _output_ended = true
+        return
+    }
+    var room = Buffer(_chunk_size)
+    var size: Long = _chunk_size
+    var got = _system.read(_output_reading, room, size)
+    while got == _interrupted {
+        got = _system.read(_output_reading, room, size)
+    }
+    if got <= 0 {
+        _system.close(_output_reading)
+        _output_reading = -1
+        _output_ended = true
+        return
+    }
+    var counted: Integer? = got
+    crash counted != null
+    room._take_written(counted)
+    _waiting_output.append_buffer(room, 0, counted)
+}
+
 func _is_one_program(): Boolean {
     return _command_names_a_file() or not command.is_empty and not _needs_quotes(command)
 }
@@ -207,7 +321,7 @@ func _run_child(): Integer? {
     if with_errors {
         child_errors = output_writing
     }
-    var child = _started("", output_writing, child_errors, in_its_own_group)
+    var child = _started("", -1, output_writing, child_errors, in_its_own_group)
     _system.close(output_writing)
     if errors_writing >= 0 {
         _system.close(errors_writing)
@@ -227,7 +341,7 @@ func _run_child(): Integer? {
     return code
 }
 
-func _started(opening: String, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
+func _started(opening: String, input_reading: Integer, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean): Integer {
     var line = _command_line()
     if line == null {
         return -1
@@ -238,15 +352,18 @@ func _started(opening: String, output_writing: Integer, errors_writing: Integer,
     }
     var child = _system.fork()
     if child == 0 {
-        _become_the_child(block, output_writing, errors_writing, in_its_own_group)
+        _become_the_child(block, input_reading, output_writing, errors_writing, in_its_own_group)
     }
     _unmap(block)
     return child
 }
 
-func _become_the_child(block: Buffer, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean) {
+func _become_the_child(block: Buffer, input_reading: Integer, output_writing: Integer, errors_writing: Integer, in_its_own_group: Boolean) {
     if in_its_own_group {
         _system.set_own_process_group(0, 0)
+    }
+    if input_reading >= 0 {
+        _system.move_file_to(input_reading, 0)
     }
     if output_writing >= 0 {
         _system.move_file_to(output_writing, _standard_output)
@@ -370,7 +487,7 @@ func _begin_beside(): Boolean {
     fallback ends != null
     _beside_reading = _end_at(ends, 0)
     var writing = _end_at(ends, 4)
-    _beside = _started("", writing, writing, false)
+    _beside = _started("", -1, writing, writing, false)
     _system.close(writing)
     if _beside <= 0 {
         _system.close(_beside_reading)

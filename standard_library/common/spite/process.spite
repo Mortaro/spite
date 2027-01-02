@@ -3,6 +3,7 @@ var environment_variables = Dictionary<String, String>()
 var with_errors = false
 var keeps_errors_apart = false
 var time_limit: Duration? = null
+var keeps_in_touch = false
 var command: String
 var arguments: List<String>
 
@@ -14,6 +15,11 @@ var _peak_megabytes: Long = 0
 var _chunk_size = 65536
 var _pause_milliseconds = 10
 var _started_ended_with: Integer? = null
+var _waiting_output = Buffer(0)
+var _looked_through = 0
+var _output_ended = true
+var _line_feed = 10
+var _carriage_return = 13
 
 func Process(starting_command: String, starting_arguments: List<String>) {
     if _jumps_over_sleeps() {
@@ -76,6 +82,76 @@ func wait_for_its_end(limit: Duration): Integer? {
 }
 
 func _rest_a_moment()
+
+func write_string(text: String): Boolean {
+    var bytes: Buffer = text
+    var counted = bytes.filled_bytes
+    var written = 0
+    while written < counted {
+        var wanted = counted - written
+        var piece = bytes
+        if written > 0 {
+            piece = Buffer(wanted)
+            piece.append_buffer(bytes, written, wanted)
+        }
+        var sent = _write_to_its_input(piece, wanted)
+        fallback sent > 0
+        written = written + sent
+    }
+    return _is_in_touch()
+}
+
+func close_its_input()
+
+func read_line(): String? {
+    var end = _line_end()
+    while end < 0 and not _output_ended {
+        _read_more_output()
+        end = _line_end()
+    }
+    if end < 0 {
+        fallback _waiting_output.filled_bytes > 0
+        var rest = _waiting_output
+        _waiting_output = Buffer(0)
+        _looked_through = 0
+        return _console_text(rest)
+    }
+    var length = end
+    if length > 0 {
+        var before = _waiting_output[length - 1]
+        crash before != null
+        var before_code: Integer = before
+        if before_code == _carriage_return {
+            length = length - 1
+        }
+    }
+    var line = Buffer(length)
+    line.append_buffer(_waiting_output, 0, length)
+    var rest = _waiting_output.slice(end + 1)
+    crash rest != null
+    _waiting_output = rest
+    _looked_through = 0
+    return _console_text(line)
+}
+
+func _line_end(): Integer {
+    while _looked_through < _waiting_output.filled_bytes {
+        var read = _waiting_output[_looked_through]
+        crash read != null
+        var code: Integer = read
+        if code == _line_feed {
+            return _looked_through
+        }
+        _looked_through = _looked_through + 1
+    }
+    return -1
+}
+
+func _is_in_touch(): Boolean
+
+func _write_to_its_input(bytes: Buffer, count: Integer): Integer
+
+func _read_more_output()
 
 func _command_names_a_file(): Boolean {
     var command_path: Path? = command

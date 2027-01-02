@@ -159,7 +159,23 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 ### Process
 
 - `run_attached()`: runs the program with this one's input and output, and answers its exit code; `null` when it doesn't start.
-- `start()`: starts it without waiting, with no input and no output; `false` when it doesn't start.
+- `start()`: starts it without waiting, in a group of its own, with no input and no output unless `keeps_in_touch` asks for a pipe to each;
+  `false` when it doesn't start. It keeps what reaches the program later. Linux keeps its number and doesn't wait for it, so the number can't be given to another program, and a shell that runs one program
+  is replaced by it (`exec`). Windows keeps its handle and a job object that holds it, and starts it in our console when there is one, so that it
+  can be asked to close.
+- `get_is_running()`: whether the program that `start()` started still runs. Linux reads its state in `/proc/<number>/stat`, and once it ended,
+  its exit code there. Windows asks its handle.
+- `stop()`: ends the started program and what it started. Linux stops each program of the tree under it with `SIGSTOP` first, reading
+  `/proc/<number>/task/<thread>/children`, so none of them can wait for a child and give its number away, then ends each with `SIGKILL`, and the group
+  too; then it waits for the program. Windows ends the job object, or the program alone where the system refused one.
+- `ask_to_close()`: sends `SIGTERM` to the started program's group on Linux, and Ctrl+Break to its group on Windows, which needs a console that both
+  share; `false` when it doesn't run or there is none.
+- `_rest_a_moment()`: waits a few milliseconds, without a check point.
+- `close_its_input()`: closes the end of the pipe that the started program reads, so it reads the end of its input.
+- `_is_in_touch()`: whether `start()` kept a pipe to the program's input, which stays open until `close_its_input()`.
+- `_write_to_its_input(bytes, count)`: writes to the started program and answers how many bytes it took; -1 when nobody reads them. Linux
+  ignores `SIGPIPE` for the moment of the write and then hears it again, so a program that closed its input can't end ours.
+- `_read_more_output()`: waits for what the started program prints next and adds it to `_waiting_output`, or notes that its output ended.
 - `_needs_quotes_for(character)`: whether the shell would read the character as something else.
 - `_parent_environment()`: this program's environment, one `NAME=value` each.
 - `_spelled_name(name)`: the name as the system compares it: Windows doesn't tell capital letters apart.

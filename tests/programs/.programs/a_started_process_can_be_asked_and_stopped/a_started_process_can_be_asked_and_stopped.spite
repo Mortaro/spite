@@ -18,6 +18,10 @@ func AStartedProcessCanBeAskedAndStopped() {
         rest()
         return
     }
+    if role == "echoes" {
+        echo_what_it_reads()
+        return
+    }
     var listening = File("listening")
     var heard = File("heard")
     forget(listening)
@@ -25,6 +29,42 @@ func AStartedProcessCanBeAskedAndStopped() {
     never_started()
     stopped()
     asked(listening, heard)
+    talked_to()
+}
+
+func talked_to() {
+    var apart = as_a("echoes")
+    crash apart.start()
+    var is_written = apart.write_string("lost\n")
+    var line = apart.read_line()
+    console.print("not in touch: written", is_written, "read", line)
+    crash apart.stop()
+    var echoing = as_a("echoes")
+    echoing.keeps_in_touch = true
+    crash echoing.start()
+    is_written = echoing.write_string("one\ntwo\n")
+    console.print("written:", is_written)
+    line = echoing.read_line()
+    console.print(line)
+    line = echoing.read_line()
+    console.print(line)
+    echoing.close_its_input()
+    is_written = echoing.write_string("three\n")
+    console.print("written after its input was closed:", is_written)
+    line = echoing.read_line()
+    console.print(line)
+    line = echoing.read_line()
+    var ended_with = echoing.wait_for_its_end(_a_long_time)
+    console.print("then", line, "and it ended with", ended_with)
+}
+
+func echo_what_it_reads() {
+    var line = console.read_line()
+    while line != null {
+        console.print("heard:", line)
+        line = console.read_line()
+    }
+    console.print("its input ended")
 }
 
 func never_started() {

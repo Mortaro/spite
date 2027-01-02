@@ -84,6 +84,7 @@ served 3 and saved
   once. A development build, and a program that starts work of its own, still sleep to the end, so keep each sleep short. Reading a line from
   the console and waiting for a connection go on waiting.
 - A second ask ends the program at once, so a program that hangs can still be stopped.
+- A program that started another asks it with [`process.ask_to_close()`](../standard_library/documentation/processes.md#a-process-you-started).
 - On Windows, the system ends a program a few seconds after its console was closed, or when somebody logs off or shuts down.
 
 ## Two kinds of settings: `Environment` and `Build`

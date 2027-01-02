@@ -52,6 +52,14 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["console_event"] = DynamicLibrary.FunctionDeclaration(
+        "GenerateConsoleCtrlEvent",
+        [
+            DynamicLibrary.Argument("event", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("group", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["console_output_code_page"] = DynamicLibrary.FunctionDeclaration(
         "GetConsoleOutputCP",
         [],
@@ -904,6 +912,14 @@ func console_mode(handle: Long, mode: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["console_mode"])
     call.arguments["handle"] = handle
     call.arguments["mode"] = mode
+    return call.call()
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-process-you-started
+func _send_a_console_event(event: Integer, group: Integer): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["console_event"])
+    call.arguments["event"] = event
+    call.arguments["group"] = group
     return call.call()
 }
 
