@@ -2387,13 +2387,19 @@ one of those that need types is [`Fixes.AfterBuilding`](#a-fix-after-building). 
 The fixes on the syntax tree share one type, `TreeFix`, declared by
 [tree_fixes.spite](../compiler/tree_fixes.spite) (D5651, D5653, D5654).
 It walks three folders with `nested_classes`, so a fix nobody lists still runs, and a class there that doesn't fit
-its folder's type is an error that names it. A new fix is one folder with a `fix.spite`, class `Fix`, with three functions:
+its folder's type is an error that names it. A new fix is one folder with a `fix.spite`, class `Fix`, with four functions:
 
 | Function | Answers or does |
 |---|---|
+| `at_a_moment(): List<Fixes.FileBeingFixed.Moment>` | the moments it runs at: `parsed`, `paths`, `declarations`, `checked`, `tagged`, `regrouped` or `built` |
 | `must_run_after(): List<Class>` | the fixes it follows. The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
-| `should_run(being_fixed): Boolean` | whether this is its moment and the file holds anything for it |
+| `should_run(being_fixed): Boolean` | asks its validator whether the file holds a place it answers fixable, and changes nothing |
 | `rewrite(being_fixed)` | asks its validator at each place, changes what it answers fixable and adds a problem for each change to `being_fixed.found` |
+
+`tree_fixes.spite` holds the fixes by their moments, so no `should_run` compares the moment, and a fix with nothing to do at a moment costs one look.
+Most fixes look the way they rewrite: `should_run` walks the file as `rewrite` does with `is_looking` set, and where `rewrite` would change
+the tree it notes `has_a_place` and goes on. A fix whose search changes nothing keeps what it found for `rewrite` instead, as
+`declaration_order` does. `compiler_rules_are_validators` refuses a fix without `at_a_moment` and one whose `should_run` only answers its moment.
 
 A fix stands in the folder of the time it runs at:
 
@@ -2402,6 +2408,8 @@ A fix stands in the folder of the time it runs at:
 | `fixes/while_reading/` | `ReadingFix` | inside the parser, as soon as the tree is read (`parsed`) | `runs_while_reading` |
 | `fixes/before_asking/` | `AskedFix` | before another file asks about the tree (`declarations`), and with the rest when the file is checked | `runs_before_asking` |
 | `fixes/abstract_syntax_tree/` | `TreeFix` | every later moment | none |
+
+A fix of the first two folders names its moments in `at_a_moment` too, since the run over all of them holds it.
 
 The types differ by one function so that the proofs keep them apart. A call through a type may run any class that fits it,
 so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
@@ -2428,8 +2436,15 @@ The two of the second folder have both functions. The types are apart for the re
 otherwise be taken to run every fix of the whole program, and a late read every fix of `named`. Each names the one before it in
 `must_run_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
 moment. A class that only helps a fix stands in `fixes/`, outside the folders that are searched, such as `Fixes.FoundLoad`, a
-`load` that a validator answered fixable. One fix of the tree is still called by name there: `fix_the_doubled_paths` runs
-`doubled_path` over the text of each file before the moment `named`, since what it writes is read again at once.
+`load` that a validator answered fixable. `fix_the_doubled_paths` shortens the paths of each file before the moment `named`, since what
+it writes is read again at once: it asks `Fixes.DoubledPaths`, the class that the fix `doubled_path` asks too.
+
+No fix of the tree is made by name outside its folder, and `compiler_rules_are_validators` refuses one that is. What another part
+of the compiler shares with a fix stands outside the folders that are searched: how a name is spelled out in
+`abstract_syntax_tree/names/spelled_names.spite`, the paths a file may shorten in `fixes/doubled_paths.spite` and
+`fixes/own_namespace_paths.spite`, a `switch` written as an `if` in `fixes/switch_as_if.spite`. A fix that also runs after building
+is reached through the folder's class: `TreeFixes.fixed_after_building` hands `lone_hole` the moment `built`, with the holes the
+builder found.
 
 ### A fix after building
 

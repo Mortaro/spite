@@ -1,11 +1,25 @@
 var rule = Validators.TreeRules.Constructions.Validator()
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [ConversionParameter.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    var walked_file = being_fixed.walk()
+    var index = 0
+    while index < walked_file.function_declarations.count {
+        var function = walked_file.function_declarations[index]
+        var answer = rule.check_a_conversion_answer(walked_file.file, function, being_fixed.class_name)
+        if answer.is_fixable {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {

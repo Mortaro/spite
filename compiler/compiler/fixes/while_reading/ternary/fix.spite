@@ -12,12 +12,19 @@ func runs_while_reading(): Boolean {
     return true
 }
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['parsed']
+}
+
 func must_run_after(): List<Class> {
     return [CompoundAssignment.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'parsed'
+    var walked_file = being_fixed.walk()
+    var asking = Validators.AbstractSyntaxTree.Ternary.Validator(walked_file, being_fixed.class_name)
+    var answer = asking.check_the_file()
+    return answer.is_fixable
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {

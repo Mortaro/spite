@@ -1,5 +1,8 @@
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.TreeRules.SwitchCases.Validator()
+var as_if = Fixes.SwitchAsIf()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 var found = List<Diagnostics.Problem>()
@@ -7,12 +10,21 @@ var class_name = ""
 var code_before = ""
 var code_after = ""
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [LoneHole.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.walk()
+    walked.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -44,6 +56,10 @@ func fix_a_switch(
     statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
 ) {
     var path = walked.file.path
+    if is_looking {
+        look_at_a_switch(statement, path)
+        return
+    }
     var repeated = rule.check_a_repeated_case(statement, path)
     while repeated.is_fixable {
         remove_a_repeated_case(statement_found, statement)
@@ -57,6 +73,13 @@ func fix_a_switch(
     var early = rule.check_an_early_if(statement, path)
     fallback early.is_fixable
     write_an_early_if(statement_found, statement)
+}
+
+func look_at_a_switch(statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement, path: String) {
+    var repeated = rule.check_a_repeated_case(statement, path)
+    var question = rule.check_a_question(statement, path)
+    var early = rule.check_an_early_if(statement, path)
+    has_a_place = has_a_place or repeated.is_fixable or question.is_fixable or early.is_fixable
 }
 
 func remove_a_repeated_case(
@@ -86,7 +109,7 @@ func write_the_question(
 ) {
     var rest = rule.rest_index(statement)
     var asked = case_other_than(statement, rest)
-    var compared = comparison_with(statement, asked)
+    var compared = as_if.comparison_with(statement, asked)
     var answered = AbstractSyntaxTree.Shapes.Statements.ReturnStatement(compared)
     answered.line = statement.line
     var written = List<Compiler.WrittenStatement>()
@@ -105,9 +128,9 @@ func write_an_early_if(
     var rest_case = statement.cases[rest]
     crash rest_case and rest_case.body
     var asked = case_other_than(statement, rest)
-    var compared = comparison_with(statement, asked)
+    var compared = as_if.comparison_with(statement, asked)
     crash asked.body
-    var then_branch = block_of(asked.body)
+    var then_branch = as_if.block_of(asked.body)
     var early = AbstractSyntaxTree.Shapes.Statements.IfStatement(compared, then_branch, null)
     early.line = statement.line
     var written = List<Compiler.WrittenStatement>()
@@ -122,25 +145,6 @@ func write_an_early_if(
     )
 }
 
-# ../../../../../documentation/control_flow.md#a-switch-with-one-exception-is-an-if-only-when-it-names-every-value
-func if_and_else_of(
-    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
-    path: String,
-): AbstractSyntaxTree.Shapes.Statements.IfStatement {
-    var exception_index = rule.exception_case_index(statement, path)
-    var shared_index = rule.shared_index(statement, path)
-    var exception = statement.cases[exception_index]
-    var shared = statement.cases[shared_index]
-    crash exception and exception.body
-    crash shared and shared.body
-    var compared = comparison_with(statement, exception)
-    var then_branch = block_of(exception.body)
-    var else_branch = block_of(shared.body)
-    var chosen = AbstractSyntaxTree.Shapes.Statements.IfStatement(compared, then_branch, else_branch)
-    chosen.line = statement.line
-    return chosen
-}
-
 func case_other_than(
     statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
     rest: Integer,
@@ -152,43 +156,6 @@ func case_other_than(
     var asked = statement.cases[index]
     crash asked
     return asked
-}
-
-func comparison_with(
-    statement: AbstractSyntaxTree.Shapes.Statements.SwitchStatement,
-    switch_case: AbstractSyntaxTree.Shapes.Statements.SwitchCase,
-): Compiler.Expression {
-    crash statement.value and switch_case.value
-    var subject = statement.value
-    var named = switch_case.value
-    var is_a_text = named.class == AbstractSyntaxTree.Shapes.Expressions.TextLiteral
-    if is_a_text or named.class == AbstractSyntaxTree.Shapes.Expressions.LiteralExpression {
-        var compared_value = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(subject, 'equal_equal', named)
-        compared_value.line = statement.line
-        return compared_value
-    }
-    var classed = class_of(subject)
-    var compared_class = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(classed, 'equal_equal', named)
-    compared_class.line = statement.line
-    return compared_class
-}
-
-func class_of(subject: Compiler.Expression): Compiler.Expression {
-    if subject.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and subject.name == "class" {
-        return subject
-    }
-    var member = AbstractSyntaxTree.Shapes.Expressions.MemberExpression(subject, "class")
-    member.line = subject.line
-    return member
-}
-
-func block_of(body: AbstractSyntaxTree.Shapes.Statements.Block): AbstractSyntaxTree.Shapes.Statements.Block {
-    var statements = List<Compiler.WrittenStatement>()
-    body.statements.each(statements.append)
-    var block = AbstractSyntaxTree.Shapes.Statements.Block(statements)
-    block.line = body.line
-    block.end_line = body.end_line
-    return block
 }
 
 func replace(

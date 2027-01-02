@@ -36,6 +36,7 @@ type FinishedFix {
 }
 
 uses writer = Fixes()
+uses tree_fixes = TreeFixes()
 
 var _at_names = Fixes.PlacedFixes<NamedFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
 var _at_values = Fixes.PlacedFixes<ValueFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
@@ -203,8 +204,7 @@ func fix_the_lone_holes(
     table: Symbols.SymbolTable,
 ) {
     fallback table.may_write_a_later_fix(walk.file.path)
-    var holes = Fixes.AbstractSyntaxTree.LoneHole.Fix()
-    var written = holes.fixed_after_building(walk, class_name, built_holes, table)
+    var written = tree_fixes.fixed_after_building(walk, class_name, built_holes, table)
     var index = 0
     while index < written.count {
         var problem = written[index]

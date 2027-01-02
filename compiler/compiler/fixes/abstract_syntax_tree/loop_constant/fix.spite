@@ -1,19 +1,31 @@
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.LoopConstant.Validator()
 var found_problems = List<Diagnostics.Problem>()
 var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [NestedIf.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    rule.start_a_file()
+    walked = being_fixed.fresh_walk()
+    fix_the_loops()
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
-    var walked_file = being_fixed.fresh_walk()
+    var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name)
     being_fixed.found.add_all(added)
     fallback not added.is_empty
@@ -26,15 +38,19 @@ func fixed(walk: AbstractSyntaxTree.Walk, starting_class_name: String): List<Dia
     rule.start_a_file()
     class_name = starting_class_name
     walked = walk
-    var index = walk.statements.count - 1
+    fix_the_loops()
+    return found_problems
+}
+
+func fix_the_loops() {
+    var index = walked.statements.count - 1
     while index >= 0 {
-        var found = walk.statements[index]
+        var found = walked.statements[index]
         if found.statement.class == AbstractSyntaxTree.Shapes.Statements.WhileStatement {
             fix_a_loop(found, found.statement)
         }
         index = index - 1
     }
-    return found_problems
 }
 
 func fix_a_loop(
@@ -57,6 +73,10 @@ func fix_a_loop(
         index = index + 1
     }
     fallback not leaving.is_empty and not staying.is_empty
+    if is_looking {
+        has_a_place = true
+        return
+    }
     loop.body.statements = staying
     write_before(loop, found.holder, leaving)
     index = 0

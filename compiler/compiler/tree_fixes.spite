@@ -15,6 +15,7 @@ type AskedFix {
 }
 
 type TreeFix {
+    at_a_moment: Function<List<Fixes.FileBeingFixed.Moment>>
     should_run: Function<Fixes.FileBeingFixed, Boolean>
     rewrite: Function<Fixes.FileBeingFixed, Nothing>
     must_run_after: Function<List<Class>>
@@ -30,10 +31,12 @@ var _asked = List<AskedFix>()
 var _asked_made = List<AskedFix>()
 var _asked_names = List<String>()
 var _asked_waits = List<List<String>>()
-var _placed = List<TreeFix>()
+var _placed_at = Dictionary<Fixes.FileBeingFixed.Moment, List<TreeFix>>()
+var _is_placed = false
 var _made = List<TreeFix>()
 var _names = List<String>()
 var _waits = List<List<String>>()
+var _moments = List<List<Fixes.FileBeingFixed.Moment>>()
 
 # ../documentation/architecture.md#a-fix-on-the-tree
 func fix_while_reading(
@@ -77,6 +80,21 @@ func fixed_with_the_tags(
     symbols: Symbols.SymbolTable,
 ): List<Diagnostics.Problem> {
     var being_fixed = Fixes.FileBeingFixed(tree, class_name, 'tagged')
+    being_fixed.symbols = symbols
+    run(being_fixed)
+    return being_fixed.found.problems
+}
+
+# ../../documentation/values_and_types.md#a-hole-on-a-nullable-value-shows-null
+func fixed_after_building(
+    walk: AbstractSyntaxTree.Walk,
+    class_name: String,
+    built_holes: AbstractSyntaxTree.BuiltHoles,
+    symbols: Symbols.SymbolTable,
+): List<Diagnostics.Problem> {
+    var being_fixed = Fixes.FileBeingFixed(walk.file, class_name, 'built')
+    being_fixed.take_the_walk(walk)
+    being_fixed.built_holes = built_holes
     being_fixed.symbols = symbols
     run(being_fixed)
     return being_fixed.found.problems
@@ -201,16 +219,19 @@ func place_asked(index: Integer) {
 
 # ../documentation/architecture.md#a-fix-on-the-tree
 func run(being_fixed: Fixes.FileBeingFixed) {
-    if _placed.is_empty {
+    if not _is_placed {
         Fixes.WhileReading.nested_classes.each(open)
         Fixes.BeforeAsking.nested_classes.each(open)
         Fixes.AbstractSyntaxTree.nested_classes.each(open)
         var order = running_order.placed(_names, _waits)
         order.each(place)
+        _is_placed = true
     }
+    var fixes = _placed_at[being_fixed.moment]
+    fallback fixes
     var index = 0
-    while index < _placed.count {
-        var fix = _placed[index]
+    while index < fixes.count {
+        var fix = fixes[index]
         if fix.should_run(being_fixed) {
             fix.rewrite(being_fixed)
         }
@@ -231,10 +252,23 @@ func add(part: Class) {
     var earlier = fix.must_run_after()
     var waits = earlier.map_name_with_outer_classes()
     _waits.append(waits)
+    var moments = fix.at_a_moment()
+    _moments.append(moments)
 }
 
 func place(index: Integer) {
     var fix = _made[index]
-    crash fix
-    _placed.append(fix)
+    var moments = _moments[index]
+    crash fix and moments
+    var at = 0
+    while at < moments.count {
+        var moment = moments[at]
+        var placed = _placed_at[moment]
+        if placed == null {
+            placed = List<TreeFix>()
+            _placed_at[moment] = placed
+        }
+        placed.append(fix)
+        at = at + 1
+    }
 }

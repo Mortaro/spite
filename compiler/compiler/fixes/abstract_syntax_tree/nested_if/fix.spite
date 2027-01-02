@@ -1,5 +1,7 @@
 uses replacements = Printers.Spite.Replacements()
 
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.TreeRules.NestedIfElse.Validator()
 var found = List<Diagnostics.Problem>()
@@ -8,12 +10,22 @@ var class_name = ""
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [SingleRound.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walked = being_fixed.walk()
+    path = walked.file.path
+    walked.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -45,6 +57,10 @@ func fix_an_if(
     var answer = rule.check_a_join(outer, path)
     fallback answer.is_fixable
     fallback not walked.waits(statement_found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     crash outer.then_branch and outer.condition
     var only = outer.then_branch.statements[0]
     crash only and only.class == AbstractSyntaxTree.Shapes.Statements.IfStatement

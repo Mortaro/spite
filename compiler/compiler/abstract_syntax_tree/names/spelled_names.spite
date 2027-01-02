@@ -1,0 +1,78 @@
+var names = Validators.TreeRules.Names.Validator()
+var abbreviations = Abbreviations()
+var underscore = 95
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func snake_case_of(name: String): String {
+    var index = 0
+    var previous = underscore
+    while index < name.length {
+        var code = name.byte_at(index)
+        var is_upper = names.is_an_upper_letter(code)
+        var fits = names.is_a_lower_letter(code) or is_upper or names.is_a_digit(code) or code == underscore
+        fallback fits and not (is_upper and names.is_an_upper_letter(previous))
+        previous = code
+        index = index + 1
+    }
+    var pieces = name.split("_")
+    var snake_pieces = List<String>()
+    var piece_index = 0
+    while piece_index < pieces.count {
+        var piece = pieces[piece_index]
+        var snake = piece.snake_case
+        snake_pieces.append(snake)
+        piece_index = piece_index + 1
+    }
+    return snake_pieces.join("_")
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func joined_once(name: String): String {
+    var shown = ""
+    var index = 0
+    var previous = 0
+    while index < name.length {
+        var code = name.byte_at(index)
+        var letter = name[index]
+        crash letter
+        if code != underscore or previous != underscore {
+            shown = "{shown}{letter}"
+        }
+        previous = code
+        index = index + 1
+    }
+    while shown.ends_with("_") {
+        var end = shown.length - 1
+        var cut = shown.slice(0, end)
+        crash cut != null
+        shown = cut
+    }
+    return shown
+}
+
+# ../../../../documentation/style.md#the-compiler-fixes-what-has-one-fix
+func spelled_out(name: String): String {
+    var words = names.words_of(name)
+    var spelled_words = List<String>()
+    var has_a_full_word = false
+    var index = 0
+    while index < words.count {
+        var word = words[index]
+        var meanings = abbreviations.meanings_of(word)
+        if not meanings.is_empty {
+            return name
+        }
+        var full = abbreviations.full_word_of(word)
+        if full.is_empty {
+            spelled_words.append(word)
+        } else {
+            spelled_words.append(full)
+            has_a_full_word = true
+        }
+        index = index + 1
+    }
+    if has_a_full_word {
+        return names.spelled_like(name, spelled_words)
+    }
+    return name
+}

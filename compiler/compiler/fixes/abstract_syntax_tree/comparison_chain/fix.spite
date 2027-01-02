@@ -3,13 +3,26 @@ var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 var rule = Validators.TreeRules.ComparisonChain.Validator()
+var is_looking = false
+var has_a_place = false
+
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
 
 func must_run_after(): List<Class> {
     return [LocalNames.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    var told_before = rule.told.count
+    walk = being_fixed.walk()
+    walk.expressions.each(fix_found)
+    rule.told.truncate(told_before)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -44,6 +57,10 @@ func fix_a_comparison(
     var answer = rule.check_a_chain(chain)
     fallback answer.is_fixable
     fallback not walk.waits_at(found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walk.mark_changed_at(found)
     var written = chain.written_text()
     var taken_apart = chain.taken_apart()

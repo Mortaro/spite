@@ -1,5 +1,7 @@
 uses replacements = Printers.Spite.Replacements()
 
+var is_looking = false
+var has_a_place = false
 var rule = Validators.AbstractSyntaxTree.WalkedIndex.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walked = AbstractSyntaxTree.Walk(empty_file)
@@ -9,17 +11,28 @@ var table = Symbols.SymbolTable(no_folders)
 var questions = Symbols.FileQuestions(table, "")
 var class_name = ""
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [ConstructorArgument.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    fallback being_fixed.questions
+    is_looking = true
+    has_a_place = false
+    questions = being_fixed.questions
+    walked = being_fixed.fresh_walk()
+    walked.expressions.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
     fallback being_fixed.questions
-    var walked_file = being_fixed.fresh_walk()
+    var walked_file = being_fixed.walk()
     var added = fixed(walked_file, being_fixed.class_name, being_fixed.questions)
     being_fixed.found.add_all(added)
 }
@@ -50,6 +63,10 @@ func fix_an_index(
 ) {
     var answer = rule.check(walked, found.function_name, indexed, questions)
     fallback answer.is_fixable
+    if is_looking {
+        has_a_place = true
+        return
+    }
     crash indexed.target
     crash indexed.index
     var name = answer.fix

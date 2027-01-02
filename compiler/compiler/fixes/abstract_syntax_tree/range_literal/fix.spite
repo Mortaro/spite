@@ -4,13 +4,25 @@ var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 var rule = Validators.AbstractSyntaxTree.RangeLiteral.Validator()
 var questions: Symbols.FileQuestions? = null
+var is_looking = false
+var has_a_place = false
+
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
 
 func must_run_after(): List<Class> {
     return [JoinedText.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    questions = being_fixed.questions
+    walk = being_fixed.walk()
+    walk.expressions.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -42,6 +54,10 @@ func fix_a_call(
     var answer = rule.check(call, questions, walk.file.namespace)
     fallback answer.is_fixable
     fallback not walk.waits_at(found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     walk.mark_changed_at(found)
     var written_printer = Printers.Spite.ExpressionPrinter(call)
     var written = written_printer.text()

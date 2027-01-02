@@ -1,3 +1,5 @@
+var is_looking = false
+var has_a_place = false
 var code = Printers.Spite.WrittenCode()
 var rule = Validators.AbstractSyntaxTree.ElseAfterLeaving.Validator()
 var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
@@ -5,12 +7,23 @@ var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var found_problems = List<Diagnostics.Problem>()
 
+func at_a_moment(): List<Fixes.FileBeingFixed.Moment> {
+    return ['checked']
+}
+
 func must_run_after(): List<Class> {
     return [LoopConstant.Fix]
 }
 
 func should_run(being_fixed: Fixes.FileBeingFixed): Boolean {
-    return being_fixed.moment == 'checked'
+    is_looking = true
+    has_a_place = false
+    walk = being_fixed.walk()
+    class_name = being_fixed.class_name
+    rule.start(walk, class_name)
+    walk.statements.each(fix_found)
+    is_looking = false
+    return has_a_place
 }
 
 func rewrite(being_fixed: Fixes.FileBeingFixed) {
@@ -34,6 +47,10 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
 func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
     var answer = rule.check(found)
     fallback answer.is_fixable and not walk.waits(found)
+    if is_looking {
+        has_a_place = true
+        return
+    }
     var statement = found.statement
     crash statement.class == AbstractSyntaxTree.Shapes.Statements.IfStatement and found.holder
     var written = taken_apart(found, statement)
