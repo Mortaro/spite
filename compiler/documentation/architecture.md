@@ -208,6 +208,26 @@ settle says why with `no_other_turn(): String`, and gets none. Before each low t
 one built without the check: where it doesn't, the pass keeps something it shouldn't. `diagnostics/another_turn.spite` compares;
 a build that doesn't ask pays one test at the end of each stage.
 
+#### What the turns found
+
+Measured on 2027-01-01 over hello, two small programs, the workbench and the compiler (9,020,427 instructions after the low passes). The
+numbers are instructions, in the functions no turn before had changed:
+
+| Pass | Found | What came of it |
+|---|---|---|
+| `JumpThreading` | blocks `CheckedRanges.SettledRanges` leaves unreached, and jumps to a block that only jumps: -43 in a small program, -1,571 in the workbench, -32,898 in the compiler | the unreached blocks are [cleared where they are left](optimizations.md#a-branch-the-ranges-decide-leaves-no-block-behind), and the workbench went from 181,145 to 179,913; the jumps to a jump are open, -378 in the workbench after that |
+| `UnreachedFunctions`, low | functions nothing calls once `IdenticalFunctions` and the turns before have run: -13 in a small program | too small to run again |
+| `Inlining`, `CompileTimeEvaluation` | more to inline and answer: +250 in hello, +265,390 in the compiler | costs more than it gives |
+| `StaticSingleAssignment`, `EdgeCopies`, `VersionCoalescing` | the same code renamed and joined again | nothing |
+| the cleaning (`DeadCode`, `SharedCopies`, `SettledJumps`, `ShapedBlocks`) | only what the turns before them changed | nothing of its own |
+
+A second turn right after the first still changes something in these passes, the functions of the compiler in brackets. In the small programs
+and hello it is `FilledRooms`, `LoopInvariants`, `ObjectPlacement` with `PlacedAgain`, `VectorLoops`, `SettledJumps` and `Inlining`. In the compiler
+they are `OwnFreeBlocks` (1,346), `FilledRooms` (909), `LoopInvariants` (626), `VectorLoops` (459), `SettledJumps` (327), `Inlining` (193),
+`CompileTimeEvaluation` (137), `CheckedRanges` (111), `SpecializedCalls` (106), `SplitClasses` (84), `SharedCopies` (28), `GroupedBlocks` (22),
+`LateInlining` (21), `SingletonLocks` (21), `ShapedBlocks` (12), `SettledRanges` (12), `AppendedRuns` (9), `BandedLoops`, `JumpThreading` (4 each),
+`CallsApart` (3), `CopyPropagation` and `VersionCoalescing` (1 each). Which of them is a fault and which should go on by itself is open.
+
 ### The proofs, in order
 
 0. `proven_present`: first the cast literals (`literal_conversions`, which evaluates each cast of a literal
