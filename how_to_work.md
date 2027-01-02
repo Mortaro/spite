@@ -38,6 +38,21 @@ bash /tmp/suite.sh compiler/compiler/.spite/build/compiler release loops memory
 
 The second line is only for work that changes what a release program does, such as an optimisation. Both take the development build of the compiler, which can make release programs too: you need no release build of the compiler, unless you measure time. Copy the short table into "Where it ran" and name the folders. Compare a failure with the version you started from: run that folder with the compiler you downloaded (`suite.sh spite-path release loops`). A test that fails only with yours is a fault of your work: repair it, or take that commit out. Don't run a test again until it passes. If your change can reach everything, say so under "Left", and the landing looks there first.
 
+**Time your own change before you say Ready (2027-01-02).** One pull request that made the compiler 20 % slower held thirty others back for half a day, because nobody knew which one it was. So whoever changes a pass, a proof, the lowering, the generator or a library function that programs call often shows that it costs nothing:
+
+```bash
+curl -fsSL -o /tmp/time_it.sh https://raw.githubusercontent.com/Mortaro/spite/cloud_briefs/time_it.sh
+bash /tmp/time_it.sh "$(which spite)" PATH_OF_YOUR_SECOND_BUILD
+```
+
+Build the compiler twice as a release build: first your branch with `spite`, then your branch again with that first build. Only the second one was made by your change, so only it shows what the change does to a large program. Run the script when nothing else runs; it takes a few minutes. Copy its table into the pull request.
+
+- Up to 103 %: fine.
+- More: find the cause and repair it, or take that commit out. Look first whether your change switched another optimisation off in the compiler itself. If you can't find it, say so at the top of the pull request and don't write `Ready:`.
+- A reload, an error text, a fix, a page or a test needs no timing. Write "no timing: it changes no program" in one line.
+
+`spite` must be the release your base belongs to. If it can't build your base, write that under "Where it ran" instead of a time.
+
 **Who decided what, 2026-12-25 01:20:** comments on pull requests come from the main session, which is Claude, though they appear under the owner's account. A decision row says "decided by Mortaro" only where his own words are quoted with quotation marks in a comment, an issue or an earlier row. Everything else, also what a review asks for, is "Claude's".
 
 **Nobody to ask, 2026-12-25 14:25.** The owner said he gets questions from you about branches and the like. He doesn't want to answer them, and nobody reads your window. So:
