@@ -136,8 +136,8 @@ while compiling is no change to the object.
 
 Each fix judges the program as it was built, so it doesn't see what another fix of the same round wrote. A fix that renames a getter or a function, or removes a
 function that only hands on, waits for the next round when a name it changes was written as a read by another fix, or a call it would rewrite is rewritten already.
-`get_summed()` is then `summed` in the source before `get_summed` is looked at again, and becomes `summed()` with the rename. After the getters and functions changed
-places, a read of a new function's name that a later fix wrote stops the compile, with nothing saved: it would answer the function itself.
+`get_summed()` is then `summed` in the source before `get_summed` is looked at again, and becomes `summed()` with the rename. Before anything is saved, what the other
+fixes of the round wrote is read once more: a bare read of a name that became a function stops the compile, with nothing saved, since it would answer the function itself.
 
 A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
 call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
