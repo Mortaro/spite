@@ -525,7 +525,7 @@ func is_a_known_source(value: Compiler.Value): Boolean {
         return is_an_anchor(value.object)
     }
     if value.class == HighIntermediaryRepresentation.Values.Call {
-        var name = name_as_written(value.function)
+        var name = value.function.written_name
         return value.function.owner == list_key and item_answers.contains(name)
     }
     if value.class == HighIntermediaryRepresentation.Values.Conversion {
@@ -542,13 +542,6 @@ func is_kept_as_it_is(conversion: HighIntermediaryRepresentation.Values.Conversi
         return true
     }
     return kind == 'present' or kind == 'nullable' or kind == 'proven'
-}
-
-func name_as_written(called: Model.FunctionModel): String {
-    if called.typed_copy {
-        return called.typed_copy.written_name
-    }
-    return called.name
 }
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
@@ -643,7 +636,7 @@ func read_a_handed(value: Compiler.Value, callee: Model.FunctionModel) {
 
 # ../../../documentation/proofs.md#children-that-never-outlive-their-owner-point-back-without-a-count
 func read_a_list_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var name = name_as_written(call.function)
+    var name = call.function.written_name
     if name == library_members.list_append {
         read_an_append(call)
         return

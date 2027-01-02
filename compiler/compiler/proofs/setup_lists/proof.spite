@@ -359,16 +359,8 @@ func bound_list_of(condition: Compiler.Value?): Model.AttributeModel? {
 }
 
 func reads_a_list_of(value: Compiler.Value?, owner: String, name: String): Boolean {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner.starts_with("List_of_") and written_name_of(value.function) == name
+    fallback value.class == HighIntermediaryRepresentation.Values.Call and value.function.owner.starts_with("List_of_") and value.function.written_name == name
     return reads_an_own_attribute(value.receiver, owner)
-}
-
-# ../../../documentation/proofs.md#a-list-its-setup-fills-holds-what-the-setup-made
-func written_name_of(function: Model.FunctionModel): String {
-    if function.typed_copy {
-        return function.typed_copy.written_name
-    }
-    return function.name
 }
 
 func reads_an_own_attribute(value: Compiler.Value?, owner: String): Boolean {
@@ -763,7 +755,7 @@ func is_called_only_by_the_setup(setup: HighIntermediaryRepresentation.HighFunct
 func is_called_only_from_the_chain(key: String): Boolean {
     var function = function_keyed(key)
     fallback function and not valued.contains(key) and not shape_called.contains(function.function.name)
-    var written = written_name_of(function.function)
+    var written = function.function.written_name
     fallback not shape_called.contains(written)
     var in_the_chain = chain_calls[key]
     var everywhere = calls[key]
