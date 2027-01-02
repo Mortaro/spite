@@ -261,3 +261,75 @@ func test_two_equal_lookups_are_made_once() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["6", "7", "4", "lookups with nothing between: 1", "lookups with a write between: 2"])
 }
+
+# ../../compiler/documentation/optimizations.md#an-unknown-call-forgets-only-what-its-arguments-reach
+# ../../compiler/documentation/optimizations.md#a-closure-its-copy-reads-only-for-its-receiver-is-never-made
+func test_a_walk_of_a_range_makes_no_function_value() {
+    var program = Started("optimizing", "a_walk_of_a_range_makes_no_function_value")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["39", "1306", "function values made for a walk of a range: 0", "calls by address in it: 0", "function values made for a map: 0", "calls by address in it: 0", "map has a copy for the function it is given: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-buffer-grows-where-its-count-does
+func test_a_buffer_and_a_list_move_only_as_they_double() {
+    var program = Started("optimizing", "a_buffer_and_a_list_move_only_as_they_double")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["bytes held: 100000", "a buffer's room moved only as it doubled: true", "numbers held: 100000", "a list's room moved only as it doubled: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-search-loop-over-such-a-list-is-one-lookup
+func test_a_written_out_search_is_the_library_lookup() {
+    var program = Started("optimizing", "a_written_out_search_is_the_library_lookup")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["28 -1", "lookups in the search: 1"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-function-both-kinds-of-code-call-asks-before-it-locks
+func test_a_count_in_a_pass_asks_the_pool_first() {
+    var program = Started("optimizing", "a_count_in_a_pass_asks_the_pool_first")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["total: 9680374", "a count in the passes asks before it locks: true"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-shape-holds-only-the-classes-that-fill-it
+func test_a_link_that_reaches_no_other_waits_on_no_list() {
+    var program = Started("optimizing", "a_link_that_reaches_no_other_waits_on_no_list")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["total: 4950 98", "classes of the program freed onto a pending list: 0"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-singleton-only-function-values-of-another-shape-reach-takes-no-lock
+func test_values_of_another_shape_leave_a_singleton_unlocked() {
+    var program = Started("optimizing", "values_of_another_shape_leave_a_singleton_unlocked")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["true 2 4", "a ledger only values of another shape reach takes a lock: false"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-function-that-calls-one-function-of-its-singleton-takes-no-lock
+func test_a_singleton_call_made_once_takes_the_lock_itself() {
+    var program = Started("optimizing", "a_singleton_call_made_once_takes_the_lock_itself")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["true 7", "the function it calls takes the lock: true", "the lock of the function that only calls it: none"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-light-pass-is-measured-on-its-first-chunk
+# ../../compiler/documentation/optimizations.md#a-light-guess-is-measured-in-growing-chunks
+func test_a_light_pass_is_measured_in_chunks() {
+    var program = Started("optimizing", "a_light_pass_is_measured_in_chunks")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["turned 299058.34", "askings of a light pass and of a light guess: 2 3"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-failed-class-test-shows-nothing-present
+func test_a_failed_presence_check_writes_no_value() {
+    var program = Started("optimizing", "a_failed_presence_check_writes_no_value")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["names: 2", "values the report of a missing list writes as text: 0"])
+}
+
+# ../../compiler/documentation/optimizations.md#a-link-whose-freeing-is-never-seen-goes-last
+func test_a_link_never_seen_freed_goes_last() {
+    var program = Started("optimizing", "a_link_never_seen_freed_goes_last")
+    program.flags = ["--release", "--inspect=low-ir,machine-code"]
+    crash program.answers(["link 999 link 998", "a link declared first is freed onto a pending list: false"])
+}
