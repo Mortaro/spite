@@ -88,19 +88,24 @@ func functions_run_by(value: Compiler.Value): List<Model.FunctionModel> {
     } else if value.class == Values.MakeObject and value.constructor {
         found.append(value.constructor)
     }
-    fallback value.class == Values.ShapeCall
+    if value.class == Values.ShapeCall {
+        gather_the_fillers(value, found)
+    }
+    return found
+}
+
+func gather_the_fillers(call: Values.ShapeCall, found: List<Model.FunctionModel>) {
     var getters = Getters(high.model)
-    var fillers = high.model.fillers_of(value.shape.key)
+    var fillers = high.model.fillers_of(call.shape.key)
     var index = 0
     while index < fillers.count {
         var filler = fillers[index]
-        var function = getters.getter_of(filler.name, value.member)
+        var function = getters.getter_of(filler.name, call.member)
         if function {
             found.append(function)
         }
         index = index + 1
     }
-    return found
 }
 
 # ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
