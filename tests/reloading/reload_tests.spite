@@ -779,6 +779,18 @@ func test_hot_reload_writes_a_jump_only_into_a_changed_function() {
     crash program.answers(["before a save: old kept", "states named as slots: 0", "before a save: said runs its own code, kept runs its own code", "after one save: new kept", "a function value kept in a list says new", "after one save: said jumps through its room, kept runs its own code", "after two saves: newer kept", "after two saves: said jumps through its room, kept runs its own code", "the first save wrote the jump into the room and over the start", "the second save changed only where the jump leads", "exit 0"])
 }
 
+func test_hot_reload_never_writes_into_code_that_can_run() {
+    fallback build.target_operating_system == 'windows'
+    var program = Started("reloading", "hot_reload_never_writes_into_code_that_can_run")
+    crash program.answers(["a thread that C made stands at the start of the function", "the save waits for it, and has written: false", "the bytes of the jump were made: writable, then runnable", "pages anywhere made writable and runnable at once: 0", "a thread that came into the page meanwhile went on: true", "exit 0", "the thread heard old, and the next call says new"])
+}
+
+func test_hot_reload_changes_every_copy_of_a_function() {
+    var program = Started("reloading", "hot_reload_changes_every_copy_of_a_function")
+    program.flags = ["--hot-reload"]
+    crash program.answers(["before the save: old numbers 2, old words 1, counted 10", "the pot of numbers runs its own code, the pot of words runs its own code, the step runs its own code, its caller runs its own code", "spite: rebuilt HotReloadChangesEveryCopyOfAFunction.Pot_of_Integer, HotReloadChangesEveryCopyOfAFunction.Pot_of_String", "after a save of the pot: new numbers 2, new words 1, counted 10", "the pot of numbers jumps, the pot of words jumps, the step runs its own code, its caller runs its own code", "spite: rebuilt HotReloadChangesEveryCopyOfAFunction.Steps", "after a save of the steps: new numbers 2, new words 1, counted 20", "the pot of numbers jumps, the pot of words jumps, the step jumps, its caller runs its own code"])
+}
+
 func test_hot_reload_a_crash_after_a_sleep_takes_the_save_back() {
     var program = Started("reloading", "hot_reload_a_crash_after_a_sleep_takes_the_save_back")
     crash program.answers(["before: old", "the compile server listens", "spite: the new code crashed right after the reload, so the program goes on with the code it ran before: save again to reload", "after: old", "exit 0"])
