@@ -60,9 +60,8 @@ func take_the_watching() {
     var watched = program.environment("SPITE_WATCHES_THE_COUNTS")
     fallback watched and not watched.is_empty
     call.watches_the_counts = true
-    if watched != "true" {
-        call.forgotten_class = watched
-    }
+    fallback watched != "true"
+    call.forgotten_class = watched
 }
 
 # ../../../documentation/compiler.md#development-and-release-builds
@@ -182,7 +181,7 @@ func take_the_library_as_the_program() {
     var entry_file = File(entry_path)
     fallback not entry_file.exists()
     var rule = Validators.CommandLine.LibraryAsProgram.Validator()
-    var answer = rule.check(program_folder)
+    var answer = rule.check(program_folder, call)
     answer.tell()
     standard_library.folder = program_folder
     standard_library.is_the_program = true
@@ -260,7 +259,7 @@ func take_the_build(model: Model.ProgramModel) {
     choose_the_build()
     only_checks = not call.is_lowered
     var command_line_rules = Validators.CommandLine.EveryRule()
-    command_line_rules.check()
+    command_line_rules.check(call)
     if reloads {
         read_the_reload_host()
     }
@@ -283,7 +282,7 @@ func take_from_the_environment(model: Model.ProgramModel, field: Model.Attribute
         value = settings_file.value_of_a_setting(field.name)
     }
     fallback value != null
-    var known = Validators.CommandLine.KnownFlag.Validator()
+    var known = Validators.CommandLine.KnownFlag.Validator(call)
     var known_answer = known.check_the_value(model, field, value)
     known_answer.tell()
     build_values[field.name] = value

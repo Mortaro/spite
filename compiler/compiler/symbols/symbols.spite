@@ -6,12 +6,13 @@ type ProgramReading {
 }
 
 uses gathering = Diagnostics.Gathering()
+uses shown_forms = Desugaring.ShownForms()
 
 var map = Mapping.FolderMap()
 var starts_over = false
+var call = CompileCall()
 var program_folder: String
 var build_constants: Dictionary<String, String>
-var call = CompileCall()
 
 func Symbols(
     starting_map: Mapping.FolderMap,
@@ -28,6 +29,7 @@ func Symbols(
 func run(): SymbolTable {
     var symbols = SymbolTable(map)
     symbols.call = call
+    shown_forms.is_asked = call.inspects("desugared-classes")
     symbols.build_constants = build_constants
     symbols.conversions.holds = symbols.program_reading().holds_conversions
     var entry = symbols.entry_class(program_folder)

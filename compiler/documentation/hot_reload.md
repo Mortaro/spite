@@ -759,7 +759,7 @@ The digest names data by what it is, not by its number, since a line or a new te
 states that both start as zeroes differ only there, and a reload uses the running program's, whatever the new one starts with), a constant that points nowhere but
 into itself (a text) by its bytes (`UnchangedFunctions.data_said`). A ready-made object that points only into itself (a text of the fault report) goes in with its bytes and
 its pointers (`is_ready_made`). Other data keeps its number: data that points to other data (the descriptions of classes, ready-made tables) is only made by passes that a build
-which swaps code leaves out (they ask `Environment.optimizes_the_program`), so no digest ever holds such a number (`tests/compiling/a_digest_names_no_data_by_its_number` counts them) or follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
+which swaps code leaves out (they ask `CompileCall.optimizes_the_program`), so no digest ever holds such a number (`tests/compiling/a_digest_names_no_data_by_its_number` counts them) or follows a pointer from one piece to the next, and new code that reaches data the compiler didn't name is
 refused (`check_named_data`). The number of a place in the frame is
 left out: the generator gives it, and a quick start works out its digests after writing the program, a full compile before. What a singleton's maker is made of
 is the same whoever asks for the singleton first, so it has no place of its own, and the texts it crashes with are left out: which singletons make each other in a
@@ -1192,7 +1192,7 @@ setter does, and both kinds of build accept the same programs. Optimisations and
 ### A build that swaps code translates each function on its own
 
 A changed function can only be translated alone if the code of a function never depends on what is in the body of another one. So every optimisation that carries a fact
-from one body to another is off (`Environment.translates_alone`, [settings](settings_and_plan.md)): no uncounted parameters, no objects inside others, no fused loops, no work in
+from one body to another is off (`CompileCall.translates_alone`, [settings](settings_and_plan.md)): no uncounted parameters, no objects inside others, no fused loops, no work in
 bands. The program does the same and runs slower.
 
 What belongs to the meaning of the program is still worked out over all of it: which functions wait, what a call may write, which classes can form a cycle, and what

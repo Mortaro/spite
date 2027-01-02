@@ -373,8 +373,9 @@ tick its boxes: that comes after the [review](reviewing.md).
   `_attribute_defaults` ([the defaults](../../documentation/high_representation.md#the-defaults-a-function-runs-first)).
   Every constructor starts with its own block, so a making through a constructor runs no other defaults; what it
   replaces is taken out of that block (`defaults_left_out`).
-- **Only `Environment` knows the build's kind.** A stage never tests hot reload, development, check or REPL: a pass asks
-  `Environment` in `should_run`, or hand the stage a setting or an implementation
+- **Only the call knows the build's kind.** A stage never tests hot reload, development, check or REPL: a pass asks
+  `high.call` in `should_run`, or hand the stage a setting or an implementation. Only `command_line/` reads `Environment`
+  ([the call](../../documentation/settings_and_plan.md#the-call))
   ([no stage tests the mode](../../documentation/settings_and_plan.md#no-stage-tests-the-mode)). The test
   `compiler_stages_never_test_the_mode` lists the places that still do: never add one.
 

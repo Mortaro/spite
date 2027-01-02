@@ -14,26 +14,31 @@ type SessionWiring {
     told: Function<HighIntermediaryRepresentation.HighProgram, List<String>>
 }
 
-uses environment = Environment()
+var call = CompileCall()
+
+# ../../documentation/architecture.md#a-session-is-wired-in-by-the-build
+func Development(given: CompileCall) {
+    call = given
+}
 
 func reloading(): Reloading {
-    if environment.swaps_code {
+    if call.swaps_code {
         return AddedReloader()
     }
     return NoReloader()
 }
 
 func session(): SessionWiring {
-    if environment.swaps_code {
-        return Session()
+    if call.swaps_code {
+        return Session(call)
     }
     return NoSession()
 }
 
 # ../../documentation/architecture.md#the-lowering-is-given-what-a-development-build-adds
 func lowering_additions(): LowIntermediaryRepresentation.LoweringAdditions {
-    if environment.swaps_code {
-        return ReloadAdditions()
+    if call.swaps_code {
+        return ReloadAdditions(call)
     }
     return LowIntermediaryRepresentation.No.Additions()
 }

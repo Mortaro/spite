@@ -1,5 +1,3 @@
-uses environment = Environment()
-
 var program: HighIntermediaryRepresentation.HighProgram? = null
 var quiet: HighIntermediaryRepresentation.QuietValues? = null
 var defaults = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
@@ -22,14 +20,9 @@ var first_uses = Dictionary<String, List<HighIntermediaryRepresentation.Values.M
 var unread: UnreadAttributes? = null
 var rebuilt: List<HighIntermediaryRepresentation.HighFunction>? = null
 var left_out_last = List<String>()
-var trims_each_constructor_alone: Boolean
+var trims_each_constructor_alone = false
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
-# ../../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
-func Pass() {
-    trims_each_constructor_alone = environment.translates_alone
-}
-
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.UnwrittenTrails.Pass]
 }
@@ -37,12 +30,14 @@ func must_run_after(): List<Class> {
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 # ../../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    trims_each_constructor_alone = high.model.call.translates_alone
     return high.is_optimized
 }
 
 # ../../../documentation/optimizations.md#defaults-the-constructor-replaces-are-never-made
 # ../../../documentation/hot_reload.md#a-build-that-swaps-code-translates-each-function-on-its-own
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    trims_each_constructor_alone = high.model.call.translates_alone
     program = high
     var asked = HighIntermediaryRepresentation.QuietValues(high)
     asked.for_dropped_defaults = true

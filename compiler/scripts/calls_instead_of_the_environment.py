@@ -2,7 +2,7 @@
 
 mortaro/spite#1959: a stage asks the call it belongs to, never Environment. Inside a function that
 takes the high or the low program, `environment.x` (or whatever name the file gives Environment())
-becomes `<that parameter>.call.x`. A file that reads Environment nowhere else loses its
+becomes `high.model.call.x` for the high program and `low.call.x` for the low one. A file that reads Environment nowhere else loses its
 `uses environment = Environment()` line. What this cannot move is left for the hand, and printed.
 
 Run it again on a newer base: python3 compiler/scripts/calls_instead_of_the_environment.py
@@ -14,7 +14,7 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "compiler")
 HANDED = re.compile(
-    r"(\w+): (?:HighIntermediaryRepresentation\.HighProgram|HighProgram|"
+    r"(\w+): (HighIntermediaryRepresentation\.HighProgram|HighProgram|"
     r"LowIntermediaryRepresentation\.LoweredProgram|LoweredProgram)\b"
 )
 HOLDER = re.compile(r"^(?:uses|var) (\w+)(?:: *Environment)? = Environment\(\)\s*$")
@@ -27,29 +27,34 @@ def moved(text):
     if not names:
         return text, 0, 0
     handed = None
+    header = None
     count = 0
     for index, line in enumerate(lines):
         start = FUNCTION.match(line)
         if start:
             found = HANDED.search(start.group(1))
             handed = found.group(1) if found else None
+            holder = ".model" if found and "High" in found.group(2) else ""
+            header = index
             continue
         if line and not line[0].isspace():
             handed = None
         if handed is None:
             continue
+        read = handed.lstrip("_")
         for name in names:
             pattern = re.compile(r"(?<![\w.])%s\." % re.escape(name))
-            line, made = pattern.subn("%s.call." % handed, line)
+            line, made = pattern.subn("%s%s.call." % (read, holder), line)
             count += made
+            if made and read != handed:
+                lines[header] = lines[header].replace("%s:" % handed, "%s:" % read, 1)
         lines[index] = line
     body = "\n".join(line for line in lines if not HOLDER.match(line))
     left = sum(len(re.findall(r"(?<![\w.])%s\b" % re.escape(n), body)) for n in names)
     if left == 0:
         lines = [line for line in lines if not HOLDER.match(line)]
-        while lines and lines[0] == "":
-            lines.pop(0)
-    return "\n".join(lines), count, left
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).lstrip("\n")
+    return text, count, left
 
 
 def main():

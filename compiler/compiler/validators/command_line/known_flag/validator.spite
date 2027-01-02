@@ -1,12 +1,17 @@
-uses environment = Environment()
 uses build = Build()
 
+var call = CompileCall()
 var smallest_port = 1
 var largest_port = 65535
 
 var _forms = ["high-ir", "low-ir", "machine-code", "classes", "desugared-classes"]
 var _made_by_a_build = ["low-ir", "machine-code"]
 var _inspectable = "high-ir, low-ir, machine-code, classes and desugared-classes"
+
+# ../../../../documentation/settings_and_plan.md#the-call
+func Validator(given: CompileCall) {
+    call = given
+}
 
 func check(
     program_values: Dictionary<String, String>,
@@ -81,14 +86,14 @@ func check_the_build_settings(): Validators.Answer {
 
 # ../../../../../documentation/compiler.md#development-and-release-builds
 func check_the_release(): Validators.Answer {
-    fallback environment.release
-    if environment.hot_reload {
+    fallback call.release
+    if call.hot_reload {
         return mistake_of_a_release("hot-reload")
     }
-    if environment.repl {
+    if call.repl {
         return mistake_of_a_release("repl")
     }
-    fallback environment.repl_port != 0
+    fallback call.repl_port != 0
     return mistake_of_a_release("repl-port")
 }
 
@@ -100,11 +105,11 @@ func mistake_of_a_release(flag: String): Validators.Answer {
 
 # ../../../../../documentation/testing.md#run-the-tests-of-a-program
 func check_the_test_run(): Validators.Answer {
-    if environment.given_flags.contains("--test=") {
+    if call.given_flags.contains("--test=") {
         return mistake("'--test=' names no test: write --test to run every test, or the name of what to run after '='")
     }
-    fallback not environment.test.is_empty
-    var kept_open = environment.given_flags.filter(keeps_the_program_open)
+    fallback not call.test.is_empty
+    var kept_open = call.given_flags.filter(keeps_the_program_open)
     fallback kept_open.first
     return mistake(
         "'--test' ends after one run, and '{kept_open.first}' keeps the program running: leave out one of them",
@@ -117,7 +122,7 @@ func keeps_the_program_open(flag: String): Boolean {
 
 # ../../../../../documentation/repl.md#how-it-works
 func check_the_reload_build(): Validators.Answer {
-    fallback environment.continues_a_session and not environment.swaps_code
+    fallback call.continues_a_session and not call.swaps_code
     return mistake(
         "'--reload-at' is given by a running --hot-reload program when it compiles a change, with the flags it was built with: build with --hot-reload, and the program reloads itself",
     )
@@ -125,32 +130,32 @@ func check_the_reload_build(): Validators.Answer {
 
 # ../../../../../documentation/compiler.md#linux-builds
 func check_the_target(): Validators.Answer {
-    var target = environment.target_operating_system
+    var target = call.target_operating_system
     var own: String = build.target_operating_system
-    fallback environment.is_set(target) and target != own
+    fallback call.is_set(target) and target != own
     var system = "'--target-operating-system={target}' builds a program for another system than this compiler's ({own})"
-    if environment.hot_reload {
+    if call.hot_reload {
         return mistake("{system}, and '--hot-reload' reloads a program this compiler runs: leave out one of them")
     }
-    fallback environment.swaps_code
+    fallback call.swaps_code
     return mistake("{system}, and '--repl' runs a program this compiler talks to: leave out one of them")
 }
 
 # ../../../../../documentation/compiler.md#see-what-the-compiler-made
 func check_the_inspected(): Validators.Answer {
-    if environment.given_flags.contains("--inspect=") {
+    if call.given_flags.contains("--inspect=") {
         return mistake("'--inspect=' names nothing to write: it takes {_inspectable}, several separated by commas")
     }
-    var inspected = environment.inspected()
+    var inspected = call.inspected()
     var index = 0
     while index < inspected.count {
         var form = inspected[index]
         if not _forms.contains(form) {
             return mistake(
-                "'--inspect={environment.inspect}' asks for '{form}', which the compiler doesn't write: it takes {_inspectable}, several separated by commas",
+                "'--inspect={call.inspect}' asks for '{form}', which the compiler doesn't write: it takes {_inspectable}, several separated by commas",
             )
         }
-        if _made_by_a_build.contains(form) and not environment.is_lowered {
+        if _made_by_a_build.contains(form) and not call.is_lowered {
             return mistake(
                 "'--inspect={form}' shows what a build makes, and '--validate-unreached' builds nothing: leave out one of them",
             )
@@ -174,9 +179,9 @@ func check_a_written_flag(written: String, seen: List<String>): Validators.Answe
 
 # ../../../../../documentation/programs.md#compile-time-settings-build
 func unknown_compiler_flags(): List<String> {
-    var names = environment.flag_names()
+    var names = call.flag_names
     var unknown = List<String>()
-    var flags = environment.given_flags
+    var flags = call.given_flags
     var index = 0
     while index < flags.count {
         var flag = flags[index]
@@ -208,7 +213,7 @@ func check_the_outputs(): Validators.Answer {
     if reload_answer.is_a_mistake {
         return reload_answer
     }
-    fallback not environment.is_lowered and environment.is_set(environment.executable_path)
+    fallback not call.is_lowered and call.is_set(call.executable_path)
     return mistake(
         "'--executable-path' says where the executable goes, and '--validate-unreached' builds none: leave out one of them",
     )
@@ -216,9 +221,9 @@ func check_the_outputs(): Validators.Answer {
 
 # ../../../../../documentation/repl.md#how-it-works
 func check_the_reload(): Validators.Answer {
-    fallback environment.continues_a_session
-    var read_address: Long? = environment.reload_at
-    fallback read_address == null or not environment.is_set(environment.executable_path)
+    fallback call.continues_a_session
+    var read_address: Long? = call.reload_at
+    fallback read_address == null or not call.is_set(call.executable_path)
     return mistake(
         "'--reload-at' takes the address the running program keeps for the new code, and --executable-path the program: the program gives both",
     )
@@ -285,7 +290,7 @@ func unknown_mistake(name: String, flag: String, build: Model.ClassModel?): Vali
     var options = build.declared_attributes.map_name()
     var listed = options.join(", ")
     return mistake(
-        "'--{flag}' is not a compiler option, and this program's Build declares no '{name}' (it declares {listed}). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var {name} = ...'; to read it when the program runs, declare it in ../spite/environment.spite with 'var {name} = ...' and give it to the program's executable; spite --help lists them",
+        "'--{flag}' is not a compiler option, and this program's Build declares no '{name}' (it declares {listed}). To decide it when compiling, reopen Build in ../spite/build.spite, beside the program's folder, with 'var {name} = ...'; to read it when the program runs, declare it in ../spite/call.spite with 'var {name} = ...' and give it to the program's executable; spite --help lists them",
     )
 }
 
@@ -320,7 +325,7 @@ func mistake_of_a_value(setting: Model.SettingText, value: String): Validators.A
 }
 
 func check_the_port(): Validators.Answer {
-    var port = environment.repl_port
+    var port = call.repl_port
     fallback port != 0
     fallback port < smallest_port or port > largest_port
     return mistake("--repl-port takes a port number from 1 to 65535: spite --repl-port=4000")
@@ -328,8 +333,8 @@ func check_the_port(): Validators.Answer {
 
 # ../../../../../documentation/compiler.md#build-options
 func check_the_system(): Validators.Answer {
-    var value = environment.target_operating_system
-    fallback environment.is_set(value)
+    var value = call.target_operating_system
+    fallback call.is_set(value)
     var systems = Generators.Systems()
     if not systems.names.contains(value) {
         var buildable = systems.written_names()

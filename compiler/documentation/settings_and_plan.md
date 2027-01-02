@@ -1,7 +1,7 @@
 # Settings and what a build does
 
 Before the compiler reads a line of your program, it answers two questions: what was I asked to do, and how does a build
-of that kind go? Both answers are given by one class, the compiler's own `Environment`.
+of that kind go? The command line reads the first from the compiler's own `Environment`, and a `CompileCall` it fills answers both.
 
     spite                    a development build: starts fast, swaps in what you save
     spite --release          a release build: every optimisation, and nothing is run
@@ -46,9 +46,9 @@ bare `--test` means the same as `--test=true`: every test.
 
 ### What it answers
 
-The stages read a setting as an ordinary typed attribute, `environment.cache_path`. A value the
+The stages never read it: they read the same setting from their [call](#the-call), `call.cache_path`. A value the
 library already checked (a Boolean, a number, a text after `=`) is never checked again; the compiler only checks what the
-library cannot know, such as a port from 1 to 65535 or a system it writes for. Beside that, `Environment` answers:
+library cannot know, such as a port from 1 to 65535 or a system it writes for. Beside that, `Environment` answers the command line:
 
 - `is_given(name)`: whether a flag or a variable gave the setting. A default from the program's own `spite/build.spite` counts only where nothing did
   (`take_an_option`).
@@ -77,7 +77,7 @@ of the same name. The few settings that need more said about them are named once
 Two things still need the settings as texts: the conditions a program's `Build` fields are folded from, and the words a
 process the compiler starts is given. `Environment.setting_texts()` is the one walk that makes them: a Boolean that is on is
 `true`, one given as off is `false`, and any other setting that is not empty or `0` is its text. A text
-setting counts as given by the same rule (`Environment.is_set`).
+setting counts as given by the same rule (`CompileCall.is_set`).
 `CommandLine.build_constants()` puts them beside the program's own `Build` fields, and `SettingKinds.flag_words` turns
 such a dictionary back into `--name=value` words, leaving out what a reload or a start must not be given. Only a Boolean
 that is `true` becomes the bare `--name`: a setting of the compiler's whose declaration is a Boolean, and a field of the
@@ -99,7 +99,7 @@ Some runs are answered before any stage starts, each by a class in `command_line
 ## What a build does
 
 What a build does often follows from several settings: code is swapped with `--hot-reload`, `--repl` or `--repl-port`. Each such answer is a getter of the
-compiler's `Environment`, named for what the build does. Whoever needs it asks `Environment`, which is a singleton, so nothing is handed around.
+[call](#the-call), named for what the build does, and stands there once.
 
 ```gdscript piece
 func get_swaps_code(): Boolean {
@@ -125,7 +125,29 @@ func get_swaps_code(): Boolean {
 A getter reads the settings each time it is asked. So it is right after the program's `Build` was read, and in the compile server, which builds several
 times and changes `reload_at` in between.
 
-Two answers come from outside, for the tests that watch every count: `watches_the_counts` and `forgotten_class`, set by `watch_the_counts`.
+Three answers are the command line's own, set on the call and never read from a flag: `is_a_development_build`, and for the tests that watch every
+count `watches_the_counts` and `forgotten_class`.
+
+### The call
+
+`CompileCall` holds what one compile was asked: each setting under the name of its flag, and the answers above. It is a plain class, so two
+compiles in one process can each have their own.
+
+Only the command line reads flags, variables and the `.env` file. `CommandLine.GivenCall` copies the settings of `Environment` into a call, and
+`CommandLine` keeps one and fills it again after every setting it changes itself, such as `hot_reload` for a development build, an option
+of the program's `Build`, or `reload_at` in the compile server. Then it hands that call on, where the compiler hands on its context already:
+
+| Who | Asks |
+|---|---|
+| the symbol table | `symbols.call`, given by `Symbols` |
+| every stage after the names | `model.call`, which `NameResolution` gives each `Model.ProgramModel` |
+| a pass or a proof | `high.call`, the model's |
+| the building | `context.program.call` |
+| the lowering and a low pass | `low.call`, the high program's |
+| the generator, the outputs, the development parts, the proof list | the call they are made with |
+
+The test `only_the_command_line_reads_the_environment` reads the compiler's source and fails when a file outside `command_line/` makes
+`Environment()`. It names the one place that still does: `fixes/restarts.spite` starts the compiler again with the flags it was given.
 
 ### A build that is not run
 
@@ -145,10 +167,10 @@ optimised one. Only the test that [compares both systems](systems.md#one-program
 
 ### No stage tests the mode
 
-**A build's kind is tested in one place, `Environment`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
+**A build's kind is tested in one place, `CompileCall`.** Nothing else asks for `--release` or `--hot-reload` itself. Where two kinds of
 build need different behaviour, one of three things happens:
 
-- **A pass asks `Environment` in `should_run`**, before it asks what the program holds ([how a pass gets its
+- **A pass asks its call in `should_run`**, `high.call`, before it asks what the program holds ([how a pass gets its
   place](architecture.md#how-a-pass-gets-its-place)).
   A development build runs no low pass at all: `LowOptimizationPasses.run` answers that once for its folder.
 - **A proof is left out of a list**, `proof_list.spite`, in the order they run. A build with a REPL leaves out the proof that every
@@ -170,7 +192,7 @@ build need different behaviour, one of three things happens:
 Which files are read (`ProgramReading`) is chosen the same way: the ones the program reaches, or, for a check and for a
 session without hot reload, all of them.
 
-So every stage can be read without knowing which builds exist, and a new kind of build is a new answer in `Environment` and not a new `if` in
+So every stage can be read without knowing which builds exist, and a new kind of build is a new answer in `CompileCall` and not a new `if` in
 every stage. The test `compiler_stages_never_test_the_mode` reads the compiler's source and fails when a stage tests the mode.
 It names the few places that still do. A place that is gone comes off its list, and none is added.
 
@@ -286,7 +308,7 @@ A run decides before each start whether another test, or another part of its com
 
 ### A test jumps over its sleeps
 
-With `--test` the compiler's `Environment` answers `jumps_over_sleeps`. `Program.sleep` and `Clock` of the library ask
+With `--test` the call answers `jumps_over_sleeps`. `Program.sleep` and `Clock` of the library ask
 `_jumps_over_sleeps()`, a function without a body. The builder answers it with `1` or `0` (`building/calls.spite`), so any other build has neither the question
 nor the code behind it.
 

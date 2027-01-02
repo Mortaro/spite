@@ -2,8 +2,6 @@
 # ../../../documentation/optimizations.md#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band
 # ../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
 
-uses environment = Environment()
-
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -15,22 +13,19 @@ var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var library = Mapping.LibraryFile()
 var walks: MemberWalks? = null
 var rewriting: HighOptimizationPasses.Rewriting? = null
-var follows_element_passes: Boolean
-
-# ../../../documentation/optimizations.md#a-loop-whose-passes-write-only-their-own-item-runs-in-bands
-func Pass() {
-    follows_element_passes = environment.optimizes_the_program
-}
+var follows_element_passes = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.FusedChains.Pass, HighOptimizationPasses.GivenFunctions.Pass]
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
-    return not high.call.translates_alone and high.is_optimized and high.collections_are_the_librarys
+    follows_element_passes = high.model.call.optimizes_the_program
+    return not high.model.call.translates_alone and high.is_optimized and high.collections_are_the_librarys
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    follows_element_passes = high.model.call.optimizes_the_program
     crash high.context
     context = high.context
     values = HighIntermediaryRepresentation.Building.Values(context)

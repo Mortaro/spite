@@ -1,5 +1,3 @@
-uses environment = Environment()
-
 var library = Mapping.LibraryFile()
 
 func must_run_after(): List<Class> {
@@ -14,7 +12,7 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 # ../../../documentation/optimizations.md#layouts-by-use-the-design
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
-    var placing = class_layout()
+    var placing = class_layout(high.model.call)
     var layout = HighIntermediaryRepresentation.Layout(high.model, placing)
     var words = ClassWords(high, layout)
     layout.tags_classes = words.tags_classes
@@ -113,8 +111,8 @@ func is_zero(value: Compiler.Value?): Boolean {
 }
 
 # ../../../documentation/architecture.md#a-class-layout-is-packed-or-movable
-func class_layout(): HighIntermediaryRepresentation.Layout.ClassPlacing {
-    if environment.swaps_code {
+func class_layout(call: CompileCall): HighIntermediaryRepresentation.Layout.ClassPlacing {
+    if call.swaps_code {
         return HighIntermediaryRepresentation.Layout.Movable()
     }
     return HighIntermediaryRepresentation.Layout.Packed()

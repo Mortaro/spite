@@ -1,10 +1,4 @@
-uses environment = Environment()
-
-var whole: Boolean
-
-func Pass() {
-    whole = environment.optimizes_the_program
-}
+var whole = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.CallAssignments.Pass]
@@ -12,11 +6,13 @@ func must_run_after(): List<Class> {
 
 # ../../../documentation/optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    whole = high.model.call.optimizes_the_program
     return high.is_optimized
 }
 
 # ../../../documentation/optimizations.md#thread-safety-for-singletons-the-cheapest-safe-form
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    whole = high.model.call.optimizes_the_program
     var waits = HighIntermediaryRepresentation.Waits(high)
     crash high.assignments
     if whole {

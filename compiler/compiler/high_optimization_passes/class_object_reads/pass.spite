@@ -1,7 +1,5 @@
 # ../../../documentation/optimizations.md#a-read-of-what-a-class-object-holds-is-its-answer
 
-uses environment = Environment()
-
 var steady = Dictionary<String, Compiler.Value>()
 var getters = Dictionary<String, String>()
 var steady_locals = Dictionary<String, HighIntermediaryRepresentation.Values.Class.Object>()
@@ -12,17 +10,14 @@ var folded_keys = Dictionary<String, Boolean>()
 var names_read = Dictionary<String, Boolean>()
 var noting_reads = false
 var steady_attributes = SteadyAttributes()
-var whole: Boolean
-
-func Pass() {
-    whole = environment.optimizes_the_program
-}
+var whole = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.FoldedDictionaries.Pass]
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    whole = high.model.call.optimizes_the_program
     if whole {
         var steady_class_objects = Proofs.SteadyClassObjects.Proof()
         steady_class_objects.prove(high)
@@ -31,6 +26,7 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    whole = high.model.call.optimizes_the_program
     steady = high.steady_class_object_values
     high.built_functions.each(note_a_getter)
     fallback not getters.is_empty

@@ -97,8 +97,8 @@ The passes are found by their folder, and each says itself [which it follows](#h
 it registers, in its own setup, in
 order, with the stage's `register(proof)`, the proofs the build runs, each made there and never changed; the stage's
 `run` runs them in that order. That setup is the stage's list: there is no `every_pass.spite` or `every_proof.spite`
-(D1924). A pass that one build runs and another does not asks `Environment` in `should_run` (D5655); a pass that a build runs
-differently is a second class beside it, or reads what it does differently from `Environment` when it is made
+(D1924). A pass that one build runs and another does not asks its call in `should_run`, `high.call` (D5655); a pass that a build runs
+differently is a second class beside it, or reads what it does differently from its call when it runs
 ([settings_and_plan.md](settings_and_plan.md#no-stage-tests-the-mode)). `register` crashes once `run` has started. A high pass's entry is its folder's `pass.spite`
 (class `Pass`), and a folder may hold a second one; a low pass's entry class is named for the folder and is what the stage finds,
 and a low pass whose work is per function keeps that work in its `pass.spite` (`Pass(function)`), its entry class running it over every selected function (`LoweredProgram.is_selected`: every
@@ -497,8 +497,7 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
   where a range proves it as in any other function. The new functions are then placed right after the first
   function whose call the pass replaced, where the builder would have built them, so the order of the others stays
   as it was. `replaced` records the function a call reached before a pass
-  replaced it, for `unreached_functions`. In a build that keeps every observer (`Environment`'s
-  `leaves_out_unheard_observers` is false) the new functions tell theirs too.
+  replaced it, for `unreached_functions`. In a build that keeps every observer (`leaves_out_unheard_observers` is false) the new functions tell theirs too.
   A pass that leaves built functions out makes the context forget them (`keep_queued_only`), so a function a later
   pass asks for again is built again: a heap's functions asking for a `Buffer` function an earlier pass left out as
   unreached find it built, whatever else the program's system library happens to reach.
@@ -1838,7 +1837,7 @@ entry of the cache is kept under it.
 
 ### The build chooses which files are read
 
-Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` that `Environment` decides
+Which of the program's files the symbols stage reads is a `Symbols.ProgramReading` that the [call](settings_and_plan.md#the-call) decides
 (`SymbolTable.program_reading()`, D4531, mortaro/spite#864). `symbols/reached_files.spite` reads a file only once something names it or it reopens a class from outside; the
 rest is only noted for its mentions. `symbols/every_file.spite`, for `--validate-unreached` and for a session without hot reload
 (`--repl --hot-reload=false`, whose lines are compiled against the files as the program loaded them), reads every file

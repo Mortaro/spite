@@ -1,7 +1,5 @@
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 
-uses environment = Environment()
-
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
@@ -10,23 +8,21 @@ var replaced_name = ""
 var given_name = ""
 var model = Model.ProgramModel()
 var ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, false)
-var knows_every_class: Boolean
-
-func Pass() {
-    knows_every_class = environment.optimizes_the_program
-}
+var knows_every_class = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.LastCalls.Pass]
 }
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
-func should_run(_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    knows_every_class = high.model.call.optimizes_the_program
     return true
 }
 
 # ../../../documentation/high_representation.md#a-name-the-compiler-makes-lives-as-long-as-its-statement
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    knows_every_class = high.model.call.optimizes_the_program
     model = high.model
     ends = HighIntermediaryRepresentation.Ownership.SilentEnds(model, knows_every_class)
     high.built_functions.each(end_the_hidden_names_of)

@@ -1,7 +1,6 @@
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
 
 uses root_keys = Mapping.RootKeys()
-uses environment = Environment()
 uses part = Part()
 uses gathering = Diagnostics.Gathering()
 
@@ -24,12 +23,12 @@ func start(builder: HighIntermediaryRepresentation.Builder) {
     }
     var loaded = Loaded(symbols.map)
     var chosen = chosen_tests(builder.context, entry, loaded)
-    var text = source(entry, loaded, chosen)
+    var text = source(entry, loaded, chosen, program.call)
     symbols.add_a_generated_class(run_name, "{run_folder}/test_run.spite", text)
     var notes_text = "singleton\n\nvar notes = Dictionary<String, String>()\n"
     symbols.add_a_generated_class(notes_name, "{run_folder}/test_notes.spite", notes_text)
     var rooms = TestedRooms()
-    if rooms.is_noted {
+    if rooms.is_noted(program.call) {
         var rooms_text = rooms.source
         symbols.add_a_generated_class(rooms.class_name, "{run_folder}/tested_rooms.spite", rooms_text)
     }
@@ -66,9 +65,9 @@ func chosen_tests(
         gather(tests, entry, roots)
     }
     if part.is_one {
-        return tests_of_the_part(tests)
+        return tests_of_the_part(tests, context.program.call)
     }
-    var named = named_tests(tests)
+    var named = named_tests(tests, context.program.call)
     var split = Split(named)
     if split.pays(context.resolver.state.symbols) {
         var restarts = Fixes.Restarts()
@@ -88,7 +87,7 @@ func gather(tests: ProgramTests, entry: Model.ClassModel, roots: List<Mapping.Ma
 }
 
 # ../../documentation/settings_and_plan.md#a-large-test-run-is-compiled-in-parts
-func tests_of_the_part(tests: ProgramTests): ChosenTests {
+func tests_of_the_part(tests: ProgramTests, call: CompileCall): ChosenTests {
     var own = part.plan.tests_of(part.number)
     var started = tests.started(own, part.reads_every_class)
     var chosen = ChosenTests(started)
@@ -96,27 +95,28 @@ func tests_of_the_part(tests: ProgramTests): ChosenTests {
         chosen.generics = part.plan.generics
         chosen.notes = part.plan.generics.map_note()
         crash gathering.program_folder
-        var programs = PartPrograms(gathering.program_folder)
-        chosen.beside = programs.tests_beside()
+        var generating = Generators.GeneratorOfTheBuild(call)
+        var programs = PartPrograms(gathering.program_folder, generating.executable_ending)
+        chosen.beside = programs.tests_beside
     }
     return chosen
 }
 
 # ../../../documentation/testing.md#run-some-of-the-tests
-func named_tests(tests: ProgramTests): NamedTests {
-    var named = NamedTests(environment.test, tests)
-    if environment.test == every_test {
+func named_tests(tests: ProgramTests, call: CompileCall): NamedTests {
+    var named = NamedTests(call.test, tests)
+    if call.test == every_test {
         return named
     }
     named.find()
     var rule = Validators.CommandLine.NamedTest.Validator()
-    var answer = rule.check(environment.test, named)
+    var answer = rule.check(call.test, named)
     answer.tell()
     return named
 }
 
 # ../../documentation/settings_and_plan.md#a-test-run-starts-the-program-itself
-func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests): String {
+func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests, call: CompileCall): String {
     var written = root_keys.named_in_the_library(entry.key, entry.shown)
     var without_tests = "no test ran: {entry.shown} has no function whose name starts with 'test_'"
     if not loaded.example.is_empty {
@@ -125,7 +125,7 @@ func source(entry: Model.ClassModel, loaded: Loaded, chosen: ChosenTests): Strin
     var tester = "Spite.{Test.name}"
     var notes_text = chosen.notes.join("\\n")
     var rooms = TestedRooms()
-    var keeping_the_rooms = rooms.keeping
+    var keeping_the_rooms = rooms.keeping(call)
     var starts = Starts(entry, tester)
     chosen.started.each(starts.add)
     starts.start_beside(chosen.beside)

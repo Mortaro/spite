@@ -1,0 +1,53 @@
+# ../../../compiler/documentation/settings_and_plan.md#the-call
+
+var root: Path = "../compiler/compiler"
+var reading = List<String>()
+var known_places = ["fixes/restarts.spite"]
+
+var _the_command_line = "command_line/"
+var _made = "= Environment()"
+var _asked = "Environment()."
+
+# ../../../compiler/documentation/settings_and_plan.md#the-call
+func test_only_the_command_line_reads_the_environment() {
+    var top = Directory(root)
+    read_a_folder(top, "")
+    var elsewhere = reading.filter(is_not_a_known_place)
+    crash elsewhere.is_empty
+    crash reading.count == known_places.count
+}
+
+func is_not_a_known_place(place: String): Boolean {
+    return not known_places.contains(place)
+}
+
+func read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry, relative)
+            File: read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory, relative: String) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    var path = "{relative}{name}/"
+    fallback path != _the_command_line
+    read_a_folder(folder, path)
+}
+
+func read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    fallback text.contains(_made) or text.contains(_asked)
+    reading.append("{relative}{name}")
+}

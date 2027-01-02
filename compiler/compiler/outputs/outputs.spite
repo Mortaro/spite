@@ -22,7 +22,6 @@ type ProgramWriting {
 uses root_keys = Mapping.RootKeys()
 uses console = Console()
 uses cache = Cache()
-uses environment = Environment()
 var program = Program()
 
 var command_line = CommandLine()
@@ -52,7 +51,7 @@ func reads_the_sources_after(): Boolean {
     if writing.reads_the_sources {
         return true
     }
-    return not command_line.environment.inspect.is_empty
+    return not command_line.call.inspect.is_empty
 }
 
 func let_go_of_the_sources() {
@@ -82,14 +81,14 @@ func write_what_the_settings_ask(
     high: HighIntermediaryRepresentation.HighProgram,
     low: LowIntermediaryRepresentation.LoweredProgram?,
 ) {
-    if environment.inspects("high-ir") {
+    if command_line.call.inspects("high-ir") {
         write_high_ir(high)
         write_the_generated()
     }
     write_the_classes(_plain_classes)
     write_the_classes(_desugared_classes)
     fallback low
-    fallback environment.inspects("low-ir")
+    fallback command_line.call.inspects("low-ir")
     write_low_ir(low)
 }
 
@@ -124,7 +123,7 @@ func write_the_start_manifest(high: HighIntermediaryRepresentation.HighProgram, 
 
 # ../../../documentation/compiler.md#inspect-merged-classes
 func write_the_classes(form: String) {
-    fallback environment.inspects(form)
+    fallback command_line.call.inspects(form)
     var folder = inspected_path(form)
     remove_what_was_inspected(folder)
     var writer = FinalClasses(folder, symbols, program_model)
@@ -156,8 +155,8 @@ func inspected_path(form: String): String {
 
 # ../../../documentation/compiler.md#see-what-the-compiler-made
 func tell_what_was_inspected() {
-    fallback environment.tells_its_paths
-    var forms = environment.inspected()
+    fallback command_line.call.tells_its_paths
+    var forms = command_line.call.inspected()
     var index = 0
     while index < forms.count {
         var form = forms[index]
@@ -183,7 +182,7 @@ func run_the_started_program(serving: CommandLine.CompileServer.Launch) {
     if not serving.started_id.is_empty {
         runner.environment_variables["SPITE_COMPILE_SERVER"] = serving.started_id
     }
-    if environment.runs_the_tests {
+    if command_line.call.runs_the_tests {
         runner.environment_variables["SPITE_TEST"] = ""
         runner.environment_variables["SPITE_TEST_CACHE"] = command_line.named_cache_folder()
     }
@@ -256,7 +255,7 @@ func write_the_executable(generator: Generator) {
 
 # ../../../documentation/compiler.md#choose-the-outputs
 func tell_the_executable() {
-    fallback environment.tells_the_executable
+    fallback command_line.call.tells_the_executable
     var path = command_line.executable_path()
     tell_a_path(path)
 }
@@ -308,7 +307,7 @@ func write_the_class_names(low: LowIntermediaryRepresentation.LoweredProgram) {
 
 # ../../../documentation/repl.md#how-it-works
 func answer_unchanged(high: HighIntermediaryRepresentation.HighProgram) {
-    var development = Development()
+    var development = Development(command_line.call)
     var wiring = development.session()
     var session = wiring.told(high)
     session.each(say)
@@ -329,13 +328,13 @@ func write_the_reload(high: HighIntermediaryRepresentation.HighProgram, generato
 func written_reload(high: HighIntermediaryRepresentation.HighProgram, generator: Generator): List<String> {
     var told = List<String>()
     crash program_model.reload_host
-    var address: Long? = command_line.environment.reload_at
+    var address: Long? = command_line.call.reload_at
     crash address != null
     var names = Model.ReloadNames()
     names.changed_classes = high.reload_changed_classes
     program_model.order.each(names.add_a_class)
     generator.run_reload(program_model.reload_host, address, names)
-    var development = Development()
+    var development = Development(command_line.call)
     var wiring = development.session()
     var session = wiring.told(high)
     session.each(told.append)
@@ -524,10 +523,10 @@ func write_text(text: String, extension: String) {
 
 # ../../documentation/architecture.md#the-build-chooses-what-is-written
 func program_writing(): ProgramWriting {
-    if environment.reloads {
+    if command_line.call.reloads {
         return ReloadWriting()
     }
-    if environment.swaps_code {
+    if command_line.call.swaps_code {
         return HostedExecutableWriting()
     }
     return ExecutableWriting()

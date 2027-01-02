@@ -2,22 +2,22 @@
 
 uses root_keys = Mapping.RootKeys()
 uses typed_lines = Diagnostics.TypedLines()
-uses environment = Environment()
-var settings = Environment()
 
 var reads_the_console: Boolean
 var port: Integer
 var chooses_the_port: Boolean
 var continues_a_session: Boolean
 var answers_in_the_server: Boolean
+var executable_path: String
 
 # ../../documentation/architecture.md#a-session-is-wired-in-by-the-build
-func Session() {
-    reads_the_console = environment.reads_the_console
-    port = environment.repl_port
+func Session(call: CompileCall) {
+    reads_the_console = call.reads_the_console
+    port = call.repl_port
     chooses_the_port = port == 0
-    continues_a_session = environment.continues_a_session
-    answers_in_the_server = environment.answers_in_the_server
+    continues_a_session = call.continues_a_session
+    answers_in_the_server = call.answers_in_the_server
+    executable_path = call.executable_path
 }
 
 # ../../../documentation/repl.md#how-it-works
@@ -140,7 +140,7 @@ func write_a_session_file(path: Path, text: String) {
 
 # ../../../documentation/repl.md#typing-spite-into-a-running-program
 func typed_session(): String {
-    var executable = settings.executable_path
+    var executable = executable_path
     fallback continues_a_session and not executable.is_empty
     var systems = Generators.Systems()
     var stem = systems.without_the_ending(executable)

@@ -1,7 +1,6 @@
 # ../../documentation/cache.md#units
 
 uses cache = Cache()
-uses environment = Environment()
 uses gathering = Diagnostics.Gathering()
 uses generated_lines = Diagnostics.GeneratedLines()
 
@@ -90,7 +89,7 @@ func desugared(
         desugaring.run(parsing, tree)
         return tree
     }
-    var early_key = desugared_key_of(parsing)
+    var early_key = desugared_key_of(parsing, symbols)
     var record = cache.record_of(early_key)
     if record {
         var today = desugaring.answers_now(record, tree)
@@ -129,11 +128,11 @@ func desugared(
 }
 
 # ../../documentation/cache.md#the-desugared-entry
-func desugared_key_of(parsing: AbstractSyntaxTree): String {
+func desugared_key_of(parsing: AbstractSyntaxTree, symbols: Symbols.SymbolTable): String {
     var read_key = key_of(parsing)
     var key = Key("desugared", _desugared_version)
     key.add(read_key)
-    var adds_live_hooks = environment.adds_live_hooks
+    var adds_live_hooks = symbols.call.adds_live_hooks
     key.add_flag(adds_live_hooks)
     return key.text
 }

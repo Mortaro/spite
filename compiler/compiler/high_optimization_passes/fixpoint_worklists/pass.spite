@@ -1,7 +1,5 @@
 # ../../../documentation/optimizations.md#a-fixed-point-loop-revisits-only-the-passes-whose-inputs-changed
 
-uses environment = Environment()
-
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -29,23 +27,21 @@ var emptiness: Model.FunctionModel = no_function
 var stem = ""
 var relations = List<String>()
 var made_count = 0
-var whole: Boolean
-
-func Pass() {
-    whole = environment.optimizes_the_program
-}
+var whole = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.PreloadedTexts.Pass]
 }
 
 func should_run(checked: HighIntermediaryRepresentation.HighProgram): Boolean {
+    whole = checked.model.call.optimizes_the_program
     var fixpoint_loops = Proofs.FixpointLoops.Proof(whole)
     fixpoint_loops.prove(checked)
     return not checked.fixpoint_worklists.is_empty
 }
 
 func optimized(checked: HighIntermediaryRepresentation.HighProgram) {
+    whole = checked.model.call.optimizes_the_program
     crash checked.context
     high = checked
     context = checked.context

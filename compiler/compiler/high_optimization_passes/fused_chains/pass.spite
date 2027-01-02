@@ -1,7 +1,5 @@
 # ../../../documentation/optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop
 
-uses environment = Environment()
-
 var no_program = Model.ProgramModel()
 var no_folders = Mapping.FolderMap()
 var no_table = Symbols.SymbolTable(no_folders)
@@ -19,22 +17,19 @@ var fused_keys = List<String>()
 var proving = Proofs.ChainsLeaveTheirList.Proof(no_high)
 var maps_apart = MapsApart(no_high, chain, proving)
 var library_members = Symbols.LibraryMembers()
-var keeps_to_its_first_items: Boolean
-
-# ../../../documentation/hot_reload.md#a-reload-asks-again-which-chains-are-one-loop
-func Pass() {
-    keeps_to_its_first_items = environment.translates_alone
-}
+var keeps_to_its_first_items = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.SetupListCalls.Pass]
 }
 
 func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    keeps_to_its_first_items = high.model.call.translates_alone
     return high.is_optimized
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    keeps_to_its_first_items = high.model.call.translates_alone
     start_on(high)
     var written = high.built_functions.copy()
     fuse_the_chains_in(written)
@@ -45,6 +40,7 @@ func fused_again(
     high: HighIntermediaryRepresentation.HighProgram,
     rebuilt: List<HighIntermediaryRepresentation.HighFunction>,
 ): List<HighIntermediaryRepresentation.HighFunction> {
+    keeps_to_its_first_items = high.model.call.translates_alone
     start_on(high)
     proving.read_from(high.assignments)
     fused_keys = List<String>()

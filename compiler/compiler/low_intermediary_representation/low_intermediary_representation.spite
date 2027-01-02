@@ -63,7 +63,7 @@ func LowIntermediaryRepresentation(starting_high: HighIntermediaryRepresentation
 func run(): LoweredProgram {
     var lowering = Lowering(high)
     lowering.program.settings = settings_of_the_build()
-    var development = Development()
+    var development = Development(high.model.call)
     lowering.additions = development.lowering_additions()
     lowering.counts_like_the_running = counts_like_the_running
     lowering.counts_in_states_like_the_running = counts_in_states_like_the_running
@@ -77,17 +77,17 @@ func run(): LoweredProgram {
 
 # ../../documentation/architecture.md#the-lowering-is-given-its-settings
 func settings_of_the_build(): LoweringSettings {
-    var swaps_code = high.call.swaps_code
+    var swaps_code = high.model.call.swaps_code
     var settings = LoweringSettings()
     settings.swaps_code = swaps_code
-    settings.checks_the_memory = high.call.debug_memory
-    settings.watches_the_counts = high.call.watches_the_counts and not swaps_code
-    settings.jumps_over_sleeps = high.call.jumps_over_sleeps
+    settings.checks_the_memory = high.model.call.debug_memory
+    settings.watches_the_counts = high.model.call.watches_the_counts and not swaps_code
+    settings.jumps_over_sleeps = high.model.call.jumps_over_sleeps
     settings.counts_the_work = checks.counts_the_work and not swaps_code
-    settings.forgotten_class = high.call.forgotten_class
-    settings.keeps_every_fallback = high.call.keeps_every_fallback
-    settings.keeps_the_drop_places = high.call.inspects("low-ir")
-    var generating = Generators.GeneratorOfTheBuild(high.call)
+    settings.forgotten_class = high.model.call.forgotten_class
+    settings.keeps_every_fallback = high.model.call.keeps_every_fallback
+    settings.keeps_the_drop_places = high.model.call.inspects("low-ir")
+    var generating = Generators.GeneratorOfTheBuild(high.model.call)
     settings.struct_passing = generating.target().convention()
     return settings
 }

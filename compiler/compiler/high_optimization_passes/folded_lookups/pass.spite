@@ -1,26 +1,21 @@
 # ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
 
-uses environment = Environment()
-
 var program = Model.ProgramModel()
 var tree_names = AbstractSyntaxTree.Markup.TreeNames()
 var checked = List<HighIntermediaryRepresentation.Values.Call>()
-var folds_the_steps: Boolean
-
-# ../../../documentation/optimizations.md#a-lookup-at-one-distance-reads-its-parents
-func Pass() {
-    folds_the_steps = not environment.swaps_code
-}
+var folds_the_steps = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.WrittenBackItems.Pass]
 }
 
-func should_run(_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    folds_the_steps = not high.model.call.swaps_code
     return true
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
+    folds_the_steps = not high.model.call.swaps_code
     crash high.context
     program = high.model
     var rewriting = HighOptimizationPasses.Rewriting(this)
