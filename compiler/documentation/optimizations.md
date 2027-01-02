@@ -6403,10 +6403,18 @@ less the lowest one, shifted by the size of an answer, added to the table's addr
   so a stop keeps its message and its line.
 - **An answer's size**: each entry takes the fewest bytes its answers need, 1, 2, 4 or 8, read with their sign.
 - **Where**: the low pass `low_optimization_passes/answer_tables`, right before the inlining, so the callee is still a
-  call. Calls with the same callee and the same inputs share one table. A development build runs no pass.
+  call. Calls with the same callee and the same inputs share one table, and at most 4 tables are tried for one callee.
+  A development build runs no pass.
+- **Which values a parameter holds**: the lowering notes them for a `Boolean` (0 and 1) and an enum (its numbers) on
+  `LowFunction.parameter_values`. When [copies per type](#copies-per-type-that-are-the-same-are-joined-first) that
+  hold different values are joined, the one that stays forgets them.
 
-What a moron can observe: the time and the size of the executable. Measured (2027-01-02, Linux, a release build): the
-program of the issue, 200 000 calls of a function of 200 steps, went from 175 ms to 2 ms.
+What a moron can observe: the time and the size of the executable. Measured once (2027-01-02, Linux, release builds,
+200 000 calls of a function of 200 steps): with a number from 0 to 63, 175 ms to 1 ms; with an enum of four values,
+180 ms to 1 ms.
+
+- **Checked by**: tests/optimizing/a_pure_function_of_few_inputs_is_a_table, which also holds the calls that stay: an
+  open range, a call outside a loop, a cheap function and an input that stops.
 
 ## What the evaluation while compiling stops at
 
