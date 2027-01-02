@@ -363,9 +363,21 @@ func fact_value_of(condition: Compiler.Expression, fact_path: String, is_recheck
     if is_rechecked {
         state.context.rechecked_path = fact_path
     }
+    var reads_before = state.context.narrowed_reads.count
     var written_value = state.values.value_of(condition, null)
     state.context.rechecked_path = outer_rechecked
+    mark_the_reads_of_a_fact(reads_before)
     return written_value
+}
+
+# ../../../documentation/proofs.md#a-key-that-runs-something-is-asked-again
+func mark_the_reads_of_a_fact(reads_before: Integer) {
+    var index = reads_before
+    while index < state.context.narrowed_reads.count {
+        var read = state.context.narrowed_reads[index]
+        read.is_of_a_fact = true
+        index = index + 1
+    }
 }
 
 func read_a_negated_count(

@@ -141,6 +141,7 @@ var place_functions = [
     "func at_a_statement(): List<Fixes.PlaceBeingFixed.Kind> \{"
     "func at_a_recorded_site(): List<Fixes.PlaceBeingFixed.Kind> \{"
     "func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> \{"
+    "func after_the_fixes(): List<Fixes.PlaceBeingFixed.Kind> \{"
 ]
 var rule_functions = [
     "func runs_after(): List<Class> \{"
@@ -165,6 +166,7 @@ func CompilerRulesAreValidators() {
     refuse_the_stopping_sample()
     refuse_the_misfit_samples()
     refuse_the_misfit_rules()
+    refuse_a_fix_named_outside_its_folder()
     refuse_the_tree_fix_by_name()
 }
 
@@ -241,8 +243,48 @@ func refuse_the_misfit_rules() {
     helper.each(print_a_sample_problem)
 }
 
+# ../../../../compiler/documentation/architecture.md#a-fix-after-building
+func refuse_a_fix_named_outside_its_folder() {
+    var problems = List<String>()
+    var text = "    var turning = Fixes.AfterBuilding.SingletonUse.Fix()\n    var proof = Proofs.RulesAfterBuilding.Proof()"
+    note_a_fix_named_outside_its_folder("high_intermediary_representation/building/sample.spite", text, problems)
+    if problems.count == 1 {
+        console.print(
+            "a fix after building named outside its folder is refused: the builder hands the place to the folder's class",
+        )
+        return
+    }
+    console.print("the fix named outside its folder was not refused as it should be:")
+    problems.each(print_a_sample_problem)
+}
+
+# ../../../../compiler/documentation/architecture.md#a-fix-after-building
+func note_a_fix_named_outside_its_folder(path: String, text: String, problems: List<String>) {
+    fallback not path.starts_with("fixes/after_building/") and path != "fixes/literal_items.spite"
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var parts = lines[index].split("AfterBuilding.")
+        var position = 1
+        while position < parts.count {
+            var before = parts[position - 1]
+            var named = parts[position].split(".")
+            var stands_alone = before.ends_with(".") or before.ends_with(" ") or before.ends_with("(")
+            if stands_alone and named.count > 1 and named[1].starts_with("Fix") {
+                var fix_name = named[0]
+                problems.append(
+                    "names the fix '{fix_name}' after building: hand the place to Fixes.AfterBuilding, which asks the fixes that belong there",
+                )
+            }
+            position = position + 1
+        }
+        index = index + 1
+    }
+}
+
 # ../../../../compiler/documentation/architecture.md#a-fix-on-the-tree
 func note_the_misfits(path: String, text: String, problems: List<String>) {
+    note_a_fix_named_outside_its_folder(path, text, problems)
     if tree_folders_searched.any(path.starts_with) {
         note_a_misfit(path, "fix.spite", fix_functions, text, problems)
         note_a_tree_fix_without_a_moment(path, text, problems)
@@ -313,7 +355,7 @@ func note_a_fix_without_a_place(path: String, text: String, problems: List<Strin
     var lines = text.split("\n")
     fallback not place_functions.any(lines.contains)
     problems.append(
-        "does not say which places it is for: it has none of 'at_a_name', 'at_a_value', 'at_a_statement', 'at_a_recorded_site' and 'over_the_built_program'",
+        "does not say which places it is for: it has none of 'at_a_name', 'at_a_value', 'at_a_statement', 'at_a_recorded_site', 'over_the_built_program' and 'after_the_fixes'",
     )
 }
 

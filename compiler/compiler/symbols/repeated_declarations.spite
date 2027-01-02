@@ -259,6 +259,19 @@ func declared_here(written: String): Compiler.Declaration? {
     return null
 }
 
+# ../../documentation/fixes.md#a-moved-union-names-its-classes-from-where-it-lands
+func is_declared_in(tree: AbstractSyntaxTree.Shapes.SourceFile, name: String): Boolean {
+    var index = 0
+    while index < tree.declarations.count {
+        var declaration = tree.declarations[index]
+        if declares_a_type_named(declaration, name) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
 func declares_a_type_named(declaration: Compiler.Declaration, written: String): Boolean {
     switch declaration {
         AbstractSyntaxTree.Shapes.Declarations.SingletonDeclaration: return false
@@ -457,11 +470,29 @@ func decide_with_the_entry(repeat: Repetition, entry: AbstractSyntaxTree.Shapes.
     }
     fallback not repeat.entry_holds_a_copy
     reading_tree = entry
-    if declared_here(repeat.name) {
+    var own = declared_here(repeat.name)
+    if own and says_the_same(repeat, own) {
+        repeat.entry_declares_it = true
+        return
+    }
+    if own {
         repeat.stays = 'two_contents'
         return
     }
     decide_the_plain_name(repeat)
+}
+
+# ../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
+func says_the_same(repeat: Repetition, own: Compiler.Declaration): Boolean {
+    being_read = repeat.name
+    read_names = List<String>()
+    if repeat.kind == "union" and own.class == AbstractSyntaxTree.Shapes.Declarations.UnionDeclaration {
+        return content_of_a_union(own) == repeat.content
+    }
+    if repeat.kind == "type" and own.class == AbstractSyntaxTree.Shapes.Declarations.TypeDeclaration {
+        return content_of_a_type(own) == repeat.content
+    }
+    return false
 }
 
 func decide_the_plain_name(repeat: Repetition) {

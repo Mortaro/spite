@@ -1,15 +1,11 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var server = Tcp.Server()
 var messages = Udp.Server()
 
-var _port = ports.take_for("first")
-
 # ../../../../compiler/documentation/systems.md#one-program-is-lowered-alike-for-every-system
 func ProcessesAndSocketsAreLoweredAlike() {
-    load "../../../.shared/free_port"
     var echoing = Process("echo", ["ok"])
     var ended = echoing.run()
     crash ended != null
@@ -18,9 +14,9 @@ func ProcessesAndSocketsAreLoweredAlike() {
     console.print("{ended} {said.trimmed}")
     var beside = Process("echo", ["beside"])
     crash beside.start()
-    crash server.listen_locally(_port)
+    crash server.listen_at_any_free_port()
     var client = Tcp.Client()
-    crash client.connect_locally(_port)
+    crash client.connect_locally(server.port)
     var peer = server.accept()
     crash peer
     crash client.write_line("hello")
@@ -30,7 +26,7 @@ func ProcessesAndSocketsAreLoweredAlike() {
     client.close()
     peer.close()
     server.close()
-    crash messages.open_locally(_port)
+    crash messages.listen_at_any_free_port()
     var pause = Duration(5, 'milliseconds')
     program.sleep(pause)
     var home = program.environment("HOME")

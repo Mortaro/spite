@@ -1,0 +1,43 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _rounds = 4
+var _inputs = 2
+var _steps = 60000
+var _modulus = 1009
+
+# ../../../../compiler/documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func ASlowPureFunctionOfFewInputsStaysACall() {
+    load "../../../.shared/written_code"
+    var total = answers_total(_rounds)
+    console.print("the total of the answers: {total}")
+    tell("a slow answer")
+}
+
+func tell(words: String) {
+    var lines = code.low_of_every("ASlowPureFunctionOfFewInputsStaysACall")
+    var worked = code.how_many(lines, ".slow(") + code.how_many(lines, "= 31 |")
+    var tables = code.how_many(lines, "width=bits_16 is_signed=true")
+    console.print("{words} is worked out when the program runs: {worked > 0}, read from a table: {tables > 0}")
+}
+
+func answers_total(rounds: Integer): Integer {
+    var total = 0
+    var round = 0
+    while round < rounds {
+        var answer = slow(round % _inputs)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func slow(seed: Integer): Integer {
+    var value = seed
+    var step = 0
+    while step < _steps {
+        value = (value * 31 + step) % _modulus
+        step = step + 1
+    }
+    return value
+}
