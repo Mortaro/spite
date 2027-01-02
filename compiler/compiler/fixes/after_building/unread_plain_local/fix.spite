@@ -5,7 +5,7 @@ var empty_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
 var walk = AbstractSyntaxTree.Walk(empty_file)
 var class_name = ""
 var function_name = ""
-var removed_texts = List<String>()
+var removal = Fixes.RemovedLocals()
 var rule = Validators.TreeRules.UnusedNames.Validator()
 var found_problems = List<Diagnostics.Problem>()
 
@@ -13,31 +13,18 @@ func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
     return ['functions']
 }
 
-func after_the_fixes(): List<Fixes.PlaceBeingFixed.Kind> {
-    return ['worked_out_locals']
-}
-
 func must_run_after(): List<Class> {
     return [IgnoredParameter.Fix]
 }
 
 func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
-    if being_fixed.kind == 'worked_out_locals' {
-        crash being_fixed.tree
-        return not being_fixed.tree.declarations.is_empty
-    }
     crash being_fixed.walk
     return not being_fixed.walk.function_declarations.is_empty
 }
 
 func rewrite(being_fixed: Fixes.PlaceBeingFixed) {
-    crash being_fixed.tree
+    crash being_fixed.walk and being_fixed.tree
     rule = Validators.TreeRules.UnusedNames.Validator()
-    if being_fixed.kind == 'worked_out_locals' {
-        being_fixed.found = fixed_after_a_fix(being_fixed.tree, being_fixed.class_name)
-        return
-    }
-    crash being_fixed.walk
     rule.table = being_fixed.symbols
     var removed = fixed(being_fixed.walk, being_fixed.class_name)
     var index = 0
@@ -58,41 +45,6 @@ func fixed(starting_walk: AbstractSyntaxTree.Walk, starting_class_name: String):
     return found_problems
 }
 
-# ../../../../../documentation/style.md#nothing-unused
-func fixed_after_a_fix(
-    tree: AbstractSyntaxTree.Shapes.SourceFile,
-    starting_class_name: String,
-): List<Diagnostics.Problem> {
-    class_name = starting_class_name
-    found_problems = List<Diagnostics.Problem>()
-    var goes_on = true
-    while goes_on {
-        var removed_before = found_problems.count
-        walk = AbstractSyntaxTree.Walk(tree)
-        walk.function_declarations.each(fix_what_was_worked_out)
-        goes_on = found_problems.count > removed_before
-    }
-    return found_problems
-}
-
-func fix_what_was_worked_out(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
-    fallback function.body
-    function_name = function.declared_key
-    rule.read_a_function(walk, class_name, function)
-    walk.statements.each(remove_what_was_worked_out)
-}
-
-func remove_what_was_worked_out(found: AbstractSyntaxTree.Walk.Found.Statement) {
-    var answer = rule.check_a_worked_out_removal(found)
-    fallback answer.is_fixable
-    var statement = found.statement
-    crash statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement
-    removed_texts = List<String>()
-    remove_the_statement(found)
-    var text = "'{statement.name}' was read only by code a fix took out, and its value was worked out while compiling; removed it"
-    note_a_removal(statement, text)
-}
-
 func fix_function(function: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration) {
     fallback function.body
     function_name = function.declared_key
@@ -111,10 +63,10 @@ func fix_found(found: AbstractSyntaxTree.Walk.Found.Statement) {
         var held = found.holder.statements[index]
         if held.line == statement.line and held.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
             var removed_text = code.of_a_statement(held)
-            removed_texts = [removed_text]
+            removal.removed_texts = [removed_text]
             found.holder.statements.remove_at(index)
             var writes = rule.writes_of(statement.name)
-            writes.each(remove_the_statement)
+            writes.each(removal.remove_the_statement)
             note_it(statement)
             return
         }
@@ -127,35 +79,6 @@ func note_it(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement) 
     if rule.is_written(statement.name) {
         text = "'{statement.name}' was never read, and nothing written to it does anything; removed it and every write"
     }
-    note_a_removal(statement, text)
-}
-
-func note_a_removal(statement: AbstractSyntaxTree.Shapes.Statements.VariableStatement, text: String) {
-    var problem = Diagnostics.Problem(walk.file.path, statement.line, text)
-    problem.class_name = class_name
-    problem.function_name = function_name
-    problem.is_fix = true
-    var removed = removed_texts.join("\n")
-    problem.removes(removed)
+    var problem = removal.problem_of(walk.file.path, statement, text, class_name, function_name)
     found_problems.append(problem)
-}
-
-func remove_the_statement(found: AbstractSyntaxTree.Walk.Found.Statement) {
-    crash found.holder
-    crash found.statement
-    remove_from(found.holder, found.statement)
-}
-
-func remove_from(holder: AbstractSyntaxTree.Shapes.Statements.Block, removed: Compiler.WrittenStatement) {
-    var index = holder.statements.count - 1
-    while index >= 0 {
-        var held = holder.statements[index]
-        crash held
-        if held.line == removed.line {
-            var removed_text = code.of_a_statement(held)
-            removed_texts.append(removed_text)
-            holder.statements.remove_at(index)
-        }
-        index = index - 1
-    }
 }

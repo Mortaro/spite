@@ -2454,16 +2454,17 @@ A fix for places of two times has both functions (`pseudo_literal`). The six are
 through a type may run any class that fits it, so with one type for all, resolving a name or telling an error would be taken to run
 `inner_call`, which writes to every call, and nothing the builder proved about a call would outlast it. A type test is a fix of its own time for the same
 reason: it builds values itself. The sixth is apart for the same reason again: the writer runs it after every other fix, and a call
-through `FinishedFix` there would be taken to run `inner_call` too, so nothing the writer proved before it would outlast it. [placed_fixes.spite](../compiler/fixes/placed_fixes.spite) holds the fixes of one time by their kind.
+through `FinishedFix` there would be taken to run `inner_call` too, so nothing the writer proved before it would outlast it. For
+that reason `worked_out_local` is a fix apart from `unread_plain_local`: a call of a fix runs its whole `rewrite`. [placed_fixes.spite](../compiler/fixes/placed_fixes.spite) holds the fixes of one time by their kind.
 
 When no fix rewrote the place, `being_fixed.tell_what_stays()` tells `being_fixed.answer` as the error it is, and
 `tell_what_stays_and_go_on()` tells it and still checks the rest of the function. Two fixes stand at one kind where one
 follows the other: `proven_check` after `known_if` at a `check`, and `unread_plain_local` after `ignored_parameter` at the
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it,
-and one that finds errors for the caller to tell leaves them in `found`: `unread_plain_local` at the `worked_out_locals` of a file
-that other fixes rewrote. A rewriting that a fix elsewhere also needs is a class beside the folder, such as
-[turned_singleton.spite](../compiler/fixes/turned_singleton.spite), so no file outside the folder names a fix of it.
+and one that finds errors for the caller to tell leaves them in `found`: `worked_out_local` at the `worked_out_locals` of a file
+that other fixes rewrote. What two fixes share is a class beside the folder, such as
+[turned_singleton.spite](../compiler/fixes/turned_singleton.spite) and [removed_locals.spite](../compiler/fixes/removed_locals.spite), so no file outside the folder names a fix of it.
 `compiler_rules_are_validators` refuses one that does. The one left is
 [literal_items.spite](../compiler/fixes/literal_items.spite), which only `pseudo_literal` calls, and which asks that fix for each item's literal.
 
