@@ -71,3 +71,7 @@ Its session stands still. Make your branch from `claude/...` of #2176 (`gh pr vi
 ## both_systems: mortaro/spite#1579
 
 Tests about something that Linux has too but that run on Windows only. Read the rule first ("A test about one system" in tests/README.md): a feature of one system keeps its `fallback` with its reason, general behaviour runs on both. Make the list of what is left today, sort it into the two groups in the pull request, and move the general ones, a topic at a time. A general test that then fails on Linux has found a fault: repair it if it is small, else leave the test in and name it under "Found" with its smallest program.
+
+## two_refusals: mortaro/spite#2209
+
+The compiler stops with its own crash report after the first refusal, when a second function holds another one. Base: `landing_54`. The issue has the program. Begin with the question which value is read by name and not found at `context.spite` (`class_of`): a refused expression should leave something that the rest of the building can ask for its class, as other refusals do (look how the builder goes on after `unknown_member`). Repair it there, not with a check at the one place that stops. Then try ten other pairs of refusals in two functions (an unknown function, a value that may be null, a wrong argument, a missing attribute, each after the other) and add those that stop it to the test. Near tests: conditions, unions, missing_values, classes.
