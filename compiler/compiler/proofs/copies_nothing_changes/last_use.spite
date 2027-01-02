@@ -53,8 +53,17 @@ func is_a_holder_read(value: Compiler.Value): Boolean {
 
 func note_a_new_holder(statement: Compiler.Statement) {
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
-        holding.append(statement.name)
+        if may_hold(statement.declared_type) {
+            holding.append(statement.name)
+        }
     } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
-        holding.append(statement.name)
+        fallback statement.value
+        if may_hold(statement.value.value_type) {
+            holding.append(statement.name)
+        }
     }
+}
+
+func may_hold(held: Model.Type): Boolean {
+    return held.kind != 'scalar' and held.kind != 'enumeration' and held.kind != 'nothing'
 }
