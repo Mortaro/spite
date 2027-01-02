@@ -7008,8 +7008,8 @@ reads every attribute it fills, in every class it reaches. What only that functi
 - **How**: `Arguments.fitted_or_kept` keeps an argument whose type is a class that fits the parameter
   (`TypedCopies.copied_type`: a member of the union, a class with the `type`'s members, the same generic with each
   bound type the same or such a class), and `TypedCopies.copy_for` makes the copy with those parameters retyped,
-  which the builder builds from the same declaration. In the copy a class test on a value of one class is decided
-  (`Operators.copied_class_test`) and a `switch` on such a parameter builds the case naming its class
+  which the builder builds from the same declaration. In the copy, as anywhere, a class test on a value of one class
+  is decided by the value's type alone (`Operators.known_class_test`, `TypeTests.holds_one_class`, D5836) and a `switch` on such a parameter builds the case naming its class
   (`Switches.case_of_the_copied_class`); neither is a decided condition to fix, since the copy is walked. Copies whose
   lowered code is the same are joined before the first low pass and folded again after the last one by
   `identical_functions`, which compares that code
