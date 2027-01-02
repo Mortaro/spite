@@ -2491,6 +2491,8 @@ program on under its own name, is never judged.
   writes is refused too.
 - **A loop** that writes and whose condition and body never reach the function is marked once, before it: nothing asks between the mark and
   the end of the loop. A `return` that writes keeps its answer in a name, is marked and then answers the name.
+- **The defaults** of the entry class run before anything can ask, and other passes count on their shape, so nothing is added to them:
+  the flag starts as `false` because an object is made with every byte 0.
 - **One object**: the flag is an attribute of the entry object, so a program that makes its entry class again keeps nothing.
 - **Other threads**: a program that starts calls, that C may call back, or with a `drop()` of its own keeps nothing. Loops are split over
   threads after this pass, and a kept function writes its object, so no split loop asks it.
