@@ -292,9 +292,11 @@ long chain still reads each left side once, as below. The building itself reads 
   (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does. A value that may be null and was
   proven present before the test is read as proven there, also when a call stood in between: the test asks again, and the
   proof of the class that is left begins where the value was proven present, so a call in between that may change it undoes both.
+  What the earlier sides and links rule out is gathered only at a class test, and only when enough of them stand before it to leave one class,
+  so a long `or` without one costs nothing.
 - **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
 - **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
-- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`, `type_proven_before`),
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `gather_what_is_denied`, `type_proven_before`),
   called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
   `built_up_to_its_else_if`).
 - **Checked by**: tests/conditions/an_else_knows_the_one_class_left, tests/conditions/a_class_ruled_out_before_a_call_is_asked_again.
