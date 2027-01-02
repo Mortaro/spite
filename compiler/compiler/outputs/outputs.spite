@@ -441,7 +441,29 @@ func write_high_ir(high: HighIntermediaryRepresentation.HighProgram) {
         var fill_times = repeated.text
         pieces.add(fill_times)
     }
+    pieces.add(short_texts_told(high))
     tell_the_pieces(pieces)
+}
+
+# ../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func short_texts_told(high: HighIntermediaryRepresentation.HighProgram): String {
+    var lines = List<String>()
+    if not high.short_texts_in_their_object.is_empty {
+        var inside = high.short_texts_in_their_object.join(", ")
+        lines.append("short texts in their object: {inside}\n")
+    }
+    var apart = high.short_texts_apart.keys()
+    var order = Compiler.TextOrder()
+    var sorted = order.sorted(apart)
+    var index = 0
+    while index < sorted.count {
+        var key = sorted[index]
+        var why = high.short_texts_apart[key]
+        crash why != null
+        lines.append("short text apart from its object: {key}: {why}\n")
+        index = index + 1
+    }
+    return lines.join("")
 }
 
 func write_the_generated() {

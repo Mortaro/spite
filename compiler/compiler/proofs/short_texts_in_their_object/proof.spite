@@ -1,0 +1,281 @@
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+
+var no_program = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var keeping = DropsKeepNothingOfThis.Keeping(high)
+var seen = List<String>()
+var refused = Dictionary<String, String>()
+var library_members = Symbols.LibraryMembers()
+var text_buffer = "String.{library_members.buffer}"
+var text_owners = ["String", "Buffer"]
+var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
+
+var _this = -1
+
+func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    high.short_texts_in_their_object = List<String>()
+    fallback high.is_optimized
+    keeping = DropsKeepNothingOfThis.Keeping(high)
+    keeping.counts_what_it_cannot_see = true
+    high.built_functions.each(walk_a_function)
+    high.short_texts_apart = refused
+    fallback not refused.contains(text_buffer)
+    high.short_texts_in_their_object = seen.filter(is_not_refused)
+}
+
+func is_not_refused(key: String): Boolean {
+    return key != text_buffer and not refused.contains(key)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func is_followed(attribute: Model.AttributeModel): Boolean {
+    var key = attribute.key
+    if key == text_buffer {
+        return true
+    }
+    var of_type = attribute.attribute_type
+    var is_a_text = of_type.kind == 'object' and of_type.name == "String" and not of_type.is_nullable
+    return is_a_text and not text_owners.contains(attribute.owner)
+}
+
+func note_seen(attribute: Model.AttributeModel) {
+    var key = attribute.key
+    fallback not seen.contains(key)
+    seen.append(key)
+}
+
+func refuse(key: String, why: String) {
+    fallback not refused.contains(key)
+    refused[key] = why
+}
+
+func walk_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    walk_a_block(function.body)
+}
+
+func walk_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(walk_a_statement)
+}
+
+func walk_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: look_at(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: look_at(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: walk_an_attribute_write(statement)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: walk_a_shape_write(statement)
+        HighIntermediaryRepresentation.Statements.Evaluate: walk_both(statement.value, statement.waited)
+        HighIntermediaryRepresentation.Statements.Return: look_at(statement.value)
+        HighIntermediaryRepresentation.Statements.If: walk_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: walk_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Block: walk_a_block(statement)
+        HighIntermediaryRepresentation.Statements.Stop: walk_a_stop(statement)
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        look_at(current.condition)
+        walk_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            walk_a_block(current.else_branch)
+        }
+    }
+}
+
+func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    look_at(loop.condition)
+    walk_a_block(loop.body)
+}
+
+func walk_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    stop.shown.each(look_at_present)
+    look_at(stop.then)
+}
+
+func walk_both(first: Compiler.Value?, second: Compiler.Value?) {
+    look_at(first)
+    look_at(second)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
+    look_at_an_operand(written.object)
+    var attribute = written.attribute
+    if is_followed(attribute) {
+        note_seen(attribute)
+    }
+    var read = followed_read_in(written.value)
+    if read and read.attribute.key == attribute.key {
+        look_at(read.object)
+        return
+    }
+    look_at(written.value)
+}
+
+func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
+    walk_both(written.object, written.value)
+    refuse_the_fillers(written.shape, written.member, "it is written through the shape '{written.shape.key}'")
+}
+
+func refuse_the_fillers(shape: Model.ShapeModel, member: String, why: String) {
+    var fillers = high.model.fillers_of(shape.key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        refuse("{filler.name}.{member}", why)
+        if member.starts_with("get_") or member.starts_with("set_") {
+            var named = member.slice(4, member.length)
+            crash named != null
+            refuse("{filler.name}.{named}", why)
+        }
+        index = index + 1
+    }
+}
+
+func look_at_present(value: Compiler.Value) {
+    look_at(value)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func followed_read_in(value: Compiler.Value?): HighIntermediaryRepresentation.Values.AttributeRead? {
+    var inner = value
+    while inner.class == HighIntermediaryRepresentation.Values.Conversion and plain_conversions.contains(inner.kind) {
+        inner = inner.converted
+    }
+    fallback inner.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback is_followed(inner.attribute)
+    return inner
+}
+
+func look_at(value: Compiler.Value?) {
+    fallback value
+    switch value {
+        HighIntermediaryRepresentation.Values.AttributeRead: look_at_a_read(value)
+        HighIntermediaryRepresentation.Values.Call: look_at_a_call(value)
+        HighIntermediaryRepresentation.Values.MakeObject: look_at_a_making(value)
+        HighIntermediaryRepresentation.Values.ShapeCall: look_at_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.Function.Value: look_at(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: look_at_a_value_call(value)
+        HighIntermediaryRepresentation.Values.Conversion: look_at(value.converted)
+        HighIntermediaryRepresentation.Values.Class.OfValue: look_at(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: look_at(value.tested)
+        HighIntermediaryRepresentation.Values.ForeignCall: look_at_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.MachineOperation: look_at_a_chain(value)
+        HighIntermediaryRepresentation.Values.Negation: look_at(value.negated)
+        HighIntermediaryRepresentation.Values.NumberRoom: walk_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.PresenceTest: look_at_a_presence_test(value)
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.LocalRead: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+    }
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func look_at_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
+    look_at_an_operand(read.object)
+    var attribute = read.attribute
+    fallback is_followed(attribute)
+    note_seen(attribute)
+    refuse(attribute.key, "it is read where the text is kept")
+}
+
+func look_at_a_presence_test(test: HighIntermediaryRepresentation.Values.PresenceTest) {
+    look_at_an_operand(test.tested)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    hand(call.function, _this, call.receiver)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        hand(call.function, index, argument)
+        index = index + 1
+    }
+}
+
+func look_at_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    if made.constructor == null {
+        made.arguments.each(look_at_present)
+        return
+    }
+    var index = 0
+    while index < made.arguments.count {
+        var argument = made.arguments[index]
+        hand(made.constructor, index, argument)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func hand(function: Model.FunctionModel, position: Integer, value: Compiler.Value?) {
+    var read = followed_read_in(value)
+    if read == null {
+        look_at(value)
+        return
+    }
+    look_at(read.object)
+    var attribute = read.attribute
+    note_seen(attribute)
+    fallback keeping.keeps_any_of(function, position)
+    refuse(attribute.key, "'{function.key}' keeps it")
+}
+
+func look_at_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    look_at(call.receiver)
+    call.arguments.each(look_at_present)
+    refuse_the_fillers(call.shape, call.member.name, "it is read through the shape '{call.shape.key}'")
+}
+
+func look_at_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    look_at(call.called)
+    call.arguments.each(look_at_present)
+}
+
+func look_at_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    look_at(call.library)
+    call.arguments.each(look_at_present)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func look_at_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
+    var lowest = operation
+    var next = left_link_of(lowest)
+    while next {
+        look_at_an_operand(next.right)
+        lowest = next
+        next = left_link_of(lowest)
+    }
+    look_at_an_operand(lowest.left)
+    look_at_an_operand(operation.right)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func look_at_an_operand(value: Compiler.Value?) {
+    var read = followed_read_in(value)
+    if read == null {
+        look_at(value)
+        return
+    }
+    look_at(read.object)
+    note_seen(read.attribute)
+}
+
+func left_link_of(
+    operation: HighIntermediaryRepresentation.Values.MachineOperation,
+): HighIntermediaryRepresentation.Values.MachineOperation? {
+    var left = operation.left
+    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
+    return left
+}

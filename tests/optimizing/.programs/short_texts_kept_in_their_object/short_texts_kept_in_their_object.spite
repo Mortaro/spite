@@ -1,0 +1,120 @@
+uses console = Console()
+uses program = Program()
+
+var kept_attributes = List<Attribute<String>>()
+var _asked = ["Compared.name", "HandedOn.name", "Reflected.name"]
+
+# ../../../../compiler/documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func ShortTextsKeptInTheirObject() {
+    var count = program.command_line().length % 7 + 40
+    var found = kept_and_compared(count)
+    var total = kept_and_handed_on(count)
+    var shown = kept_and_reflected(count)
+    crash found == (count + 6) / 10 and total == count * 5 and shown == count * 5
+    console.print("answers are right")
+    var line = _found_line()
+    var index = 0
+    while index < _asked.count {
+        var asked = _asked[index]
+        var place = _place_of(line, asked)
+        console.print("{asked}:", place)
+        index = index + 1
+    }
+}
+
+func kept_and_compared(count: Integer): Integer {
+    var made = List<Compared>()
+    var index = 0
+    while index < count {
+        var digit = index % 10
+        var compared = Compared()
+        compared.name = "tag {digit}"
+        made.append(compared)
+        index = index + 1
+    }
+    var found = 0
+    index = 0
+    while index < made.count {
+        var compared = made[index]
+        if compared.name == "tag 3" {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func kept_and_handed_on(count: Integer): Integer {
+    var made = List<HandedOn>()
+    var index = 0
+    while index < count {
+        var digit = index % 10
+        var handed = HandedOn()
+        handed.name = "tag {digit}"
+        made.append(handed)
+        index = index + 1
+    }
+    var names = List<String>()
+    index = 0
+    while index < made.count {
+        var handed = made[index]
+        names.append(handed.name)
+        index = index + 1
+    }
+    var total = 0
+    index = 0
+    while index < names.count {
+        var name = names[index]
+        total = total + name.length
+        index = index + 1
+    }
+    return total
+}
+
+func kept_and_reflected(count: Integer): Integer {
+    var index = 0
+    while index < count {
+        var digit = index % 10
+        var reflected = Reflected()
+        reflected.name = "tag {digit}"
+        reflected.attributes.each(keep)
+        index = index + 1
+    }
+    var shown = 0
+    index = 0
+    while index < kept_attributes.count {
+        var attribute = kept_attributes[index]
+        shown = shown + attribute.value.length
+        index = index + 1
+    }
+    return shown
+}
+
+func keep(attribute: Attribute<String>) {
+    kept_attributes.append(attribute)
+}
+
+func _place_of(line: String, asked: String): String {
+    if line.contains(".{asked}") {
+        return "inside its object"
+    }
+    return "apart"
+}
+
+func _found_line(): String {
+    var path = program.executable_path()
+    crash path
+    var high_path = path.with_extension("high_ir.txt")
+    var text = File(high_path).read_as_string()
+    crash text != null
+    var lines = text.split("\n")
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("short texts in their object: ") {
+            return line
+        }
+        index = index + 1
+    }
+    return ""
+}

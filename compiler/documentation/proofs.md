@@ -3119,6 +3119,32 @@ every build.
   47/48 byte edges), tests/strings/short_text_boundaries (a stored, answered, foreign and handed-out text, output only),
   tests/strings/short_text.
 
+### A short text kept in an attribute lies inside its object
+
+- **Status**: partly built (mortaro/spite#2101): the attributes are found; their layout, store and read are not
+  built yet, so nothing a program does changes.
+- **Rule**: a `String` attribute (not nullable, of any class but `String` and `Buffer`) whose every read is only
+  compared (`===`, a presence test), read or written through (an attribute of it), handed to a call or a
+  constructor that keeps nothing of it (it stores,
+  answers and retains none of it, by the walk of
+  [a drop keeps nothing of its object](#a-drop-keeps-nothing-of-its-object), where a function the compiler writes
+  without a body, a function value and a call through a shape are taken to keep it), or copied into the same
+  attribute of another object, in a program where `String`'s own `_buffer` follows the same rule: no function
+  keeps a text's `Buffer`. A read kept in a local, answered, stored into another attribute or a list, handed to a
+  call that keeps it, or read or written through a shape leaves the attribute alone. A read by reflection is
+  handed to the constructor of its `Attribute`, which keeps it, so it leaves the attribute alone too. Builds that
+  reload and builds that are not optimised find nothing. `--inspect=high-ir` ends with the attributes it found and,
+  for each one it left alone, the first reason.
+- **Buys**, once built: a text of up to 15 bytes kept in such an attribute needs no allocation
+  ([techniques.md](techniques.md#short-text-inside-a-16-byte-string-measured-before-it-was-built)).
+- **Lives in**: the high proof `proofs/short_texts_in_their_object`, placed by
+  `high_optimization_passes/proving/short_texts_in_their_object.spite`, which asks `Keeping`
+  (`proofs/drops_keep_nothing_of_this/keeping.spite`, `counts_what_it_cannot_see`) about each call. It records
+  `HighProgram.short_texts_in_their_object` and `HighProgram.short_texts_apart`, which `Outputs.short_texts_told`
+  prints.
+- **Checked by**: tests/optimizing/short_texts_kept_in_their_object (a text only compared is found, one handed to a
+  list and one read by reflection are not).
+
 ### A default replaced before any read is not made
 
 - **Status**: built.
