@@ -2146,7 +2146,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   allowed, as the loop that never waits is. A loop over a local is refused everywhere, since the running loop keeps its local.
 - **Cost**: the functions of the program are read once more, only when a loop waits and has no way out.
 - **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`, and `library_functions` for the callbacks) and `ways_out`.
-- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing and loops_that_wait_for_what_changes.
+- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing, loops_that_wait_for_what_changes and a_loop_that_a_callback_from_c_ends.
 
 ### A name a preloaded folder doesn't have is refused
 
@@ -2158,7 +2158,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **Cost**: the folders of the volumes are listed once, and only the calls of `Volume` are worked out.
 - **Lives in**: the proof `proofs/names_no_preload_holds`, `validators/high_intermediary_representation/preloaded_name`
   and, for a literal path, `literal_conversion`.
-- **Checked by**: tests/compiling/.programs/a_name_no_preload_holds and a_name_a_preload_holds.
+- **Checked by**: tests/compiling/.programs/a_name_no_preload_holds, a_name_a_preload_holds, a_name_no_preload_of_a_volume_brings and several_preloads_of_one_volume.
 
 ### A key written in the same scope needs no check
 
@@ -5644,11 +5644,13 @@ console.print(ledger.total)
 ### A copy nothing changes is the original
 
 - **Status**: built.
-- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` lives, nothing writes anything the copy could hold (no attribute, no list,
+- **Rule**: while a `copy()` or `deep_copy()` kept in a `var` is still read, up to the last statement of its block that reads it or a name given something of it, nothing writes anything the copy could hold (no attribute, no list,
   no buffer's bytes, in its statements or in what they call), nothing of it outlives its block, and nothing in the
   program [asks a copied class which object it is](#which-classes-are-asked-for-their-identity); the copied classes have no `drop()`, no back reference and no
   cycle, and [no other thread counts](#no-other-thread-counts-a-class) one of them, so nothing another thread runs
   meanwhile can write to the original ([memory.md](https://github.com/mortaro/spite/blob/master/documentation/memory.md)).
+- **A name given something of it** is followed round a loop too: after `far = near` and `near = copied` in one, `far` holds the copy from the second round on, so a read of `far` counts.
+- **After its last read** the block may write what it likes: `console.print("{first}")` after the last call given the copy can't change what that call was given (mortaro/spite#2089).
 - **A text in the copied class** never stands in the way, also where it is a key of some dictionary: texts are compared by what they say, so nobody can ask which text it is.
 - **C**: a call into C, also one that a called function makes, may write what C was handed (a list of numbers, a `Buffer`), so it keeps the copy.
 - **What the copy can't hold**: an attribute that is a number, a `Boolean` or an enum, of a class that is neither the copied class nor reached from it
@@ -5666,7 +5668,7 @@ console.print(ledger.total)
 - **Checked by**: tests/memory/a_copy_stays_apart_when_c_writes_the_list, tests/memory/a_dictionary_only_named_in_a_signature_lets_a_copy_be_the_original,
   tests/dictionaries/a_copy_is_another_key_than_its_original, tests/optimizing/a_shared_copy_and_a_lent_page_are_not_counted (read from the high representation: a deep copy
   only read is the original, one that is changed is a copy), tests/memory/a_copy_only_read_makes_no_object,
-  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes (the allocations), tests/classes/shared_copies (output only),
+  tests/memory/a_copy_beside_writes_to_another_class_makes_no_object and tests/memory/a_copy_is_made_when_it_or_its_original_changes and tests/memory/a_copy_read_before_a_print_makes_no_object (the allocations), tests/classes/shared_copies (output only),
   tests/optimizing/a_loop_in_bands_changes_only_what_it_reaches (beside a loop in bands: a list the bands never reach is shared,
   the list they walk is copied; read from the high representation).
 
