@@ -721,25 +721,27 @@ above.
 Before you use a `T?`, find out whether it is there: `if target { }`, `fallback target`, `crash target`. The compiler remembers what you
 found out. [failure.md](failure.md) is about this.
 
-### A number that may be null is zeroed on its own line
+### A value that may be null is refused where a place can't be null
 
-A missing number never counts as 0 by accident. Say so in a line of its own if you want that:
+A missing number never counts as 0, and a missing text never counts as `""`. A local, an attribute, a parameter and an answer that can't be
+null take only a value that is there: find out first, or let the place be a `T?`.
 
-```gdscript title=zeroed_on_its_own_line/zeroed_on_its_own_line.spite entry
+```gdscript title=refused_where_a_place_cant_be_null/refused_where_a_place_cant_be_null.spite entry error
 uses console = Console()
 
-func ZeroedOnItsOwnLine() {
+func RefusedWhereAPlaceCantBeNull() {
     var bytes = Buffer()
     var pair = bytes.read_short_little_endian_at(100)
-    var zeroed: Integer = pair
-    var total = 5
-    total = total + zeroed
+    var total: Integer = pair
     console.print(total)
 }
 ```
-```output
-5
+```diagnostic
+this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null { }', 'fallback value != null' or 'crash value != null', or make the place an 'Integer?'
 ```
+
+A constructor takes no `fallback` and no `crash`, so there the only check is an `if`, or the constructor takes an `Integer` and its caller
+finds out.
 
 ### `null` is the one `Null`
 

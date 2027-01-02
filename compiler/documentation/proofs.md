@@ -2173,8 +2173,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
   itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
 - **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
-  value is used, naming the first eight keys. A number that would only [become 0 on its own
-  line](../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line) is refused too: it would always be 0.
+  value is used, naming the first eight keys.
 - **Cost**: one walk of the statements after each such declaration, only in the program's own files.
 - **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
 - **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
