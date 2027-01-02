@@ -11,7 +11,14 @@ var text_owners = ["String", "Buffer"]
 var own_classes = Model.ProgramClasses()
 var plain_conversions: List<HighIntermediaryRepresentation.Values.Conversion.Kind> = ['present', 'nullable', 'proven']
 
+var joins = LowIntermediaryRepresentation.Lowering.TextJoins(LowIntermediaryRepresentation.Lowering.FunctionLowering(LowIntermediaryRepresentation.Lowering.FunctionLoweringState()))
+var numbers = LowIntermediaryRepresentation.Lowering.NumberTexts(LowIntermediaryRepresentation.Lowering.FunctionLowering(LowIntermediaryRepresentation.Lowering.FunctionLoweringState()))
+
 var _this = -1
+var _most_bytes_inside = 15
+var _unbounded = 1000000
+var _digits_of_an_integer = 11
+var _digits_of_a_long = 20
 
 func prove(starting_high: HighIntermediaryRepresentation.HighProgram) {
     high = starting_high
@@ -123,7 +130,41 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
         look_at(read.object)
         return
     }
+    if is_followed(attribute) and attribute.key != text_buffer and most_bytes_of(written.value) > _most_bytes_inside {
+        refuse(attribute.key, "a text that may be longer than {_most_bytes_inside} bytes is stored into it")
+    }
     look_at(written.value)
+}
+
+# ../../../documentation/proofs.md#a-short-text-kept-in-an-attribute-lies-inside-its-object
+func most_bytes_of(value: Compiler.Value?): Integer {
+    if value == null {
+        return _unbounded
+    }
+    var inner: Compiler.Value = value
+    while inner.class == HighIntermediaryRepresentation.Values.Conversion and plain_conversions.contains(inner.kind) {
+        inner = inner.converted
+    }
+    if inner.class == HighIntermediaryRepresentation.Values.TextConstant {
+        return inner.text.length
+    }
+    if inner.class != HighIntermediaryRepresentation.Values.Call {
+        return _unbounded
+    }
+    if joins.is_a_join(inner) {
+        crash inner.receiver
+        var left = most_bytes_of(inner.receiver)
+        var right = most_bytes_of(inner.arguments[0])
+        return left + right
+    }
+    var number = numbers.shown_number_of(inner)
+    if number == null or not numbers.is_held_as_a_value(number) {
+        return _unbounded
+    }
+    if number.value_type.name == "Long" {
+        return _digits_of_a_long
+    }
+    return _digits_of_an_integer
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
