@@ -126,8 +126,11 @@ When `Level` is taken, the enum is called `LevelKind` (`tests/settings/an_enum_o
 A function that only answers a value of its object becomes a getter, and a getter that makes something new becomes a function
 ([the rule](../../documentation/functions_and_operators.md#a-value-worked-out-from-the-object-is-a-getter)), with all their reads and calls,
 in every file and in the same compile. A name stays where the
-function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, a `type` reads
-the getter as an attribute, or a read stands inside an argument.
+function is passed as a value, wrapped, called by a tag, or asked for by a `type`. It is an error that names both places where the new name is taken, or a `type` reads
+the getter as an attribute. A read inside an argument becomes the call there, and the next round takes it out onto a line of
+its own, as [every call in an argument](../../documentation/style.md#one-call-per-line) is, or names the line where that would change something.
+A function in which another fix of the same compile still waits is judged in the next round, on its changed code: a class test that is decided
+while compiling is no change to the object.
 
 A read that is [compared through](../../documentation/failure.md#a-call-that-may-answer-null-is-held-before-it-is-compared-through) needs a `var` once it is a
 call. The `var` goes before the statement, so only where it asks at the same time and as often as before: not for a `while` condition, an `else if`, what
