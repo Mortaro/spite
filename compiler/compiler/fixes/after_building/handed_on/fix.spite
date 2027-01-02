@@ -10,13 +10,16 @@ func over_the_built_program(): List<Fixes.PlaceBeingFixed.Kind> {
     return ['handed_on_function']
 }
 
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return List<Class>()
 }
 
 func should_run(being_fixed: Fixes.PlaceBeingFixed): Boolean {
-    crash being_fixed.answer
-    return being_fixed.answer.is_fixable
+    crash being_fixed.context and being_fixed.answer
+    fallback being_fixed.answer.is_fixable
+    crash being_fixed.declaration.class == AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration
+    var apart = rule.check_it_meets_no_other_fix(being_fixed.context, being_fixed.declaration)
+    return apart.is_fixable
 }
 
 func rewrite(being_fixed: Fixes.PlaceBeingFixed) {

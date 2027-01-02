@@ -154,11 +154,36 @@ func tell_what_grew(kind: Integer, counted: List<Work>, written: List<Work>) {
         var work = counted[index]
         var now = work.amount_at(kind)
         var before = amount_of(work.function, kind, written)
-        if now > before {
+        if now > before and not had_another_name(work, counted, written) {
             console.print("    {work.function}: {now} {_kinds[kind]}, and {before} before")
         }
         index = index + 1
     }
+}
+
+# ../../compiler/documentation/optimizations.md#identical-functions-are-folded-into-one
+func had_another_name(work: Work, counted: List<Work>, written: List<Work>): Boolean {
+    fallback not is_listed(work.function, written)
+    var index = 0
+    while index < written.count {
+        var other = written[index]
+        if other.amounts == work.amounts and not is_listed(other.function, counted) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func is_listed(function: String, works: List<Work>): Boolean {
+    var index = 0
+    while index < works.count {
+        if works[index].function == function {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 func amount_of(function: String, kind: Integer, works: List<Work>): Integer {

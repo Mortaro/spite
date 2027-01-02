@@ -1,0 +1,57 @@
+type Piece {
+    name: String
+    tree_node: TreeNode<AnObjectWithATreeNodeStandsWhereItWasPlacedLast.Piece>
+}
+
+uses console = Console()
+
+var first = Shelf()
+var second = Shelf()
+var third = Shelf()
+
+func AnObjectWithATreeNodeStandsWhereItWasPlacedLast() {
+    first.name = "first"
+    second.name = "second"
+    third.name = "third"
+    first.items = [pot_named("a"), pot_named("z")]
+    var pot = pot_named("pot")
+    first.items.insert(1, pot)
+    show("in the first", pot)
+    second.items.append(pot)
+    show("in the second too", pot)
+    second.items.remove(pot)
+    show("out of the second", pot)
+    second.items.append(pot)
+    third.items.append(pot)
+    show("in all three", pot)
+    second.items.clear()
+    show("out of the second, where it did not stand", pot)
+    first.items.reverse()
+    var other = pot_named("b")
+    first.items.append(other)
+    show("the first changed without it", pot)
+    third.items.clear()
+    show("out of the third", pot)
+    first.items.clear()
+    show("gone", pot)
+}
+
+func pot_named(name: String): Pot {
+    var pot = Pot()
+    pot.name = name
+    return pot
+}
+
+func show(moment: String, pot: Pot) {
+    var above = "nobody"
+    var beside = pot.tree_node.siblings().count
+    if pot.tree_node.parent {
+        above = pot.tree_node.parent.name
+    }
+    console.print("{moment}: {names_of(first)} / {names_of(second)} / {names_of(third)}, under {above} beside {beside}")
+}
+
+func names_of(shelf: Shelf): String {
+    var names = shelf.tree_node.find_direct_children(Pot).map_name()
+    return names.join(" ")
+}

@@ -165,7 +165,7 @@ func narrowed_body_of(
     state.context.scope.hold_the_narrowings()
     state.context.scope.enter()
     narrow_all(paths, types)
-    stamp_the_facts_before_a_call()
+    stamp_the_facts()
     note_one_check(paths, check)
     var log_start = state.context.logged_calls.count
     build_all(written.statements)
@@ -196,7 +196,7 @@ func loop_body_of(
     state.context.scope.hold_the_narrowings()
     state.context.scope.enter()
     narrow_all(paths, types)
-    stamp_the_facts_before_a_call()
+    stamp_the_facts()
     note_the_loop_checks(paths, notes)
     var log_start = state.context.logged_calls.count
     build_all(written.statements)
@@ -255,8 +255,9 @@ func add(statement: Compiler.Statement) {
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func log_a_condition_that_calls(written: Compiler.Expression?, condition: Compiler.Value, line: Integer) {
-    fallback runs_a_call(written)
+func log_a_condition_that_calls(condition: Compiler.Value, line: Integer) {
+    var what_runs = WhatRuns()
+    fallback what_runs.lets_something_run(condition)
     var logged = LoggedWrites(state)
     logged.log_a_value(condition, line)
 }
@@ -1058,7 +1059,9 @@ func built_up_to_its_else_if(
     note_a_maybe_boolean(written)
     var build_reads_before = state.context.folded_build_reads
     state.context.builds_an_if_condition = true
+    var condition_start = state.context.logged_calls.count
     var condition = operators.condition_of(statement.condition)
+    var condition_end = state.context.logged_calls.count
     state.context.builds_an_if_condition = false
     note_a_check_of_a_proven_value(written, condition, "if")
     var decided_conditions = DecidedConditions(state)
@@ -1076,26 +1079,29 @@ func built_up_to_its_else_if(
     }
     var asked = IfSites(state)
     var condition_reads = asked.reads_after_an_if(written, condition)
-    var condition_start = state.context.logged_calls.count
+    var logged_sides = LoggedSides(state.context)
+    var asked_start = logged_sides.start_of_the_asking(statement.condition, condition_start)
     var logged = LoggedWrites(state)
     logged.log_a_value(condition, statement.line)
     read_facts(statement.condition)
+    logged_sides.leave_the_second_log_behind(statement.condition, condition_start, condition_end)
     note_a_tested_copy(written)
-    asked.note_an_if(statement, written, condition_start, condition_reads)
+    asked.note_an_if(statement, written, asked_start, condition_reads)
     var paths = state.facts_paths
     var types = state.facts_types
     var check = checking_text("if", written, statement.line)
-    state.condition_start = condition_start
     state.context.scope.hold_the_narrowings()
     var then_start = state.context.logged_calls.count
     var copies = ClassTestCopies(state)
     var then_branch = copies.then_branch_of(statement, paths, types, check)
-    state.condition_start = condition_start
     state.context.rechecked_path = rechecked_path
     state.context.rechecked_site = null
+    state.denied_links = links
+    state.denied_condition = statement.condition
     var inner = ifs.else_if_of(statement)
     if inner {
         var link = ifs.opened_else_if(statement, condition, written_condition, then_branch, then_start)
+        link.condition_start = asked_start
         links.append(link)
         start_a_statement(inner)
         return inner
@@ -1129,7 +1135,7 @@ func go_on_with_the_opposite(condition: Compiler.Expression?, line: Integer, che
     state.context.line = line
     read_what_is_denied(condition)
     narrow_all(state.facts_paths, state.facts_types)
-    stamp_the_facts_before_a_call()
+    stamp_the_facts()
     note_what_proves_the_rest(check)
     var windows = Windows(state.context, state.values)
     windows.note_a_leaving_guard(condition)
@@ -1199,12 +1205,14 @@ func read_what_is_denied(condition: Compiler.Expression?) {
     state.facts_null_paths = List<String>()
     state.facts_paths = List<String>()
     state.facts_types = List<Model.Type>()
-    state.facts_before_a_call = List<String>()
+    state.facts_starts = List<Integer>()
     forget_the_kept_counts()
     var kept = state.context.pending
     state.context.pending = List<Compiler.Statement>()
     read_a_negated_fact(condition)
     state.context.pending = kept
+    state.denied_links = List<ElseIfLink>()
+    state.denied_condition = null
 }
 
 # ../../../documentation/proofs.md#every-side-of-an-and-narrows
@@ -1250,6 +1258,9 @@ func read_a_negated_fact(condition: Compiler.Expression?) {
         read_a_negated_unary(condition)
     } else if condition.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
         read_a_negated_binary(condition)
+    } else if condition.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression {
+        var the_class_left = TheClassLeft(state)
+        the_class_left.read_a_denied_fit(condition)
     }
     fallback Written.Reads().is_a_read(condition)
     crash condition
@@ -1282,10 +1293,11 @@ func read_a_negated_binary(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     fallback not loops.read_a_negated_class_test(binary)
     if binary.operator == 'or' {
         read_the_negated_left(binary.left)
-        note_the_facts_before_a_call(binary.right)
+        note_where_the_left_ends(binary)
         state.context.scope.enter()
         narrow_all(state.facts_paths, state.facts_types)
-        read_a_negated_fact(binary.right)
+        var the_class_left = TheClassLeft(state)
+        the_class_left.read_the_denied_right(binary)
         state.context.scope.leave()
         return
     }
@@ -1357,7 +1369,9 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     statement.condition = condition_links.with_its_links(statement.condition)
     var build_reads_before = state.context.folded_build_reads
     var notes_the_orders = crashes.started_noting_the_orders(written_condition, is_whole)
+    var condition_start = state.context.logged_calls.count
     var condition = operators.condition_of(statement.condition)
+    var condition_end = state.context.logged_calls.count
     state.last_guard_ran_something = state.context.pending.any(state.is_an_evaluation)
     if notes_the_orders {
         var guard = AbstractSyntaxTree.Shapes.Statements.FallbackStatement(written_condition)
@@ -1426,10 +1440,11 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
     var logged = LoggedWrites(state)
     logged.log_a_value(condition, statement.line)
     add(made)
-    var condition_start = state.context.logged_calls.count
-    log_a_condition_that_calls(statement.condition, condition, statement.line)
+    log_a_condition_that_calls(condition, statement.line)
     var operands = crashes.operands_of(statement.condition)
     read_facts(statement.condition)
+    var logged_sides = LoggedSides(state.context)
+    logged_sides.leave_the_second_log_behind(statement.condition, condition_start, condition_end)
     if noting {
         var kind = "fallback-predicate"
         if not state.facts_paths.is_empty {
@@ -1445,8 +1460,7 @@ func build_a_guard(statement: AbstractSyntaxTree.Shapes.Statements.FallbackState
         )
     }
     narrow_all(state.facts_paths, state.facts_types)
-    state.condition_start = condition_start
-    stamp_the_facts_before_a_call()
+    stamp_the_facts()
     note_the_checks("fallback", statement.condition, statement.line)
     var windows = Windows(state.context, state.values)
     windows.note_a_guard(statement.condition)
@@ -1486,34 +1500,24 @@ func read_facts(condition: Compiler.Expression?) {
     state.facts_null_paths = List<String>()
     state.facts_paths = List<String>()
     state.facts_types = List<Model.Type>()
-    state.facts_before_a_call = List<String>()
+    state.facts_starts = List<Integer>()
     forget_the_kept_counts()
     read_a_fact(condition)
 }
 
-# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func note_the_facts_before_a_call(later_side: Compiler.Expression?) {
-    fallback runs_a_call(later_side)
-    var index = 0
-    while index < state.facts_paths.count {
-        var path = state.facts_paths[index]
-        state.facts_before_a_call.append(path)
-        index = index + 1
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func note_where_the_left_ends(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression) {
+    var start = state.start_of_the_right(binary)
+    while state.facts_starts.count < state.facts_paths.count {
+        state.facts_starts.append(start)
     }
 }
 
-# ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
-func stamp_the_facts_before_a_call() {
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func stamp_the_facts() {
+    state.context.scope.stamp_each_fact(state.facts_paths, state.facts_starts)
+    state.facts_starts = List<Integer>()
     stamp_the_kept_counts()
-    var paths = state.facts_before_a_call
-    fallback not paths.is_empty
-    state.facts_before_a_call = List<String>()
-    var index = 0
-    while index < paths.count {
-        var path = paths[index]
-        state.context.scope.stamp_from(path, state.condition_start)
-        index = index + 1
-    }
 }
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
@@ -1570,7 +1574,7 @@ func read_a_binary_fact(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
     fallback not loops.read_a_present_class_test(binary)
     if binary.operator == 'and' {
         read_a_fact(binary.left)
-        note_the_facts_before_a_call(binary.right)
+        note_where_the_left_ends(binary)
         state.context.scope.enter()
         narrow_all(state.facts_paths, state.facts_types)
         read_a_fact(binary.right)

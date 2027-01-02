@@ -281,8 +281,12 @@ A run decides before each start whether another test, or another part of its com
   (`oom_kill` in `/proc/vmstat`) went up. The run starts nothing beside it, and tells `ran again alone: ...` under its line. Stopped once more,
   it fails and says that too. A test that ran out of time fails as any other (D5674).
 
-- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take on Linux, tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold
-  and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends on Windows.
+- **Checked by**: tests/testing/a_test_run_tells_what_its_tests_take, tests/testing/two_test_runs_at_once_both_finish,
+  tests/testing/a_test_run_waits_for_room_and_goes_on_when_there_is_some and
+  tests/testing/a_test_the_system_stopped_without_an_out_of_memory_count_is_not_repeated on Linux,
+  tests/testing/a_test_run_counts_what_the_programs_of_a_test_hold and tests/testing/a_test_run_writes_its_claim_only_when_a_test_starts_or_ends
+  on Windows. A test can't make the kernel run out of memory, so the run that repeats such a test alone is shown by hand in a memory group of 150 MB
+  (mortaro/spite#1797); the test above shows only that a kill the kernel didn't count as memory is not repeated.
 
 ### A test jumps over its sleeps
 

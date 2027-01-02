@@ -1,0 +1,33 @@
+# ../../documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+
+singleton
+
+uses scalars = Model.Scalars()
+
+var library_members = Symbols.LibraryMembers()
+
+var _callback_slots: List<String> = [
+    library_members.foreign_callback_address
+    library_members.foreign_callback_context
+    library_members.foreign_callback_function
+    library_members.foreign_callback_cell
+]
+
+# ../../documentation/architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration
+func holds(model: Model.ClassModel, name: String, symbols: Symbols.SymbolTable): Boolean {
+    fallback symbols.is_standard_library_path(model.file.path)
+    var key = model.key
+    if key == "String" or key.starts_with("List_of_") {
+        return name == library_members.buffer or name == library_members.length
+    }
+    if key == "Buffer" {
+        return name == library_members.buffer_filled_bytes
+    }
+    if key == "DynamicLibrary" {
+        return name == library_members.dynamic_library_handle
+    }
+    if key == "ForeignCallback" {
+        return _callback_slots.contains(name)
+    }
+    return name == library_members.buffer and scalars.is_a_scalar(key)
+}
