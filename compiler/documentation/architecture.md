@@ -654,6 +654,14 @@ Its name has a piece for each parameter that is a union or a type, in their orde
 type. `add(old, new)` called with a union and a `Round` is `add_typed_as_declared_and_Round`, and with a `Round` and a union
 `add_typed_Round_and_as_declared`. With one name for both, the second call would run the first one's copy and read a class as another.
 
+### Nothing after a copy asks whether it is one
+
+A copy for a type, a class or a known value is plain Spite with these filled in, so the rules that answer a question in a
+plain function answer it in a copy too (D5836, mortaro/spite#2143). Each question that still asks is answered once: the
+name as its author wrote it is `FunctionModel.written_name`, and whether a fix may be written from the code here is
+`ConditionTests.is_judged_where_it_is_written`. The test `compiler_asks_about_copies_in_fewer_places` counts the lines
+that name a copy, so the number only goes down.
+
 ### Two types with the same members
 
 Two classes may declare a union or a type with the same members, each its own. They count as one, so a generic class or a

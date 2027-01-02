@@ -1,0 +1,58 @@
+uses console = Console()
+
+var root: Path = "../../../../compiler/compiler"
+var known_count = 271
+
+var _words = ["typed_copy", "walk_copy", "is_a_copy", "is_a_walk_copy", "binds_a_class"]
+var _count = 0
+
+# ../../../../compiler/documentation/architecture.md#nothing-after-a-copy-asks-whether-it-is-one
+func CompilerAsksAboutCopiesInFewerPlaces() {
+    var top = Directory(root)
+    read_a_folder(top)
+    if _count > known_count {
+        console.print("{_count} lines name a copy, more than {known_count}: ask what the filled-in types say instead")
+        return
+    }
+    if _count < known_count {
+        console.print("{_count} lines name a copy, fewer than {known_count}: lower known_count to {_count}")
+        return
+    }
+    console.print("no more lines name a copy than before")
+}
+
+func read_a_folder(folder: Directory) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: read_a_subfolder(entry)
+            File: read_a_file(entry)
+        }
+        index = index + 1
+    }
+}
+
+func read_a_subfolder(folder: Directory) {
+    var name = folder.folder_name
+    fallback not name.starts_with(".")
+    read_a_folder(folder)
+}
+
+func read_a_file(file: File) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if not line.trimmed.starts_with("#") and _words.any(line.contains) {
+            _count = _count + 1
+        }
+        index = index + 1
+    }
+}
