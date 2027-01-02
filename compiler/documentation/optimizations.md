@@ -10252,7 +10252,7 @@ When the moment has moved, it counts on the line only if no other trail wrote a 
 So what a thread did before it started others and what it does after waiting for them are still lines of their own, in
 the order of [the epoch](#a-crash-report-joins-the-trails).
 
-Two threads that C started, each taking one `fallback` a hundred million times, took 3.9 to 5.8 s and take 1.3 s.
+Two threads that C started, each taking one `fallback` a hundred million times, took 4.8 to 6.4 s and take 0.5 s.
 
 **What a program can observe:** the time, and a crash report: two threads that ran at the same time and took one place
 in turns show one line each with its `repeated=`, instead of a line for each turn.
@@ -10265,7 +10265,7 @@ tests/failure/fallback_lines_keep_their_order_across_threads.
 Inside bands a taken `fallback` goes to the log of its chunk, so that the replay after the join writes the lines in the
 order of the list. When the newest entry of the log is the same place, `_trail_note$logged` adds one to its count and
 is done; only a new place calls `_deferred_ring_record$cold`. A `map` over four threads whose function takes one
-`fallback` every time took 624 to 670 ms for 400 million calls and takes 412 to 447 ms; with an `if` it takes 90 ms.
+`fallback` every time took 652 to 687 ms for 400 million calls and takes 399 to 587 ms; with an `if` it takes 90 ms.
 
 **What a program can observe:** the time. The log holds the same entries as before.
 
