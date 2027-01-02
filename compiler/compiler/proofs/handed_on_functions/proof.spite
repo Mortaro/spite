@@ -12,6 +12,7 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var rule = Validators.HighIntermediaryRepresentation.HandedOn.Validator()
 var fixable_places = Dictionary<String, Validators.Answer>()
 var built_places = Dictionary<String, Boolean>()
+var asked_places = Dictionary<String, Boolean>()
 var sees_every_call: Boolean
 
 func Proof(starting_sees_every_call: Boolean) {
@@ -26,6 +27,7 @@ func prove(high: HighIntermediaryRepresentation.HighProgram) {
     context = high.context
     built_places.clear()
     fixable_places.clear()
+    asked_places.clear()
     high.built_functions.each(note_a_built_function)
     var index = 0
     while index < waiting.declarations.count {
@@ -56,6 +58,11 @@ func note_when_fixable(index: Integer) {
     var declaration = waiting.declarations[index]
     var written = waiting.written_paths[index]
     crash declaration and written != null
+    if rule.is_asked_by_a_type(context, declaration) {
+        var asked = place_of(declaration)
+        asked_places[asked] = true
+        return
+    }
     fallback sees_every_call
     var answer = rule.check(context, declaration, written, built_places)
     fallback answer.is_fixable
@@ -70,6 +77,7 @@ func fix_or_tell(index: Integer) {
     crash declaration and written != null and problem
     fallback is_still_written(declaration)
     var place = place_of(declaration)
+    fallback not asked_places.contains(place)
     var answer = fixable_places[place]
     if answer == null {
         var refused = Validators.Answer()

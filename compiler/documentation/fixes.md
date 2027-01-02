@@ -309,7 +309,10 @@ error names the spelling. A side that names a class in the code on both sides (`
 goes, and each caller writes what it handed on: `team.count` becomes `team.names.count`, and `team.append(name)` becomes `team.names.append(name)`, in every file of the
 program. `func held()`, which only reads an attribute, becomes the getter `get_held` first and goes in the next round.
 
-It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a `type`, a union or a member
+A function that a `type` the class is given to declares is left alone, with no error: without it the class no longer fits. The type may declare the function, or the
+attribute that a getter or a setter stands for.
+
+It stays an error that shows what to write when [some caller can't be rewritten](proofs.md#who-calls-a-function-that-only-hands-on): a union or a member
 template calls it, it is passed as a value, a caller is generic or stands in a package, or a function nobody calls names it.
 
 ### Bits written with the signs of another language
