@@ -1,0 +1,107 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var numbers = Pot<Integer>()
+var words = Pot<String>()
+var counter = Counter()
+
+var _own_first_instruction = [64, 85]
+var _jump_back_into_the_room = [235, 249]
+var _manifest: Path = ".spite/build/hot_reload_changes_every_copy_of_a_function.build_host"
+var _first_number = 20
+var _second_number = 22
+
+# ../../../../compiler/documentation/hot_reload.md#a-change-reaches-every-copy-of-a-function
+func HotReloadChangesEveryCopyOfAFunction() {
+    wait_for_the_manifest()
+    numbers.put(_first_number)
+    numbers.put(_second_number)
+    words.put("apple")
+    tell("before the save")
+    save("pot.spite", "new_pot.txt")
+    while numbers.told("numbers") != "new numbers 2" {
+        rest()
+    }
+    tell("after a save of the pot")
+    save("steps.spite", "new_steps.txt")
+    while counter.steps.next(0) != 2 {
+        rest()
+    }
+    tell("after a save of the steps")
+}
+
+func tell(when: String) {
+    console.print("{when}: {numbers.told("numbers")}, {words.told("words")}, counted {counter.counted_from(0)}")
+    console.print(
+        "the pot of numbers {how_it_starts("Pot_of_Integer.told")}, the pot of words {how_it_starts("Pot_of_String.told")}, the step {how_it_starts("Steps.next")}, its caller {how_it_starts("Counter.counted_from")}",
+    )
+}
+
+func how_it_starts(name: String): String {
+    var start = start_of(name)
+    var first = code_at(start)
+    if first == _own_first_instruction {
+        return "runs its own code"
+    }
+    if first == _jump_back_into_the_room {
+        return "jumps"
+    }
+    return "starts with {first}"
+}
+
+func code_at(address: Long): List<Integer> {
+    var pointer: DynamicLibrary.CPointer = address
+    var memory: DynamicLibrary.CMemory = pointer
+    memory.size = 2
+    var bytes: Buffer? = memory
+    crash bytes != null
+    var first = bytes[0]
+    var second = bytes[1]
+    crash first != null and second != null
+    return [first, second]
+}
+
+func start_of(name: String): Long {
+    var lines = text_of(_manifest).split("\n")
+    var index = 0
+    while index < lines.count {
+        var parts = lines[index].split("\t")
+        if parts.count > 2 and parts[0] == "function" and parts[1] == "HotReloadChangesEveryCopyOfAFunction.{name}" {
+            var start: Long? = parts[2]
+            crash start != null
+            return start
+        }
+        index = index + 1
+    }
+    crash
+    return 0
+}
+
+func text_of(name: Path): String {
+    var file_path = build.program.joined(name)
+    var file = File(file_path)
+    var text = file.read_as_string()
+    crash text != null
+    return text
+}
+
+func save(name: Path, from: Path) {
+    var file_path = build.program.joined(name)
+    var file = File(file_path)
+    var text = text_of(from)
+    crash file.write_string(text)
+}
+
+func wait_for_the_manifest() {
+    var file_path = build.program.joined(_manifest)
+    var file = File(file_path)
+    while not file.exists() {
+        rest()
+    }
+}
+
+func rest() {
+    var pause = Duration(5, 'milliseconds')
+    program.sleep(pause)
+}

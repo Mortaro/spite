@@ -1,0 +1,57 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var worker = Worker()
+
+var _most_rounds = 3000
+var _save_round = 5
+var _pause = 20
+var _pause_line = "var pause = Duration(10, 'milliseconds')"
+
+func Waiting() {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var told = ""
+    var began_again = false
+    while rounds < _most_rounds and worker.ended < 2 {
+        var starts = rounds == 1
+        if worker.ended == 1 and not began_again {
+            began_again = true
+            worker.stop = false
+            starts = true
+        }
+        if starts {
+            worker.run()
+        }
+        if rounds == _save_round {
+            save()
+        }
+        var version = worker.version
+        var now = "version {version}, worker {worker.seen}, ended {worker.ended}"
+        if worker.passes > 0 and now != told {
+            console.print("started work: {now}")
+            told = now
+        }
+        if version == 2 and not worker.stop and not began_again {
+            worker.stop = true
+        } else if began_again and worker.seen == "new" {
+            worker.stop = true
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    console.print("started work: done, version {worker.version}, worker {worker.seen}, ended {worker.ended}")
+}
+
+func save() {
+    var path = build.program.joined("worker.spite")
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    var changed = text.replace("return 1", "return 2").replace("seen = \"old\"", "seen = word").replace(
+        _pause_line,
+        "{_pause_line}\n    var word = \"new\"",
+    )
+    crash file.write_string(changed)
+}

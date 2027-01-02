@@ -3,6 +3,8 @@ var lowering = FunctionLowering(no_state)
 var machine = MachineWriting(lowering)
 var fills = Dictionary<String, String>()
 var texts = Dictionary<String, String>()
+var old_makers = Dictionary<String, List<String>>()
+var old_slots = Dictionary<String, Integer>()
 var refilled = List<String>()
 var changed = List<Model.AttributeModel>()
 var moved = List<String>()
@@ -82,7 +84,9 @@ func settle_the_changes(settled_label: Integer, generation: Long): Boolean {
     var after = machine.opened_unless(done)
     machine.stored_number(settled_at, 0, generation)
     if settles_objects {
+        make_room_for_the_old_defaults(generation)
         machine.program.object_finding.settle_the_objects(this)
+        let_go_of_the_old_defaults()
     }
     refilled.each(refill_a_reflected_object)
     machine.closed(after)
@@ -125,6 +129,58 @@ func refill_a_reflected_object(fill_key: String) {
     var handed = machine.one_listed(object)
     machine.called_for_nothing(fill_key, handed)
     machine.closed(inside)
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func make_room_for_the_old_defaults(generation: Long) {
+    old_slots = Dictionary<String, Integer>()
+    var classes = old_makers.keys()
+    var index = 0
+    while index < classes.count {
+        var class_key = classes[index]
+        var makers = old_makers[class_key]
+        crash makers != null
+        var inner = 0
+        while inner < makers.count {
+            var maker = makers[inner]
+            old_slots[maker] = machine.named_state(_word, "reload.old.{maker}.{generation}")
+            inner = inner + 1
+        }
+        index = index + 1
+    }
+}
+
+func let_go_of_the_old_defaults() {
+    var makers = old_slots.keys()
+    var index = 0
+    while index < makers.count {
+        var maker = makers[index]
+        var label = old_slots[maker]
+        crash label != null
+        var slot = machine.data_at(label)
+        var held = machine.loaded(slot, 0)
+        var is_made = machine.compared_to('not_equal', held, 0)
+        var inside = machine.opened_when(is_made)
+        var passed = machine.one_listed(held)
+        machine.called_for_nothing("_release", passed)
+        machine.closed(inside)
+        index = index + 1
+    }
+}
+
+# ../../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func the_old_default(object: Integer, maker: String): Integer {
+    var label = old_slots[maker]
+    crash label != null
+    var slot = machine.data_at(label)
+    var held = machine.loaded(slot, 0)
+    var is_empty = machine.is_zero(held)
+    var inside = machine.opened_when(is_empty)
+    var handed = machine.one_listed(object)
+    var made = machine.called(maker, handed)
+    machine.stored(slot, 0, made)
+    machine.closed(inside)
+    return machine.loaded(slot, 0)
 }
 
 func add_a_changed(key: String) {
@@ -338,6 +394,15 @@ func settle_the_texts(object: Integer, class_number: Integer, class_key: String)
     var is_of = machine.compared_to('equal', class_number, id)
     var inside = machine.opened_when(is_of)
     var handed = machine.one_listed(object)
+    var makers = old_makers[class_key]
+    if makers != null {
+        var index = 0
+        while index < makers.count {
+            var old = the_old_default(object, makers[index])
+            handed.append(old)
+            index = index + 1
+        }
+    }
     machine.called_for_nothing(settle, handed)
     machine.closed(inside)
 }

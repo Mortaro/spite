@@ -1,0 +1,63 @@
+uses console = Console()
+uses code = WrittenCode()
+uses desk = Desk()
+
+var kept: Mark? = null
+
+# ../../../../compiler/documentation/optimizations.md#an-object-that-outlives-the-function-is-not-counted-in-it
+func AnObjectThatOutlivesTheFunctionIsNotCountedInIt() {
+    load "../../../.shared/written_code"
+    var wanted = code.unknown(30)
+    var walks: List<Function<Integer, Integer>> = [read_in_a_loop, read_while_it_is_replaced, stored]
+    var index = 0
+    while index < walks.count {
+        var walk = walks[index]
+        var total = walk(wanted)
+        console.print(total)
+        index = index + 1
+    }
+    crash kept
+    console.print("the steady one", desk.usual.number, kept.number)
+    say_what_is_written()
+}
+
+func say_what_is_written() {
+    var name = "AnObjectThatOutlivesTheFunctionIsNotCountedInIt"
+    var read = code.low("{name}.read_in_a_loop")
+    code.tell("counts up while it is only read", read, "retain ")
+    code.tell("counts down while it is only read", read, "release ")
+    var replaced = code.low("{name}.read_while_it_is_replaced")
+    code.tell("counts up when it may be replaced", replaced, "retain ")
+    var put = code.low("{name}.stored")
+    code.tell("counts up when it is stored", put, "retain ")
+}
+
+func read_in_a_loop(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.usual
+        desk.replace_the_latest(index)
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func read_while_it_is_replaced(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.latest
+        desk.replace_the_latest(index)
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func stored(wanted: Integer): Integer {
+    var chosen = desk.usual
+    kept = chosen
+    return chosen.number + wanted
+}

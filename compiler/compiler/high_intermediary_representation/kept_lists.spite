@@ -540,11 +540,11 @@ func escape_the_unseen(function: HighFunction) {
 func walk_a_chain(operation: Values.MachineOperation): String {
     var links = [operation]
     var lowest = operation
-    var next = left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = left_link_of(lowest)
+        next = lowest.left_link
     }
     var compares = lowest.operator == 'equal' or lowest.operator == 'not_equal'
     walk_and_escape_unless(lowest.left, compares)
@@ -557,12 +557,6 @@ func walk_a_chain(operation: Values.MachineOperation): String {
         index = index - 1
     }
     return nothing
-}
-
-func left_link_of(operation: Values.MachineOperation): Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == Values.MachineOperation
-    return left
 }
 
 # ../../documentation/proofs.md#a-followed-list-tells-only-its-own-changes
@@ -1024,12 +1018,12 @@ func keeps_this_in_both(first: Compiler.Value?, second: Compiler.Value?, owner: 
 # ../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
 func keeps_this_in_a_chain(operation: Values.MachineOperation, owner: String, held: String): Boolean {
     var lowest = operation
-    var next = left_link_of(lowest)
+    var next = lowest.left_link
     fallback keeps_this_in_an_operand(operation, operation.right, owner, held)
     while next {
         lowest = next
         fallback keeps_this_in_an_operand(lowest, lowest.right, owner, held)
-        next = left_link_of(lowest)
+        next = lowest.left_link
     }
     return keeps_this_in_an_operand(lowest, lowest.left, owner, held)
 }

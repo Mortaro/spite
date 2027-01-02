@@ -325,7 +325,7 @@ The total is a `Long`, and as many `Integer`s as a list can hold always fit in o
 It works for decimals too, if you check both sides: `if scaled >= smallest and scaled <= largest { }`. Write it in this way and not the other way round,
 because every comparison with "not a number" is false.
 
-`--optimization-report` lists the tests that stay in your program ([compiler.md](compiler.md#choose-the-outputs)).
+Each overflow check that stays is a line `check that it fits` in `--inspect=low-ir` ([compiler.md](compiler.md#see-what-an-optimisation-did)).
 
 ## Compile-time questions
 
@@ -383,8 +383,7 @@ The compiler decides what runs at the same time ([concurrency](concurrency.md)).
 ### A band never waits for a lock held while it runs
 
 A loop that runs on several threads is cut into bands, and the thread that started it waits for them. If a band needed a lock that this thread holds, both would wait
-forever. So the compiler lets the bands work under the lock that is already held, as long as they don't write the singleton. Otherwise the loop runs in order,
-and `--optimization-report` lists it under "Loops run in order".
+forever. So the compiler lets the bands work under the lock that is already held, as long as they don't write the singleton. Otherwise the loop runs in order.
 
 ### No other thread counts a class
 

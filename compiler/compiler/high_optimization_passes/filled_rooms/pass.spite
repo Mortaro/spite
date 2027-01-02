@@ -146,12 +146,7 @@ func rooms_before_a_loop(
     setting_aside: List<Compiler.Statement>,
 ) {
     gather_the_fills(loop.body)
-    if fills.is_empty {
-        if adds_sometimes(loop.body) {
-            note_why_not(loop.line, "it adds only on some passes")
-        }
-        return
-    }
+    fallback not fills.is_empty
     var skipped = fills.copy()
     readied.each(skipped.append)
     var body = LoopBody(quiet, loop.body, skipped)
@@ -159,27 +154,12 @@ func rooms_before_a_loop(
     fallback not fills.is_empty
     var condition = loop.condition
     var counter = counter_of(condition, loop.body)
-    if counter.is_empty or names_more_than_once(body, counter) {
-        note_why_not(loop.line, "it does not count up by one to a value it is compared with by `<`")
-        return
-    }
+    fallback not counter.is_empty and not names_more_than_once(body, counter)
     crash condition.class == HighIntermediaryRepresentation.Values.MachineOperation
-    if body.may_leave {
-        note_why_not(loop.line, "it may leave before its end")
-        return
-    }
+    fallback not body.may_leave
     is_memory_counted = false
-    if not is_a_steady_bound(condition.right, body) {
-        note_why_not(loop.line, "what it counts to may change while it runs")
-        return
-    }
-    if not is_memory_counted and not body.runs_through {
-        note_why_not(
-            loop.line,
-            "it may halt before its end, and what it counts to is no number written in the program and no count of a list",
-        )
-        return
-    }
+    fallback is_a_steady_bound(condition.right, body)
+    fallback is_memory_counted or body.runs_through
     var is_bound_counted = is_memory_counted
     var start = HighIntermediaryRepresentation.Values.LocalRead(integer, counter)
     var index = 0
@@ -189,7 +169,7 @@ func rooms_before_a_loop(
         if is_first_of_its_target(index) and is_steady(target, body) {
             crash condition.right and target and room
             var amount = amount_added_to(target)
-            if is_an_amount_to_set_aside(amount, body, is_bound_counted, loop.line) {
+            if is_an_amount_to_set_aside(amount, body, is_bound_counted) {
                 set_aside(setting_aside, target, room, amount, condition.right, start, loop.line)
             }
         }
@@ -247,26 +227,14 @@ func amount_added_to(target: Compiler.Value): AddedAmount {
 }
 
 # ../../../documentation/optimizations.md#a-loop-that-adds-pieces-sets-their-room-aside
-func is_an_amount_to_set_aside(amount: AddedAmount, body: LoopBody, is_bound_counted: Boolean, line: Integer): Boolean {
-    if not amount.is_known {
-        note_why_not(line, "each pass adds more than one piece whose length is only known while it runs")
-        return false
-    }
+func is_an_amount_to_set_aside(amount: AddedAmount, body: LoopBody, is_bound_counted: Boolean): Boolean {
+    fallback amount.is_known
     var surely_fills = body.runs_through and not amount.may_halt
     if amount.counted == null {
-        if not surely_fills and not is_bound_counted {
-            note_why_not(line, "what adds to it may halt")
-        }
         return surely_fills or is_bound_counted
     }
     is_memory_counted = false
-    if not is_a_steady_bound(amount.counted, body) or not is_memory_counted {
-        note_why_not(line, "how much a pass adds is no count that stays the same while it runs")
-        return false
-    }
-    if not surely_fills {
-        note_why_not(line, "it may halt before its end, and each pass adds a whole piece")
-    }
+    fallback is_a_steady_bound(amount.counted, body) and is_memory_counted
     return surely_fills
 }
 
@@ -308,26 +276,6 @@ func is_a_place(value: Compiler.Value?): Boolean {
     }
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead
     return not value.attribute.attribute_type.is_nullable and is_a_place(value.object)
-}
-
-func adds_sometimes(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
-    fallback block
-    var index = 0
-    while index < block.statements.count {
-        var statement = block.statements[index]
-        if statement.class == HighIntermediaryRepresentation.Statements.If and adds_in_a_branch(statement) {
-            return true
-        }
-        index = index + 1
-    }
-    return false
-}
-
-func adds_in_a_branch(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
-    gather_the_fills(branch.then_branch)
-    var in_the_branch = LoopBody(quiet, branch.then_branch, fills)
-    keep_the_fills_from_outside(in_the_branch)
-    return not fills.is_empty or adds_sometimes(branch.then_branch)
 }
 
 func keep_the_fills_from_outside(body: LoopBody) {
@@ -666,12 +614,4 @@ func bytes_of(name: String, target: Compiler.Value, room: AddedRoom): Compiler.V
     var size = HighIntermediaryRepresentation.Values.Call(sizing, listed, no_arguments, "", "")
     var wide_size = widened(size)
     return HighIntermediaryRepresentation.Values.MachineOperation(wide, 'multiply', wanted, wide_size, null)
-}
-
-func note_why_not(line: Integer, reason: String) {
-    crash walking
-    fallback walking.declaration
-    program.unset_room_paths.append(walking.declaration.path)
-    program.unset_room_lines.append(line)
-    program.unset_room_texts.append("a loop adds to a list or a buffer, and its room grows as it is filled: {reason}")
 }
