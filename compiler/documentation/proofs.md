@@ -1333,7 +1333,10 @@ long chain still reads each left side once, as below. The building itself reads 
   assigning an attribute from the same attribute) and an `else` taken only when the name tested is null keep the
   proof. The proofs are run together until neither proves more, so a local holding a proven answer, or an answer
   returning a proven attribute, is proven too
-  ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
+  ([failure.md](../../documentation/failure.md#nothing-fails-silently)). Only a function that may run counts: one built
+  only so that reflection can describe it (`is_resumable`, `reads`, the list of functions), and that nothing calls,
+  assigns nothing, so the setter every attribute has, built to be asked whether it waits, proves nothing away
+  (`ProvenPresent.functions_that_may_run`, `AskedFunctions.is_only_asked`, mortaro/spite#2187).
 - **Buys**: `var shown: Monster? = Monster()`, never assigned null, reads `shown.name` with no narrowing; an
   `fallback`, `crash` or `if` on such a name is the "already narrowed" error: "'shown' is already narrowed by the
   proof that every value it can hold is present: remove this check".
@@ -1353,8 +1356,9 @@ long chain still reads each left side once, as below. The building itself reads 
   When the builder refuses something before the proofs run, the proofs are made over the functions built so far,
   so that the earliest error is told.
 - **Checked by**: tests/missing_values/proven_present_local, tests/missing_values/proven_present_attribute, tests/missing_values/proven_present_answer,
-  tests/missing_values/proven_present_uses; tests/missing_values/proven_present_checked, tests/missing_values/proven_present_attribute_checked,
-  tests/loops/proven_present_while_checked.
+  tests/missing_values/proven_present_uses, tests/reflection/a_proof_holds_whatever_reflection_asks; tests/missing_values/proven_present_checked,
+  tests/missing_values/proven_present_attribute_checked, tests/loops/proven_present_while_checked,
+  tests/reflection/a_call_undoes_a_proof_whatever_reflection_asks.
 
 ### A lookup every placement proves is present
 
