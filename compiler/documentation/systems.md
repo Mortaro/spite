@@ -24,7 +24,7 @@ system's file, and every private one that `common` calls. The test names one tha
 public question that does more than read, a function of the program that is handed over, a call that waits without a look at an interruption, a function without a body that the
 compiler doesn't write, and an entry that is missing here or left over. It follows calls by the types written in the source. Where no type is written, it takes every function of that
 name, so it may name one too many, but misses none that is written as a call. A variable or an attribute that is given a new value may let go of an object, so it follows that
-object's `drop` too. It doesn't see a `drop` of an object that lies in a list or in another object.
+object's `dispose_foreign_resources` too. It doesn't see a `dispose_foreign_resources` of an object that lies in a list or in another object.
 
 To add a function: call it in `common`, write it for each system, and add its line here. A system that lacks one doesn't compile: the error names the function and each place in
 `common` that calls it, so `spite --validate-unreached --target-operating-system=linux` in `standard_library/` lists what a new system still has to write.
@@ -128,7 +128,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 
 ### FileSystemWatcher
 
-- `drop()`: ends every watch.
+- `dispose_foreign_resources()`: ends every watch.
 - `_separates_folders_at(path, at)`: whether a separator of folders stands there: `/`, and on Windows `\\` too.
 - `_watch_named(folder, path, name)`: watches one file of a folder; `false` when it can't.
 - `_watch_folder(path)`: watches a folder and everything below; `false` when it can't.
@@ -262,7 +262,7 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_receive_plain()`: the next bytes, waiting for them; `null` when the other side ended or broke.
 - `_send_plain(bytes)`: whether everything went out.
 - `_say_goodbye()`: tells the other side that nothing more comes.
-- `_free_the_session()`: gives what the system holds for the connection back to it. `drop()` calls it too.
+- `_free_the_session()`: gives what the system holds for the connection back to it. `dispose_foreign_resources()` calls it too.
 - `_forget_what_came()`: lets go of what the connection still holds, such as bytes nobody has read yet.
 
 ### Udp.Server
@@ -290,4 +290,4 @@ file. The test `every_system_answers_alike_at_the_edges` asks most of them; the 
 - `_lock_the_pointer_natively()`: keeps the pointer in the window.
 - `_unlock_the_pointer_natively()`: lets it go.
 - `_close_natively()`: closes the window.
-- `_give_back_natively()`: gives the window back to the system. `drop()` calls it.
+- `_give_back_natively()`: gives the window back to the system. `dispose_foreign_resources()` calls it.

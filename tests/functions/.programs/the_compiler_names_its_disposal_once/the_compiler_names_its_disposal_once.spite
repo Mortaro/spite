@@ -1,0 +1,44 @@
+uses console = Console()
+
+var found = List<String>()
+
+var _root: Path = "../../../../compiler/compiler"
+
+# ../../../../compiler/documentation/architecture.md#the-librarys-members-are-named-by-reflection
+func TheCompilerNamesItsDisposalOnce() {
+    var directory = Directory(_root)
+    look_into(directory)
+    console.print("files that write the name:", found.count)
+    found.each(show)
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func look_into(folder: Directory) {
+    var entries = folder.entries()
+    crash entries
+    entries.each(look_at)
+}
+
+func look_at(entry: Directory.Entry) {
+    switch entry {
+        Directory: look_into_unless_hidden(entry)
+        File: read(entry)
+    }
+}
+
+func look_into_unless_hidden(folder: Directory) {
+    fallback not folder.folder_name.starts_with(".")
+    look_into(folder)
+}
+
+func read(file: File) {
+    fallback file.path.extension == "spite"
+    var text = file.read_as_string()
+    crash text != null
+    fallback text.contains("\"dispose_foreign_resources\"") or text.contains("'dispose_foreign_resources'")
+    var shown = file.path.written.replace("{_root}/", "")
+    found.append(shown)
+}

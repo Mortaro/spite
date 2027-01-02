@@ -639,9 +639,9 @@ A file that adds to `String`, a number, `List`, `Dictionary` or `Buffer` writes 
 ([optimizations.md](optimizations.md#a-singleton-is-made-on-first-use-by-a-function-of-its-own)). You need no lock when work runs at
 once ([concurrency.md](concurrency.md#no-lock-to-write)).
 
-**At the end, `drop()` runs**, first for your program's and its packages' singletons, then for the library's, and the newest first in each.
-One that uses another as it goes is let go before the other, so a `drop()` may call C through any singleton
-([memory.md](memory.md#drop-only-gives-back-what-c-gave)). If two use each other while going, the second one stops the program and names the circle.
+**At the end, `dispose_foreign_resources()` runs**, first for your program's and its packages' singletons, then for the library's, and the newest first in each.
+One that uses another as it goes is let go before the other, so a `dispose_foreign_resources()` may call C through any singleton
+([memory.md](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave)). If two use each other while going, the second one stops the program and names the circle.
 
 **Singletons may know each other.** `Flow` may have `uses grid = Grid()` while `Grid` has `uses flow = Flow()`, as long as neither uses
 the other while it is being made. That would be a half-made object, so it is an error.

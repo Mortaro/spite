@@ -240,7 +240,7 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 
 ### A line written as an object goes
 
-A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
+A `dispose_foreign_resources()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
 
 ```gdscript piece
 uses witness = Witness()
@@ -249,7 +249,7 @@ func Shelf() {
     load "../../../.shared/witness"
 }
 
-func drop() {
+func dispose_foreign_resources() {
     witness.tell("a shelf goes")
 }
 ```
