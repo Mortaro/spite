@@ -852,6 +852,11 @@ func test_hot_reload_a_new_text_rebuilds_only_its_own() {
     crash program.answers(["spite> alpha zulu", "spite> rebuilt HotReloadANewTextRebuildsOnlyItsOwn.Alpha", "spite> new alpha", "spite> unchanged", "spite> zulu", "spite> "])
 }
 
+func test_hot_reload_a_removed_attribute_stays_quick() {
+    var program = Started("reloading", "hot_reload_a_removed_attribute_stays_quick")
+    crash program.answers(["one 1: weight 150, price 3", "two 1: weight 150", "three 1: weight 150", "answered quickly: true", "exit 0"])
+}
+
 func test_hot_reload_a_removed_class_uncovers_the_librarys() {
     var program = Started("reloading", "hot_reload_a_removed_class_uncovers_the_librarys")
     crash program.answers(["uncovered: before Uncovered.Game.Duration 1", "uncovered: after Spite.Duration 1", "exit 0"])
@@ -967,9 +972,24 @@ func test_hot_reload_tells_an_unread_attribute_with_its_line() {
     crash program.answers(["hello", "the compile server listens", "the save went in: hello again", "told that name is never read: true", "the next file reads it: hello world", "told after the reader is there: false", "told times: 1", "told with its line: true", "exit 0"])
 }
 
+func test_hot_reload_an_attribute_of_another_type_stays_quick() {
+    var program = Started("reloading", "hot_reload_an_attribute_of_another_type_stays_quick")
+    crash program.answers(["price 3, weight 150 1", "price three, weight 150 1", "price true, weight 150 1", "answered quickly: true", "exit 0"])
+}
+
 func test_hot_reload_an_attribute_written_before_its_reader() {
     var program = Started("reloading", "hot_reload_an_attribute_written_before_its_reader")
     crash program.answers(["hello", "nobody yet", "the compile server listens", "the save went in: true", "the next file reads it: true", "greeter.spite still holds name: true", "told that name is never read: true", "exit 0"])
+}
+
+func test_hot_reload_an_enum_value_added_last_stays_quick() {
+    var program = Started("reloading", "hot_reload_an_enum_value_added_last_stays_quick")
+    crash program.answers(["mood angry 1", "mood happy 1", "answered quickly: true", "exit 0"])
+}
+
+func test_hot_reload_an_enum_value_of_a_refused_save_is_taken_later() {
+    var program = Started("reloading", "hot_reload_an_enum_value_of_a_refused_save_is_taken_later")
+    crash program.answers(["mood angry 1, told 1", "after the refused save: mood angry 1", "after the repaired save: mood sad 1", "whole builds: 1", "exit 0"])
 }
 
 func test_hot_reload_an_error_in_another_file_is_void_again() {
@@ -1066,6 +1086,11 @@ func test_hot_reload_gives_a_changed_default_to_live_objects() {
     var program = Started("reloading", "hot_reload_gives_a_changed_default_to_live_objects")
     program.flags = ["--repl", "--hot-reload=false"]
     crash program.answers(["spite> started", "spite> counter.spite changed", "error: the reload was refused, and the program keeps all of its code: counter.spite changed since the program loaded it, and a line is compiled against the files as the program loaded them: load \"counter.spite\" takes the change, then type the line again", "spite> rebuilt HotReloadGivesAChangedDefaultToLiveObjects.Counter", "spite> kept 25, written 7, new 25", "spite> "])
+}
+
+func test_hot_reload_gives_a_changed_object_default_to_live_objects() {
+    var program = Started("reloading", "hot_reload_gives_a_changed_object_default_to_live_objects")
+    crash program.answers(["sizes: kept 1 1 ann, written 1 9 dan, changed inside 1 5 ann,cy, more 1 1 ann, new 1 1 ann", "sizes: kept 2 2 bob, written 2 9 dan, changed inside 2 5 ann,cy, more 2 2 bob, new 2 2 bob", "old defaults made at the save: 1", "whole builds: 0", "exit 0"])
 }
 
 func test_hot_reload_gives_changed_texts_and_enums_to_live_objects() {
@@ -1661,4 +1686,9 @@ func test_hot_reload_a_server_ends_when_its_folder_went_first() {
 func test_a_keeper_whose_run_is_over_says_nothing() {
     var program = Started("reloading", "a_keeper_whose_run_is_over_says_nothing")
     crash program.answers(["the keeper answered 0", "the next run is told that its start ended: false"])
+}
+
+func test_hot_reload_lets_started_work_finish_in_its_old_code() {
+    var program = Started("reloading", "hot_reload_lets_started_work_finish_in_its_old_code")
+    crash program.answers(["started work: version 1, worker old, ended 0", "started work: version 2, worker old, ended 0", "started work: version 2, worker new, ended 1", "started work: done, version 2, worker new, ended 2", "exit 0"])
 }

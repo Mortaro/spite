@@ -903,6 +903,10 @@ func members_of(declared: FunctionDeclaration): String {
 
 There `told(described: Type)` reads `described.attributes`, and `told_of_a_union(described: Union)` reads `described.members`.
 
+`==` asks which class a held class or a declared answer is. Whether it fits a `type` is another question, and `satisfies_type`
+asks it: `alive.returns.satisfies_type(Named)`. A class is never equal to a type, so `alive.returns == Named` is
+written as that for you ([self_healing.md](self_healing.md)), however the class is reached.
+
 A parameter whose type is a `type` or a union may be handed a class too, as `console.print(rock.class)` does. There
 `value.class == Rock` asks what was handed in, as it does of any other value: a `Rock()` answers yes, and the class
 `Rock` itself answers no.
@@ -1332,7 +1336,7 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
 while running. Asked of a class handed over that is known only while running, `given.satisfies_type(Named)` is
-answered while running ([below](#a-class-handed-over-is-narrowed-first)). A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+answered while running ([below](#a-class-handed-over-is-narrowed-first)). A class is never compared with a type, so `held.class == Named` and `kind == Named` are not ways to ask this, and the compiler writes `satisfies_type` for them. The class of
 anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which

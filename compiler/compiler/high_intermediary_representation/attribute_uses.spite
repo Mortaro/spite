@@ -64,7 +64,15 @@ func is_never_written(attribute: Model.AttributeModel): Boolean {
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
 func is_never_given_another(attribute: Model.AttributeModel): Boolean {
     var key = attribute.key
-    return not protected_names.contains(attribute.name) and not written.contains(key)
+    return not is_a_slot_of_the_lowering(attribute) and not written.contains(key)
+}
+
+# ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func is_a_slot_of_the_lowering(attribute: Model.AttributeModel): Boolean {
+    fallback protected_names.contains(attribute.name)
+    var owner = attribute.owner
+    var is_a_store = owner == "String" or owner == "Buffer" or owner.starts_with("List_of_") or owner.starts_with("Spite.")
+    return is_a_store or owner == "DynamicLibrary" or owner == "ForeignCallback" or scalars.is_a_scalar(owner)
 }
 
 # ../../documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default

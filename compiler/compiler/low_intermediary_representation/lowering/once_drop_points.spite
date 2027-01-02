@@ -14,6 +14,7 @@ var in_a_loop = List<Boolean>()
 var stack = List<Integer>()
 var visited = 0
 var is_regular = true
+var entry_key = ""
 
 var _drop_point = "_cycle_drop_point"
 var _at_once = "_cycle_drop_point_at_once"
@@ -69,18 +70,21 @@ func follow(function: LowIntermediaryRepresentation.LowFunction) {
     var block_index = 0
     while block_index < function.blocks.count {
         if in_a_loop[block_index] != true {
-            var block = function.blocks[block_index]
-            follow_the_instructions(block.instructions)
+            follow_the_block(function, block_index)
         }
         block_index = block_index + 1
     }
 }
 
-func follow_the_instructions(instructions: List<Compiler.Instruction>) {
+func follow_the_block(function: LowIntermediaryRepresentation.LowFunction, block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var instructions = block.instructions
     var index = 0
     while index < instructions.count {
         var instruction = instructions[index]
-        if not another_drop_point_follows(instructions, index) {
+        var is_left_to_the_exit = is_a_drop_point(instruction) and the_program_only_ends_after(function, block_index, index)
+        if not is_left_to_the_exit and not another_drop_point_follows(instructions, index) {
             follow_an_instruction(instruction)
         }
         index = index + 1
@@ -102,6 +106,64 @@ func another_drop_point_follows(instructions: List<Compiler.Instruction>, start:
         index = index + 1
     }
     return false
+}
+
+func is_a_drop_point(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.function == _drop_point
+}
+
+# ../../../documentation/optimizations.md#a-program-that-ends-looks-for-no-free-pages
+func the_program_only_ends_after(
+    function: LowIntermediaryRepresentation.LowFunction,
+    block_index: Integer,
+    index: Integer,
+): Boolean {
+    fallback function.key == entry_key and program.goodbyes_in_cycles.is_empty
+    var block = function.blocks[block_index]
+    crash block
+    var position = index + 1
+    while position < block.instructions.count {
+        var instruction = block.instructions[position]
+        fallback only_lets_go(instruction)
+        position = position + 1
+    }
+    var seen = [block_index]
+    var at = 0
+    while at < seen.count {
+        var left = seen[at]
+        var leaving = successors[left]
+        crash leaving != null
+        var edge = 0
+        while edge < leaving.count {
+            var next = leaving[edge]
+            if not seen.contains(next) {
+                var reached = function.blocks[next]
+                crash reached
+                fallback reached.instructions.all(only_lets_go)
+                seen.append(next)
+            }
+            edge = edge + 1
+        }
+        at = at + 1
+    }
+    return true
+}
+
+func only_lets_go(instruction: Compiler.Instruction): Boolean {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        return instruction.function == _drop_point or instruction.function == _letting_go
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Jump or instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Constant or instruction.class == LowIntermediaryRepresentation.Instructions.Compare {
+        return true
+    }
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Copy or instruction.class == LowIntermediaryRepresentation.Instructions.Load {
+        return true
+    }
+    return instruction.class == LowIntermediaryRepresentation.Instructions.Return
 }
 
 func follow_an_instruction(instruction: Compiler.Instruction) {

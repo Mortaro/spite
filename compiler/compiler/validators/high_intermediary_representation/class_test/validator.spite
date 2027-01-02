@@ -36,13 +36,23 @@ func check_a_type_compared(
 ): Validators.Answer {
     var is_a_union = member.kind == 'union'
     fallback is_a_union or member.kind == 'shape'
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression and left.name == "class"
-    var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
-    fallback operators.is_a_value_path(left.target)
     var right = binary.right
     fallback not values.names_the_walked_class(right)
+    fallback holds_a_class(context, values, binary.left)
     return fixable_where_written(context, binary)
+}
+
+# ../../../../documentation/fixes.md#a-class-compared-with-a-type
+func holds_a_class(
+    context: HighIntermediaryRepresentation.Building.Context,
+    values: HighIntermediaryRepresentation.Building.Values,
+    written: Compiler.Expression?,
+): Boolean {
+    var kept = context.pending
+    context.pending = List<Compiler.Statement>()
+    var built = values.value_of(written, null)
+    context.pending = kept
+    return built.value_type.name == "Spite.Class"
 }
 
 # ../../../../documentation/fixes.md#a-comparison-no-copy-builds
@@ -195,6 +205,18 @@ func tests_a_class(
     }
     var operators = HighIntermediaryRepresentation.Building.Operators(context, values)
     return operators.is_a_class_test(written)
+}
+
+# ../../../../documentation/fixes.md#a-class-compared-with-a-type
+func names_a_class_on_the_left(
+    values: HighIntermediaryRepresentation.Building.Values,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): Boolean {
+    var compares = binary.operator == 'equal_equal' or binary.operator == 'not_equal'
+    fallback compares
+    var names_its_left = not values.tested_class_path_of(binary.left).is_empty
+    var names_its_right = not values.tested_class_path_of(binary.right).is_empty
+    return names_its_left and not names_its_right
 }
 
 # ../../../../../documentation/control_flow.md#presence-is-asked-with-null

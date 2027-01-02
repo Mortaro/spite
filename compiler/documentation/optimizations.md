@@ -848,6 +848,14 @@ holds for every value a mask with 63 can give.
 **What a program can observe:** nothing but time; a test the bounds do not decide still runs and still halts with
 the same report.
 
+### A branch the ranges decide leaves no block behind
+
+A branch that becomes a jump leaves the other way unreached. The bounds are settled a last time after the last jump
+threading (`checked_ranges/settled_ranges`), so the pass clears the blocks that only the other way reached itself, in the
+functions where it took a branch, instead of leaving them to be written into the executable: in the workbench they were
+1,377 instructions in 150 functions, found by [another turn](architecture.md#another-turn-for-every-pass) of the jump
+threading. Checked by tests/optimizing/a_branch_the_ranges_decide_leaves_no_block_behind.
+
 ## A proven read tests only its bounds
 
 `values[index]` where a bound proves the read (`while index < values.count`) is a call to the list's `get_at`, which
@@ -2820,6 +2828,29 @@ lists once to count and once to keep, so it waits until the thread has asked for
 
 **What a moron can observe:** only the memory (private bytes go down after such a phase) and the time of a sweep,
 which is one walk of the free lists. A program that repeats itself keeps what one round needs.
+
+## A program that ends looks for no free pages
+
+A [sweep](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system) walks every free block of its thread, most of them
+long out of the cache. At the end of a program the objects it kept go one after the other, many blocks become free at once,
+and each large one among them asked for a sweep again. All of that memory goes back to the system a moment later, when
+the program ends. In a build of the compiler by itself these sweeps took over a second after the executable was written.
+
+So once the entry constructor has returned and the work it started is done, `_start` notes in the thread's account that
+looking again never pays (`free_pages_left_alone`, `SmallBlocks.leave_the_free_pages_alone`). The condition that holds back
+a sweep which would find little then holds back all of them. Objects are still let go of in the same order, and every
+`drop()` runs.
+
+The entry constructor's own end is treated alike: a drop point after which it only lets go of its last names doesn't
+[search for cycles at once](#a-cycle-let-go-where-its-function-runs-once-is-freed-there), since the program searches once more
+on its way out anyway (`OnceDropPoints.the_program_only_ends_after`).
+
+**When it does not apply:** the note is left out of a program of fewer than 500 functions, where such a sweep is rare and the code
+is better small. The search at the entry's end stays where a cycle may hold an object with a `drop()`, since its moment can be seen.
+
+**What a moron can observe:** a large program ends sooner. Its memory goes back a moment later, with the program.
+
+**Checked by:** tests/memory/a_large_program_ends_without_looking_for_free_pages.
 
 ## A thread that stays asleep gives its free chunks back
 
@@ -7399,6 +7430,9 @@ func odd_ones(from: List<Integer>): Integer {
 - **In a loop.** A call at the top of a loop whose arguments and reads the loop doesn't change is made before it, inside an `if` with the loop's own
   condition. So a loop that makes no pass makes no call, and a crash comes when it came before.
 
+Measured on a notebook, asking twice how many of 100 million numbers have a rest of 3 when divided by 7: 154 ms when nothing stands between the calls, so the
+numbers are walked once, and 419 ms when `numbers.append(7)` stands between them and both walks run.
+
 Lives in `high_optimization_passes/repeated_calls`, before loops are split over threads, since the copy for the threads hides the call.
 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
@@ -9632,6 +9666,7 @@ representation (D4432), so `--inspect=low-ir` shows where a program goes paralle
 | `own_free_blocks` | `r9 = the free blocks of this thread` | the allocator's own routine, the same on both | |
 | `free_blocks_grouped` | `r9 = group the next free blocks for r7 bytes, after r8 objects made` | the allocator's own routine, the same on both | |
 | `kept_memory_given_back` | `give the large blocks this thread keeps back to the system` | the allocator's own routine, the same on both | |
+| `free_pages_left_alone` | `look for no more free pages: the program ends` | the allocator's own account, the same on both | |
 | `looked_at_briefly` | `look at the word at r4 until it isn't 0, for r5 ticks at most` | the processor's own instructions, the same on both | |
 | `heap_block`, `zeroed_heap_block` | `r4 = a heap block of r3 bytes` | `HeapAlloc` on the process heap | the lists of [the compiler's own heap](architecture.md#the-compilers-own-heap) |
 | `heap_block_grown`, `zeroed_heap_block_grown` | `r6 = the heap block r4 grown to r5 bytes` | `HeapReAlloc` | the same lists |
@@ -10752,10 +10787,10 @@ that again and runs its passes on its copy, and the band whose chunk ends at the
 
 **Why some of it is at run time.** Whether two items share something one pass writes is known only when the loop
 runs. The proof records which classes and attributes the passes write through the item; when there are any, the
-driver first calls `<function>$band<n>$held_alone(start, end, ...)`, which walks every item, and everything
+loop is asked `<function>$band<n>$held_alone(start, end, ...)`, by each band for the chunk it claims ([below](#each-band-checks-the-objects-of-a-chunk-before-it-runs-it)). It walks every item, and everything
 reachable from it along attributes and list items that can lead to what is written, and asks that each object is
-held exactly once (`_item_held_once$made`, `_is_held_once$made`, one load each). Any object held twice runs the whole loop in
-order. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
+held exactly once (`_item_held_once$made`, `_is_held_once$made`, one load each). An object held twice has its chunk run in
+order, after the bands. Only what can lead to a write is walked: a pass that writes only its blocks never walks the instructions, and a
 text is never walked into, since no pass writes inside one (its word tables lead back to texts without end).
 Every class that walk would visit is read before any walk is built, so a loop whose walk would have to follow an
 attribute it cannot walk (a union, a function value, or a back reference that holds no count) runs in order instead.
@@ -10769,15 +10804,47 @@ the pass owns, or writes through it (`Owned.Writes.owned_ways`, D5630, mortaro/s
 is reached that way, so it is still walked and asked whether it is held once. An attribute no pass goes through is
 left alone, even when its class leads to a written one: each item of `orders.each_work()` may hold the one `catalog`
 all of them only read a name from, and the loop runs in bands. Should a written object also hang below such an
-attribute, its count says that two hold it, and the loop runs in order as before. Attributes of the library's classes
+attribute, its count says that two hold it, and its chunk runs in order. Attributes of the library's classes
 are walked as the class rule says, since their functions are not read for this. Only the check of a loop over a list's
 positions goes by ways (`Walks.go_only_by`); any other walk, such as the one that asks whether an item is held once,
-keeps the class rule, since its proof notes no ways. A pass that writes through a `type` cannot be walked, so its loop
-runs in order, also when the shared catalog holds what it writes. Checked by
+keeps the class rule, since its proof notes no ways. A pass that writes through a `type` has every class that
+stands behind it in the program walked, so its loop runs in bands too, and a chunk whose object the shared catalog
+also holds runs in order; a loop whose classes can't all be walked runs in order as a whole. Checked by
 tests/optimizing/a_shared_object_the_passes_only_read_keeps_the_bands (and two orders that share a part, which the
 catalog holds too, answer as in order) and tests/optimizing/a_write_through_a_shared_object_keeps_its_walk (passes that
 write through the shared catalog walk it, and a part one order owns and the next only reads keeps the loop in order)
 and tests/optimizing/a_write_through_a_type_the_catalog_also_holds_answers_as_in_order.
+
+### Each band checks the objects of a chunk before it runs it
+
+The check used to walk the whole list on the program's own thread before the first band started. Where the passes reach
+deep, as the passes over all functions of a program reach every instruction, one thread read all of that memory from
+far away while the others waited, and then the bands read it again. Now a band that claims a chunk calls
+`$held_alone(chunk, chunk_end, ...)` itself and runs the passes of the chunk right after, while it is all still in the cache.
+
+**Why that is safe.** An item for which the check says yes is the only way to everything it may write: each object on the
+way is held once. So no other pass can reach any of it, whenever that pass runs, and no pass can hand it to another one. An item that shares something
+written with another item, or with an object outside the loop, sees a count of two, and so does the other item. Neither
+runs in a band.
+
+**What happens to a chunk with such an item.** The band marks it in a small table (`_parts_room$made`, a word for each
+chunk) and claims the next one. Once all bands have joined, the program's own thread runs the marked chunks in the order of the list
+(`$marked`). Their passes see each other's writes in order, and everything the bands wrote belongs to other items. So one
+object held twice costs its own chunk, a few of several hundred, and not the whole loop its threads.
+
+A chunk is marked as a whole and not item by item, because the answer may change: a pass may put one object in two places
+of its own item, and asking again afterwards would call that item shared. The mark says what was run.
+
+Lists the passes append to, and calls of a singleton that wait for the join, are kept by chunk, so a marked chunk's part
+stands at its place in the order.
+
+**When it does not apply:** the whole list is still checked first when the passes write their own object (each band has a
+copy of it) or may change how long the list is. In a [loop of several rounds](#a-counted-loop-of-one-banded-pass-runs-its-count-inside-each-band)
+a band asks once and runs all rounds of its chunk, and the marked chunks run one round after the other.
+
+**What a moron can observe:** the time.
+
+**Checked by:** tests/optimizing/a_shared_object_costs_only_its_chunk.
 
 ### A list still empty is held by its owner alone
 
@@ -10800,8 +10867,9 @@ settled over all the classes an item reaches before any answer is kept, from the
 them, so a class in a ring (`Branch` holds a `Leaf`, which may hold a `Branch`) is walked whichever of them is asked
 about first.
 
-An item that may be of several classes (a union or a `type`) is asked as well, by the class it has. So one object that stands in two places
-is enough to run a whole loop on one thread, and nothing shows it but the time. That happened to the compiler itself: a list
+An item that may be of several classes (a union or a `type`) is asked as well, by the class it has. One object that stands in two places
+was enough to run a whole loop on one thread, and nothing showed it but the time, until
+[each band checked its own chunk](#each-band-checks-the-objects-of-a-chunk-before-it-runs-it). That happened to the compiler itself: a list
 of six calls, read once after the lowering and kept until the end, held six instructions a second time, and 17 passes over all
 functions ran on one thread (a self-build took half as long again). The list is used up as it is read now.
 

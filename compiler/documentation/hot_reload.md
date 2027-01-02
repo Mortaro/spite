@@ -135,6 +135,23 @@ changed, and it doesn't grow while the program runs.
 **A function that still waited for its first call has no old body.** If running code calls it for the first time after such a save, the program stops at that call and says
 that no function starts there.
 
+### Started work finishes in the code it began in
+
+A [started call](optimizations.md#any-call-the-frame-reaches-that-waits-is-started) that waits keeps its registers in a frame of its own, and is stepped again
+when its wait is over. If the next step went in at the function's start, a save that changed the function would run the new body with the old frame: another
+numbering of the registers, another size, and the program crashed at the first step after the reload (mortaro/spite#1139). The start is where a reload
+[writes its jump](#a-function-gets-its-jump-when-it-changes), so a step goes in by **its resuming entry** instead: a few bytes after the function's last
+instruction that do its first one, `push rbp`, and jump on to the instruction behind it (`write_the_resuming_entry`). Nothing writes into these bytes, and the
+reload library copies them with the function. So each time a step stops to wait, it writes the address of that entry into its frame (`note_the_body_it_waits_in`,
+an address that `is_its_own_body`), and the next step, by the scheduler or by the step that waits for it (`step_where_it_waits`), goes there. A function that
+waits for its first call has no body yet and never stops to wait, so it has no such entry.
+
+- **Work that was waiting when the save came** finishes on the old code, as a loop that runs does. What it calls goes through the slots, so it gets the new code.
+- **Work started after the save** begins in the new code, since its first step goes through the slot.
+- **The reload never waits for started work**, however long it runs: it stops its thread at the next check point, as any other.
+
+Only a build that swaps code does this; another build steps by the function's name.
+
 ### An old body never reads an attribute that is gone
 
 A running body that is called as it was knows the objects as they were. An attribute that a save removes or gives another type keeps nothing in objects made
@@ -223,8 +240,15 @@ takes the last one away, would change every crash in the program and in the libr
 
 If you change `var health = 30` to `50`, the objects that still have 30 get 50. After the swap, `_reload_settle` walks through all live objects, which it finds
 [in the allocator's own memory](optimizations.md#a-hot-reload-build-finds-its-objects-in-the-allocators-chunks), and writes the new default where the old one still
-stands. A value that the program wrote is left alone. Texts are compared by content. This works for numbers, `Boolean`s, enum values and texts, and for no other
-defaults. It includes attributes that the program adds to a class of the library, and so its settings in `Environment`.
+stands. A value that the program wrote is left alone. Texts are compared by content. It includes attributes that the program adds to a class of the library,
+and so its settings in `Environment`.
+
+A default that makes an object, such as `var insets = Insets(4)`, has no value to keep in the manifest. So a quick reload keeps the statements of the old
+`_attribute_defaults` that made it (`OldObjectDefaults`). The settling makes the old default once for each class, at the first object of that class it finds
+(`the_old_default`, which keeps it for the walk), and compares every object with it, with `==` (`settle_the_objects`). So a constructor that prints or opens
+something runs once at a save, not once for each object, and the old default is let go when the walk is done. Only where they are equal does the new default
+go in: an object whose attribute the program replaced, or whose default object it changed inside, keeps what it has. A reload compiled in full has no old
+statements, and leaves every object as it is.
 
 Objects made after the save get the new default too: every constructor starts with the class's defaults, so a save that changes one builds the
 class's constructors again with it (`QuickReload.starts_with_a_changed_default`).
@@ -366,12 +390,14 @@ into `<program>.compile_server`. Everything it does is written to `<program>.com
 It answers a save itself (`QuickReload`) when
 
 - it holds exactly the build that the program runs,
-- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes and
-  [new private functions](#a-new-private-function-is-swapped-in) are fine,
+- the changed files declare the same things as before: the same classes, enums and function signatures. Changed defaults, new private attributes,
+  [removed attributes](#a-removed-attribute-is-dropped), [attributes of another type](#an-attribute-of-another-type-is-laid-out-again),
+  [enum values added last](#an-enum-value-added-last-is-swapped-in) and [new private functions](#a-new-private-function-is-swapped-in) are fine,
 - and what the whole program rests on stays the same: which functions wait, which singletons are locked, what a function may write.
 
 It then builds the functions of the changed files again, lowers those that came out different, and writes them as a library. Everything else gets the answer
-`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server).
+`full` and is [compiled in full](#a-full-answer-is-compiled-by-the-server). When a class declares other things than before, the log names every line of the class
+that is gone or new after `differing` (`ClassSkeletons.differing_lines`).
 
 A public attribute with a new default also has every function that names it built again.
 
@@ -823,6 +849,21 @@ functions are built again without it. The answer is `full` in three cases (`Remo
 - the program would count other links between its objects without the function. Which [links are counted](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects)
   is studied over the whole program, so the server studies it again and compares every answer that the running program used.
 
+### A removed attribute is dropped
+
+An attribute that a save removes leaves the kept class (`QuickReload.drop_the_removed_attributes`). Its place in the running objects becomes a hole that a later new
+attribute may take ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)), and the server lays the class out again, as for a new attribute. Code that
+still names the attribute doesn't compile, so the save goes `full` and is refused there. It also goes `full` if
+[an old body that may still be called reads it](#an-old-body-never-reads-an-attribute-that-is-gone) (`GoneAttributes.first_read`): the full compile refuses it with the
+name of the function and the attribute. `tests/reloading/hot_reload_a_removed_attribute_stays_quick`.
+
+### An enum value added last is swapped in
+
+A running value of an enum is its number, so values added after the others change nothing that runs. The server asks the rule of a full compile
+(`Validators.CommandLine.HotReload.check_enum_values`) whether the save only adds values last (`ChangedEnums.keep_their_numbers`), and takes the new values into
+the kept enum. Every function whose built text names the enum is built again, in any file, since a value's text and a `match` over the values are written into
+the functions that use them. Any other change to the values goes `full`, where the same rule refuses it. `tests/reloading/hot_reload_an_enum_value_added_last_stays_quick`.
+
 ### A save that links objects otherwise studies the links again
 
 Which link of a cycle holds no count is [read from how the program links its objects](proofs.md#a-back-reference-is-picked-from-how-the-program-links-its-objects),
@@ -935,14 +976,16 @@ since only new code makes objects with it (`QuickReload.keys_the_running_code_ma
 left-out defaults the running program already has while the kept program lost it, as after a new compile server read the
 files without the lines typed before. `tests/reloading/repl_line_describes_a_class_for_the_first_time`.
 
-### A default of another type is compiled in full
+### An attribute of another type is laid out again
 
 `var count = 3` writes no type: the attribute takes it from its default. Saving `4.5` there changes the type of the attribute, and with it the layout of the class and every
-body that reads it, while the line looks as if only a value changed. So the server works out the type of each new default before it takes a save
-(`RetypedDefaults.keep_their_types`) and leaves the save to a whole compile if the type is another one. A new value of the same type stays quick.
+body that reads it, while the line looks as if only a value changed. The same holds for a written type that changes. The tree of the file then no longer pairs with the
+kept one (`RetypedDefaults.keep_their_types`), and the server reads the file's class anew. The attribute of the new type takes the place of the old one in the kept
+class (`QuickReload.retype_the_attributes`), the class is laid out again as for a new attribute, and every function that names the attribute is built again, in any file.
 The objects already made get the new default whatever they held, since their old value has no meaning in the new type
 ([a reload moves objects](#a-reload-moves-objects-to-new-attributes)); comparing it with the old default is only for an attribute that kept its type.
-`tests/reloading/hot_reload_a_default_of_another_type_is_taken`.
+An old body that may still be called and reads the attribute sends the save `full`, as for a [removed attribute](#a-removed-attribute-is-dropped).
+`tests/reloading/hot_reload_a_default_of_another_type_is_taken`, `tests/reloading/hot_reload_an_attribute_of_another_type_stays_quick`.
 
 ### A brace that reads more is compiled in full
 
@@ -1068,9 +1111,10 @@ refused: the server answers `full`, the full compile finds the mistake, and the 
 be as before too. Otherwise the save that corrects the caller would look as if the function had not changed, and the new caller would call the old body with
 values of another type.
 
-So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes and defaults of each class that is
+So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what answering changes: the functions, attributes, defaults and enum values of each class that is
 read again, what was built and recorded, the walks and the digests of the files. Every answer `full` puts them back. The manifest needs nothing of this, since
-only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`.
+only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`,
+`tests/reloading/hot_reload_an_enum_value_of_a_refused_save_is_taken_later`.
 
 ### What a replaced function recorded goes with it
 

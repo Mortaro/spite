@@ -1967,8 +1967,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   `amount` as `amount < 1000` does ([values_and_types.md](../../documentation/values_and_types.md#named-numbers)).
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
-  function; the slots the lowering writes (`_length`, `_buffer`, ...) and the classes of a fixed layout (`Buffer`,
-  the scalars, `Spite.*`) count as written.
+  function; the slots the lowering writes (`_length`, `_buffer`, ... of `String`, `Buffer`, `List`, `DynamicLibrary` and
+  `ForeignCallback`) and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute
+  of the same name in any other class is an attribute like all others.
   A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
@@ -1989,7 +1990,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   built since, and crashes if any of those attributes is written there.
 - **Checked by**: tests/optimizing/named_bounds_prove_ranges, tests/optimizing/a_default_counts_as_the_number_it_comes_to,
   tests/constructors/a_default_that_does_not_fit_stops_where_it_is_made, tests/other_languages/a_class_never_made_keeps_its_named_numbers,
-  tests/numbers/a_copied_class_keeps_its_named_numbers.
+  tests/numbers/a_copied_class_keeps_its_named_numbers, tests/optimizing/an_attribute_named_like_a_lists_is_its_number.
 
 ### A list of constants nothing changes
 
@@ -2742,6 +2743,7 @@ every build.
   that folds true is "Proving what is proven is an error"; a `crash` that folds false is the next section
   ([failure.md](../../documentation/failure.md#nothing-fails-silently)).
 - **Buys**: no dead branch in the source.
+- **Says why**: when the condition asks `Fish.satisfies_type(Sounding)` and the class doesn't fit, the error ends with the first member the class lacks or holds with another type, in the words of [the rule for what fits a type](../../documentation/values_and_types.md#what-fits-a-type), for `if`, `while`, `fallback` and `crash` (also in a copy made for a class). `lacking_members.spite` finds it.
 - **Kept**: a condition whose other side does something (`launch() or true`) isn't rewritten, since the call would go with it. The error says to move the
   call to a line of its own.
 - **Falls back**: refused, "'if 2 > 1' is decided while compiling and is always true here, so it tells a reader
