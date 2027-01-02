@@ -5134,8 +5134,14 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 
 - nobody subscribes to a change of a list of that class, so the list holds nothing but its counts and its room;
 - the attribute is not reached through a `type` or a shape, and its object is not laid inside its holder or lent;
+- its class is neither a parent [its children keep](proofs.md#a-held-child-keeps-its-parent) nor such a child: the
+  lists of a kept parent carry a flag in their count, and storing another list into it takes the marks of its children
+  off;
 - every use that may change, keep or hand on the list reads it through `this` or a local, outside the condition of a
-  `while`. Such a use gets the test in front of its statement.
+  `while`. Such a use gets the test in front of its statement. Inside a loop that writes none of these attributes and
+  calls none of the program's own functions, a test on `this` stands once in front of the outermost loop instead, so
+  the loop writes nothing of its object and keeps its attributes where they are
+  (`tests/optimizing/attributes_kept_beside_threads`).
 
 A use that only reads gets no test: a call on the list that writes nothing of it and answers nothing it holds (`count`,
 `is_empty`, `contains`, `join`, a walk, `==`, `copy()`), a read of one of its items, and a local that holds the list
@@ -6090,7 +6096,9 @@ looks up its irregular words this way, and neither the inflection nor its tables
 else.
 
 Retaining and releasing change only the counts in the table (`table_counts` says where they stand), so an answer that
-holds the table points at the one in the data. A table met outside a call is its address and nothing more, and the
+holds the table points at the one in the data. The table met inside a call and its address met outside are one pointer,
+so a test of whether a list is [the shared empty one](#an-empty-list-default-is-shared-until-it-is-changed) holds as it
+will in the run (`tests/lists/a_constant_list_attribute_is_one_list_in_the_data`). A table met outside a call is its address and nothing more, and the
 [walk through a function's paths](#what-the-evaluation-while-compiling-stops-at) doesn't read tables: each block would
 carry their words along.
 

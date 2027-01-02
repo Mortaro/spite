@@ -36,6 +36,7 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback reading.keeps_any
     reading.is_guarding = true
     functions.each(reading.guard_in)
+    reading.mark_the_shared()
 }
 
 func every_function(): List<HighIntermediaryRepresentation.HighFunction> {
@@ -89,6 +90,7 @@ func may_share(attribute: Model.AttributeModel): Boolean {
     var layout = program.layout
     fallback layout.has_a_slot(attribute) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute) and not layout.is_back(attribute)
+    fallback not layout.is_in_a_family(attribute.owner)
     var model = program.model.class_named(held.name)
     fallback model and is_a_quiet_list(model)
     return not layout.is_back_held(model.key)

@@ -18,6 +18,12 @@ var needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
 var spoiled_more = false
 var is_in_a_condition = false
 var is_guarding = false
+var loop_depth = 0
+var hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
+var is_a_touched_loop = false
+var loop_guards = List<Compiler.Statement>()
+var loop_guard_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+var marked = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
 var reading_intrinsics: List<String> = [library_members.list_read_value, "_item_size", _asking_name]
 
 var _asking_name = "_is_the_shared_empty_list"
@@ -86,6 +92,11 @@ func guard_in(function: HighIntermediaryRepresentation.HighFunction) {
     is_guarding = false
     look_at(function)
     is_guarding = true
+    loop_depth = 0
+    hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
+    is_a_touched_loop = false
+    loop_guards = List<Compiler.Statement>()
+    loop_guard_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
     followed = Dictionary<String, String>()
     declarations = Dictionary<String, HighIntermediaryRepresentation.Statements.Declare>()
     scopes = List<List<String>>()
@@ -118,12 +129,16 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block) {
         needed = List<HighIntermediaryRepresentation.Values.AttributeRead>()
         walk_a_statement(statement)
         var guards = needed
+        if loop_depth == 0 {
+            hoist_before_the_loop(guards)
+        }
         var each_guard = 0
         while each_guard < guards.count {
             var read = guards[each_guard]
             if not is_guarded_before(guards, each_guard) and not is_the_last_guard(guarded, read) {
                 var guard = guard_for(read, statement.line)
                 guarded.append(guard)
+                note_a_loop_guard(block, guard, read)
             }
             each_guard = each_guard + 1
         }
@@ -131,6 +146,64 @@ func guard_a_block(block: HighIntermediaryRepresentation.Statements.Block) {
         index = index + 1
     }
     block.statements = guarded
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func hoist_before_the_loop(guards: List<HighIntermediaryRepresentation.Values.AttributeRead>) {
+    var lifted = hoisted
+    var is_touched = is_a_touched_loop
+    var inside = loop_guards
+    var blocks = loop_guard_blocks
+    hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
+    is_a_touched_loop = false
+    loop_guards = List<Compiler.Statement>()
+    loop_guard_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
+    fallback not is_touched
+    lifted.each(guards.append)
+    var index = 0
+    while index < inside.count {
+        var guard = inside[index]
+        var block = blocks[index]
+        crash guard and block
+        take_out(block, guard)
+        index = index + 1
+    }
+}
+
+func note_a_loop_guard(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    guard: Compiler.Statement,
+    read: HighIntermediaryRepresentation.Values.AttributeRead,
+) {
+    fallback loop_depth > 0 and read.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    loop_guards.append(guard)
+    loop_guard_blocks.append(block)
+}
+
+func take_out(block: HighIntermediaryRepresentation.Statements.Block, guard: Compiler.Statement) {
+    var left = List<Compiler.Statement>()
+    var index = 0
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        if not statement === guard {
+            left.append(statement)
+        }
+        index = index + 1
+    }
+    block.statements = left
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func mark_the_shared() {
+    var index = 0
+    while index < marked.count {
+        var written = marked[index]
+        var made = written.value
+        if keeps(written.attribute.key) and made.class == HighIntermediaryRepresentation.Values.MakeObject {
+            made.is_shared_while_empty = true
+        }
+        index = index + 1
+    }
 }
 
 func is_guarded_before(guards: List<HighIntermediaryRepresentation.Values.AttributeRead>, position: Integer): Boolean {
@@ -255,10 +328,13 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     look(written.object)
     look(written.value)
     fallback is_guarding and keeps(written.attribute.key)
+    if loop_depth > 0 {
+        is_a_touched_loop = true
+    }
     var made = written.value
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback is_an_empty_making(made, written.attribute.attribute_type)
-    made.is_shared_while_empty = true
+    fallback loop_depth == 0 and is_an_empty_making(made, written.attribute.attribute_type)
+    marked.append(written)
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
@@ -290,7 +366,9 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     is_in_a_condition = true
     look(loop.condition)
     is_in_a_condition = false
+    loop_depth = loop_depth + 1
     walk_a_block(loop.body)
+    loop_depth = loop_depth - 1
 }
 
 func walk_a_stop(stopped: HighIntermediaryRepresentation.Statements.Stop) {
@@ -367,6 +445,9 @@ func spoil_the_followed_of(key: String) {
 }
 
 func spoil_every_followed() {
+    if loop_depth > 0 {
+        is_a_touched_loop = true
+    }
     var names = followed.keys()
     names.each(spoil)
 }
@@ -383,6 +464,9 @@ func kept(read: HighIntermediaryRepresentation.Values.AttributeRead) {
         return
     }
     fallback is_guarding
+    if loop_depth > 0 and object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        hoisted.append(read)
+    }
     needed.append(read)
 }
 

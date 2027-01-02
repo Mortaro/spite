@@ -1385,10 +1385,23 @@ func is_a_changed_text(tag: Integer): Boolean {
 }
 
 func is_the_same_text(left_tag: Integer, right_tag: Integer): Boolean {
+    if is_data(right_tag) {
+        return is_the_data_of(left_tag, right_tag)
+    }
+    if is_data(left_tag) {
+        return is_the_data_of(right_tag, left_tag)
+    }
     fallback is_object(left_tag) and is_object(right_tag)
     var left_label = untouched_text_label(left_tag)
     var right_label = untouched_text_label(right_tag)
     return left_label >= 0 and left_label == right_label
+}
+
+# ../../documentation/optimizations.md#a-call-reads-a-constant-table-while-compiling
+func is_the_data_of(object_tag: Integer, data: Integer): Boolean {
+    fallback is_object(object_tag)
+    var label = untouched_text_label(object_tag)
+    return label >= 0 and label == label_of(data)
 }
 
 func function_address(address: LowIntermediaryRepresentation.Instructions.FunctionAddress, frame: Frame): Integer {
