@@ -16,6 +16,11 @@ func must_run_after(): List<Class> {
     return List<Class>()
 }
 
+# ../../../documentation/architecture.md#another-turn-for-every-pass
+func no_other_turn(): String {
+    return "it would note every list a second time"
+}
+
 func should_run(_high: HighIntermediaryRepresentation.HighProgram): Boolean {
     return rooms.is_noted
 }
@@ -106,8 +111,7 @@ func note_a_block(
         if statement.class == HighIntermediaryRepresentation.Statements.Return {
             add_the_notes(made, held, statement.line)
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            note_a_block(statement.then_branch, held)
-            note_a_block(statement.else_branch, held)
+            note_the_branches(statement, held)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             note_a_block(statement.body, held)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
@@ -124,6 +128,22 @@ func note_a_block(
         add_the_notes(made, own, block.line)
     }
     block.statements = made
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_branches(
+    branch: HighIntermediaryRepresentation.Statements.If,
+    held: List<HighIntermediaryRepresentation.Statements.Declare>,
+) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_a_block(current.then_branch, held)
+        link = current.else_if
+        if link == null {
+            note_a_block(current.else_branch, held)
+        }
+    }
 }
 
 func ends_by_leaving(block: HighIntermediaryRepresentation.Statements.Block): Boolean {

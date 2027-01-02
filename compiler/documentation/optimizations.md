@@ -5010,7 +5010,8 @@ room is 4, and nothing is reserved. The counts are added up as `Long`, so no num
 (`List<String>()`) in its declaration, declared once and never assigned again, and not kept in the frame; when
 that room is more than four items, the room every list gets at its first item. The room is at most 65,536 items. A local whose room a loop sets aside already gets nothing more: what the code proves comes first.
 
-**What a program can observe:** fewer allocations under `--debug-memory`, and the time. A note is a guess, never a
+**What a program can observe:** the time, the room (`reserved_bytes`) and the bytes it holds (`program.live_bytes()`). The count under
+`--debug-memory` stays, since a list that grows isn't counted as an allocation. A note is a guess, never a
 promise: a list that is given more grows as before, and one that is given less holds the room its tests needed until it
 goes. A build that finds no notes, such as one of a program without tests, is the same as before.
 

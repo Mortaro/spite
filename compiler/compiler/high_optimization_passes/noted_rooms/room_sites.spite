@@ -2,14 +2,13 @@
 
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
+var test_names = Testing.TestNames()
 var no_program = Model.ProgramModel()
 var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var room_forms: HighIntermediaryRepresentation.Building.RoomForms? = null
 var function_key = ""
 var declared = Dictionary<String, Boolean>()
 var named_again = Dictionary<String, Boolean>()
-
-var _a_test_begins = "test_"
 
 func RoomSites(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
@@ -25,7 +24,7 @@ func read_the_function(built: HighIntermediaryRepresentation.HighFunction): Bool
     named_again = Dictionary<String, Boolean>()
     fallback built.function.declaration
     fallback not library.holds(built.function.declaration.path)
-    fallback not built.function.name.starts_with(_a_test_begins)
+    fallback not test_names.is_a_test(built.function)
     note_the_names(built.body)
     return true
 }
@@ -40,14 +39,26 @@ func note_the_names(block: HighIntermediaryRepresentation.Statements.Block?) {
         } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
             named_again[statement.name] = true
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            note_the_names(statement.then_branch)
-            note_the_names(statement.else_branch)
+            note_the_branches(statement)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             note_the_names(statement.body)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
             note_the_names(statement)
         }
         index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_names(current.then_branch)
+        link = current.else_if
+        if link == null {
+            note_the_names(current.else_branch)
+        }
     }
 }
 

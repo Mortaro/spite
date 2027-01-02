@@ -9,6 +9,7 @@ var sites = HighOptimizationPasses.NotedRooms.RoomSites(program)
 var rooms = Testing.TestedRooms()
 var integer = Model.Type('scalar', "Integer")
 var reserved_names = Dictionary<String, Boolean>()
+var built_keys = Dictionary<String, Boolean>()
 
 var _fewest_items = 5
 var _most_items = 65536
@@ -28,7 +29,14 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     fallback not rooms.is_empty
     program = high
     sites = HighOptimizationPasses.NotedRooms.RoomSites(high)
+    built_keys = Dictionary<String, Boolean>()
+    high.built_functions.each(note_a_built_function)
     high.built_functions.each(give_a_function_its_rooms)
+}
+
+# ../../../documentation/optimizations.md#a-function-only-a-replaced-call-reached-is-not-compiled
+func note_a_built_function(built: HighIntermediaryRepresentation.HighFunction) {
+    built_keys[built.function.key] = true
 }
 
 func give_a_function_its_rooms(built: HighIntermediaryRepresentation.HighFunction) {
@@ -47,14 +55,26 @@ func note_the_reserved(block: HighIntermediaryRepresentation.Statements.Block?) 
         if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
             note_a_reserved(statement.value)
         } else if statement.class == HighIntermediaryRepresentation.Statements.If {
-            note_the_reserved(statement.then_branch)
-            note_the_reserved(statement.else_branch)
+            note_the_reserved_in_the_branches(statement)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             note_the_reserved(statement.body)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
             note_the_reserved(statement)
         }
         index = index + 1
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func note_the_reserved_in_the_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        note_the_reserved(current.then_branch)
+        link = current.else_if
+        if link == null {
+            note_the_reserved(current.else_branch)
+        }
     }
 }
 
@@ -72,8 +92,7 @@ func give_a_block_its_rooms(block: HighIntermediaryRepresentation.Statements.Blo
     while index < block.statements.count {
         var statement = block.statements[index]
         if statement.class == HighIntermediaryRepresentation.Statements.If {
-            give_a_block_its_rooms(statement.then_branch)
-            give_a_block_its_rooms(statement.else_branch)
+            give_the_branches_their_rooms(statement)
         } else if statement.class == HighIntermediaryRepresentation.Statements.While {
             give_a_block_its_rooms(statement.body)
         } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
@@ -88,6 +107,19 @@ func give_a_block_its_rooms(block: HighIntermediaryRepresentation.Statements.Blo
     block.statements = made
 }
 
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func give_the_branches_their_rooms(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        give_a_block_its_rooms(current.then_branch)
+        link = current.else_if
+        if link == null {
+            give_a_block_its_rooms(current.else_branch)
+        }
+    }
+}
+
 func give_its_room(made: List<Compiler.Statement>, declare: HighIntermediaryRepresentation.Statements.Declare) {
     fallback not reserved_names.contains(declare.name)
     fallback sites.counted_by(declare)
@@ -99,6 +131,7 @@ func give_its_room(made: List<Compiler.Statement>, declare: HighIntermediaryRepr
     crash owner
     var reserving = owner.function_named("_reserve")
     crash reserving
+    fallback built_keys.contains(reserving.key)
     var list = HighIntermediaryRepresentation.Values.LocalRead(declare.declared_type, declare.name)
     var most = room.minimum(_most_items)
     var wanted = HighIntermediaryRepresentation.Values.WholeNumber(integer, most, false)
