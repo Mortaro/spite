@@ -6,6 +6,8 @@ var library_members = Symbols.LibraryMembers()
 var tables = Dictionary<String, String>()
 var table_keys = Dictionary<String, List<Compiler.Value>>()
 var table_values = Dictionary<String, List<String>>()
+var lists = Dictionary<String, String>()
+var list_items = Dictionary<String, List<String>>()
 var objects = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
 var labels = Dictionary<String, Integer>()
 var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
@@ -40,13 +42,19 @@ func is_a_step(statement: Compiler.Statement): Boolean {
 func is_a_making(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
     fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.MakeObject
     var name = declared.name
-    fallback not tables.contains(name) and not objects.contains(name)
+    fallback not tables.contains(name) and not lists.contains(name) and not objects.contains(name)
     var kind = declared.value.value_type.name
     if declared.value.constructor == null {
-        fallback declared.value.arguments.is_empty and is_a_whole_table(kind)
-        tables[name] = kind
-        table_keys[name] = List<Compiler.Value>()
-        table_values[name] = List<String>()
+        fallback declared.value.arguments.is_empty
+        if is_a_whole_table(kind) {
+            tables[name] = kind
+            table_keys[name] = List<Compiler.Value>()
+            table_values[name] = List<String>()
+            return true
+        }
+        fallback is_a_plain_list(kind)
+        lists[name] = kind
+        list_items[name] = List<String>()
         return true
     }
     objects[name] = declared.value
@@ -63,7 +71,29 @@ func is_a_whole_table(kind: String): Boolean {
     return writing.is_written_whole(kind)
 }
 
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func is_a_plain_list(kind: String): Boolean {
+    var model = state.layout.program.class_named(kind)
+    fallback model and model.bound_types.contains("$element_type")
+    var element = model.bound_types["$element_type"]
+    crash element
+    fallback element.kind == 'object' and not element.is_nullable
+    fallback has_a_part(kind, library_members.buffer)
+    return model.declared_attributes.all(is_a_part_of_a_list)
+}
+
+func is_a_part_of_a_list(attribute: Model.AttributeModel): Boolean {
+    var name = attribute.name
+    if name == library_members.length or name == library_members.list_capacity or name == library_members.buffer {
+        return true
+    }
+    return not state.layout.has_a_slot(attribute)
+}
+
 func is_an_entry(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    if call.function.name == library_members.list_append {
+        return is_an_item(call)
+    }
     fallback call.function.name == language_names.set_at_name
     fallback not call.hashes_constant_texts and not call.compares_constant_keys
     fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
@@ -78,6 +108,17 @@ func is_an_entry(call: HighIntermediaryRepresentation.Values.Call): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and objects.contains(value.name)
     keys.append(key)
     values.append(value.name)
+    return true
+}
+
+func is_an_item(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    var items = list_items[call.receiver.name]
+    fallback items != null
+    fallback call.arguments.count == 1
+    var item = call.arguments[0]
+    fallback item.class == HighIntermediaryRepresentation.Values.LocalRead and objects.contains(item.name)
+    items.append(item.name)
     return true
 }
 
@@ -108,6 +149,7 @@ func is_written_whole(name: String): Boolean {
     fallback not state.layout.is_back_held(kind) and not state.layout.columnar.contains(kind)
     fallback state.layout.inline_stride_of(kind) == 0
     var writing = StaticClassObjects(state)
+    writing.descriptions = this
     writing.given = Dictionary<String, Compiler.Value>()
     fallback body.body.statements.all(writing.is_a_plain_write)
     fallback gives_the_arguments(writing, making, making.constructor)
@@ -156,8 +198,41 @@ func made_name(attribute_name: String): String {
     return "made {attribute_name}"
 }
 
-func is_a_table(name: String): Boolean {
-    return tables.contains(name)
+func is_made_here(name: String): Boolean {
+    return tables.contains(name) or lists.contains(name)
+}
+
+func label_of_the_made(name: String): Integer {
+    if lists.contains(name) {
+        return label_of_the_list(name)
+    }
+    return label_of_the_table(name)
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func label_of_the_list(name: String): Integer {
+    var known = labels[name]
+    if known != null {
+        return known
+    }
+    var kind = lists[name]
+    var items = list_items[name]
+    crash kind != null and items != null
+    var bytes = Buffer()
+    var label = state.data_label(bytes)
+    labels[name] = label
+    var writing = ConstantTables(state)
+    var place = writing.room_for(label, kind)
+    var items_at = write_a_list(writing, label, place, kind, items.count)
+    crash items_at != null
+    var index = 0
+    while index < items.count {
+        var item = items[index]
+        var object_label = label_of_the_object(item)
+        state.note_a_pointer_to(label, items_at + index * _word, object_label, 0)
+        index = index + 1
+    }
+    return label
 }
 
 # ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
@@ -278,6 +353,7 @@ func label_of_the_object(name: String): Integer {
     var body = bodies[making.constructor.key]
     crash body
     var writing = StaticClassObjects(state)
+    writing.descriptions = this
     writing.given = Dictionary<String, Compiler.Value>()
     crash body.body.statements.all(writing.is_a_plain_write)
     crash gives_the_arguments(writing, making, making.constructor)

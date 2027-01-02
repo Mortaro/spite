@@ -2335,6 +2335,10 @@ Since the caller goes on after a mistake it told, it never crashes on the value 
 call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
 would end the compile with the errors of the other functions untold.
 
+So the mistakes that need only the files are told together, before anything is built: a syntax mistake in one file and
+a name one file declares twice in another come from one compile that built no function
+(`tests/compiling/errors_of_the_files_are_told_together`).
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
@@ -2459,6 +2463,15 @@ When no fix rewrote the place, `being_fixed.tell_what_stays()` tells `being_fixe
 follows the other: `proven_check` after `known_if` at a `check`, and `unread_plain_local` after `ignored_parameter` at the
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it.
+
+#### A read a fix took out counts for nothing
+
+`unread_plain_local` runs over the built program before the proofs, and notes each line it takes out
+(`Fixes.note_a_removed_line`). `every_attribute_is_read` then passes over a read on such a line, in the built function and
+in the file, when the attribute is declared in the same file: an attribute whose only read was such a local is removed in
+the same start instead of the next one (`tests/compiling/an_attribute_read_only_by_a_removed_local_goes_in_the_same_start`).
+The same file, since a reload leaves out the fixes of a file the running program holds, and then both stay. In a session
+(a hot reload, the compile server) the proof keeps what it read for the next reload, so there every read counts as before.
 
 ### What a fix on the tree gets
 
