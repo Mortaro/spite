@@ -1,0 +1,124 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var _most_for_a_class = 1200
+
+# ../../../../compiler/documentation/architecture.md#counting-what-each-pass-adds
+func AProgramGrowsInALineWithItsClasses() {
+    var small = most_instructions(4)
+    var middle = most_instructions(8)
+    var large = most_instructions(16)
+    var early = (middle - small) / 4
+    var late = (large - middle) / 8
+    console.print("every class adds instructions:", early > 0 and late > 0)
+    console.print("a late class adds no more than an early one and a quarter:", late <= early + early / 4)
+    console.print("a class stays below its limit:", late < _most_for_a_class)
+}
+
+func most_instructions(classes: Integer): Integer {
+    var root_name: Path? = "classes_{classes}"
+    var program_name: Path = "grown"
+    var settings_name: Path = "spite"
+    crash root_name
+    var root = build.program.joined(root_name)
+    var folder = root.joined(program_name)
+    var settings = root.joined(settings_name)
+    made(root)
+    made(folder)
+    made(settings)
+    written(settings, "environment.spite", "var items = 100\n")
+    written(folder, "shelf.spite", shelf)
+    var entry_text = entry(classes)
+    written(folder, "grown.spite", entry_text)
+    var index = 0
+    while index < classes {
+        var item_name: Path? = "item_{index}.spite"
+        crash item_name
+        var item_text = item(index)
+        written(folder, item_name, item_text)
+        index = index + 1
+    }
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "program_growth"
+    var code = building.run()
+    crash code == 0
+    var printed = building.read_output_as_string()
+    crash printed
+    var most = 0
+    var lines = printed.split("\n")
+    var line_index = 0
+    while line_index < lines.count {
+        var counted = instructions_in(lines[line_index])
+        if counted > most {
+            most = counted
+        }
+        line_index = line_index + 1
+    }
+    return most
+}
+
+func made(folder: Path) {
+    var directory = Directory(folder)
+    fallback not directory.exists()
+    crash directory.create()
+}
+
+func written(folder: Path, name: Path, text: String) {
+    var path = folder.joined(name)
+    crash File(path).write_string(text)
+}
+
+func instructions_in(line: String): Integer {
+    fallback line.starts_with("program growth: ") and line.contains(" instructions, ")
+    var words = line.split(" ")
+    var counted_word = words[4]
+    crash counted_word
+    var counted: Integer? = counted_word
+    crash counted
+    return counted
+}
+
+func get_shelf(): String {
+    var text = "generic $held_type\n\nvar held = List<$held_type>()\n\nfunc add(item: $held_type) \{\n    held.append(item)\n}\n"
+    text = "{text}\nfunc get_total(): Integer \{\n    var sum = 0\n    var index = 0\n    while index < held.count \{\n"
+    text = "{text}        sum = (sum + held[index].score) % 100000\n        index = index + 1\n    }\n    return sum\n}\n"
+    return "{text}\nfunc advance_all() \{\n    held.each_advance()\n}\n"
+}
+
+func item(index: Integer): String {
+    var text = "var angle = 0.0\nvar turns = 0\nvar speed: Float\n\nfunc Item{index}(seed: Integer) \{\n    speed = seed % {index + 7} + 1\n}\n"
+    text = "{text}\nfunc advance() \{\n    var step = 0\n    while step < 1000 \{\n        angle = angle + speed * 0.001\n"
+    text = "{text}        if angle > Float.Tau() \{\n            angle = angle - Float.Tau()\n            turns = turns + bump(turns)\n        }\n"
+    text = "{text}        step = step + 1\n    }\n}\n"
+    text = "{text}\nfunc get_score(): Integer \{\n    return (turns * {index + 3} + weigh(turns)) % 1000\n}\n"
+    text = "{text}\nfunc bump(number: Integer): Integer \{\n    return number % {index + 2} + 1\n}\n"
+    var first = "var first = bump(number + 1)"
+    return "{text}\nfunc weigh(number: Integer): Integer \{\n    {first}\n    var second = bump(first)\n    return (first + second) % 97\n}\n"
+}
+
+func entry(classes: Integer): String {
+    var text = "uses console = Console()\nuses environment = Environment()\n\nfunc Grown() \{\n    load \"../spite\"\n"
+    text = "{text}    var count = environment.items\n    var total = 0\n"
+    var index = 0
+    while index < classes {
+        text = "{text}{filled(index)}"
+        index = index + 1
+    }
+    return "{text}    console.print(total)\n}\n"
+}
+
+func filled(index: Integer): String {
+    var named = "shelf_{index}"
+    var at = "at_{index}"
+    var text = "    var {named} = Shelf<Item{index}>()\n    var {at} = 0\n    while {at} < count \{\n"
+    text = "{text}        var item_{index} = Item{index}({at} + {index})\n        {named}.add(item_{index})\n        {at} = {at} + 1\n    }\n"
+    return "{text}    {named}.advance_all()\n    total = (total + {named}.total) % 100000\n"
+}

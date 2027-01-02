@@ -1,0 +1,74 @@
+# ../../../../documentation/compiler.md#a-compile-leaves-the-computer-its-memory
+
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _eaten: Long = 300000000
+var _reserve: Long = 10000000
+var _more_than_it_needs: Long = 1000000000
+var _less_than_it_needs: Long = 100000000
+var _less_than_the_reserve: Long = 5000000
+
+func ACompileOnLinuxIsHeldBetweenTwoLooks() {
+    load "../../../../compiler/systems/linux"
+    ask_linux()
+}
+
+func ask_linux() {
+    fallback build.target_operating_system == 'linux'
+    var side = program.environment("SIDE")
+    if side != null {
+        eat(side)
+        return
+    }
+    var answered = answer_with("held", _more_than_it_needs)
+    console.print("what the computer can give, it takes:", answered.code, answered.has_eaten)
+    answered = answer_with("held", _less_than_it_needs)
+    console.print("more than that is refused by the system:", answered.code != 0, answered.ran_out)
+    answered = answer_with("held", _less_than_the_reserve)
+    console.print("less than the reserve ends before it takes any:", answered.code)
+    answered = answer_with("ending", _less_than_it_needs)
+    console.print("a compile that ends is not held:", answered.code, answered.has_eaten)
+}
+
+func answer_with(side: String, left: Long): Answered {
+    var path = program.executable_path()
+    crash path
+    var nothing = List<String>()
+    var eater = Process(path, nothing)
+    eater.environment_variables["SIDE"] = side
+    eater.environment_variables["LEFT"] = left
+    eater.with_errors = true
+    var code = eater.run()
+    crash code != null
+    var printed = eater.read_output_as_string()
+    crash printed != null
+    return Answered(code, printed)
+}
+
+func eat(side: String) {
+    var memory = CompileMemory()
+    var held_job: Long = 1
+    memory.take(held_job)
+    var left = number_of("LEFT")
+    if memory.runs_out_with(left, _reserve) {
+        program.exit(3)
+    }
+    if side == "ending" {
+        crash memory.runs_out_with(_less_than_the_reserve, _reserve)
+    }
+    var eaten = Buffer()
+    while _eaten > eaten.filled_bytes {
+        eaten.append_long_little_endian(1)
+    }
+    console.print("eaten:", eaten.filled_bytes)
+}
+
+func number_of(name: String): Long {
+    var written = program.environment(name)
+    crash written != null
+    var number: Long? = written
+    crash number != null
+    return number
+}

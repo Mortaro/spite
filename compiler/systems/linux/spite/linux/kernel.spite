@@ -1,0 +1,46 @@
+# ../../../../documentation/architecture.md#the-linux-target
+func limit_of(resource: Integer, wanted: Buffer, before: Buffer): Integer {
+    _library.declarations["limit"] = DynamicLibrary.FunctionDeclaration(
+        "prlimit64",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("resource", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("wanted", Buffer)
+            DynamicLibrary.Argument("before", Buffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    var own_process = 0
+    var declared = _library.declarations["limit"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["process"] = own_process
+    call.arguments["resource"] = resource
+    call.arguments["wanted"] = wanted
+    call.arguments["before"] = before
+    return call.call()
+}
+
+# ../../../../documentation/architecture.md#the-linux-target
+func limit_now(resource: Integer, before: Buffer): Integer {
+    _library.declarations["limit_now"] = DynamicLibrary.FunctionDeclaration(
+        "prlimit64",
+        [
+            DynamicLibrary.Argument("process", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("resource", DynamicLibrary.CInt)
+            DynamicLibrary.Argument("unchanged", DynamicLibrary.CPointer)
+            DynamicLibrary.Argument("before", Buffer)
+        ],
+        DynamicLibrary.CInt,
+    )
+    var own_process = 0
+    var unchanged: Long = 0
+    var declared = _library.declarations["limit_now"]
+    crash declared
+    var call = DynamicLibrary.Call(declared)
+    call.arguments["process"] = own_process
+    call.arguments["resource"] = resource
+    call.arguments["unchanged"] = unchanged
+    call.arguments["before"] = before
+    return call.call()
+}
