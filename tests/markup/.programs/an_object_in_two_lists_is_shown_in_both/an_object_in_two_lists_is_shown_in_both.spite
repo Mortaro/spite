@@ -1,0 +1,100 @@
+type Piece {
+    name: String
+    tree_node: TreeNode<AnObjectInTwoListsIsShownInBoth.Piece>
+}
+
+uses console = Console()
+uses count = Count()
+
+var desk = Shelf()
+var store = Shelf()
+
+func AnObjectInTwoListsIsShownInBoth() {
+    desk.name = "desk"
+    store.name = "store"
+    desk.items = [lamp_named("a"), lamp_named("z")]
+    var lamp = lamp_named("lamp")
+    desk.items.insert(1, lamp)
+    show("in the first")
+    store.items.append(lamp)
+    show("in both")
+    light(lamp)
+    store.items.remove(lamp)
+    show("out of the second")
+    store.items.append(lamp)
+    desk.items.remove(lamp)
+    show("out of the first")
+    desk.items.append(lamp)
+    desk.items.reverse()
+    show("reversed")
+    store.items.clear()
+    show("cleared")
+    desk.items.append(lamp)
+    show("twice in one list")
+    desk.items.remove_at(0)
+    show("once again")
+    desk.items.clear()
+    show("gone")
+    share_one_list(lamp)
+    stand_in_one_parent(lamp)
+    console.print("lamps made:", count.lamps, "bulbs made:", count.bulbs)
+}
+
+func lamp_named(name: String): Lamp {
+    var lamp = Lamp()
+    lamp.name = name
+    return lamp
+}
+
+func light(lamp: Lamp) {
+    lamp.is_on = true
+    tell_the_bulbs("lit")
+    var bulb = store.tree_node.find_first_child(Bulb)
+    var other = desk.tree_node.find_first_child(Bulb)
+    crash bulb
+    console.print("the same bulb:", other === bulb)
+    lamp.is_on = false
+    tell_the_bulbs("dark")
+}
+
+func tell_the_bulbs(moment: String) {
+    var on_the_desk = desk.tree_node.find_all_children(Bulb).count
+    var in_the_store = store.tree_node.find_all_children(Bulb).count
+    console.print("{moment}: desk {on_the_desk}, store {in_the_store}")
+}
+
+func share_one_list(lamp: Lamp) {
+    var shared = [lamp, lamp_named("b")]
+    desk.items = shared
+    store.items = shared
+    var third = lamp_named("c")
+    shared.append(third)
+    shared.remove_at(0)
+    show("one list in both")
+}
+
+func stand_in_one_parent(lamp: Lamp) {
+    var twin = Twin()
+    twin.left = [lamp]
+    twin.right = [lamp_named("d"), lamp]
+    show_twin(twin, "on both sides")
+    twin.right.remove(lamp)
+    show_twin(twin, "on the left")
+    twin.right.append(lamp)
+    twin.left.clear()
+    show_twin(twin, "on the right")
+}
+
+func show_twin(twin: Twin, moment: String) {
+    var names = twin.tree_node.find_direct_children(AnObjectInTwoListsIsShownInBoth.Piece).map_name()
+    var shown = names.join(" ")
+    console.print("{moment}: {shown}")
+}
+
+func show(moment: String) {
+    var on_the_desk = desk.tree_node.find_direct_children(Lamp).map_name()
+    var in_the_store = store.tree_node.find_direct_children(Lamp).map_name()
+    var desk_names = on_the_desk.join(" ")
+    var store_names = in_the_store.join(" ")
+    console.print("{moment}: desk {desk_names} / store {store_names}")
+}

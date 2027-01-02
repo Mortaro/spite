@@ -44,6 +44,13 @@ it hands it to `Desugaring.desugar`, and builds the plain form that comes back.
 [The typed desugar](high_representation.md#the-typed-desugar) shows each written form beside its plain one. A generic function is built once for each
 type, and each time gets a plain form of its own.
 
+A copy for a type is desugaring too ([D5836](../../decisions/DECISIONS.md)): plain Spite with the types filled in, so that no later step asks
+whether it is in a copy. It is not a class yet. `high_intermediary_representation/building/typed_copies.spite` and the walks make the copies,
+and the builder then answers questions differently inside one: `typed_copy`, `walk_copy_or_empty` and `bound_parameter` are asked on
+more than a hundred lines of `building/`. A class for it would be handed the function and the types, and answer the copy in `made`, as
+the classes for `Json` already answer a function for a type. [The words that were counted](#the-words-that-were-counted) keep what
+is asked about copies after building from growing.
+
 ### The order
 
 A class writes only plain Spite, or forms that a class after it takes. So it always ends. A `fallback` with several parts becomes
@@ -115,7 +122,7 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 
 | Form | Its plain form | Where | After building |
 |---|---|---|---|
-| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 3 / 5 |
+| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 1 / 1, a proof whose fix rewrites the file |
 | `[a, b]`, `{"k": a}` | `List<T>()` and an `append` for each item | `literals.spite`, `gathered_list` | 0 / 0 |
 | `sort_by_name()` and other names with a member in them | a function that takes the member, or one written out for it | `templates.spite`, `walked_lists.spite` | 5 / 5 |
 | a call with a wrapper around it | a function that calls the wrapper | `wrappers.spite`, `wrappings.spite` | 1 / 2, a proof that reads the wrapper's body too |
@@ -125,6 +132,10 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 | a list's or buffer's room growing before a write | a function of `List`, `Buffer` and `String` that doubles the room, in the library | `room_forms.spite` | 10 / 16, all by the name of the function |
 
 What a class for them must keep is the words of the errors: `switch` is judged for a missing case by the code that was written.
+Each `if` that a `switch` builds keeps the case and the line it came from, and only for one error: the builder names the case when a
+path of it ends without a `return`. After building, an `if` of a `switch` is an `if` like any other, with one exception:
+`fitted_checks` leaves a local alone that a `switch` tests, as [its rule](proofs.md#a-check-of-a-number-that-always-fits-is-taken-out)
+says. Its fix rewrites the file, so it asks what was written, like an error.
 
 ## Forms that plain Spite can't say
 
@@ -157,30 +168,34 @@ its form gets its class.
 
 ## The words that were counted
 
-They are extended regular expressions for `git grep -E`, asked in the six folders above.
+They are extended regular expressions for `git grep -E`, asked in the six folders above. The last column is the count at most: the test
+`test_nothing_after_building_asks_more_than_its_list` counts again and fails when a form is asked about more often. So the numbers
+can only go down, and whoever takes a question away lowers its number here.
 
-| Form | Words |
-|---|---|
-| tags | `TreeNames\(`, `places_what_was_passed`, `may_drop_what_was_passed`, `passes_to`, `is_proven_placed`, `placed_steps` |
-| made members | `is_a_written_member` |
-| text templates | `is_a_join`, `TextJoins\(`, `string_sum` |
-| `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` |
-| `crash` | `crashes_unless` |
-| list forms | `sum_by`, `map_by` |
-| `switch` | `case_written`, `switch_line` |
-| index reads | `index_path`, `index_hint` |
-| operators | `WrittenOperation` |
-| wrappers | `\.wrapping\b` |
-| walks | `type_walk_of`, `walk_copy`, `walked_lists` |
-| function values compared | `function_comparer` |
-| values through a `type` | `ShapeCall`, `ThroughShape` |
-| null tests, class tests | `PresenceTest`, `Membership` |
-| `copy` and its table | `_copy_of_this`, `_deep_copy` |
-| the guard of `equals` | `_equals_unguarded` |
-| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` |
-| singletons | `is_singleton` |
-| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` |
-| C calls, kept values | `ForeignCall`, `Values.Conversion\b` |
+| Form | Words | At most, after building |
+|---|---|---|
+| tags | `TreeNames\(`, `places_what_was_passed`, `may_drop_what_was_passed`, `passes_to`, `is_proven_placed`, `placed_steps` | 5 / 21 |
+| made members | `is_a_written_member` | 4 / 6 |
+| text templates | `is_a_join`, `TextJoins\(`, `string_sum` | 15 / 29 |
+| `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` | 17 / 20 |
+| `crash` | `crashes_unless` | 10 / 17 |
+| list forms | `sum_by`, `map_by` | 4 / 5 |
+| `switch` | `case_written`, `switch_line` | 1 / 1 |
+| index reads | `index_path`, `index_hint` | 0 / 0 |
+| operators | `WrittenOperation` | 3 / 3 |
+| wrappers | `\.wrapping\b` | 1 / 2 |
+| walks | `type_walk_of`, `walk_copy`, `walked_lists` | 5 / 5 |
+| function values compared | `function_comparer` | 1 / 1 |
+| values through a `type` | `ShapeCall`, `ThroughShape` | 124 / 331 |
+| null tests, class tests | `PresenceTest`, `Membership` | 82 / 221 |
+| `copy` and its table | `_copy_of_this`, `_deep_copy` | 5 / 10 |
+| the guard of `equals` | `_equals_unguarded` | 2 / 2 |
+| defaults | `is_its_defaults`, `runs_only_its_defaults`, `rest_after_the_defaults`, `defaults_blocks_of`, `\.defaults\b` | 46 / 115 |
+| singletons | `is_singleton` | 53 / 74 |
+| rooms, fills | `_reserve"`, `_make_room_for`, `_fill_` | 23 / 34 |
+| who wrote a function | `is_written_by_the_compiler` | 16 / 19 |
+| a copy for a type | `typed_copy`, `is_a_walk_copy`, `is_a_member_template` | 10 / 13 |
+| C calls, kept values | `ForeignCall`, `Values.Conversion\b` | 149 / 443 |
 
 ## Where to look
 

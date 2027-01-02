@@ -240,7 +240,7 @@ answers may differ: the file of its C library, what its C types hold, its shell,
 
 ### A line written as an object goes
 
-A `drop()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
+A `dispose_foreign_resources()` may only give back to C, so it can't print. A program that shows when its objects go loads the one class that writes through C:
 
 ```gdscript piece
 uses witness = Witness()
@@ -249,7 +249,7 @@ func Shelf() {
     load "../../../.shared/witness"
 }
 
-func drop() {
+func dispose_foreign_resources() {
     witness.tell("a shelf goes")
 }
 ```
@@ -324,8 +324,7 @@ test about that runs only on Linux.
 ### A test names no port
 
 No file of the tests holds a port number, since two runs of the tests on one computer, such as the release and the development run of one commit,
-would meet at it. A program that listens asks for a free port: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its
-first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
+would meet at it. A program whose own server listens calls `listen_at_any_free_port()` and reads the number from the server's `port`, and its clients use that number. Where another process needs the number before it starts, or a test asks that a taken or closed port is refused, the helper stays: `uses ports = FreePort()`, `load "../../../.shared/free_port"` in its first function, and `ports.take()` for a port of its own or `ports.take_for("name")` for a port that several of its classes share. A program that the test
 starts with `--repl-port` gets its port from the test: `Started` takes a free one for each program, so the test writes
 `program.flags = ["--repl-port={program.port}"]`, and the program reads it with `ports.of_this_run()`. A child that the program starts itself gets the
 port in an environment variable. What a program prints about a port says whether it is the one asked for, not its number.
