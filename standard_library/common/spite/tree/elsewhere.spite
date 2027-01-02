@@ -1,16 +1,35 @@
 # https://github.com/mortaro/spite/blob/master/documentation/markup.md#an-object-in-two-lists
 
-var _seconds = Observer<List<Spite.Tree.Place>>()
+var _seconds = List<Spite.Function<List<Spite.Tree.Place>, Nothing>>()
+var _link = Observer<List<Spite.Tree.Place>>()
 
 func add(second: Spite.Tree.Place) {
-    _seconds.subscribe(second.join_who_stands)
+    var held_back = _link._held_back(second.join_who_stands)
+    _seconds.append(held_back)
 }
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/markup.md#an-object-in-two-lists
 func standing(): List<Spite.Tree.Place> {
     var found = List<Spite.Tree.Place>()
-    _seconds.notify(found)
+    var index = 0
+    while index < _seconds.count {
+        var join = _seconds[index]
+        if _link._is_bound_to_a_freed_object(join) {
+            _seconds.remove_at(index)
+        } else {
+            join(found)
+            index = index + 1
+        }
+    }
     return found
+}
+
+func copy(): Spite.Tree.Elsewhere {
+    return Spite.Tree.Elsewhere()
+}
+
+func deep_copy(): Spite.Tree.Elsewhere {
+    return Spite.Tree.Elsewhere()
 }
 
 func latest(): Spite.Tree.Place? {
@@ -30,12 +49,25 @@ func under(holder: Spite.Tree.Place): Spite.Tree.Place? {
     return null
 }
 
+func set_aside_by(holder: Spite.Tree.Place): Spite.Tree.Place? {
+    var seconds = standing()
+    var index = 0
+    while index < seconds.count {
+        var second = seconds[index]
+        if not second.is_listed and second.parent === holder {
+            return second
+        }
+        index = index + 1
+    }
+    return null
+}
+
 func under_at(holder: Spite.Tree.Place, written_spot: Integer): Spite.Tree.Place? {
     var seconds = standing()
     var index = 0
     while index < seconds.count {
         var second = seconds[index]
-        if second.spot == written_spot and second.parent === holder {
+        if second.is_listed and second.spot == written_spot and second.parent === holder {
             return second
         }
         index = index + 1

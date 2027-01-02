@@ -447,10 +447,10 @@ var name = ""
 var tree_node: TreeNode<ObjectInTwoLists.Piece>
 ```
 ```output
-in both: desk ["lamp"], store ["lamp"]
-out of the store: desk ["lamp"], store []
-in both: desk [], store ["clock"]
-out of the store: desk ["clock"], store []
+in both: desk [lamp], store [lamp]
+out of the store: desk [lamp], store []
+in both: desk [], store [clock]
+out of the store: desk [clock], store []
 ```
 
 - **It stays one object.** After `lamp.name = "light"` both shelves show the new name, and a lookup from further up finds the lamp once for each place.
