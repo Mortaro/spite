@@ -63,6 +63,25 @@ func free(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     return lowering.single(nothing)
 }
 
+# ../../../documentation/optimizations.md#each-band-checks-the-objects-of-a-chunk-before-it-runs-it
+func mark(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var table = argument(call, 0)
+    var place = argument(call, 1)
+    var address = word_at(table, place)
+    machine.stored_number(address, 0, 1)
+    var nothing = lowering.constant(0)
+    return lowering.single(nothing)
+}
+
+# ../../../documentation/optimizations.md#each-band-checks-the-objects-of-a-chunk-before-it-runs-it
+func is_marked(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var table = argument(call, 0)
+    var place = argument(call, 1)
+    var address = word_at(table, place)
+    var marked = machine.loaded(address, 0)
+    return lowering.single(marked)
+}
+
 func same(call: HighIntermediaryRepresentation.Values.Call): Lowered {
     var first = argument(call, 0)
     var second = argument(call, 1)

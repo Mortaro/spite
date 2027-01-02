@@ -23,6 +23,8 @@ var changed_default_classes = List<String>()
 var changed_default_names = List<String>()
 var added_attribute_classes = List<String>()
 var added_attribute_names = List<String>()
+var gone_attributes = GoneAttributes()
+var changed_enums = ChangedEnums()
 var kept_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var fresh_trees = Dictionary<String, AbstractSyntaxTree.Shapes.SourceFile>()
 var spent = ""
@@ -241,6 +243,15 @@ func answered(address: String): List<String> {
     changed_default_names = List<String>()
     added_attribute_classes = List<String>()
     added_attribute_names = List<String>()
+    gone_attributes.start(
+        kept_defaults,
+        added_attribute_classes,
+        added_attribute_names,
+        changed_default_names,
+        changed_default_classes,
+        changed_enums,
+    )
+    class_skeletons.differing = ""
     answered_unchanged = false
     refilled = List<HighIntermediaryRepresentation.HighFunction>()
     checks.forget_what_was_found()
@@ -368,6 +379,10 @@ func answered(address: String): List<String> {
     high.model.owners_held_by_observers.each(give_a_back_word)
     if not lays_out_the_new_attributes() {
         return full(mismatch)
+    }
+    var read_when_gone = gone_attributes.first_read(high, command_line.reload_host, rebuilt)
+    if not read_when_gone.is_empty {
+        return full(read_when_gone)
     }
     if not lays_out_the_new_classes() {
         return full(mismatch)
@@ -766,6 +781,7 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
         var now_skeleton = class_skeletons.skeleton_of(now)
         var private_functions = "func {now.key}._"
         fallback kept_skeleton == now_skeleton or class_skeletons.only_adds_private_parts(kept_skeleton, now_skeleton, private_functions)
+        fallback changed_enums.keep_their_numbers(high.model, now)
         index = index + 1
     }
     index = 0
@@ -774,6 +790,9 @@ func pairs_the_changed_classes(fresh: Model.ProgramModel): Boolean {
         var kept = high.model.class_named(now.key)
         crash kept
         before_the_answer.hold_the_class(kept, skeletons, kept_defaults)
+        gone_attributes.drop_the_removed(kept, now, tree_pairs.removed_keys)
+        gone_attributes.retype(kept, now)
+        changed_enums.take_the_values(kept, now)
         add_the_new_attributes(kept, now)
         skeletons[now.key] = class_skeletons.skeleton_of(now)
         note_the_changed_defaults(kept, now)
@@ -955,6 +974,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
     var kept = List<HighIntermediaryRepresentation.HighFunction>()
     var models = List<Model.FunctionModel>()
     var replaced_functions = List<Model.FunctionModel>()
+    var old_defaults = List<HighIntermediaryRepresentation.HighFunction>()
     line_reach.put_beside(high)
     high.built_functions.each(rebuild_a_reader_of_a_changed_default)
     var index = 0
@@ -964,6 +984,7 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         var is_changed_defaults = built.function.name == "_attribute_defaults" and changed_default_classes.contains(built.function.owner)
         if is_changed_defaults {
             var defaults_key = built.function.key
+            old_defaults.append(built)
             rebuilt_keys.append(defaults_key)
             replaced_functions.append(built.function)
         } else if tree_pairs.is_removed(built.function) {
@@ -1024,6 +1045,14 @@ func rebuilt_functions(): List<HighIntermediaryRepresentation.HighFunction> {
         var made = high.built_functions[built_index]
         defaults_made.append(made)
         built_index = built_index + 1
+    }
+    high.old_object_defaults = List<HighIntermediaryRepresentation.OldObjectDefault>()
+    var keeping = OldObjectDefaults(high)
+    var old_index = 0
+    while old_index < old_defaults.count {
+        var old = old_defaults[old_index]
+        keeping.keep_the_old_ones(old, changed_default_names)
+        old_index = old_index + 1
     }
     models.each(context.need)
     added_functions.each(context.need)
@@ -1150,7 +1179,7 @@ func describes_a_change(known: String, changed_calls: List<String>): Boolean {
 
 # ../../../documentation/hot_reload.md#a-compile-server-translates-a-changed-body-alone
 func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation.HighFunction) {
-    fallback built.function.declaration and not changed_default_names.is_empty
+    fallback built.function.declaration and not (changed_default_names.is_empty and changed_enums.keys.is_empty)
     fallback new_declaration_of(built) == null
     if starts_with_a_changed_default(built) {
         var own = built.function.declaration
@@ -1160,6 +1189,7 @@ func rebuild_a_reader_of_a_changed_default(built: HighIntermediaryRepresentation
     }
     var text = built_texts.raw_texts[built.function.key]
     fallback text != null
+    fallback not changed_enums.rebuilds(built, text, tree_pairs)
     var index = 0
     while index < changed_default_names.count {
         var key = changed_default_names[index]

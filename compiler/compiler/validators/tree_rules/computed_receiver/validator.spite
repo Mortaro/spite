@@ -74,11 +74,11 @@ func inner_read_of_either(
 ): AbstractSyntaxTree.Shapes.Expressions.IndexExpression? {
     var links = [binary]
     var lowest = binary
-    var next = read_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = read_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = inner_read_of(lowest.left)
     var index = links.count - 1
@@ -89,14 +89,6 @@ func inner_read_of_either(
         index = index - 1
     }
     return found
-}
-
-func read_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func check_callee(found: AbstractSyntaxTree.Walk.Found.Expression, callee: Compiler.Expression?) {

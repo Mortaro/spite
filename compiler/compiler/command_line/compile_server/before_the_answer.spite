@@ -22,6 +22,7 @@ var written_calls = Dictionary<String, List<HighIntermediaryRepresentation.Build
 var written_call_places = Dictionary<String, Integer>()
 var written_call_count = 0
 var getter_sites = List<HighIntermediaryRepresentation.Building.GetterSite>()
+var first_callers = HighIntermediaryRepresentation.Building.FirstCallers()
 var copied_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var plain_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
 var handed_on_calls = List<HighIntermediaryRepresentation.Building.GetterSite>()
@@ -95,6 +96,7 @@ func hold_the_functions(replaced: List<Model.FunctionModel>) {
     written_call_count = context.written_call_count
     getter_sites = context.getter_sites
     copied_calls = context.copied_calls
+    first_callers = context.first_callers
     plain_calls = context.plain_calls
     handed_on_calls = context.handed_on_calls
     handed_on_needs = context.handed_on_needs
@@ -141,6 +143,7 @@ func put_back_the_functions() {
     context.written_call_count = written_call_count
     context.getter_sites = getter_sites
     context.copied_calls = copied_calls
+    context.first_callers = first_callers
     context.plain_calls = plain_calls
     context.handed_on_calls = handed_on_calls
     context.handed_on_needs = handed_on_needs
@@ -156,9 +159,9 @@ func put_back_the_functions() {
 }
 
 func put_back_a_class(held: HeldClass) {
-    var attributes_now = held.model.declared_attributes.count
+    var attributes_changed = held.attributes_changed
     held.put_back()
-    fallback attributes_now != held.held_attributes.count and high.layout
+    fallback attributes_changed and high.layout
     high.layout.lay_out_to_move(held.model)
 }
 

@@ -1,0 +1,52 @@
+uses console = Console()
+uses program = Program()
+
+var values = List<Integer>()
+var handle = 7
+
+var _length = 1000
+var _rounds = 50000
+
+# ../../../../compiler/documentation/proofs.md#an-attribute-nothing-writes-is-read-as-its-default
+func AnAttributeNamedLikeAListsIsItsNumber() {
+    fill()
+    var total = rounds_of(_rounds)
+    console.print(total)
+    var text = _low_ir()
+    var loads_the_length = text.contains("in AnAttributeNamedLikeAListsIsItsNumber._length")
+    var loads_the_handle = text.contains("in AnAttributeNamedLikeAListsIsItsNumber.handle")
+    console.print("loads the length:", loads_the_length)
+    console.print("loads the handle:", loads_the_handle)
+}
+
+func fill() {
+    var index = 0
+    while index < _length {
+        values.append(index * handle)
+        index = index + 1
+    }
+}
+
+func rounds_of(rounds: Integer): Long {
+    var total: Long = 0
+    var index = 0
+    while index < rounds {
+        var at = index % _length
+        var value = values[at]
+        crash value != null
+        total = total + value
+        index = index + 1
+    }
+    return total
+}
+
+func _low_ir(): String {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.low_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    return text
+}

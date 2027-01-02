@@ -1,0 +1,71 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _count = 20000
+var _first_sharing = 5000
+var _last_sharing = 15000
+var _held_outside = 9000
+
+# ../../../../compiler/documentation/optimizations.md#each-band-checks-the-objects-of-a-chunk-before-it-runs-it
+func ASharedObjectCostsOnlyItsChunk() {
+    load "../../../.shared/written_code"
+    var orders = some_orders()
+    var first = orders[_first_sharing]
+    var last = orders[_last_sharing]
+    var held = orders[_held_outside]
+    crash first and last and held
+    last.tally = first.tally
+    var outside = held.tally
+    orders.each_work()
+    var shared_in_order = in_order([_first_sharing, _last_sharing])
+    var held_in_order = in_order([_held_outside])
+    var differing = orders.filter(differs)
+    var is_seen_in_order = are_in_order(orders)
+    console.print("the shared tally:", first.tally.total, "as in order:", shared_in_order)
+    console.print("the tally held outside:", outside.total, "as in order:", held_in_order)
+    console.print("orders that differ:", differing.count)
+    console.print("seen in order:", is_seen_in_order)
+    var split = code.low_of_every("List_of_ASharedObjectCostsOnlyItsChunk_Order._each_range_work$bands")
+    var asking = code.how_many(split, "$held_alone")
+    var marked = code.how_many(split, "$marked")
+    console.print("each band asks for its chunk:", asking > 0)
+    console.print("marked chunks are kept:", marked > 0)
+}
+
+func some_orders(): List<Order> {
+    var orders = List<Order>()
+    var number = 0
+    while number < _count {
+        var order = Order(number)
+        orders.append(order)
+        number = number + 1
+    }
+    return orders
+}
+
+func in_order(numbers: List<Integer>): Integer {
+    var alone = Tally()
+    var index = 0
+    while index < numbers.count {
+        var number = numbers[index]
+        var order = Order(number)
+        order.tally = alone
+        order.work()
+        index = index + 1
+    }
+    return alone.total
+}
+
+func differs(order: Order): Boolean {
+    fallback order.number != _first_sharing and order.number != _last_sharing
+    var alone = in_order([order.number])
+    return order.tally.total != alone
+}
+
+func are_in_order(orders: List<Order>): Boolean {
+    var first = orders[_first_sharing]
+    var last = orders[_last_sharing]
+    crash first and last
+    var alone = in_order([_first_sharing])
+    return first.seen == alone and last.seen == last.tally.total
+}

@@ -8,11 +8,11 @@ var fresh_classes = List<String>()
 var held_types = List<Model.Type>()
 var held_keys = List<String>()
 var walked_edges = List<String>()
+var owned_ways = List<String>()
 var answers = Dictionary<String, Integer>()
 var studying = List<String>()
 var element_classes = List<String>()
 var gave_up = false
-var refusal = ""
 var deferred = List<Model.FunctionModel>()
 var made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
 var shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
@@ -189,6 +189,7 @@ func begin_a_round() {
     guarded_places = List<Compiler.Value>()
     guarded_keys = List<String>()
     walked_edges = List<String>()
+    owned_ways = List<String>()
     followed_types = List<Model.Type>()
     made_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
     shared_set_calls = List<HighIntermediaryRepresentation.Values.Call>()
@@ -225,30 +226,6 @@ func reads_what_another_writes(reachable: Dictionary<String, Boolean>): Boolean 
         return true
     }
     return held_by_no_count.any(reachable.contains)
-}
-
-func get_place_another_writes(): String {
-    var index = 0
-    while index < written_places.count {
-        var place = written_places[index]
-        if places_read_elsewhere.contains(place) {
-            return shown_place(place)
-        }
-        index = index + 1
-    }
-    return "an object"
-}
-
-func shown_place(place: String): String {
-    var parts = place.split(".")
-    var name = parts.remove_last()
-    crash name != null
-    var class_key = parts.join(".")
-    var shown_class = shown_class_of(class_key)
-    if name == "$items" {
-        return "the items of a `{shown_class}`"
-    }
-    return "`{name}` of a `{shown_class}`"
 }
 
 func note_a_write(place: String, origin: Integer) {
@@ -358,11 +335,7 @@ func hold_an_attribute(attribute: Model.AttributeModel) {
     hold(attribute.attribute_type)
 }
 
-func give_up(reason: String) {
-    if not gave_up {
-        var place = studied_place
-        refusal = "{reason}{place}"
-    }
+func give_up(_reason: String) {
     gave_up = true
 }
 
@@ -383,10 +356,6 @@ func is_the_programs_own(function: Model.FunctionModel): Boolean {
     var owner = high.model.class_named(function.owner)
     fallback owner
     return not library.holds(owner.file.path)
-}
-
-func get_why_refused(): String {
-    return refusal
 }
 
 func has(origin: Integer, bit: Integer): Boolean {
@@ -728,6 +697,7 @@ func read_an_attribute_write(current: Study, written: HighIntermediaryRepresenta
     write_through(object_origin, written.object, attribute.owner)
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
+        add_once(owned_ways, attribute.key)
     }
     fallback has(object_origin, fresh) or has(object_origin, owned)
     store(attribute.key, value_origin)
@@ -1056,11 +1026,11 @@ func origin_of_both(current: Study, first: Compiler.Value?, second: Compiler.Val
 func origin_of_a_chain(current: Study, operation: HighIntermediaryRepresentation.Values.MachineOperation): Integer {
     var links = [operation]
     var lowest = operation
-    var next = origin_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = origin_left_link_of(lowest)
+        next = lowest.left_link
     }
     var known = reads(current, lowest.left)
     var index = links.count - 1
@@ -1077,14 +1047,6 @@ func origin_of_a_chain(current: Study, operation: HighIntermediaryRepresentation
         index = index - 1
     }
     return 0
-}
-
-func origin_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func origin_of_a_text(current: Study, read: Compiler.Value?): Integer {
@@ -1115,6 +1077,7 @@ func origin_of_an_attribute(current: Study, read: HighIntermediaryRepresentation
     }
     if has(object_origin, owned) {
         follow(attribute.attribute_type)
+        add_once(owned_ways, place)
         var reached = joined(held, owned)
         origin = joined(origin, reached)
     }

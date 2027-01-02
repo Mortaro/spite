@@ -1,0 +1,57 @@
+var state: StatementsState
+
+func LackingMembers(starting_state: StatementsState) {
+    state = starting_state
+}
+
+# ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
+func lacking_of(written: Compiler.Expression?): String? {
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.CallExpression
+    fallback written.arguments.count == 1
+    var callee = written.callee
+    fallback callee.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    var library_members = Symbols.LibraryMembers()
+    fallback callee.name == library_members.class_satisfies_type
+    var asked = written.arguments[0]
+    var questions = Questions(state.context, state.values)
+    var found = questions.constant_type_asked_of(callee.target)
+    fallback found and state.context.has_a_class(found)
+    var wanted = questions.written_type_of(asked)
+    fallback wanted and wanted.kind == 'shape'
+    var shape = state.context.program.shape_keyed(wanted.name)
+    fallback shape
+    var filler = state.context.class_of(found)
+    var fitting = Fitting(state.context, state.values)
+    var rule = Validators.HighIntermediaryRepresentation.ShapeFit.Validator()
+    var shown = state.context.shown(found)
+    var index = 0
+    while index < shape.members.count {
+        var member = shape.members[index]
+        var problem = lack_of(filler, member, fitting, rule, shown, shape.name)
+        if problem {
+            return problem
+        }
+        index = index + 1
+    }
+    return null
+}
+
+func lack_of(
+    filler: Model.ClassModel,
+    member: Model.FunctionModel,
+    fitting: Fitting,
+    rule: Validators.HighIntermediaryRepresentation.ShapeFit.Validator,
+    shown: String,
+    shape: String,
+): String? {
+    fallback not member.is_met_by_every_value
+    var attribute = filler.attribute_named(member.name)
+    if member.is_an_attribute {
+        var getter = fitting.getter_meeting(filler, member, attribute)
+        fallback getter == null
+        return rule.lacking_attribute(state.context, shown, shape, member.name, attribute, member, fitting)
+    }
+    var function = filler.function_named(member.name)
+    fallback function == null and attribute == null
+    return rule.lacking_function(shown, shape, member.name)
+}

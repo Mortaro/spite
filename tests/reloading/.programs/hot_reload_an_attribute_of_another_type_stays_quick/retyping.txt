@@ -1,0 +1,47 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var ticker = Ticker()
+
+var _most_rounds = 1200
+var _more_rounds = 5
+var _pause = 50
+
+func Retyping() {
+    var pause = Duration(_pause, 'milliseconds')
+    var rounds = 0
+    var since = 0
+    var told = ""
+    while rounds < _most_rounds and not told.starts_with("price true") {
+        var now = ticker.tick(1)
+        if now != told {
+            console.print(now)
+            told = now
+            since = 0
+        }
+        since = since + 1
+        if since == _more_rounds and told.starts_with("price 3") {
+            save("second_apple", "apple")
+        }
+        if since == _more_rounds and told.starts_with("price three") {
+            save("third_apple", "apple")
+        }
+        program.sleep(pause)
+        rounds = rounds + 1
+    }
+    var log_path = build.program.joined(".spite/build/retyping.compile_server.log")
+    var log = File(log_path).read_as_string()
+    crash log != null
+    console.print("answered quickly: {not log.contains("answered full")}")
+}
+
+func save(from: Path, name: Path) {
+    var changed_path = build.program.joined(from).with_extension("txt")
+    var saved_path = build.program.joined(name).with_extension("spite")
+    var text = File(changed_path).read_as_string()
+    crash text != null
+    var saved = File(saved_path)
+    fallback not saved.write_string(text)
+    console.print("{name} could not be written")
+}

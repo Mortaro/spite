@@ -25,8 +25,7 @@ slower on purpose, so measure performance only with a production build
 **Hidden optimisations are good, hidden costs are bad.** Code that runs faster than you expect is a free win, so the
 compiler optimises silently and never asks you to mark anything. Code that runs *slower* than you expect is the only
 real surprise, so every cost that remains is written down on this page, under the optimisation it belongs to, and
-`--optimization-report` lists every place in your program where one of them fell back
-([compiler.md](compiler.md#read-what-was-not-optimised)).
+the optimised code shows what was done in your program ([compiler.md](compiler.md#see-what-an-optimisation-did)).
 
 **Internals stay ordinary objects where you inspect them.** A development build is an *inspectable* build: every attribute of your classes keeps its
 declared place, and the optimisations that hide something (tree shaking, static singletons, folded dictionaries,
@@ -79,8 +78,7 @@ braces it runs again among them, once after the loop instead of on every write, 
 only store plain values (constants, locals, attribute reads, comparisons, arithmetic proven to fit) into attributes,
 directly or through setters of the same kind, and the loop between the writes only works on its locals and reads
 nothing those calls write. A piece that builds a text, makes an object, prints or may stop, or a loop that reads what
-the piece wrote or calls a function, keeps a run on every write. `--optimization-report` lists each loop of such writes
-under "Setter calls in loops of writes", with why it was kept. What you can observe: the time.
+the piece wrote or calls a function, keeps a run on every write. What you can observe: the time.
 
 ### An observer nothing subscribes to is never told
 
@@ -781,8 +779,7 @@ compiles none of them, and their comparisons do not count as reads of the reflec
 reads: a `Gun` written only in `<Stand>` inside `<Camera>` reads its parent's parent, with no loop and no class test.
 The walk stays where the `Camera` is one parent up for some placements and two for others, where a placement is known
 only while running (made by code, placed or taken out by hand, placed by a live block), where the lookup is read while
-the object is made, and in a build that swaps code (`--hot-reload`, `--repl`). `--optimization-report` lists each
-lookup that still walks, and why ([compiler.md](compiler.md#read-what-was-not-optimised)). A live piece reading a
+the object is made, and in a build that swaps code (`--hot-reload`, `--repl`). A live piece reading a
 lookup still runs again when the tree changes. What you can observe: the time.
 
 ### A read of what a class object holds is its answer
@@ -920,7 +917,7 @@ otherwise the plain search costs less), and the bands only read it. It is kept t
 that list itself, or reaches it only through its own item that it writes too (`holder.seen` in a loop over
 `holders` that counts in `holder.found`, each holder held once): then no other thread reaches it, and its index is
 the band's own. Such a list is searched item by
-item, as written, and `--optimization-report` names the place under "Lists code run at once keeps as written". An
+item, as written. An
 inspectable build keeps no index.
 
 Until the index is built a search costs what the plain search costs, with a few counts beside it, copied where the
@@ -938,8 +935,7 @@ in front is given back once the queue empties, or once it is at least half the l
 anywhere (`each`, `join`, `list[index] =`, `insert`, `remove_last`, handing it to a function value, holding it in
 another list, a thread reaching it) keeps it a plain list, which answers the same, only slower. The pass of a band
 that takes only from a queue of its own item (`holder.waiting` in a loop over `holders`) or one it made is no such
-thread: each pass keeps its own queue's form. `--optimization-report` names a place that keeps a queue plain under
-"Lists code run at once keeps as written".
+thread: each pass keeps its own queue's form.
 
 What you can notice is time: a million `remove_first` calls take what ten queues of a hundred thousand take, where
 the plain list took minutes. A development build proves nothing about the whole program, so there every list takes from
@@ -1074,9 +1070,8 @@ only while one local holds it (true of every program that writes text through th
 to a literal that starts a text the function then writes into through a private function of `String` (the library's
 own code, or a program reopening `String`), which is made each time as usual: no public function writes into a text. Appending in place (`text = "{text}more"`) copies the literal at the first
 append. It is off in development builds. What you can observe: fewer allocations
-under `--debug-memory`, and two evaluations of one literal answer the same object. `--optimization-report` lists
-each literal still made, and why, under "Text literals made on each evaluation"
-([compiler.md](compiler.md#read-what-was-not-optimised)).
+under `--debug-memory`, and two evaluations of one literal answer the same object. The optimised code shows which
+literals are still made ([compiler.md](compiler.md#see-what-an-optimisation-did)).
 
 ### A text split only to search it makes no list
 
@@ -1206,7 +1201,7 @@ unchecked too: the loop runs at most 2147483647 passes, each adding an `Integer`
 An operand that is an attribute, a list item or a call's answer has its type's range, so an operation on two of them
 keeps its check. An inspectable build proves ranges as every build does; a reload keeps a range from an attribute's default only when
 the running program had it. What you can observe:
-`--optimization-report` lists every check kept, with the ranges that did not prove it.
+each check kept is a line `check that it fits` in `--inspect=low-ir`.
 
 After inlining, the compiler also proves bounds on single values: a constant its value, a comparison 0 to 1, a
 remainder by a positive constant `k` from `-(k - 1)` to `k - 1`, a mask with a constant from 0 to the mask, and a
@@ -1326,7 +1321,7 @@ func squares(count: Integer): List<Integer> {
 The same goes for `items.each(made.append)`. A loop that may leave early, adds only on some passes, or counts to
 something that changes on the way grows its room step by step, as before. So does a loop that may halt halfway, unless it
 counts to a written number or to the size of something already in memory: a size read from a file claims no room the loop
-never fills. `--optimization-report` names these loops, each with its reason.
+never fills.
 
 ### A proven divisor is not checked
 
@@ -1603,7 +1598,7 @@ These steps run after each other, each on its own list:
 
 A step may change the list the chain walks: append to it, remove from it or write one of its items. The chain is still
 one loop, over a copy of the list made before the first element, so every item the list held then is visited once, in
-the order above, and what was added is not. The optimisation report lists these under "Chains that walk a copy". A list
+the order above, and what was added is not. A list
 nothing in the chain can change is never copied.
 
 ### Short loops on known counts are unrolled
@@ -1716,8 +1711,7 @@ func move(speed: Spot, time: Float) {
 
 `across` and `along` are read, multiplied, added and written together. It works for any class: a `Vector3`'s `x` and `y`,
 the columns of a `Matrix4`, or a class of your own whose first two attributes are `Float`s. Only sums, differences,
-products and quotients are paired, and only where it saves instructions. `--optimization-report` lists the functions it
-changed under "Neighbouring numbers computed in pairs". What you can observe: only time. Every number is the same to the
+products and quotients are paired, and only where it saves instructions. What you can observe: only time. Every number is the same to the
 last bit.
 
 ### An `if` that only adds or picks a value has no branch
@@ -1831,7 +1825,7 @@ the object holds what the last pass left, as running in order leaves it. An attr
 unwritten may be read only by the passes themselves; anything else that reads it, anywhere in the program, keeps the
 loop in order. The object must not be handed on (passed,
 kept or compared), and neither it nor what those attributes hold may have a `drop` that does work; otherwise the
-loop runs in order, and the optimization report names the attribute.
+loop runs in order.
 
 A pass may read the list's other items when no pass changes an item, as a pass that counts how many of a list's
 texts start with its own reads them all. It may also name a singleton it only reads, as an object it makes often
@@ -1861,7 +1855,7 @@ a `map` makes its answer list first, filled to the walk's count with the first e
 call writes its answer into its own slot, so the list comes out in the elements' order. A `filter` keeps the items of each
 band in a list of its own and joins those lists in order. A `map` or a `filter` runs in bands when its list is given to a `var` or returned. When the proof fails, the walk runs in order as written.
 A `var` that only ever holds one function of its own object (`var step = settle`) is that function. Given any other function
-value, the walk runs in order too, and the optimization report names it. The compiler knows a map by its loop, not
+value, the walk runs in order too. The compiler knows a map by its loop, not
 its name: a function a reopening of `List` writes as the same loop (a new list, a walk over the positions that
 appends the given function's answer, the list returned) runs in bands the same way.
 
@@ -1904,8 +1898,8 @@ is the singleton's own: its attributes, and lists or dictionaries of numbers or 
 out. A call that writes into a list it was given runs in place, so the band studies it like any other call. A
 written-down call may itself call another singleton's function that answers nothing, as the fallback ring writes its
 trace line to the console; that call runs when it is replayed, and a pass that reads that singleton runs in order.
-The singleton is written plainly; the compiler picks this form, and
-`--optimization-report` names it under "Singletons other threads reach".
+The singleton is written plainly; the compiler picks this form. A singleton that takes its lock calls `_waits_lock`
+in `--inspect=low-ir`.
 
 What you can observe: the time and the same output. A `--trace-fallbacks` build prints a banded loop's fallback
 lines when the loop ends, in the same order. A crash inside a band may report a ring without the fallbacks of the
@@ -2014,10 +2008,7 @@ functions and callbacks included. A lock none of whose functions reaches the loo
 thread finishes such a call, which never waits for the band.
 [proofs.md](proofs.md#a-band-never-waits-for-a-lock-held-while-it-runs) states the rule.
 
-What you can observe: the time and the same output. `--optimization-report` names a loop run in order for this
-under "Loops run in order", and the singleton's line under "Singletons other threads reach" names each function
-whose loop runs its bands under the lock it holds: ``the bands of a loop in `keep_the_chosen` run under the lock it
-holds``.
+What you can observe: the time and the same output.
 
 ### Calls in a row that only compute a number run at once
 
@@ -2052,7 +2043,7 @@ object that use different attributes, or the same function of two objects. For t
 If so, the calls run in order.
 
 Each call must weigh enough. When that depends on a number known only while the program runs, as in `walker.walk(rounds)`, the number is compared first.
-The [optimization report](compiler.md#read-what-was-not-optimised) names the calls that run at once and, for heavy calls that run in order, why.
+In the [low representation](compiler.md#see-what-an-optimisation-did), a call that runs beside the others is started into a local `apart<line>$running<number>` and joined after the last of them.
 
 ## Registers and the machine code
 

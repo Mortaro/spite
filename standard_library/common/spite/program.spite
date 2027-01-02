@@ -1,7 +1,6 @@
 singleton
 
 uses console = Console()
-uses clock = Clock()
 
 var _tests_are_awaited = false
 var _a_test_has_run = false
@@ -85,6 +84,8 @@ func _processor_count(): Integer
 
 func _free_megabytes(): Long
 
+func _milliseconds_now(): Long
+
 func _total_megabytes(): Long
 
 func _memory_kills(): Long
@@ -120,8 +121,7 @@ func _claim(running: Integer, megabytes: Long) {
 
 # https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
 func _read_the_claims() {
-    var since_start = clock.elapsed()
-    var now = since_start.total('milliseconds')
+    var now = _milliseconds_now()
     fallback _claims_are_stale or now - _claims_read_at >= _milliseconds_between_reads
     _claims_are_stale = false
     _claims_read_at = now

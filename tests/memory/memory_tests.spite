@@ -734,7 +734,7 @@ func test_deep_copy_items_hold_each_other() {
 func test_deep_copy_of_a_walked_row() {
     var program = Started("memory", "deep_copy_of_a_walked_row")
     program.flags = ["--debug-memory"]
-    crash program.answers(["1 9 9", "2 9 9", "allocations: 96 frees: 96"])
+    crash program.answers(["1 9 9", "2 9 9", "allocations: 79 frees: 79"])
 }
 
 func test_deep_copy_shapes_in_collections() {
@@ -818,7 +818,7 @@ func test_every_way_a_coach_changes_teams_spares_the_player() {
 func test_function_value_read_through_a_type_is_freed() {
     var program = Started("memory", "function_value_read_through_a_type_is_freed")
     program.flags = ["--debug-memory"]
-    crash program.answers(["pressed", "pressed", "allocations: 31 frees: 31"])
+    crash program.answers(["pressed", "pressed", "allocations: 18 frees: 18"])
 }
 
 func test_fused_chain_counts() {
@@ -1138,4 +1138,15 @@ func test_a_desk_that_turns_its_pages_lends_its_page() {
     var program = Started("memory", "a_desk_that_turns_its_pages_lends_its_page")
     program.flags = ["--release", "--debug-memory"]
     crash program.answers(["the first page of the first desk", "the third page of the first desk", "the third page of the first desk", "the second page of the first desk", "the only page of the second desk", "allocations: 16 frees: 16"])
+}
+
+func test_what_a_call_works_with_goes_at_its_end() {
+    var program = Started("memory", "what_a_call_works_with_goes_at_its_end")
+    program.flags = ["--release"]
+    crash program.answers(["read 50000", "the table is let go after the read true", "kept after 0", "a table the next call reads stays true", "   the first is freed", "holds the second", "a lamp with a drop stays until it is replaced", "walked 50000", "a pass its walk calls back lets go of the table and the walk true", "counted 50000", "a counter its walk calls back through a type lets go of the table true", "an object handed itself still reads 200000", "a kept function still counts 100000", "   the second is freed"])
+}
+
+func test_a_large_program_ends_without_looking_for_free_pages() {
+    var program = Started("memory", "a_large_program_ends_without_looking_for_free_pages")
+    crash program.answers(["the large program notes that it ends: true", "the small one: false"])
 }

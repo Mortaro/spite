@@ -254,7 +254,7 @@ func write_the_reload_parts(lowering: LowIntermediaryRepresentation.Lowering) {
     var settling = LowIntermediaryRepresentation.Lowering.ReloadSettling(settling_writer)
     settling.read_again = read_again(lowering)
     settling.fills = lower_the_reload_fills(lowering)
-    settling.texts = lower_the_reload_texts(lowering)
+    settling.texts = lower_the_reload_texts(lowering, settling.old_makers)
     settling.refilled = changed_reflection_fills(lowering)
     settling.write_the_settling()
 }
@@ -405,7 +405,10 @@ func reads_one_again(owner: Model.ClassModel, again: List<String>): Boolean {
 }
 
 # ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
-func lower_the_reload_texts(stage: LowIntermediaryRepresentation.Lowering): Dictionary<String, String> {
+func lower_the_reload_texts(
+    stage: LowIntermediaryRepresentation.Lowering,
+    makers: Dictionary<String, List<String>>,
+): Dictionary<String, String> {
     var texts = Dictionary<String, String>()
     var host = stage.layout.program.running.host()
     var reading = Model.LiteralDefaults()
@@ -414,7 +417,7 @@ func lower_the_reload_texts(stage: LowIntermediaryRepresentation.Lowering): Dict
     while index < stage.high.built_functions.count {
         var function = stage.high.built_functions[index]
         if function.function.name == "_attribute_defaults" {
-            lower_a_text_settle(stage, function, host, now, texts)
+            lower_a_text_settle(stage, function, host, now, texts, makers)
         }
         index = index + 1
     }
@@ -427,21 +430,124 @@ func lower_a_text_settle(
     host: Model.ReloadHost,
     now: Dictionary<String, String>,
     texts: Dictionary<String, String>,
+    makers: Dictionary<String, List<String>>,
 ) {
-    var language_names = Model.LanguageNames()
     var owner = stage.high.model.class_named(function.function.owner)
     fallback owner and stage.layout.class_ids.contains(owner.key)
-    fallback has_a_changed_text(owner, host, now)
+    var uses = HighIntermediaryRepresentation.AttributeUses()
+    var spans = uses.spans_of(owner, function.body)
+    fallback spans.count == owner.declared_attributes.count
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    if has_a_changed_text(owner, host, now) {
+        settle_the_texts(stage, owner, host, now, spans, body)
+    }
+    var olds = settle_the_objects(stage, owner, spans, body)
+    fallback not body.statements.is_empty
+    var settling = function.function
+    if not olds.is_empty {
+        settling = with_the_old_defaults(function.function, olds)
+    }
+    var variant = HighIntermediaryRepresentation.HighFunction(settling, body)
+    variant.defaults = body
+    var settle_key = "{owner.key}._attribute_defaults$reload_texts"
+    lower_for_a_reload(stage, owner, variant, settle_key)
+    texts[owner.key] = settle_key
+    fallback not olds.is_empty
+    var made_keys = List<String>()
+    var index = 0
+    while index < olds.count {
+        var old = olds[index]
+        var maker_key = "{owner.key}._attribute_defaults$reload_old_{old.attribute.name}"
+        var maker_high = maker_of(function.function, old)
+        lower_for_a_reload(stage, owner, maker_high, maker_key)
+        made_keys.append(maker_key)
+        index = index + 1
+    }
+    makers[owner.key] = made_keys
+}
+
+func lower_for_a_reload(
+    stage: LowIntermediaryRepresentation.Lowering,
+    owner: Model.ClassModel,
+    high: HighIntermediaryRepresentation.HighFunction,
+    key: String,
+) {
+    var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
+    lowering_state.start_from(stage.layout, stage.program, stage.singleton_slots)
+    var lowering = LowIntermediaryRepresentation.Lowering.FunctionLowering(lowering_state)
+    lowering.state.assignments = stage.assignments
+    lowering.state.taken = stage.taken
+    lowering.state.trimmed_keys = stage.trimmed_keys
+    lowering.state.fresh_by_constructor = stage.fresh_by_constructor
+    var made = lowering.lowered(high, owner.file.path)
+    made.key = key
+    stage.program.lowered_functions.append(made)
+}
+
+# ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func with_the_old_defaults(
+    defaults: Model.FunctionModel,
+    olds: List<HighIntermediaryRepresentation.OldObjectDefault>,
+): Model.FunctionModel {
+    var no_answer: Model.Type? = null
+    var taking = written_like(defaults, no_answer)
+    var index = 0
+    while index < olds.count {
+        var old = olds[index]
+        var parameter = Model.ParameterModel(old.held_name, old.attribute.attribute_type, false)
+        taking.parameters.append(parameter)
+        index = index + 1
+    }
+    return taking
+}
+
+func maker_of(
+    defaults: Model.FunctionModel,
+    old: HighIntermediaryRepresentation.OldObjectDefault,
+): HighIntermediaryRepresentation.HighFunction {
+    crash old.made
+    var answer: Model.Type? = old.attribute.attribute_type
+    var making = written_like(defaults, answer)
+    var body = HighIntermediaryRepresentation.Statements.Block(0)
+    old.making.each(body.statements.append)
+    var handed = HighIntermediaryRepresentation.Statements.Return(old.made, 0)
+    body.statements.append(handed)
+    return HighIntermediaryRepresentation.HighFunction(making, body)
+}
+
+func written_like(defaults: Model.FunctionModel, answer: Model.Type?): Model.FunctionModel {
+    var no_binding: Model.TemplateBinding? = null
+    var no_walk: Model.WalkCopy? = null
+    return Model.FunctionModel(
+        defaults.name,
+        defaults.owner,
+        answer,
+        defaults.declaration,
+        defaults.declared,
+        no_binding,
+        no_walk,
+        defaults.is_synthetic,
+        defaults.is_written_by_the_compiler,
+        defaults.is_an_attribute,
+        defaults.is_a_function_member,
+    )
+}
+
+func settle_the_texts(
+    stage: LowIntermediaryRepresentation.Lowering,
+    owner: Model.ClassModel,
+    host: Model.ReloadHost,
+    now: Dictionary<String, String>,
+    spans: List<List<Compiler.Statement>>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var language_names = Model.LanguageNames()
     var text_class = stage.high.model.class_named("String")
     fallback text_class
     var equals = text_class.function_named(language_names.equals_name)
     fallback equals
     var equals_key = equals.key
     fallback stage.is_built(equals_key)
-    var uses = HighIntermediaryRepresentation.AttributeUses()
-    var spans = uses.spans_of(owner, function.body)
-    fallback spans.count == owner.declared_attributes.count
-    var body = HighIntermediaryRepresentation.Statements.Block(0)
     var index = 0
     while index < owner.declared_attributes.count {
         var attribute = owner.declared_attributes[index]
@@ -455,21 +561,47 @@ func lower_a_text_settle(
         }
         index = index + 1
     }
-    fallback not body.statements.is_empty
-    var variant = HighIntermediaryRepresentation.HighFunction(function.function, body)
-    variant.defaults = body
-    var lowering_state = LowIntermediaryRepresentation.Lowering.FunctionLoweringState()
-    lowering_state.start_from(stage.layout, stage.program, stage.singleton_slots)
-    var lowering = LowIntermediaryRepresentation.Lowering.FunctionLowering(lowering_state)
-    lowering.state.assignments = stage.assignments
-    lowering.state.taken = stage.taken
-    lowering.state.trimmed_keys = stage.trimmed_keys
-    lowering.state.fresh_by_constructor = stage.fresh_by_constructor
-    var made = lowering.lowered(variant, owner.file.path)
-    var settle_key = "{owner.key}._attribute_defaults$reload_texts"
-    made.key = settle_key
-    stage.program.lowered_functions.append(made)
-    texts[owner.key] = settle_key
+}
+
+# ../../documentation/hot_reload.md#a-changed-default-reaches-the-objects-already-made
+func settle_the_objects(
+    stage: LowIntermediaryRepresentation.Lowering,
+    owner: Model.ClassModel,
+    spans: List<List<Compiler.Statement>>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): List<HighIntermediaryRepresentation.OldObjectDefault> {
+    var olds = List<HighIntermediaryRepresentation.OldObjectDefault>()
+    var index = 0
+    while index < stage.high.old_object_defaults.count {
+        var old = stage.high.old_object_defaults[index]
+        var place = owner.declared_attributes.index_of(old.attribute)
+        if old.attribute.owner == owner.key and place != null {
+            var span = spans[place]
+            crash span != null
+            if settle_an_object(old, span, body) {
+                olds.append(old)
+            }
+        }
+        index = index + 1
+    }
+    return olds
+}
+
+func settle_an_object(
+    old: HighIntermediaryRepresentation.OldObjectDefault,
+    span: List<Compiler.Statement>,
+    body: HighIntermediaryRepresentation.Statements.Block,
+): Boolean {
+    fallback not span.is_empty
+    crash old.made and old.same
+    var compared = HighIntermediaryRepresentation.Statements.Block(0)
+    var then_branch = HighIntermediaryRepresentation.Statements.Block(0)
+    span.each(then_branch.statements.append)
+    var no_else: HighIntermediaryRepresentation.Statements.Block? = null
+    var test = HighIntermediaryRepresentation.Statements.If(old.same, then_branch, no_else, 0, "")
+    compared.statements.append(test)
+    body.statements.append(compared)
+    return true
 }
 
 func has_a_changed_text(owner: Model.ClassModel, host: Model.ReloadHost, now: Dictionary<String, String>): Boolean {

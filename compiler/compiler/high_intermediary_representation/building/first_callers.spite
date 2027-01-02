@@ -1,0 +1,146 @@
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+
+var is_on = false
+var has_forgotten = false
+
+var _before_any = CallList()
+var _late = CallList()
+var _now = CallList()
+var _last = ""
+var _lists = Dictionary<String, CallList>()
+var _between = Dictionary<String, CallList>()
+var _found = Dictionary<String, CopyCall>()
+var _reached = List<String>()
+var _is_reached = Dictionary<String, Boolean>()
+var _is_replayed = false
+
+func start(starting_is_on: Boolean) {
+    is_on = starting_is_on
+    _now = _before_any
+}
+
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+func enter(key: String) {
+    fallback is_on
+    _is_replayed = false
+    _now = CallList()
+    _lists[key] = _now
+}
+
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+func leave(key: String) {
+    fallback is_on
+    if has_forgotten {
+        _now = _late
+        return
+    }
+    _last = key
+    _now = CallList()
+    _between[key] = _now
+}
+
+func note_a_need(key: String) {
+    fallback is_on
+    _now.needed.append(key)
+}
+
+func note_a_copy(call: CopyCall) {
+    fallback is_on
+    _now.copies.append(call)
+}
+
+# ../../../documentation/hot_reload.md#what-a-replaced-function-recorded-goes-with-it
+func copied(): FirstCallers {
+    var kept = FirstCallers()
+    kept.is_on = is_on
+    kept.has_forgotten = has_forgotten
+    kept.take_the_lists(_before_any, _late, _lists, _between)
+    kept.go_on_after(_last)
+    return kept
+}
+
+func take_the_lists(
+    before_any: CallList,
+    late: CallList,
+    lists: Dictionary<String, CallList>,
+    between: Dictionary<String, CallList>,
+) {
+    _before_any = before_any.copied()
+    _late = late.copied()
+    _lists = lists.copy()
+    _between = between.copy()
+}
+
+func go_on_after(last: String) {
+    _last = last
+    if has_forgotten {
+        _now = _late
+        return
+    }
+    _now = _before_any
+    var open = _between[last]
+    fallback open
+    _now = open.copied()
+    _between[last] = _now
+}
+
+# ../../../documentation/hot_reload.md#what-a-replaced-function-recorded-goes-with-it
+func forget(keys: List<String>) {
+    has_forgotten = true
+    _now = _late
+    _is_replayed = false
+    keys.each(_lists.remove_at)
+}
+
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+func first_call_of(copy: Model.TypedCopy): CopyCall? {
+    fallback is_on and has_forgotten
+    return replayed_call_of(copy)
+}
+
+func replayed_call_of(copy: Model.TypedCopy): CopyCall? {
+    if not _is_replayed {
+        replay()
+    }
+    return _found[copy.key]
+}
+
+# ../../../documentation/high_representation.md#the-first-caller-of-a-copy-is-replayed
+func replay() {
+    _found.clear()
+    _reached.clear()
+    _is_reached.clear()
+    read(_before_any)
+    follow(0)
+    var followed = _reached.count
+    read(_late)
+    follow(followed)
+    _is_replayed = true
+}
+
+func follow(first: Integer) {
+    var index = first
+    while index < _reached.count {
+        var key = _reached[index]
+        read(_lists[key])
+        read(_between[key])
+        index = index + 1
+    }
+}
+
+func read(list: CallList?) {
+    fallback list
+    list.copies.each(take_the_first)
+    list.needed.each(reach)
+}
+
+func take_the_first(call: CopyCall) {
+    fallback not _found.contains(call.copy_key)
+    _found[call.copy_key] = call
+}
+
+func reach(key: String) {
+    fallback not _is_reached.contains(key)
+    _is_reached[key] = true
+    _reached.append(key)
+}
