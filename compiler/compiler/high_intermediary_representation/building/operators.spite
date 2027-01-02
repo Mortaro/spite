@@ -41,7 +41,7 @@ func is_a_decimal_constant(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     while link {
         fallback is_decimal_arithmetic(link.operator) and is_a_literal_tree(link.right)
         lowest = link
-        link = left_link_of(link)
+        link = link.left_link
     }
     return is_a_decimal_bottom(lowest)
 }
@@ -50,14 +50,6 @@ func is_a_decimal_bottom(lowest: AbstractSyntaxTree.Shapes.Expressions.BinaryExp
     fallback values.is_a_number_literal(lowest.left)
     var literals = DecimalLiterals()
     return literals.stand_in(lowest.left) or literals.stand_in(lowest.right)
-}
-
-func left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func is_decimal_arithmetic(kind: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
@@ -165,10 +157,10 @@ func written_links_of(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
 ): List<AbstractSyntaxTree.Shapes.Expressions.BinaryExpression> {
     var links = [binary]
-    var next = left_link_of(binary)
+    var next = binary.left_link
     while next {
         links.append(next)
-        next = left_link_of(next)
+        next = next.left_link
     }
     return links
 }
@@ -517,11 +509,11 @@ func folded_link_of_the_chain(
 func folded_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation): Long? {
     var links = [operation]
     var lowest = operation
-    var next = folded_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = folded_left_link_of(lowest)
+        next = lowest.left_link
     }
     var folded = folded_whole(lowest.left)
     var index = links.count - 1
@@ -533,14 +525,6 @@ func folded_operation(operation: HighIntermediaryRepresentation.Values.MachineOp
         index = index - 1
     }
     return folded
-}
-
-func folded_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func folded_link(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: Long?, right: Long?): Long? {
