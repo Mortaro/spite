@@ -2404,6 +2404,9 @@ While a program is built, each function it reaches is asked for once for every p
 when as many calls were noted as the function was needed, the calls are all there are. A `type`, a union, a member template or a function passed as a value needs the
 function without such a call, and then the numbers differ and the function stays.
 
+Before the calls are counted, the proof asks whether a `type` that the class is given to declares the function, or the attribute its getter or setter stands for.
+Such a function stays, with no error.
+
 A function that hands on what another such function hands on goes first. The other one follows in the next round, when its callers are written anew.
 
 ### Whether an answer is already there
