@@ -15,10 +15,9 @@ func APageManyFilesLinkIsReadOnce() {
 }
 
 func pages_read_with(count: Integer, name: String, class_name: String): Long {
-    var folder = ".spite/{name}"
-    var made_path: Path? = folder
-    crash made_path
-    var made = Directory(made_path)
+    var folder: Path? = ".spite/{name}"
+    crash folder
+    var made = Directory(folder)
     if made.exists() {
         crash made.remove_all()
     }
@@ -34,14 +33,19 @@ func pages_read_with(count: Integer, name: String, class_name: String): Long {
     while index <= count {
         lines.append("    var part_{index} = Part{index}()")
         lines.append("    total = total + part_{index}.number")
-        write_into(folder, "part{index}.spite", "# page.md#a-heading\nvar number = {index}\n")
+        var part: Path? = "part{index}.spite"
+        crash part
+        write_into(folder, part, "# page.md#a-heading\nvar number = {index}\n")
         index = index + 1
     }
     lines.append("    console.print(total)")
     lines.append("}")
     lines.append("")
-    write_into(folder, "{name}.spite", lines.join("\n"))
-    var checking = CompileWork(made_path)
+    var joined = lines.join("\n")
+    var entry: Path? = "{name}.spite"
+    crash entry
+    write_into(folder, entry, joined)
+    var checking = CompileWork(folder)
     checking.flags = ["--validate-unreached"]
     checking.run()
     if checking.code != 0 {
@@ -50,9 +54,8 @@ func pages_read_with(count: Integer, name: String, class_name: String): Long {
     return checking.how_many("pages read")
 }
 
-func write_into(folder: String, name: String, text: String) {
-    var path: Path? = "{folder}/{name}"
-    crash path
+func write_into(folder: Path, name: Path, text: String) {
+    var path = folder.joined(name)
     var file = File(path)
     crash file.write_string(text)
 }
