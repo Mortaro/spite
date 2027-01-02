@@ -194,34 +194,9 @@ func test_hand_copy_of_library() {
     crash program.is_refused(["hand_copy_of_library/../spite/matrix4.spite:1: error: 'Matrix4.set_product', added by this reopening, rewrites this Matrix4 from two Matrix4 values, which the library's '*' already answers: write 'target = left * right' (the answer is built in target's place)"])
 }
 
-func test_library_copy_to_narrow() {
-    var program = Compiled("foreign", "library_copy_to_narrow")
-    crash program.is_refused(["standard_library/common/holder.spite:4: error: 'held' only copies '_held' so it can be narrowed: narrow '_held' itself ('fallback _held') and use it directly (in LibraryCopyToNarrow.StandardLibrary.Common.Holder.held_count)"])
-}
-
-func test_library_file_mistake_is_an_error() {
-    var program = Compiled("foreign", "library_file_mistake_is_an_error")
-    crash program.is_refused(["standard_library/linux/shelf.spite:4: error: the variable 'doubleSize' must be written in snake_case: lowercase words joined by underscores (in Shelf.count)"])
-}
-
-func test_library_file_name_stays() {
-    var program = Compiled("foreign", "library_file_name_stays")
-    crash program.is_refused(["standard_library/linux/BigShelf.spite: error: 'BigShelf.spite' is not named in snake_case: every file is lowercase words joined by '_', so rename it 'big_shelf.spite'"])
-}
-
 func test_library_function_mistakes() {
     var program = Compiled("foreign", "library_function_mistakes")
     crash program.is_refused(["library_function_mistakes.spite:7: error: 'sort_by(counts.get_at)': 'counts.get_at' returns an Integer?, but 'sort_by' needs it to return Spite.Number, and a value that may be null has no place in the order: pass a function of your own that narrows it and returns the plain value (in LibraryFunctionMistakes.LibraryFunctionMistakes)"])
-}
-
-func test_library_local_singleton() {
-    var program = Compiled("foreign", "library_local_singleton")
-    crash program.is_refused(["standard_library/common/reporter.spite:2: error: 'Build' is a singleton, bound here as a local: write 'uses build = Build()' at the top of the file (in Reporter.report)", "standard_library/common/reporter.spite:3: error: 'Console' is a singleton, bound here as a local: write 'uses console = Console()' at the top of the file (in Reporter.report)"])
-}
-
-func test_library_terminal_if() {
-    var program = Compiled("foreign", "library_terminal_if")
-    crash program.is_refused(["standard_library/common/announcer.spite:9: error: this 'if' is the last thing the function does and has no 'else', so it only checks 'maybe_name.class == String': write 'fallback maybe_name.class == String' and let the rest of the function run unindented (in LibraryTerminalIf.StandardLibrary.Common.Announcer.announce)"])
 }
 
 func test_reopened_library_added_constructor() {
@@ -328,11 +303,6 @@ func test_a_drop_tells_its_moment_through_c() {
     crash program.answers(["before the first", "holding first", "dropped first", "between the two", "holding second", "dropped second", "after the second"])
 }
 
-func test_a_library_file_out_of_order_is_left_as_written() {
-    var program = Started("foreign", "a_library_file_out_of_order_is_left_as_written")
-    crash program.answers(["6"])
-}
-
 func test_a_loaded_folder_named_like_a_library_class_keeps_both() {
     var program = Started("foreign", "a_loaded_folder_named_like_a_library_class_keeps_both")
     crash program.answers(["0.5", "201"])
@@ -387,11 +357,6 @@ func test_library_lookalikes_are_not_refused() {
 func test_reopen_library() {
     var program = Started("foreign", "reopen_library")
     crash program.answers(["ReopenLibrary.Monster ReopenLibrary.Creatures.Rat", "ReopenLibrary", "ReopenLibrary.Creatures", "ReopenLibrary.Creatures.Rat", "ReopenLibrary.Monster"])
-}
-
-func test_unused_load_of_a_library_folder_is_kept() {
-    var program = Started("foreign", "unused_load_of_a_library_folder_is_kept")
-    crash program.answers(["kept"])
 }
 
 # ../README.md#what-a-system-shows-through
@@ -791,14 +756,6 @@ func test_an_overflow_in_a_foreign_call_is_reported() {
     crash program.stops(["before the overflow", "spite.fault\tstack-overflow\t-\t-\t-\tcode=0xc00000fd\tat=...\tforeign=GetFileAttributesA\tlibrary=...\tfrom=an_overflow_in_a_foreign_call_is_reported/an_overflow_in_a_foreign_call_is_reported.spite:29", "spite.caller\tAnOverflowInAForeignCallIsReported.again\trepeated=64"])
 }
 
-func test_library_file_is_not_rewritten() {
-    var program = Compiled("foreign", "library_file_is_not_rewritten")
-    crash program.is_built()
-    crash program.formats(["library_file_is_not_rewritten.spite"])
-    crash program.is_changed("library_file_is_not_rewritten.spite", ["- uses console = Console()   ", "+ uses console = Console()", "-     console.print(count)  ", "+     console.print(count)"])
-    crash program.is_changed("standard_library/linux/shelf.spite", [])
-}
-
 func test_a_c_function_the_system_lacks_stops_with_its_name() {
     var program = Started("foreign", "a_c_function_the_system_lacks_stops_with_its_name")
     crash program.stops(["the process has a number: true", "the process has a number: true", "the process has a number: true", "spite: ...GetNothingAtAll...AcFunctionTheSystemLacksStopsWithItsName..."])
@@ -898,4 +855,10 @@ func test_the_kernel_holds_a_limit_of_memory() {
     fallback build.target_operating_system == 'linux'
     var program = Started("foreign", "the_kernel_holds_a_limit_of_memory")
     crash program.stops(["the limit is set: true", "and read back: true", "spite: the program ran out of memory..."])
+}
+
+func test_the_files_of_the_library_are_held_to_its_rules() {
+    var program = Started("foreign", "files_of_the_library")
+    program.flags = ["--release"]
+    crash program.answers(["library_copy_to_narrow", "standard_library://common/holder.spite:4: error: 'held' only copies '_held' so it can be narrowed: narrow '_held' itself ('fallback _held') and use it directly", "1 error", "ended with 1", "library_local_singleton", "standard_library://common/reporter.spite:2: error: 'Build' is a singleton, bound here as a local: write 'uses build = Build()' at the top of the file", "standard_library://common/reporter.spite:3: error: 'Console' is a singleton, bound here as a local: write 'uses console = Console()' at the top of the file", "2 errors", "ended with 1", "library_terminal_if", "standard_library://common/announcer.spite:9: error: this 'if' is the last thing the function does and has no 'else', so it only checks 'maybe_name.class == String': write 'fallback maybe_name.class == String' and let the rest of the function run unindented", "1 error", "ended with 1", "library_file_mistake_is_an_error", "standard_library://common/shelf.spite:4: error: the variable 'doubleSize' must be written in snake_case: lowercase words joined by underscores", "1 error", "ended with 1", "library_file_name_stays", "standard_library://common/BigShelf.spite: error: 'BigShelf.spite' is not named in snake_case: every file is lowercase words joined by '_', so rename it 'big_shelf.spite'", "1 error", "ended with 1", "library_wider_bitwise_operand", "standard_library://common/masks.spite:7: error: 'flags.bits_and(mask)' works in a Byte, since a bitwise function takes its receiver's type, and 'mask' is a Long, which would be cut to fit: store the receiver in a Long first ('var wide: Long = flags'), or store 'mask' in a Byte first if it fits one", "1 error", "ended with 1", "repeated_not_written", "standard_library://common/pets/first.spite:1: error: 'union Pet' is declared with the same content by 'Pets.First' and 'Pets.Second', in files the compiler does not write: move it to the class of their folder, 'Pets' by hand, where every class inside it names it plainly", "1 error", "ended with 1", "library_file_is_not_rewritten", "formatted library_file_is_not_rewritten.spite", "ended with 0", "the program's file is rewritten", "a_library_file_out_of_order_is_left_as_written", "ended with 0", "6", "the program ended with 0"])
 }

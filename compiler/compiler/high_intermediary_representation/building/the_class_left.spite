@@ -36,7 +36,12 @@ func read_the_denied_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryE
     }
     crash binary.left
     state.denied_classes.append(binary.left)
+    var outer_first = state.denied_first
+    if outer_first == null {
+        state.denied_first = binary
+    }
     statements.read_a_negated_fact(binary.right)
+    state.denied_first = outer_first
     forget_the_last_denied()
 }
 
@@ -71,12 +76,32 @@ func read_what_is_left(tested: Compiler.Expression?) {
 
 # ../../../documentation/proofs.md#a-call-keeps-a-proof-it-cannot-change
 func note_where_the_first_was_denied(fact_path: String) {
-    if state.denied_start >= 0 {
-        state.facts_counted_paths.append(fact_path)
-        state.facts_counted_starts.append(state.denied_start)
-        return
+    var start = state.denied_start
+    if start < 0 {
+        start = end_of_the_first_side
     }
-    state.facts_before_a_call.append(fact_path)
+    state.facts_counted_paths.append(fact_path)
+    state.facts_counted_starts.append(start)
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func get_end_of_the_first_side(): Integer {
+    crash state.denied_first
+    var lowest = lowest_or_of(state.denied_first)
+    return state.start_of_the_right(lowest)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func lowest_or_of(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression {
+    var lowest = binary
+    var next = lowest.left_link
+    while next and next.operator == 'or' {
+        lowest = next
+        next = lowest.left_link
+    }
+    return lowest
 }
 
 # ../../../documentation/proofs.md#an-else-knows-the-one-class-that-is-left

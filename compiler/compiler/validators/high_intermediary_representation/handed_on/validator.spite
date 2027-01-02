@@ -26,6 +26,87 @@ func check(
     return answer
 }
 
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func is_asked_by_a_type(
+    context: HighIntermediaryRepresentation.Building.Context,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var shapes = context.program.shapes.values()
+    var index = 0
+    while index < shapes.count {
+        var shape = shapes[index]
+        if declares(shape, declaration.name) and is_given_its_class(context, shape.key, declaration) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func declares(shape: Model.ShapeModel, name: String): Boolean {
+    var member = shape.member_named(name)
+    if member and member.is_a_function_member {
+        return true
+    }
+    var accessors = Model.AccessorNames()
+    var attribute_name = accessors.read_by(name)
+    if attribute_name.is_empty {
+        attribute_name = accessors.written_by(name)
+    }
+    fallback not attribute_name.is_empty
+    var attribute = shape.member_named(attribute_name)
+    fallback attribute
+    return attribute.is_an_attribute
+}
+
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func is_given_its_class(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shape_key: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var fillers = context.program.fillers_of(shape_key)
+    var index = 0
+    while index < fillers.count {
+        var filler = fillers[index]
+        if holds(context, filler.name, declaration) {
+            return true
+        }
+        index = index + 1
+    }
+    var ending = ">{shape_key}"
+    index = 0
+    while index < context.copied_fits.count {
+        var fit = context.copied_fits[index]
+        if fit.ends_with(ending) {
+            var length = fit.length - ending.length
+            var owner = fit.slice(0, length)
+            crash owner != null
+            if holds(context, owner, declaration) {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/style.md#a-function-does-not-only-answer-a-member
+func holds(
+    context: HighIntermediaryRepresentation.Building.Context,
+    owner_name: String,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    var owner = context.program.class_named(owner_name)
+    fallback owner
+    var function = owner.function_named(declaration.name)
+    fallback function and function.declaration
+    var held = HighIntermediaryRepresentation.Building.DeclaredCopies(function.declaration)
+    var asked = HighIntermediaryRepresentation.Building.DeclaredCopies(declaration)
+    return held.place == asked.place
+}
+
 func sites_of(
     sites: List<HighIntermediaryRepresentation.Building.GetterSite>,
     declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,

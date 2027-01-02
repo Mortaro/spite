@@ -305,6 +305,10 @@ writes an ordinary function, as Spite text, in which the type is called `Answer`
 The text is parsed and built like a function that the program wrote, though it is never put into a file. Each use asks for the function again, because an attempt that was taken back also took it off the list of what is still to be built. No later stage knows these functions by name. A pass that makes one
 faster knows it by the shape of its loop, so the same loop written by hand is just as fast.
 
+A `type` may ask for one of these functions. Then the type's member says which function is passed, and so which form is written:
+`passed_forms.spite` makes it and puts a small function that calls it on the list, under the type's own name for the member. A function
+value of `sum_by` gets one the same way.
+
 ### A cast to JSON or bytes is an ordinary function
 
 When a value meets a `Json` and its class declares no cast constructor for it, the builder asks `desugaring/typed/` for one: an ordinary function on `Json`, one for each type

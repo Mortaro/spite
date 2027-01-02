@@ -142,12 +142,12 @@ func test_getter_before_a_later_read_in_an_argument() {
 
 func test_getter_before_a_later_side() {
     var program = Compiled("getters", "getter_before_a_later_side")
-    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterBeforeALaterSide.Rack.get_writing)", "getter_before_a_later_side.spite:10: error: 'rack.item' was proven before line 10, where a call here, which reaches 'GetterBeforeALaterSide.Rack.writing', may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterBeforeALaterSide.show)"])
+    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterBeforeALaterSide.Rack.get_writing)", "getter_before_a_later_side.spite:10: error: 'rack.item' was proven before line 10, where 'writing(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterBeforeALaterSide.show)"])
 }
 
 func test_getter_in_a_crash_before_a_later_read() {
     var program = Compiled("getters", "getter_in_a_crash_before_a_later_read")
-    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterInACrashBeforeALaterRead.Rack.get_writing)", "getter_in_a_crash_before_a_later_read.spite:11: error: 'rack.item' was proven before line 10, where a call here, which reaches 'GetterInACrashBeforeALaterRead.Rack.writing', may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterInACrashBeforeALaterRead.show)"])
+    crash program.is_refused(["rack.spite:3: fixed: 'get_writing' does something (it changes its own object), so it is the function 'writing()': renamed it and wrote 1 of its reads as calls (in GetterInACrashBeforeALaterRead.Rack.get_writing)", "getter_in_a_crash_before_a_later_read.spite:11: error: 'rack.item' was proven before line 10, where 'writing(...)' may assign 'item' again, so this read would use what the call left there, unproven: prove 'rack.item' again after that line (in GetterInACrashBeforeALaterRead.show)"])
 }
 
 func test_getter_read_after_a_call_that_changes_it() {
@@ -284,4 +284,46 @@ func test_a_getter_that_looks_a_key_up_only_reads() {
 func test_a_getter_that_writes_an_entry_does_something() {
     var program = Compiled("getters", "a_getter_that_writes_an_entry_does_something")
     crash program.is_refused(["a_getter_that_writes_an_entry_does_something.spite:11: error: 'get_worth' does something (it changes its own object), so it must be the function 'worth()', but line 13 already names something 'worth': rename that one (in AGetterThatWritesAnEntryDoesSomething.get_worth)"])
+}
+
+func test_a_call_turned_into_a_read_meets_a_new_function() {
+    var program = Started("getters", "a_call_turned_into_a_read_meets_a_new_function")
+    program.fixes = [
+        "a_call_turned_into_a_read_meets_a_new_function.spite:6: fixed: 'get_summed()' is what reading it calls; wrote 'summed'",
+        "a_call_turned_into_a_read_meets_a_new_function.spite:10: fixed: 'get_summed' does something (it changes its own object), so it is the function 'summed()': renamed it and wrote 1 of its reads as calls",
+    ]
+    crash program.answers(["total 22"])
+}
+
+func test_a_new_function_called_from_other_files() {
+    var program = Started("getters", "a_new_function_called_from_other_files")
+    program.fixes = [
+        "reader.spite:2: fixed: 'tally.get_summed()' is what reading it calls; wrote 'tally.summed'",
+        "writer.spite:2: fixed: 'tally.get_summed()' is what reading it calls; wrote 'tally.summed'",
+        "tally.spite:3: fixed: 'get_summed' does something (it changes its own object), so it is the function 'summed()': renamed it and wrote 2 of its reads as calls",
+    ]
+    crash program.answers(["told 23 46"])
+}
+
+func test_a_handed_on_getter_meets_a_new_function() {
+    var program = Started("getters", "a_handed_on_getter_meets_a_new_function")
+    program.fixes = [
+        "a_handed_on_getter_meets_a_new_function.spite:6: fixed: 'get_summed()' is what reading it calls; wrote 'summed'",
+        "a_handed_on_getter_meets_a_new_function.spite:10: fixed: 'get_summed' only handed on 'tally.summed'; removed it and wrote 'tally.summed' where it was called",
+        "tally.spite:3: fixed: 'get_summed' does something (it changes its own object), so it is the function 'summed()': renamed it and wrote 1 of its reads as calls",
+    ]
+    crash program.answers(["total 22"])
+}
+
+func test_a_type_keeps_what_only_hands_on() {
+    var program = Started("getters", "a_type_keeps_what_only_hands_on")
+    program.fixes = [
+        "a_type_keeps_what_only_hands_on.spite:3: fixed: a type came after a uses line here; moved it up, since a file is ordered: the singleton line, generic lines, enums, unions, types, uses lines, variables holding singletons, public variables, private variables (each with a default before those without one), the constructor, cast constructors, preset constructors, public functions, then private functions",
+        "a_type_keeps_what_only_hands_on.spite:14: fixed: 'Lantern()' was constructed inside an argument of 'shining.append', and a constructor call is never an argument; made it first on a line of its own, 'var lantern = Lantern()', and passed 'lantern'",
+        "lamp.spite:3: fixed: 'Lamp' had an empty constructor, and a class without one is made from its defaults; removed it",
+        "a_type_keeps_what_only_hands_on.spite:18: fixed: 'drawer.get_hours()' is what reading it calls; wrote 'drawer.hours'",
+        "a_type_keeps_what_only_hands_on.spite:23: fixed: 'part()' was called inside an argument of 'tell'; computed it first on a line of its own, 'var part_shining = part()', and passed 'part_shining'",
+        "drawer.spite:3: fixed: 'get_hours' only handed on 'lamp.hours'; removed it and wrote 'lamp.hours' where it was called",
+    ]
+    crash program.answers(["true 5", "true 5", "true 5", "5"])
 }

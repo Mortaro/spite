@@ -337,10 +337,11 @@ was called:
 token.spite:3: fixed: 'get_name' only handed on 'owner.name'; removed it and wrote 'owner.name' where it was called
 ```
 
-Where a caller can't be rewritten, for example because a `type` asks for the function, it is an error that shows what to write.
+Where a caller can't be rewritten, for example because a `type`'s member is what calls it, it is an error that shows what to write.
 
 These are fine:
 
+- A `type` that the class is given to declares the function, or the attribute that a getter or setter answers: without it the class no longer fits.
 - The attribute is private, so there is no other way to reach it.
 - The function's name says something new: `is_atomic` for `atomic_singletons.contains(key)`.
 - The attribute it passes on works something out itself: `get_shouted_name` for `name.upper_case`.

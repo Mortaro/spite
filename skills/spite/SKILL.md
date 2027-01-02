@@ -494,7 +494,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   (`place = place + 1`), it proves `names[place - 1]` too. A parameter or a counter from 0 proves no place below it.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
-  below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
+  below the branch. A call in a condition counts too, also inside a text, a list or an `equals` you wrote: `if rack.item and clear(rack)` proves nothing about `rack.item`
   when `clear` may write it; `if clear(rack) and rack.item` does. A proof made before a `while` and read in its
   body is undone by such a call anywhere in the body, since the next pass reads after it: prove it inside the loop.
   A call earlier in the same statement counts too (`clear_count(rack) + rack.item.number` is refused; read first),
