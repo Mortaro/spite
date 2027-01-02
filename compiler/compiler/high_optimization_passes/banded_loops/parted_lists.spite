@@ -47,8 +47,8 @@ func note_a_candidate(
     fallback not names.contains(name) and not declared.contains(name)
     fallback list_type.kind == 'object' and is_a_collection(list_type.name) and not list_type.is_nullable
     count_the_uses(name, middle)
-    var is_guarded = reads != appends
-    fallback not is_guarded or reads == appends * 2 and guards_in(name, middle) == appends
+    var asks_first = reads != appends
+    fallback not asks_first or reads == appends * 2 and guards_in(name, middle) == appends
     fallback not is_assigned(name, enclosing)
     found_making = null
     var made_here = is_made_once(name, enclosing)
@@ -63,7 +63,7 @@ func note_a_candidate(
     names.append(name)
     types.append(list_type)
     makings.append(found_making)
-    if is_guarded {
+    if asks_first {
         guarded_names.append(name)
     }
     fallback not made_here
@@ -153,21 +153,18 @@ func guards_in(name: String, middle: HighIntermediaryRepresentation.Statements.B
 
 func is_a_guard(name: String, guard: HighIntermediaryRepresentation.Statements.If): Boolean {
     fallback guard.else_branch == null and guard.then_branch.statements.count == 1
-    var condition = guard.condition
-    fallback condition and condition.class == HighIntermediaryRepresentation.Values.Negation
-    var asked = condition.negated
-    fallback asked and asked.class == HighIntermediaryRepresentation.Values.Call and is_read(asked.receiver, name)
+    fallback guard.condition and guard.condition.class == HighIntermediaryRepresentation.Values.Negation
+    fallback guard.condition.negated and guard.condition.negated.class == HighIntermediaryRepresentation.Values.Call and is_read(guard.condition.negated.receiver, name)
     var library_members = Symbols.LibraryMembers()
-    fallback asked.function.name == library_members.list_contains and asked.function.owner.starts_with("List_of_")
-    fallback asked.arguments.count == 1
+    fallback guard.condition.negated.function.name == library_members.list_contains and guard.condition.negated.function.owner.starts_with("List_of_")
+    fallback guard.condition.negated.arguments.count == 1
     var only = guard.then_branch.statements[0]
     fallback only.class == HighIntermediaryRepresentation.Statements.Evaluate
-    var appended = only.value
-    fallback appended and appended.class == HighIntermediaryRepresentation.Values.Call and is_read(appended.receiver, name)
-    fallback is_an_append(appended) and appended.arguments.count == 1
-    var looked_for = asked.arguments[0]
+    fallback only.value and only.value.class == HighIntermediaryRepresentation.Values.Call and is_read(only.value.receiver, name)
+    fallback is_an_append(only.value) and only.value.arguments.count == 1
+    var looked_for = guard.condition.negated.arguments[0]
     fallback is_compared_by_value(looked_for.value_type)
-    return is_the_same_read(looked_for, appended.arguments[0])
+    return is_the_same_read(looked_for, only.value.arguments[0])
 }
 
 func is_compared_by_value(of_type: Model.Type): Boolean {
@@ -178,14 +175,15 @@ func is_compared_by_value(of_type: Model.Type): Boolean {
 }
 
 func is_the_same_read(first: Compiler.Value?, second: Compiler.Value?): Boolean {
-    fallback first and second and first.class == second.class
+    fallback first and second
     if first.class == HighIntermediaryRepresentation.Values.LocalRead {
-        return first.name == second.name
+        return second.class == HighIntermediaryRepresentation.Values.LocalRead and first.name == second.name
     }
     if first.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return true
+        return second.class == HighIntermediaryRepresentation.Values.ThisRead
     }
     fallback first.class == HighIntermediaryRepresentation.Values.AttributeRead
+    fallback second.class == HighIntermediaryRepresentation.Values.AttributeRead
     fallback first.attribute.name == second.attribute.name and first.attribute.owner == second.attribute.owner
     return is_the_same_read(first.object, second.object)
 }
