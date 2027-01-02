@@ -377,11 +377,14 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, expe
     }
     var kept_count = context.prebuilt_written.count
     var hole_types = List<Model.Type>()
+    var in_front = LocalsInFront(context, values)
     var index = 0
     while index < literal.pieces.count {
         var piece = literal.pieces[index]
         if piece.hole {
+            in_front.note_where_the_work_starts()
             var hole = built_hole(piece.hole, literal, expected)
+            hold_the_earlier_holes(in_front, kept_count)
             hole_types.append(hole.value_type)
         }
         index = index + 1
@@ -396,6 +399,16 @@ func text_value(literal: AbstractSyntaxTree.Shapes.Expressions.TextLiteral, expe
     var path_texts = PathTexts(context)
     path_texts.note_a_join(literal, built)
     return built
+}
+
+# ../../../documentation/architecture.md#the-left-side-runs-first
+func hold_the_earlier_holes(in_front: LocalsInFront, first_hole: Integer) {
+    var index = first_hole
+    while index < context.prebuilt_values.count - 1 {
+        var earlier = context.prebuilt_values[index]
+        context.prebuilt_values[index] = in_front.held_before_the_work(earlier)
+        index = index + 1
+    }
 }
 
 func need_text_constants() {

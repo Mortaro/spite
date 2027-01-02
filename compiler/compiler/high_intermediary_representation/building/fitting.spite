@@ -1694,10 +1694,10 @@ func note_a_written_fraction(value: Compiler.Value, wanted: Model.Type) {
 
 # ../../../../documentation/values_and_types.md#enums
 func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var literals = Literals(context, values)
     var wanted = found.nullable()
-    var held = operators.held_operand(receiver)
+    var held = in_front.held_operand(receiver)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(wanted)
     values.temporary_count = values.temporary_count + 1
     var local_name = context.scope.declare("numbered_{values.temporary_count}", wanted)
@@ -1737,7 +1737,7 @@ func shares_a_name(given: Model.Type, wanted: Model.Type): Boolean {
 
 # ../../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name
 func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var literals = Literals(context, values)
     var given = values.enum_model_of(receiver.value_type)
     var taken = values.enum_model_of(found)
@@ -1749,7 +1749,7 @@ func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compil
         crash first_name
         first = literals.enum_value(first_name, wanted)
     }
-    var held = operators.held_operand(receiver)
+    var held = in_front.held_operand(receiver)
     values.temporary_count = values.temporary_count + 1
     var local_name = context.scope.declare("named_{values.temporary_count}", wanted)
     var declared = HighIntermediaryRepresentation.Statements.Declare(local_name, wanted, first, context.line, "")

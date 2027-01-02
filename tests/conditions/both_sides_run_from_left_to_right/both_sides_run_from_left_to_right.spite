@@ -1,0 +1,228 @@
+enum Mood {
+    'calm'
+    'glad'
+}
+
+union Kind {
+    Integer
+    String
+}
+
+var shouts = true
+var place = 1
+var kept: Integer? = 1
+var nothing: Integer? = null
+var lost: Coin? = null
+var who = List<String>()
+
+func test_a_number_beside_one_that_may_be_null() {
+    var is_same = counted("left") == asked("right")
+    crash is_same and ran("left right")
+}
+
+func test_a_number_unequal_to_one_that_may_be_null() {
+    var is_other = counted("left") != asked("right")
+    crash not is_other and ran("left right")
+}
+
+func test_a_number_that_may_be_null_on_the_left() {
+    var is_same = asked("left") == counted("right")
+    crash is_same and ran("left right")
+}
+
+func test_both_may_be_null() {
+    var is_same = asked("left") == asked("right")
+    crash is_same and ran("left right")
+}
+
+func test_a_text_beside_one_that_may_be_null() {
+    var is_same = worded("left") == worded_or_null("right")
+    crash is_same and ran("left right")
+}
+
+func test_a_decimal_beside_one_that_may_be_null() {
+    var is_same = weighed("left") == weighed_or_null("right")
+    crash is_same and ran("left right")
+}
+
+func test_an_object_with_its_own_equals_beside_one_that_may_be_null() {
+    var is_same = paid("left") == paid_or_null("right")
+    crash is_same and ran("left right")
+}
+
+func test_a_union() {
+    var is_same = kind_of("left") == kind_of("right")
+    crash is_same and ran("left right")
+}
+
+func test_an_order() {
+    crash not counted("left") < counted("right") and ran("left right")
+    crash not worded("more") > worded("most") and ran("left right more most")
+    crash not paid("one") < paid("two") and ran("left right more most one two")
+}
+
+func test_the_right_side_is_an_and() {
+    var is_same = told("left") == (shouts and asked("right") == 1)
+    crash is_same and ran("left right")
+}
+
+func test_the_right_side_is_an_or() {
+    var is_same = told("left") == (not shouts or asked("right") == 1)
+    crash is_same and ran("left right")
+}
+
+func test_the_right_side_is_another_comparison() {
+    var is_same = told("left") == (counted("middle") == asked("right"))
+    crash is_same and ran("left middle right")
+}
+
+func test_the_right_side_is_a_sum() {
+    var is_same = asked("left") == counted("middle") + counted("right")
+    crash not is_same and ran("left middle right")
+}
+
+func test_a_call_in_front_of_what_it_changes() {
+    var is_same = moved() == (shouts and place_or_null == 2)
+    crash is_same
+}
+
+func test_an_attribute_is_read_before_the_right_side_changes_it() {
+    var is_same = kept == kept_after_a_change()
+    crash not is_same and kept == 7
+}
+
+func test_an_and_skips_its_right_side() {
+    var is_same = not told("left") and counted("middle") == asked("right")
+    crash not is_same and ran("left")
+}
+
+func test_an_or_skips_its_right_side() {
+    var is_same = told("left") or counted("middle") == asked("right")
+    crash is_same and ran("left")
+}
+
+func test_a_side_beside_a_null_runs() {
+    var is_same = counted("left") == nothing
+    var is_other = nothing != counted("right")
+    var is_lost = paid("last") == lost
+    crash not is_same and is_other and not is_lost and ran("left right last")
+}
+
+func test_a_side_after_a_null_runs() {
+    shouts = false
+    var is_same = asked("left") == counted("right")
+    crash not is_same and ran("left right")
+}
+
+func test_a_number_written_out_and_a_local() {
+    var one = 1
+    crash 1 == asked("first") and one == asked("second") and asked("third") == one and ran("first second third")
+}
+
+func test_the_holes_of_a_text() {
+    var text = "{counted("left")} {told("middle") == (shouts and asked("right") == 1)}"
+    crash text == "1 true" and ran("left middle right")
+}
+
+func test_a_hole_reads_an_attribute_before_a_later_hole_changes_it() {
+    var text = "{place} {shouts and moved_or_null() == 2} {place}"
+    crash text == "1 true 2"
+}
+
+func test_what_a_function_is_called_on_runs_before_its_arguments() {
+    place = 0
+    var text = stepped().shown(place)
+    crash text == "glad"
+}
+
+func stepped(): BothSidesRunFromLeftToRight {
+    place = 1
+    shouts = false
+    return this
+}
+
+func shown(mood: Mood?): String {
+    return "{mood}"
+}
+
+func moved(): Boolean {
+    place = place + 1
+    return true
+}
+
+func get_place_or_null(): Integer? {
+    fallback shouts
+    return place
+}
+
+func moved_or_null(): Integer? {
+    place = place + 1
+    fallback shouts
+    return place
+}
+
+func kept_after_a_change(): Integer? {
+    kept = 7
+    return kept
+}
+
+func told(name: String): Boolean {
+    who.append(name)
+    return true
+}
+
+func counted(name: String): Integer {
+    who.append(name)
+    return 1
+}
+
+func asked(name: String): Integer? {
+    who.append(name)
+    fallback shouts
+    return 1
+}
+
+func worded(name: String): String {
+    who.append(name)
+    return "same"
+}
+
+func worded_or_null(name: String): String? {
+    who.append(name)
+    fallback shouts
+    return "same"
+}
+
+func weighed(name: String): Double {
+    who.append(name)
+    return 0.5
+}
+
+func weighed_or_null(name: String): Double? {
+    who.append(name)
+    fallback shouts
+    return 0.5
+}
+
+func paid(name: String): Coin {
+    who.append(name)
+    return Coin(3)
+}
+
+func paid_or_null(name: String): Coin? {
+    who.append(name)
+    fallback shouts
+    return Coin(3)
+}
+
+func kind_of(name: String): Kind {
+    who.append(name)
+    if shouts {
+        return 1
+    }
+    return name
+}
+
+func ran(names: String): Boolean {
+    return who.join(" ") == names
+}

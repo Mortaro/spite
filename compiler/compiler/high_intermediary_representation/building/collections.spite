@@ -829,7 +829,7 @@ func foreign_call_of(
 ): Compiler.Value {
     var fitting = Fitting(context, values)
     var crossing = ForeignCrossing(context, values)
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var arguments = List<Compiler.Value>()
     var by_value = List<Integer>()
     var index = 0
@@ -838,7 +838,7 @@ func foreign_call_of(
         var value = crossing.crossed(given)
         crossing.check_an_argument(value)
         if value.value_type.kind == 'shape' {
-            value = operators.held_once(value)
+            value = in_front.held_once(value)
             if crossing.crosses_by_value(given) {
                 by_value.append(index)
             }
@@ -920,7 +920,7 @@ func listed_enum_answer(made: Compiler.Value, declared_answer: Model.Type, symbo
 
 # ../../../../documentation/foreign_libraries.md#a-struct-by-value-or-by-address
 func answered_into_a_type(answered: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var fitting = Fitting(context, values)
     var shape = context.program.shape_keyed(answered.name)
     crash shape
@@ -956,7 +956,7 @@ func answered_into_a_type(answered: Model.Type): Compiler.Value {
         field_index = field_index + 1
     }
     var fitted = fitting.fitted(local, answered)
-    return operators.held_once(fitted)
+    return in_front.held_once(fitted)
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-the-branches-of-an-if

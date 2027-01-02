@@ -33,16 +33,16 @@ func satisfaction(
     judge_a_union_none_fits(tested.value_type, wanted, class_read)
     var tested_type = tested.value_type
     if never_fits_in_this_copy(tested_type, wanted) {
-        var unfitting = Operators(context, values)
-        unfitting.run_what_a_fold_drops(tested)
+        var in_front = LocalsInFront(context, values)
+        in_front.run_what_a_fold_drops(tested)
         return values.boolean_constant(false)
     }
     var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
     is_one_class = is_one_class and not tested_type.is_nullable and context.has_a_class(tested_type)
     if is_one_class and context.current_function.typed_copy {
         var fitting = Fitting(context, values)
-        var operators = Operators(context, values)
-        operators.run_what_a_fold_drops(tested)
+        var in_front = LocalsInFront(context, values)
+        in_front.run_what_a_fold_drops(tested)
         var holds = fitting.satisfies(tested_type, wanted)
         if holds {
             fill_with_what_fits(tested_type, wanted)
@@ -51,8 +51,8 @@ func satisfaction(
     }
     if every_member_fits(tested_type, wanted) {
         fill_with_what_fits(tested_type, wanted)
-        var operators = Operators(context, values)
-        operators.run_what_a_fold_drops(tested)
+        var in_front = LocalsInFront(context, values)
+        in_front.run_what_a_fold_drops(tested)
         return values.boolean_constant(true)
     }
     return class_test(tested, wanted)
@@ -172,8 +172,8 @@ func class_test_in_place(tested: Compiler.Value, wanted: Model.Type): Compiler.V
     if fits and tested.value_type.is_nullable {
         return HighIntermediaryRepresentation.Values.PresenceTest(tested)
     }
-    var operators = Operators(context, values)
-    operators.run_what_a_fold_drops(tested)
+    var in_front = LocalsInFront(context, values)
+    in_front.run_what_a_fold_drops(tested)
     return values.boolean_constant(fits)
 }
 
@@ -302,4 +302,18 @@ func reads_a_class_again(condition: Compiler.Expression?): Boolean {
     context.rechecked_path = path
     context.rechecked_site = null
     return true
+}
+
+# ../../../documentation/fixes.md#a-class-compared-with-a-type
+func asks_for_a_kind(written: Compiler.Expression?): Boolean {
+    var path = values.class_path_of(written)
+    var arguments = values.type_arguments_of(written)
+    var whole = path.join(".")
+    return arguments.is_empty and is_the_name_of_a_kind(whole)
+}
+
+func is_the_name_of_a_kind(whole: String): Boolean {
+    var names = Model.LanguageNames()
+    var is_a_store = whole == "List" or whole == "Dictionary"
+    return is_a_store or whole == "Enum" or whole == names.null_class or whole == names.empty
 }

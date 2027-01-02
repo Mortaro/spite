@@ -1,0 +1,68 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var place = 1
+var name = "a"
+var kept: Integer? = 1
+
+func AnOrdinaryComparisonHoldsNoSide() {
+    load "../../../.shared/written_code"
+    var with_literal = literal_beside_null()
+    var with_local = local_beside_null(2)
+    var with_attribute = attribute_beside_null()
+    var with_text = attribute_beside_text()
+    var with_calls = call_beside_call()
+    var with_null = call_beside_null()
+    console.print(with_literal, with_local, with_attribute, with_text, with_calls, with_null)
+    tell("literal_beside_null")
+    tell("local_beside_null")
+    tell("attribute_beside_null")
+    tell("attribute_beside_text")
+    tell("call_beside_call")
+    tell("call_beside_null")
+}
+
+func tell(function: String) {
+    var lines = code.high("AnOrdinaryComparisonHoldsNoSide.{function}")
+    var held = code.how_many(lines, "var compared_") + code.how_many(lines, "var operand_")
+    console.print("{function} holds {held}")
+}
+
+func literal_beside_null(): Boolean {
+    place = place + 1
+    return 1 == kept
+}
+
+func local_beside_null(number: Integer): Boolean {
+    place = place + 1
+    return number == kept
+}
+
+func attribute_beside_null(): Boolean {
+    place = place + 1
+    return place == kept
+}
+
+func attribute_beside_text(): Boolean {
+    place = place + 1
+    return name == "b{place}"
+}
+
+func call_beside_call(): Boolean {
+    return counted() < counted()
+}
+
+func call_beside_null(): Boolean {
+    return counted() == asked()
+}
+
+func counted(): Integer {
+    place = place + 1
+    return place
+}
+
+func asked(): Integer? {
+    place = place + 1
+    fallback place < 100
+    return place
+}
