@@ -16,6 +16,8 @@ var joined = List<Joined>()
 var loops_around = 0
 var hoisted_count = 0
 var joined_count = 0
+var named_as = "repeated"
+var only_where_aliased = false
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.EmptiedCalls.Pass]
@@ -64,6 +66,14 @@ func share_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     count_in(built.body)
     var counts = asked.values()
     fallback counts.any(is_more_than_once)
+    same.note_the_aliases_in(built.body)
+    if not same.alias_reads.is_empty {
+        var reaches_of_the_program_starting_reaches = reaches_of_the_program()
+        var changes = Effects(reaches_of_the_program_starting_reaches)
+        changes.note_a_block(built.body)
+        same.forget_the_aliases_changed_by(changes)
+    }
+    fallback not only_where_aliased or not same.aliases.is_empty
     var known = List<KnownCall>()
     share_in(built.body, known)
 }
@@ -386,7 +396,7 @@ func joined_before(statement: Compiler.Statement, known: List<KnownCall>): List<
 
 func joined_as(join: Joined, line: Integer): HighIntermediaryRepresentation.Statements.Declare {
     joined_count = joined_count + 1
-    var name = "repeated$joined{joined_count}"
+    var name = "{named_as}$joined{joined_count}"
     var answer_type = join.call.value_type
     var nothing_yet = HighIntermediaryRepresentation.Values.WholeNumber(answer_type, 0, false)
     var way = 0
@@ -430,7 +440,7 @@ func lifted_out_of(
     var effects = Effects(reached)
     effects.note_a_statement(loop)
     hoisted_count = hoisted_count + 1
-    var name = "repeated${hoisted_count}"
+    var name = "{named_as}${hoisted_count}"
     var noted = known_as(name, call)
     fallback not effects.may_change(noted) and only_asks(loop.condition)
     var copy = HighOptimizationPasses.BodyCopy(this)

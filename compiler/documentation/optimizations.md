@@ -674,7 +674,7 @@ so a list whose objects nothing else hands out still holds them [inside its stor
 
 **When it applies:** the copy is the whole value of a `var` of the copied class, made from a local, `this` or an
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
-`Dictionary` has. From the copy to the end of its block nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
+`Dictionary` has. From the copy to the last statement of its block that reads it, or a name given something of it, nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
 copy holds no object of (`tally.total = tally.total + copies.sum_total()`): no other attribute, no list, no bytes of
 a buffer, in the statements or in any function they call (or any `drop()` a release could run), and nothing calls a
 function value or a foreign function or makes a function value; a name declared before the copy is assigned only
@@ -7462,6 +7462,35 @@ Lives in `high_optimization_passes/repeated_calls`, before loops are split over 
 anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
 **What a program can observe:** the time. Checked by
 `tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
+
+## A call given a copy nothing changes is the same call
+
+```gdscript piece
+func get_both(): Long {
+    var beside = numbers.copy()
+    var first = weight_of(numbers)
+    var second = weight_of(beside)
+    return first * 2 + second
+}
+```
+
+`weight_of` runs once: [the copy is the original](#a-deep-copy-nothing-changes-is-the-original), so `second` is `first`. A program
+doesn't have to know that a copy it makes is never told apart from what it copied (mortaro/spite#2089).
+
+- **How.** Once `shared_copies` has declared `beside` from `numbers`, the pass that [makes a repeated call once](#a-call-that-is-repeated-is-made-once) runs
+  again, over the functions that hold such a name. A name declared from a local, `this` or an attribute read from one of them, that is declared once and
+  never assigned, stands for what it was declared from; when it was an attribute, nothing in the whole function may write that attribute.
+- **The same goes** for a copied object whose function is called on both, and for a copy written straight into the argument, which the compiler first
+  declares on a line of its own.
+
+Lives in `high_optimization_passes/repeated_calls` (`after_shared_copies.spite`, and `SameValues.note_the_aliases_in`), after `shared_copies` and
+`kept_copies`, whose originals it reads the same way.
+
+**When it does not apply:** where the copy is made, and where [a repeated call is made again](#a-call-that-is-repeated-is-made-once). A copy changed
+before either call, or between them, keeps both calls.
+**What a program can observe:** the time, and fewer allocations under `--debug-memory`. Checked by
+`tests/optimizing/a_call_given_an_untouched_copy_is_made_once` (the calls and the copies, read from the high representation) and
+`tests/memory/a_copy_read_before_a_print_makes_no_object` (the allocations).
 
 ## A call that does nothing is left out
 
