@@ -5241,8 +5241,8 @@ func get_depth(): Integer {
 
 `get_depth()` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, calls
 `_own_frames$shared()`, one function of the class that gives the object a new list; the `append` goes into that one. That
-store lets go of nothing, since the shared list is never let go. Only the default is the shared list: a list made
-anywhere else, also `frames = List<String>()` in a function, is the object's own, so a call inside the statement that
+store lets go of nothing, since the shared list is never let go. Only the default is the shared list (written by the defaults or by a constructor on its own object): a list made
+anywhere else, also `frames = List<String>()` in another function, is the object's own, so a call inside the statement that
 makes one can't put the shared list back after the test (`tests/memory/a_call_in_the_statement_can_empty_the_list_again`).
 
 **When it applies**, in a release build, to an attribute of a class of the program (not the library's, not a singleton,
@@ -5253,6 +5253,9 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 - no code that [can run on another thread](proofs.md#no-other-thread-counts-a-class) names the holder's class: two
   threads that both find the shared list would both give the object a list, and one would let go of the list the other
   reads (`tests/optimizing/an_empty_list_read_by_bands_gets_no_guard`);
+- the program makes objects of the holder's class in a loop, or in a function called from one (as below): the saving
+  is one list for each object, and a class made a few times saves a few lists and pays for the test's code
+  (`tests/optimizing/programs_keep_to_their_size`);
 - no use that may change the list stands where every pass of a loop reaches it, in a function that calls itself, or in a
   function called from such a place or taken as a value (directly or through the functions it calls). A use under an
   `if` inside the loop counts as rare. So a program that fills the list of every object it makes pays no test

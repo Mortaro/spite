@@ -8,7 +8,7 @@ var uses = HighIntermediaryRepresentation.AttributeUses()
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var candidates = Dictionary<String, Model.AttributeModel>()
-var defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+var defaults_keys = Dictionary<String, Boolean>()
 var reading = Readings()
 var asked_holder = ""
 
@@ -27,14 +27,15 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
     candidates = Dictionary<String, Model.AttributeModel>()
-    defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+    defaults_keys = Dictionary<String, Boolean>()
     uses = HighIntermediaryRepresentation.AttributeUses()
     uses.read_the_program(high)
     high.model.order.each(note_the_candidates_of)
     fallback not candidates.is_empty
     reading = Readings()
     reading.start(high, candidates)
-    reading.defaults_written = defaults_written
+    high.trimmed_defaults.each(note_trimmed_defaults)
+    reading.defaults_keys = defaults_keys
     var functions = every_function()
     functions.each(reading.look_at)
     reading.refuse_the_looped()
@@ -54,6 +55,7 @@ func note_the_candidates_of(model: Model.ClassModel) {
     fallback is_an_owner_of_the_program(model)
     var found = uses.defaults[model.key]
     fallback found
+    defaults_keys[found.function.key] = true
     var spans = uses.spans_of(model, found.body)
     fallback spans.count == model.declared_attributes.count
     var index = 0
@@ -76,6 +78,10 @@ func is_an_owner_of_the_program(model: Model.ClassModel): Boolean {
     return not uses.keeps_its_declared_layout(model)
 }
 
+func note_trimmed_defaults(function: HighIntermediaryRepresentation.HighFunction) {
+    defaults_keys[function.function.key] = true
+}
+
 func note_a_default(attribute: Model.AttributeModel, span: List<Compiler.Statement>) {
     var written = span.first
     fallback written.class == HighIntermediaryRepresentation.Statements.Assign.Attribute
@@ -84,7 +90,6 @@ func note_a_default(attribute: Model.AttributeModel, span: List<Compiler.Stateme
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback made.constructor == null and made.arguments.is_empty and made.value_type.name == attribute.attribute_type.name
     candidates[attribute.key] = attribute
-    defaults_written[attribute.key] = written
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed

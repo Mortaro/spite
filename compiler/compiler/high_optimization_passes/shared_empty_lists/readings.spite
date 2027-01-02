@@ -7,6 +7,7 @@ var no_exclusions = List<String>()
 var facts = HighIntermediaryRepresentation.Building.Facts(no_program, no_functions, no_exclusions)
 var candidates = Dictionary<String, Model.AttributeModel>()
 var list_classes = Dictionary<String, Boolean>()
+var list_holders = Dictionary<String, Boolean>()
 var refused = Dictionary<String, Boolean>()
 var followed = Dictionary<String, String>()
 var scopes = List<List<String>>()
@@ -21,7 +22,11 @@ var hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
 var is_a_touched_loop = false
 var loop_guards = List<Compiler.Statement>()
 var loop_guard_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
-var defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+var defaults_keys = Dictionary<String, Boolean>()
+var marked = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+var makes_its_object = false
+var made_often = Dictionary<String, Boolean>()
+var made_in = Dictionary<String, List<String>>()
 var parameters = ReadParameters()
 var current_key = ""
 var callees = Dictionary<String, List<String>>()
@@ -47,6 +52,7 @@ func start(
         var attribute = candidates[key]
         crash attribute
         list_classes[attribute.attribute_type.name] = true
+        list_holders[attribute.owner] = true
         index = index + 1
     }
     facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, no_exclusions)
@@ -101,6 +107,7 @@ func guard_in(function: HighIntermediaryRepresentation.HighFunction) {
     is_guarding = false
     look_at(function)
     current_key = function.function.key
+    makes_its_object = defaults_keys.contains(current_key) or function.function.is_a_constructor
     is_guarding = true
     loop_depth = 0
     hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
@@ -205,14 +212,11 @@ func take_out(block: HighIntermediaryRepresentation.Statements.Block, guard: Com
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func mark_the_shared() {
-    var keys = defaults_written.keys()
     var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var written = defaults_written[key]
-        crash written
+    while index < marked.count {
+        var written = marked[index]
         var made = written.value
-        if keeps(key) and made.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if keeps(written.attribute.key) and made.class == HighIntermediaryRepresentation.Values.MakeObject {
             made.is_shared_while_empty = true
         }
         index = index + 1
@@ -231,8 +235,26 @@ func refuse_the_looped() {
         if kept_keys {
             kept_keys.each(refuse)
         }
+        var classes = made_in[key]
+        if classes {
+            classes.each(note_made_often)
+        }
         each = each + 1
     }
+    var keys = candidates.keys()
+    keys.each(refuse_the_rarely_made)
+}
+
+func note_made_often(class_key: String) {
+    made_often[class_key] = true
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func refuse_the_rarely_made(key: String) {
+    var attribute = candidates[key]
+    crash attribute
+    fallback not made_often.contains(attribute.owner)
+    refused[key] = true
 }
 
 func reach_from(seed: String) {
@@ -443,8 +465,22 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     look(written.object)
     look(written.value)
     fallback keeps(written.attribute.key)
-    fallback loop_depth > 0
-    is_a_touched_loop = true
+    if loop_depth > 0 {
+        is_a_touched_loop = true
+    }
+    fallback is_guarding and loop_depth == 0 and makes_its_object
+    fallback written.object.class == HighIntermediaryRepresentation.Values.ThisRead
+    var made = written.value
+    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
+    fallback is_an_empty_making(made, written.attribute.attribute_type)
+    marked.append(written)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_an_empty_making(made: HighIntermediaryRepresentation.Values.MakeObject, wanted: Model.Type): Boolean {
+    fallback made.value_type.name == wanted.name and made.constructor == null and made.arguments.is_empty
+    fallback not made.skips_the_defaults and not made.is_never_made and made.trimmed_defaults_key.is_empty
+    return made.foreign_place.is_empty and made.constant_key.is_empty
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -721,7 +757,25 @@ func look_at_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
     if made.constructor {
         note_a_callee(made.constructor.key)
     }
+    note_a_making(made.value_type.name)
     made.arguments.each(look_present)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func note_a_making(class_key: String) {
+    fallback not is_guarding and list_holders.contains(class_key)
+    if loop_depth > 0 {
+        made_often[class_key] = true
+        return
+    }
+    var classes = made_in[current_key]
+    if classes == null {
+        var started: List<String> = [class_key]
+        made_in[current_key] = started
+        return
+    }
+    fallback not classes.contains(class_key)
+    classes.append(class_key)
 }
 
 func look_at_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
