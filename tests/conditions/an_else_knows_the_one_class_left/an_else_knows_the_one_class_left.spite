@@ -41,6 +41,58 @@ func test_an_else_knows_the_one_class_left() {
     crash _told == ["on", "meow", "on", "meow", "lamp", "cat meow", "dog woof", "on", "meow", "on", "growl", "a lamp or a cat", "dog woof", "meow"]
 }
 
+# ../../../documentation/control_flow.md#the-else-knows-the-one-class-that-is-left
+func test_an_else_knows_the_class_left_behind_a_path() {
+    var things: List<Thing> = [Lamp(), Cat(), Dog()]
+    _told = List<String>()
+    name_each(things)
+    var box = Box()
+    look_into(box)
+    box.held = Lamp()
+    look_into(box)
+    turn_on_the_way(box)
+    crash _told == ["lamp", "cat", "woof", "meow", "on", "on", "turned"]
+}
+
+func name_each(things: List<Thing>) {
+    var index = 0
+    while index < things.count {
+        if things[index].class == Lamp {
+            _told.append("lamp")
+        } else if things[index].class == Cat {
+            _told.append("cat")
+        } else {
+            _told.append(things[index].bark)
+        }
+        index = index + 1
+    }
+}
+
+func look_into(box: Box) {
+    if not (box.held.class == Cat) {
+        _told.append(box.held.light)
+    } else {
+        _told.append(box.held.meow)
+    }
+}
+
+func turn_on_the_way(box: Box) {
+    box.held = Cat()
+    if box.turns() {
+        _told.append("never")
+    } else if box.held.class == Cat {
+        _told.append("a cat")
+    } else {
+        _told.append(box.held.light)
+    }
+    if box.held.class == Lamp {
+        box.turn()
+        _told.append("turned")
+    } else {
+        _told.append(box.held.meow)
+    }
+}
+
 func use(held: Held) {
     if held.class == Lamp {
         _told.append(held.light)

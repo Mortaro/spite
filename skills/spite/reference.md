@@ -925,7 +925,7 @@ its read is the error everywhere.
   own collection with `is_empty` is false when empty with nothing written); any other class is false only when null. A program gives its class a false value by reopening
   `Boolean` (`spite/boolean.spite`: `func Boolean(from: Inventory): Boolean`), and that cast may only read. So
   `if count` on an `Integer?` is false for `0`: ask presence alone with `count != null` (in generic code too, where a `$item_type` may be a number or a `Boolean`).
-- `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. An `or` of
+- `value.class == Monster` is a class test (false for `null`), and `if value.class == Monster { }` narrows `value` inside. Its `else` narrows to the one member of the union that is left, when exactly one is and the union can't be null; the earlier links of an `else if` chain and the earlier sides of an `or` rule their classes out too, until one of them runs a call, and two `if`s that leave one after the other don't add up. An `or` of
   class tests of one value (`if value.class == Monster or value.class == Player { }`, through a union or a `type` too) compiles the block
   once per class, each copy narrowed to its class, so a use is refused only where one of them does not fit, in that
   class's own words; the `else` narrows nothing. A number (or an enum value) has no header, so its class test is
