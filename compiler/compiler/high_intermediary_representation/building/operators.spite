@@ -9,6 +9,8 @@ var left_folded_by_the_chain: Long? = null
 var is_made_folded = false
 var made_folded: Long? = null
 var earlier_side = "an earlier side of this condition"
+var asked_of_the_whole: Model.Type? = null
+var whole: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
 
 func Operators(starting_context: Context, starting_values: Values) {
     context = starting_context
@@ -20,6 +22,8 @@ func binary_value_expecting(
     expected: Model.Type?,
 ): Compiler.Value {
     if not is_a_decimal_constant(binary) {
+        asked_of_the_whole = expected
+        whole = binary
         return binary_value(binary)
     }
     var computed = double_constant(binary)
@@ -279,6 +283,10 @@ func finished_binary(
         right = typed.as_declared(binary.right, right)
         judge_a_text_beside_an_enum(binary, left.value_type, right.value_type)
     }
+    var turned_sum = turned_enum_sum(binary, left)
+    if turned_sum {
+        return turned_sum
+    }
     var swaps = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
     var swap_answer = swaps.check(context, binary, left.value_type, right.value_type, values)
     if swap_answer.is_fixable {
@@ -288,6 +296,29 @@ func finished_binary(
     }
     context.tell(swap_answer)
     return operated_value(binary, left, right)
+}
+
+# ../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func turned_enum_sum(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left: Compiler.Value,
+): Compiler.Value? {
+    fallback left.value_type.kind == 'enumeration'
+    var asked: Model.Type? = null
+    if whole === binary {
+        asked = asked_of_the_whole
+    }
+    var rule = Validators.HighIntermediaryRepresentation.EnumArithmetic.Validator()
+    var answer = rule.check(context, binary, left.value_type, asked)
+    if not answer.is_fixable {
+        context.tell(answer)
+        return null
+    }
+    crash asked
+    var number_side = binary.right
+    Rewriting(context).swap_an_enum_sum(binary, left.value_type, asked)
+    var number = values.value_of(number_side, asked)
+    return operated_value(binary, number, left)
 }
 
 # ../../../../documentation/values_and_types.md#enums
