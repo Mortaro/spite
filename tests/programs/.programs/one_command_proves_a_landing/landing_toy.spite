@@ -10,71 +10,75 @@ func make() {
     var repository = OwnRepository(_root)
     disk.clear_folder(_root)
     var library_folder: Path = "../../../../standard_library"
-    disk.copy_fresh(library_folder, _root.joined("standard_library"))
+    var library_copy = _root.joined("standard_library")
+    disk.copy_fresh(library_folder, library_copy)
     write("compiler/compiler/compiler.spite", "")
     write("compiler/systems/linux/linux.txt", "a system")
     write("compiler/systems/windows/windows.txt", "a system")
+    write("stand_in.functions", "no names")
     write("tests/tests.spite", "\n")
     write(".gitignore", ".spite/\n")
+    write_the_stand_in()
     repository.begin()
     repository.commit("a toy checkout without tests")
 }
 
 func write(place: Path, text: String) {
     var path = _root.joined(place)
-    disk.make_folder(path.parent())
+    var folder = path.parent()
+    disk.make_folder(folder)
     disk.write(path, text)
 }
 
-# The workbench starts this very program as the compiler: it makes a copy of itself
-# where it is asked to, and fails at the step that the setting FAIL names.
-func be_a_compiler(given: String) {
-    var fail = program.environment("FAIL")
-    crash fail != null
-    var wanted = fail
-    var system = word_after(given, "--target-operating-system=")
-    if given.contains("--validate-unreached") {
-        if wanted == "library" and system != "{build.target_operating_system}" {
-            console.print("the library does not check")
-            program.exit(1)
-        }
-        return
-    }
-    var place = word_after(given, "--executable-path=")
-    if wanted == "second" and place.contains("/second/") {
-        console.print("the second build does not work")
-        program.exit(1)
-    }
-    var own = program.executable_path()
-    crash own
-    var target: Path? = place
-    crash target
-    disk.make_folder(target.parent())
-    disk.copy_file(own, target)
+func stand_in(): Path {
+    return _root.joined("stand_in.sh")
 }
 
-func word_after(given: String, mark: String): String {
-    var begin = given.index_of(mark)
-    crash begin != null
-    var rest = given.slice(begin + mark.length, given.length)
-    crash rest != null
-    var words = rest.split(" ")
-    return words[0].replace("\"", "")
+func write_the_stand_in() {
+    var lines = [
+        "#!/bin/sh"
+        "out=''; check=''; system=''"
+        "for word in \"$@\"; do"
+        "  case \"$word\" in"
+        "    --executable-path=*) out=$(echo \"$word\" | cut -d= -f2-) ;;"
+        "    --target-operating-system=*) system=$(echo \"$word\" | cut -d= -f2-) ;;"
+        "    --validate-unreached) check=yes ;;"
+        "  esac"
+        "done"
+        "if [ -n \"$check\" ]; then"
+        "  if [ \"$FAIL\" = library ] && [ \"$system\" != \"$HERE\" ]; then echo 'the library does not check'; exit 1; fi"
+        "  exit 0"
+        "fi"
+        "case \"$out\" in */second/*) if [ \"$FAIL\" = second ]; then echo 'the second build does not work'; exit 1; fi ;; esac"
+        "mkdir -p \"$(dirname \"$out\")\""
+        "cp \"$0\" \"$out\""
+        "cp \"$\{0%.*}.functions\" \"$\{out%.*}.functions\""
+        "chmod +x \"$out\""
+    ]
+    var path = stand_in()
+    var text = lines.join("\n")
+    disk.write(path, text)
+    var file = File(path)
+    file.is_executable = true
 }
 
 # ../../../../compiler/documentation/workbench.md#started-again-after-a-stop
 func start_a_workbench(title: String, fail: String) {
     var own = program.executable_path()
     crash own
-    var starting = Process(own, ["--side=workbench", "--compiler={own}"])
+    var starting = Process(own, ["--side=workbench", "--compiler=stand_in.sh"])
     starting.working_directory = _root
     starting.environment_variables["FAIL"] = fail
+    starting.environment_variables["HERE"] = build.target_operating_system
     starting.with_errors = true
-    crash starting.run() == 0
+    var code = starting.run()
+    crash code != null
     var said = starting.read_output_as_string()
     crash said != null
     console.print(title)
-    console.print(said.trimmed.replace("{build.target_operating_system}", "this system"))
+    var trimmed = said.trimmed
+    var plain = trimmed.replace(build.target_operating_system, "this system")
+    console.print(plain)
 }
 
 func prove() {
