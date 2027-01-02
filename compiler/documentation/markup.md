@@ -129,12 +129,12 @@ was just made, and `Place.parent` would no longer be
 
 An object has one `Spite.Tree.Place`, `_tree_place`, and it stands in the list where the object was placed last. When a brace or a tag
 places an object that already stands for another brace or tag, `Place._leave_a_second()` puts a second place with the same owner where it stood, and the
-object's own place moves on. When that place is taken out, it goes back to where the latest second stands (`_stand_where_it_was()`). So for an object in one list nothing is made, and `parent` answers without a search. Its place is 32 bytes larger.
+object's own place moves on. When that place is taken out, it goes back to where the latest second stands (`_stand_where_it_was()`). So for an object in one list nothing is made, and `parent` answers without a search. Its place is 40 bytes larger, the back word below included.
 
 - `children` holds every place below, seconds included. `shown_children` leaves out the ones that aren't shown, and is the same list while there is no second.
 - `_elsewhere`, a `Spite.Tree.Elsewhere`, finds an object's seconds in the order they were left.
 - Only the place above holds a second. `Elsewhere` keeps a function of each one, held [as an observer holds its
-  readers](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back): without a count. So a shelf that is let go is freed, though the object lives on
+  readers](proofs.md#a-function-subscribed-to-an-observer-holds-its-owner-back): without a count, through a back word in the place. So a shelf that is let go is freed, though the object lives on
   in another list. `_tree_place` does keep what stands above it, [as in one list](proofs.md#a-held-node-keeps-the-whole-way-up).
 - What stands below the object stands below `_tree_place` only. `shown_children` of a second asks `main()` for it, and a change there is told upward through
   `_elsewhere` as well (`_reached_elsewhere()`). The functions that tell call each other in no ring, or a program
