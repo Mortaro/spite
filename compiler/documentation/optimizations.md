@@ -579,7 +579,8 @@ and other objects, with everything its class makes for itself
 (tests/memory/an_object_replaced_before_anyone_reads_it_is_never_made).
 
 **When it applies:** to a local declared with a making and given another value further down in the same block, when no line in between
-names it and the new value doesn't read it. Its defaults and its constructor must be quiet, by the
+names it and the new value doesn't read it. The new value is asked the same, so of three makings given to one name in a row only the last
+is made. Its defaults and its constructor must be quiet, by the
 [rules of a default the constructor replaces](#defaults-the-constructor-replaces-are-never-made): they print nothing, count nothing,
 call nothing that could be seen and can't stop the program. What the constructor was handed is still worked out, in the same order.
 
