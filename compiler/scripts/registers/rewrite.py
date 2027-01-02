@@ -9,7 +9,8 @@
 #      It turns the declarations below into registers and adds `.number` to every read the report names.
 #   3. The commits written by hand go on top.
 #
-# A write needs nothing: `Register(from: Integer)` takes the number. A read answers the number through `.number`, so every
+# A write needs nothing: `Register(from: Integer)` takes the number. A read in a text's hole needs nothing either: `String(from: Register)`
+# prints the number (the report gives such a read column 1). A read answers the number through `.number`, so every
 # comparison, key and argument is the same number it was.
 
 import os
@@ -20,7 +21,7 @@ REGISTER = "LowIntermediaryRepresentation.Register"
 
 # The class, as the path below `instructions/` names it, and its attributes that are registers.
 SCALARS = {
-    "Allocate": ["target", "size"],
+    "Allocate": ["target", "size", "lists"],
     "Arithmetic": ["target", "left", "right"],
     "AtomicAdd": ["target", "address"],
     "Branch": ["condition"],
@@ -36,7 +37,7 @@ SCALARS = {
     "ForeignAddress": ["target", "library", "holder"],
     "FrameAddress": ["target"],
     "FrameRoom": ["target"],
-    "Free": ["pointer"],
+    "Free": ["pointer", "lists"],
     "FunctionAddress": ["target"],
     "ImportCall": ["target"],
     "Join": ["target", "original"],
@@ -55,13 +56,16 @@ SCALARS = {
     "Decimal.Arithmetic": ["target", "left", "right"],
     "Decimal.Compare": ["target", "left", "right"],
     "Decimal.Conversion": ["target", "source", "beside"],
+    "Vector.Step": ["base", "source"],
 }
 
-FOLDER = "compiler/compiler/low_intermediary_representation/instructions"
+FOLDER = "compiler/compiler/low_intermediary_representation"
 
 
 def file_of(class_name):
     parts = class_name.split(".")
+    if parts[0] != "Vector":
+        parts = ["Instructions"] + parts
     words = [re.sub(r"(?<!^)(?=[A-Z])", "_", part).lower() for part in parts]
     return os.path.join(FOLDER, *words) + ".spite"
 
@@ -87,10 +91,10 @@ def declare(root):
 
 def class_of(type_name):
     name = type_name.rstrip("?")
-    marker = "LowIntermediaryRepresentation.Instructions."
-    if marker not in name:
-        return None
-    return name.split(marker, 1)[1]
+    for marker in ("LowIntermediaryRepresentation.Instructions.", "LowIntermediaryRepresentation."):
+        if marker in name:
+            return name.split(marker, 1)[1]
+    return None
 
 
 def reads_of(report):
@@ -107,7 +111,7 @@ def reads_of(report):
     return found
 
 
-def number_each_read(root, found, missed):
+def number_each_read(root, found, missed, holes):
     changed = 0
     for path, reads in sorted(found.items()):
         full = path if os.path.isabs(path) else os.path.join(root, "compiler/compiler", path)
@@ -120,6 +124,9 @@ def number_each_read(root, found, missed):
             text = lines[number - 1]
             ends = []
             for column, name in places:
+                if column == 1 and re.search(rf"\{{[^{{}}]*\.{name}(?![A-Za-z0-9_])[^{{}}]*\}}", text):
+                    holes.append(f"{path}:{number} {name}")
+                    continue
                 end = end_of_the_read(text, column, name)
                 if end is None:
                     missed.append(f"{path}:{number}:{column} {name}")
@@ -135,13 +142,30 @@ def number_each_read(root, found, missed):
 
 
 def end_of_the_read(text, column, name):
+    # The column is where the read's whole expression starts, so its attribute is the first one at the depth it starts at.
+    start = column - 1
+    if start < 0 or start >= len(text):
+        return None
+    depth = 0
+    index = start
     pattern = re.compile(rf"\.{name}(?![A-Za-z0-9_])")
-    for start in (column - 1, column, 0):
-        if start < 0:
-            continue
-        match = pattern.search(text, start)
-        if match and not text.startswith(".number", match.end()):
-            return match.end()
+    while index < len(text):
+        letter = text[index]
+        if letter in "([{":
+            depth += 1
+        elif letter in ")]}":
+            if depth == 0:
+                return None
+            depth -= 1
+        elif letter == "." and depth == 0:
+            match = pattern.match(text, index)
+            if match:
+                if text.startswith(".number", match.end()):
+                    return None
+                return match.end()
+        elif depth == 0 and not (letter.isalnum() or letter in "_.?"):
+            return None
+        index += 1
     return None
 
 
@@ -149,9 +173,10 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
     found = reads_of(sys.argv[1])
     missed = []
+    holes = []
     declared = declare(root)
-    numbered = number_each_read(root, found, missed)
-    print(f"{declared} attributes are registers, {numbered} reads answer their number")
+    numbered = number_each_read(root, found, missed, holes)
+    print(f"{declared} attributes are registers, {numbered} reads answer their number, {len(holes)} stand in a text's hole and print the number as they are")
     for place in missed:
         print(f"not found: {place}")
 
