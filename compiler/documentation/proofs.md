@@ -4547,6 +4547,7 @@ refuses nothing (D1781).
   `lent_rows.spite`.
 - **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
   tests/optimizing/a_row_read_after_its_call_counts_neither (read after the call; counted when its list is written after it),
+  tests/memory/a_row_read_after_its_call_holds_what_its_list_let_go (the list is cleared, replaced, handed on or let go first),
   tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
   tests/optimizing/items_another_thread_may_take_are_counted.
 

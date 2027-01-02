@@ -155,6 +155,15 @@ func test_a_copy_read_before_a_print_makes_no_object() {
     crash program.answers(["read 0: 134550 134550", "read 50: 134550 134550", "changed 0: 134550 134550", "changed 50: 134550 134700", "allocations: 114 frees: 114"])
 }
 
+func test_a_row_read_after_its_call_holds_what_its_list_let_go() {
+    var answers = ["cleared: 22", "replaced by a call: 22", "removed: 22", "owner let go: 22", "made here: 22", "handed on: 22", "outlives: spot 3 true", "allocations: A frees: A"]
+    var program = Started("memory", "a_row_read_after_its_call_holds_what_its_list_let_go")
+    program.flags = ["--debug-memory"]
+    crash program.answers(answers)
+    program.flags = ["--release", "--debug-memory"]
+    crash program.answers(answers)
+}
+
 func test_a_copy_only_read_makes_no_object() {
     var program = Started("memory", "a_copy_only_read_makes_no_object")
     program.flags = ["--debug-memory"]
