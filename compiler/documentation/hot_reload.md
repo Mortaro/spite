@@ -355,6 +355,9 @@ owner has a back word that leads to the function values that point at it. In a p
 word. When a save subscribes the first one, the back word takes a free place like a new attribute, and the class's free function is written again, since it empties
 what points at the object.
 
+A class of the library gets no free places, so it can't take one later. `Spite.Tree.Place` needs the word as soon as a save or a typed line can leave a
+[second place](markup.md#an-object-in-two-lists). So a build that swaps code gives it the word from the start (`Layout.hold_a_place_back`).
+
 ### A reload that changes the tags
 
 A constructor that [assembles tags](markup.md) is written as two functions in these builds: what comes before the first tag, and `_live_assemble()` with the
