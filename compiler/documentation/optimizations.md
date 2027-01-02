@@ -11213,14 +11213,14 @@ wrote, so it may join only when a changed order cannot be noticed, and there is 
 
 ### A map by a member is such a walk too
 
-`particles.map_energies()` asks every particle for its `energy`. When `energy` is worked out by a function (`func get_energy(): Integer`),
+`particles.map_energy()` asks every particle for its `energy`. When `energy` is worked out by a function (`func get_energy(): Integer`),
 that is the same loop as `particles.map(energy_of)`, and it runs in bands by the same rule.
 
 - `is_a_member_map` in `walk_shapes.spite` knows the loop, and `FirstAnswer.asked_with` asks the element itself where a named function gets the element.
 - It holds for a list whose items are a class of the program that isn't null and isn't a singleton.
 - An attribute without a function is only read. A band would cost more than the copy, so that map stays in order.
 
-It can end a chain as well: `particles.filter_is_awake().map_energies()` is built in [both forms](#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
+It can end a chain as well: `particles.filter_is_awake().map_energy()` is built in [both forms](#a-map-that-ends-a-chain-runs-in-bands-over-a-long-list).
 
 ### A map that ends a chain runs in bands over a long list
 

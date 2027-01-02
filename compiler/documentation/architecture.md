@@ -1108,7 +1108,7 @@ refused at every compile.
 Only names that are no library member stay texts elsewhere: class names, command-line flags, the system's own
 routines, operator names (`multiply`, `less_than`), a vector's `x`/`y`/`z`/`w`, the markup's `parent` and `children`,
 and the members the language gives a function value, a walk or a stored attribute rather than a library class
-(`instance`, `value`, `declaration`, `map_names`).
+(`instance`, `value`, `declaration`, `map_name`).
 
 ### What a pass may know a member by
 
@@ -1417,7 +1417,7 @@ signatures; `collections` the list, dictionary and object literals, the index an
 names, members, getters, attributes and what a build setting reads; `walked_lists` the walks over the classes, values
 and attributes a class declares; `arguments` the arguments of a call, their spreading and the refusals of a value passed;
 `calls` the calls, constructions, member calls, preset constructors and function values; `templates` the specialising of a member
-template, pattern matching and the template match; `naming` plurals and inflection; `questions` the value calls,
+template, pattern matching and the template match; `questions` the value calls,
 the reflection questions, the waits and writes questions and the folded counts. A caller outside names the concern:
 `operators.condition_of`, `fitting.fitted`.
 
