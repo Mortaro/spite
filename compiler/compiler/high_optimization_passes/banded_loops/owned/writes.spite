@@ -1805,8 +1805,31 @@ func is_a_memo_call(call: HighIntermediaryRepresentation.Values.Call, argument_o
         fallback guards_made_singletons
         made_singletons.each(guard_a_made_singleton)
     }
+    note_what_a_memo_reads(function_key)
     texts.each(hold)
     return true
+}
+
+# ../../../../documentation/proofs.md#a-singleton-that-remembers-answers-is-read-under-its-lock
+func note_what_a_memo_reads(function_key: String) {
+    var places = high.memo_read_places[function_key]
+    crash places != null
+    places.each(note_a_place_read_elsewhere)
+    var classes = high.memo_held_classes[function_key]
+    crash classes != null
+    classes.each(note_a_class_no_count_holds)
+    var element_read = high.memo_read_elements[function_key]
+    crash element_read != null
+    fallback shared_element_read.is_empty
+    shared_element_read = element_read
+}
+
+func note_a_place_read_elsewhere(place: String) {
+    add_once(places_read_elsewhere, place)
+}
+
+func note_a_class_no_count_holds(class_key: String) {
+    add_once(held_by_no_count, class_key)
 }
 
 func guard_a_made_singleton(class_key: String) {
