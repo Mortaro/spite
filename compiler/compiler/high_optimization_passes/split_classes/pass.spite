@@ -308,11 +308,11 @@ func walk(value: Compiler.Value?) {
 func walk_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = walk_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = walk_left_link_of(lowest)
+        next = lowest.left_link()
     }
     walk(lowest.left)
     var index = links.count - 1
@@ -322,14 +322,6 @@ func walk_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         walk(link.right)
         index = index - 1
     }
-}
-
-func walk_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func walk_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {

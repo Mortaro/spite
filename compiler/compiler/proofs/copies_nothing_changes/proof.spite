@@ -383,11 +383,11 @@ func follow_a_value(value: Compiler.Value?) {
 func follow_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = follow_a_value_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = follow_a_value_left_link_of(lowest)
+        next = lowest.left_link()
     }
     follow_a_value(lowest.left)
     var index = links.count - 1
@@ -397,14 +397,6 @@ func follow_a_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.
         follow_a_value(link.right)
         index = index - 1
     }
-}
-
-func follow_a_value_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func note_a_keeper() {

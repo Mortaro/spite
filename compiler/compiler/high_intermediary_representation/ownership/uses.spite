@@ -33,11 +33,11 @@ func in_value(value: Compiler.Value?, name: String): Integer {
 func in_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation, name: String): Integer {
     var links = [operation]
     var lowest = operation
-    var next = in_value_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = in_value_left_link_of(lowest)
+        next = lowest.left_link()
     }
     var total = in_value(lowest.left, name)
     var index = links.count - 1
@@ -49,14 +49,6 @@ func in_value_in_a_chain(operation: HighIntermediaryRepresentation.Values.Machin
         index = index - 1
     }
     return total
-}
-
-func in_value_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func in_a_class_test(test: HighIntermediaryRepresentation.Values.Class.Membership, name: String): Integer {
@@ -226,11 +218,11 @@ func names_this(value: Compiler.Value?): Boolean {
 func names_this_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
     var links = [operation]
     var lowest = operation
-    var next = names_this_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = names_this_left_link_of(lowest)
+        next = lowest.left_link()
     }
     if names_this(lowest.left) {
         return true
@@ -245,14 +237,6 @@ func names_this_in_a_chain(operation: HighIntermediaryRepresentation.Values.Mach
         index = index - 1
     }
     return false
-}
-
-func names_this_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func any_names_this(values: List<Compiler.Value>): Boolean {

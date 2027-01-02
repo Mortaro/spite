@@ -186,11 +186,11 @@ func calls_something(value: Compiler.Value?): Boolean {
 func calls_something_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
     var links = [operation]
     var lowest = operation
-    var next = calls_something_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = calls_something_left_link_of(lowest)
+        next = lowest.left_link()
     }
     if calls_something(lowest.left) {
         return true
@@ -205,14 +205,6 @@ func calls_something_in_a_chain(operation: HighIntermediaryRepresentation.Values
         index = index - 1
     }
     return false
-}
-
-func calls_something_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func prove_a_declaration(declaration: HighIntermediaryRepresentation.Statements.Declare) {
@@ -1883,11 +1875,11 @@ func present_range(conversion: HighIntermediaryRepresentation.Values.Conversion)
 func operation_range(operation: HighIntermediaryRepresentation.Values.MachineOperation): NumberRange? {
     var links = [operation]
     var lowest = operation
-    var next = ranged_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = ranged_left_link_of(lowest)
+        next = lowest.left_link()
     }
     var ranged = range_of(lowest.left)
     var index = links.count - 1
@@ -1899,14 +1891,6 @@ func operation_range(operation: HighIntermediaryRepresentation.Values.MachineOpe
         index = index - 1
     }
     return ranged
-}
-
-func ranged_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func range_from_both(

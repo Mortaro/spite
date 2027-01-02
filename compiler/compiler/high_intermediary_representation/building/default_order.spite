@@ -335,11 +335,11 @@ func read(value: Compiler.Value?) {
 func read_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = read_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = read_left_link_of(lowest)
+        next = lowest.left_link()
     }
     read(lowest.left)
     var index = links.count - 1
@@ -349,14 +349,6 @@ func read_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOpe
         read(link.right)
         index = index - 1
     }
-}
-
-func read_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func read_an_attribute(read_value: HighIntermediaryRepresentation.Values.AttributeRead) {

@@ -270,11 +270,11 @@ func gather(value: Compiler.Value?) {
 func gather_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = gather_left_link_of(lowest)
+    var next = lowest.left_link()
     while next {
         links.append(next)
         lowest = next
-        next = gather_left_link_of(lowest)
+        next = lowest.left_link()
     }
     gather(lowest.left)
     var index = links.count - 1
@@ -284,14 +284,6 @@ func gather_in_a_chain(operation: HighIntermediaryRepresentation.Values.MachineO
         gather(link.right)
         index = index - 1
     }
-}
-
-func gather_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func gather_a_call(call: HighIntermediaryRepresentation.Values.Call) {
