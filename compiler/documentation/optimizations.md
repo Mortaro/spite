@@ -5361,8 +5361,10 @@ func raise_prices(round: Integer) {
 ```
 
 The loop writes each item, so [its bands](#a-loop-whose-passes-write-only-their-own-item-runs-in-bands) ask first whether each
-item is held exactly once (`_item_held_once$made`), and run a chunk in order when one is held twice. An item that lies in its list's storage,
-whole or in one array per attribute, has no other holder, so the answer is `true` without a load, and that question keeps no list out of its storage.
+item is held exactly once (`_item_held_once$made`), and when one is not, whether another place of the list holds the same object
+(`_same_object$made`); a chunk with such an item runs in order. An item that lies in its list's storage, whole or in one array per attribute,
+has no other holder: the first answer is `true` without a load, and two such items are the same object only at the same place of the same list.
+So neither question keeps a list out of its storage.
 Before, a list of orders that one loop wrote in bands held a pointer to each order, and every other walk over it followed them.
 
 Checked by: tests/optimizing/items_written_in_bands_sit_in_their_list.
