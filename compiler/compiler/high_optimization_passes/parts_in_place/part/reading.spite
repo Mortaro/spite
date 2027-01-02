@@ -77,17 +77,17 @@ func is_the_part(value: Compiler.Value?): Boolean {
 
 func is_the_parts_buffer(value: Compiler.Value?): Boolean {
     fallback value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_the_part(value.object)
-    return value.attribute.owner == "String" and value.attribute.name == library_members.buffer
+    var is_a_slot = value.attribute.is_a_slot_of_the_lowering
+    return is_a_slot and value.attribute.owner == "String" and value.attribute.name == library_members.buffer
 }
 
 func counts_the_bytes(attribute: Model.AttributeModel): Boolean {
-    if attribute.name == library_members.length and holds_items(attribute.owner) {
+    fallback attribute.is_a_slot_of_the_lowering
+    if attribute.owner == "Buffer" {
         return true
     }
-    if attribute.owner == "Buffer" {
-        return attribute.name == library_members.buffer_filled_bytes
-    }
-    return attribute.owner == "String" and attribute.name == library_members.length
+    var is_the_length = attribute.name == library_members.length
+    return is_the_length and (holds_items(attribute.owner) or attribute.owner == "String")
 }
 
 func is_there(): Compiler.Value {

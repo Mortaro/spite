@@ -43,7 +43,6 @@ func compares_a_slot(line: String): Boolean {
     if code.contains("protected_names.contains(") {
         return code.contains("attribute")
     }
-    fallback not code.contains("is_a_slot_of_the_lowering")
     fallback code.contains("==") or code.contains("!=") or code.contains(".contains(")
     var words = _words_of(code)
     var index = 1
@@ -86,15 +85,31 @@ func _read_a_file(file: File, relative: String) {
     var text = file.read_as_string()
     crash text != null
     var lines = text.lines()
+    var in_this_function = List<String>()
+    var asks_the_mark = false
     var index = 0
     while index < lines.count {
         var line = lines[index]
+        if line.starts_with("func ") {
+            _keep_unless_asked(in_this_function, asks_the_mark)
+            in_this_function = List<String>()
+            asks_the_mark = false
+        }
+        if line.contains("is_a_slot_of_the_lowering") {
+            asks_the_mark = true
+        }
         var may_name_one = line.contains("members") or line.contains("protected_names")
         if may_name_one and compares_a_slot(line) {
-            _found.append("{relative}{name}: {line.trimmed}")
+            in_this_function.append("{relative}{name}: {line.trimmed}")
         }
         index = index + 1
     }
+    _keep_unless_asked(in_this_function, asks_the_mark)
+}
+
+func _keep_unless_asked(places: List<String>, asks_the_mark: Boolean) {
+    fallback not asks_the_mark
+    places.each(_found.append)
 }
 
 func _words_of(code: String): List<String> {
