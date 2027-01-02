@@ -1,0 +1,21 @@
+var code = Printers.Spite.WrittenCode()
+
+# ../../../documentation/classes_and_files.md#singletons
+func turned(declaration: Compiler.Declaration, path: String, class_name: String): Diagnostics.Problem {
+    crash declaration.class == AbstractSyntaxTree.Shapes.Declarations.AttributeDeclaration
+    var removed = code.of_a_declaration(declaration)
+    declaration.is_a_use = true
+    declaration.declared_type = null
+    var written = code.of_a_declaration(declaration)
+    var problem = Diagnostics.Problem(
+        path,
+        declaration.line,
+        "'{declaration.name}' names a singleton, which the object doesn't hold itself; wrote '{written}'",
+    )
+    problem.class_name = class_name
+    problem.is_among_the_attributes = true
+    problem.is_fix = true
+    problem.removes(removed)
+    problem.adds(written)
+    return problem
+}

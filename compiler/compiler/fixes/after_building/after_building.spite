@@ -35,6 +35,13 @@ type FinishedFix {
     rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
 }
 
+type RewrittenFix {
+    after_the_fixes: Function<List<Fixes.PlaceBeingFixed.Kind>>
+    runs_after: Function<List<Class>>
+    should_run: Function<Fixes.PlaceBeingFixed, Boolean>
+    rewrite: Function<Fixes.PlaceBeingFixed, Nothing>
+}
+
 uses writer = Fixes()
 
 var _at_names = Fixes.PlacedFixes<NamedFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
@@ -42,6 +49,7 @@ var _at_values = Fixes.PlacedFixes<ValueFix, Fixes.PlaceBeingFixed, Fixes.PlaceB
 var _at_statements = Fixes.PlacedFixes<StatementFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
 var _at_sites = Fixes.PlacedFixes<RecordedFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
 var _over_all = Fixes.PlacedFixes<FinishedFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
+var _after_the_fixes = Fixes.PlacedFixes<RewrittenFix, Fixes.PlaceBeingFixed, Fixes.PlaceBeingFixed.Kind>()
 var _is_placed = false
 
 # ../../../documentation/architecture.md#a-fix-after-building
@@ -75,6 +83,12 @@ func run_over_the_built_program(being_fixed: Fixes.PlaceBeingFixed) {
 }
 
 # ../../../documentation/architecture.md#a-fix-after-building
+func run_after_the_fixes(being_fixed: Fixes.PlaceBeingFixed) {
+    place_the_fixes()
+    _after_the_fixes.run(being_fixed)
+}
+
+# ../../../documentation/architecture.md#a-fix-after-building
 func place_the_fixes() {
     fallback not _is_placed
     _is_placed = true
@@ -84,6 +98,7 @@ func place_the_fixes() {
     _at_statements.place_in_order()
     _at_sites.place_in_order()
     _over_all.place_in_order()
+    _after_the_fixes.place_in_order()
 }
 
 func open(folder: Class) {
@@ -126,6 +141,13 @@ func add(part: Class) {
         var finished_earlier_names = finished_earlier.map_name_with_outer_classes()
         var finished_kinds = finished.over_the_built_program()
         _over_all.add(finished, name, finished_earlier_names, finished_kinds)
+    }
+    if part.satisfies_type(RewrittenFix) {
+        var rewritten = part()
+        var rewritten_earlier = rewritten.runs_after()
+        var rewritten_waits = rewritten_earlier.map_name_with_outer_classes()
+        var rewritten_kinds = rewritten.after_the_fixes()
+        _after_the_fixes.add(rewritten, name, rewritten_waits, rewritten_kinds)
     }
 }
 
