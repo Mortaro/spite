@@ -1,6 +1,5 @@
 uses console = Console()
 uses program = Program()
-uses ports = FreePort()
 
 var host = Host()
 var visitor = Visitor()
@@ -8,16 +7,14 @@ var silent = Tcp.Client()
 var garbled = Tcp.Client()
 var frames = 0
 
-var _port = ports.take_for("first")
-
 func TlsAcceptsPastASilentClient() {
-    load "../../../.shared/free_port"
     var certificate = Tls.Certificate()
     crash certificate.make_self_signed("localhost")
     crash host.listen(certificate)
+    visitor.port = host.port
     visitor.trusted = certificate
-    crash silent.connect_locally(_port)
-    crash garbled.connect_locally(_port)
+    crash silent.connect_locally(host.port)
+    crash garbled.connect_locally(host.port)
     crash garbled.write_line("this line is no TLS handshake, so the server ends only this connection")
     garbled.close()
     var one_millisecond = Duration(1, 'milliseconds')
