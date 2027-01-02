@@ -1,0 +1,213 @@
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
+var no_exclusions = List<String>()
+var facts = HighIntermediaryRepresentation.Building.Facts(no_program, no_functions, no_exclusions)
+var library = Mapping.LibraryFile()
+var library_members = Symbols.LibraryMembers()
+var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var answers = Dictionary<String, Boolean>()
+var asked_name = ""
+var reading_intrinsics: List<String> = [library_members.list_read_value, "_item_size", "_is_the_shared_empty_list"]
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func start(high: HighIntermediaryRepresentation.HighProgram, studied: HighIntermediaryRepresentation.Building.Facts) {
+    program = high
+    facts = studied
+    var index = 0
+    while index < high.built_functions.count {
+        var function = high.built_functions[index]
+        bodies[function.function.key] = function
+        index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func leaves_the_argument(call: HighIntermediaryRepresentation.Values.Call, index: Integer): Boolean {
+    if stays_in_the_library(call) {
+        return facts_leave_the_argument(call, index)
+    }
+    return only_reads(call.function, index)
+}
+
+func facts_leave_the_argument(call: HighIntermediaryRepresentation.Values.Call, index: Integer): Boolean {
+    var function = call.function
+    var key = function.key
+    var parameter = function.parameters[index]
+    fallback parameter and facts.bodies.contains(key) and facts.studied.contains(key)
+    var slot = "p:{parameter.name}"
+    fallback not facts.writes(function, slot) and not facts.lists_a_return(key, slot)
+    var kept_slots = facts.stored[key]
+    return kept_slots == null or not kept_slots.contains(slot)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func only_reads(function: Model.FunctionModel, index: Integer): Boolean {
+    var parameter = function.parameters[index]
+    fallback parameter
+    var asked = "{function.key}:{parameter.name}"
+    var known = answers[asked]
+    if known != null {
+        return known
+    }
+    answers[asked] = false
+    var found = bodies[function.key]
+    fallback found
+    var outer = asked_name
+    asked_name = parameter.name
+    var answer = reads_a_block(found.body)
+    asked_name = outer
+    answers[asked] = answer
+    return answer
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func leaves_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var function = call.function
+    var key = function.key
+    if not function.has_a_body and not function.is_written_by_the_compiler {
+        return reading_intrinsics.contains(function.name)
+    }
+    fallback facts.bodies.contains(key) and facts.studied.contains(key)
+    fallback not facts.writes(function, "this")
+    if function.answer == null {
+        return true
+    }
+    if facts.is_immutable(function.answer) {
+        return true
+    }
+    return not facts.lists_a_return(key, "this")
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func stays_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback not call.arguments.any(is_a_function_value)
+    var owner = program.model.class_named(call.function.owner)
+    fallback owner
+    var written = owner.file.path.replace("\\", "/")
+    fallback library.holds(written)
+    var bound = owner.bound_types.values()
+    return bound.all(is_plain)
+}
+
+func is_a_function_value(value: Compiler.Value): Boolean {
+    return value.value_type.kind == 'function'
+}
+
+func is_plain(bound: Model.Type): Boolean {
+    var is_a_number = bound.kind == 'scalar' or bound.kind == 'enumeration'
+    return is_a_number or bound.kind == 'object' and bound.name == "String"
+}
+
+func reads_a_block(block: HighIntermediaryRepresentation.Statements.Block?): Boolean {
+    fallback block
+    return block.statements.all(reads_a_statement)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func reads_a_statement(statement: Compiler.Statement): Boolean {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: return reads(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign: return statement.name != asked_name and reads(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return reads(statement.object) and reads(statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return reads(statement.object) and reads(statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: return reads(statement.value) and reads(statement.waited)
+        HighIntermediaryRepresentation.Statements.If: return reads_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: return reads(statement.condition) and reads_a_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Return: return reads(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: return statement.shown.all(reads_present) and reads(statement.then)
+        HighIntermediaryRepresentation.Statements.Block: return reads_a_block(statement)
+    }
+    return false
+}
+
+func reads_an_if(branch: HighIntermediaryRepresentation.Statements.If): Boolean {
+    fallback reads(branch.condition) and reads(branch.decided_condition)
+    return reads_a_block(branch.then_branch) and reads_a_block(branch.else_branch)
+}
+
+func reads_present(value: Compiler.Value): Boolean {
+    return reads(value)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func reads(value: Compiler.Value?): Boolean {
+    if value == null {
+        return true
+    }
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: return value.name != asked_name
+        HighIntermediaryRepresentation.Values.AttributeRead: return reads_an_attribute(value)
+        HighIntermediaryRepresentation.Values.Call: return reads_a_call(value)
+        HighIntermediaryRepresentation.Values.Conversion: return reads(value.converted)
+        HighIntermediaryRepresentation.Values.Class.OfValue: return reads(value.described)
+        HighIntermediaryRepresentation.Values.Class.Membership: return reads(value.tested)
+        HighIntermediaryRepresentation.Values.ForeignCall: return reads(value.library) and value.arguments.all(reads_present)
+        HighIntermediaryRepresentation.Values.Function.Value: return reads(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: return reads(value.called) and value.arguments.all(reads_present)
+        HighIntermediaryRepresentation.Values.MachineOperation: return reads_an_operation(value)
+        HighIntermediaryRepresentation.Values.MakeObject: return value.arguments.all(reads_present)
+        HighIntermediaryRepresentation.Values.Negation: return reads(value.negated)
+        HighIntermediaryRepresentation.Values.NumberRoom: return reads(value.made) and reads(value.number)
+        HighIntermediaryRepresentation.Values.PresenceTest: return reads(value.tested)
+        HighIntermediaryRepresentation.Values.ShapeCall: return reads(value.receiver) and value.arguments.all(reads_present)
+        HighIntermediaryRepresentation.Values.WholeNumber: return true
+        HighIntermediaryRepresentation.Values.DecimalNumber: return true
+        HighIntermediaryRepresentation.Values.TextConstant: return true
+        HighIntermediaryRepresentation.Values.NullConstant: return true
+        HighIntermediaryRepresentation.Values.ThisRead: return true
+        HighIntermediaryRepresentation.Values.Class.Object: return true
+        HighIntermediaryRepresentation.Values.Function.Fact: return true
+    }
+    return false
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func reads_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead): Boolean {
+    var object = read.object
+    if is_the_asked(object) {
+        return read.attribute.attribute_type.kind == 'scalar'
+    }
+    return reads(object)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func reads_a_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var receiver = call.receiver
+    if is_the_asked(receiver) {
+        fallback stays_in_the_library(call) and leaves_its_receiver(call)
+    } else if not reads(receiver) {
+        return false
+    }
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if is_the_asked(argument) {
+            fallback leaves_the_argument(call, index)
+        } else if not reads(argument) {
+            return false
+        }
+        index = index + 1
+    }
+    return true
+}
+
+func is_the_asked(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == asked_name
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func reads_an_operation(operation: HighIntermediaryRepresentation.Values.MachineOperation): Boolean {
+    var lowest: Compiler.Value? = operation
+    while lowest.class == HighIntermediaryRepresentation.Values.MachineOperation {
+        var link = lowest
+        if not reads(link.right) {
+            return false
+        }
+        lowest = link.left
+    }
+    return reads(lowest)
+}

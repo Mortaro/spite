@@ -1,0 +1,28 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _worker_count = 64
+
+# ../../../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func AnEmptyListReadByBandsGetsNoGuard() {
+    load "../../../.shared/written_code"
+    var board = Board()
+    var workers = List<Worker>()
+    var made = 0
+    while made < _worker_count {
+        var worker = Worker(board, made)
+        workers.append(worker)
+        made = made + 1
+    }
+    workers.each_work()
+    var total = workers.sum_found()
+    if total < _worker_count {
+        board.mark(total)
+    }
+    console.print("found", total, "marks", board.marks_count)
+    var high_lines = code.high("AnEmptyListReadByBandsGetsNoGuard.Board.sum_above")
+    var guards = code.how_many(high_lines, "_is_the_shared_empty_list")
+    console.print("guards in sum_above:", guards)
+    var banded = code.has_function("List_of_AnEmptyListReadByBandsGetsNoGuard_Worker._each_range_work$bands")
+    console.print("its loop runs in bands:", banded)
+}

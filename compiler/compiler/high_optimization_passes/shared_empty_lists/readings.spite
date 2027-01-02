@@ -5,7 +5,6 @@ var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var no_exclusions = List<String>()
 var facts = HighIntermediaryRepresentation.Building.Facts(no_program, no_functions, no_exclusions)
-var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var candidates = Dictionary<String, Model.AttributeModel>()
 var list_classes = Dictionary<String, Boolean>()
@@ -23,8 +22,15 @@ var hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
 var is_a_touched_loop = false
 var loop_guards = List<Compiler.Statement>()
 var loop_guard_blocks = List<HighIntermediaryRepresentation.Statements.Block>()
-var marked = List<HighIntermediaryRepresentation.Statements.Assign.Attribute>()
-var reading_intrinsics: List<String> = [library_members.list_read_value, "_item_size", _asking_name]
+var defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
+var parameters = ReadParameters()
+var current_key = ""
+var callees = Dictionary<String, List<String>>()
+var looped = Dictionary<String, Boolean>()
+var kept_in = Dictionary<String, List<String>>()
+var looped_keys = List<String>()
+var is_conditional = false
+var owning = Dictionary<String, Model.FunctionModel>()
 
 var _asking_name = "_is_the_shared_empty_list"
 
@@ -45,10 +51,11 @@ func start(
         index = index + 1
     }
     facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, no_exclusions)
-    facts.only_reading = library_members.dictionary_key_bits
     var asked = asked_readers(high.built_functions)
-    fallback not asked.is_empty
-    facts.study(asked)
+    if not asked.is_empty {
+        facts.study(asked)
+    }
+    parameters.start(high, facts)
 }
 
 func asked_readers(functions: List<HighIntermediaryRepresentation.HighFunction>): List<String> {
@@ -76,6 +83,9 @@ func get_keeps_any(): Boolean {
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func look_at(function: HighIntermediaryRepresentation.HighFunction) {
+    current_key = function.function.key
+    loop_depth = 0
+    is_conditional = false
     spoiled = List<HighIntermediaryRepresentation.Statements.Declare>()
     spoiled_more = true
     while spoiled_more {
@@ -91,6 +101,7 @@ func look_at(function: HighIntermediaryRepresentation.HighFunction) {
 func guard_in(function: HighIntermediaryRepresentation.HighFunction) {
     is_guarding = false
     look_at(function)
+    current_key = function.function.key
     is_guarding = true
     loop_depth = 0
     hoisted = List<HighIntermediaryRepresentation.Values.AttributeRead>()
@@ -195,14 +206,81 @@ func take_out(block: HighIntermediaryRepresentation.Statements.Block, guard: Com
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func mark_the_shared() {
+    var keys = defaults_written.keys()
     var index = 0
-    while index < marked.count {
-        var written = marked[index]
+    while index < keys.count {
+        var key = keys[index]
+        var written = defaults_written[key]
+        crash written
         var made = written.value
-        if keeps(written.attribute.key) and made.class == HighIntermediaryRepresentation.Values.MakeObject {
+        if keeps(key) and made.class == HighIntermediaryRepresentation.Values.MakeObject {
             made.is_shared_while_empty = true
         }
         index = index + 1
+    }
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func refuse_the_looped() {
+    var seeds = looped.keys()
+    var index = 0
+    while index < seeds.count {
+        var seed = seeds[index]
+        crash seed != null
+        reach_from(seed)
+        index = index + 1
+    }
+    var reached = looped.keys()
+    var each = 0
+    while each < reached.count {
+        var key = reached[each]
+        var kept_keys = kept_in[key]
+        if kept_keys {
+            kept_keys.each(refuse)
+        }
+        each = each + 1
+    }
+}
+
+func reach_from(seed: String) {
+    var waiting: List<String> = [seed]
+    while not waiting.is_empty {
+        var key = waiting.remove_last()
+        crash key != null
+        var called = callees[key]
+        if called {
+            var index = 0
+            while index < called.count {
+                var callee = called[index]
+                if not looped.contains(callee) {
+                    looped[callee] = true
+                    waiting.append(callee)
+                }
+                index = index + 1
+            }
+        }
+    }
+}
+
+func refuse(key: String) {
+    refused[key] = true
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func note_a_callee(key: String) {
+    fallback not is_guarding
+    if is_every_pass() or key == current_key {
+        looped[key] = true
+    }
+    var called = callees[current_key]
+    if called == null {
+        var made = List<String>()
+        callees[current_key] = made
+        made.append(key)
+        return
+    }
+    if not called.contains(key) {
+        called.append(key)
     }
 }
 
@@ -266,19 +344,39 @@ func guard_for(read: HighIntermediaryRepresentation.Values.AttributeRead, line: 
     var object_again_starting_object = object_again(read.object)
     var held = HighIntermediaryRepresentation.Values.AttributeRead(object_again_starting_object, attribute)
     var asked = HighIntermediaryRepresentation.Values.Call(asking, held, no_arguments, "", "")
-    var no_making_arguments = List<Compiler.Value>()
-    var own = HighIntermediaryRepresentation.Values.MakeObject(list_type, null, no_making_arguments, "", false)
+    var owned = own_list_function(attribute, line)
+    var no_owning_arguments = List<Compiler.Value>()
     var object_again_starting_object_2 = object_again(read.object)
-    var given = HighIntermediaryRepresentation.Statements.Assign.Attribute(
-        object_again_starting_object_2,
-        attribute,
-        own,
-        line,
-    )
-    given.closes_no_cycle = true
+    var called = HighIntermediaryRepresentation.Values.Call(owned, object_again_starting_object_2, no_owning_arguments, "", "")
+    var given = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
     var making = HighIntermediaryRepresentation.Statements.Block(line)
     making.statements.append(given)
     return HighIntermediaryRepresentation.Statements.If(asked, making, null, line, "")
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func own_list_function(attribute: Model.AttributeModel, line: Integer): Model.FunctionModel {
+    var known = owning[attribute.key]
+    if known {
+        return known
+    }
+    var holder = program.model.class_named(attribute.owner)
+    crash holder
+    var made = Model.FunctionModel("_own_{attribute.name}$shared", holder.key, null, null, null, null, null, true, false, false, false)
+    var no_making_arguments = List<Compiler.Value>()
+    var own = HighIntermediaryRepresentation.Values.MakeObject(attribute.attribute_type, null, no_making_arguments, "", false)
+    var holder_type = holder.type_of_an_instance()
+    var this_holder = HighIntermediaryRepresentation.Values.ThisRead(holder_type)
+    var given = HighIntermediaryRepresentation.Statements.Assign.Attribute(this_holder, attribute, own, line)
+    given.closes_no_cycle = true
+    given.replaces_a_shared_list = true
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    body.statements.append(given)
+    holder.declared_functions.append(made)
+    var function = HighIntermediaryRepresentation.HighFunction(made, body)
+    program.built_functions.append(function)
+    owning[attribute.key] = made
+    return made
 }
 
 func object_again(object: Compiler.Value?): Compiler.Value {
@@ -328,21 +426,10 @@ func walk_an_assignment(assigned: HighIntermediaryRepresentation.Statements.Assi
 func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.Assign.Attribute) {
     look(written.object)
     look(written.value)
-    fallback is_guarding and keeps(written.attribute.key)
+    fallback keeps(written.attribute.key)
     if loop_depth > 0 {
         is_a_touched_loop = true
     }
-    var made = written.value
-    fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
-    fallback loop_depth == 0 and is_an_empty_making(made, written.attribute.attribute_type)
-    marked.append(written)
-}
-
-# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func is_an_empty_making(made: HighIntermediaryRepresentation.Values.MakeObject, wanted: Model.Type): Boolean {
-    fallback made.value_type.name == wanted.name and made.constructor == null and made.arguments.is_empty
-    fallback not made.skips_the_defaults and not made.is_never_made and made.trimmed_defaults_key.is_empty
-    return made.foreign_place.is_empty and made.constant_key.is_empty
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -358,18 +445,32 @@ func walk_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Eva
 func walk_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
     look(branch.condition)
     look(branch.decided_condition)
+    var outer = is_conditional
+    is_conditional = loop_depth > 0
     walk_a_block(branch.then_branch)
     walk_a_block(branch.else_branch)
+    is_conditional = outer
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    var is_outermost = loop_depth == 0 and not is_guarding
+    if is_outermost {
+        is_a_touched_loop = false
+        looped_keys = List<String>()
+    }
+    var outer_conditional = is_conditional
+    is_conditional = false
+    loop_depth = loop_depth + 1
     is_in_a_condition = true
     look(loop.condition)
     is_in_a_condition = false
-    loop_depth = loop_depth + 1
     walk_a_block(loop.body)
     loop_depth = loop_depth - 1
+    is_conditional = outer_conditional
+    if is_outermost and is_a_touched_loop {
+        looped_keys.each(refuse)
+    }
 }
 
 func walk_a_stop(stopped: HighIntermediaryRepresentation.Statements.Stop) {
@@ -379,6 +480,13 @@ func walk_a_stop(stopped: HighIntermediaryRepresentation.Statements.Stop) {
 
 func look_present(value: Compiler.Value) {
     look(value)
+}
+
+func is_a_held_list(value: Compiler.Value?): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return followed.contains(value.name)
+    }
+    return is_a_shared_read(value)
 }
 
 func is_a_shared_read(value: Compiler.Value?): Boolean {
@@ -464,11 +572,37 @@ func kept(read: HighIntermediaryRepresentation.Values.AttributeRead) {
         look(object)
         return
     }
-    fallback is_guarding
+    if not is_guarding {
+        note_kept_here(key, object)
+        return
+    }
     if loop_depth > 0 and object.class == HighIntermediaryRepresentation.Values.ThisRead {
         hoisted.append(read)
     }
     needed.append(read)
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func note_kept_here(key: String, object: Compiler.Value?) {
+    var kept_keys = kept_in[current_key]
+    if kept_keys == null {
+        var made = List<String>()
+        kept_in[current_key] = made
+        made.append(key)
+    } else if not kept_keys.contains(key) {
+        kept_keys.append(key)
+    }
+    fallback loop_depth > 0
+    if object.class == HighIntermediaryRepresentation.Values.ThisRead {
+        looped_keys.append(key)
+    } else if is_every_pass() {
+        refused[key] = true
+    }
+}
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_every_pass(): Boolean {
+    return loop_depth > 0 and not is_conditional
 }
 
 func look(value: Compiler.Value?) {
@@ -484,7 +618,7 @@ func look(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Function.Value: look_at_a_function_value(value)
         HighIntermediaryRepresentation.Values.Function.ValueCall: look_at_a_value_call(value)
         HighIntermediaryRepresentation.Values.MachineOperation: look_at_an_operation(value)
-        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(look_present)
+        HighIntermediaryRepresentation.Values.MakeObject: look_at_a_making(value)
         HighIntermediaryRepresentation.Values.Negation: look(value.negated)
         HighIntermediaryRepresentation.Values.NumberRoom: look_at_a_room(value)
         HighIntermediaryRepresentation.Values.PresenceTest: look(value.tested)
@@ -516,6 +650,7 @@ func look_at_a_read(read: HighIntermediaryRepresentation.Values.AttributeRead) {
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    note_a_callee(call.function.key)
     var receiver = call.receiver
     if receiver.class == HighIntermediaryRepresentation.Values.AttributeRead and keeps(receiver.attribute.key) {
         look_at_a_shared_receiver(call, receiver)
@@ -524,11 +659,11 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     } else {
         look(receiver)
     }
-    var stays = stays_in_the_library(call)
+    var stays = parameters.stays_in_the_library(call)
     var index = 0
     while index < call.arguments.count {
         var argument = call.arguments[index]
-        if stays and leaves_the_argument(call, index) {
+        if is_a_held_list(argument) and parameters.leaves_the_argument(call, index) {
             look_at_a_read_argument(argument)
         } else {
             look(argument)
@@ -549,23 +684,11 @@ func look_at_a_read_argument(argument: Compiler.Value) {
     look(argument)
 }
 
-# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func leaves_the_argument(call: HighIntermediaryRepresentation.Values.Call, index: Integer): Boolean {
-    var function = call.function
-    var key = function.key
-    var parameter = function.parameters[index]
-    fallback parameter and facts.bodies.contains(key) and facts.studied.contains(key)
-    var slot = "p:{parameter.name}"
-    fallback not facts.writes(function, slot) and not facts.lists_a_return(key, slot)
-    var kept_slots = facts.stored[key]
-    return kept_slots == null or not kept_slots.contains(slot)
-}
-
 func look_at_a_shared_receiver(
     call: HighIntermediaryRepresentation.Values.Call,
     receiver: HighIntermediaryRepresentation.Values.AttributeRead,
 ) {
-    if leaves_its_receiver(call) {
+    if parameters.leaves_its_receiver(call) {
         look_at_the_holder(receiver.object)
     } else {
         kept(receiver)
@@ -576,46 +699,15 @@ func look_at_a_followed_receiver(
     call: HighIntermediaryRepresentation.Values.Call,
     receiver: HighIntermediaryRepresentation.Values.LocalRead,
 ) {
-    fallback not leaves_its_receiver(call)
+    fallback not parameters.leaves_its_receiver(call)
     spoil(receiver.name)
 }
 
-# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func leaves_its_receiver(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var function = call.function
-    var key = function.key
-    if not function.has_a_body and not function.is_written_by_the_compiler {
-        return reading_intrinsics.contains(function.name)
+func look_at_a_making(made: HighIntermediaryRepresentation.Values.MakeObject) {
+    if made.constructor {
+        note_a_callee(made.constructor.key)
     }
-    fallback facts.bodies.contains(key) and facts.studied.contains(key)
-    fallback not facts.writes(function, "this")
-    if function.answer == null {
-        return true
-    }
-    if facts.is_immutable(function.answer) {
-        return true
-    }
-    return not facts.lists_a_return(key, "this")
-}
-
-# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func stays_in_the_library(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    fallback not call.arguments.any(is_a_function_value)
-    var owner = program.model.class_named(call.function.owner)
-    fallback owner
-    var written = owner.file.path.replace("\\", "/")
-    fallback library.holds(written)
-    var bound = owner.bound_types.values()
-    return bound.all(is_plain)
-}
-
-func is_a_function_value(value: Compiler.Value): Boolean {
-    return value.value_type.kind == 'function'
-}
-
-func is_plain(bound: Model.Type): Boolean {
-    var is_a_number = bound.kind == 'scalar' or bound.kind == 'enumeration'
-    return is_a_number or bound.kind == 'object' and bound.name == "String"
+    made.arguments.each(look_present)
 }
 
 func look_at_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
@@ -625,6 +717,9 @@ func look_at_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignC
 }
 
 func look_at_a_function_value(value: HighIntermediaryRepresentation.Values.Function.Value) {
+    if not is_guarding {
+        looped[value.function.key] = true
+    }
     look(value.receiver)
     spoil_every_followed()
 }

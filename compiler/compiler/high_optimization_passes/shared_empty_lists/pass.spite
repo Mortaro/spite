@@ -8,6 +8,7 @@ var uses = HighIntermediaryRepresentation.AttributeUses()
 var library = Mapping.LibraryFile()
 var library_members = Symbols.LibraryMembers()
 var candidates = Dictionary<String, Model.AttributeModel>()
+var defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
 var reading = Readings()
 var asked_holder = ""
 
@@ -26,14 +27,17 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     program = high
     candidates = Dictionary<String, Model.AttributeModel>()
+    defaults_written = Dictionary<String, HighIntermediaryRepresentation.Statements.Assign.Attribute>()
     uses = HighIntermediaryRepresentation.AttributeUses()
     uses.read_the_program(high)
     high.model.order.each(note_the_candidates_of)
     fallback not candidates.is_empty
     reading = Readings()
     reading.start(high, candidates)
+    reading.defaults_written = defaults_written
     var functions = every_function()
     functions.each(reading.look_at)
+    reading.refuse_the_looped()
     fallback reading.keeps_any
     reading.is_guarding = true
     functions.each(reading.guard_in)
@@ -80,6 +84,7 @@ func note_a_default(attribute: Model.AttributeModel, span: List<Compiler.Stateme
     fallback made.class == HighIntermediaryRepresentation.Values.MakeObject
     fallback made.constructor == null and made.arguments.is_empty and made.value_type.name == attribute.attribute_type.name
     candidates[attribute.key] = attribute
+    defaults_written[attribute.key] = written
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
@@ -92,6 +97,7 @@ func may_share(attribute: Model.AttributeModel): Boolean {
     fallback layout.has_a_slot(attribute) and not layout.is_embedded(attribute)
     fallback not layout.is_lent(attribute) and not layout.is_back(attribute)
     fallback not layout.is_in_a_family(attribute.owner)
+    fallback not program.another_thread_counts(attribute.owner)
     var model = program.model.class_named(held.name)
     fallback model and is_a_quiet_list(model)
     fallback not layout.is_back_held(model.key)

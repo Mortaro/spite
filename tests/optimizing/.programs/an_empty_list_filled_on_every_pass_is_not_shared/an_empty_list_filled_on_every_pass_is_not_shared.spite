@@ -1,0 +1,28 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _call_count = 1000
+
+# ../../../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func AnEmptyListFilledOnEveryPassIsNotShared() {
+    load "../../../.shared/written_code"
+    var calls = List<Call>()
+    var made = 0
+    while made < _call_count {
+        var call = Call(made)
+        call.note("seen")
+        calls.append(call)
+        made = made + 1
+    }
+    var total = 0
+    var index = 0
+    while index < calls.count {
+        var call = calls[index]
+        total = total + call.known
+        index = index + 1
+    }
+    console.print("calls", calls.count, total)
+    var high_lines = code.high("AnEmptyListFilledOnEveryPassIsNotShared.Call.note")
+    var guards = code.how_many(high_lines, "_is_the_shared_empty_list")
+    console.print("guards in note:", guards)
+}
