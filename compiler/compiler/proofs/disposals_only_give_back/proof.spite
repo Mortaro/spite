@@ -1,0 +1,65 @@
+# ../../../documentation/proofs.md#a-dispose_foreign_resources-only-gives-things-back-to-c
+
+uses fixing = Fixes.AfterBuilding()
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
+var giving = Giving(no_high)
+var rule = Validators.HighIntermediaryRepresentation.MoreThanGivingBack.Validator()
+var letting_go = Validators.HighIntermediaryRepresentation.LetGoInADisposal.Validator()
+
+func prove(high: HighIntermediaryRepresentation.HighProgram) {
+    crash high.context
+    context = high.context
+    giving = Giving(high)
+    letting_go.alone = giving.alone
+    high.built_functions.each(check_a_function)
+    high.checked_functions.each(check_a_function)
+}
+
+func check_a_function(function: HighIntermediaryRepresentation.HighFunction) {
+    var language_names = Model.LanguageNames()
+    var model = function.function
+    fallback model.name == language_names.disposal_name and model.parameters.is_empty and model.answer == null
+    fallback not model.is_synthetic and not model.is_written_by_the_compiler and model.declaration
+    var owner = context.program.class_named(model.owner)
+    var symbols = context.resolver.state.symbols
+    fallback owner and not symbols.meets_another_library(model.declaration.path)
+    context.current_class = owner
+    context.current_function = model
+    giving.study_the_drop(function)
+    if is_all_taken_out(model, model.declaration) {
+        var being_fixed = Fixes.PlaceBeingFixed('disposal', context)
+        being_fixed.declaration = model.declaration
+        being_fixed.alone = giving.alone
+        fixing.run_over_the_built_program(being_fixed)
+        return
+    }
+    giving.found.each(tell_what_was_found)
+}
+
+# ../../../documentation/proofs.md#a-dispose_foreign_resources-only-gives-things-back-to-c
+func is_all_taken_out(
+    drop: Model.FunctionModel,
+    declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration,
+): Boolean {
+    fallback declaration.body
+    var lines = letting_go.lines_taken_out(context, declaration.body)
+    var index = 0
+    while index < giving.found.count {
+        var found = giving.found[index]
+        fallback found.function.key == drop.key and lines.contains(found.line)
+        index = index + 1
+    }
+    return true
+}
+
+func tell_what_was_found(found: Found) {
+    context.current_function = found.function
+    var answer = rule.check(context, found.line, found.how, found.way)
+    context.tell_and_go_on(answer)
+}
