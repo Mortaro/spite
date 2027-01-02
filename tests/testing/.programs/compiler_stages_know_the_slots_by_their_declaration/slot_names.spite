@@ -17,6 +17,16 @@ var _slots = [
     "foreign_callback_function"
     "foreign_callback_cell"
 ]
+var _written_names = [
+    "_length"
+    "_buffer"
+    "filled_bytes"
+    "handle"
+    "address"
+    "context"
+    "_function"
+    "_cell"
+]
 var _signs = ".,:;()[]\{\}<>=!?+-*/%&|^~@#$'\"\\"
 var _found = List<String>()
 
@@ -43,15 +53,37 @@ func compares_a_slot(line: String): Boolean {
     if code.contains("protected_names.contains(") {
         return code.contains("attribute")
     }
-    fallback code.contains("==") or code.contains("!=") or code.contains(".contains(")
+    if _is_compared_as_text(code) {
+        return true
+    }
     var words = _words_of(code)
+    if words.count == 2 and code == "{words[0]}.{words[1]}" {
+        return _names_a_slot(words, 1)
+    }
+    fallback code.contains("==") or code.contains("!=") or code.contains(".contains(")
     var index = 1
     while index < words.count {
-        var before = words[index - 1]
-        var word = words[index]
-        crash before
-        crash word
-        if before.ends_with("members") and _slots.contains(word) {
+        if _names_a_slot(words, index) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func _names_a_slot(words: List<String>, index: Integer): Boolean {
+    var before = words[index - 1]
+    var word = words[index]
+    crash before
+    crash word
+    return before.ends_with("members") and _slots.contains(word)
+}
+
+func _is_compared_as_text(code: String): Boolean {
+    var index = 0
+    while index < _written_names.count {
+        var name = _written_names[index]
+        if code.contains("== \"{name}\"") or code.contains("!= \"{name}\"") {
             return true
         }
         index = index + 1
@@ -98,7 +130,8 @@ func _read_a_file(file: File, relative: String) {
         if line.contains("is_a_slot_of_the_lowering") {
             asks_the_mark = true
         }
-        var may_name_one = line.contains("members") or line.contains("protected_names")
+        var is_a_test = line.contains("== \"") or line.contains("!= \"")
+        var may_name_one = is_a_test or line.contains("members") or line.contains("protected_names")
         if may_name_one and compares_a_slot(line) {
             in_this_function.append("{relative}{name}: {line.trimmed}")
         }

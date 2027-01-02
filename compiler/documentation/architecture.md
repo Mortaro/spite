@@ -1162,11 +1162,13 @@ Some attributes of the library are written by the lowering as well as by Spite c
 `String` or a `List`, a `Buffer`'s `filled_bytes`, a `DynamicLibrary`'s `handle`, a `ForeignCallback`'s parts. A
 stage that must not take such an attribute for one nothing writes, or must not move it, asks the attribute
 (`is_a_slot_of_the_lowering`), never its name (D5833). Name resolution sets the mark once, where it reads the
-declaration (`NameResolution.LoweringSlots`): the declaration has to stand in a file of the standard library, in
-one of the classes the lowering fills. So an attribute of a program named `_length` or `handle` is an attribute
-like all others, and a generic copy (`List<Integer>`), a build from the cache and a reload get the mark the same way,
-since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the places
-after name resolution that still compare a name with such a slot and don't ask the mark: the list only gets shorter.
+declaration (`NameResolution.LoweringSlots`): the class has to be the library's, and the attribute one the lowering
+fills in that class. A program that reopens `List` and gives `_length` its default again still declares that slot. An
+attribute of a program's own class named `_length` or `handle` is an attribute like all others, and so is a `handle`
+that a program adds to `String`. A generic copy (`List<Integer>`), a build from the cache and a reload get the mark the
+same way, since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the
+places after name resolution that still compare a name with such a slot, or keep a list of their names, and don't ask the
+mark: the list only gets shorter.
 
 ### A getter with a wrapper is called
 

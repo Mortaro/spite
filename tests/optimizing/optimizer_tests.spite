@@ -1706,3 +1706,13 @@ func test_a_member_named_like_the_librarys_is_read_through_a_union_in_one_place(
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["78750 69300", "holder in one place: true", "handle in one place: true", "context in one place: true", "address in one place: true", "filled_bytes in one place: true"])
 }
+
+func test_a_reopened_slot_of_the_library_stays_one() {
+    var answers = ["499500 4000 thing number 999 of many, 999 29 0", "allocations: A frees: A"]
+    var program = Started("optimizing", "a_reopened_slot_of_the_library_stays_one")
+    program.flags = ["--debug-memory"]
+    crash program.answers(answers)
+    var released = Started("optimizing", "a_reopened_slot_of_the_library_stays_one")
+    released.flags = ["--release", "--debug-memory"]
+    crash released.answers(answers)
+}
