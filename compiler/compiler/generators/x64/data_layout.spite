@@ -78,7 +78,6 @@ func fill_the_program_data() {
         index = index + 1
     }
     fill_the_pointers()
-    fill_the_slots()
 }
 
 func patch_the_program_code() {
@@ -172,24 +171,6 @@ func fill_the_pointers() {
         crash label_offset != null
         var address = label_address(target_label)
         data.write_long_little_endian_at(label_offset + place, address + target)
-        index = index + 1
-    }
-}
-
-# ../../../documentation/hot_reload.md#the-parts
-func fill_the_slots() {
-    var keys = emitter.state.call_shape.slot_labels.keys()
-    var index = 0
-    while index < keys.count {
-        var key = keys[index]
-        var label = emitter.state.call_shape.slot_labels[key]
-        var body = emitter.state.call_shape.body_offsets[key]
-        crash label != null
-        crash body != null
-        var label_offset = label_offsets[label]
-        crash label_offset != null
-        var address = code_address(body)
-        data.write_long_little_endian_at(label_offset, address)
         index = index + 1
     }
 }

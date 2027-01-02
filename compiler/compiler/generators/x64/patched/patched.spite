@@ -1,0 +1,47 @@
+# ../../../../documentation/hot_reload.md#the-parts
+
+var room_before_a_start = 8
+var shares_equal_constants = false
+var writes_jumps_into_functions = true
+
+var _start_alignment = 32
+var _breakpoint = 204
+
+# ../../../../documentation/hot_reload.md#the-parts
+func begin_a_function(encoder: Encoder) {
+    while (encoder.position + room_before_a_start) % _start_alignment != 0 {
+        encoder.byte(_breakpoint)
+    }
+    var index = 0
+    while index < room_before_a_start {
+        encoder.byte(_breakpoint)
+        index = index + 1
+    }
+    encoder.widens_the_frame_push = true
+}
+
+func note_a_routine_call(at: Integer, routine: Integer, fixups: List<Fixup>) {
+    var fixup = Fixup(at, "", routine)
+    fixups.append(fixup)
+}
+
+# ../../../../documentation/hot_reload.md#what-a-reload-never-writes-is-read-only
+func read_only_labels(program: LowIntermediaryRepresentation.LoweredProgram): List<Integer> {
+    var constants = program.constant_labels.keys()
+    var labels = List<Integer>()
+    var index = 0
+    while index < constants.count {
+        var label = constants[index]
+        if not program.state_names.contains(label) {
+            labels.append(label)
+        }
+        index = index + 1
+    }
+    if program.call_table >= 0 {
+        labels.append(program.call_table)
+    }
+    return labels
+}
+
+# ../../../../documentation/optimizations.md#registers-are-given-out-ahead-of-the-writing
+func let_go_of_the_written(_function: LowIntermediaryRepresentation.LowFunction) { }

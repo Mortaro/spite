@@ -1,3 +1,5 @@
+# ../../../documentation/optimizations.md#why-each-budget-is-there
+
 var program = LowIntermediaryRepresentation.LoweredProgram()
 var operands = LowOptimizationPasses.Operands()
 var checks = LowIntermediaryRepresentation.Checks()
@@ -62,6 +64,8 @@ var _room_in_loops = 400
 var _drop_point = "_cycle_drop_point"
 var _trail_key = "_trail_note"
 var _goodbye = "_cycle_when_due"
+var _goodbye_at_once = "_cycle_drop_point_at_once"
+var _search_at_once = "_cycle_search_at_once"
 var _most_successor_steps = 4000
 
 func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
@@ -378,11 +382,15 @@ func takes_the_address_of(label: Integer): Boolean {
 # ../../../documentation/optimizations.md#a-cycle-is-freed-by-a-count-that-knows-it
 func is_a_drop_point(instruction: Compiler.Instruction): Boolean {
     fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
-    return instruction.function == _drop_point or instruction.function == _goodbye
+    return says_goodbye(instruction.function)
+}
+
+func says_goodbye(name: String): Boolean {
+    return name == _drop_point or name == _goodbye or name == _goodbye_at_once or name == _search_at_once
 }
 
 func calls_a_function_named(name: String): Boolean {
-    if name == _drop_point or name == _goodbye {
+    if says_goodbye(name) {
         return true
     }
     if name.contains("$cold") {

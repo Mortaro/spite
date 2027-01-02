@@ -1,0 +1,50 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+# ../../../../compiler/documentation/high_representation.md#checking-the-first-callers
+func TheFirstCallerOfACopyIsReplayed() {
+    var folder = build.program.joined("scales")
+    var made = Directory(folder)
+    crash made.exists() or made.create()
+    write_the_program(folder)
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", "--build", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "first_callers"
+    var code = building.run()
+    console.print("ended with {code}")
+    var printed = building.read_output_as_string()
+    crash printed
+    var lines = printed.split("\n")
+    lines.each(show_the_check)
+}
+
+func show_the_check(line: String) {
+    var trimmed = line.trimmed
+    if trimmed.starts_with("the first call of") or trimmed.contains("error") {
+        console.print(trimmed)
+    }
+    fallback trimmed.starts_with("first callers: ")
+    var words = trimmed.split(" ")
+    var compared_word = words[2]
+    var another_word = words[4]
+    crash compared_word and another_word
+    var compared: Integer? = compared_word
+    crash compared != null
+    console.print("more than three copies:", compared > 3)
+    console.print("replayed as another:", another_word)
+}
+
+func write_the_program(folder: Path) {
+    var kept_path = build.program.joined("scales.txt")
+    var kept = File(kept_path).read_as_string()
+    crash kept
+    var path = folder.joined("scales.spite")
+    var file = File(path)
+    crash file.write_string(kept)
+}

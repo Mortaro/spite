@@ -1,0 +1,196 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var child = build.program.joined("gone")
+
+var _look_milliseconds = 100
+var _most_looks = 400
+var _looks_of_a_helper = 30
+
+# ../../../../compiler/documentation/hot_reload.md#a-kept-server-ends-with-its-keeper
+func HotReloadAServerEndsWhenItsFolderWentFirst() {
+    ask_linux()
+}
+
+func ask_linux() {
+    fallback build.target_operating_system == "linux"
+    make_a_folder(child)
+    var source_path = child.joined("gone.spite")
+    write_a_text(source_path, "uses console = Console()\n\nfunc Gone() \{\n    console.print(\"gone\")\n}\n")
+    build_it()
+    var alone = held_mark("ALONE")
+    start_a_compiler("--compile-server=ALONE")
+    var alone_port = port_of_the_server("ALONE")
+    take_the_folder()
+    alone.unlock()
+    var alone_ended = has_ended(alone_port)
+    console.print("the server of a program started alone ended:", alone_ended)
+    build_it()
+    var kept = held_mark("KEPT")
+    var watching_path = built_path("compile_server_watch_KEPT")
+    write_a_text(watching_path, "KEPT")
+    start_a_compiler("--watches-the-program=KEPT")
+    start_a_compiler("--keeps-the-compile-server=KEPT")
+    var kept_port = port_of_the_server("KEPT")
+    var keeper_path = built_path("compile_server_keeper_KEPT")
+    var keeper_port: Integer? = text_of(keeper_path)
+    crash keeper_port != null
+    take_the_folder()
+    kept.unlock()
+    var kept_ended = has_ended(kept_port)
+    console.print("the server of a run ended:", kept_ended)
+    var keeper_ended = has_ended(keeper_port)
+    console.print("its keeper ended:", keeper_ended)
+    build_it()
+    var hindered = held_mark("HINDERED")
+    start_a_compiler("--compile-server=HINDERED")
+    var hindered_port = port_of_the_server("HINDERED")
+    var stop_path = built_path("compile_server_stop_HINDERED")
+    make_a_folder(stop_path)
+    hindered.unlock()
+    var hindered_ended = has_ended(hindered_port)
+    console.print("the server whose stop file can't be written ended:", hindered_ended)
+    take_the_folder()
+    build_it()
+    var anew_path = built_path("compile_server_watch_ANEW")
+    write_a_text(anew_path, "ANEW")
+    start_a_compiler("--keeps-the-compile-server=ANEW --writes-the-start")
+    var anew_port = port_of_the_server("ANEW")
+    var anew_keeper_path = built_path("compile_server_keeper_ANEW")
+    var anew_keeper_port: Integer? = text_of(anew_keeper_path)
+    crash anew_keeper_port != null
+    wait_until_the_helper_looks()
+    take_the_folder()
+    build_it()
+    var anew_ended = has_ended(anew_port)
+    console.print("the server of a folder made anew ended:", anew_ended)
+    crash has_ended(anew_keeper_port)
+    var ended_path = built_path("development_start_ended")
+    var ended_file = File(ended_path)
+    var is_told = ended_file.exists()
+    console.print("a folder made anew is told that its start ended:", is_told)
+}
+
+func build_it() {
+    var building = compiler_with("")
+    crash building.run() == 0
+}
+
+func start_a_compiler(flag: String) {
+    var starting = compiler_with(flag)
+    crash starting.start()
+}
+
+func compiler_with(flag: String): Process {
+    var here = program.working_directory()
+    var compiler = program.environment("SPITE_COMPILER")
+    crash here != null and compiler != null
+    var words = [
+        "--development"
+        "--hot-reload"
+        "--build"
+        "--standard-library-path={here}/../../../../standard_library"
+        "--executable-path={child}/.spite/build/gone.exe"
+    ]
+    if not flag.is_empty {
+        flag.split(" ").each(words.append)
+    }
+    var made = Process(compiler, words)
+    made.working_directory = child
+    return made
+}
+
+func built_path(ending: String): Path {
+    var name: Path? = "gone.{ending}"
+    crash name
+    return child.joined(".spite/build").joined(name)
+}
+
+func wait_until_the_helper_looks() {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var kept_path = built_path("development_start_kept")
+    var kept_file = File(kept_path)
+    while not kept_file.exists() {
+        program.sleep(pause)
+    }
+    var looks = 0
+    while looks < _looks_of_a_helper {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+}
+
+func held_mark(id: String): LockedFile {
+    var mark_path = built_path("running_{id}_0.lock")
+    var mark_file = File(mark_path)
+    var held = mark_file.lock()
+    crash held
+    return held
+}
+
+func port_of_the_server(id: String): Integer {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var told_path = built_path("compile_server")
+    var told = text_of(told_path)
+    while not told.ends_with(" {id}") {
+        program.sleep(pause)
+        told = text_of(told_path)
+    }
+    var parts = told.split(" ")
+    var first = parts[0]
+    crash first
+    var port: Integer? = first
+    crash port != null
+    return port
+}
+
+func take_the_folder() {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var folder_path = child.joined(".spite")
+    var folder = Directory(folder_path)
+    while folder.exists() and not folder.remove_all() {
+        program.sleep(pause)
+    }
+}
+
+func has_ended(port: Integer): Boolean {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not is_free(port) {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    if is_free(port) {
+        return true
+    }
+    var socket = Tcp.Client()
+    fallback socket.connect_locally(port) and socket.write_line("stop")
+    socket.close()
+    return false
+}
+
+func is_free(port: Integer): Boolean {
+    var probe = Tcp.Server()
+    fallback probe.listen_locally(port)
+    probe.close()
+    return true
+}
+
+func text_of(path: Path): String {
+    var file = File(path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text != null
+    return text.trimmed
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    crash folder.exists() or folder.create()
+}
+
+func write_a_text(path: Path, text: String) {
+    var file = File(path)
+    crash file.write_string(text)
+}

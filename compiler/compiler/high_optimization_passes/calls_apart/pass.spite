@@ -1,0 +1,422 @@
+# ../../../documentation/optimizations.md#calls-in-a-row-that-write-apart-run-at-once
+
+uses environment = Environment()
+
+var no_program = Model.ProgramModel()
+var no_folders = Mapping.FolderMap()
+var no_table = Symbols.SymbolTable(no_folders)
+var no_resolver = NameResolution.Resolver(no_table)
+var context = HighIntermediaryRepresentation.Building.Context(no_program, no_resolver)
+var values = HighIntermediaryRepresentation.Building.Values(context)
+var high = HighIntermediaryRepresentation.HighProgram(no_program)
+var building = HighOptimizationPasses.FunctionBuilding(high)
+var weights = Proofs.WorkWeights(high)
+var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var library = Mapping.LibraryFile()
+var zeros = HighIntermediaryRepresentation.Building.Collections(context, values)
+var copying = WrittenAsItWas()
+var built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+var least_weight = 1000000
+var checks_made = 0
+var starters = WorkStarters(high)
+var sizes = SizeAsked(high, weights, built_by_key)
+var owner: Model.ClassModel? = null
+var enclosing: HighIntermediaryRepresentation.HighFunction? = null
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.SmallestLists.Pass]
+}
+
+func should_run(starting_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return environment.optimizes_the_program and starting_high.is_optimized and starting_high.collections_are_the_librarys
+}
+
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    crash starting_high.context
+    high = starting_high
+    context = starting_high.context
+    values = HighIntermediaryRepresentation.Building.Values(context)
+    zeros = HighIntermediaryRepresentation.Building.Collections(context, values)
+    building = HighOptimizationPasses.FunctionBuilding(high)
+    weights = Proofs.WorkWeights(high)
+    built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+    high.built_functions.each(note_a_built)
+    starters = WorkStarters(high)
+    sizes = SizeAsked(high, weights, built_by_key)
+    var built = high.built_functions.copy()
+    var index = 0
+    while index < built.count {
+        var function = built[index]
+        var model = high.model.class_named(function.function.owner)
+        if model and not library.holds(model.file.path) {
+            owner = model
+            enclosing = function
+            checks_made = 0
+            overlap_in_block(function.body)
+        }
+        index = index + 1
+    }
+    owner = null
+    enclosing = null
+    building.build_the_needed()
+}
+
+func note_a_built(built: HighIntermediaryRepresentation.HighFunction) {
+    var key = built.function.key
+    built_by_key[key] = built
+}
+
+func overlap_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    block.statements.each(overlap_inside)
+    var index = 0
+    while index < block.statements.count {
+        index = overlapped_from(block, index)
+    }
+}
+
+func overlap_inside(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.If: overlap_in_branches(statement)
+        HighIntermediaryRepresentation.Statements.While: overlap_in_block(statement.body)
+        HighIntermediaryRepresentation.Statements.Block: overlap_in_block(statement)
+        HighIntermediaryRepresentation.Statements.Declare: return
+        HighIntermediaryRepresentation.Statements.Assign: return
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: return
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: return
+        HighIntermediaryRepresentation.Statements.Evaluate: return
+        HighIntermediaryRepresentation.Statements.Return: return
+        HighIntermediaryRepresentation.Statements.Stop: return
+    }
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func overlap_in_branches(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        overlap_in_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            overlap_in_block(current.else_branch)
+        }
+    }
+}
+
+func overlapped_from(block: HighIntermediaryRepresentation.Statements.Block, start: Integer): Integer {
+    var first = heavy_work_at(block, start)
+    if first == null or owner == null or enclosing == null {
+        return start + 1
+    }
+    var run = RunOfWork(high, built_by_key, owner, enclosing.body, weights)
+    var between = List<Compiler.Statement>()
+    var waiting = List<Compiler.Statement>()
+    var end = start + 1
+    var index = start + 1
+    while index < block.statements.count {
+        var statement = block.statements[index]
+        var next = heavy_work_at(block, index)
+        if next {
+            if run.works.is_empty {
+                study(first)
+            }
+            study(next)
+            var is_begun = not run.works.is_empty or run.takes(first)
+            if not is_begun or not run.takes(next) {
+                return ended_at(block, start, end, run, between, index)
+            }
+            waiting.each(between.append)
+            waiting = List<Compiler.Statement>()
+            end = index + 1
+        } else if may_stand_before(statement, run) {
+            waiting.append(statement)
+        } else {
+            return ended_at(block, start, end, run, between, index)
+        }
+        index = index + 1
+    }
+    return ended_at(block, start, end, run, between, index)
+}
+
+func ended_at(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    start: Integer,
+    end: Integer,
+    run: RunOfWork,
+    between: List<Compiler.Statement>,
+    index: Integer,
+): Integer {
+    if run.works.count < 2 {
+        return index
+    }
+    var written_to = overlapped(block, start, end, run, between)
+    return written_to + index - end
+}
+
+func study(work: Work) {
+    work.read_the_operands()
+    work.study(built_by_key)
+}
+
+func heavy_work_at(block: HighIntermediaryRepresentation.Statements.Block, index: Integer): Work? {
+    var statement = block.statements[index]
+    fallback statement and holds_a_call(statement)
+    var work = Work(high, statement)
+    fallback work.is_a_call and not is_on_a_library_singleton(work.call.function)
+    if weights.weight_of_call(work.call) < least_weight {
+        work.size_asked = sizes.question_for(work.call)
+        fallback work.size_asked
+    }
+    var key = work.call.function.key
+    fallback not starters.reaches_a_start(key)
+    return work
+}
+
+func is_on_a_library_singleton(function: Model.FunctionModel): Boolean {
+    var model = high.model.class_named(function.owner)
+    fallback model and model.is_singleton
+    return library.holds(model.file.path)
+}
+
+func holds_a_call(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
+        return statement.value.class == HighIntermediaryRepresentation.Values.Call
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare
+    return statement.value.class == HighIntermediaryRepresentation.Values.Call
+}
+
+# ../../../documentation/optimizations.md#independent-calls-run-at-once-wherever-they-stand
+func may_stand_before(statement: Compiler.Statement, run: RunOfWork): Boolean {
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.is_a_quiet_number
+    var index = 0
+    while index < run.works.count {
+        var work = run.works[index]
+        fallback work.name.is_empty or uses.in_statement(statement, work.name) == 0
+        index = index + 1
+    }
+    return true
+}
+
+func overlapped(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    start: Integer,
+    end: Integer,
+    run: RunOfWork,
+    between: List<Compiler.Statement>,
+): Integer {
+    crash owner and enclosing
+    var first = run.works[0]
+    crash first
+    var asked: Compiler.Value? = null
+    if not run.needing_a_check.is_empty {
+        var last = block.statements[end - 1]
+        crash last
+        var here = HeldHere(enclosing.body, last)
+        var walks = run.walks_of_the_run()
+        if here.finds_one(run.needing_a_check, walks) {
+            return end
+        }
+        checks_made = checks_made + 1
+        var held = HeldApart(high, owner, run)
+        asked = held.asked_as("{enclosing.function.name}$apart{checks_made}")
+        if asked == null {
+            return end
+        }
+    }
+    asked = sizes_then(run, asked)
+    run.works.each(take_its_lists_out_of_the_frame)
+    run.works.each(note_what_its_thread_counts)
+    var written = between.copy()
+    if asked {
+        var at_once = HighIntermediaryRepresentation.Statements.Block(first.line)
+        var in_order = HighIntermediaryRepresentation.Statements.Block(first.line)
+        add_the_empty_answers(written, run)
+        add_as_written(in_order.statements, run)
+        add_at_once(at_once.statements, run, true)
+        var choosing = HighIntermediaryRepresentation.Statements.If(asked, at_once, in_order, first.line, "")
+        written.append(choosing)
+    } else {
+        add_at_once(written, run, false)
+    }
+    var removed = start
+    while removed < end {
+        block.statements.remove_at(start)
+        removed = removed + 1
+    }
+    var index = 0
+    while index < written.count {
+        var statement = written[index]
+        place(block, start + index, statement)
+        index = index + 1
+    }
+    return start + written.count
+}
+
+# ../../../documentation/optimizations.md#a-size-known-only-while-the-program-runs-is-asked-for-first
+func sizes_then(run: RunOfWork, held: Compiler.Value?): Compiler.Value? {
+    var asked = held
+    var boolean = context.boolean()
+    var index = run.works.count - 1
+    while index >= 0 {
+        var work = run.works[index]
+        crash work
+        if work.size_asked {
+            var size = copying.value_of(work.size_asked)
+            if asked {
+                asked = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'and', size, asked, null)
+            } else {
+                asked = size
+            }
+        }
+        index = index - 1
+    }
+    return asked
+}
+
+func place(block: HighIntermediaryRepresentation.Statements.Block, index: Integer, statement: Compiler.Statement) {
+    if index < block.statements.count {
+        block.statements.insert(index, statement)
+        return
+    }
+    block.statements.append(statement)
+}
+
+func add_the_empty_answers(written: List<Compiler.Statement>, run: RunOfWork) {
+    var index = 0
+    while index < run.works.count {
+        var work = run.works[index]
+        if work.declared {
+            var of_type = work.declared.declared_type
+            var nothing = zeros.zero_of(of_type)
+            var made = HighIntermediaryRepresentation.Statements.Declare(work.name, of_type, nothing, work.line, "")
+            written.append(made)
+        }
+        index = index + 1
+    }
+}
+
+func add_as_written(written: List<Compiler.Statement>, run: RunOfWork) {
+    var index = 0
+    while index < run.works.count {
+        var work = run.works[index]
+        var in_order = finished(work, work.call, true)
+        written.append(in_order)
+        index = index + 1
+    }
+}
+
+func finished(work: Work, answer: Compiler.Value, is_declared: Boolean): Compiler.Statement {
+    if work.declared == null {
+        return HighIntermediaryRepresentation.Statements.Evaluate(answer, work.line)
+    }
+    if is_declared {
+        return HighIntermediaryRepresentation.Statements.Assign(work.name, answer, work.line)
+    }
+    var of_type = work.declared.declared_type
+    return HighIntermediaryRepresentation.Statements.Declare(work.name, of_type, answer, work.line, "")
+}
+
+# ../../../documentation/proofs.md#a-list-used-only-as-a-set
+func add_at_once(written: List<Compiler.Statement>, run: RunOfWork, is_declared: Boolean) {
+    var started = run.works.count - 1
+    if run.works.any(searches_what_others_may) {
+        started = run.works.count
+    }
+    var handles = List<Compiler.Value>()
+    var index = 0
+    while index < started {
+        var work = run.works[index]
+        crash work
+        var handle = started_work(written, work, index)
+        handles.append(handle)
+        index = index + 1
+    }
+    if started < run.works.count {
+        var last = run.works[started]
+        var called = copying.value_of(last.call)
+        var run_here = finished(last, called, is_declared)
+        written.append(run_here)
+    }
+    index = 0
+    while index < started {
+        var work = run.works[index]
+        var running = handles[index]
+        crash work and running
+        var joined = HighIntermediaryRepresentation.Values.Conversion(work.call.value_type, 'join', running, "")
+        var joining = finished(work, joined, is_declared)
+        written.append(joining)
+        index = index + 1
+    }
+}
+
+func searches_what_others_may(work: Work): Boolean {
+    crash work.apart
+    return not work.apart.shared_searches.is_empty
+}
+
+# ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
+func started_work(written: List<Compiler.Statement>, work: Work, number: Integer): Compiler.Value {
+    var handle_type = context.resolver.monomorphiser.handle_of("Parallel", work.call.value_type)
+    values.need_the_scheduler(handle_type)
+    high.makes_work = true
+    building.need(work.call.function)
+    building.replaced(work.call.function)
+    var name = "apart{work.line}$running{number}"
+    var called = copying.value_of(work.call)
+    var started = HighIntermediaryRepresentation.Values.Conversion(handle_type, 'into_handle', called, "")
+    var starting = HighIntermediaryRepresentation.Statements.Declare(name, handle_type, started, work.line, "")
+    written.append(starting)
+    return HighIntermediaryRepresentation.Values.LocalRead(handle_type, name)
+}
+
+# ../../../documentation/proofs.md#no-other-thread-counts-a-class
+func note_what_its_thread_counts(work: Work) {
+    crash work.apart
+    work.apart.keep_the_set_calls()
+    var key = work.call.function.key
+    var fresh = high.band_fresh_classes[key]
+    var held = high.band_held_types[key]
+    if fresh != null and held != null {
+        work.apart.fresh_classes.each(fresh.append)
+        work.apart.held_types.each(held.append)
+        return
+    }
+    high.band_fresh_classes[key] = work.apart.fresh_classes.copy()
+    high.band_held_types[key] = work.apart.held_types.copy()
+}
+
+# ../../../documentation/proofs.md#local-and-variadic-lists-in-the-frame
+func take_its_lists_out_of_the_frame(work: Work) {
+    crash enclosing
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var statements = walk.statements_in(enclosing.body)
+    var handed = work.operand_names.copy()
+    var grew = true
+    while grew {
+        var before = handed.count
+        var index = 0
+        while index < statements.count {
+            var statement = statements[index]
+            if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.frame_items > 0 {
+                take_out_of_the_frame(statement, handed)
+            }
+            index = index + 1
+        }
+        grew = handed.count > before
+    }
+}
+
+func take_out_of_the_frame(listed: HighIntermediaryRepresentation.Statements.Declare, handed: List<String>) {
+    var source_name = ""
+    if listed.value and listed.value.class == HighIntermediaryRepresentation.Values.LocalRead {
+        source_name = listed.value.name
+    }
+    fallback handed.contains(listed.name) or handed.contains(source_name)
+    listed.frame_items = 0
+    if not handed.contains(listed.name) {
+        handed.append(listed.name)
+    }
+    fallback not source_name.is_empty and not handed.contains(source_name)
+    handed.append(source_name)
+}

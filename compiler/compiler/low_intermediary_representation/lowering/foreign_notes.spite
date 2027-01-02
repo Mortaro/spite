@@ -1,0 +1,83 @@
+# ../../../documentation/architecture.md#a-report-goes-on-past-c
+
+var no_state = FunctionLoweringState()
+var lowering = FunctionLowering(no_state)
+var machine = MachineWriting(lowering)
+
+var _call_frame_offset = 16
+var _kept_notes_offset = 24
+var _note_offset = 0
+var _outer_offset = 8
+var _size = 16
+
+func ForeignNotes(starting_lowering: FunctionLowering) {
+    lowering = starting_lowering
+    machine = MachineWriting(starting_lowering)
+}
+
+func get_are_kept(): Boolean {
+    return lowering.state.program.foreign_slots >= 0
+}
+
+# ../../../documentation/architecture.md#a-report-goes-on-past-c
+func keep(): Integer {
+    if not are_kept {
+        return -1
+    }
+    var kept = machine.room(_size)
+    var frame = slot_read(_call_frame_offset)
+    machine.stored(kept, _note_offset, frame)
+    var outer = slot_read(_kept_notes_offset)
+    machine.stored(kept, _outer_offset, outer)
+    slot_written(_kept_notes_offset, kept)
+    return kept
+}
+
+# ../../../documentation/architecture.md#a-report-goes-on-past-c
+func give_back(kept: Integer) {
+    fallback kept >= 0
+    var frame = machine.loaded(kept, _note_offset)
+    slot_written(_call_frame_offset, frame)
+    var outer = machine.loaded(kept, _outer_offset)
+    slot_written(_kept_notes_offset, outer)
+}
+
+func innermost(): Integer {
+    if not are_kept {
+        return machine.variable(0)
+    }
+    var kept = slot_read(_kept_notes_offset)
+    return machine.kept(kept)
+}
+
+func frame_of_the_running_call(): Integer {
+    if not are_kept {
+        return machine.constant_of(0)
+    }
+    return slot_read(_call_frame_offset)
+}
+
+func frame_of(kept: Integer): Integer {
+    return machine.loaded(kept, _note_offset)
+}
+
+func outer_of(kept: Integer): Integer {
+    return machine.loaded(kept, _outer_offset)
+}
+
+func slot_read(offset: Integer): Integer {
+    var slot = slot_number(offset)
+    var asking = machine.one_listed(slot)
+    return machine.answered_by_the_system("thread_slot_read", asking)
+}
+
+func slot_written(offset: Integer, value: Integer) {
+    var slot = slot_number(offset)
+    var setting = machine.two_listed(slot, value)
+    machine.system_primitive("thread_slot_written", setting)
+}
+
+func slot_number(offset: Integer): Integer {
+    var slots = machine.data_at(lowering.state.program.foreign_slots)
+    return machine.loaded(slots, offset)
+}

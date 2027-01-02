@@ -1,0 +1,27 @@
+uses console = Console()
+uses program = Program()
+uses code = WrittenCode()
+uses kernel = Linux.Kernel()
+
+# ../../../../documentation/programs.md#asked-to-close
+func NeverAskedToClose() {
+    load "../../../.shared/written_code"
+    var hears = code.has_function("Program._hear_asks_to_close")
+    console.print("hears asks:", hears)
+    var a_moment = Duration(1, 'milliseconds')
+    program.sleep(a_moment)
+    ask_to_close()
+    console.print("the ask ended nothing")
+}
+
+func ask_to_close() {
+    var stat = File("/proc/self/stat").read_as_string()
+    crash stat != null
+    var words = stat.split(" ")
+    var first = words[0]
+    crash first != null
+    var process: Integer? = first
+    crash process != null
+    var asked = kernel.kill(process, 2)
+    crash asked == 0
+}

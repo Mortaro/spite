@@ -10,8 +10,11 @@ var indexing = -1
 var scaling = 0
 var call_end = -1
 var near_jumps = NearJumps()
+var widens_the_frame_push = false
 
 var _no_operation_opcode = 144
+var _empty_register_prefix = 64
+var _push_rbp_opcode = 85
 var _operand_size_prefix = 102
 var _displacement_32_with_scaled_index_operands = 132
 var _move_load_opcode = 139
@@ -29,6 +32,7 @@ var _shift_right_keeping_the_sign_rax_operands = 248
 var _sse_mandatory_prefix = 102
 var _shuffle_whole_opcode = 112
 var _unpack_low_opcode = 20
+var _second_float_everywhere = 85
 var _move_from_xmm_opcode = 126
 var _single_precision_prefix = 243
 var _double_precision_prefix = 242
@@ -504,6 +508,12 @@ func packed_operation(operation_code: Integer, target: Integer, source: Integer)
 func repeat_the_low_float(target: Integer, source: Integer) {
     sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
     byte(0)
+}
+
+# ../../../documentation/optimizations.md#two-neighbouring-numbers-stay-side-by-side-between-blocks
+func take_the_second_float(target: Integer, source: Integer) {
+    sse_operands(_sse_mandatory_prefix, false, _shuffle_whole_opcode, target, source)
+    byte(_second_float_everywhere)
 }
 
 func join_the_low_floats(target: Integer, second: Integer) {
@@ -988,8 +998,22 @@ func compare_rdx_rax() {
     register_operation(57, rdx, rax)
 }
 
+# ../../../documentation/architecture.md#the-unwind-tables
+func get_frame_push_prefix(): Integer {
+    fallback widens_the_frame_push
+    return 1
+}
+
+# ../../../documentation/hot_reload.md#the-parts
+func push_the_frame() {
+    if widens_the_frame_push {
+        byte(_empty_register_prefix)
+    }
+    byte(_push_rbp_opcode)
+}
+
 func prologue(frame_size: Integer) {
-    byte(85)
+    push_the_frame()
     byte(72)
     byte(_move_store_opcode)
     byte(_rbp_from_rsp_operands)

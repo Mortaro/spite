@@ -55,6 +55,7 @@ var fill_features = ""
 var hole_is_text = false
 var made_anew: HighIntermediaryRepresentation.HighFunction? = null
 var made_anew_classes = 0
+var satisfied_count = 0
 var program_classes = List<String>()
 var program_classes_listed = false
 var object_ordinals = Dictionary<String, Integer>()
@@ -62,6 +63,7 @@ var site_ordinals = Dictionary<String, Integer>()
 var reported_texts = Dictionary<String, String>()
 var singleton_arguments = Dictionary<String, List<String>>()
 var known_function_copies = Dictionary<String, Model.FunctionModel>()
+var first_callers = FirstCallers()
 var described_parameters = Dictionary<String, List<String>>()
 var known_copies = Dictionary<String, Model.FunctionModel>()
 var unbuilt_equals = Dictionary<String, Model.FunctionModel>()
@@ -97,6 +99,7 @@ func remember_the_lists() {
     queued_count = context.queued.count
     made_class_count = context.made_classes.count
     synthetic_count = context.synthetic_functions.count
+    satisfied_count = context.satisfied_at_run_time.count
     late_copy_count = context.late_copies.count
     late_copies_written = context.late_copies_written
     reflected_count = context.reflected.count
@@ -159,6 +162,7 @@ func remember_the_dictionaries() {
     reported_texts = context.reported_texts.copy()
     singleton_arguments = context.singleton_arguments.deep_copy()
     known_function_copies = context.known_function_copies.copy()
+    first_callers = context.first_callers.copied()
     described_parameters = context.described_parameters.deep_copy()
     known_copies = context.known_copies.copy()
     unbuilt_equals = context.unbuilt_equals.copy()
@@ -211,6 +215,8 @@ func put_back_the_lists() {
     context.truncate_queued(queued_count)
     context.made_classes.truncate(made_class_count)
     context.synthetic_functions.truncate(synthetic_count)
+    context.satisfied_at_run_time.truncate(satisfied_count)
+    context.satisfied_at_run_time_types.truncate(satisfied_count)
     context.late_copies.truncate(late_copy_count)
     context.late_copies_written = late_copies_written
     context.reflected.truncate(reflected_count)
@@ -283,6 +289,7 @@ func put_back_the_dictionaries() {
     context.reported_texts = reported_texts
     context.singleton_arguments = singleton_arguments
     context.known_function_copies = known_function_copies
+    context.first_callers = first_callers
     context.described_parameters = described_parameters
     context.known_copies = known_copies
     context.unbuilt_equals = unbuilt_equals

@@ -1,0 +1,69 @@
+union Reading {
+    Integer
+    String
+}
+
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var panel = Panel()
+
+var _most_waits = 400
+var _told_by_the_copy = "that the call at line "
+
+func Gauges() {
+    console.print(panel.shown)
+    wait_for("compile_server", "")
+    replace_in(
+        "panel.spite",
+        "    var gauge: Gauge? = 7",
+        "    var kind = \"gauge\"\n    var number = kind.length\n    var gauge: Gauge? = number",
+    )
+    wait_for("compile_server.log", "checked after the swap")
+    replace_in("gauge.spite", "limit: Long = 5", "limit: Long = 5000000000")
+    wait_for("compile_server.log", _told_by_the_copy)
+    var told = text_of("compile_server.log").split(_told_by_the_copy)
+    var place = told[1]
+    if place == null {
+        console.print("no error names the call")
+        return
+    }
+    console.print("the copy is made at line {place.split(" makes")[0]}")
+}
+
+func wait_for(extension: String, text: String) {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not holds(extension, text) and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func holds(extension: String, text: String): Boolean {
+    var path = beside(extension)
+    var file = File(path)
+    return file.exists() and text_of(extension).contains(text)
+}
+
+func beside(extension: String): Path {
+    return build.program.joined(".spite/build/gauges").with_extension(extension)
+}
+
+func text_of(extension: String): String {
+    var path = beside(extension)
+    var file = File(path)
+    var text = file.read_as_string()
+    fallback text
+    return text
+}
+
+func replace_in(name: Path, before: String, after: String) {
+    var path = build.program.joined(name)
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text
+    var changed = text.replace(before, after)
+    crash file.write_string(changed)
+}

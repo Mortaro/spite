@@ -1,0 +1,48 @@
+uses console = Console()
+uses program = Program()
+
+var numbers = List<List<Integer>>()
+var names = List<List<String>>()
+
+var _list_count = 1000
+var _most_bytes_of_a_list_of_one_number = 112
+var _most_bytes_of_a_list_of_one_name = 128
+
+# ../../../../compiler/documentation/optimizations.md#a-buffer-grows-where-its-count-does
+func AListOfOneItemTakesNoMoreRoomThanBefore() {
+    var number_bytes = bytes_of_lists_of_one_number() / _list_count
+    var name_bytes = bytes_of_lists_of_one_name() / _list_count
+    console.print(
+        "a list of one number takes at most {_most_bytes_of_a_list_of_one_number} bytes:",
+        number_bytes <= _most_bytes_of_a_list_of_one_number,
+    )
+    console.print(
+        "a list of one name takes at most {_most_bytes_of_a_list_of_one_name} bytes:",
+        name_bytes <= _most_bytes_of_a_list_of_one_name,
+    )
+    console.print("numbers held: {numbers.count}, names held: {names.count}")
+}
+
+func bytes_of_lists_of_one_number(): Long {
+    var before = program.live_bytes()
+    var index = 0
+    while index < _list_count {
+        var made = List<Integer>()
+        made.append(index)
+        numbers.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}
+
+func bytes_of_lists_of_one_name(): Long {
+    var before = program.live_bytes()
+    var index = 0
+    while index < _list_count {
+        var made = List<String>()
+        made.append("a")
+        names.append(made)
+        index = index + 1
+    }
+    return program.live_bytes() - before
+}

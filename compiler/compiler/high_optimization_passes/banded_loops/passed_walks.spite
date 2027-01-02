@@ -20,6 +20,7 @@ var walked_count = 0
 var answer_slot: Compiler.Value? = null
 var shapes = HighIntermediaryRepresentation.WalkShapes(no_high)
 var answers_made: HighIntermediaryRepresentation.Statements.Declare? = null
+var kept_made: HighIntermediaryRepresentation.Statements.Declare? = null
 
 func PassedWalks(
     starting_program: HighIntermediaryRepresentation.HighProgram,
@@ -44,10 +45,16 @@ func written_walk(statement: Compiler.Statement): HighIntermediaryRepresentation
     made_readers = List<HighIntermediaryRepresentation.HighFunction>()
     answer_slot = null
     answers_made = null
+    kept_made = null
     if statement.class == HighIntermediaryRepresentation.Statements.Evaluate {
         return walk_of_an_evaluation(statement)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        var filters = FilterWalks(this)
+        var filtered = filters.walk_of(statement)
+        if filtered {
+            return filtered
+        }
         return walk_of_a_declaration(statement)
     }
     return null

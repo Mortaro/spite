@@ -436,6 +436,9 @@ place in shared code has to be found and changed for it.
   A list of such a union keeps 16-byte items: take the size from `Meanings.item_size_in`, never a fixed 8
   ([a list item of two words](../../documentation/low_representation.md#a-list-item-of-two-words)).
 
+**A long file is fine when it describes one pass.** A reader follows a pass more easily in one file than through helpers scattered over ten. What goes out is code that
+stands in several places: before you write a walk or a small question, look whether another file has it already (D5779).
+
 ## Building with the cache
 
 An entry is found by what a file says, never by where it lies ([the cache](../../documentation/cache.md)). So a second
@@ -684,8 +687,9 @@ More to know:
    `fixed_point`: the installed compiler builds the source, and each result builds it again until two are the same bytes.
 4. Run all tests once in each build. Run again only what failed. The workbench's task
    [`prove_a_landing`](../../documentation/workbench.md#prove-a-landing) builds, checks the library and does this with one command.
-5. Let the pages follow the language: run their tests with the new compiler and `HEAL=true`
-   ([how](../../../tests/README.md#the-programs-of-the-pages)), repair by hand what it lists, and read `git diff`. A second run changes nothing.
+5. Let the pages and the tests follow the language, before the push: run all tests with the new compiler and `HEAL=true`
+   ([how](../../../tests/README.md#the-programs-of-the-tests-follow-too)), repair by hand what it lists, and read `git diff`. Commit what it
+   wrote on its own. A second run changes nothing.
 
 A change to how a development build starts is also held to a big program:
 the workbench's task [`compare_starts`](../../documentation/workbench.md#hold-a-start-to-an-older-compiler).

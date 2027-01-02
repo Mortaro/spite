@@ -1,0 +1,126 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+
+var readings = List<Integer>()
+var bodies = List<Integer>()
+var _most_readings_for_a_body = 4
+var _short_chain = 10
+var _long_chain = 40
+
+# ../../../../compiler/documentation/architecture.md#counting-the-readings-of-the-waits-question
+func TheWaitsQuestionReadsEachBodyAFewTimes() {
+    count_the_readings("short_chain", "ShortChain", _short_chain)
+    count_the_readings("long_chain", "LongChain", _long_chain)
+    crash readings.count == 2 and bodies.count == 2
+    var short = readings[0]
+    var long = readings[1]
+    var short_bodies = bodies[0]
+    var long_bodies = bodies[1]
+    crash short and long and short_bodies and long_bodies
+    var few = short <= _most_readings_for_a_body * short_bodies and long <= _most_readings_for_a_body * long_bodies
+    console.print("at most four readings for each body:", few)
+    var further_calls = _long_chain - _short_chain
+    console.print("each further call adds at most four readings:", long - short <= _most_readings_for_a_body * further_calls)
+}
+
+func count_the_readings(name: Path, constructor: String, steps: Integer) {
+    var folder = build.program.joined(name)
+    var made = Directory(folder)
+    if not made.exists() {
+        crash made.create()
+    }
+    write_the_frame(folder, name, constructor, steps)
+    write_the_workers(folder, steps)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler
+    var library = "--standard-library-path={here}/../../../../standard_library"
+    var building = Process(compiler, ["--release", library])
+    building.working_directory = folder
+    building.with_errors = true
+    building.environment_variables["SPITE_COMPILER_CHECKS"] = "waits_readings"
+    var code = building.run()
+    crash code != null
+    var printed = building.read_output_as_string()
+    crash printed
+    console.print("{name}: ended with {code}")
+    var lines = printed.split("\n")
+    lines.each(take_the_count)
+}
+
+func take_the_count(line: String) {
+    var trimmed = line.trimmed
+    fallback trimmed.starts_with("waits readings: ")
+    var words = trimmed.split(" ")
+    var count_word = words[2]
+    var bodies_word = words[4]
+    crash count_word and bodies_word
+    var count: Integer? = count_word
+    var body_count: Integer? = bodies_word
+    crash count and body_count
+    readings.append(count)
+    bodies.append(body_count)
+}
+
+func write_the_frame(folder: Path, name: Path, constructor: String, steps: Integer) {
+    var lines = List<String>()
+    lines.append("uses console = Console()")
+    lines.append("uses program = Program()")
+    lines.append("")
+    lines.append("var workers = Workers()")
+    lines.append("var frames = 0")
+    lines.append("")
+    lines.append("func {constructor}() \{")
+    lines.append("    while frames < 3 \{")
+    lines.append("        frames = frames + 1")
+    var index = 0
+    while index < steps {
+        lines.append("        workers.step_{index}()")
+        index = index + 1
+    }
+    lines.append("        rest()")
+    lines.append("    }")
+    lines.append("    console.print(\"frames:\", frames)")
+    lines.append("}")
+    lines.append("")
+    lines.append("func rest() \{")
+    lines.append("    var pause = Duration(1, 'milliseconds')")
+    lines.append("    program.sleep(pause)")
+    lines.append("}")
+    var file_name: Path? = "{name}.spite"
+    crash file_name
+    var path = folder.joined(file_name)
+    write_the_lines(path, lines)
+}
+
+func write_the_workers(folder: Path, steps: Integer) {
+    var lines = List<String>()
+    lines.append("uses program = Program()")
+    lines.append("")
+    lines.append("var done = 0")
+    var index = 0
+    while index < steps {
+        var next = index + 1
+        lines.append("")
+        lines.append("func step_{index}() \{")
+        lines.append("    done = done + 1")
+        if next < steps {
+            lines.append("    step_{next}()")
+        } else {
+            lines.append("    var pause = Duration(1, 'milliseconds')")
+            lines.append("    program.sleep(pause)")
+        }
+        lines.append("}")
+        index = index + 1
+    }
+    var path = folder.joined("workers.spite")
+    write_the_lines(path, lines)
+}
+
+func write_the_lines(path: Path, lines: List<String>) {
+    var text = lines.join("\n")
+    var file = File(path)
+    crash file.write_string("{text}\n")
+}

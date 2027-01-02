@@ -1,0 +1,37 @@
+# ../../../documentation/optimizations.md#calls-in-a-row-that-write-apart-run-at-once
+
+var _known = Dictionary<String, Boolean>()
+var _built_by_key = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
+
+func WorkStarters(high: HighIntermediaryRepresentation.HighProgram) {
+    var index = 0
+    while index < high.built_functions.count {
+        var built = high.built_functions[index]
+        var key = built.function.key
+        _built_by_key[key] = built
+        index = index + 1
+    }
+}
+
+func reaches_a_start(key: String): Boolean {
+    var known = _known[key]
+    if known != null {
+        return known
+    }
+    var built = _built_by_key[key]
+    fallback built
+    _known[key] = false
+    var walk = Proofs.FixpointLoops.ValueWalk()
+    var is_one = walk.values_in(built.body).any(starts_work)
+    _known[key] = is_one
+    return is_one
+}
+
+func starts_work(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.Conversion {
+        return value.kind == 'into_handle'
+    }
+    fallback value.class == HighIntermediaryRepresentation.Values.Call
+    var key = value.function.key
+    return reaches_a_start(key)
+}

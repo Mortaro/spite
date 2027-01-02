@@ -33,7 +33,7 @@ var _continue_searching = 0
 var _frame_continues_the_search = 1
 var _unwinding_flags = 6
 var _time_state_size = 16
-var _foreign_slots_size = 24
+var _foreign_slots_size = 32
 var _trail_bytes = 1088
 var _trail_key = "_trail_note"
 var _flights_table_size = 80
@@ -268,6 +268,8 @@ func lowered(): LowIntermediaryRepresentation.LoweredProgram {
     }
     var brackets = WaitBrackets(program)
     brackets.bracket_every_wait()
+    var once = OnceDropPoints(program)
+    once.collect_at_once()
     keep_what_the_calls_write()
     return program
 }
@@ -908,6 +910,7 @@ func take_the_foreign_slots(lowering: FunctionLowering) {
     take_a_foreign_slot(lowering, slots, 0)
     take_a_foreign_slot(lowering, slots, 8)
     take_a_foreign_slot(lowering, slots, 16)
+    take_a_foreign_slot(lowering, slots, 24)
 }
 
 func take_a_foreign_slot(lowering: FunctionLowering, slots: Integer, offset: Integer) {

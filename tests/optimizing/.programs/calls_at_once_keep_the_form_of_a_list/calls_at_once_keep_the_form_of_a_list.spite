@@ -1,0 +1,91 @@
+uses console = Console()
+uses program = Program()
+
+var _known_count = 500
+
+# ../../../../compiler/documentation/optimizations.md#calls-in-a-row-that-write-apart-run-at-once
+func CallsAtOnceKeepTheFormOfAList() {
+    two_queues()
+    two_sets()
+    one_list_two_search()
+    two_lists_two_search()
+    ["two_queues", "two_sets", "two_lists_two_search"].each(show)
+    var queued = lines_with("drain", "remove_first$queue(")
+    console.print("takes from the front without moving the rest:", queued > 0)
+    var indexed = lines_with("collect", "contains$set(")
+    console.print("searches through an index:", indexed > 0)
+    var looked_up = lines_with("look_up", "contains$set(")
+    console.print("searches a list it was handed through an index:", looked_up > 0)
+}
+
+func two_queues() {
+    var nothing = List<Integer>()
+    var first = Finder(nothing)
+    var second = Finder(nothing)
+    first.drain()
+    second.drain()
+    console.print("two queues:", first.taken, second.taken)
+}
+
+func two_sets() {
+    var nothing = List<Integer>()
+    var first = Finder(nothing)
+    var second = Finder(nothing)
+    first.collect()
+    second.collect()
+    console.print("two sets:", first.found, second.found)
+}
+
+func one_list_two_search() {
+    var known = numbers()
+    var first = Finder(known)
+    var second = Finder(known)
+    first.look_up()
+    second.look_up()
+    console.print("one list, two search:", first.found, second.found)
+}
+
+func two_lists_two_search() {
+    var known = numbers()
+    var also_known = numbers()
+    var first = Finder(known)
+    var second = Finder(also_known)
+    first.look_up()
+    second.look_up()
+    console.print("two lists, two search:", first.found, second.found)
+}
+
+func numbers(): List<Integer> {
+    var known = List<Integer>()
+    while known.count < _known_count {
+        known.append(known.count * 2)
+    }
+    return known
+}
+
+func show(name: String) {
+    var started = lines_with(name, "into_handle")
+    console.print("{name} starts on the pool:", started > 0)
+}
+
+func lines_with(function_name: String, wanted: String): Integer {
+    var path = program.executable_path()
+    crash path
+    var written_path = path.with_extension("high_ir.txt")
+    var written = File(written_path).read_as_string()
+    crash written != null
+    var lines = written.split("\n")
+    var is_inside = false
+    var counted = 0
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if line.starts_with("function ") {
+            is_inside = line.contains(".{function_name}(")
+        } else if is_inside and line.contains(wanted) {
+            counted = counted + 1
+        }
+        index = index + 1
+    }
+    return counted
+}

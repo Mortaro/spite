@@ -1,6 +1,8 @@
 var state = VectorLoopState()
 
 var _no_limit = -2
+var _top_bit_of_a_long = 63
+var _top_bit_of_an_integer = 31
 
 func GuardTranslating(starting_state: VectorLoopState) {
     state = starting_state
@@ -28,7 +30,7 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
         make_a_guard(compare, left_kind, right_kind)
         return
     }
-    if left_kind < 0 or right_kind < 0 or not compare.is_signed {
+    if left_kind < 0 or right_kind < 0 {
         state.failed = true
         return
     }
@@ -43,10 +45,29 @@ func translate_a_compare(compare: LowIntermediaryRepresentation.Instructions.Com
     step.left = lanes.lane_in(compare.left, format, false)
     step.right = lanes.lane_in(compare.right, format, false)
     fallback not state.failed
+    var tells_apart = compare.comparison != 'equal' and compare.comparison != 'not_equal'
+    if not compare.is_signed and tells_apart {
+        step.left = with_the_sign_turned(step.left, format)
+        step.right = with_the_sign_turned(step.right, format)
+    }
     var lane = lanes.new_lane(format)
     step.target = lane
     state.looping.body.append(step)
     lanes.set_lane(target, lane)
+}
+
+# ../../../documentation/optimizations.md#a-comparison-without-a-sign-runs-in-lanes
+func with_the_sign_turned(lane: Integer, format: LowIntermediaryRepresentation.Vector.Step.Format): Integer {
+    var lanes = Lanes(state)
+    var translating = Translating(state)
+    var one: Long = 1
+    var top = _top_bit_of_an_integer
+    if format == 'whole_64' {
+        top = _top_bit_of_a_long
+    }
+    var top_bit = one.shifted_left(top)
+    var sign = lanes.number_lane(top_bit, format)
+    return translating.whole_step('bits_xor', format, lane, sign)
 }
 
 func is_zero(register: Integer): Boolean {

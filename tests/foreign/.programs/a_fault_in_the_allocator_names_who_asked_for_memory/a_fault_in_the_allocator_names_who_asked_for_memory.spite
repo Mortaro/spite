@@ -1,0 +1,31 @@
+uses console = Console()
+
+var fixture = DynamicLibrary()
+
+func AFaultInTheAllocatorNamesWhoAskedForMemory() {
+    crash fixture.load_file("fixture.so")
+    fixture.declarations["take_the_last_page_of_its_chunk"] = DynamicLibrary.FunctionDeclaration(
+        "take_the_last_page_of_its_chunk",
+        [DynamicLibrary.Argument("block", Buffer)],
+        Nothing,
+    )
+    var block = Buffer()
+    while block.filled_bytes < 128 {
+        block.append_long_little_endian(block.filled_bytes)
+    }
+    var call = DynamicLibrary.Call(fixture.declarations["take_the_last_page_of_its_chunk"])
+    call.arguments["block"] = block
+    call.call()
+    console.print("before the fault")
+    fill()
+}
+
+func fill() {
+    var head = Link(null, 0)
+    var index = 0
+    while index < 100000 {
+        head = Link(head, index)
+        index = index + 1
+    }
+    console.print("never printed", head.length)
+}

@@ -1,0 +1,36 @@
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    called: String,
+    member: String,
+    member_type: Model.Type?,
+    element_shown: String,
+): Validators.Answer {
+    fallback called.starts_with("map_") and not member.is_empty
+    crash member_type
+    fallback context.is_boolean(member_type)
+    var shown_member = member
+    if member.starts_with("get_") {
+        var length = member.length
+        var sliced_shown_member = member.slice(4, length)
+        crash sliced_shown_member != null
+        shown_member = sliced_shown_member
+    }
+    return mistake_of_a_mapped_test(context, called, shown_member, element_shown)
+}
+
+func mistake_of_a_mapped_test(
+    context: HighIntermediaryRepresentation.Building.Context,
+    called: String,
+    member: String,
+    element: String,
+): Validators.Answer {
+    return mistake(
+        context,
+        "'{called}': the member '{member}' of '{element}' is a Boolean, but 'map_' needs it to be a value to collect, not a test: write 'filter_{member}()' to keep the elements it is true for, 'count_{member}()' to count them, or 'any_{member}()' or 'all_{member}()' to ask whether any or all of them pass",
+    )
+}
+
+func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    return rules.mistake(context, text)
+}

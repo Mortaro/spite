@@ -402,6 +402,7 @@ build with `--release --inspect=low-ir` and read `.spite/build/<name>.low_ir.txt
 | an object made on the heap | an `allocate` line with its `class_key=`. One kept in the frame is `room for N bytes in the frame` |
 | a text literal | `address of data N` when it is read from the program, an `allocate ... class_key=String` or a room in the frame when it is made on each evaluation |
 | a call that lets the frame go on while it waits | a function `<name>$step` |
+| calls in a row that run at once | a local `apart<line>$running<number>` for each call started beside the others |
 | a singleton that takes its lock | a call of `_waits_lock` |
 | a counted write of a link | a `retain` right before the store |
 | where a value is let go | a note `site: ` at each drop, and `proven, no drop written: ` where a drop is left out, each with the name, its line and why |

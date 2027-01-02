@@ -1,0 +1,39 @@
+var _mix = 1009
+var _rounds = 1000000
+var _ledger: Ledger
+var _seed: Integer
+
+func Worker(seed: Integer, ledger: Ledger) {
+    _seed = seed
+    _ledger = ledger
+}
+
+func work() {
+    var round = 0
+    while round < _rounds {
+        _ledger.note(round * 7 + _seed)
+        round = round + 1
+    }
+}
+
+func work_directly() {
+    var round = 0
+    while round < _rounds {
+        _ledger.total = (_ledger.total * 5 + round + _seed) % _mix
+        round = round + 1
+    }
+}
+
+func work_from(start: Integer) {
+    _ledger.note(start)
+    work()
+}
+
+func worked(): Integer {
+    work()
+    return _ledger.total
+}
+
+func get_written(): Integer {
+    return _ledger.total
+}

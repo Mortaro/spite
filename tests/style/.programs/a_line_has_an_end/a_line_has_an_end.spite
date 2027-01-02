@@ -1,15 +1,17 @@
 uses console = Console()
 uses program = Program()
+uses ports = FreePort()
 
 var server = Tcp.Server()
 var secret_server = Tls.Server()
 var sender = Sender()
 
-var _port = 47949
-var _secret_port = 47950
+var _port = ports.take_for("first")
+var _secret_port = ports.take_for("second")
 var _longest_line = 67108864
 
 func ALineHasAnEnd() {
+    load "../../../.shared/free_port"
     var asked = program.environment("SENDS")
     if asked != null {
         sender.send(asked)
@@ -76,6 +78,7 @@ func start(sends: String) {
     crash path
     var child = Process(path, [])
     child.environment_variables["SENDS"] = sends
+    ports.give_to(child)
     crash child.start()
 }
 

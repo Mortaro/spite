@@ -667,9 +667,9 @@ its read is the error everywhere.
   whose enums list the value, or a member of that name, is an error. A question member `is_alive` may be asked as
   `filter_alive()`, `count_alive()` and so on when the class has no member `alive`. Every
   template takes the exact name of the member: `map_name()` collects each `name`, and `map_colors()` each `colors`, also when there
-  is a `color`. The older plural (`map_names()` for `name`) still works where no member has that name; write the exact one. A template
+  is a `color`. The plural of a member (`map_names()` for `name`) is an error that names `map_name`. A template
   of your own answering `List<member.class>` is named the same way (`collect_<member: AttributeDeclaration>()`). Over a list of a union, a name that
-  is both a member class and an attribute every member has (`count_wheels`) is an error: rename one.
+  is both a member class and an attribute every member has (`count_wheel`) is an error: rename one.
 - A `while` that only walks a list doing what one of these does (`var index = 0`, `while index <
   items.count`, `total = total + items[index].price`, `index = index + 1`) is rewritten to
   `var total = items.sum_price()` for you (`fixed: this 'while' walked every element of 'items' only to add up
@@ -1516,7 +1516,7 @@ its read is the error everywhere.
   placed, one has `tree_node.parent == null`. Two `{children}` only where one stands at a time (`if`/`else`, `switch` cases).
   `{children}` inside `<Camera>` proves `find_first_parent(Camera)` for every child passed there (not from a brace in a live
   block, nor when the class writes its own `children`).
-- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`, `{section.items}` in a `while` over sections, `{items.filter_is_on()}`. `append`, `insert`, `remove_at`,
+- A list in a brace is placed and followed: `{items}`, `{store.items}`, `{visible_items()}`, `{section.items}` in a `while` over sections, `{items.filter_is_on()}`, `{grid.items}` of a `Grid<Lamp>`. `append`, `insert`, `remove_at`,
   `clear`, a sort or a new list in the attribute changes the tree at once, and entries that stay are not touched. Build no
   `while` that only writes `{item}`. `null` places nothing. An append costs the same in a long list as in a short one, at the
   top of a constructor and inside another component's tag; in an `if` or `while`, or with a `set_children` of its own, it looks at every entry.

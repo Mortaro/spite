@@ -140,6 +140,8 @@ var wordless_class_ids = Dictionary<Integer, Boolean>()
 
 var _threads_can_enter = false
 var _knows_whether_threads_enter = false
+var _noted_functions = 0
+var _noted_keys = Dictionary<String, Boolean>()
 
 # ../../documentation/optimizations.md#whether-threads-can-enter-is-asked-before-lowering
 func get_uses_threads(): Boolean {
@@ -250,8 +252,23 @@ func note_made_once(key: String, kind: String) {
     }
 }
 
+# ../../documentation/low_representation.md#what-the-program-holds-is-looked-up
+func note_the_lowered() {
+    var index = _noted_functions
+    while index < lowered_functions.count {
+        var function = lowered_functions[index]
+        _noted_keys[function.key] = true
+        index = index + 1
+    }
+    _noted_functions = index
+}
+
+# ../../documentation/low_representation.md#what-the-program-holds-is-looked-up
 func has_lowered(key: String): Boolean {
-    var index = 0
+    if _noted_keys.contains(key) {
+        return true
+    }
+    var index = _noted_functions
     while index < lowered_functions.count {
         var function = lowered_functions[index]
         if function.key == key {

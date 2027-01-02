@@ -1,0 +1,122 @@
+uses console = Console()
+
+var original: Path
+var copy: Path
+
+var _names = List<String>()
+var _texts = List<String>()
+var _is_for_a_person = false
+
+# README.md#the-programs-of-the-tests-follow-too
+func HealedProgram(starting_original: Path, starting_copy: Path) {
+    original = starting_original
+    copy = starting_copy
+}
+
+# README.md#the-programs-of-the-tests-follow-too
+func writes_back(printed: List<String>): Boolean {
+    compare_below(null, printed)
+    fallback not _is_for_a_person
+    var index = 0
+    while index < _names.count {
+        var name: Path? = _names[index]
+        var text = _texts[index]
+        crash name and text != null
+        var path = original.joined(name)
+        var file = File(path)
+        crash file.write_string(text)
+        console.print("healed: {path}")
+        index = index + 1
+    }
+    return true
+}
+
+func compare_below(inside: Path?, printed: List<String>) {
+    var where = copy
+    if inside {
+        where = copy.joined(inside)
+    }
+    var folder = Directory(where)
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: compare_a_folder(inside, entry, printed)
+            File: compare_a_file(inside, entry, printed)
+        }
+        index = index + 1
+    }
+}
+
+func compare_a_folder(inside: Path?, folder: Directory, printed: List<String>) {
+    fallback not folder.folder_name.starts_with(".")
+    var child: Path? = folder.folder_name
+    crash child
+    var below = joined(inside, child)
+    compare_below(below, printed)
+}
+
+func compare_a_file(inside: Path?, file: File, printed: List<String>) {
+    var child: Path? = file.file_name
+    fallback child and child.extension == "spite"
+    var name = joined(inside, child)
+    var written_path = original.joined(name)
+    var written_file = File(written_path)
+    if not written_file.exists() {
+        console.print("not healed: {written_path}: the compiler made this file, and the program has none")
+        _is_for_a_person = true
+        return
+    }
+    var written = text_of(written_path)
+    var healed = text_of(file.path)
+    fallback written != healed
+    var before = Spelling(written)
+    var after = Spelling(healed)
+    if before.is_spelled_the_same(after) {
+        _names.append(name)
+        _texts.append(healed)
+        return
+    }
+    var at = before.first_difference(after)
+    var line = before.line_number(at)
+    var was = before.line_at(at)
+    var becomes = after.line_at(at)
+    var repairs = repairs_in(printed)
+    console.print("for a person: {written_path}:{line}: '{was}' would become '{becomes}' ({repairs})")
+    _is_for_a_person = true
+}
+
+func repairs_in(printed: List<String>): String {
+    var repairs = List<String>()
+    var index = 0
+    while index < printed.count {
+        var line = printed[index]
+        if line.contains(": fixed: ") {
+            var message = line.split(": fixed: ").last
+            crash message != null
+            var repair = message.split(" (in ")[0]
+            crash repair != null
+            if not repairs.contains(repair) {
+                repairs.append(repair)
+            }
+        }
+        index = index + 1
+    }
+    return repairs.join("; ")
+}
+
+func joined(inside: Path?, child: Path): Path {
+    if inside {
+        return inside.joined(child)
+    }
+    return child
+}
+
+func text_of(path: Path): String {
+    var file = File(path)
+    var text = file.read_as_string()
+    crash text != null
+    return text.replace("\r\n", "\n")
+}

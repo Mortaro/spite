@@ -1,0 +1,196 @@
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+
+var built = Dictionary<String, List<HighIntermediaryRepresentation.HighFunction>>()
+var answers = Dictionary<String, Boolean>()
+var name = ""
+var escapes = false
+var depth = 0
+
+var _deepest = 8
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func is_only_called(callee: String, index: Integer): Boolean {
+    var asked = "{callee}#{index}"
+    var known = answers[asked]
+    if known != null {
+        return known
+    }
+    fallback depth < _deepest
+    var found = built[callee]
+    fallback found and not found.is_empty
+    answers[asked] = false
+    var answer = true
+    var place = 0
+    while place < found.count and answer {
+        var function = found[place]
+        answer = only_calls_its_parameter(function, index)
+        place = place + 1
+    }
+    answers[asked] = answer
+    return answer
+}
+
+func only_calls_its_parameter(function: HighIntermediaryRepresentation.HighFunction, index: Integer): Boolean {
+    var parameters = function.function.parameters
+    fallback index < parameters.count
+    var parameter = parameters[index]
+    fallback not parameter.is_variadic
+    var outer_name = name
+    var outer_escapes = escapes
+    name = parameter.name
+    escapes = false
+    depth = depth + 1
+    in_a_block(function.body)
+    depth = depth - 1
+    var answer = not escapes
+    name = outer_name
+    escapes = outer_escapes
+    return answer
+}
+
+func in_a_block(block: HighIntermediaryRepresentation.Statements.Block?) {
+    fallback block
+    var index = 0
+    while index < block.statements.count and not escapes {
+        var statement = block.statements[index]
+        in_a_statement(statement)
+        index = index + 1
+    }
+}
+
+func in_a_statement(statement: Compiler.Statement) {
+    switch statement {
+        HighIntermediaryRepresentation.Statements.Declare: in_a_declare(statement)
+        HighIntermediaryRepresentation.Statements.Assign: in_an_assign(statement)
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: in_both(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: in_both(statement.object, statement.value)
+        HighIntermediaryRepresentation.Statements.Evaluate: in_both(statement.value, statement.waited)
+        HighIntermediaryRepresentation.Statements.If: in_an_if(statement)
+        HighIntermediaryRepresentation.Statements.While: in_a_while(statement)
+        HighIntermediaryRepresentation.Statements.Return: in_a_value(statement.value)
+        HighIntermediaryRepresentation.Statements.Stop: in_a_stop(statement)
+        HighIntermediaryRepresentation.Statements.Block: in_a_block(statement)
+    }
+}
+
+func in_a_declare(declare: HighIntermediaryRepresentation.Statements.Declare) {
+    if declare.name == name or declare.hides == name {
+        escapes = true
+        return
+    }
+    in_a_value(declare.value)
+}
+
+func in_an_assign(assign: HighIntermediaryRepresentation.Statements.Assign) {
+    if assign.name == name {
+        escapes = true
+        return
+    }
+    in_a_value(assign.value)
+}
+
+func in_a_stop(stop: HighIntermediaryRepresentation.Statements.Stop) {
+    stop.shown.each(in_a_value)
+    in_a_value(stop.then)
+}
+
+# ../../../documentation/architecture.md#an-else-if-chain-is-walked-in-a-loop
+func in_an_if(branch: HighIntermediaryRepresentation.Statements.If) {
+    var link: HighIntermediaryRepresentation.Statements.If? = branch
+    while link {
+        var current = link
+        in_both(current.condition, current.decided_condition)
+        in_a_block(current.then_branch)
+        link = current.else_if
+        if link == null {
+            in_a_block(current.else_branch)
+        }
+    }
+}
+
+func in_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
+    in_a_value(loop.condition)
+    in_a_block(loop.body)
+}
+
+func in_both(left: Compiler.Value?, right: Compiler.Value?) {
+    in_a_value(left)
+    in_a_value(right)
+}
+
+func in_a_value(value: Compiler.Value?) {
+    switch value {
+        HighIntermediaryRepresentation.Values.LocalRead: in_a_local_read(value)
+        HighIntermediaryRepresentation.Values.AttributeRead: in_a_value(value.object)
+        HighIntermediaryRepresentation.Values.Call: in_a_call(value)
+        HighIntermediaryRepresentation.Values.MakeObject: value.arguments.each(in_a_value)
+        HighIntermediaryRepresentation.Values.MachineOperation: in_both(value.left, value.right)
+        HighIntermediaryRepresentation.Values.Negation: in_a_value(value.negated)
+        HighIntermediaryRepresentation.Values.ForeignCall: in_a_foreign_call(value)
+        HighIntermediaryRepresentation.Values.Class.Membership: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.PresenceTest: in_a_value(value.tested)
+        HighIntermediaryRepresentation.Values.Conversion: in_a_value(value.converted)
+        HighIntermediaryRepresentation.Values.Function.Value: in_a_value(value.receiver)
+        HighIntermediaryRepresentation.Values.Function.ValueCall: in_a_value_call(value)
+        HighIntermediaryRepresentation.Values.NumberRoom: in_both(value.made, value.number)
+        HighIntermediaryRepresentation.Values.ShapeCall: in_a_shape_call(value)
+        HighIntermediaryRepresentation.Values.Class.OfValue: in_a_value(value.described)
+        HighIntermediaryRepresentation.Values.Function.Fact: return
+        HighIntermediaryRepresentation.Values.WholeNumber: return
+        HighIntermediaryRepresentation.Values.DecimalNumber: return
+        HighIntermediaryRepresentation.Values.TextConstant: return
+        HighIntermediaryRepresentation.Values.NullConstant: return
+        HighIntermediaryRepresentation.Values.ThisRead: return
+        HighIntermediaryRepresentation.Values.Class.Object: return
+        Null: return
+    }
+}
+
+func in_a_local_read(read: HighIntermediaryRepresentation.Values.LocalRead) {
+    fallback read.name == name
+    escapes = true
+}
+
+func is_the_parameter(value: Compiler.Value?): Boolean {
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead
+    return value.name == name
+}
+
+func in_a_value_call(call: HighIntermediaryRepresentation.Values.Function.ValueCall) {
+    if not is_the_parameter(call.called) {
+        in_a_value(call.called)
+    }
+    call.arguments.each(in_a_value)
+}
+
+func in_a_call(call: HighIntermediaryRepresentation.Values.Call) {
+    in_a_value(call.receiver)
+    var index = 0
+    while index < call.arguments.count {
+        var argument = call.arguments[index]
+        if is_the_parameter(argument) {
+            hand_on(call.function.key, index)
+        } else {
+            in_a_value(argument)
+        }
+        index = index + 1
+    }
+}
+
+func hand_on(callee: String, index: Integer) {
+    var outer_name = name
+    var outer_escapes = escapes
+    var handed_on = is_only_called(callee, index)
+    name = outer_name
+    escapes = outer_escapes or not handed_on
+}
+
+func in_a_foreign_call(call: HighIntermediaryRepresentation.Values.ForeignCall) {
+    in_a_value(call.library)
+    call.arguments.each(in_a_value)
+}
+
+func in_a_shape_call(call: HighIntermediaryRepresentation.Values.ShapeCall) {
+    in_a_value(call.receiver)
+    call.arguments.each(in_a_value)
+}

@@ -360,8 +360,11 @@ func call_through(
         target = making.new_register()
         making.state.function.answer_decimal_size = making.decimal_size_of(signature.answer)
     }
+    var notes = ForeignNotes(making)
+    var kept = notes.keep()
     var called = LowIntermediaryRepresentation.Instructions.CallAt(target, address, arguments, false, -1, 0)
     making.emit(called)
+    notes.give_back(kept)
     leave(making, entered)
     var answered = LowIntermediaryRepresentation.Instructions.Return(target, -1, false)
     making.emit(answered)
@@ -412,8 +415,11 @@ func call_through_held_back(
         target = making.new_register()
         making.state.function.answer_decimal_size = making.decimal_size_of(signature.answer)
     }
+    var notes = ForeignNotes(making)
+    var kept = notes.keep()
     var called = LowIntermediaryRepresentation.Instructions.CallAt(target, address, arguments, false, -1, 0)
     making.emit(called)
+    notes.give_back(kept)
     making_counting.release_because(owner, _held_back_owner)
     leave(making, entered)
     var answered = LowIntermediaryRepresentation.Instructions.Return(target, -1, false)

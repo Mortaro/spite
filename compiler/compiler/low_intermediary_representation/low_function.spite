@@ -27,7 +27,6 @@ var register_ranges: RegisterRanges? = null
 var proven_drops = List<DropSite>()
 var limited_loops = List<LimitedLoop>()
 var packed_pairs = 0
-var saved_by_pairs = 0
 var ranges_asked: Long = 0
 var blocks_walked: Long = 0
 var lists_of_free_blocks = List<Integer>()
@@ -66,6 +65,30 @@ func get_allocates_anything(): Boolean {
             index = index + 1
         }
         block_index = block_index + 1
+    }
+    return false
+}
+
+# ../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func get_may_loop(): Boolean {
+    var block_index = 0
+    while block_index < blocks.count {
+        var block = blocks[block_index]
+        if goes_back(block, block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func goes_back(block: LowBlock, block_index: Integer): Boolean {
+    fallback block.instructions.last
+    if block.instructions.last.class == Instructions.Jump {
+        return block.instructions.last.block <= block_index
+    }
+    if block.instructions.last.class == Instructions.Branch {
+        return block.instructions.last.when_true <= block_index or block.instructions.last.when_false <= block_index
     }
     return false
 }
