@@ -41,6 +41,7 @@ var walk_shown = ""
 var program_mentions = Dictionary<String, Owned.Mentions>()
 var mentioning: Owned.MentioningFunctions? = null
 var reached_values: Owned.ReachedValues? = null
+var held_lists = HeldLists()
 var walked_function: HighIntermediaryRepresentation.HighFunction? = null
 var mentioned_functions = 0
 var answer_slot: Compiler.Value? = null
@@ -223,11 +224,14 @@ func band_a_loop(
     index: Integer,
     loop: HighIntermediaryRepresentation.Statements.While,
 ) {
+    held_lists.take_out_of(loop.body, not owner.is_singleton)
     var banded = banded_loop(loop)
     if banded {
+        held_lists.declare_in(banded)
         block.statements[index] = banded
         return
     }
+    held_lists.put_back()
     band_in_block(loop.body)
 }
 
@@ -398,6 +402,10 @@ func banded_loop(
     if not is_proven {
         var reason = proof.why_refused
         note_in_order(loop, list_class, reason)
+        return null
+    }
+    if held_lists.is_written_by(proof.own_written) {
+        note_in_order(loop, list_class, "its passes write the attribute that holds a list they append to")
         return null
     }
     if places.reads_one_of(list_place, owner.key, proof.own_written) {
