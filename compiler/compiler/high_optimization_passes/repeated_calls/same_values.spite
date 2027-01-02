@@ -1,10 +1,114 @@
 # ../../../documentation/proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same
 
 var slots = HighIntermediaryRepresentation.Building.AttributeSlots()
+var aliases = Dictionary<String, Compiler.Value>()
+var walk = Proofs.FixpointLoops.ValueWalk()
+var declared = Dictionary<String, Integer>()
+var assigned = Dictionary<String, Boolean>()
+var alias_reads = Dictionary<String, List<String>>()
 var program: Model.ProgramModel
 
 func SameValues(starting_program: Model.ProgramModel) {
     program = starting_program
+}
+
+# ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func note_the_aliases_in(body: HighIntermediaryRepresentation.Statements.Block?) {
+    forget_every_alias()
+    var named = Dictionary<String, Compiler.Value>()
+    declared = Dictionary<String, Integer>()
+    assigned = Dictionary<String, Boolean>()
+    var statements = walk.statements_in(body)
+    var index = 0
+    while index < statements.count {
+        var statement = statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            var times = declared[statement.name]
+            if times == null {
+                times = 0
+            }
+            declared[statement.name] = times + 1
+            if not statement.hides.is_empty {
+                assigned[statement.name] = true
+            }
+            if statement.value and statement.value.value_type.kind == 'object' and is_a_plain_read(statement.value) {
+                named[statement.name] = statement.value
+            }
+        } else if statement.class == HighIntermediaryRepresentation.Statements.Assign {
+            assigned[statement.name] = true
+        }
+        index = index + 1
+    }
+    var names = named.keys()
+    index = 0
+    while index < names.count {
+        var name = names[index]
+        var original = named[name]
+        crash original
+        var read_names = List<String>()
+        var reads = List<String>()
+        note_what_is_read(original, read_names, reads)
+        read_names.append(name)
+        if read_names.all(is_a_steady_name) {
+            aliases[name] = original
+            if not reads.is_empty {
+                alias_reads[name] = reads
+            }
+        }
+        index = index + 1
+    }
+}
+
+func forget_every_alias() {
+    aliases = Dictionary<String, Compiler.Value>()
+    alias_reads = Dictionary<String, List<String>>()
+}
+
+# ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func forget_the_aliases_changed_by(changes: Effects) {
+    var names = alias_reads.keys()
+    var no_names = List<String>()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var reads = alias_reads[name]
+        crash reads
+        if changes.may_change_what_reads(no_names, reads) or reads.any(changes.reaches.is_a_back_reference) {
+            aliases.remove_at(name)
+        }
+        index = index + 1
+    }
+}
+
+func is_a_steady_name(name: String): Boolean {
+    var times = declared[name]
+    return (times == null or times == 1) and not assigned.contains(name)
+}
+
+func is_a_plain_read(value: Compiler.Value): Boolean {
+    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
+        fallback value.object
+        return is_a_plain_read(value.object)
+    }
+    return value.class == HighIntermediaryRepresentation.Values.LocalRead or value.class == HighIntermediaryRepresentation.Values.ThisRead
+}
+
+# ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func resolved(value: Compiler.Value): Compiler.Value {
+    var found = value
+    var steps = 0
+    while steps <= aliases.count {
+        if found.class != HighIntermediaryRepresentation.Values.LocalRead {
+            return found
+        }
+        var original = aliases[found.name]
+        if original == null {
+            return found
+        }
+        found = original
+        steps = steps + 1
+    }
+    return found
 }
 
 func are_the_same_call(
@@ -28,7 +132,9 @@ func are_the_same_or_missing(first: Compiler.Value?, second: Compiler.Value?): B
     return are_the_same(first, second)
 }
 
-func are_the_same(first: Compiler.Value, second: Compiler.Value): Boolean {
+func are_the_same(given_first: Compiler.Value, given_second: Compiler.Value): Boolean {
+    var first = resolved(given_first)
+    var second = resolved(given_second)
     if first.class == HighIntermediaryRepresentation.Values.LocalRead {
         return is_the_same_local(first, second)
     }

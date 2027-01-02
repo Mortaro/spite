@@ -1,0 +1,131 @@
+type Pair {
+    left: Spot
+    right: Spot
+}
+
+uses console = Console()
+uses program = Program()
+
+var written = List<String>()
+var kept = List<Spot>()
+var visits = 0
+var replaced_sizes = 0
+
+# ../../../../compiler/documentation/proofs.md#a-row-made-for-a-call-borrows-its-items
+func ARowReadAfterItsCallCountsNeither() {
+    var path = program.executable_path()
+    crash path
+    var depth = 3
+    if path.written.is_empty {
+        depth = 4
+    }
+    var lefts = List<Spot>()
+    var rights = List<Spot>()
+    var index = 0
+    while index < 10 {
+        var left = Spot(index)
+        lefts.append(left)
+        var right = Spot(index * 2)
+        rights.append(right)
+        index = index + 1
+    }
+    var read = read_after_the_call(lefts, rights, depth)
+    var last = last_after_the_call(lefts, rights, depth)
+    kept_after_the_call(lefts, rights, depth)
+    replaced_after_the_call(lefts, rights, depth)
+    var first = lefts[0]
+    crash first
+    console.print(read, last.size, kept.count, first.size, replaced_sizes, visits > 0)
+    read_the_low_ir()
+    var class_name = "ARowReadAfterItsCallCountsNeither"
+    var read_counts = lines_with("{class_name}.read_after_the_call:", "retain ")
+    console.print("items of a row read after its call, counted:", read_counts)
+    var answered_counts = lines_with("{class_name}.last_after_the_call:", "retain ")
+    console.print("items of a row whose item is answered after its call, counted:", answered_counts > 0)
+    var replaced_counts = lines_with("{class_name}.replaced_after_the_call:", "retain ")
+    console.print("items of a row whose list is written after its call, counted:", replaced_counts > 0)
+}
+
+func read_after_the_call(lefts: List<Spot>, rights: List<Spot>, depth: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var row = {left: lefts[index], right: rights[index]}
+        total = total + weighed(row, depth)
+        total = total + row.left.size + row.right.name.length
+        index = index + 1
+    }
+    return total
+}
+
+func last_after_the_call(lefts: List<Spot>, rights: List<Spot>, depth: Integer): Spot {
+    crash lefts[1]
+    crash rights[1]
+    var row = {left: lefts[1], right: rights[1]}
+    var total = weighed(row, depth)
+    if total > 1000000 {
+        return row.right
+    }
+    return row.left
+}
+
+func kept_after_the_call(lefts: List<Spot>, rights: List<Spot>, depth: Integer) {
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var row = {left: lefts[index], right: rights[index]}
+        if weighed(row, depth) % 2 == 0 {
+            kept.append(row.left)
+        }
+        index = index + 1
+    }
+}
+
+func replaced_after_the_call(lefts: List<Spot>, rights: List<Spot>, depth: Integer) {
+    var index = 0
+    while index < lefts.count and index < rights.count {
+        var row = {left: lefts[index], right: rights[index]}
+        var total = weighed(row, depth)
+        lefts[index] = Spot(total)
+        replaced_sizes = replaced_sizes + row.left.size
+        index = index + 1
+    }
+}
+
+func weighed(row: Pair, depth: Integer): Integer {
+    visits = visits + 1
+    if depth <= 0 {
+        return row.left.size + row.right.size
+    }
+    return weighed(row, depth - 1) + weighed(row, depth - 2)
+}
+
+func read_the_low_ir() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var low_path = "{stem}.low_ir.txt"
+    var text_path: Path? = low_path
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    written = text.split("\n")
+}
+
+func lines_with(function: String, wanted: String): Integer {
+    var inside = false
+    var was_found = false
+    var found = 0
+    var index = 0
+    while index < written.count {
+        var line = written[index]
+        if line.starts_with("function ") {
+            inside = line.starts_with("function {function}")
+            was_found = was_found or inside
+        } else if inside and line.contains(wanted) {
+            found = found + 1
+        }
+        index = index + 1
+    }
+    crash was_found
+    return found
+}

@@ -16,6 +16,9 @@ var joined = List<Joined>()
 var loops_around = 0
 var hoisted_count = 0
 var joined_count = 0
+var named_as = "repeated"
+var only_where_aliased = false
+var given_names = List<String>()
 
 func must_run_after(): List<Class> {
     return [HighOptimizationPasses.EmptiedCalls.Pass]
@@ -60,12 +63,28 @@ func is_called_by_c(built: HighIntermediaryRepresentation.HighFunction): Boolean
 func share_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
     fallback built.is_from_the_source
     asked = Dictionary<String, Integer>()
+    given_names = List<String>()
     loops_around = 0
     count_in(built.body)
     var counts = asked.values()
     fallback counts.any(is_more_than_once)
+    note_the_aliases_in(built.body)
+    fallback not only_where_aliased or not same.aliases.is_empty
     var known = List<KnownCall>()
     share_in(built.body, known)
+}
+
+# ../../../documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func note_the_aliases_in(body: HighIntermediaryRepresentation.Statements.Block) {
+    same.note_the_aliases_in(body)
+    if not given_names.any(same.aliases.contains) {
+        same.forget_every_alias()
+    }
+    fallback not same.alias_reads.is_empty
+    var reached = reaches_of_the_program()
+    var changes = Effects(reached)
+    changes.note_a_block(body)
+    same.forget_the_aliases_changed_by(changes)
 }
 
 func is_more_than_once(count: Integer): Boolean {
@@ -86,6 +105,7 @@ func count_in_a_statement(statement: Compiler.Statement) {
             before = 0
         }
         asked[key] = before + 1 + loops_around
+        note_what_is_given(call)
     }
     if statement.class == HighIntermediaryRepresentation.Statements.If {
         count_in_branches(statement)
@@ -95,6 +115,18 @@ func count_in_a_statement(statement: Compiler.Statement) {
         loops_around = loops_around - 1
     } else if statement.class == HighIntermediaryRepresentation.Statements.Block {
         count_in(statement)
+    }
+}
+
+func note_what_is_given(call: HighIntermediaryRepresentation.Values.Call) {
+    var reads = List<String>()
+    if call.receiver {
+        same.note_what_is_read(call.receiver, given_names, reads)
+    }
+    var index = 0
+    while index < call.arguments.count {
+        same.note_what_is_read(call.arguments[index], given_names, reads)
+        index = index + 1
     }
 }
 
@@ -386,7 +418,7 @@ func joined_before(statement: Compiler.Statement, known: List<KnownCall>): List<
 
 func joined_as(join: Joined, line: Integer): HighIntermediaryRepresentation.Statements.Declare {
     joined_count = joined_count + 1
-    var name = "repeated$joined{joined_count}"
+    var name = "{named_as}$joined{joined_count}"
     var answer_type = join.call.value_type
     var nothing_yet = HighIntermediaryRepresentation.Values.WholeNumber(answer_type, 0, false)
     var way = 0
@@ -430,7 +462,7 @@ func lifted_out_of(
     var effects = Effects(reached)
     effects.note_a_statement(loop)
     hoisted_count = hoisted_count + 1
-    var name = "repeated${hoisted_count}"
+    var name = "{named_as}${hoisted_count}"
     var noted = known_as(name, call)
     fallback not effects.may_change(noted) and only_asks(loop.condition)
     var copy = HighOptimizationPasses.BodyCopy(this)

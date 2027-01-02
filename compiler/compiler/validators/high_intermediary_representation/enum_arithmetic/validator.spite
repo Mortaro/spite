@@ -1,0 +1,90 @@
+var sites = HighIntermediaryRepresentation.Building.FixableSite()
+var plainly = Validators.HighIntermediaryRepresentation.SwappedComparison.Validator()
+
+# ../../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    left_type: Model.Type,
+    right_type: Model.Type,
+    asked: Model.Type?,
+    values: HighIntermediaryRepresentation.Building.Values,
+): Validators.Answer {
+    fallback left_type.kind == 'enumeration' and not left_type.is_nullable
+    var missing = missing_operation(binary.operator)
+    fallback missing != ""
+    crash binary.left
+    crash binary.right
+    var printer = Printers.Spite.ExpressionPrinter(binary)
+    var written = printer.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(left_type)
+    var article = rules.article_of(shown)
+    var would_be = "'{written}' would be {article} '{shown}', and an enum has no {missing}"
+    var right = right_type.present()
+    if not context.is_a_number(right) and right.kind != 'enumeration' {
+        return rules.mistake(context, would_be)
+    }
+    var fitting = HighIntermediaryRepresentation.Building.Fitting(context, values)
+    if not is_turned_around(binary.operator) or not fitting.takes_an_enum_number(right) {
+        var left_printer = Printers.Spite.ExpressionPrinter(binary.left)
+        var left_text = left_printer.text()
+        var right_printer = Printers.Spite.ExpressionPrinter(binary.right)
+        var right_text = right_printer.text()
+        var sign = printer.operator_text(binary.operator)
+        return rules.mistake(
+            context,
+            "{would_be}: write 'var number: Integer = {left_text}' on the line above, then 'number {sign} {right_text}'",
+        )
+    }
+    var turned = AbstractSyntaxTree.Shapes.Expressions.BinaryExpression(binary.right, binary.operator, binary.left)
+    var turned_printer = Printers.Spite.ExpressionPrinter(turned)
+    var turned_text = turned_printer.text()
+    if asks_a_number(context, asked) and plainly.reads_plainly(binary.right) {
+        var tree = sites.tree_of_a_value(context, binary)
+        if tree {
+            return rules.fix_in_the_writing(context, "swap the sides to '{turned_text}'")
+        }
+    }
+    return rules.mistake(context, "{would_be}: write '{turned_text}' for its number")
+}
+
+# ../../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func check_a_minus(
+    context: HighIntermediaryRepresentation.Building.Context,
+    unary: AbstractSyntaxTree.Shapes.Expressions.UnaryExpression,
+    operand_type: Model.Type,
+): Validators.Answer {
+    var enum_type = operand_type.present()
+    fallback enum_type.kind == 'enumeration'
+    crash unary.operand
+    var printer = Printers.Spite.ExpressionPrinter(unary.operand)
+    var written = printer.text()
+    var rules = Validators.HighIntermediaryRepresentation.EveryRule()
+    var shown = context.shown(enum_type)
+    var article = rules.article_of(shown)
+    return rules.mistake(
+        context,
+        "'-{written}' would be {article} '{shown}', and an enum has no negative: write 'var number: Integer = {written}' on the line above, then '-number'",
+    )
+}
+
+func is_turned_around(operator: AbstractSyntaxTree.Tokens.Token.Kind): Boolean {
+    return operator == 'plus' or operator == 'star'
+}
+
+func asks_a_number(context: HighIntermediaryRepresentation.Building.Context, asked: Model.Type?): Boolean {
+    fallback asked
+    var present = asked.present()
+    return context.is_a_number(present)
+}
+
+func missing_operation(operator: AbstractSyntaxTree.Tokens.Token.Kind): String {
+    var kinds: List<AbstractSyntaxTree.Tokens.Token.Kind> = ['plus', 'minus', 'star', 'slash', 'percent']
+    var names = ["sum", "difference", "product", "quotient", "remainder"]
+    var place = kinds.index_of(operator)
+    fallback place != null
+    var name = names[place]
+    fallback name
+    return name
+}

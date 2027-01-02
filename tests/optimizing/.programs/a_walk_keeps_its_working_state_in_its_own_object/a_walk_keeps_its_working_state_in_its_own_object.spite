@@ -1,0 +1,44 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _count = 20000
+
+# ../../../../compiler/documentation/proofs.md#a-pass-that-writes-its-own-object-first-gets-a-copy-per-band
+func AWalkKeepsItsWorkingStateInItsOwnObject() {
+    load "../../../.shared/written_code"
+    var cars = cars_made()
+    var meter = Meter()
+    meter.measure_all(cars)
+    var heat = heat_of(cars)
+    console.print("heat:", heat, "last:", meter.total)
+    var running = RunningMeter()
+    running.measure_all(cars)
+    var running_heat = heat_of(cars)
+    console.print("running:", running_heat, "carried:", running.carried)
+    var banded = code.has_function("AWalkKeepsItsWorkingStateInItsOwnObject.Meter.measure_all$band1")
+    console.print("a walk that writes its state first runs in bands:", banded)
+    var running_banded = code.has_function("AWalkKeepsItsWorkingStateInItsOwnObject.RunningMeter.measure_all$band1")
+    console.print("a walk that reads its state first runs in bands:", running_banded)
+}
+
+func cars_made(): List<Car> {
+    var cars = List<Car>()
+    var index = 0
+    while index < _count {
+        var car = Car(index)
+        cars.append(car)
+        index = index + 1
+    }
+    return cars
+}
+
+func heat_of(cars: List<Car>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < cars.count {
+        var car = cars[index]
+        total = total + car.heat * (index % 7 + 1)
+        index = index + 1
+    }
+    return total
+}

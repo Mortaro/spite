@@ -236,7 +236,7 @@ func changes_nothing_read_before(
         }
         index = index + 1
     }
-    fallback moved.all(was_found)
+    fallback moved.all(was_found_or_runs_nothing)
     fallback not unwritten_keys.any(may_have_an_effect)
     if not moved_keys.any(may_have_an_effect) {
         return true
@@ -269,8 +269,10 @@ func asks_for_a_count(key: String): Boolean {
     return key.starts_with("List_of_") and name == library_members.list_count
 }
 
-func was_found(name: String): Boolean {
-    return found_names.contains(name)
+# ../../documentation/fixes.md#a-call-moves-to-a-line-of-its-own
+func was_found_or_runs_nothing(name: String): Boolean {
+    var asks_a_class = name == library_members.class_satisfies_type or name == library_members.class_has_function
+    return asks_a_class or found_names.contains(name)
 }
 
 func may_have_an_effect(key: String): Boolean {

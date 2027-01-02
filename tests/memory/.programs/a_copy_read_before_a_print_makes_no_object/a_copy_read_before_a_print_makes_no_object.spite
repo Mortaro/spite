@@ -1,0 +1,54 @@
+uses console = Console()
+
+var _kept_numbers = 300
+var _rounds = 100
+var _shown_every = 50
+
+# ../../../../compiler/documentation/proofs.md#a-copy-nothing-changes-is-the-original
+func ACopyReadBeforeAPrintMakesNoObject() {
+    var kept = List<Integer>()
+    var index = 0
+    while index < _kept_numbers {
+        kept.append(index)
+        index = index + 1
+    }
+    read_and_printed(kept)
+    changed_and_printed(kept)
+}
+
+func read_and_printed(kept: List<Integer>) {
+    var round = 0
+    while round < _rounds {
+        var beside = kept.copy()
+        var first = total_weight(kept)
+        var second = total_weight(beside)
+        if round % _shown_every == 0 {
+            console.print("read {round}: {first} {second}")
+        }
+        round = round + 1
+    }
+}
+
+func changed_and_printed(kept: List<Integer>) {
+    var round = 0
+    while round < _rounds {
+        var beside = kept.copy()
+        var first = total_weight(kept)
+        beside.append(round)
+        var second = total_weight(beside)
+        if round % _shown_every == 0 {
+            console.print("changed {round}: {first} {second}")
+        }
+        round = round + 1
+    }
+}
+
+func total_weight(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        total = total + from[index] * 3
+        index = index + 1
+    }
+    return total
+}

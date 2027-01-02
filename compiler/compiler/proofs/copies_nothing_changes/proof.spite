@@ -101,15 +101,20 @@ func judge(statements: List<Compiler.Statement>, at: Integer) {
     declared_after = List<String>()
     declared_after.append(statement.name)
     keeps_nothing = true
+    var last_use = LastUse()
+    var last = last_use.of(statements, at, statement.name)
+    var while_it_lives = List<Compiler.Statement>()
     var index = at + 1
-    while index < statements.count {
+    while index <= last {
         var later = statements[index]
+        crash later
         follow_a_statement(later)
+        while_it_lives.append(later)
         index = index + 1
     }
     fallback keeps_nothing
     var harmless = numbers_of_other_classes()
-    fallback assignments.writes_only_to(harmless, statements, at + 1)
+    fallback assignments.writes_only_to(harmless, while_it_lives, 0)
     statement.shares_the_original = true
 }
 

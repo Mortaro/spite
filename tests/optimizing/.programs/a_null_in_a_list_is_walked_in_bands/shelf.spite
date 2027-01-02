@@ -1,0 +1,53 @@
+union Entry {
+    Page
+    Note
+}
+
+var entries = List<Entry?>()
+
+var _steps = 2000
+var _mix = 1000003
+var _number: Integer
+
+func Shelf(number: Integer) {
+    _number = number
+    var page = Page()
+    var note = Note()
+    entries.append(null)
+    entries.append(page)
+    entries.append(note)
+}
+
+func each_write_it() {
+    var step = 0
+    var work = 0
+    while step < _steps {
+        work = (work * 31 + _number + step) % _mix
+        step = step + 1
+    }
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Page {
+            entry.total = entry.total + 1 + work * 0
+        } else if entry.class == Note {
+            entry.length = entry.length + 2 + work * 0
+        }
+        index = index + 1
+    }
+}
+
+func get_total(): Integer {
+    var sum = 0
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == Page {
+            sum = sum + entry.total
+        } else if entry.class == Note {
+            sum = sum + entry.length
+        }
+        index = index + 1
+    }
+    return sum
+}

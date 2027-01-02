@@ -1,0 +1,33 @@
+var _largest: UnsignedLong = 18446744073709551615
+var _next_to_largest: UnsignedLong = 18446744073709551614
+var _past_a_long: UnsignedLong = 9223372036854775808
+var _places: Dictionary<UnsignedLong, Integer> = {
+    1: 1
+    2: 2
+    3: 3
+    4: 4
+    5: 5
+    6: 6
+    7: 7
+    8: 8
+    18446744073709551614: 9
+    18446744073709551615: 10
+}
+
+# ../../../compiler/documentation/optimizations.md#a-dictionary-that-never-changes-is-looked-up-by-its-keys
+func test_the_largest_numbers_are_found_in_a_constant_dictionary() {
+    var key: UnsignedLong = 1
+    while key < 9 {
+        var expected: Integer? = key
+        crash place_of(key) == expected
+        key = key + 1
+    }
+    crash place_of(_next_to_largest) == 9
+    crash place_of(_largest) == 10
+    crash place_of(_past_a_long) == null
+    crash place_of(0) == null
+}
+
+func place_of(key: UnsignedLong): Integer? {
+    return _places[key]
+}

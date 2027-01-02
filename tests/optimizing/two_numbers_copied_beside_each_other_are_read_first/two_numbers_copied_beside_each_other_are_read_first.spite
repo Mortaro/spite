@@ -1,0 +1,25 @@
+# ../../../compiler/documentation/optimizations.md#two-neighbouring-numbers-are-computed-at-once
+func test_two_numbers_copied_beside_each_other_are_read_first() {
+    var corners = List<Corner>()
+    var index = 0
+    while index < 40 {
+        var corner = Corner(3.0 + index, 4.0 + index)
+        corners.append(corner)
+        index = index + 1
+    }
+    var spots = corners.map(spot_of)
+    var doubles = spots.map(doubled)
+    var spot = spots[20]
+    var double = doubles[20]
+    crash spot and double
+    crash spot.x == 23.0 and spot.y == 24.0
+    crash double.x == 46.0 and double.y == 48.0
+}
+
+func spot_of(corner: Corner): Spot {
+    return Spot(corner.left, corner.top)
+}
+
+func doubled(spot: Spot): Spot {
+    return Spot(spot.x * 2.0, spot.y * 2.0)
+}

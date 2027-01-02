@@ -1,0 +1,128 @@
+uses console = Console()
+uses program = Program()
+
+var numbers = List<Integer>()
+var crate = Crate()
+
+var _kept_numbers = 300
+
+# ../../../../compiler/documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func ACallGivenAnUntouchedCopyIsMadeOnce() {
+    var index = 0
+    while index < 1000 {
+        numbers.append(index % 10)
+        crate.weights.append(index % 7)
+        index = index + 1
+    }
+    var answers = [
+        asked_of_a_copy
+        asked_of_a_copied_object
+        asked_of_a_copy_handed_on
+        asked_of_a_changed_copy
+        asked_of_a_copy_changed_before
+    ]
+    console.print(answers)
+    asked_then_printed()
+    show_how_often_each_is_asked()
+}
+
+# ../../../../compiler/documentation/optimizations.md#a-call-given-a-copy-nothing-changes-is-the-same-call
+func show_how_often_each_is_asked() {
+    var path = program.executable_path()
+    crash path
+    var stem = path.with_extension("")
+    var text_path: Path? = "{stem}.high_ir.txt"
+    crash text_path
+    var text = File(text_path).read_as_string()
+    crash text != null
+    var functions = text.split("\nfunction ACallGivenAnUntouchedCopyIsMadeOnce.")
+    var index = 0
+    while index < functions.count {
+        var function = functions[index].split("\nfunction ").first
+        crash function != null
+        var name = function.split("(").first
+        crash name != null
+        if name.contains("asked_") and not name.contains("often") {
+            var calls = calls_in(function, "_weight(")
+            var copies = calls_in(function, ".copy(")
+            console.print("{name}: {calls} calls, {copies} copies")
+        }
+        index = index + 1
+    }
+}
+
+func calls_in(function: String, mark: String): Integer {
+    var calls = 0
+    var lines = function.lines()
+    var index = 0
+    while index < lines.count {
+        var code = lines[index].split(" | ").first
+        crash code != null
+        if code.contains(mark) {
+            calls = calls + 1
+        }
+        index = index + 1
+    }
+    return calls
+}
+
+func total_weight(from: List<Integer>): Integer {
+    var total = 0
+    var index = 0
+    while index < from.count {
+        total = total + from[index] * 3
+        index = index + 1
+    }
+    return total
+}
+
+func get_asked_of_a_copy(): Integer {
+    var beside = numbers.copy()
+    var first = total_weight(numbers)
+    var second = total_weight(beside)
+    return first * 2 + second
+}
+
+func get_asked_of_a_copied_object(): Integer {
+    var other = crate.copy()
+    var first = crate.crate_weight
+    var second = other.crate_weight
+    return first - second
+}
+
+func get_asked_of_a_copy_handed_on(): Integer {
+    var first = total_weight(numbers)
+    var copy_from = numbers.copy()
+    var second = total_weight(copy_from)
+    return first - second
+}
+
+func get_asked_of_a_changed_copy(): Integer {
+    var beside = numbers.copy()
+    var first = total_weight(numbers)
+    beside.append(9)
+    var second = total_weight(beside)
+    return second - first
+}
+
+func get_asked_of_a_copy_changed_before(): Integer {
+    var beside = numbers.copy()
+    beside[0] = 9
+    var first = total_weight(numbers)
+    var second = total_weight(beside)
+    return second - first
+}
+
+func asked_then_printed() {
+    var kept = List<Integer>()
+    var index = 0
+    while index < _kept_numbers {
+        kept.append(index)
+        index = index + 1
+    }
+    var beside = kept.copy()
+    var first = total_weight(kept)
+    var second = total_weight(beside)
+    console.print("first {first}")
+    console.print("second {second}")
+}
