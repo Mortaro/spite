@@ -18,7 +18,7 @@ point at each other, and how to look for a leak.
 - **Numbers, `Boolean`s and enum values** are copied wherever they go.
 - **Everything else is shared**: objects, lists, dictionaries, texts. Assigning one, passing it, storing it or returning it gives another reference to
   the same object.
-- **Each object counts its references.** When the last one goes, its `drop()` runs if it has one, it lets go of what it holds, and it is freed.
+- **Each object counts its references.** When the last one goes, its `dispose_foreign_resources()` runs if it has one, it lets go of what it holds, and it is freed.
 
 The count costs one addition or subtraction where a reference is kept or let go, and the compiler leaves out those that it can prove are not needed.
 
@@ -192,7 +192,7 @@ a copy: tower 0
 the original: world 1
 ```
 
-## `drop()` only gives back what C gave
+## `dispose_foreign_resources()` only gives back what C gave
 
 When the last reference to an object goes, everything it holds goes with it, in the same line. A file lock shows it: `lock()` waits until nobody
 holds the lock, and here it doesn't have to wait, because the first lock went when `write_first` ended.
@@ -220,11 +220,11 @@ first
 second
 ```
 
-You write nothing for this, and most classes never need more. Only a class that holds something C gave it, such as a handle, has a `func drop()`
+You write nothing for this, and most classes never need more. Only a class that holds something C gave it, such as a handle, has a `func dispose_foreign_resources()`
 that gives it back ([foreign_libraries.md](foreign_libraries.md#a-binding-speaks-spite) shows one). It runs once, right before the object is freed.
 It is called for you and never by name.
 
-| In a `drop()` | |
+| In a `dispose_foreign_resources()` | |
 |---|---|
 | calling C, or a function that does nothing but one such call | yes |
 | reading anything, `if`, `while` and `crash` | yes |
@@ -233,7 +233,7 @@ It is called for you and never by name.
 | a line that only lets go, such as `list = null`, or `list.clear()` of a list nothing else holds | the compiler takes it out, since that happens by itself |
 | anything else, such as printing, counting or closing an object it holds | an error |
 
-```gdscript title=a_drop_that_prints/resource.spite
+```gdscript title=a_disposal_that_prints/resource.spite
 uses console = Console()
 
 var name: String
@@ -242,33 +242,33 @@ func Resource(starting_name: String) {
     name = starting_name
 }
 
-func drop() {
+func dispose_foreign_resources() {
     console.print("dropped", name)
 }
 ```
-```gdscript title=a_drop_that_prints/a_drop_that_prints.spite entry error
+```gdscript title=a_disposal_that_prints/a_disposal_that_prints.spite entry error
 uses console = Console()
 
-func ADropThatPrints() {
+func ADisposalThatPrints() {
     var resource = Resource("first")
     console.print("using", resource.name)
 }
 ```
 ```diagnostic
-'drop' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes
+'dispose_foreign_resources' only gives things back to C, but this does more in 'print' than one call to C: do it in a function called by name before the object goes
 ```
 
 So what your program does never depends on when an object is freed. Something that has to happen, such as saying goodbye to the other side
 of a connection, gets a function with a name, and you call it.
 
 What a statement makes and nothing keeps goes with that statement: in `var count = keeper.count_of([Lamp("a")])` the list and its lamp are gone, and the
-lamp's `drop()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
+lamp's `dispose_foreign_resources()` has run, before the next line. So `room.lamp = null` frees a lamp only the room held, wherever the lamp was made.
 
-When a whole structure goes, an object's own `drop()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
+When a whole structure goes, an object's own `dispose_foreign_resources()` runs first, and then those of what it holds: the items of a list in their order, the attributes in
 the order of the class. When a tree goes with the last hold on any of its objects, a leaf too, they run from the root down, as if the root had been
 let go.
 
-The `drop()` of a singleton runs at the end of the program, in [an order](classes_and_files.md#singletons) that lets it use any other singleton.
+The `dispose_foreign_resources()` of a singleton runs at the end of the program, in [an order](classes_and_files.md#singletons) that lets it use any other singleton.
 
 ## Self-referential classes and unions just work
 
@@ -537,7 +537,7 @@ nobody is left
 ```
 
 The parent stays whole: its attributes and all its other children stay too. So one small child kept in a list can
-keep a large family in memory. To keep the child alone, cut the link: `player.team = null`. The parent's `drop()`
+keep a large family in memory. To keep the child alone, cut the link: `player.team = null`. The parent's `dispose_foreign_resources()`
 runs once, when the last held child is let go. Reading the parent through a held child costs what every read of an
 object costs. The work is done when nobody holds the parent any more: it then looks through the children it holds.
 
@@ -617,7 +617,7 @@ Past 1,000 parents linked to each other that way, the next one let go is not kep
 ### Every other cycle is freed by a count that knows it
 
 When the compiler can't tell who holds whom, it counts, and it looks for cycles where a reference to such an object is let go. A cycle that nothing
-outside holds any more is freed. First every `drop()` in it runs, while all the objects are still there, and then the memory goes:
+outside holds any more is freed. First every `dispose_foreign_resources()` in it runs, while all the objects are still there, and then the memory goes:
 
 ```gdscript title=joined_pair_doc/person.spite
 var partner: Person? = null
@@ -658,9 +658,9 @@ the pair is gone
 ```
 
 The search costs about as much as the objects it looks at. In a program that keeps at most three objects of such cycles, a cycle is freed at the end of
-the statement that let it go, before the next one runs, so a `drop()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
+the statement that let it go, before the next one runs, so a `dispose_foreign_resources()` in it comes when you expect it: after `person = null`, after `people.clear()`, or after
 a call that did one of these. In a program with a larger structure of such objects the search runs less often as the structure grows, so a cycle and its
-`drop()`s wait for a later one, and at worst three times as much waits to be freed as is in use. A structure let go where nothing repeats,
+`dispose_foreign_resources()` calls wait for a later one, and at worst three times as much waits to be freed as is in use. A structure let go where nothing repeats,
 in a function the program calls from one place only and outside every loop, is searched right there, whatever its size. At the end of the
 program everything is freed.
 

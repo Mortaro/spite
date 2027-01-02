@@ -247,14 +247,14 @@ An attribute, a call, a getter and a text with a hole stay, because a called fun
 loop goes on out of the loop around it. What stays is asked in every pass. The machine code only works out some of its values once
 ([optimizations.md](optimizations.md#what-a-loop-does-not-change-is-computed-before-it)).
 
-### A line in `drop()` that only lets go
+### A line in `dispose_foreign_resources()` that only lets go
 
-`owner = null`, `items = List<Item>()` and `items.clear()` go out of a `drop()`, and so does an `if` of only such lines whose condition calls nothing. A
-`drop()` with nothing left in it goes as a whole:
+`owner = null`, `items = List<Item>()` and `items.clear()` go out of a `dispose_foreign_resources()`, and so does an `if` of only such lines whose condition calls nothing. A
+`dispose_foreign_resources()` with nothing left in it goes as a whole:
 
-    team.spite: fixed: this 'drop' gave nothing back to C, and what an object holds goes by itself; removed it
+    team.spite: fixed: this 'dispose_foreign_resources' gave nothing back to C, and what an object holds goes by itself; removed it
 
-`items.clear()` stays, and is [an error](proofs.md#a-drop-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
+`items.clear()` stays, and is [an error](proofs.md#a-dispose_foreign_resources-only-gives-things-back-to-c), when another object may hold the same list, since it would find it empty.
 So does a line whose attribute has a `set_` function of its own, which runs code.
 
 ### A comparison through a value that may be null

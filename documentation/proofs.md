@@ -367,10 +367,10 @@ almost surely meant `list[index] = value`
 If a list gets its items only in the constructor, and the constructor makes them, the compiler knows each one. A loop that calls them through a `type` then
 calls each class directly.
 
-### A drop only gives things back to C
+### A `dispose_foreign_resources()` only gives things back to C
 
-`drop()` runs when an object goes away. If it does anything but give back what C gave, it is refused
-([memory](memory.md#drop-only-gives-back-what-c-gave)).
+`dispose_foreign_resources()` runs when an object goes away. If it does anything but give back what C gave, it is refused
+([memory](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave)).
 
 ## Threads and locks
 

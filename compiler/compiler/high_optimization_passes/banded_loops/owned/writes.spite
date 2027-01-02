@@ -261,13 +261,13 @@ func note_what_no_count_holds(of_type: Model.Type) {
 func check_the_own_copy(body: HighIntermediaryRepresentation.Statements.Block) {
     var model = high.model.class_named(own_class)
     crash model
-    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named(language_names.drop_name) {
+    if model.room_size > 0 or model.key.starts_with("DynamicLibrary.") or model.function_named(language_names.disposal_name) {
         give_up("it writes its own `{model.shown}`, whose objects are not plain to copy")
         return
     }
     var dropping = own_written.filter(drops_with_work)
     if dropping.first != null {
-        give_up("its passes write `{dropping.first}`, whose values may run a `drop` when a copy lets go of them")
+        give_up("its passes write `{dropping.first}`, whose values may run a `{language_names.disposal_name}()` when a copy lets go of them")
         return
     }
     var order = OwnCopyOrder(built_by_key, own_written)
@@ -319,7 +319,7 @@ func may_run_a_drop(of_type: Model.Type): Boolean {
     }
     if of_type.kind == 'object' {
         var model = high.model.class_named(of_type.name)
-        if model == null or model.function_named(language_names.drop_name) {
+        if model == null or model.function_named(language_names.disposal_name) {
             return true
         }
         var children = high.model.children_keeping_their_parent()
@@ -1706,7 +1706,7 @@ func origin_of_a_singleton(
     var seen = List<String>()
     var made_type = made.value_type
     if exit_drops.may_run(made_type, seen) {
-        give_up("it reaches the singleton `{model.shown}`, whose end at exit may run a `drop`")
+        give_up("it reaches the singleton `{model.shown}`, whose end at exit may run a `{language_names.disposal_name}()`")
         return shared
     }
     study_the_making(made, argument_origins)
@@ -1745,7 +1745,7 @@ func study_a_keyed_write(call: HighIntermediaryRepresentation.Values.Call) {
     while index < call.function.parameters.count {
         var parameter = call.function.parameters[index]
         if exit_drops.may_run(parameter.parameter_type, seen) {
-            give_up("it writes into a `{shown_class}` what may run a `drop` when it is written over")
+            give_up("it writes into a `{shown_class}` what may run a `{language_names.disposal_name}()` when it is written over")
             return
         }
         index = index + 1

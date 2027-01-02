@@ -1079,32 +1079,34 @@ A few functions are called for you, so they have to look the way the compiler ca
 
 | Function | Called |
 |---|---|
-| `func drop()` | when the last reference to the object goes, to give back what C gave ([memory.md](memory.md#drop-only-gives-back-what-c-gave)) |
+| `func dispose_foreign_resources()` | when the last reference to the object goes, to give back what C gave ([memory.md](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave)) |
 | `func equals(other: Class): Boolean` | for `==` and `!=` |
 | `func less_than(other: Class): Boolean` | for `<` and `>=` |
 | `func greater_than(other: Class): Boolean` | for `>` and `<=` |
 | `func copy(): Class` | by nobody but you, in place of the one every class has ([memory.md](memory.md#do-call-copydeep_copy-for-an-independent-object)) |
 | `func deep_copy(): Class` | the same, and wherever a deep copy reaches such an object |
 
+Every other name is yours. A game's `func drop(item: Item)`, or a `func drop()`, is an ordinary function that runs where you call it.
+
 `Class` stands for the class itself. Anything else is an error that shows the right form:
 
-```gdscript title=drop_with_parameter/handle.spite
+```gdscript title=disposal_with_parameter/handle.spite
 var open = true
 
-func drop(_reason: Integer) {
+func dispose_foreign_resources(_reason: Integer) {
     open = false
 }
 ```
-```gdscript title=drop_with_parameter/drop_with_parameter.spite entry error
+```gdscript title=disposal_with_parameter/disposal_with_parameter.spite entry error
 uses console = Console()
 
-func DropWithParameter() {
+func DisposalWithParameter() {
     var handle = Handle()
     console.print(handle.open)
 }
 ```
 ```diagnostic
-'drop' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func drop()'
+'dispose_foreign_resources' is called by the compiler when the last reference to an object goes, so it is declared exactly 'func dispose_foreign_resources()'
 ```
 
 The text of a value comes from a cast constructor, `String(from: X)` ([values_and_types.md](values_and_types.md#a-hole-shows-a-value-through-stringfrom)),

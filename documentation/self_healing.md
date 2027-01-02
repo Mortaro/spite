@@ -95,7 +95,7 @@ shows you an error.
 | | `"{path}".split("/").last`, where it gives the same as `path.name` | `path.name` |
 | | `path.name.replace(".png", "")`, where every path that arrives gives the same | `path.name_without_extension()` |
 | Things nobody uses | a local, an attribute or a `load` that does nothing | nothing |
-| | `items.clear()` or `owner = null` in a `drop()` | nothing, since [that happens by itself](memory.md#drop-only-gives-back-what-c-gave) |
+| | `items.clear()` or `owner = null` in a `dispose_foreign_resources()` | nothing, since [that happens by itself](memory.md#dispose_foreign_resources-only-gives-back-what-c-gave) |
 | Names | `itemCount`, `max_len`, `enum job_kind` | `item_count`, `maximum_length`, `enum JobKind`, everywhere in the program |
 | | `retrun value` | `return value` |
 | | a file or folder with the wrong case | renamed, with each `load` of it |

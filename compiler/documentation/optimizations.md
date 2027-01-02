@@ -24,7 +24,7 @@ the callee, or anything it calls, writes; a list slot; a back reference; the ans
 caller before the call and let go after it, so the call cannot free it under the callee
 ([An attribute a call cannot assign is passed without counting](#an-attribute-a-call-cannot-assign-is-passed-without-counting)).
 
-**What a program can observe:** nothing but time. `drop()` runs at the same moment as before, since the count a
+**What a program can observe:** nothing but time. `dispose_foreign_resources()` runs at the same moment as before, since the count a
 call made was never the last one.
 
 ```gdscript piece
@@ -56,7 +56,7 @@ the calls to the end, so the question is answered for everything the call can re
 
 **When it does not apply:** when the call, or anything it reaches, assigns an attribute on the path, assigns one
 of that name through a shape, calls a function value whose function may (any function the program takes as a value
-counts), runs a `drop()` that may (a `drop()` can run wherever a count is let go, so every `drop()` counts), waits
+counts), runs a `dispose_foreign_resources()` that may (a `dispose_foreign_resources()` can run wherever a count is let go, so every `dispose_foreign_resources()` counts), waits
 (`Program.sleep`, a join, a blocking read, where other work runs), or hands a function to C that may call it back.
 Then the caller counts the argument for the call. A path through a back reference is always counted.
 
@@ -97,9 +97,9 @@ through a `type` is matched to the classes that fill that `type`, so a `visit` o
 can reach does not count as one.
 
 **When it does not apply:** when something outside the class reads or writes the attribute, a `type` the class fills
-has a member of its name, the class has a `drop()`, what the attribute holds can reach one (through its attributes at
+has a member of its name, the class has a `dispose_foreign_resources()`, what the attribute holds can reach one (through its attributes at
 any depth, the classes that fill a `type` it holds, or a function value, when any class whose function is taken as a
-value can reach one: the moment a `drop()` runs stays where the program put it), the
+value can reach one: the moment a `dispose_foreign_resources()` runs stays where the program put it), the
 class is copied, waits, is counted by another thread, is a singleton, a template or the program's own class, or the
 attribute is held in its object, lent or a link back. A call that answers its own object, a constructor and the
 defaults let nothing go. A debug build lets nothing go.
@@ -180,7 +180,7 @@ func contains(value: $element_type): Boolean {
 
 `buckets[customer].append(order)`, after a `crash buckets[customer]` that proves the read, passes the bucket to
 `append` as it is in its slot, with no count taken and none let go, when nothing the call can run writes an item of a
-list of that class (`_write_value` or `_forget_value` on it, followed through every call, and every `drop()`), the
+list of that class (`_write_value` or `_forget_value` on it, followed through every call, and every `dispose_foreign_resources()`), the
 list itself is a steady path (a name, `this`, a singleton or attributes no call assigns), and the index and the
 call's arguments are plain reads or sums, products and the like of them, such as `at * 2`: the slot holds the item for the whole call.
 
@@ -199,7 +199,7 @@ A list's own `deep_copy()` passes each item to its copy in this way, so an item 
 ([why that matters](proofs.md#an-object-with-one-holder-is-copied-without-the-table)).
 
 **When it does not apply:** to an item read without its `crash` (the read may be missing), to a call that may write
-a list of that class or reach a `drop()` that does, to an argument after it that may, to a call through a function
+a list of that class or reach a `dispose_foreign_resources()` that does, to an argument after it that may, to a call through a function
 value unless the flow of the whole program says [which functions reach it](#a-call-through-one-of-two-functions-tests-which-it-is) and
 none of them may, and in a function that waits. The item is then counted for the call as before.
 
@@ -235,7 +235,7 @@ default is never made.
 any statement that reads it or that names `this` other than to assign or read an attribute (a call on `this`, or
 `this` passed on). The default left out must be quiet: a constant, a text, or an object whose making calls nothing
 the compiler cannot see the end of, cannot stop the program (a check on its arguments that the constants given to it
-decide is followed), and whose class has no `drop()`. A making that reads only what is left out with it only touches
+decide is followed), and whose class has no `dispose_foreign_resources()`. A making that reads only what is left out with it only touches
 objects it made itself, so it may write through their attributes (`state.symbols = starting_symbols`); an append to
 a list of its own is followed through the list's own code by the
 [run below](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet), with no rule of its own.
@@ -264,7 +264,7 @@ singleton, calls it, or uses it only on one side of an `if`.
   it is handed), and the constructor reaches it having run only plain writes, touching nothing that stays:
   `var values = Values(context)` goes beside a `context` that stays when `Values` only stores it. Holding what stays
   is carried along a chain: `var writer = Writer(keeper)` stays when `keeper` holds a kept object and `Writer` could
-  change it. The plain writes keep the moment a `drop()` runs where it was: what a left-out default held is still
+  change it. The plain writes keep the moment a `dispose_foreign_resources()` runs where it was: what a left-out default held is still
   held by what stays until the constructor replaces that default;
 - the class's defaults name `this`, or write anything but an attribute of `this`: the class is made from all of its
   defaults. The defaults are given in the order their reads need
@@ -348,7 +348,7 @@ that doesn't start with such a way out gets a loop that only its own `return`s l
 - **Where the call stands**: in a `return`, or as the last thing of a function that answers nothing; at the end of any
   branch, as long as nothing the function still does comes after it. What stands behind an `if` whose other branch
   leaves moves into the branch that goes on.
-- **It stays a call** when an object that a `drop()` cleans up, or something that holds one, is made in the function or
+- **It stays a call** when an object that a `dispose_foreign_resources()` cleans up, or something that holds one, is made in the function or
   handed on: the loop would let it go before the next round, and the call only after it. `HeldDrops` says which types
   may hold one. A list of a `type` may hold any class that fits it, so a function that prints stays a call for now. It stays one too when a list that stands in the frame is handed on, since the next round writes its own
   there, when it is called on another object, and in a build that swaps functions while they run, since the next call
@@ -426,7 +426,7 @@ whole number with something the loop leaves alone, and every turn adds a constan
 **When it does not apply:** the run gives up, and the default is made as written, at anything it cannot follow: a loop
 that does not count to its end, a write on an object it did not make, a write into a text constant, a `crash` or
 a stop it may reach, a singleton first used on only some of the ways, a conversion or arithmetic that could stop the program, an intrinsic with no meaning written (a
-foreign call, the system, a wait, a function value's bits), a function value called, a class with a `drop()`, a
+foreign call, the system, a wait, a function value's bits), a function value called, a class with a `dispose_foreign_resources()`, a
 singleton called or made with arguments, more than 100000 steps or 48 calls deep. A singleton the making
 uses first keeps that first use, as above. A `fallback` the run takes is followed (its quiet record of the
 taken fallback is not output), so a making left out leaves no line in the trail of taken fallbacks a crash report
@@ -494,7 +494,7 @@ reading it makes it in every live object first ([hot_reload.md](hot_reload.md#a-
   lowering reads by name.
 
 **What a program can observe:** fewer allocations and time. A default that prints, writes through what it reads, can
-crash or holds a `drop()` is not quiet, so it stays and runs in order; a singleton it uses first is still used there.
+crash or holds a `dispose_foreign_resources()` is not quiet, so it stays and runs in order; a singleton it uses first is still used there.
 
 ## A default replaced right after its making is never made
 
@@ -563,7 +563,7 @@ be one that [a write right after the making](#a-default-replaced-right-after-its
 prints, counts or does anything else that can be seen runs once, where it always did. A plain write further down counts too, also after
 an `if` that returns: the object is let go with an empty slot, as if the default had been let go before.
 
-**When it does not apply:** the default reads another attribute, its class has a `drop()`, the local's class has a `drop()` (it could
+**When it does not apply:** the default reads another attribute, its class has a `dispose_foreign_resources()`, the local's class has a `dispose_foreign_resources()` (it could
 ask for the attribute), the `if` has an `else`, or the local is named anywhere before. At most 64 statements in a row that don't name the
 local are passed over.
 
@@ -586,7 +586,7 @@ there (`high_optimization_passes/replaced_defaults/unread_receivers.spite`).
 
 **When it does not apply:** a cast constructor that reads an attribute of its class (`console.print(label)` in
 `Meters(from: String)`) reads the defaults, so its object is made with all of them; a default that is not quiet stays;
-a class with a `drop()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
+a class with a `dispose_foreign_resources()`, which runs when the object is let go and may read any of them; a singleton, a class whose layout others rely on (`Buffer`, `String`, `ForeignCallback`, `Spite.*`), and a build that
 swaps code (`--hot-reload`, `--repl`), which makes it as written.
 
 **What a program can observe:** fewer allocations under `--debug-memory`: a foreign call handed a text makes no
@@ -606,7 +606,7 @@ the two between an [enum](../../documentation/values_and_types.md#enums) and its
 call is written without a receiver from the start, in every build (`Values.receiver_of_a_conversion`).
 
 **When it does not apply:** a call that runs as work of its own, a function that may wait, and a function without a
-body keep their receiver, as something other than the call may hold it; so does a class with a `drop()` and every
+body keep their receiver, as something other than the call may hold it; so does a class with a `dispose_foreign_resources()` and every
 other case the section above leaves alone.
 
 **What a program can observe:** fewer allocations under `--debug-memory` (mortaro/spite#1184).
@@ -634,7 +634,7 @@ call nothing that could be seen and can't stop the program. What the constructor
 
 **When it does not apply:** the local is read, called or handed on first; it gets its new value only inside an `if` or a loop; the
 constructor changes what it was handed; the class is a singleton or one whose layout others rely on; and a class that holds, at any depth, something
-with a `drop()`, a `type`, a function or a handle, since that would be let go earlier. At most 64 statements in between are passed over.
+with a `dispose_foreign_resources()`, a `type`, a function or a handle, since that would be let go earlier. At most 64 statements in between are passed over.
 
 **What a program can observe:** fewer allocations. The pass is `high_optimization_passes/replaced_defaults`
 (`overwritten_locals`).
@@ -676,12 +676,12 @@ so a list whose objects nothing else hands out still holds them [inside its stor
 attribute read from one of them, by a `copy()` or `deep_copy()` the compiler writes or the library's `List` or
 `Dictionary` has. From the copy to the end of its block nothing writes anything but the numbers, `Boolean`s and enums in attributes of classes the
 copy holds no object of (`tally.total = tally.total + copies.sum_total()`): no other attribute, no list, no bytes of
-a buffer, in the statements or in any function they call (or any `drop()` a release could run), and nothing calls a
+a buffer, in the statements or in any function they call (or any `dispose_foreign_resources()` a release could run), and nothing calls a
 function value or a foreign function or makes a function value; a name declared before the copy is assigned only
 a number, a `Boolean` or an enum, and a `return` answers only one of those, so nothing of the copy outlives it. A
 copy passed on to a call is shared too, since a call that writes nothing keeps nothing. The copied classes (the
 class and everything its attributes, items, keys and values hold) are the program's own or the library's `List`,
-`Dictionary`, `String` and `Buffer`, have no `drop()`, hold nothing through a back reference, never lead back to
+`Dictionary`, `String` and `Buffer`, have no `dispose_foreign_resources()`, hold nothing through a back reference, never lead back to
 themselves, are not singletons, and nothing in the whole program asks which object one of them is (an
 `===` or `!==`, or an `==` that still compares identity; a test against `null` aside)
 or keys a `Dictionary` with it. An `==` through the `equals` a class is given asks only the attributes, which a shared
@@ -990,7 +990,7 @@ padding (the unused upper bytes of the 32-bit length and count slots) that they 
 `_buffer` out), the block stays until that holder lets the `Buffer` go, and that release frees it.
 
 When it does not apply: a program whose `String` keeps an attribute other than `_buffer` and `_length` in its
-objects, or whose `String` or `Buffer` has a `drop()` or is held back by a cycle, makes the `String` and its
+objects, or whose `String` or `Buffer` has a `dispose_foreign_resources()` or is held back by a cycle, makes the `String` and its
 `Buffer` apart (still with the room inside the `Buffer`), and so does a `String()` whose reopened defaults are
 anything but `_buffer = Buffer(n)` with a number written out and `_length = 0`. What a moron can observe: one allocation per text, 48
 more bytes per `Buffer`, and the time.
@@ -1746,9 +1746,9 @@ A large program starts by describing its classes, one function after the other, 
 
 ## Freeing a chain takes no stack per link
 
-The free function the compiler writes for a class runs the object's `drop()`, lets go of what the object holds and
+The free function the compiler writes for a class runs the object's `dispose_foreign_resources()`, lets go of what the object holds and
 gives its memory back. One release goes last, after the memory is given back: the last owned attribute, or for a
-list its last item. A text or a buffer runs no `drop()` and no back reference reads one, so one declared after the
+list its last item. A text or a buffer runs no `dispose_foreign_resources()` and no back reference reads one, so one declared after the
 last link is let go before it. When that last release brings the count to zero, the free function's last step is
 the call that frees the next object, and the generator writes that call as a jump, its own frame already gone
 (`generators/x64/instructions/call.spite`). Freeing a chain of a million links, a list whose last item holds
@@ -1766,9 +1766,9 @@ names its callers as before.
 structure as deep as the one being freed; such a class is freed onto a pending list instead
 ([Freeing a deep structure takes no stack per level](#freeing-a-deep-structure-takes-no-stack-per-level)).
 
-**What a program can observe:** nothing but the stack it needs. Every `drop()` runs in the same order as before (the
+**What a program can observe:** nothing but the stack it needs. Every `dispose_foreign_resources()` runs in the same order as before (the
 object's own first, then what it holds in order, each with everything it alone holds), and every object that has a
-`drop()` or can be read through a back reference is let go in the same order. What moves is never seen: a text or a
+`dispose_foreign_resources()` or can be read through a back reference is let go in the same order. What moves is never seen: a text or a
 buffer let go before the last link, and the memory of the object given back before it, when its count is already zero
 and a back reference to it reads `null`.
 
@@ -1786,8 +1786,8 @@ A chain of `Link`s, each holding the one made before it, frees link by link in a
 
 ## A link whose freeing is never seen goes last
 
-Freeing an object is seen only through a `drop()` it runs and a back reference that reads `null` once its object is
-gone. A class is seen freed when it declares `drop()`, is held back by a back reference, is a singleton, a
+Freeing an object is seen only through a `dispose_foreign_resources()` it runs and a back reference that reads `null` once its object is
+gone. A class is seen freed when it declares `dispose_foreign_resources()`, is held back by a back reference, is a singleton, a
 `FunctionValue` or a `Work`, or holds a link (an owned attribute, or a list's items) that may hold a class seen freed or
 one the compiler cannot name; every other class, with all it may hold, is never seen freed, and letting go of it
 earlier or later than its declared place cannot change a program's output
@@ -1810,7 +1810,7 @@ var next: Step? = null
 var note = Note()
 ```
 
-`Note` declares no `drop()` and holds only texts, so a chain of `Step`s lets go of `note` first and of `next` last, by a
+`Note` declares no `dispose_foreign_resources()` and holds only texts, so a chain of `Step`s lets go of `note` first and of `next` last, by a
 jump: it frees in the stack of one free, where `note`, declared last, would have made `next` a link that is not the last
 one.
 
@@ -1822,7 +1822,7 @@ freed: the link is not the last one picked
 items, and a class it may hold is in the freed class's component of the graph of which class holds which. Such a class
 gets two functions (`low_intermediary_representation/lowering/freeing.spite`):
 
-- `_free_onto_{key}(object, pending)` runs the object's `drop()`, puts its links on the pending list in reverse (the
+- `_free_onto_{key}(object, pending)` runs the object's `dispose_foreign_resources()`, puts its links on the pending list in reverse (the
   attributes from the last declared, then the items from the last), then lets go of a text, a buffer or a back
   reference at once (after the items, which a list keeps in its buffer, are read), gives the object's memory back and
   answers the list;
@@ -1842,7 +1842,7 @@ says that it did. That block is outside the program's own, so it is no object of
 that leaves a list's items pending writes each link in place, and calls `_free_later` only when the list is full.
 
 The first link of an object is on top, so it is counted down, and what it alone holds is freed, before the object's
-second link: every count goes down, and every `drop()` runs, in the order a call per link gives. A `drop()` that lets
+second link: every count goes down, and every `dispose_foreign_resources()` runs, in the order a call per link gives. A `dispose_foreign_resources()` that lets
 go of an object starts a list of its own, so what it frees is freed before it returns, as before.
 
 **When it applies:** to classes freed by their parts in a component with such a link. A left spine of a million
@@ -1877,7 +1877,7 @@ attribute and no list holds one, and a box holds a value without links. A `Work`
 The pending list costs 144 bytes of the stack while a structure is freed, a heap
 block when more than 16 links wait, and a call per link that is not a list's item.
 
-**What a program can observe:** nothing but the stack it needs: the same `drop()`s in the same order, and the same
+**What a program can observe:** nothing but the stack it needs: the same `dispose_foreign_resources()` calls in the same order, and the same
 `--debug-memory` counts.
 
 A class holding a `List` of its own kind could keep its children in the list block itself, without the pending list. That isn't written yet.
@@ -1904,13 +1904,13 @@ grows on the stack or the heap. `_free_{key}` still lets go of the two children 
 
 **When it applies** (`DeepLinks.note_a_turned_tree`, asked on every compile):
 
-- freeing an object of the class is [never seen](#a-link-whose-freeing-is-never-seen-goes-last): no `drop()` runs in it or below it, and nothing refers back to it;
+- freeing an object of the class is [never seen](#a-link-whose-freeing-is-never-seen-goes-last): no `dispose_foreign_resources()` runs in it or below it, and nothing refers back to it;
 - at least two attributes hold the class itself, and no other attribute and no list of it leads back to the class;
 - no store in the program can close a cycle through the class, and no parent is kept by its children.
 
-**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `drop()` (`tests/programs`, `free_a_deep_structure` asks for both).
+**When it does not apply:** every other deep class takes the pending list. So does a build that swaps code, since an edit may give the class a `dispose_foreign_resources()` (`tests/programs`, `free_a_deep_structure` asks for both).
 
-**What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `drop()` could show.
+**What a program can observe:** the time, and nothing else. The objects of a tree go in another order, which only a `dispose_foreign_resources()` could show.
 
 Measured in instructions (`valgrind`), for a program that builds a tree of small objects and lets it go: a tree 1 000 000 deep with a leaf at each level took 491.7 million and takes
 244.1 million; a full tree of 20 levels (1 048 575 objects) took 260.6 million and takes 135.3 million. The tests in `tests/optimizing` are `a_tree_is_freed_without_a_list`,
@@ -1928,7 +1928,7 @@ of them were freed onto a pending list.
 
 **When it does not apply:** a `type` nothing fills yet, or one filled by a `type`, still holds anything.
 
-**What a program can observe:** nothing: the same `drop()`s in the same order. A class whose links reach no class of
+**What a program can observe:** nothing: the same `dispose_foreign_resources()` calls in the same order. A class whose links reach no class of
 its own component frees in the stack of one free, with no heap block for the pending list. A hot reload that adds a
 class filling a `type` keeps the frees written before it; only a structure made deep through the new class then takes a
 frame per level.
@@ -1967,8 +1967,8 @@ be null, a held-back function value) is freed by a count that knows it, written 
   deletion from every suspect over the cycle-capable objects, with lists instead of the stack: it takes away the counts
   they hold of each other (gray), gives them back to whatever is still counted from outside and what it reaches
   (black), and frees the rest (white): first their counts of the black ones are given back, then every white's
-  `drop()` runs while all of them still live, then their slots holding each other are cleared, then each is freed by
-  its class's `_free_{key}`, which skips the `drop()` by the mark the count holds. The walk is due again after
+  `dispose_foreign_resources()` runs while all of them still live, then their slots holding each other are cleared, then each is freed by
+  its class's `_free_{key}`, which skips the `dispose_foreign_resources()` by the mark the count holds. The walk is due again after
   `kept / 4 + kept * kept / 256 + 1` events, `kept` being the objects it walked and kept, or once the suspects are
   more than four times the ones it kept: a small structure is checked at the event that lets a cycle go (a walk of a few
   objects per event), and a large one waits longer than its size, so the walks over it become a vanishing share of
@@ -1976,7 +1976,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   three times what lives, the way a tracing collector sizes its heap. With only `kept / 4 + 1` the compiler's own
   trees, whose recursive classes make every list append a closing store, were walked about once per four drop points:
   `--validate-unreached` of the compiler took 1176 s instead of 105 s. The end of the program collects before the singletons go and again after, until a walk frees nothing (a singleton such a cycle still holds outlives its turn, [A singleton still held at exit outlives its turn](#a-singleton-still-held-at-exit-outlives-its-turn)), when that can be seen: a
-  cycle-capable class declares `drop()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
+  cycle-capable class declares `dispose_foreign_resources()`, or the build counts memory (`--debug-memory`, a prompt or a release program that reads
   its live allocations) or reloads; otherwise the process ending frees it all the same, and the walk is left out.
 - The colors live in bits 61 and 62 only while the walk runs, when no code of the program does. Immortal objects
   (a count of 2^60) and the whites' mark (2^59) are never walked, and a cycle-capable class never lives in a frame.
@@ -1988,7 +1988,7 @@ be null, a held-back function value) is freed by a count that knows it, written 
   adds nothing). A drop point and a closing store count an event and try the walk only while that word is zero,
   so bands and helpers never collect and never write the shared event count; the collector then claims the word
   with one compare-exchange (zero to a flag), and a `ForeignCallback` that arrives meanwhile waits at the
-  trampoline until the walk is done. The flag is given back before the first `drop()` runs, so a `drop()` may
+  trampoline until the walk is done. The flag is given back before the first `dispose_foreign_resources()` runs, so a `dispose_foreign_resources()` may
   start work or wait for C as anywhere else. The suspect set is shared, so marking (a compare-exchange on the count
   word, which another thread may be counting) and taking a suspect out take a spin lock; the walk itself takes none.
   Resumable functions, the prompt and the reloader run on the program's thread, so they collect like any other code:
@@ -2005,20 +2005,20 @@ hot-reloaded build. A program with no closing store carries none of it.
 
 **When it does not apply:** a cycle through a work handle is never walked.
 
-**What a program can observe:** a cycle's `drop()`s run at the next collection instead of never, all of the cycle's
+**What a program can observe:** a cycle's `dispose_foreign_resources()` calls run at the next collection instead of never, all of the cycle's
 before any of its memory goes; `--debug-memory` balances.
 
 ## A goodbye in a cycle comes with its statement
 
 The count that knows cycles looks for one at a drop point, where a block lets go of a local. A store that overwrites the
-last hold on a cycle (`kept = null`) is no such place, so the cycle's `drop()` ran at some later drop point, after the
+last hold on a cycle (`kept = null`) is no such place, so the cycle's `dispose_foreign_resources()` ran at some later drop point, after the
 next statement or much later. Now the end of a statement that may have let go of such a cycle is a drop point too
 (`_cycle_drop_point`), and the cycle goes before the next statement runs.
 
 - **Which classes ask.** `ClosingStores.holders_of_goodbyes` walks the graph of who holds whom backwards twice: from
-  every class with a `drop()` to the classes on a cycle that lead to one, and from those to everything that holds
+  every class with a `dispose_foreign_resources()` to the classes on a cycle that lead to one, and from those to everything that holds
   them, a box around a cycle too. The answer is kept in `LoweredProgram.goodbyes_in_cycles`. A build that swaps code
-  counts every cycle, since a save may add the `drop()`.
+  counts every cycle, since a save may add the `dispose_foreign_resources()`.
 - **Which statements ask.** One that overwrites a value of such a class (`release_overwritten`), throws one away
   (`discard`, `release_later`), or calls a function of a `List` or a `Dictionary` of them other than `append`,
   `prepend` and `insert`. A `return` and the end of a block ask for what they let go of when no drop point stands
@@ -2031,11 +2031,11 @@ next statement or much later. Now the end of a statement that may have let go of
 - **What it costs.** At such a statement a word goes down by one and is compared, as at every drop point, and the search
   comes after as many events as before. The first values of an object being made let go of nothing, so they never ask.
 
-**When it applies:** to a program with a `drop()` that runs when a cycle is freed.
+**When it applies:** to a program with a `dispose_foreign_resources()` that runs when a cycle is freed.
 
-**When it does not apply:** a program whose cycles run no `drop()` is compiled as before, without a single such call.
+**When it does not apply:** a program whose cycles run no `dispose_foreign_resources()` is compiled as before, without a single such call.
 
-**What a program can observe:** the `drop()`s of a cycle run before the next statement, as long as the program keeps
+**What a program can observe:** the `dispose_foreign_resources()` calls of a cycle run before the next statement, as long as the program keeps
 few such objects ([memory.md](../../documentation/memory.md#every-other-cycle-is-freed-by-a-count-that-knows-it) says how
 many); otherwise at a later search, as before.
 
@@ -2065,12 +2065,12 @@ next statement runs.
   And where several names end together, only the last one's drop point searches. A program without cycles has no drop
   points and is compiled as before.
 
-**When it applies:** to a program that collects cycles, in both builds, since the moment of a `drop()` can be seen.
+**When it applies:** to a program that collects cycles, in both builds, since the moment of a `dispose_foreign_resources()` can be seen.
 
 **When it does not apply:** a function called from two places, in a loop or through a function value; there the
 search comes as before.
 
-**What a program can observe:** a large cycle let go in such a function is freed, and its `drop()`s run, before the
+**What a program can observe:** a large cycle let go in such a function is freed, and its `dispose_foreign_resources()` calls run, before the
 next statement, unless the searches before it used up the budget; then it goes at a later search. A build with hot reload has more
 drop points, since it copies and lets go more, so it uses the budget up sooner. Checked by:
 tests/memory/a_ring_let_go_once_is_freed_there, tests/memory/searches_that_free_nothing_have_a_budget.
@@ -2129,7 +2129,7 @@ stores and calls, for attribute stores and `append`/`set_at` alike:
   stores an object just made (by a constructor that keeps no `this`), no read of it is kept anywhere, no `copy()` of
   its class is built and nothing writes it by reflection. So a tree built downward (a node made, its children
   appended, then the node returned) and a list filled before it is handed on mark nothing. A parameter (not `this`) of a function the
-  program calls only directly, never as a value, not a constructor, `drop()`, an operator's function or a function the
+  program calls only directly, never as a value, not a constructor, `dispose_foreign_resources()`, an operator's function or a function the
   compiler calls itself, when every call passes a holder no object holds. In a prompt or a `--hot-reload` build, or a
   program that calls by reflection (`Spite.Call`), parameters are not followed, since calls are made that the build
   does not see.
@@ -2181,7 +2181,7 @@ example one whose function attribute is replaced somewhere in the program.
 and a part that links back without a count hold nothing, so a class whose function attribute is only called marks no
 suspect and is never searched.
 
-**What a program can observe:** the object is freed, with its `drop()`, when its last other holder goes.
+**What a program can observe:** the object is freed, with its `dispose_foreign_resources()`, when its last other holder goes.
 
 ## Counts are atomic only in a program with threads
 
@@ -2831,14 +2831,14 @@ the program ends. In a build of the compiler by itself these sweeps took over a 
 So once the entry constructor has returned and the work it started is done, `_start` notes in the thread's account that
 looking again never pays (`free_pages_left_alone`, `SmallBlocks.leave_the_free_pages_alone`). The condition that holds back
 a sweep which would find little then holds back all of them. Objects are still let go of in the same order, and every
-`drop()` runs.
+`dispose_foreign_resources()` runs.
 
 The entry constructor's own end is treated alike: a drop point after which it only lets go of its last names doesn't
 [search for cycles at once](#a-cycle-let-go-where-its-function-runs-once-is-freed-there), since the program searches once more
 on its way out anyway (`OnceDropPoints.the_program_only_ends_after`).
 
 **When it does not apply:** the note is left out of a program of fewer than 500 functions, where such a sweep is rare and the code
-is better small. The search at the entry's end stays where a cycle may hold an object with a `drop()`, since its moment can be seen.
+is better small. The search at the entry's end stays where a cycle may hold an object with a `dispose_foreign_resources()`, since its moment can be seen.
 
 **What a moron can observe:** a large program ends sooner. Its memory goes back a moment later, with the program.
 
@@ -3056,7 +3056,7 @@ which is placed past the count. What a moron can observe: the memory.
 ## A singleton still held at exit outlives its turn
 
 At exit the singletons are let go of newest first, after the ones that use them on their way out
-([architecture.md](architecture.md#the-list-let-go-at-exit)), each at its turn: its `drop()` runs and its attributes (and a
+([architecture.md](architecture.md#the-list-let-go-at-exit)), each at its turn: its `dispose_foreign_resources()` runs and its attributes (and a
 generic singleton's items) are cleared and let go of (`_destroy_{key}` in
 `low_intermediary_representation/lowering/freeing.spite`). Its memory is not given back then: the turn puts the
 object on a list (`singletons_kept_to_the_end.spite`), and the list's blocks go back after the last collection at
@@ -3069,13 +3069,13 @@ Before (mortaro/spite#687) the turn gave the memory back at once, so such an obj
 `Codec` of a render program holding the `Sha256` singleton, freed by the last collection at exit. Since the sweep
 gives back pages whose blocks are all free
 ([A chunk whose blocks are all free goes back to the system](#a-chunk-whose-blocks-are-all-free-goes-back-to-the-system)),
-that write could land on a page given back, and the program faulted at exit. A `drop()` at the turn also set the
+that write could land on a page given back, and the program faulted at exit. A `dispose_foreign_resources()` at the turn also set the
 count to one, so a holder letting go later freed the singleton a second time (`tests/templates/class_walk`'s `File`s holding a
 `DynamicLibrary`).
 
 **When it does not apply:** a program with no singleton.
 
-**What a moron can observe:** nothing but when the memory goes back; `drop()`s run at the same turns, and
+**What a moron can observe:** nothing but when the memory goes back; `dispose_foreign_resources()` calls run at the same turns, and
 `--debug-memory` balances. An object still holding a singleton after its turn reads its number attributes as they
 were and its other attributes as `null`.
 
@@ -3308,7 +3308,7 @@ A default can also call other functions and still do nothing that anybody notice
 such an attribute, the compiler runs its default while compiling, the way it runs [a making that ends on what it
 makes](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). A default that comes to its end, uses no singleton and changes nothing
 outside of what it makes leaves together with the attribute. The items of a list written out are judged one by one the same way, so
-`[Tint("red", 1), Tint("blue", 3)]` leaves when nothing reads it, and stays when a `Tint` has a `drop` or prints.
+`[Tint("red", 1), Tint("blue", 3)]` leaves when nothing reads it, and stays when a `Tint` has a `dispose_foreign_resources` or prints.
 
 A singleton is judged by the same question. One whose defaults and constructor only fill its own attributes that way isn't made for an
 attribute nobody reads. So a program that asks `build.development` in a `fallback`, which is decided while compiling, holds neither the
@@ -3359,7 +3359,7 @@ or through a `type`, also where the value may be `null` and the fill asks a flag
 writes the class as bytes too, or as `Json`, compares or walks it, reads every attribute there, and keeps them.
 
 An attribute whose default makes an object of the program's own class (`var inside = Message()`) goes as well when [making it only fills the object
-itself](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). Its bytes are still read and checked. When the program has a `drop()` of its own, only numbers, enums and texts go: a list of objects would be let go earlier than its holder. Development builds and
+itself](#a-making-that-runs-to-its-end-on-what-it-makes-is-quiet). Its bytes are still read and checked. When the program has a `dispose_foreign_resources()` of its own, only numbers, enums and texts go: a list of objects would be let go earlier than its holder. Development builds and
 sessions keep the slots, since code added later may read them.
 
 - Checked by tests/optimizing/an_attribute_only_its_bytes_know_has_no_slot.
@@ -3385,12 +3385,12 @@ and makes the default where the attribute is read, when that cannot be told apar
 
 An attribute whose default is a singleton (`var rules = Rules()`) is read as the singleton itself wherever it is
 read, inside loops too, and takes no slot, when the singleton's defaults and its constructor only assign its own
-attributes from pure values and no `drop()` of the program reads it: the singleton is the same object at every
+attributes from pure values and no `dispose_foreign_resources()` of the program reads it: the singleton is the same object at every
 read, so only when it is made can move, and making it does nothing a program can see. A singleton's or the entry
-class's attribute keeps its slot, and so does every such attribute of a singleton that a `drop()` reads, since a
-`drop()` at exit may read it after the singleton is destroyed, which the slot's count keeps from happening. What a
-`drop()` reads is followed through every call it makes (`untouched_attributes/drop_reach.spite`): a singleton it
-reads is one that any value it reaches has as its type. A `drop()` that calls through a function value or a shape,
+class's attribute keeps its slot, and so does every such attribute of a singleton that a `dispose_foreign_resources()` reads, since a
+`dispose_foreign_resources()` at exit may read it after the singleton is destroyed, which the slot's count keeps from happening. What a
+`dispose_foreign_resources()` reads is followed through every call it makes (`untouched_attributes/drop_reach.spite`): a singleton it
+reads is one that any value it reaches has as its type. A `dispose_foreign_resources()` that calls through a function value or a shape,
 names a class as a value, or that calls C in a program that makes a `ForeignCallback`, could reach anything, so there
 every singleton keeps its count (`tests/optimizing/a_singleton_no_drop_reads_is_not_counted`,
 `tests/optimizing/a_singleton_a_drop_reads_keeps_its_count`). See [a singleton is made on first use, by a function of its
@@ -3938,7 +3938,7 @@ func Parts() {
 stores the address of `Parts`'s object as its owner; `Parts`'s fill no longer makes the dictionary of its attributes
 that nothing reads.
 
-A class object a `drop()` reads is one of them too (`tests/classes/class_object_read_in_a_drop_is_static`).
+A class object a `dispose_foreign_resources()` reads is one of them too (`tests/classes/class_object_read_in_a_drop_is_static`).
 
 **When it does not apply:** builds that keep everything (every development build).
 
@@ -4277,8 +4277,8 @@ func check(seed: Integer) {
 }
 ```
 
-lets go of the `Probe` that `probe(seed)` answers (its `drop()` runs) before `after the check` is printed. When it
-applies: every `crash` whose report holds a call's answer. What a moron can observe: a `drop()` runs right after the
+lets go of the `Probe` that `probe(seed)` answers (its `dispose_foreign_resources()` runs) before `after the check` is printed. When it
+applies: every `crash` whose report holds a call's answer. What a moron can observe: a `dispose_foreign_resources()` runs right after the
 check, and the memory is free for the rest of the function (`tests/unused/reported_answer_freed`).
 
 ## A failed class test shows nothing present
@@ -4643,7 +4643,7 @@ it). A row of items (`{position: positions[entity], velocity: velocities[entity]
 `update_each` is therefore registers, with no allocation per pass
 (`a_row_of_borrowed_items_lives_in_the_frame`: 753 ms before, 530 ms after).
 
-An object whose class has a `drop()` is placed only in the frame, where [its `drop()` runs when it is let
+An object whose class has a `dispose_foreign_resources()` is placed only in the frame, where [its `dispose_foreign_resources()` runs when it is let
 go](proofs.md#an-object-with-a-drop-lives-in-the-frame).
 
 It does not apply to an object whose class is held back by back references or frees its attributes
@@ -4661,7 +4661,7 @@ to unknown, and the rounds end within (fields + 1) x blocks changes. The compile
 rounds (`Intrinsics.typed_access`), the spec programs at most 70 (`function_value_in_frame`).
 
 What a moron can observe: only time and memory. An object in registers or in the frame is never allocated, so
-`--debug-memory` counts fewer allocations and frees. A `drop()` runs as often, as early and in the same order as before.
+`--debug-memory` counts fewer allocations and frees. A `dispose_foreign_resources()` runs as often, as early and in the same order as before.
 
 ```gdscript piece
 func simulate(steps: Integer): Offset {
@@ -5223,7 +5223,7 @@ count no release can bring to zero, so the code that reads an item is the code t
 **When it applies:** the whole program is read while compiling, and a list class is held this way when all of these
 hold:
 
-- its element is a class of the program, not a singleton, with no `drop()`, held by no back reference, whose
+- its element is a class of the program, not a singleton, with no `dispose_foreign_resources()`, held by no back reference, whose
   attributes are all numbers, `Boolean`s, enums, [texts or other
   objects](#a-lists-objects-may-hold-texts-and-other-objects), or objects it holds inside it (see [an object only its holder
   holds lives inside it](#an-object-only-its-holder-holds-lives-inside-it)) when the list's objects can then sit in
@@ -6406,7 +6406,7 @@ attributes from parameters), nothing else in the program writes it, and it holds
    the value (`Call.known_arguments`). An object read from a list, an attribute or a function value, or made from an
    argument that is not a literal, holds no known value. A parameter is followed only for a function every caller
    of which the pass sees: not one a function value, a call through a `type` or the compiler's own calls
-   (`drop`, a value's text, `deep_copy`) can reach.
+   (`dispose_foreign_resources`, a value's text, `deep_copy`) can reach.
 2. **The copy** (`low_optimization_passes/compile_time_evaluation`, before the calls given a known closure). A
    marked call gets its own copy of the callee in which each read of the attribute through that parameter is the
    value, and the copy is evaluated like any function: it is kept only when that decided a branch. The lowering
@@ -6856,11 +6856,11 @@ there, for which no save has to hold the frame.
 mortaro/spite#1464. `var request = Request("https")` and then `request.send()` is how anybody writes a request: make it, send it, forget it. The
 statement's block ends while `send()` still waits. So a call that may pause counts its object the way it counts its arguments: `{key}$frame`
 takes the count, and the step holds the object in its outermost scope and lets it go when it ends, at every `return`. When
-nothing else holds the object, its `drop()` runs right there, once.
+nothing else holds the object, its `dispose_foreign_resources()` runs right there, once.
 
 - It holds for every way to such a call, since all of them make the same frame: a plain call, one through a `type`, one through a function value.
 - A singleton is never let go and a number isn't counted, so neither is held. Nor is the object of a constructor, which its maker holds,
-  nor that of a `drop()`, whose count is already gone (`FunctionLowering.held_type_of_its_object`).
+  nor that of a `dispose_foreign_resources()`, whose count is already gone (`FunctionLowering.held_type_of_its_object`).
 - A call that can't pause has no frame, and counts nothing.
 
 ## Which classes may hold a started call is found once
@@ -7087,8 +7087,8 @@ are never the same object, and past eight steps a place is only `deep`. What a c
 singletons, counts for nothing. An attribute of a program's own class that a list function reads or writes, as `beds.sum_slept()` does, counts with
 the place `any` (tests/loops/a_sum_after_a_frame_loop_waits_for_what_it_started). Files are one place.
 
-An object that may be let go when the call ends counts with everything its `drop()` touches, and so does what the call lets go on
-its way. A singleton is never let go before the program ends, so its `drop()` doesn't count. An object taken out of a list while a
+An object that may be let go when the call ends counts with everything its `dispose_foreign_resources()` touches, and so does what the call lets go on
+its way. A singleton is never let go before the program ends, so its `dispose_foreign_resources()` doesn't count. An object taken out of a list while a
 call on it still runs is let go when that call ends; that one isn't counted.
 
 **How it waits.** `Rests.queue` makes the later call a piece. Its body begins with a loop: while `_waits_for_a_flight(…)` holds,
@@ -7112,7 +7112,7 @@ A call that starts others before its own first wait isn't in the table yet. What
 when that call returns to its starter (`begin_a_family`). A started call that runs a frame loop of its own is a frame for what the loop starts: each such call begins a family.
 
 Before mortaro/spite#1488 the order came from the tickets alone. A call then didn't wait for what an earlier one had started on its way out,
-and two calls could wait for each other when the starter wasn't in the table yet. Only a `drop()` that starts calls showed it, and a `drop()`
+and two calls could wait for each other when the starter wasn't in the table yet. Only a `dispose_foreign_resources()` that starts calls showed it, and a `dispose_foreign_resources()`
 only gives things back to C now (mortaro/spite#1543).
 
 **A call that is told to stop is never waited for.** `server.serve()` runs `while is_open { … }` around a wait, and `server.close()`
@@ -7384,7 +7384,7 @@ func odd_ones(from: List<Integer>): Integer {
 
 Lives in `high_optimization_passes/repeated_calls`, before loops are split over threads, since the copy for the threads hides the call.
 
-**When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its own; a call given
+**When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `dispose_foreign_resources()` of its own; a call given
 anything but locals, attributes, singletons, numbers and texts; an answer that is an object, a text or a list, since sharing one could be noticed.
 **What a program can observe:** the time. Checked by
 `tests/optimizing/a_repeated_call_is_made_once` and `tests/optimizing/a_repeated_call_beside_a_started_one_is_made_again`.
@@ -7779,7 +7779,7 @@ and both go.
 be the same object, and its release the last but for ours), across a loop's head or any other block two paths
 enter, and in a function that waits.
 
-**What a program can observe:** nothing but time. `drop()` runs at the same moment, since the count removed was
+**What a program can observe:** nothing but time. `dispose_foreign_resources()` runs at the same moment, since the count removed was
 never the one that reached zero.
 
 ```gdscript piece
@@ -9717,7 +9717,7 @@ either system.
 ## A singleton is made on first use, by a function of its own
 
 A read of a singleton is a load of its slot and a test that it is made; making it (the claim of the slot, the wait
-for another thread making it, the constructor, the record for its `drop()` at exit) is a function of its own,
+for another thread making it, the constructor, the record for its `dispose_foreign_resources()` at exit) is a function of its own,
 `_make_<Class>$<slot>`, written once for each singleton and called only when the slot is empty. A function that
 reads a singleton is then small enough to be [inlined](#small-functions-are-inlined), and with the singleton's
 attribute [read in place](#attributes-nothing-writes-are-rebuilt-where-read) an object that held it holds nothing
@@ -9778,7 +9778,7 @@ test that it is made, no making function.
 The high pass `high_optimization_passes/static_objects` records the classes (`HighProgram.static_classes`), after the layouts are
 known, and the lowering writes the object once per class in the data and its address wherever one is made.
 
-**When it applies:** to a class with no slot, no `drop()`, no `back` references, and a constructor and defaults that take
+**When it applies:** to a class with no slot, no `dispose_foreign_resources()`, no `back` references, and a constructor and defaults that take
 nothing and do nothing (or none at all). If it's no singleton, nothing in the program may [ask which object it
 is](proofs.md#which-classes-are-asked-for-their-identity), since two of them are now one.
 
@@ -9819,7 +9819,7 @@ and texts written out in the source, when
 - no function writes an attribute of this class except a constructor, to its own object. That includes writes through a `type`, a cast
   and a C function;
 - nothing in the program [asks which object it is](proofs.md#which-classes-are-asked-for-their-identity), since many of them are now one;
-- the class has no `drop()` and no `back` references, is no singleton, and no list or object carries it inside itself.
+- the class has no `dispose_foreign_resources()` and no `back` references, is no singleton, and no list or object carries it inside itself.
 
 **When it does not apply** the object is made each time as it's written. The class may hold a list, a dictionary or a decimal, for
 example, or a text the constructor put together.
@@ -9995,7 +9995,7 @@ local `var`s and assignments
 of plain values, `if`s, plain `crash`es and arithmetic. None of the singleton's functions it calls, nor anything
 
 functions answering a number, a `Boolean`, an enum, nothing, or an object of a class that holds only such values
-and has no `drop()`, and nothing in it but local `var`s and assignments of those values, reads of their number
+and has no `dispose_foreign_resources()`, and nothing in it but local `var`s and assignments of those values, reads of their number
 attributes, `if`s, plain `crash`es and arithmetic. Letting go of such an object while the lock is held frees its
 memory and runs nothing of the program, so `var transform = transforms.at(row)` followed by
 `total = total + transform.across` holds `Transforms`' lock once for the loop, and the inlined `at$unguarded`
@@ -10074,7 +10074,7 @@ Checked by: tests/optimizing/a_loop_with_no_count_takes_its_singletons_lock_once
 A counted loop that [holds a singleton's lock](#a-counted-loop-of-calls-to-one-singleton-takes-its-lock-once) and
 calls only functions of it that write none of its state (no attribute of the singleton, of a class it reaches
 through its attributes or their type parameters, nor their items, followed through every call they make and every
-`drop()`; a write on a path that ends the program, such as the report a failed `crash` builds, does not count) and
+`dispose_foreign_resources()`; a write on a path that ends the program, such as the report a failed `crash` builds, does not count) and
 reach no other locked function holds the lock shared: it adds one to the singleton's count of readers, and
 when no thread owns the lock it runs, or it takes the one back and retries after giving the processor up. The
 readers of one singleton then run at once, each loop on its own thread. A function that takes the lock to change
@@ -10109,7 +10109,7 @@ that breaks the rule takes the lock alone, and taking it again is then free. `Lo
 
 **What a program can observe:** only the time: readers run in an order they could already run in, and nothing they
 read changes while they run. **When it does not apply:** a loop that calls a function writing anything, or one
-reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too. In a program with a `drop()`
+reaching another lock, takes the lock alone; a single call outside such a loop takes it alone too. In a program with a `dispose_foreign_resources()`
 that calls C, which every program that opens a `DynamicLibrary` has, no loop shares.
 
 ## A function that changes nothing shares its singleton's lock
@@ -10138,7 +10138,7 @@ the way to a crash isn't looked at: a block from which no `return` can be reache
 A thread never asks for a share while it has one: a writer that waits in between would wait for the first share, and
 the second for the writer. So a function that reaches the singleton again any other way than by calling it from its own
 functions takes the lock alone: through a `type`, a function value, a foreign call, a helper of another class, a started
-call, the constructor of something it makes, or a `drop()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
+call, the constructor of something it makes, or a `dispose_foreign_resources()` [it can run](proofs.md#a-call-runs-only-the-drops-it-can-let-go-of). So does one that reaches any other lock.
 What only a crash runs doesn't count: its report asks for the fallbacks the program took, which have a lock of their own, but the
 program ends there.
 
@@ -11178,7 +11178,7 @@ or an object that the function made, is handed only what's already there, and we
 [independent calls](#independent-calls-in-a-row-run-at-once) do. Between two of them only numbers may be worked out.
 
 **When it does not apply:** the work prints, reads a file or calls a library; it uses a singleton; it takes a `fallback` whose place a crash report would show;
-it may let go of an object whose end runs code (a `drop()`); it is handed what an earlier call writes or answers; or both calls
+it may let go of an object whose end runs code (a `dispose_foreign_resources()`); it is handed what an earlier call writes or answers; or both calls
 [keep one constant text](proofs.md#two-calls-that-keep-one-constant-text-stay-in-order) every few steps, which two threads do slower than one. The report names each pair of heavy calls that
 stay in order, with the reason, under "Calls run one after the other", and each run that was split under "Calls run at once".
 
@@ -11256,11 +11256,11 @@ loop reads the step once before it starts and finds the counter's slot once.
 (then [made on first use](#a-singleton-is-made-on-first-use-by-a-function-of-its-own) as before), and every function
 the defaults, the fault handler or a destroy can reach. **What a program can observe:** only the time.
 
-A quiet singleton (its defaults and constructor only assign its own attributes from pure values, and no `drop()` of
+A quiet singleton (its defaults and constructor only assign its own attributes from pure values, and no `dispose_foreign_resources()` of
 the program can meet it) read in a loop is tested once before the loop instead: making it earlier cannot be seen, and once made
-its slot never changes, so the loop reads the slot once. What a `drop()`
+its slot never changes, so the loop reads the slot once. What a `dispose_foreign_resources()`
 meets is followed by `untouched_attributes/drop_reach.spite` ([attributes nothing writes are rebuilt where
-read](#attributes-nothing-writes-are-rebuilt-where-read)). Only such a `drop()` could see in which order the singletons
+read](#attributes-nothing-writes-are-rebuilt-where-read)). Only such a `dispose_foreign_resources()` could see in which order the singletons
 go at the end. This is not done in a `--debug-memory` build, where making
 a singleton a loop that never runs would have made counts one more allocation (`singletons_made_on_first_use_never_counted`
 went from 15.5 ms to 13.9 ms).
@@ -11551,7 +11551,7 @@ func total(): Integer {
 
 compiles `_fused_filter_is_lit__then__sum_brightness` and not `filter_is_lit`, which nothing else calls.
 
-**When it does not apply:** a constructor, `drop`, a value's text and the functions the lowering calls by
+**When it does not apply:** a constructor, `dispose_foreign_resources`, a value's text and the functions the lowering calls by
 name (`_read_value`, `_settled`, `_attribute_defaults`) are kept, and so is a function another class's function
 called that nothing else reaches. A class whose objects only a dropped function made keeps its layout. **What a
 program can observe:** a smaller executable, and nothing else.
@@ -11636,9 +11636,9 @@ run leaves the list cleared, as written.
 that does more than make and append, a list made with arguments or of another class than the items, a list of a
 union or a shape, and a list or items whose class something [subscribes
 to](#an-observer-nothing-subscribes-to-is-never-told), since every change is told, and, when the list, the counter or the
-bound is an attribute, items that may run a `drop()`, which could write it. The items may be `Dictionary`s too, unless what they hold may run a `drop()`. Not in development builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
+bound is an attribute, items that may run a `dispose_foreign_resources()`, which could write it. The items may be `Dictionary`s too, unless what they hold may run a `dispose_foreign_resources()`. Not in development builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. An item
 is let go at the same moment as before (the items of each emptied list in order, then the items past `wanted`), so
-every `drop()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
+every `dispose_foreign_resources()` runs in the same order; nothing else holds an item that is kept, so nothing can tell it from a new
 one. Tested by `a_list_of_lists_filled_again_keeps_each_lists_room` and `a_list_of_lists_filled_again_tells_its_subscriber`.
 
 ## A new list put in a slot keeps the room of the old one
@@ -11665,7 +11665,7 @@ keeps its dictionaries too.
 It runs after the loops are split into bands, so a loop whose passes each write their own slot is still a loop of bands.
 
 **When it does not apply:** a list made with arguments or for a room of its own, anything between making the list and
-writing it into the slot, a receiver or an index that calls something, items that may run a `drop()`, and a list or items whose class
+writing it into the slot, a receiver or an index that calls something, items that may run a `dispose_foreign_resources()`, and a list or items whose class
 something [subscribes to](#an-observer-nothing-subscribes-to-is-never-told). Not in development builds. **What a program can observe:** the time, and fewer allocations under `--debug-memory`. A list that was once large keeps its room, as it does after
 `clear()`. Tested by `a_new_list_in_a_slot_keeps_the_old_lists_room`.
 
@@ -11689,7 +11689,7 @@ made, put in the row's register, and let go when the fill replaces it, with noth
 object is never made: its register holds null instead, and the release that would have freed it finds null and
 does nothing (`low_optimization_passes/unread_objects/pass.spite`).
 
-**When it applies:** to an object whose class frees nothing but its own memory (no `drop()`, no attribute it lets
+**When it applies:** to an object whose class frees nothing but its own memory (no `dispose_foreign_resources()`, no attribute it lets
 go), when every register that may hold it, along every path from where it is made, is only copied, retained,
 tested for null by a release, counted down and freed by that release, or passed to `_release`, and nothing but its
 class, its count and its attributes is written into it. An attribute may be written only through the register the
@@ -11720,7 +11720,7 @@ together, and the release's test for null jumps straight past it (`low_optimizat
 nothing but a retain, a release, a copy, a comparison, a read through it, a store through it (not of its count) or
 a call that is passed it uses it. Storing it, answering it, freeing it or touching its count any other way keeps
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
-program runs, with or without these, so its `drop()` runs at the same moment.
+program runs, with or without these, so its `dispose_foreign_resources()` runs at the same moment.
 
 ## A local that sometimes holds such an object counts only the others
 
@@ -11772,7 +11772,7 @@ instead of counting every place that names it. It is one analysis over the high 
   it: it is assigned to an attribute,
   written into a list's slot past its end (`_write_value(_length, value)`, which is how `append` keeps its value),
   returned, or handed to a parameter another function takes (followed to the end, and worked out again until
-  nothing changes). Its class must free quietly: no `drop()` in it or in anything it holds (no union, shape,
+  nothing changes). Its class must free quietly: no `dispose_foreign_resources()` in it or in anything it holds (no union, shape,
   function value or handle among its attributes and type arguments), so that letting it go at another moment than
   before can never be seen. A function that waits, blocks, is taken as a value, is a shape's member, is answered for
   each kind of number, or belongs to a singleton, the entry class or `Spite` takes nothing. A
@@ -11834,10 +11834,10 @@ default (the texts of each `DynamicLibrary` a `File` holds) is never made either
 in the function's own block), read exactly once in a statement that runs its value once (a `var`, an assignment, an
 attribute assignment, a call, a `return`) and nowhere after it in the block, when no uncounted name was read from
 it, outside a function that waits. **When it does not:** a name read again later, read in a loop it was not
-declared in, in a `while` condition or inside an `if`, a class with a `drop()` in what it holds, a back reference, a
+declared in, in a `while` condition or inside an `if`, a class with a `dispose_foreign_resources()` in what it holds, a back reference, a
 union, a shape, a nullable value. Then the place counts what it keeps, as before.
 
-A class frees quietly when it is no singleton, has no `drop()`, and every attribute and bound type it holds frees
+A class frees quietly when it is no singleton, has no `dispose_foreign_resources()`, and every attribute and bound type it holds frees
 quietly: a number, a `Boolean`, an enum, an object of a class that frees quietly, or a union whose every member
 does (#716: a `Box` whose `parent: Holder?` is `union Holder { Box; Shelf }` frees as quietly as one whose parent is
 `Shelf?`). A shape, a function value or a handle may hold anything, so a class holding one does not. Classes that hold
@@ -11849,7 +11849,7 @@ Both now take 0.4 ms.
 
 **What a program can observe:** the same balance of allocations and frees under `--debug-memory`, fewer
 allocations where a default inside a default is no longer made, and time. An object is freed at the same moment or,
-when its holder lets it go before the block of the name would have ended, earlier; nothing it holds has a `drop()`,
+when its holder lets it go before the block of the name would have ended, earlier; nothing it holds has a `dispose_foreign_resources()`,
 so that moment cannot be seen (`defaults_the_constructor_replaces_are_never_made`: 9.9 ms before, 9.1 ms after).
 
 The parameters a function keeps are found by the high pass `high_optimization_passes/taken_parameters`, and the
@@ -12190,7 +12190,7 @@ func step(index: Integer) {
 **When it applies:** a call made as a statement, of a function that only stores items in lists, sets attributes and calls functions like that, at least one
 store among them, when every single one of them is so already. What a place holds is known from a `var`, from an assignment, and from what the last statements
 of a called function leave in the attributes, [followed through its body](proofs.md#a-value-followed-through-calls-is-the-slot-it-was-read-from). It is known
-in the same block and in the blocks inside it. The pass `written_back_items` does it. In a program that starts calls or has a `drop()` of its own it stays out,
+in the same block and in the blocks inside it. The pass `written_back_items` does it. In a program that starts calls or has a `dispose_foreign_resources()` of its own it stays out,
 and the lowering (`written_back_calls.spite`) still leaves out a call with no arguments of a function that is only `list[index] = held`, right after
 the call that set the three. **When it does not:** after something that may write any of them, in a later pass of a loop that changes one, for a list of items
 that may be `null`, a function that tests, returns or makes something, or one value of several that differs; the call is then made whole.
@@ -12228,7 +12228,7 @@ on the flag it is handed is made, since a call is quiet only on an object the ma
 ([proofs.md](proofs.md#a-quiet-value-changes-nothing-handed-in-and-never-halts)).
 
 **When it applies:** to a non-nullable object attribute of a class of the program (not generic, not the entry
-class) whose class frees quietly (no `drop()` in it or in what it holds), when every write of it outside its
+class) whose class frees quietly (no `dispose_foreign_resources()` in it or in what it holds), when every write of it outside its
 default is `attribute = list[index]` in a function of its class, on `this`, proven, all from the same list attribute of
 the same object; that list attribute is assigned only by its default; no function the program compiles writes or
 forgets an item of a list of that class except `append` and `set_at`, and every `set_at` on a list of that class is
@@ -12288,7 +12288,7 @@ from the functions the program can reach (a function made from a template only w
 
 - the held class is the program's own, holds only plain numbers, or [texts and objects that can never lead back to
   it](#a-part-inside-its-holder-may-hold-texts-and-other-objects) (no nullable number, no type argument),
-  has no `drop()`, fills no shape and is held by no link that keeps no count (a [link to a
+  has no `dispose_foreign_resources()`, fills no shape and is held by no link that keeps no count (a [link to a
   parent](proofs.md#a-held-child-keeps-its-parent) reads `null` once its object is gone, and a room is never let go on its
   own); the holder is the program's own, not a singleton, the entry class or generic, and fills no shape;
 - the attribute is written with a new object of the class made in the write itself (`style.margin = Length(3)`), anywhere

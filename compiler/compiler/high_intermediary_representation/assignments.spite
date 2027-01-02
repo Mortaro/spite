@@ -2,6 +2,7 @@ uses library_names = Symbols.LibraryNames()
 uses made_functions = Diagnostics.MadeFunctions()
 
 var model = Model.ProgramModel()
+var language_names = Model.LanguageNames()
 var keys = List<String>()
 var indices = Dictionary<String, Integer>()
 var called = List<List<String>>()
@@ -298,7 +299,6 @@ func note_a_writer(attribute_key: String, index: Integer) {
 }
 
 func read_a_function(function: HighFunction) {
-    var language_names = Model.LanguageNames()
     current_function_key = function.function.key
     current_calls = List<String>()
     current_writes = List<String>()
@@ -345,10 +345,10 @@ func read_a_function(function: HighFunction) {
         answer_makings.keep_what_is_made(key)
     }
     var runs_its_drop = not local_drops.is_kept_for_the_run(function.function.owner)
-    if function.function.name == language_names.drop_name {
+    if function.function.name == language_names.disposal_name {
         held_drops.note_a_drop(key, function.function.owner)
     }
-    if function.function.name == language_names.drop_name and runs_its_drop {
+    if function.function.name == language_names.disposal_name and runs_its_drop {
         drops.append(key)
     }
     held_drops.keep_what_is_held(key)
@@ -614,7 +614,7 @@ func let_go_shown(written_keys: List<String>): String {
         }
         index = index + 1
     }
-    return "a 'drop()'"
+    return "a '{language_names.disposal_name}()'"
 }
 
 func steps_shown_past_the_drops(steps: List<String>): String {
@@ -1452,7 +1452,7 @@ func add_a_step(shown: List<String>, step_shown: String) {
 
 func step_shown_in_a_chain(key: String): String {
     if key == "$drop" {
-        return "a 'drop()' that may run"
+        return "a '{language_names.disposal_name}()' that may run"
     }
     if key == "$foreign" {
         return "a foreign callback"

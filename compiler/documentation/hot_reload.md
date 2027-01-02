@@ -40,7 +40,7 @@ None of this is in a build without hot reload: no room for a jump, no watcher an
   one there. Where something lies there already, it tries the next 63 places, 1 MB apart, which are all near enough too. A library is never
   unloaded, since a call may still be running in it and values may still point into it.
 - **The end of the program.** What a program frees at its end may come from a reload. So `_start` calls a function `_ends`,
-  which a reload can change like any other. From then on, a `drop()` that loops or sleeps reaches no reload code any more.
+  which a reload can change like any other. From then on, a `dispose_foreign_resources()` that loops or sleeps reaches no reload code any more.
 
 ## The manifest
 
@@ -751,9 +751,9 @@ drops isn't in the new program any more.
 
 The server lowers only the rebuilt functions (`RunningCode.lowered_alone`), and names them so: `HighProgram.functions_to_lower` is what a lowering lowers, while
 `built_functions` stays the whole program the running code was built from. Everything that asks what the program has reads the whole one, as a full compile does:
-the release that runs an object's `drop()` before it is freed and the one that lets a singleton go, which singletons nothing writes, which stores into an object no
+the release that runs an object's `dispose_foreign_resources()` before it is freed and the one that lets a singleton go, which singletons nothing writes, which stores into an object no
 object holds close no cycle, which class objects are written whole, which deferred functions are built, and the bodies a band copy or an unguarded copy is lowered
-from. So a `drop()` the save did not touch still runs, for objects made before the save and after it, and a function the save left alone still counts for what the
+from. So a `dispose_foreign_resources()` the save did not touch still runs, for objects made before the save and after it, and a function the save left alone still counts for what the
 new code may assume.
 
 Three facts come out while the functions of the whole program are lowered: that it runs threads, that it uses the pool, and that its waits are watched. The server
@@ -830,7 +830,7 @@ server lowers and writes for it (`LineReach`), before anything new is studied:
   stops the line and asks the server for a library of its own. The answer writes all of them into the line's one
   library. A save does not do this: its new code may never run.
 
-The search follows the calls, the objects made (their defaults and their `drop`) and the class objects asked for (the
+The search follows the calls, the objects made (their defaults and their `dispose_foreign_resources`) and the class objects asked for (the
 defaults of their kind and their fills), through functions that are new or waiting; it stops at a function the program already runs. The log of the
 server counts both: `2 functions studied, 18 brought along, 61 left aside`.
 `tests/reloading/repl_line_brings_along_what_it_reaches`.
@@ -896,7 +896,7 @@ builds every function of the files it changed again, so their calls lead to the 
 - a function in a file the save left alone still calls it (`RemovedFunctions.still_called`),
 - a `type` has a member of that name, since the class may fill it no longer, or only now (`RenewedLines.fill_no_type`),
 - a default takes its type from it, such as `var made = _made(1)`, and that type is another one now (`RetypedDefaults.fit_the_new_functions`),
-- it is a getter, a setter, a constructor or `drop()`, which the compiler calls where no call is written,
+- it is a getter, a setter, a constructor or `dispose_foreign_resources()`, which the compiler calls where no call is written,
 - the program reflects the class.
 
 ### A typed function is swapped in
@@ -908,7 +908,7 @@ type it again with another signature, if a declaration disappears, or if the pro
 
 ### A drop kept local is asked again after a save
 
-Some proofs rest on [a `drop()` that runs only where its objects are made](proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there). If a save lets
+Some proofs rest on [a `dispose_foreign_resources()` that runs only where its objects are made](proofs.md#a-drop-whose-objects-stay-where-they-are-made-runs-only-there). If a save lets
 such an object get out, those proofs are void, and the program is compiled in full.
 
 ### A type that holds a new class dispatches again

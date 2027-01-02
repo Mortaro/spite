@@ -816,7 +816,7 @@ marks and the one for started work free: a system may number two threads one aft
 
 So in this build the class number is the lower half alone, and whatever asks for it (a release that finds the free
 function by class, the walks for cycles, the leak report) reads those 32 bits (`CountedHeader`). Reading the whole word
-would find no class: a watched program would free nothing and run no `drop()`
+would find no class: a watched program would free nothing and run no `dispose_foreign_resources()`
 (tests/compiling/a_watched_program_frees_and_drops).
 
 What is not watched: a constant, whose count decides nothing; a buffer inside its text's own block, which has no header;
@@ -1083,7 +1083,7 @@ class that stores its values itself (`List`, `String`, `Dictionary` describe no 
 members of a class internal to the library (`Spite.Fault`, `Spite.Asserts`, `Spite.Settings`, `Spite.CopyTable`, which
 no code outside the library may name), a private member (`List`'s `_read_value`, `Buffer`'s `_is_foreign`), which
 reflection names only inside its own class, `Spite.Function`'s fields, and walk members, which a class does not list. A
-name every class may answer (`drop`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
+name every class may answer (`dispose_foreign_resources`, `equals`, `get_at`, `set_at`, `deep_copy`, `contains`) belongs to the language,
 not to one class, and is a constant of `Model.LanguageNames`. A member the compiler writes itself
 (`_deep_copy_in`, `_function_list`) is named where it is written. Each text of the table, an internal intrinsic of
 `Spite.Fault` or `Spite.Settings` too, also stands in `Symbols.LibraryNames.relied_on`, so a library without it is
@@ -1884,8 +1884,8 @@ address and size at 8 and 16, the table's size at 24, then a name address and a 
 `library_function`'s routine searches the carried functions for handle 1 and that table for any other handle, so a
 foreign call's first run finds a shared object's function as it finds a system call.
 The system linker keeps one table per file, known by its device and file number (`statx`, so a link or another path finds it). Its users are bytes
-waiting in a pipe of the file's own, since a `drop()` may call C and may not change the linker: it reads one byte, and the next opening forgets every
-table whose pipe is empty, unmapping an image the loader mapped itself. A library the system's linker opened is closed by that `drop()`, one `dlopen`
+waiting in a pipe of the file's own, since a `dispose_foreign_resources()` may call C and may not change the linker: it reads one byte, and the next opening forgets every
+table whose pipe is empty, unmapping an image the loader mapped itself. A library the system's linker opened is closed by that `dispose_foreign_resources()`, one `dlopen`
 for each user. A dependency the loader opened for another library stays open.
 
 A library that needs `libc.so.6` is opened through the system's dynamic linker (`DynamicLibrary.SystemLinker`), and
@@ -1914,11 +1914,11 @@ places start empty. A call to C pays nothing for it.
 
 #### A Wayland window that goes marks its record
 
-A `drop()` only gives things back to C (D5619), and there is one place where that isn't enough. Windows sends a window a last
+A `dispose_foreign_resources()` only gives things back to C (D5619), and there is one place where that isn't enough. Windows sends a window a last
 message (`WM_NCDESTROY`), and `WindowMessages.handle_message` clears the window's queue then. Wayland sends none, since
-the program itself asks for the end. So the `drop()` of a window on Linux sends the destroy requests and then sets a mark
+the program itself asks for the end. So the `dispose_foreign_resources()` of a window on Linux sends the destroy requests and then sets a mark
 in the room of its record (`WaylandWindow.ended`) by C's `memset`; `WaylandWindows.forget_the_ended` takes marked records
-out before it reads events or makes a window. **That mark is the counter in a `drop()` the rule forbids, only written in
+out before it reads events or makes a window. **That mark is the counter in a `dispose_foreign_resources()` the rule forbids, only written in
 C.** The other way is a pipe the event loop reads, which is more of the system for the same effect.
 
 What a Linux build cannot do is refused while compiling, never left to the run. Before emitting, `refusals.spite`
@@ -2951,7 +2951,7 @@ answer walk followed one template, never a second.
     recorded by the high pass `call_assignments`, answers what a call may assign, following every call to the end);
   - every block releases its locals when it ends or returns; a local declared from an attribute or a list slot
     that nothing after it in its block can write holds it uncounted;
-  - `_release` frees an object whose count reaches zero through its class's `_free_<class>`: `drop()` first, then
+  - `_release` frees an object whose count reaches zero through its class's `_free_<class>`: `dispose_foreign_resources()` first, then
     a list's items, the attributes that hold objects, and a buffer's bytes. A class whose links can hold a structure
     as deep as itself (`lowering/deep_links.spite`) is freed onto a pending list, its `_free_<class>` calling
     `_free_onto_<class>` and `_free_the_pending` (`lowering/pending_frees.spite`).
@@ -2985,7 +2985,7 @@ the compiler's own build held a million of them with their texts (mortaro/spite#
 ### The list let go at exit
 
 A singleton and a reflection object each have a slot of state (`singleton.<class>`, `singleton.<kind>:<name>`): the
-object, the next slot on the list, whether it is made, its `drop()` or let-go function and the thread making it.
+object, the next slot on the list, whether it is made, its `dispose_foreign_resources()` or let-go function and the thread making it.
 The thread that wins the claim on a slot (a compare-exchange of its state) makes the object and pushes the slot on
 the list the program lets go of at exit, newest first. Two threads can each be making a different one at the same
 moment, so the push is a compare-exchange on the list's head that reads the head again and retries when another
@@ -2994,9 +2994,9 @@ push came between, instead of a plain store that would lose one of them.
 The program's own singletons go first (`_let_go_the_programs`, one walk over the list from its newest slot), then the
 rest of the list: a development build makes singletons of the library that a release build has no use for, and their
 turns must not move the program's (mortaro/spite#1217). Both walks go newest first, but a singleton goes before every
-singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `drop()` of the singleton itself or of any class it
+singleton it uses on its way out (`exit_order.spite`): the ones it holds, and the singletons the `dispose_foreign_resources()` of the singleton itself or of any class it
 holds reaches, through attribute types, generic arguments and union members, and through every function those
-`drop()`s call (`Waits.singletons_reached_from`). A singleton that holds no class with a `drop()` runs nothing as it
+`dispose_foreign_resources()` calls call (`Waits.singletons_reached_from`). A singleton that holds no class with a `dispose_foreign_resources()` runs nothing as it
 goes, so it uses none. A function value may be any function that flows into its place, so what is only reached through one
 is a guess: it gives way when the other singleton uses this one by name (`ExitOrder.reads_of`). What only a crash's report
 calls counts for nothing, since the program stops there. Without the three every program for Linux stood in a circle:
@@ -3004,11 +3004,11 @@ every list may tell a function, closing a library changes a dictionary, and a di
 `_let_go_before_<slot>` (`exit_turns.spite`) first walks the list from its newest slot and lets go of each made slot
 that uses it, the same way and before its own users, so their order is the order they were made in and never the order
 the compiler met them in. After that walk it frees the objects in circles that the users held (`_cycle_collect_at_exit`), since
-their `drop()`s may still need the singleton that goes next (mortaro/spite#1614); a walk starts again at the newest slot when a `drop()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
+their `dispose_foreign_resources()` calls may still need the singleton that goes next (mortaro/spite#1614); a walk starts again at the newest slot when a `dispose_foreign_resources()` made one; a slot already let go keeps a null object, and the loop passes over it when it reaches it. A slot that
 is going is not let go again, so singletons that use each other stop there: the newest goes last, and the other's
 fetch of it halts with the circle named (`Singletons.used_after_its_turn`). A singleton holds the others it uses in
 attributes, so the use is mostly a call, not a fetch: each function of a singleton in such a circle, other than its
-constructor and `drop()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
+constructor and `dispose_foreign_resources()`, starts by reading its slot's turn (`Singletons.halt_once_let_go`), and a call after its
 turn halts the same way, before reading an attribute already let go. Which singletons stand in a circle is asked only
 for the classes whose functions are being lowered, so a save or a typed line asks for one class, not for the whole
 program (`Lowering.note_the_exit_circles`).
