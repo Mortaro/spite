@@ -731,16 +731,21 @@ uses console = Console()
 
 func RefusedWhereAPlaceCantBeNull() {
     var bytes = Buffer()
+    var total = total_of(bytes)
+    console.print(total)
+}
+
+func total_of(bytes: Buffer): Integer {
     var pair = bytes.read_short_little_endian_at(100)
     var total: Integer = pair
-    console.print(total)
+    return total + 1
 }
 ```
 ```diagnostic
 this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null { }', 'fallback value != null' or 'crash value != null', or make the place an 'Integer?'
 ```
 
-A constructor takes no `fallback` and no `crash`, so there the only check is an `if`, or the constructor takes an `Integer` and its caller
+A constructor takes no `fallback`, so there the error offers `if` and `crash`. A constructor can also take an `Integer`, and its caller
 finds out.
 
 ### `null` is the one `Null`
