@@ -84,6 +84,17 @@ When a union or a type moves to the class of its folder, the classes that declar
 the new name in the same fix, also where it is handed to a function (`is_one(shown, Tag.Named)`). When one of those files can't be rewritten, or the old name stands
 where no fix can rename it, the type doesn't move, and the compiler says so.
 
+### A moved union names its classes from where it lands
+
+The declaration that lands in the folder's class names each of its classes so that it is found from there. A name that
+means the same class from both places stays as written. Any other is written as the shortest name that reaches that class
+from the new place, also one that no name found in the old place, such as the program's `Cat` written bare in a loaded
+folder, which becomes `Shop.Cat` when only one class is called `Cat`. It is the same fix, so the new file is written once.
+
+### A union member is written with its name
+
+The fix for an unknown type that stands among a union's members changes the member's name together with its type.
+
 ### A union of one class
 
 A union with one member says nothing its member doesn't, so [the union goes](../../documentation/values_and_types.md#unions) and the member is written wherever it was
