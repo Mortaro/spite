@@ -438,6 +438,8 @@ Which functions take one, and which also give yours the item's place, is in [`Li
 
 - `say_hello` is a function of your object, `greeter.greet` one of another object. A library's work too: `words.filter(greeting.contains)`.
 - On a dictionary, `each`, `filter` and `sum_by` go through the values. For the rest, ask for `values()` first.
+- A [type](values_and_types.md#inline-types-and-duck-typing) may ask for `map`, `map_with_index` or `sum_by`, and what its member is given says
+  what comes back: `map: Function<Function<Integer, String>, List<String>>`.
 - A long list may be worked on by several threads ([concurrency.md](concurrency.md#each-and-map-given-a-function-run-in-bands)).
 
 ```gdscript title=passed_function_mistake/passed_function_mistake.spite entry error
