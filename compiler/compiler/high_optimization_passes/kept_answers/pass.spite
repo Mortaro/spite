@@ -34,9 +34,7 @@ var kept_count = 0
 var answer_count = 0
 var studied_again = false
 
-# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
 var _most_kept_inputs = 4
-# ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
 var _passes_cheaper_than_a_lookup = 16
 
 func runs_after(): List<Class> {
@@ -101,7 +99,7 @@ func keep_in_a_holder(key: String) {
         fallback not high.built_functions.any(makes_the_owner_again)
     }
     fallback not is_rebuilt(owner_key)
-    if binding != null {
+    if binding {
         fallback not is_rebuilt(entry_key)
     }
     marking_bodies = high.built_functions.filter(is_a_marking_function)
@@ -141,7 +139,7 @@ func is_a_marking_function(built: HighIntermediaryRepresentation.HighFunction): 
     if built.function.owner == owner_key {
         return true
     }
-    return binding != null and built.function.owner == entry_key
+    return binding and built.function.owner == entry_key
 }
 
 func note_an_own_key(built: HighIntermediaryRepresentation.HighFunction) {
@@ -305,9 +303,7 @@ func is_cheaper_than_a_lookup(built: HighIntermediaryRepresentation.HighFunction
     var index = 0
     while index < reached.count {
         var other = reached[index]
-        if other != key and reaches.holds_a_loop(other) {
-            return false
-        }
+        fallback other == key or not reaches.holds_a_loop(other)
         index = index + 1
     }
     var loops = built.body.statements.filter(reaches.is_a_loop)
@@ -317,11 +313,10 @@ func is_cheaper_than_a_lookup(built: HighIntermediaryRepresentation.HighFunction
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
 func is_a_short_loop(statement: Compiler.Statement): Boolean {
     fallback statement.class == HighIntermediaryRepresentation.Statements.While
-    var condition = statement.condition
-    fallback condition and condition.class == HighIntermediaryRepresentation.Values.MachineOperation
-    fallback condition.operator == 'less' or condition.operator == 'less_or_equal'
-    fallback condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
-    var bound = condition.right
+    fallback statement.condition and statement.condition.class == HighIntermediaryRepresentation.Values.MachineOperation
+    fallback statement.condition.operator == 'less' or statement.condition.operator == 'less_or_equal'
+    fallback statement.condition.left.class == HighIntermediaryRepresentation.Values.LocalRead
+    var bound = statement.condition.right
     fallback bound.class == HighIntermediaryRepresentation.Values.WholeNumber
     return bound.number <= _passes_cheaper_than_a_lookup
 }
@@ -334,7 +329,7 @@ func is_left_to_a_table(function: Model.FunctionModel, reads: List<String>): Boo
 
 func takes_few_values(parameter: Model.ParameterModel): Boolean {
     var taken = parameter.parameter_type
-    return taken.kind == 'enumeration' or (taken.kind == 'scalar' and taken.name == "Boolean")
+    return taken.kind == 'enumeration' or taken.kind == 'scalar' and taken.name == "Boolean"
 }
 
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
@@ -385,8 +380,11 @@ func keep_the_answers_of(built: HighIntermediaryRepresentation.HighFunction) {
 
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
 func slots_for(key: String): Integer {
+    if unwritten_inputs.contains(key) {
+        return _most_kept_inputs
+    }
     var inputs = constant_inputs[key]
-    if inputs == null or asked_again_unwritten(key) {
+    if inputs == null {
         return _most_kept_inputs
     }
     var different = List<String>()
@@ -401,10 +399,6 @@ func slots_for(key: String): Integer {
         return different.count
     }
     return _most_kept_inputs
-}
-
-func asked_again_unwritten(key: String): Boolean {
-    return unwritten_inputs.contains(key)
 }
 
 func give_the_attributes(function: Model.FunctionModel) {
@@ -425,7 +419,13 @@ func give_the_attributes(function: Model.FunctionModel) {
         var index = 0
         while index < function.parameters.count {
             var parameter = function.parameters[index]
-            var held = Model.AttributeModel("{stem}given{slot}_{index}", owner_key, parameter.parameter_type, null, false)
+            var held = Model.AttributeModel(
+                "{stem}given{slot}_{index}",
+                owner_key,
+                parameter.parameter_type,
+                null,
+                false,
+            )
             owner.declared_attributes.append(held)
             given.append(held)
             index = index + 1
@@ -455,14 +455,18 @@ func place_a_mark(mark: Mark) {
     }
 }
 
-func emptied(line: Integer, through: Model.AttributeModel?): HighIntermediaryRepresentation.Statements.Assign.Attribute {
+func emptied(
+    line: Integer,
+    through: Model.AttributeModel?,
+): HighIntermediaryRepresentation.Statements.Assign.Attribute {
     var none = whole(0)
     if through == null {
         return attribute_written(filled, none, line)
     }
     var entry = high.model.class_named(entry_key)
     crash entry
-    var entry_object = HighIntermediaryRepresentation.Values.ThisRead(entry.type_of_an_instance())
+    var type_of_an_instance_starting_type = entry.type_of_an_instance()
+    var entry_object = HighIntermediaryRepresentation.Values.ThisRead(type_of_an_instance_starting_type)
     var holder = HighIntermediaryRepresentation.Values.AttributeRead(entry_object, through)
     return HighIntermediaryRepresentation.Statements.Assign.Attribute(holder, filled, none, line)
 }
@@ -512,7 +516,8 @@ func ask_the_kept_first(built: HighIntermediaryRepresentation.HighFunction) {
     }
     var slot = 0
     while slot < slot_count {
-        body.statements.append(asked_in_a_slot(function, slot, line))
+        var asked_in_a_slot_value = asked_in_a_slot(function, slot, line)
+        body.statements.append(asked_in_a_slot_value)
         slot = slot + 1
     }
     var placed = body.statements.count
@@ -525,22 +530,30 @@ func ask_the_kept_first(built: HighIntermediaryRepresentation.HighFunction) {
 }
 
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
-func asked_in_a_slot(function: Model.FunctionModel, slot: Integer, line: Integer): HighIntermediaryRepresentation.Statements.If {
-    var is_filled = operation(boolean, 'greater', attribute_read(filled), whole(slot))
+func asked_in_a_slot(
+    function: Model.FunctionModel,
+    slot: Integer,
+    line: Integer,
+): HighIntermediaryRepresentation.Statements.If {
+    var attribute_read_left = attribute_read(filled)
+    var whole_right = whole(slot)
+    var is_filled = operation(boolean, 'greater', attribute_read_left, whole_right)
     var condition: Compiler.Value = is_filled
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var held = given_in(slot, index, function.parameters.count)
         var passed = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, parameter.name)
-        var same = operation(boolean, 'equal', attribute_read(held), passed)
+        var attribute_read_left_2 = attribute_read(held)
+        var same = operation(boolean, 'equal', attribute_read_left_2, passed)
         condition = operation(boolean, 'and', condition, same)
         index = index + 1
     }
     var answered = HighIntermediaryRepresentation.Statements.Block(line)
     var held_answer = answers[slot]
     crash held_answer
-    var giving = HighIntermediaryRepresentation.Statements.Return(attribute_read(held_answer), line)
+    var attribute_read_starting_value = attribute_read(held_answer)
+    var giving = HighIntermediaryRepresentation.Statements.Return(attribute_read_starting_value, line)
     answered.statements.append(giving)
     return HighIntermediaryRepresentation.Statements.If(condition, answered, null, line, "")
 }
@@ -591,9 +604,17 @@ func kept_before(
     var slot_name = "kept$slot{answer_count}"
     var holding = HighIntermediaryRepresentation.Statements.Declare(name, answer_type, statement.value, line, "")
     made.statements.append(holding)
-    var slot_now = HighIntermediaryRepresentation.Statements.Declare(slot_name, integer, attribute_read(filled), line, "")
+    var attribute_read_starting_value = attribute_read(filled)
+    var slot_now = HighIntermediaryRepresentation.Statements.Declare(
+        slot_name,
+        integer,
+        attribute_read_starting_value,
+        line,
+        "",
+    )
     made.statements.append(slot_now)
-    made.statements.append(chosen_slot(slot_name, line))
+    var chosen_slot_value = chosen_slot(slot_name, line)
+    made.statements.append(chosen_slot_value)
     var slot = slot_count
     var stored: HighIntermediaryRepresentation.Statements.Block? = null
     while slot > 0 {
@@ -602,7 +623,9 @@ func kept_before(
         if stored == null {
             stored = into
         } else {
-            var here = operation(boolean, 'equal', local(slot_name), whole(slot))
+            var local_left = local(slot_name)
+            var whole_right = whole(slot)
+            var here = operation(boolean, 'equal', local_left, whole_right)
             var choice = HighIntermediaryRepresentation.Statements.If(here, into, stored, line, "")
             var around = HighIntermediaryRepresentation.Statements.Block(line)
             around.statements.append(choice)
@@ -612,25 +635,40 @@ func kept_before(
     crash stored
     made.statements.append(stored)
     var read_again = HighIntermediaryRepresentation.Values.LocalRead(answer_type, name)
-    made.statements.append(HighIntermediaryRepresentation.Statements.Return(read_again, line))
+    var made_return = HighIntermediaryRepresentation.Statements.Return(read_again, line)
+    made.statements.append(made_return)
     return made
 }
 
 # ../../../documentation/optimizations.md#a-function-asked-often-keeps-its-answers
 func chosen_slot(slot_name: String, line: Integer): HighIntermediaryRepresentation.Statements.If {
-    var has_room = operation(boolean, 'less', local(slot_name), whole(slot_count))
+    var local_left = local(slot_name)
+    var whole_right = whole(slot_count)
+    var has_room = operation(boolean, 'less', local_left, whole_right)
     var growing = HighIntermediaryRepresentation.Statements.Block(line)
-    var one_more = operation(integer, 'add', local(slot_name), whole(1))
-    growing.statements.append(attribute_written(filled, one_more, line))
+    var local_left_2 = local(slot_name)
+    var whole_right_2 = whole(1)
+    var one_more = operation(integer, 'add', local_left_2, whole_right_2)
+    var attribute_written_value = attribute_written(filled, one_more, line)
+    growing.statements.append(attribute_written_value)
     var turning = HighIntermediaryRepresentation.Statements.Block(line)
-    var taken = HighIntermediaryRepresentation.Statements.Assign(slot_name, attribute_read(next_slot), line)
+    var attribute_read_starting_value = attribute_read(next_slot)
+    var taken = HighIntermediaryRepresentation.Statements.Assign(slot_name, attribute_read_starting_value, line)
     turning.statements.append(taken)
-    var following = operation(integer, 'add', attribute_read(next_slot), whole(1))
-    turning.statements.append(attribute_written(next_slot, following, line))
-    var at_the_end = operation(boolean, 'equal', attribute_read(next_slot), whole(slot_count))
+    var attribute_read_left = attribute_read(next_slot)
+    var whole_right_3 = whole(1)
+    var following = operation(integer, 'add', attribute_read_left, whole_right_3)
+    var attribute_written_value_2 = attribute_written(next_slot, following, line)
+    turning.statements.append(attribute_written_value_2)
+    var attribute_read_left_2 = attribute_read(next_slot)
+    var whole_right_4 = whole(slot_count)
+    var at_the_end = operation(boolean, 'equal', attribute_read_left_2, whole_right_4)
     var back = HighIntermediaryRepresentation.Statements.Block(line)
-    back.statements.append(attribute_written(next_slot, whole(0), line))
-    turning.statements.append(HighIntermediaryRepresentation.Statements.If(at_the_end, back, null, line, ""))
+    var whole_value = whole(0)
+    var attribute_written_value_3 = attribute_written(next_slot, whole_value, line)
+    back.statements.append(attribute_written_value_3)
+    var made_if = HighIntermediaryRepresentation.Statements.If(at_the_end, back, null, line, "")
+    turning.statements.append(made_if)
     return HighIntermediaryRepresentation.Statements.If(has_room, growing, turning, line, "")
 }
 
@@ -645,13 +683,15 @@ func stored_in_a_slot(
     var held_answer = answers[slot]
     crash held_answer
     var read = HighIntermediaryRepresentation.Values.LocalRead(answer_type, name)
-    into.statements.append(attribute_written(held_answer, read, line))
+    var attribute_written_value = attribute_written(held_answer, read, line)
+    into.statements.append(attribute_written_value)
     var index = 0
     while index < function.parameters.count {
         var parameter = function.parameters[index]
         var given_read = HighIntermediaryRepresentation.Values.LocalRead(parameter.parameter_type, "{stem}given{index}")
         var held = given_in(slot, index, function.parameters.count)
-        into.statements.append(attribute_written(held, given_read, line))
+        var attribute_written_value_2 = attribute_written(held, given_read, line)
+        into.statements.append(attribute_written_value_2)
         index = index + 1
     }
     return into
