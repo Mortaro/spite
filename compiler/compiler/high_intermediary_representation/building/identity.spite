@@ -13,7 +13,10 @@ func Identity(starting_context: Context, starting_values: Values) {
 # ../../../../documentation/functions_and_operators.md#the-same-instance
 func identity_value(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Compiler.Value {
     var left = values.value_of(binary.left, null)
+    var in_front = LocalsInFront(context, values)
+    in_front.note_where_the_work_starts()
     var right = values.value_of(binary.right, null)
+    left = in_front.held_before_the_work(left)
     var left_held = held_classes_of(left.value_type)
     var right_held = held_classes_of(right.value_type)
     var fitting_pairs = shapes_that_fit(left_held, right_held)
@@ -52,12 +55,13 @@ func same_instance(left: Compiler.Value, right: Compiler.Value): Compiler.Value 
     if left_present.kind != 'function' or right_present.kind != 'function' {
         return HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', left, right, null)
     }
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var equality = Equality(context, values)
     var fitting = Fitting(context, values)
     var comparers = FunctionComparers(context, values)
-    var held_left = operators.held_once(left)
-    var held_right = operators.held_once(right)
+    var left_first = in_front.held_beside(left, right)
+    var held_left = in_front.held_once(left_first)
+    var held_right = in_front.held_once(right)
     var present_left = equality.present_of(held_left)
     var present_right = equality.present_of(held_right)
     var fitted_right = fitting.fitted(present_right, present_left.value_type)

@@ -1,0 +1,81 @@
+uses program = Program()
+uses build = Build()
+
+var kernel = DynamicLibrary()
+var heard = ""
+var calling = ForeignCallback(called_from_c, 'context_last')
+
+var _one_millisecond = Duration(1, 'milliseconds')
+
+func Watched() {
+    var opened = kernel.load_file("kernel32.dll")
+    crash opened
+    kernel.declarations["own_number"] = DynamicLibrary.FunctionDeclaration(
+        "GetCurrentProcessId",
+        [],
+        DynamicLibrary.CInt,
+    )
+    kernel.declarations["CreateThread"] = DynamicLibrary.FunctionDeclaration(
+        "CreateThread",
+        [
+            DynamicLibrary.Argument("attributes", Long)
+            DynamicLibrary.Argument("stack_size", Long)
+            DynamicLibrary.Argument("start", Long)
+            DynamicLibrary.Argument("parameter", Long)
+            DynamicLibrary.Argument("flags", Integer)
+            DynamicLibrary.Argument("identity", Long)
+        ],
+        Long,
+    )
+    wait_for_a_file(".spite/build/watched.compile_server")
+    wait_for_a_file(".spite/build/watched.build_host")
+    var own_number_text = own_number()
+    write_whole("ready", own_number_text)
+    wait_for_a_file("goes_on")
+    crash started(calling.address, calling.context) != 0
+    while heard.is_empty {
+        program.sleep(_one_millisecond)
+    }
+    var piece = Piece()
+    while piece.said != "new" {
+        program.sleep(_one_millisecond)
+    }
+    write_whole("told", "the thread heard {heard}, and the next call says {piece.said}")
+}
+
+func called_from_c() {
+    var piece = Piece()
+    heard = piece.said
+}
+
+func write_whole(name: Path, text: String) {
+    var beside_path = build.program.joined(name).with_extension("half")
+    var beside = File(beside_path)
+    crash beside.write_string(text)
+    var whole_path = build.program.joined(name)
+    crash beside.move_to(whole_path)
+}
+
+func wait_for_a_file(name: Path) {
+    var file_path = build.program.joined(name)
+    var file = File(file_path)
+    while not file.exists() {
+        program.sleep(_one_millisecond)
+    }
+}
+
+func own_number(): Integer {
+    var call = DynamicLibrary.Call(kernel.declarations["own_number"])
+    return call.call()
+}
+
+func started(callback: Long, context: Long): Long {
+    var call = DynamicLibrary.Call(kernel.declarations["CreateThread"])
+    call.arguments["attributes"] = 0
+    call.arguments["stack_size"] = 0
+    call.arguments["start"] = callback
+    call.arguments["parameter"] = context
+    call.arguments["flags"] = 0
+    call.arguments["identity"] = 0
+    return call.call()
+}

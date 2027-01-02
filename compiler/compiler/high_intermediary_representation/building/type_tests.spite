@@ -33,8 +33,8 @@ func satisfaction(
     judge_a_union_none_fits(tested.value_type, wanted, class_read)
     var tested_type = tested.value_type
     if never_fits_in_this_copy(tested_type, wanted) {
-        var unfitting = Operators(context, values)
-        unfitting.run_what_a_fold_drops(tested)
+        var in_front = LocalsInFront(context, values)
+        in_front.run_what_a_fold_drops(tested)
         return values.boolean_constant(false)
     }
     if holds_one_class(tested_type) {
@@ -53,8 +53,8 @@ func satisfaction(
 
 # ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
 func decided_satisfaction(tested: Compiler.Value, wanted: Model.Type, holds: Boolean): Compiler.Value {
-    var operators = Operators(context, values)
-    operators.run_what_a_fold_drops(tested)
+    var in_front = LocalsInFront(context, values)
+    in_front.run_what_a_fold_drops(tested)
     if holds {
         fill_with_what_fits(tested.value_type, wanted)
     }
@@ -189,8 +189,8 @@ func class_test_in_place(tested: Compiler.Value, wanted: Model.Type): Compiler.V
     if fits and tested.value_type.is_nullable {
         return HighIntermediaryRepresentation.Values.PresenceTest(tested)
     }
-    var operators = Operators(context, values)
-    operators.run_what_a_fold_drops(tested)
+    var in_front = LocalsInFront(context, values)
+    in_front.run_what_a_fold_drops(tested)
     return values.boolean_constant(fits)
 }
 
@@ -319,4 +319,56 @@ func reads_a_class_again(condition: Compiler.Expression?): Boolean {
     context.rechecked_path = path
     context.rechecked_site = null
     return true
+}
+
+# ../../../documentation/fixes.md#a-class-compared-with-a-type
+func asks_for_a_kind(written: Compiler.Expression?): Boolean {
+    var path = values.class_path_of(written)
+    var arguments = values.type_arguments_of(written)
+    var whole = path.join(".")
+    return arguments.is_empty and is_the_name_of_a_kind(whole)
+}
+
+func is_the_name_of_a_kind(whole: String): Boolean {
+    var names = Model.LanguageNames()
+    var is_a_store = whole == "List" or whole == "Dictionary"
+    return is_a_store or whole == "Enum" or whole == names.null_class or whole == names.empty
+}
+
+func same_class(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+): Compiler.Value {
+    var reflection = Reflection(context, values)
+    var described = member.name
+    if member.kind == 'nothing' {
+        described = "Nothing"
+    }
+    var object = reflection.class_objects.class_object(described)
+    var boolean = context.boolean()
+    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
+    if binary.operator == 'not_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(compared)
+    }
+    return compared
+}
+
+# ../../../../documentation/reflection.md#spitefunctiondeclaration
+func same_answer(
+    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    tested: Compiler.Value,
+    member: Model.Type,
+    answer_type: Model.Type,
+): Compiler.Value {
+    var fitting = Fitting(context, values)
+    var reflection = Reflection(context, values)
+    var described = reflection.class_objects.answer_object(member)
+    var object = fitting.fitted(described, answer_type)
+    var boolean = context.boolean()
+    var compared = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', tested, object, null)
+    if binary.operator == 'not_equal' {
+        return HighIntermediaryRepresentation.Values.Negation(compared)
+    }
+    return compared
 }

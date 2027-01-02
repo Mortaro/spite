@@ -1,0 +1,133 @@
+type Pair {
+    left: Spot
+    right: Spot
+}
+
+uses console = Console()
+
+var _count = 10
+var _visits = 0
+var _depth = 3
+
+# ../../../../compiler/documentation/proofs.md#a-row-made-for-a-call-borrows-its-items
+func ARowReadAfterItsCallHoldsWhatItsListLetGo() {
+    var cleared_value = cleared()
+    console.print("cleared:", cleared_value)
+    var replaced_by_a_call_value = replaced_by_a_call()
+    console.print("replaced by a call:", replaced_by_a_call_value)
+    var removed_value = removed()
+    console.print("removed:", removed_value)
+    var owner_let_go_value = owner_let_go()
+    console.print("owner let go:", owner_let_go_value)
+    var made_here_value = made_here()
+    console.print("made here:", made_here_value)
+    var handed_on_value = handed_on()
+    console.print("handed on:", handed_on_value)
+    var outlived = outlives()
+    console.print("outlives:", outlived, _visits > 0)
+}
+
+func shelf(): Shelf {
+    var made = Shelf()
+    made.fill(_count)
+    return made
+}
+
+func cleared(): Integer {
+    var spots = shelf().spots
+    crash spots[1] and spots[2]
+    var row = {left: spots[1], right: spots[2]}
+    var total = weighed(row, _depth)
+    spots.clear()
+    litter()
+    return total + row.left.size + row.right.name.length
+}
+
+func replaced_by_a_call(): Integer {
+    var held = shelf()
+    crash held.spots[1] and held.spots[2]
+    var row = {left: held.spots[1], right: held.spots[2]}
+    var total = weighed(row, _depth)
+    held.empty()
+    litter()
+    return total + row.left.size + row.right.name.length
+}
+
+func removed(): Integer {
+    var spots = shelf().spots
+    crash spots[0] and spots[2]
+    var row = {left: spots[0], right: spots[2]}
+    var total = weighed(row, _depth)
+    spots.remove_at(0)
+    litter()
+    return total + row.left.name.length + row.right.name.length
+}
+
+func owner_let_go(): Integer {
+    var held: Shelf? = shelf()
+    crash held and held.spots[1] and held.spots[2]
+    var row = {left: held.spots[1], right: held.spots[2]}
+    var total = weighed(row, _depth)
+    held = null
+    litter()
+    return total + row.left.size + row.right.name.length
+}
+
+func made_here(): Integer {
+    var spots = shelf().spots
+    crash spots[1] and spots[2]
+    var row = {left: spots[1], right: spots[2]}
+    var total = weighed(row, _depth)
+    litter()
+    return total + row.left.size + row.right.name.length
+}
+
+func handed_on(): Integer {
+    var spots = shelf().spots
+    crash spots[1] and spots[2]
+    var row = {left: spots[1], right: spots[2]}
+    var total = weighed(row, _depth)
+    total = total + swallowed(spots)
+    litter()
+    return total + row.left.size + row.right.name.length
+}
+
+func outlives(): String {
+    var kept = Spot(0)
+    var index = 1
+    while index < 4 {
+        var spots = shelf().spots
+        crash spots[index] and spots[0]
+        var row = {left: spots[index], right: spots[0]}
+        if weighed(row, _depth) > 0 {
+            kept = row.left
+        }
+        index = index + 1
+    }
+    litter()
+    return kept.name
+}
+
+func swallowed(spots: List<Spot>): Integer {
+    var held = Shelf()
+    held.spots = spots
+    held.empty()
+    return held.spots.count
+}
+
+func litter() {
+    var index = 0
+    while index < 50 {
+        var spot = Spot(index + 1000)
+        _visits = _visits + spot.name.length
+        index = index + 1
+    }
+}
+
+func weighed(row: Pair, depth: Integer): Integer {
+    _visits = _visits + 1
+    if depth <= 0 {
+        return row.left.size + row.right.size
+    }
+    return weighed(row, depth - 1) + weighed(row, depth - 2)
+}

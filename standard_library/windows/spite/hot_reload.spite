@@ -3,10 +3,19 @@ var _room_at: Long = 6442450944
 var _commit = 4096
 var _readable_writable = 4
 var _readable_runnable = 32
-var _writable_while_it_runs = 64
+var _reserved_and_committed = 12288
+var _page_size = 4096
+var _writing_page: Long = 0
+var _handler_in_the_page: Long = 96
+var _pointers_in_the_page = 512
+var _first_of_all = 1
+var _letter_a = 65
+var _letter_offset = 55
+var _digit_zero = 48
+var _each_byte_written = 3
 
 func _reserved_at(wanted: Long, size: Long): Long {
-    return _virtual_allocate(wanted, size, 8192, 64)
+    return _virtual_allocate(wanted, size, 8192, _readable_writable)
 }
 
 func _room_start(): Long {
@@ -30,12 +39,124 @@ func _placed_runnable(bytes: Buffer, address: Long, size: Integer, code_size: In
 
 # https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
 func _write_code(at: Long, written: Buffer) {
+    if _writing_page == 0 {
+        _make_the_writing_page()
+    }
     var count = written.filled_bytes
-    crash _protected(at, count, _writable_while_it_runs)
-    _move_memory(at, written, count)
-    crash _protected(at, count, _readable_runnable)
+    crash _written_from_the_page(at, written, count)
     var process = _current_process()
     _flush_instruction_cache(process, at, count)
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#windows-writes-code-from-a-page-of-its-own
+func _make_the_writing_page() {
+    var code = Buffer(_page_size)
+    var writing = _the_writing()
+    var fault_handler = _the_fault_handler()
+    _append_machine_code(code, writing)
+    _append_machine_code(code, fault_handler)
+    while code.filled_bytes < _pointers_in_the_page {
+        code.append(0)
+    }
+    var system = _load_library("kernel32.dll")
+    _append_an_address(code, system, "VirtualProtect")
+    _append_an_address(code, system, "VirtualQuery")
+    _append_an_address(code, system, "Sleep")
+    var page = _virtual_allocate(0, _page_size * 2, _reserved_and_committed, _readable_writable)
+    crash page != 0
+    _move_memory(page, code, code.filled_bytes)
+    var hearing = _procedure_address(system, "AddVectoredExceptionHandler")
+    var is_runnable = _protected(page, _page_size, _readable_runnable)
+    var is_ready = is_runnable and _heard_of_faults(hearing, page + _handler_in_the_page)
+    crash is_ready
+    _writing_page = page
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#windows-writes-code-from-a-page-of-its-own
+func _the_writing(): String {
+    var keeps_registers = "53 56 57 48 83 EC 30 48 89 CB 48 89 D6 44 89 C7"
+    var raises_the_counter = "F0 FF 05 E9 0F 00 00"
+    var makes_it_only_writable = "89 FA 41 B8 04 00 00 00 4C 8D 4C 24 28 FF 15 D6 01 00 00 85 C0 74 21"
+    var moves_the_bytes = "89 F9 48 89 DF F3 A4 48 89 FA 48 29 DA 48 89 D9"
+    var makes_it_only_runnable = "41 B8 20 00 00 00 4C 8D 4C 24 28 FF 15 B1 01 00 00"
+    var raises_it_again = "F0 FF 05 AA 0F 00 00"
+    var ends = "48 83 C4 30 5F 5E 5B C3 CC CC"
+    return "{keeps_registers} {raises_the_counter} {makes_it_only_writable} {moves_the_bytes} {makes_it_only_runnable} {raises_it_again} {ends}"
+}
+
+# https://github.com/mortaro/spite/blob/master/compiler/documentation/hot_reload.md#windows-writes-code-from-a-page-of-its-own
+func _the_fault_handler(): String {
+    var takes_what_could_not_run = "48 8B 01 81 38 05 00 00 C0 75 65 48 83 78 20 08 75 5E 53 56 48 83 EC 68 48 8B 58 28"
+    var rests_while_the_counter_is_odd = "8B 35 7E 0F 00 00 40 F6 C6 01 75 2F"
+    var asks_about_the_page = "C7 44 24 54 00 00 00 00 48 89 D9 48 8D 54 24 30 41 B8 30 00 00 00 FF 15 64 01 00 00"
+    var goes_on_when_it_can_run = "F6 44 24 54 F0 75 19"
+    var looks_again_when_the_counter_changed = "3B 35 4F 0F 00 00 75 C9 31 C0 EB 12"
+    var rests = "B9 01 00 00 00 FF 15 4E 01 00 00 EB B8"
+    var ends = "B8 FF FF FF FF 48 83 C4 68 5E 5B C3 31 C0 C3"
+    return "{takes_what_could_not_run} {rests_while_the_counter_is_odd} {asks_about_the_page} {goes_on_when_it_can_run} {looks_again_when_the_counter_changed} {rests} {ends}"
+}
+
+func _append_machine_code(code: Buffer, text: String) {
+    var index = 0
+    while index < text.length {
+        var high = _digit_at(text, index)
+        var low = _digit_at(text, index + 1)
+        var byte: Byte? = high * 16 + low
+        crash byte != null
+        code.append(byte)
+        index = index + _each_byte_written
+    }
+}
+
+func _append_an_address(code: Buffer, system: Long, name: String) {
+    var address = _procedure_address(system, name)
+    code.append_long_little_endian(address)
+}
+
+func _digit_at(text: String, index: Integer): Integer {
+    var character = text.byte_at(index)
+    if character >= _letter_a {
+        return character - _letter_offset
+    }
+    return character - _digit_zero
+}
+
+func _written_from_the_page(at: Long, written: Buffer, count: Integer): Boolean {
+    var system = DynamicLibrary()
+    var writing = DynamicLibrary.Export("write", _writing_page)
+    system.declarations["write"] = DynamicLibrary.FunctionDeclaration(
+        writing,
+        [
+            DynamicLibrary.Argument("at", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("written", Buffer),
+            DynamicLibrary.Argument("count", DynamicLibrary.CInt),
+        ],
+        DynamicLibrary.CInt,
+    )
+    var call = DynamicLibrary.Call(system.declarations["write"])
+    call.arguments["at"] = at
+    call.arguments["written"] = written
+    call.arguments["count"] = count
+    var answer: Integer = call.call()
+    return answer != 0
+}
+
+func _heard_of_faults(hearing: Long, handler: Long): Boolean {
+    var system = DynamicLibrary()
+    var hear = DynamicLibrary.Export("hear", hearing)
+    system.declarations["hear"] = DynamicLibrary.FunctionDeclaration(
+        hear,
+        [
+            DynamicLibrary.Argument("first", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("handler", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CPointer,
+    )
+    var call = DynamicLibrary.Call(system.declarations["hear"])
+    call.arguments["first"] = _first_of_all
+    call.arguments["handler"] = handler
+    var heard: Long = call.call()
+    return heard != 0
 }
 
 func _protected(address: Long, size: Integer, protection: Integer): Boolean {

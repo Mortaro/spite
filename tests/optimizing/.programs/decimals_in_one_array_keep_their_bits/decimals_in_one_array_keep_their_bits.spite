@@ -1,0 +1,103 @@
+uses console = Console()
+uses program = Program()
+
+var _made = 200003
+var _few = 9
+
+# ../../../../compiler/documentation/optimizations.md#a-lists-objects-sit-in-one-array-per-attribute
+func DecimalsInOneArrayKeepTheirBits() {
+    var before = program.live_allocations()
+    var drops = some_drops(_made)
+    var made = program.live_allocations() - before
+    console.print("they sit in their list:", made < _made)
+    settle(drops)
+    var told_value = told(drops)
+    console.print("settled:", told_value)
+    var few = List<Drop>()
+    var index = 0
+    while index < _few {
+        var drop = Drop(index)
+        few.append(drop)
+        index = index + 1
+    }
+    var nothing = 0.0
+    crash few.count > 6
+    few[3].down = nothing / nothing
+    few[4].down = nothing * -1.0
+    few[5].wide = 1.0 / nothing
+    few[6].wide = -1.0 / nothing
+    while index < _few * 9 {
+        var later = Drop(index)
+        few.append(later)
+        index = index + 1
+    }
+    show(few)
+    crash few.count > 0
+    var least = few[0].down
+    var unequal = 0
+    var place = 0
+    while place < few.count {
+        var drop = few[place]
+        if drop.down < least {
+            least = drop.down
+        }
+        if drop.down != drop.down {
+            unequal = unequal + 1
+        }
+        place = place + 1
+    }
+    console.print("least:", least, "unequal to itself:", unequal)
+}
+
+func some_drops(count: Integer): List<Drop> {
+    var drops = List<Drop>()
+    var index = 0
+    while index < count {
+        var drop = Drop(index)
+        drops.append(drop)
+        index = index + 1
+    }
+    return drops
+}
+
+func settle(drops: List<Drop>) {
+    var index = 0
+    while index < drops.count {
+        var drop = drops[index]
+        drop.down = drop.down * 0.5 - 1.0
+        if drop.size % 3 == 0 {
+            drop.wide = drop.wide + drop.down
+        }
+        drop.flag = drop.down < 3.0
+        index = index + 1
+    }
+}
+
+func show(few: List<Drop>) {
+    var index = 0
+    while index < few.count and index < _few {
+        var drop = few[index]
+        var turned = 1.0 / drop.down
+        console.print(index, drop.down, turned, drop.wide, drop.size, drop.flag)
+        index = index + 1
+    }
+}
+
+func told(drops: List<Drop>): String {
+    var downs: Double = 0.0
+    var wides: Double = 0.0
+    var sizes: Long = 0
+    var flags = 0
+    var index = 0
+    while index < drops.count {
+        var drop = drops[index]
+        downs = downs + drop.down
+        wides = wides + drop.wide
+        sizes = sizes + drop.size
+        if drop.flag {
+            flags = flags + 1
+        }
+        index = index + 1
+    }
+    return "{downs} {wides} {sizes} {flags}"
+}

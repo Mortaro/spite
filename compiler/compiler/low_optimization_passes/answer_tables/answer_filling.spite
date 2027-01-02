@@ -1,0 +1,92 @@
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+
+var answers = List<Long>()
+var fewest_steps = -1
+var all_steps: Long = 0
+var has_failed = false
+var callee: LowIntermediaryRepresentation.LowFunction
+var inputs: List<Integer>
+var table: AnswerTable
+var machine: LowOptimizationPasses.Machine
+
+var _steps_per_answer = 100000
+
+func AnswerFilling(
+    starting_callee: LowIntermediaryRepresentation.LowFunction,
+    starting_inputs: List<Integer>,
+    starting_table: AnswerTable,
+    starting_machine: LowOptimizationPasses.Machine,
+) {
+    callee = starting_callee
+    inputs = starting_inputs
+    table = starting_table
+    machine = starting_machine
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func fill(least_steps: Integer, most_steps: Long) {
+    var total: Long = 1
+    var index = 0
+    while index < table.counts.count {
+        var count = table.counts[index]
+        total = total * count
+        index = index + 1
+    }
+    var entry: Long = 0
+    while entry < total and not has_failed {
+        var answer_at_value = answer_at(entry)
+        answers.append(answer_at_value)
+        if all_steps > most_steps {
+            has_failed = true
+        }
+        if fewest_steps >= 0 and fewest_steps < least_steps {
+            has_failed = true
+        }
+        entry = entry + 1
+    }
+}
+
+func get_is_worth_it(): Boolean {
+    return not has_failed and fewest_steps >= 0
+}
+
+func answer_at(entry: Long): Long {
+    var values = List<Long>()
+    var tags = List<Integer>()
+    while values.count < callee.parameter_count {
+        values.append(0)
+        tags.append(-1)
+    }
+    var rest = entry
+    var index = inputs.count - 1
+    while index >= 0 {
+        var count = table.counts[index]
+        var low = table.lows[index]
+        var parameter = inputs[index]
+        crash count != null and low != null and parameter != null
+        var value = low + rest % count
+        rest = rest / count
+        var allowed = callee.parameter_values[parameter]
+        fallback not allowed or allowed.contains(value)
+        values[parameter] = value
+        index = index - 1
+    }
+    return worked_out(values, tags)
+}
+
+func worked_out(values: List<Long>, tags: List<Integer>): Long {
+    machine.reset()
+    machine.failed = false
+    machine.steps = 0
+    machine.step_limit = _steps_per_answer
+    var finished = machine.run(callee.key, values, tags)
+    all_steps = all_steps + machine.steps
+    if not finished or machine.failed or machine.answer_tag != -1 or machine.presence_tag != -1 {
+        has_failed = true
+        return 0
+    }
+    if fewest_steps < 0 or machine.steps < fewest_steps {
+        fewest_steps = machine.steps
+    }
+    return machine.answer
+}

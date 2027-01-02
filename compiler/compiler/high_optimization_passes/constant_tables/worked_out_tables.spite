@@ -4,6 +4,7 @@ uses scalars = Model.ScalarAnswers()
 
 var makings = HighIntermediaryRepresentation.Closed.Makings()
 var library_members = Symbols.LibraryMembers()
+var language_names = Model.LanguageNames()
 var meanings = LowIntermediaryRepresentation.Lowering.Meanings()
 var program: HighIntermediaryRepresentation.HighProgram
 
@@ -25,8 +26,24 @@ func note_a_body(built: HighIntermediaryRepresentation.HighFunction) {
 }
 
 func holds_what_a_run_knows(held: Model.Type): Boolean {
-    fallback held.kind == 'object' and not held.is_nullable and held.name.starts_with("List_of_")
+    fallback held.kind == 'object' and not held.is_nullable
+    if is_a_dictionary(held) {
+        var model = program.model.class_named(held.name)
+        fallback model
+        var key = model.bound_types["$key_type"]
+        fallback key and key.kind != 'enumeration' and is_known_by_a_run(key)
+        return is_known_by_a_run(model.bound_types["$value_type"])
+    }
+    fallback held.name.starts_with("List_of_")
     var element = element_of(held)
+    return is_known_by_a_run(element)
+}
+
+func is_a_dictionary(held: Model.Type): Boolean {
+    return held.name.starts_with("Dictionary_of_")
+}
+
+func is_known_by_a_run(element: Model.Type?): Boolean {
     fallback element and not element.is_nullable
     if element.kind == 'enumeration' or is_a_text(element) {
         return true
@@ -182,7 +199,8 @@ func shown(held: HighIntermediaryRepresentation.Closed.Value, held_type: Model.T
     if items == null {
         return _unknown
     }
-    return HighIntermediaryRepresentation.ConstantTable(items, held_type.name, false).written_name
+    var is_keyed = is_a_dictionary(held_type)
+    return HighIntermediaryRepresentation.ConstantTable(items, held_type.name, is_keyed).written_name
 }
 
 func held_in(
@@ -212,7 +230,13 @@ func written_out(
     var list_type = attribute.attribute_type
     var owner = program.model.class_named(list_type.name)
     fallback owner
-    var appending = owner.function_named(library_members.list_append)
+    var filling_name = library_members.list_append
+    var step = 1
+    if is_a_dictionary(list_type) {
+        filling_name = language_names.set_at_name
+        step = 2
+    }
+    var appending = owner.function_named(filling_name)
     fallback appending
     var name = "table${attribute.name}"
     var no_arguments = List<Compiler.Value>()
@@ -221,13 +245,19 @@ func written_out(
     var statements: List<Compiler.Statement> = [making]
     var index = 0
     while index < items.count {
-        var item = items[index]
-        var arguments: List<Compiler.Value> = [item]
+        var arguments = List<Compiler.Value>()
+        var taken = 0
+        while taken < step {
+            var item = items[index + taken]
+            crash item
+            arguments.append(item)
+            taken = taken + 1
+        }
         var receiver = HighIntermediaryRepresentation.Values.LocalRead(list_type, name)
         var call = HighIntermediaryRepresentation.Values.Call(appending, receiver, arguments, "", "")
         var filling = HighIntermediaryRepresentation.Statements.Evaluate(call, keeping.line)
         statements.append(filling)
-        index = index + 1
+        index = index + step
     }
     var read = HighIntermediaryRepresentation.Values.LocalRead(list_type, name)
     var kept = HighIntermediaryRepresentation.Statements.Assign.Attribute(keeping.object, attribute, read, keeping.line)
@@ -235,7 +265,43 @@ func written_out(
     return statements
 }
 
-func items_in(held: HighIntermediaryRepresentation.Closed.Object, list_type: Model.Type): List<Compiler.Value>? {
+func items_in(held: HighIntermediaryRepresentation.Closed.Object, held_type: Model.Type): List<Compiler.Value>? {
+    fallback held.class_key == held_type.name
+    if is_a_dictionary(held_type) {
+        return entries_in(held, held_type)
+    }
+    return list_items_in(held, held_type)
+}
+
+# ../../../documentation/optimizations.md#a-table-the-program-fills-by-itself-is-worked-out
+func entries_in(
+    held: HighIntermediaryRepresentation.Closed.Object,
+    dictionary_type: Model.Type,
+): List<Compiler.Value>? {
+    var model = program.model.class_named(dictionary_type.name)
+    fallback model
+    var keys_attribute = model.attribute_named(library_members.dictionary_keys)
+    var values_attribute = model.attribute_named(library_members.dictionary_held_values)
+    fallback keys_attribute and values_attribute
+    var keys_held = held.held_values[keys_attribute.name]
+    var values_held = held.held_values[values_attribute.name]
+    fallback keys_held and keys_held.object and values_held and values_held.object
+    var keys = list_items_in(keys_held.object, keys_attribute.attribute_type)
+    var values = list_items_in(values_held.object, values_attribute.attribute_type)
+    fallback keys and values and keys.count == values.count
+    var entries = List<Compiler.Value>()
+    var index = 0
+    while index < keys.count {
+        var value = values[index]
+        crash value
+        entries.append(keys[index])
+        entries.append(value)
+        index = index + 1
+    }
+    return entries
+}
+
+func list_items_in(held: HighIntermediaryRepresentation.Closed.Object, list_type: Model.Type): List<Compiler.Value>? {
     fallback held.class_key == list_type.name
     var element = element_of(list_type)
     fallback element

@@ -211,17 +211,40 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A chain is asked about each side once
 
 - **Status**: built (mortaro/spite#1160), beside [A chain of `or` reads each left side once](#a-chain-of-or-reads-each-left-side-once).
-- **Rule**: each link of `a or b or c ...` (and of `and`) asks three things about everything to its left: does it run
-  a call, is it quiet (does reading it again change nothing), and is its answer known while compiling. A link's left
-  side is the link below plus one more side, so the builder keeps the answer it gave for the link below and asks only
-  about the side that was added. A chain of n links is asked in n steps, not n squared.
-- **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
-  right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
-  kept only until the next expression that is not the next link down is built.
-- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
-  `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
-  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
+- **Rule**: each link of `a or b or c ...` (and of `and`) asks two things about everything to its left: is it quiet
+  (does reading it again change nothing), and is its answer known while compiling. A link's left side is the link below
+  plus one more side, so the builder keeps the answer it gave for the link below and asks only about the side that was
+  added. Whether a side runs a call is asked of that side alone, when it is built
+  ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)). A chain of n
+  links is asked in n steps, not n squared.
+- **Falls back**: the whole left side is asked when the last answer was about another expression: what was found unknown
+  is kept only until the next expression that is not the next link down is built.
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `quiet_conditions.spite` (`is_a_quiet_left`),
+  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`), `logged_sides.spite` (`log_a_side`).
 - **Checked by**: tests/compiling/a_large_function_takes_the_work_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
+
+### Each side of a condition is logged where it runs
+
+- **Status**: built (mortaro/spite#2162), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: what a side of an `and` or an `or` proves stands from the end of that side on, and every later side that lets
+  something run may undo it, in the condition itself and after it. Whether a side does is asked of what was built
+  (`WhatRuns.lets_something_run`), not of what is written, so a call in the value of a text, an `equals` or another
+  operator the program wrote, the constructor of a cast, an item of a list and the wait for a started call count like a
+  plain call. Each side is logged once, in order, after it is built, and the tree of the `and` or `or` keeps where its
+  right side starts in that log (`BinaryExpression.right_starts_at`). What a side proved is stamped with that place, so
+  `"{turns()}" == "x" and kept.class == Cat and kept.name == "cat"` keeps the class: `turns` ran before it was asked. A
+  path proven twice stands from the last time.
+- **Buys**: no class or presence check holds on after a call that no name shows, and a call that can't change the value,
+  or ran before the check, still ends nothing.
+- **Falls back**: a side that lets nothing run is not logged. The log of the whole condition that an `if`, a `while`, a
+  `fallback` or a `crash` writes for its other readers would repeat the sides, so reads after it skip it
+  (`leave_the_second_log_behind`). After a `while` the sides are logged again, since the condition ran once more
+  (`log_the_sides_again`, `StatementsState.log_shift`), and a `crash` that holds values for its report takes the places
+  from the condition it built (`take_the_places`).
+- **Lives in**: `building/logged_sides.spite`, `operators.spite` (`logic_value`, `right_condition_of`), `statements.spite`
+  (`note_where_the_left_ends`, `stamp_the_facts`), `scope.spite` (`stamp_each_fact`), `what_runs.spite` (`lets_something_run`).
+- **Checked by**: tests/conditions/a_call_no_name_shows_ends_what_a_condition_proved,
+  tests/conditions/a_call_that_changes_nothing_ends_nothing.
 
 ### An `if` that leaves proves the rest
 
@@ -256,6 +279,23 @@ long chain still reads each left side once, as below. The building itself reads 
 - **Checked by**: tests/conditions/an_else_starts_with_the_opposite, tests/loops/a_condition_proves_presence_for_what_follows;
   tests/conditions/an_else_after_an_and_proves_nothing, tests/missing_values/a_write_in_an_else_undoes_what_it_starts_with,
   tests/paths/path_narrow_else.
+
+### An `else` knows the one class that is left
+
+- **Status**: built (mortaro/spite#2116, D5819).
+- **Rule**: a denied class test of a union, `path.class == T` or `path.class.satisfies_type(T)`, narrows the path to the one
+  member that is left, when exactly one is. It is read where every other denied fact is, so it holds in an `else`, after an
+  `if` that leaves and after a `while`. The members ruled out are those of the denied test, of the earlier sides of an `or`
+  and of the earlier links of an `else if` chain, for the same path. A union that may be null leaves its null too, and is not
+  narrowed. A link whose condition runs a call ends what the chain rules out, and a side that runs one ends what the sides
+  of its `or` rule out. Where an earlier test was needed, the proof stands from that test on, so a call that no name shows
+  (an `equals`, a call inside a text) undoes it, as a call or a write in the `else` does.
+- **Buys**: `if held.class == Lamp { ... } else { held.meow() }` needs no second test.
+- **Falls back**: two or more members left narrow nothing, and a read of what only some have is refused as before.
+- **Lives in**: embedded, `the_class_left.spite` (`read_a_denied_comparison`, `read_a_denied_fit`, `denied_by_the_chain`),
+  called from `loops.spite` (`read_a_negated_class_test`) and `statements.spite` (`read_a_negated_fact`, `read_a_negated_binary`,
+  `built_up_to_its_else_if`).
+- **Checked by**: tests/conditions/an_else_knows_the_one_class_left.
 
 ### What follows a `while` starts with the opposite of its condition
 
@@ -413,7 +453,7 @@ long chain still reads each left side once, as below. The building itself reads 
   The cast of a literal that was [worked out while compiling](#a-cast-literal-is-a-t) runs nothing, so it changes nothing: `Quad()` with
   `var color: Color = "#ffffff"` keeps every proof, though reading a color from a text fills a list
   (`Call.is_worked_out_while_compiling`, tests/constructors/a_literal_cast_keeps_what_was_proven).
-  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
@@ -1968,8 +2008,9 @@ The names and places of all skipped tests are written into the text that `Spite.
   What writes an attribute is what [untouched attributes](optimizations.md#untouched-attributes-have-no-slot)
   counts: an assignment outside its default, a write through a shape its class fills, a struct handed to a foreign
   function; the slots the lowering writes (`_length`, `_buffer`, ... of `String`, `Buffer`, `List`, `DynamicLibrary` and
-  `ForeignCallback`) and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute
-  of the same name in any other class is an attribute like all others.
+  `ForeignCallback`, [known by their declaration](architecture.md#the-slots-the-lowering-writes-are-known-by-their-declaration))
+  and the classes of a fixed layout (`Buffer`, the scalars, `Spite.*`) count as written. An attribute of the same name
+  in any other class is an attribute like all others.
   A default comes to a number when it is made of number literals, `+`, `-`, `*`, `/`, `%`, and reads of attributes
   that hold a number by this same rule: `var _bound = _hundred * 2` is 200. The attribute may be of the same class,
   declared before it, or of an object an attribute holds, a singleton too (`limits.most * 4`), in whatever order the
@@ -2174,8 +2215,7 @@ The names and places of all skipped tests are written into the text that `Spite.
 - **A `crash` it makes useless** is removed only when the value can't count as false and the dictionary stays kept to
   itself in the whole block. Otherwise the `crash` is kept and proves the key on its own.
 - **A key that is surely not there** (all keys written are literals, and this one is none of them) is refused where the
-  value is used, naming the first eight keys. A number that would only [become 0 on its own
-  line](../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line) is refused too: it would always be 0.
+  value is used, naming the first eight keys.
 - **Cost**: one walk of the statements after each such declaration, only in the program's own files.
 - **Lives in**: `high_intermediary_representation/building/remembered_keys.spite` and `kept_dictionary.spite`.
 - **Checked by**: tests/dictionaries/a_written_key_needs_no_check, and the programs a_key_that_may_be_taken_out,
@@ -2672,7 +2712,7 @@ every build.
   that making's lines. Whether two names hold the same object is known when the run made one of the two objects; two constants
   may be one literal, so that stays unknown. **A condition it does not know** (`closed/places.spite`): the run follows each branch, one after the other, over the
   same state. A write inside a branch to a local or an object from outside it keeps the value only when both agree, and
-  leaves it unknown otherwise, so the state afterwards holds for whichever branch the program takes; an object made in
+  leaves it unknown otherwise, also an attribute the run didn't follow before, so the state afterwards holds for whichever branch the program takes; an object made in
   the branch is written as usual, since nothing outside it exists on the other ways. After a branch that may have
   returned, the same holds for every object until the function ends (its own locals are read only by the way that goes
   on), and the function answers a value only when every `return` gives the same. The right side of an `and` or an `or`
@@ -4534,9 +4574,11 @@ refuses nothing (D1781).
 - **Status**: built (mortaro/spite#93, mortaro/spite#178).
 - **Rule**: a row written for one call (`matcher.worth({left: lefts[at], right: rights[at]}, depth)`) doesn't count the items and
   attributes it is filled with, when the function it is handed to only reads the row and nothing up to the end of that call can
-  write the places they came from. Each item is held by its list for the whole call.
+  write the places they came from. Each item is held by its list for the whole call. A row kept in a name may be read after the call,
+  one attribute at a time (`total = total + row.left.size`), when nothing up to the end of its block can write those places.
 - **How**: the proof looks for an object literal that the function names once more after filling it, as an argument of a function that only
-  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands. The lowering stores such an item in the row
+  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands, or, when the
+  statements after the call still read attributes of the row and nothing else of it, how far the end of the block is. The lowering stores such an item in the row
   without a count, and empties the slot right before the row is let go, so the row lets go of nothing there.
 - **Buys**: no count per item and call. The row itself [lives in the frame](#objects-that-never-leave-their-function-live-in-the-frame).
 - **Falls back**: the row counts what it holds. That is a row that is kept, answered, written to, waited with or handed on through a function
@@ -4544,6 +4586,8 @@ refuses nothing (D1781).
 - **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
   `lent_rows.spite`.
 - **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
+  tests/optimizing/a_row_read_after_its_call_counts_neither (read after the call; counted when its list is written after it),
+  tests/memory/a_row_read_after_its_call_holds_what_its_list_let_go (the list is cleared, replaced, handed on or let go first),
   tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
   tests/optimizing/items_another_thread_may_take_are_counted.
 
@@ -4767,14 +4811,16 @@ refuses nothing (D1781).
 
 - **Status**: partly built (by whole-function evaluation).
 - **Rule**: a table filled by one setup function and never changed is read as constants. For a list of whole numbers or texts that an
-  attribute holds, a constructor without parameters or the call in its default is run while compiling
-  ([a table the program fills by itself is worked out](optimizations.md#a-table-the-program-fills-by-itself-is-worked-out)), and the
-  list may stand for all objects [as one written out may](#a-list-of-constants-nothing-changes).
-- **Missing**: a dictionary, or a list of decimals or objects, that a loop fills; a constructor that changes something else too.
+  attribute holds, or a dictionary of them keyed by texts or whole numbers, a constructor without parameters or the call in its default
+  is run while compiling ([a table the program fills by itself is worked out](optimizations.md#a-table-the-program-fills-by-itself-is-worked-out)),
+  and the table may stand for all objects [as one written out may](#a-list-of-constants-nothing-changes). A dictionary is written out
+  in the order the run put its keys in, which is the order a walk over it answers.
+- **Missing**: a list or a dictionary of decimals or objects that a loop fills; a constructor that changes something else too.
 - **Falls back**: the function as written.
 - **Lives in**: the pass `low_optimization_passes/compile_time_evaluation` for tables of one function;
   `high_optimization_passes/constant_tables` (`worked_out_tables.spite`, `filled_tables.spite`) for those of an attribute.
-- **Checked by**: tests/programs/configured_tables, tests/memory/a_table_the_program_fills_is_worked_out.
+- **Checked by**: tests/programs/configured_tables, tests/memory/a_table_the_program_fills_is_worked_out,
+  tests/memory/a_dictionary_the_program_fills_is_worked_out.
 
 ### A program that replaces a function of a list keeps its own
 
@@ -6056,6 +6102,24 @@ everywhere, each for a reason:
 - **Checked by**: tests/optimizing/band_passes_call_through_a_shape, tests/optimizing/bands_show_numbers_that_may_be_missing,
   tests/optimizing/bands_hold_beside_another_class_that_fills_their_shape.
 
+### A pass calls each function a value may hold
+
+- **Status**: built for the band proof (mortaro/spite#1299 box 3).
+- **Rule**: a call of a function value that no binding of the pass names, such as `step(number)` where `step` is an
+  attribute the item holds, is studied as a call of every function that
+  [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), and its answer joins theirs. The object
+  a function value was taken from is not known at the call, so each function is studied on an object other passes may
+  reach: it may read it, and a write to it keeps the loop in order. So nothing is written through a function value, and
+  the check before the bands never walks into one the item holds. The flow is worked out once for the banding of a
+  program, and only when a pass calls such a value (`owned/reached_values.spite`).
+- **Buys**: bands for passes whose items hold a function chosen when they are made.
+- **Missing**: a function value read from a local the pass did not bind.
+- **Falls back**: when something flows into the value that the compiler cannot follow (a parameter of a function handed
+  to C, say) or one of its functions has no body, the pass runs in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_reached_call`),
+  `owned/reached_values.spite`.
+- **Checked by**: tests/optimizing/a_pass_calls_each_function_a_value_may_hold.
+
 ### Calls a proof follows only because a class exists
 
 Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
@@ -6108,7 +6172,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   [depend on their key alone](#a-remembered-answer-depends-on-its-key-alone). The function, through what it calls, is
   studied as a pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
-  else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
+  else. What it reads of shared objects on the way counts as read by the pass: a loop whose passes write such a place, or append to
+  such a list, runs in order, since the answer then depends on how far the loop is. So does a loop with a call that waits for the join
+  and changes a singleton it reads. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
   no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
   shared, or a text the pass made (a text never changes, and the singleton may keep it as a key, so its class is
   counted as one other threads hold). A singleton the function makes for itself (the system's, reached when it reads
@@ -6121,8 +6187,11 @@ in order there without `Loud` as well, since the shape could be another pass's i
   such a miss's effects where running in order puts them only when the miss lands in the same pass).
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
-  (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files,
+  (`is_a_memo_call`, `give_up_on_a_write_a_memo_reads`), `owned/memo_reads.spite`, `owned/own_copy_life.spite`.
+- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files, tests/optimizing/a_loop_never_writes_what_its_memo_reads,
+  tests/singletons/a_singleton_that_remembers_reads_an_item_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_asks_one_that_reads_what_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_reads_one_a_waiting_call_changes,
   tests/singletons/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
   `fallback` down for the join take the same lock the function takes).
 
@@ -6175,7 +6244,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
   place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
-  as one band when one of those places holds the very list it appends to (D4912). Such a list may also have a listener, so the loop
+  as one band when one of those places holds the very list it appends to (D4912). A call through a `type` that the
+  list fills, or through a function value that may be one of the list's own functions, could read it too, so it keeps the
+  loop in order. Such a list may also have a listener, so the loop
   runs in order when the program calls `subscribe` of a list of its type: one who listens hears of each item before the next pass
   (mortaro/spite#2025). A list the function made has none. The check that each object is
   held once, which runs before the tables are made, is not handed the tables.
@@ -6186,8 +6257,27 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
   tests/optimizing/band_passes_tell_a_listener_in_order,
+  tests/optimizing/an_appended_list_read_in_another_way_keeps_its_loop_in_order,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
+
+### A list an attribute holds is appended to as a local
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1299 box 6).
+- **Rule**: a loop whose passes append to a list an attribute of its own object holds (`texts.append(...)` in a
+  function of `Meter`) appends to it as to a list it was handed: before the loop, the attribute is read once into a
+  local (`band$held0`), and the appends of the loop go to that local, so the bands keep their parts by chunk and join
+  them in the order of the items, as [above](#a-list-the-function-made-is-appended-to-by-chunks). It holds when the
+  loop reads the attribute only to append to it, assigns it nowhere in its body, the object is not a singleton, and no
+  pass writes the attribute, directly, through a function it calls or through its item, which may be that very object
+  (`node.texts = List<String>()` in a loop of `Node` over nodes): a pass that replaces the list would append to the new
+  one where the local still holds the old.
+- **Missing**: an attribute of another object, and a list a function the pass calls appends to.
+- **Falls back**: the appends stay as written, and the loop is refused as any loop that appends to a list it does
+  not own.
+- **Lives in**: `high_optimization_passes/banded_loops/held_lists.spite`, asked by `position_loops.spite`
+  (`band_a_loop`).
+- **Checked by**: tests/optimizing/a_list_an_attribute_holds_is_appended_to_in_bands.
 
 ### A dictionary the passes only write gets its entries from the chunks
 

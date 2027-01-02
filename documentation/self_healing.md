@@ -86,7 +86,6 @@ shows you an error.
 | | `is_on and lamp`, when `lamp` is always there | `is_on` |
 | A check that's missing | `return player.level == 3` with a `Player?`, in a function that answers a `Boolean` | `fallback player` in front of it |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |
-| | a loop that adds up `prices` | `var total: Integer = prices.sum()` |
 | | a loop that adds up the `health` of each item | `var health = monsters.sum_health()` |
 | | a `while` that can only run once | `if` |
 | [Calls inside a line](style.md#one-call-per-line) | `resize(widest())` | `var widest_width = widest()` and `resize(widest_width)` |
@@ -117,6 +116,7 @@ shows you an error.
 | | a comma between two entries of an enum or a union, or after the last | each entry on its own line |
 | | an enum value written without quotes or in double quotes | the value in single quotes |
 | | `job == "knight"`, `"knight": …` in a `switch`, with an enum | `job == 'knight'`, `'knight': …` |
+| | `var above: Integer = floor + 1`, with an enum on the left where a number is asked | `1 + floor` ([a sum follows its left side](values_and_types.md#a-sum-with-an-enum-follows-its-left-side)) |
 | | `var level = "low"` in `spite/environment.spite`, when the program only compares it with `"high"` and the like | [an enum of these texts](programs.md#a-setting-with-a-few-values-is-an-enum) |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.

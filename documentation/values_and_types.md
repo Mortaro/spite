@@ -721,25 +721,32 @@ above.
 Before you use a `T?`, find out whether it is there: `if target { }`, `fallback target`, `crash target`. The compiler remembers what you
 found out. [failure.md](failure.md) is about this.
 
-### A number that may be null is zeroed on its own line
+### A value that may be null is refused where a place can't be null
 
-A missing number never counts as 0 by accident. Say so in a line of its own if you want that:
+A missing number never counts as 0, and a missing text never counts as `""`. A local, an attribute, a parameter and an answer that can't be
+null take only a value that is there: find out first, or let the place be a `T?`.
 
-```gdscript title=zeroed_on_its_own_line/zeroed_on_its_own_line.spite entry
+```gdscript title=refused_where_a_place_cant_be_null/refused_where_a_place_cant_be_null.spite entry error
 uses console = Console()
 
-func ZeroedOnItsOwnLine() {
+func RefusedWhereAPlaceCantBeNull() {
     var bytes = Buffer()
-    var pair = bytes.read_short_little_endian_at(100)
-    var zeroed: Integer = pair
-    var total = 5
-    total = total + zeroed
+    var total = total_of(bytes)
     console.print(total)
 }
+
+func total_of(bytes: Buffer): Integer {
+    var pair = bytes.read_short_little_endian_at(100)
+    var total: Integer = pair
+    return total + 1
+}
 ```
-```output
-5
+```diagnostic
+this value may be null (it is a Short?), but an Integer is needed: narrow it first with 'if value != null { }', 'fallback value != null' or 'crash value != null', or make the place an 'Integer?'
 ```
+
+A constructor takes no `fallback`, so there the error offers `if` and `crash`. A constructor can also take an `Integer`, and its caller
+finds out.
 
 ### `null` is the one `Null`
 
@@ -854,6 +861,37 @@ brunch is no course
 
 The class that declares an enum may add more cast constructors, such as `func Course(from: Float): Course?`.
 
+### An enum value becomes the value of another enum by its name
+
+Where another enum is wanted, a value becomes the value with the same name. When every value has its namesake there, nothing can go wrong;
+otherwise the place is a `T?`, which is `null` for a value the other enum doesn't have. Two enums without a name in common never fit:
+
+```gdscript title=enum_by_name/enum_by_name.spite entry
+enum Curve {
+    'linear'
+    'filmic'
+}
+
+enum Tonemap {
+    'linear'
+    'filmic'
+    'aces'
+}
+
+uses console = Console()
+
+func EnumByName() {
+    var curve: Curve = 'filmic'
+    var tonemap: Tonemap = curve
+    var strongest: Tonemap = 'aces'
+    var back: Curve? = strongest
+    console.print(tonemap, back)
+}
+```
+```output
+filmic null
+```
+
 ### Walking an enum's values
 
 ```gdscript title=enum_walk/enum_walk.spite entry
@@ -922,6 +960,34 @@ beginner
 skilled
 master
 ```
+
+### A sum with an enum follows its left side
+
+An operator answers the type of its left side, and an enum has no sum. So the number goes on the left: `1 + mood`, `10 - mood`, `2 * mood`
+and `1 < mood` take the value's number, and answer a number.
+
+```gdscript title=enum_sum/enum_sum.spite entry
+enum Floor {
+    'ground'
+    'first'
+    'second'
+}
+
+uses console = Console()
+
+func EnumSum() {
+    var floor: Floor = 'first'
+    var above = 1 + floor
+    var steps = 20 * floor
+    var is_up = 0 < floor
+    console.print(above, steps, is_up)
+}
+```
+```output
+2 20 true
+```
+
+`floor + 1` and `-floor` would be a `Floor`, so they are errors that show the line to write instead.
 
 ### Numbering an enum's values
 

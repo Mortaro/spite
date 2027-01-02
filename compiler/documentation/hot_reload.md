@@ -201,9 +201,10 @@ Code is written through `_write_code`, the one part that each system does in its
 
 - **Linux** never makes the page writable. It maps a fresh page, copies the running one into it with the jump, makes it runnable,
   and moves it over the old one with `mremap`. A thread that runs there meanwhile runs the old page or the new one, both whole.
-- **Windows** makes the bytes writable and runnable for the write with `VirtualProtect`, writes them, makes them runnable and
-  readable again and flushes the instruction cache. A page there is never only writable, since the thread that writes may be running on
-  that very page.
+- **Windows** can't put another page in the place of one of the executable's own. So it takes the right to run from the page, makes it
+  writable, writes, and turns both round again. While that lasts, [nothing may run on the page](#windows-writes-code-from-a-page-of-its-own).
+
+So on both systems a page of code is either writable or runnable, and never both at once.
 
 Each of these system calls makes its own `DynamicLibrary` in the function that calls it, the form the compiler follows while
 compiling ([a declaration only a call reads is never made](optimizations.md#a-declaration-only-a-call-reads-is-never-made)), so a
@@ -211,6 +212,42 @@ build that swaps code carries no declaration and no reflection for them.
 
 What stays in memory for a change is the page the jump was written into, once for each page. The program has no slot: a function that never
 changes costs nothing in writable memory.
+
+### A change reaches every copy of a function
+
+A function may stand in the program more than once, and a change has to reach each of them:
+
+- **Inside other functions**: never here. A build that swaps code
+  [inlines nothing](optimizations.md#small-functions-are-inlined) and writes no copy of a callee for one call, so every caller goes through the
+  function's start. The callers themselves keep their own code when it changes.
+- **Once for each type**: `Pot<Integer>.told` and `Pot<String>.told` are two functions with two starts. A save that changes the generic class writes
+  both again, and each start gets its jump.
+
+### Windows writes code from a page of its own
+
+Between the two calls of `VirtualProtect` the page with the jump can't run. Two kinds of thread would fall over that: the one that
+writes, since `_write_code` and what it calls are ordinary functions of the program that may lie on that very page, and any thread that comes
+back from C or looks whether the stop is over. Being stopped doesn't help there, since a stopped thread still runs the program's code to wait.
+
+So the program makes a page with a little machine code at its first write (`_make_the_writing_page`), and no jump is ever written into that one. It is filled
+while it is writable and then only runs, as a library does. Two routines stand in it, and a second page behind it holds a counter:
+
+| Routine | What it does |
+|---|---|
+| **the writing** (address, bytes, count) | adds 1 to the counter, makes the pages writable and no longer runnable, moves the bytes, makes the pages runnable and no longer writable, adds 1 to the counter, answers whether the system did it |
+| **the fault handler** (the first that the system asks) | looks only at a fault because a page can't run, and leaves every other one to the next handler |
+
+The handler decides so about a page that couldn't run:
+
+1. The counter is odd, so a write is going on: it rests for a millisecond and looks again.
+2. The system says that the page can run: the write has ended since the fault. The thread goes on at the same instruction.
+3. The counter has changed since step 1: another write came in between, so it looks again.
+4. Otherwise it's a real fault, and the next handler [reports it](../../documentation/failure.md#what-a-native-fault-reports).
+
+So no thread can ever run half of a jump: it finds the old bytes, or waits and finds the new ones.
+
+The machine code stands in `standard_library/windows/spite/hot_reload.spite`, one text for each step. Distances inside it are fixed: the handler begins at byte 96, the addresses
+of `VirtualProtect`, `VirtualQuery` and `Sleep` at byte 512, and the counter at byte 4096.
 
 ### A library is runnable or writable
 
@@ -384,7 +421,7 @@ A stack overflow uses up the page that guards the stack. `_rearm_the_stack_guard
 ### A compile server translates a changed body alone
 
 The run that starts the program also starts the server, in the background and in a console of its own. The server builds the program once, listens on a
-free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_a_free_port`, which only the compiler has), and writes the port and its own id
+free port that the system chooses, so it never takes one your program wants (`Tcp.Server.listen_at_any_free_port`), and writes the port and its own id
 into `<program>.compile_server`. Everything it does is written to `<program>.compile_server.log`.
 
 It answers a save itself (`QuickReload`) when
@@ -780,8 +817,9 @@ What the studies answer differently is named by `Differences`.
 
 Lowering a save asks two more questions about the whole program. Which singletons nothing writes after they are made is answered from the writes that the first save
 read: a later one adds those of its functions, and a write that went away stays counted, which only leaves an optimisation out. Which stores
-[close no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle) is asked only when a rebuilt function declares a new object, or stores into or
-calls an object that can sit in a cycle. The server's log says how many functions these two read.
+[close no cycle](optimizations.md#a-store-into-an-object-no-object-holds-closes-no-cycle) is asked only when a rebuilt function declares a new object, stores an
+object into its own `this` or into a local, or calls a local, where the holder can sit in a cycle: only those can be marked. A number stored into an attribute, a
+call of a function of the same object and a call through its attribute ask nothing. The server's log says how many functions these two read.
 
 Which classes [show as text](../../documentation/values_and_types.md#values-in-text) is asked again only when a class, an attribute or a function came since, and the texts of
 a default are settled again only in a class with a default that changed.

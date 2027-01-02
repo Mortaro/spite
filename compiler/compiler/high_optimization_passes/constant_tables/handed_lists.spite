@@ -1,6 +1,7 @@
 # ../../../documentation/proofs.md#a-list-of-constants-nothing-changes
 
 var studied = false
+var counts_dictionaries = false
 var reads = Dictionary<String, Integer>()
 var kept = Dictionary<String, Integer>()
 var passed_on = Dictionary<String, List<String>>()
@@ -113,7 +114,9 @@ func rewritten(value: Compiler.Value): Compiler.Value {
 }
 
 func note_a_call(call: HighIntermediaryRepresentation.Values.Call) {
-    var only_reads = call.function.owner.starts_with("List_of_") and reading_functions.contains(call.function.name)
+    var owner = call.function.owner
+    var is_read_by_key = counts_dictionaries and owner.starts_with("Dictionary_of_")
+    var only_reads = (owner.starts_with("List_of_") or is_read_by_key) and reading_functions.contains(call.function.name)
     if call.receiver and only_reads {
         var held = held_name(call.receiver)
         if not held.is_empty {

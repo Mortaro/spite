@@ -141,35 +141,67 @@ proof and lets it prove.
 pass nobody lists still runs. A new pass says its place itself:
 
 ```gdscript piece
-func must_run_after(): List<Class> {
+func runs_after(): List<Class> {
     return [HighOptimizationPasses.LayoutsByUse.Pass]
 }
 ```
 
-A low pass is named without `Pass`: `LowOptimizationPasses.LiveValues`. Name the pass whose work yours reads, and the fewest that hold its place. Where nothing it reads settles the place, name the pass
-that should stand in front of it. Passes that wait for nobody any more run in the order of their names. A pass without this function
-is a compile error that names the class: `it has no function 'must_run_after'`. So is a class
-in a pass's folder that only helps it and is called `optimized` or `should_run` like a pass: give its function another name. A name that is no pass of
-the folder, and passes that wait for each other, stop the compiler with a message that names them, the whole ring.
+**One entry is one run.** This pass runs once, right after `LayoutsByUse`. A pass with an empty list runs once too, at the start. A low pass is named without `Pass`:
+`LowOptimizationPasses.LiveValues`.
+
+Name the pass whose work yours reads. When it reads the work of several, name the one that runs last, since the others have run by then. When nothing says which of
+them is last, give those two an order first: one names the other.
+
+| Mistake | What the compiler says |
+|---|---|
+| a pass without this function | it names the class: `it has no function 'runs_after'`. So is a class in a pass's folder told that only helps it and is called `optimized` or `should_run` like a pass: give its function another name |
+| a name that is no pass of the folder | both names |
+| passes that wait for each other | the whole ring |
+| an entry for a run that never comes | the pass, the class it waits for and how often that one runs |
 
 [passes_in_order.spite](../compiler/passes_in_order.spite) finds them and
-[order_with_repeats.spite](../compiler/order_with_repeats.spite) places them. They keep names, never classes, for the reason the
+[running_order.spite](../compiler/running_order.spite) places them, as it places the fixes, the rules on the tree and the desugaring classes. They keep names, never classes, for the reason the
 [fixes](#a-fix-on-the-tree) do. `SPITE_COMPILER_CHECKS=pass_order` prints the order, one `pass:` line for each run, whatever `should_run`
 answers then. The test `the_passes_run_in_one_order` holds the whole order, so a new pass is added to it where it was meant to stand,
 and `a_pass_gets_its_place` tries the messages.
 
 ### A pass that runs more than once
 
-`runs_again_after(): List<Class>` is there only on a pass that runs again. Each time one of the classes it names has run, the pass runs right after
-it, and whatever runs again after the pass follows in its turn, before the order goes on. Several that follow the same class run
-by `must_run_after` among themselves, then by name. A pass whose `must_run_after` isn't met yet is skipped, and a first run may happen
-here too. It is the same object each time, so what it keeps starts again in `optimized`, and what it noted of the functions is let go at its end. Classes that would run
-again after each other without end stop the compiler and are named.
+It has more entries, in the order of its runs:
 
-The [low passes](#the-low-passes-in-order) use this for the placement and the cleaning. Those passes form a chain: each runs after the one before
-it and again after it, so the whole chain runs again when `inlining/late_inlining` or `held_by_placed` has changed functions. A new pass of the cleaning therefore names the same class
-in both functions. A place where the chain must not go on is a class of its own that runs the pass once more: `object_placement/placed_again`, which no cleaning follows, and
-`jump_threading/settled_jumps`.
+```gdscript piece
+func runs_after(): List<Class> {
+    return [
+        LowOptimizationPasses.FurtherRooms
+        LowOptimizationPasses.Inlining.LateInlining
+        LowOptimizationPasses.QuestionsBeforeLoops
+    ]
+}
+```
+
+After each run a pass waits for the class of its next entry to run, however often that class ran before. So a class that stands twice in a row means: after
+its first run, and after its second. Everything that follows a run comes before the order goes on. When several follow the same run, the one that ran last goes first. Those that
+haven't run yet come after them, in the order the folder is read: files by name, then folders by name.
+
+It is the same object each time, so what it keeps starts again in `optimized`, and what it noted of the functions is let go at its end.
+
+#### The cleaning gets another round
+
+The [low passes](#the-low-passes-in-order) from `table_reads` to `live_values` form a chain: each follows the one before it. The chain runs three times, because
+`TableReads`, where it begins, has the three entries above. Its followers have an entry for each round too:
+
+| Pass | Its entries in one round |
+|---|---|
+| `KnownHeaders` | `TableReads` |
+| `JumpThreading` | `ConstantFolding`, `ConstantFolding` |
+| `DeadCode` | `CopyPropagation`, `LoopInvariants`, `CopyCoalescing`, `ProvenBounds.SettledBounds` |
+
+So a fourth round is one more entry in `TableReads`, and in every pass of the chain its entries of one round once more, where the round comes. A pass you
+forget doesn't run in that round, and neither does what follows it. Where a later pass still waits for such a run, the compiler stops and names it. Otherwise
+only the test of the order shows it, so read its new line from the first to the last pass of the round.
+
+A new pass of the cleaning names the same class once for each round. A place where the chain must not go on is a class of its own that runs the pass once more:
+`object_placement/placed_again`, which no cleaning follows, and `jump_threading/settled_jumps`.
 
 ### A pass looks cheaply before it studies
 
@@ -707,7 +739,7 @@ they are.
 
 `low_optimization_passes/low_optimization_passes.spite` finds them and answers for all: a build that doesn't optimise the program
 runs none. They [place themselves](#how-a-pass-gets-its-place), with the low proofs before the passes that
-read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
+read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, [the tables of answers](optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers), inlining, compile-time evaluation again and the
 specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement ([reads of constant tables](optimizations.md#a-constant-table-is-read-while-compiling), known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
 object placement) and the cleaning (thirty-six function
 passes from settling the singletons to the last live values, the registers written more than once renamed into
@@ -1155,6 +1187,20 @@ program could write itself by what the member does, and a name stays only where 
   members whose handling of items no body can say.
 - **[A chain of loops over lists](optimizations.md#a-chain-of-loops-over-lists-runs-as-one-loop)** names the three members a
   step's loop is made of: the count, the item read and the append. Each step is known by its loop, not its name.
+
+### The slots the lowering writes are known by their declaration
+
+Some attributes of the library are written by the lowering as well as by Spite code: the storage and length of a
+`String` or a `List`, a `Buffer`'s `filled_bytes`, a `DynamicLibrary`'s `handle`, a `ForeignCallback`'s parts. A
+stage that must not take such an attribute for one nothing writes, or must not move it, asks the attribute
+(`is_a_slot_of_the_lowering`), never its name (D5833). Name resolution sets the mark once, where it reads the
+declaration (`NameResolution.LoweringSlots`): the class has to be the library's, and the attribute one the lowering
+fills in that class. A program that reopens `List` and gives `_length` its default again still declares that slot. An
+attribute of a program's own class named `_length` or `handle` is an attribute like all others, and so is a `handle`
+that a program adds to `String`. A generic copy (`List<Integer>`), a build from the cache and a reload get the mark the
+same way, since each reads the declaration again. The test `compiler_stages_know_the_slots_by_their_declaration` lists the
+places after name resolution that still compare a name with such a slot, or keep a list of their names, and don't ask the
+mark: the list only gets shorter.
 
 ### A getter with a wrapper is called
 
@@ -2335,6 +2381,10 @@ Since the caller goes on after a mistake it told, it never crashes on the value 
 call with too many arguments builds none of them, and a template whose class is not known has no owner. A crash there
 would end the compile with the errors of the other functions untold.
 
+So the mistakes that need only the files are told together, before anything is built: a syntax mistake in one file and
+a name one file declares twice in another come from one compile that built no function
+(`tests/compiling/errors_of_the_files_are_told_together`).
+
 A check runs in one process from the first file read to the last error told: there are no rounds and no child
 compiles. A function's check is where it is written (its file and line, `FunctionModel.written_place`), so a failure
 skips every copy of it later in the compile (each class filling a generic one, each template or walk copy): those
@@ -2380,7 +2430,7 @@ one of those that need types is [`Fixes.AfterBuilding`](#a-fix-after-building). 
 | tokens | `fixes/tokens/every_fix.spite`'s `fixed`, per file between the lexer and the spelling rules, so they see only what stays an error (`AbstractSyntaxTree.run`) | `misspelt_keyword`, `borrowed_word` (`import "folder"` or `require "folder"` alone on a line inside a function becomes `load "folder"`; `nil`, `let`, `const`, `fn`, `def`, `elif`), `written_number` (an exponent or a misplaced `_`), `borrowed_mark` (`&&`, `\|\|`, `!`, a line-ending `;`, `&Type`, from the lexer's unread marks), `generic_line` (`generic $a, $b`, one `generic` line each) and `left_over` (code after a `}` on its line), which move the tokens after them one line down so the parser reads them on a line of their own |
 | syntax tree | `tree_fixes.spite`'s `fixed_with_the_answers` and `fixed_with_the_tags`, per file as it is read (`SymbolTable.read_class`) | first of all, as the file is parsed, `bit_operator` (`fix_while_reading`, below [bits written with the signs of another language](fixes.md#bits-written-with-the-signs-of-another-language)), then `compound_assignment` (`+=` and the rest, `++`, `--`, which the parser reads into an ordinary assignment marked with how it was written, [a change written with the signs of another language](fixes.md#a-change-written-with-the-signs-of-another-language)), then `ternary` (`a ? b : c`, which the parser reads into a call marked as a choice, [a choice between two values is an `if`](fixes.md#a-choice-between-two-values-is-an-if)) and `missing_colon` (a case or a written key without its `:`, which the parser reads on and notes in the tree), and `byte_order_mark` (one at the very start of a file, which the lexer steps over) and `line_break`, which ask the file's text, since the lexer accepts both and the printer writes neither, and `written_declaration` (`enum X = {`, entry commas, unquoted values, a missing answer `:`, which the parser reads past), `borrowed_form` (`load(...)`, `new X(`, `this.`/`self.`); `misplaced_comment`, `declaration_order` (the printer prints declarations in the enforced order: attributes holding singletons, public, then private ones, each group apart by one blank line, and public functions before private ones; whether an attribute holds a singleton is marked on its declaration by `Symbols.SingletonAttributes` (from `fixed_with_the_answers` and `Desugaring.run`, looking a class not mapped yet up in the folders the file's own loads name) before the fixes and the rules read the file; the order rule accepts a singleton attribute in its own visibility group too, so a file it never rewrites is not refused over what the reading program happened to load first), `after_return`, `walked_index` (`value[attribute]` in a template over attributes, on a value whose class declares neither `get_at` nor `set_at`), `local_names`, `null_class_test` (`value.class == Null` in a condition becomes `not value`), `default_guard`, `else_after_leaving` (what follows a body that always leaves needs no `else`; the whole chain is taken apart in one step), `null_on_the_left` (`null != value`), `own_storage` (a bare attribute name inside its own setter or getter becomes `attributes["x"].value`, rebuilt as new nodes so no proof about a written node is undone); before them, right after the first parse, `doubled_path` (`Framework.Framework.Component` becomes `Framework.Component`, a folder being its own class) and then `own_namespace` (`Sidebar.Picker` inside `sidebar/` becomes `Picker`, in code and in tags): each takes the symbol table to look the mapped classes up and answers the text with the path cut where the tokens spell it, and `SymbolTable.read_class` reads the file again, `empty_constructor`, `load_path` (a `load` of an absolute path becomes relative to its file; of two loads in one block, one inside the other, the inner goes), `repeated_entry` (an enum value, a union member or a dictionary entry written twice alike loses the second), `comparison_chain` (`left < 0 == right < 0` gets its brackets, and `a < b < c` becomes `a < b and b < c`), `joined_text` (`"a " + name`), `constructor_argument` (a constructor passed as an argument is made first as a local named for its class), `lone_hole` (`"{x}"` becomes `x` where the place converts it), `switch_cases` (a case written twice alike goes; a switch asking one case becomes `return`, one case and `_:` an `if` returning early; a `_:` after two named cases or more is left to `rest_case` after building, which knows the members), `single_round` (a `while` whose first round is surely its last becomes an `if`), `nested_if` (an `if` holding only an `if`), `loop_constant` ([what doesn't change in a loop](fixes.md#what-doesnt-change-in-a-loop-is-written-before-it) is written before it); with the symbol table, asked through `Symbols.FileQuestions` so a file they leave alone is kept as the fixed entry (`fixed_with_the_answers`, [cache contract](cache.md#the-fixed-entry)), `singleton_binding` (a singleton bound as a local or made inline is bound once beside the attributes); after them, every time, the tag fixes (`fixed_with_the_tags`: `same_tag_branches`, `default_prop`), which read the tag's class |
 | names | `fixes/after_reading/after_reading.spite`'s `fixed`, once, when every class is read (`Symbols.run`), and it writes and restarts right there | `misnamed_path` (a file or folder of the program the mapping noted as having one right spelling is renamed, with the last segment of every `load` naming it, unless a `load` it cannot rewrite reaches it; what stays is refused by `validators/mapping/misnamed_path`), `moved_paths` (last, and only when a fix of this pass moves something: it names the files and markdown pages that may follow, and `Fixes.FollowedMoves` rewrites their paths in the text about to be saved, after every tree is printed and read back and before the first file is written, so one step serves printed files, files holding tags and pages; `validators/mapping/moved_paths` works each path out from all of `Fixes.later_moves`, and refuses, as a fault of the compiler, a text that changed more than a path), `library_load` (a `load` of the standard library in use goes: every program has it), `unneeded_load`, `repeated_declaration` (a `union` or `type` two classes of a root declare with one name and content moves to the class of the lowest folder holding every copy, where every class inside names it plainly), `text_setting` ([a text setting that is compared](fixes.md#a-text-setting-that-is-compared-becomes-an-enum) becomes an enum); `fixed_while_reading` runs first, before a reading error is told: `misnamed_member` (an attribute, function or enum value the `names` rule held for its one snake_case spelling, renamed in every program file) |
-| after building | `fixes/after_building/after_building.spite`, handed [a place and its kind](#a-fix-after-building): from the builder while it builds (`Statements` before a statement, `Loops` before a `while`, `Ifs` before an `if`, `Switches` at a switch's cover, `Operators` at a comparison, `Crashes` at a `fallback`), from name resolution at a type it doesn't know, and from the proofs before each refusal (`proven_checks`, `guard_asserts`, `every_attribute_is_read`); `fixed_a_walk` before the rules after building and `with_its_calls_moved` right after it | `proven_check` (a `crash` or `fallback` line that proves nothing), `inner_call` ([a call moves to a line of its own](fixes.md#a-call-moves-to-a-line-of-its-own), decided by the rule `call_argument`), `decided_condition` (an `if`, a `while` or a `fallback` decided while compiling), `known_if` (an `if` on what is already narrowed, proven or a decided class test), `terminal_if` (the last `if` of a function that answers nothing, and one with only the empty answer after it), `if_chain` (`if`s in a row that can't both be true), `presence_test` (`value != null` for every longer way to ask it, and `value == null` for a `not value` whose value can never be false: `Operators.condition_of` leaves the asked type in `Context.asked_type`, and a `not` the builder made itself says so in `is_made_while_building`), `singleton_use` (a `var` or a local that only holds a singleton becomes `uses`), `pseudo_literal` (`Color("#fff")`, `Color(1.0, ...)` and `Path("a")` as their text), `path_text` (a text only used as a path is declared a `Path`), `copy_to_narrow`, `ignored_parameter` (an unread parameter of a function that replaces another by reopening becomes `_name`), `unread_plain_local`, `unread_attribute`, `swapped_comparison` (`count < total` with a wider `total` becomes `total > count`: the tree's sides swap in place, since the build already read them), `negated_order` (`fallback not (count < 0 or count > limit)` becomes `fallback count >= 0 and count <= limit` when every order it turns compares whole numbers: the syntax-tree `default_guard` cannot see types and keeps the `not`, and building notes each order's types in `Context.orders`), `type_test` (`value.class == AnyCustom` against a `type` or a union, in an `if`, `while`, `fallback`, `return` or local's value, through `and`, `or` and `not`, becomes `value.class.satisfies_type(AnyCustom)`, and `!=` its `not`: the call replaces the binary in its parent before the statement is built); while building and resolving names: `respelled_member`, `suggested_type`, `generic_arguments`, `symbol_for_text`, `operator_call` (through a `type` or a union too, and `set_at` on a line of its own as `[] =`), `accessor_call` (with `get_attribute('x')`, `set_attribute('x', value)` and `get_this()`), `conversion_by_name`, `class_test_on_a_value`, `returned_local`; `template_walk` (a `while` a template says becomes that template's line, the counter, the result's empty start and a returned answer after it going: the rule writes the line and the fixer parses it), `switch_chain` (three `if`s or more comparing one enum value with its values and returning become one `switch`, when they name every value, a trailing `return` or `crash` going, or when one statement after them, or their `else`, becomes the case of the values they leave out), `rest_case` (a `_:` after cases naming every member or value goes; any other `_:` in a program's file is the error), `switch_exception` (from `Switches.check_the_cover`, which knows the values: a switch whose cases name every value or member and all do the same but one becomes an `if` on that one with the shared case in its `else`; a switch over an enum that leaves values out stays, since a value left out goes on after it), `suggested_type` names a class in a call too (`Server.Component.Eye()` becomes `Component.Eye()`: `Types.called_path_at` finds the written path on the line in the file's tree, and the fix registers its replacement; a loaded folder's file, never rewritten, keeps the error), `generic_arguments` removes `<...>` after a codegen value inside a generic class too, since it means nothing in every instance alike, and `accessor_call` writes `count.set_this(4)` as `count = 4`. An expression these replace is registered with `Printers.Spite.Replacements` and printed in place of the one written, since the build is still reading the tree (a slot assigned while building made the proofs distrust every read across it); in a function that holds tags, where the file is printed from the tree as written, `FixableSite.tree_of_a_value` finds the value's twin in that tree by its line, column and text (`Fixes.twin_of`) and `reach_the_value` registers it (`Replacements.add_a_twin`), so the replacement, a swap or a respelling reaches that place alone and the tags stay as written; the symbols fix `decimal_point` writes its point on the twin too (`Symbols.FixesAsWritten.twin_of`) |
+| after building | `fixes/after_building/after_building.spite`, handed [a place and its kind](#a-fix-after-building): from the builder while it builds (`Statements` before a statement, `Loops` before a `while`, `Ifs` before an `if`, `Switches` at a switch's cover, `Operators` at a comparison, `Crashes` at a `fallback`), from name resolution at a type it doesn't know, and from the proofs before each refusal (`proven_checks`, `guard_asserts`, `every_attribute_is_read`); `fixed_a_walk` before the rules after building and `with_its_calls_moved` right after it | `proven_check` (a `crash` or `fallback` line that proves nothing), `inner_call` ([a call moves to a line of its own](fixes.md#a-call-moves-to-a-line-of-its-own), decided by the rule `call_argument`), `decided_condition` (an `if`, a `while` or a `fallback` decided while compiling), `known_if` (an `if` on what is already narrowed, proven or a decided class test), `terminal_if` (the last `if` of a function that answers nothing, and one with only the empty answer after it), `if_chain` (`if`s in a row that can't both be true), `presence_test` (`value != null` for every longer way to ask it, and `value == null` for a `not value` whose value can never be false: `Operators.condition_of` leaves the asked type in `Context.asked_type`, and a `not` the builder made itself says so in `is_made_while_building`), `singleton_use` (a `var` or a local that only holds a singleton becomes `uses`), `pseudo_literal` (`Color("#fff")`, `Color(1.0, ...)` and `Path("a")` as their text), `path_text` (a text only used as a path is declared a `Path`), `copy_to_narrow`, `ignored_parameter` (an unread parameter of a function that replaces another by reopening becomes `_name`), `unread_plain_local`, `unread_attribute`, `swapped_comparison` (`count < total` with a wider `total` becomes `total > count`: the tree's sides swap in place, since the build already read them), `enum_arithmetic` (`mood + 1` and `mood * 2` become `1 + mood` and `2 * mood` where the whole expression must be a number: `Operators.binary_value_expecting` keeps the asked type for the expression it was handed, and the number side is built again for that type, so only a literal or a name is swapped), `negated_order` (`fallback not (count < 0 or count > limit)` becomes `fallback count >= 0 and count <= limit` when every order it turns compares whole numbers: the syntax-tree `default_guard` cannot see types and keeps the `not`, and building notes each order's types in `Context.orders`), `type_test` (`value.class == AnyCustom` against a `type` or a union, in an `if`, `while`, `fallback`, `return` or local's value, through `and`, `or` and `not`, becomes `value.class.satisfies_type(AnyCustom)`, and `!=` its `not`: the call replaces the binary in its parent before the statement is built); while building and resolving names: `respelled_member`, `suggested_type`, `generic_arguments`, `symbol_for_text`, `operator_call` (through a `type` or a union too, and `set_at` on a line of its own as `[] =`), `accessor_call` (with `get_attribute('x')`, `set_attribute('x', value)` and `get_this()`), `conversion_by_name`, `class_test_on_a_value`, `returned_local`; `template_walk` (a `while` a template says becomes that template's line, the counter, the result's empty start and a returned answer after it going: the rule writes the line and the fixer parses it), `switch_chain` (three `if`s or more comparing one enum value with its values and returning become one `switch`, when they name every value, a trailing `return` or `crash` going, or when one statement after them, or their `else`, becomes the case of the values they leave out), `rest_case` (a `_:` after cases naming every member or value goes; any other `_:` in a program's file is the error), `switch_exception` (from `Switches.check_the_cover`, which knows the values: a switch whose cases name every value or member and all do the same but one becomes an `if` on that one with the shared case in its `else`; a switch over an enum that leaves values out stays, since a value left out goes on after it), `suggested_type` names a class in a call too (`Server.Component.Eye()` becomes `Component.Eye()`: `Types.called_path_at` finds the written path on the line in the file's tree, and the fix registers its replacement; a loaded folder's file, never rewritten, keeps the error), `generic_arguments` removes `<...>` after a codegen value inside a generic class too, since it means nothing in every instance alike, and `accessor_call` writes `count.set_this(4)` as `count = 4`. An expression these replace is registered with `Printers.Spite.Replacements` and printed in place of the one written, since the build is still reading the tree (a slot assigned while building made the proofs distrust every read across it); in a function that holds tags, where the file is printed from the tree as written, `FixableSite.tree_of_a_value` finds the value's twin in that tree by its line, column and text (`Fixes.twin_of`) and `reach_the_value` registers it (`Replacements.add_a_twin`), so the replacement, a swap or a respelling reaches that place alone and the tags stay as written; the symbols fix `decimal_point` writes its point on the twin too (`Symbols.FixesAsWritten.twin_of`) |
 
 ### A fix on the tree
 
@@ -2391,7 +2441,7 @@ its folder's type is an error that names it. A new fix is one folder with a `fix
 
 | Function | Answers or does |
 |---|---|
-| `must_run_after(): List<Class>` | the fixes it follows. The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
+| `runs_after(): List<Class>` | the fix it follows, [one entry for each run](#how-a-pass-gets-its-place). The `fixed:` lines are told in this order, so a fix names the one before it. A ring stops the compiler and is named |
 | `should_run(being_fixed): Boolean` | whether this is its moment and the file holds anything for it |
 | `rewrite(being_fixed)` | asks its validator at each place, changes what it answers fixable and adds a problem for each change to `being_fixed.found` |
 
@@ -2406,8 +2456,8 @@ A fix stands in the folder of the time it runs at:
 The types differ by one function so that the proofs keep them apart. A call through a type may run any class that fits it,
 so a parse that ran its fixes through `TreeFix` would be taken to run every fix, and every narrowing kept across a parse
 would be lost. A fix of the first two folders fits `TreeFix` too, so the run over all of them holds every fix.
-[running_order.spite](../compiler/running_order.spite) places each list; a fix named by `must_run_after` that the list doesn't
-hold counts as run. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
+[running_order.spite](../compiler/running_order.spite) places each list. It leaves out an entry for a fix that the list doesn't
+hold, so a fix without another entry starts it. The lists keep names, never classes: a `List<Class>` that lasts makes the compiler
 describe every class a program names, which made this compiler a tenth larger.
 
 The fixes that need names have the same three functions, and [fixes/after_reading/after_reading.spite](../compiler/fixes/after_reading/after_reading.spite)
@@ -2426,14 +2476,14 @@ compares the moment, and a fix nobody lists still runs at its moments.
 
 The two of the second folder have both functions. The types are apart for the reason above: a file that is read again would
 otherwise be taken to run every fix of the whole program, and a late read every fix of `named`. Each names the one before it in
-`must_run_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
+`runs_after`, since the order of the `fixed:` lines and what one leaves for the next depend on it. They are made anew for each
 moment. A class that only helps a fix stands in `fixes/`, outside the folders that are searched, such as `Fixes.FoundLoad`, a
 `load` that a validator answered fixable. One fix of the tree is still called by name there: `fix_the_doubled_paths` runs
 `doubled_path` over the text of each file before the moment `named`, since what it writes is read again at once.
 
 ### A fix after building
 
-The fixes that need types have `must_run_after`, `should_run` and `rewrite` too, and
+The fixes that need types have `runs_after`, `should_run` and `rewrite` too, and
 [fixes/after_building/after_building.spite](../compiler/fixes/after_building/after_building.spite) finds them in its folder. They don't wait for a moment: the
 builder, name resolution or a proof stands at one place of the program and hands it over, as a
 [`Fixes.PlaceBeingFixed`](../compiler/fixes/place_being_fixed.spite) with its kind (`comparison`, `check`, `local_type`) and what is known there. Whoever hands
@@ -2459,6 +2509,15 @@ When no fix rewrote the place, `being_fixed.tell_what_stays()` tells `being_fixe
 follows the other: `proven_check` after `known_if` at a `check`, and `unread_plain_local` after `ignored_parameter` at the
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it.
+
+#### A read a fix took out counts for nothing
+
+`unread_plain_local` runs over the built program before the proofs, and notes each line it takes out
+(`Fixes.note_a_removed_line`). `every_attribute_is_read` then passes over a read on such a line, in the built function and
+in the file, when the attribute is declared in the same file: an attribute whose only read was such a local is removed in
+the same start instead of the next one (`tests/compiling/an_attribute_read_only_by_a_removed_local_goes_in_the_same_start`).
+The same file, since a reload leaves out the fixes of a file the running program holds, and then both stay. In a session
+(a hot reload, the compile server) the proof keeps what it read for the next reload, so there every read counts as before.
 
 ### What a fix on the tree gets
 
@@ -2787,7 +2846,7 @@ one folder with a `validator.spite`, class `Validator`, with three functions:
 
 | Function | Answers |
 |---|---|
-| `must_run_after(): List<Class>` | the rules it follows |
+| `runs_after(): List<Class>` | the rule it follows, [one entry for each run](#how-a-pass-gets-its-place) |
 | `should_run(moment): Boolean` | whether this is its moment. It gets nothing else, so which rules a moment has is worked out once |
 | `check(being_checked): Validators.Answer` | what is wrong with the file |
 
@@ -2801,7 +2860,7 @@ hands it on to a later fix (`Validators.Answer.waits`), and then the cache doesn
 
 The errors of a file are told in the order of its rules, and each rule tells its own from top to bottom. Of two errors on one line only the
 first is told, so the order also decides which one somebody reads. That's why each rule names the one before it, and a changed
-`must_run_after` is a change of what the compiler says.
+`runs_after` is a change of what the compiler says.
 
 The rules are made anew for each file and let go after it. A rule keeps the walk and the questions it was given, and through them the
 symbol table, which has to go when the building is done.
@@ -3066,6 +3125,25 @@ answer, in an `if` that runs only when the left side did not decide. A `while` w
 answer the same way: a `Boolean` local starts true, and each round of the loop does the work, sets the local to the
 condition and runs the body in an `if` on it. The work is written once, so its temporaries live and die within a round
 and a fact a proof records on a value holds for every round that value is reached by.
+
+### The left side runs first
+
+What a value needs before it is written in front of the whole statement, so a call left inside the expression runs after
+it: `told("one") == asked("two")` asked `two` first when `asked` may answer null (mortaro/spite#2155). The builder holds
+the side on the left in a local in front of that work, whatever the operator is. It is decided in one place
+(`building/locals_in_front.spite`), which asks `building/what_runs.spite` what each value does:
+
+- **Work written while the right side is built or fitted** (`held_before_the_work`): an `and` with work of its own, a
+  comparison or a sum inside it, a number that becomes an enum. The side on the left is held when it calls something, or
+  when it reads an attribute or an item and the work calls something that may write it.
+- **A comparison where a side may be null** (`held_beside`, `held_when_it_runs`): the answer is an `and` of what is there
+  and what is equal, so a call in it would be skipped beside a null. Each side that calls something is held, the left
+  one first.
+
+A number or a text written in the code, a local, `this`, and an attribute beside a side that calls nothing stay where they
+are, so an ordinary comparison gets no local. The holes of a text and the value a function is called on ask the same
+place: an earlier hole is held when a later one has work, and `stepped().shown(number)` holds the answer of `stepped()`
+when `number` has to become an enum first.
 
 ### A fold keeps the calls it was asked of
 

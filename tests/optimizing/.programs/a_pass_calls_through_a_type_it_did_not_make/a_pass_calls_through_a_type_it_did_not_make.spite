@@ -1,0 +1,38 @@
+uses console = Console()
+uses code = WrittenCode()
+
+var _count = 20000
+
+# ../../../../compiler/documentation/proofs.md#a-shape-is-a-call-to-each-class-that-fills-it
+func APassCallsThroughATypeItDidNotMake() {
+    load "../../../.shared/written_code"
+    var cars = List<Car>()
+    var counter = Counter()
+    var index = 0
+    while index < _count {
+        var car = Car(index, counter)
+        cars.append(car)
+        index = index + 1
+    }
+    cars.each_warm()
+    var heat = heat_of(cars)
+    console.print("heat:", heat)
+    cars.each_count()
+    var counted = heat_of(cars)
+    console.print("counted:", counted, "calls:", counter.calls)
+    var banded = code.has_function("List_of_APassCallsThroughATypeItDidNotMake_Car._each_range_warm$bands")
+    console.print("a pass that only asks its stepper runs in bands:", banded)
+    var counting = code.has_function("List_of_APassCallsThroughATypeItDidNotMake_Car._each_range_count$bands")
+    console.print("a pass that counts in a shared stepper runs in bands:", counting)
+}
+
+func heat_of(cars: List<Car>): Long {
+    var total: Long = 0
+    var index = 0
+    while index < cars.count {
+        var car = cars[index]
+        total = total + car.heat * (index % 7 + 1)
+        index = index + 1
+    }
+    return total
+}

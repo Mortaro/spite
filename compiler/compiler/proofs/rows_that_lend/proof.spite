@@ -5,6 +5,7 @@ var model = Model.ProgramModel()
 var looked_for = ""
 var mentions = 0
 var handed = 0
+var read_through = 0
 var is_counted = false
 var mentions_by_name = Dictionary<String, Integer>()
 var current_body = HighIntermediaryRepresentation.Statements.Block(0)
@@ -79,13 +80,36 @@ func steps_to_the_only_reader(statements: List<Compiler.Statement>, declared_at:
         if mentions > 0 {
             every_mention = every_mention - mentions
             if not only_fills(statement, name) {
-                fallback mentions == 1 and handed == 1 and every_mention == 0
-                return index - declared_at
+                fallback mentions == 1 and handed == 1
+                if every_mention == 0 {
+                    return index - declared_at
+                }
+                return steps_to_the_last_read(statements, declared_at, index, every_mention, name)
             }
         }
         index = index + 1
     }
     return 0
+}
+
+# ../../../documentation/proofs.md#a-row-made-for-a-call-borrows-its-items
+func steps_to_the_last_read(
+    statements: List<Compiler.Statement>,
+    declared_at: Integer,
+    reader_at: Integer,
+    mentions_left: Integer,
+    name: String,
+): Integer {
+    var left = mentions_left
+    var index = reader_at + 1
+    while index < statements.count and left > 0 {
+        read(statements[index], name)
+        fallback mentions == read_through and handed == 0
+        left = left - mentions
+        index = index + 1
+    }
+    fallback left == 0
+    return statements.count - 1 - declared_at
 }
 
 func mentions_in_the_function(name: String): Integer {
@@ -124,6 +148,7 @@ func read(statement: Compiler.Statement, name: String) {
     looked_for = name
     mentions = 0
     handed = 0
+    read_through = 0
     var rewriting = HighOptimizationPasses.Rewriting(this)
     rewriting.rewrite_statement(statement)
 }
@@ -137,6 +162,8 @@ func rewritten(value: Compiler.Value): Compiler.Value {
     }
     if is_named(value, looked_for) {
         mentions = mentions + 1
+    } else if value.class == HighIntermediaryRepresentation.Values.AttributeRead and is_named(value.object, looked_for) {
+        read_through = read_through + 1
     } else if value.class == HighIntermediaryRepresentation.Values.Call {
         note_a_call(value)
     }

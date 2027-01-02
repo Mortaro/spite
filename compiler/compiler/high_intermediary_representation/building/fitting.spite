@@ -129,12 +129,6 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
         var narrowing = NarrowedClasses(context, values)
         narrowing.judge_what_is_handed_on(given, wanted)
     }
-    if is_zeroed_on_its_own_line(given, wanted) {
-        note_a_key_that_is_never_there(value)
-        var present = given.present()
-        var zeroed = HighIntermediaryRepresentation.Values.Conversion(present, 'zero_when_null', value, "")
-        return fitted(zeroed, wanted)
-    }
     var copied = same_member_copy(value, wanted)
     if copied {
         return copied
@@ -166,6 +160,11 @@ func fitted(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
             fitted_present.answers_null_when_it_does_not_fit = may_not_fit
         }
         return HighIntermediaryRepresentation.Values.Conversion(wanted, 'nullable', fitted_present, "")
+    }
+    if casts_a_number and is_a_number_that_may_be_null_or_not_fit(given, wanted) {
+        values.note_a_maybe_null('narrower', value, "", wanted)
+        var known = values.as_present(value)
+        return fitted(known, wanted)
     }
     var null_fits = wanted.is_nullable or not given.is_nullable
     var given_present = given.present()
@@ -367,10 +366,14 @@ func converted_by_its_class(value: Compiler.Value, wanted: Model.Type): Compiler
     var read_in_place = wanted.kind == 'scalar' or wanted.kind == 'enumeration'
     var is_a_literal = is_a_written_literal(value)
     fallback not reads_text or not read_in_place or wanted.is_nullable or is_a_literal
-    if given.kind == 'enumeration' and wanted.kind == 'scalar' and wanted.name == "Integer" {
+    if given.kind == 'enumeration' and takes_an_enum_number(wanted) {
         var integer = context.scalar_type("Integer")
         var widened = HighIntermediaryRepresentation.Values.Conversion(integer, 'widen', value, "")
         return fitted(widened, wanted)
+    }
+    if is_another_enum(given, wanted) and shares_a_name(given, wanted) {
+        var named = enum_read_into_an_enum(value, wanted)
+        return fitted(named, wanted)
     }
     fallback given.kind != 'enumeration' and given.kind != 'union'
     var owner = context.class_of(given)
@@ -931,6 +934,8 @@ func need_a_filling_function(
         values.go_on_past_a_mistake()
         return
     }
+    var forms = PassedForms(context, values)
+    function = forms.under_the_types_name(filler, function, member, shape)
     judge_the_function_types(function, filler.key, member, shape, shown)
     context.need(function)
 }
@@ -1470,6 +1475,10 @@ func has_the_member(
         return is_read_by_name(held_type, asked) or fits_the_needed_type(held_type, asked)
     }
     var function = model.function_named(member.name)
+    var forms = PassedForms(context, values)
+    if function and forms.is_written_for_each_call(model, function) {
+        return forms.can_be_written(function, member.parameters)
+    }
     if function {
         return has_the_function_types(function, model.key, member, shape)
     }
@@ -1608,17 +1617,12 @@ func union_model_of(union_type: Model.Type): Model.UnionModel {
     return made
 }
 
-# ../../../../documentation/values_and_types.md#a-number-that-may-be-null-is-zeroed-on-its-own-line
-func is_zeroed_on_its_own_line(given: Model.Type, wanted: Model.Type): Boolean {
-    fallback is_on_its_own_line and given.is_nullable and not wanted.is_nullable
+# ../../../../documentation/values_and_types.md#a-value-that-may-be-null-is-refused-where-a-place-cant-be-null
+func is_a_number_that_may_be_null_or_not_fit(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.is_nullable and not wanted.is_nullable
     var given_present = given.present()
-    return context.is_a_number(given_present) and context.is_a_number(wanted)
-}
-
-# ../../../documentation/proofs.md#a-key-written-in-the-same-scope-needs-no-check
-func note_a_key_that_is_never_there(value: Compiler.Value) {
-    fallback value.class == HighIntermediaryRepresentation.Values.Call and not value.missing_key.is_empty
-    values.note_a_maybe_null('value', value, "", value.value_type)
+    fallback context.is_a_number(given_present) and context.is_a_number(wanted)
+    return not is_wider(wanted, given)
 }
 
 func widened_into(value: Compiler.Value, wanted: Model.Type): Compiler.Value {
@@ -1642,6 +1646,14 @@ func is_wider(wanted: Model.Type, given: Model.Type): Boolean {
     var keeps_the_sign = wanted_scalar.is_signed or not given_scalar.is_signed
     var grows = wanted_scalar.size > given_scalar.size and not context.is_a_truth_value(given)
     return same_family and grows and keeps_the_sign
+}
+
+# ../../../../documentation/values_and_types.md#a-sum-with-an-enum-follows-its-left-side
+func takes_an_enum_number(wanted: Model.Type): Boolean {
+    var present = wanted.present()
+    fallback wanted.kind == 'scalar' and context.is_a_number(present)
+    var integer = context.scalar_type("Integer")
+    return wanted.name == "Integer" or is_wider(wanted, integer) or values.is_a_decimal_type(wanted)
 }
 
 func are_numbers(wanted: Model.Type, given: Model.Type): Boolean {
@@ -1682,10 +1694,10 @@ func note_a_written_fraction(value: Compiler.Value, wanted: Model.Type) {
 
 # ../../../../documentation/values_and_types.md#enums
 func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
-    var operators = Operators(context, values)
+    var in_front = LocalsInFront(context, values)
     var literals = Literals(context, values)
     var wanted = found.nullable()
-    var held = operators.held_operand(receiver)
+    var held = in_front.held_operand(receiver)
     var nothing = HighIntermediaryRepresentation.Values.NullConstant(wanted)
     values.temporary_count = values.temporary_count + 1
     var local_name = context.scope.declare("numbered_{values.temporary_count}", wanted)
@@ -1707,6 +1719,56 @@ func number_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Comp
         branch.statements.append(assigned)
         var test = HighIntermediaryRepresentation.Statements.If(tested, branch, null, context.line, "")
         context.pending.append(test)
+        index = index + 1
+    }
+    return HighIntermediaryRepresentation.Values.LocalRead(wanted, local_name)
+}
+
+func is_another_enum(given: Model.Type, wanted: Model.Type): Boolean {
+    fallback given.kind == 'enumeration' and wanted.kind == 'enumeration'
+    return given.name != wanted.name
+}
+
+func shares_a_name(given: Model.Type, wanted: Model.Type): Boolean {
+    var given_enumeration = values.enum_model_of(given)
+    var wanted_enumeration = values.enum_model_of(wanted)
+    return given_enumeration.values.any(wanted_enumeration.values.contains)
+}
+
+# ../../../../documentation/values_and_types.md#an-enum-value-becomes-the-value-of-another-enum-by-its-name
+func enum_read_into_an_enum(receiver: Compiler.Value, found: Model.Type): Compiler.Value {
+    var in_front = LocalsInFront(context, values)
+    var literals = Literals(context, values)
+    var given = values.enum_model_of(receiver.value_type)
+    var taken = values.enum_model_of(found)
+    var wanted = found.nullable()
+    var first: Compiler.Value = HighIntermediaryRepresentation.Values.NullConstant(wanted)
+    if given.values.all(taken.values.contains) {
+        wanted = found.present()
+        var first_name = taken.values[0]
+        crash first_name
+        first = literals.enum_value(first_name, wanted)
+    }
+    var held = in_front.held_operand(receiver)
+    values.temporary_count = values.temporary_count + 1
+    var local_name = context.scope.declare("named_{values.temporary_count}", wanted)
+    var declared = HighIntermediaryRepresentation.Statements.Declare(local_name, wanted, first, context.line, "")
+    context.pending.append(declared)
+    var boolean = context.boolean()
+    var index = 0
+    while index < given.values.count {
+        var value_name = given.values[index]
+        if taken.values.contains(value_name) {
+            var compared = literals.enum_value(value_name, receiver.value_type)
+            var tested = HighIntermediaryRepresentation.Values.MachineOperation(boolean, 'equal', held, compared, null)
+            var value = literals.enum_value(value_name, found)
+            var fitted_value = fitted(value, wanted)
+            var assigned = HighIntermediaryRepresentation.Statements.Assign(local_name, fitted_value, context.line)
+            var branch = HighIntermediaryRepresentation.Statements.Block(0)
+            branch.statements.append(assigned)
+            var test = HighIntermediaryRepresentation.Statements.If(tested, branch, null, context.line, "")
+            context.pending.append(test)
+        }
         index = index + 1
     }
     return HighIntermediaryRepresentation.Values.LocalRead(wanted, local_name)

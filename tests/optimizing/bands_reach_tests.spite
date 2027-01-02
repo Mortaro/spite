@@ -27,3 +27,39 @@ func test_a_shared_object_costs_only_its_chunk() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["the shared tally: 948412 as in order: 948412", "the tally held outside: 225222 as in order: 225222", "orders that differ: 0", "seen in order: true", "each band asks for its chunk: true", "marked chunks are kept: true"])
 }
+
+func test_a_walk_keeps_its_working_state_in_its_own_object() {
+    var program = Started("optimizing", "a_walk_keeps_its_working_state_in_its_own_object")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["heat: 3189422903 last: 40653", "running: 40034872074 carried: 242161", "a walk that writes its state first runs in bands: true", "a walk that reads its state first runs in bands: false"])
+}
+
+func test_a_pass_calls_through_a_type_it_did_not_make() {
+    var program = Started("optimizing", "a_pass_calls_through_a_type_it_did_not_make")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["heat: 3990741840", "counted: 3221421702 calls: 8000000", "a pass that only asks its stepper runs in bands: true", "a pass that counts in a shared stepper runs in bands: false"])
+}
+
+func test_a_pass_calls_each_function_a_value_may_hold() {
+    var program = Started("optimizing", "a_pass_calls_each_function_a_value_may_hold")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["heat: 3990741840", "heat with one shared step: 6378845806", "counted: 3221421703 first counts: 400", "a pass whose functions only answer runs in bands: true", "a pass whose function writes its object runs in bands: false", "allocations: A frees: A"])
+}
+
+func test_a_list_an_attribute_holds_is_appended_to_in_bands() {
+    var program = Started("optimizing", "a_list_an_attribute_holds_is_appended_to_in_bands")
+    program.flags = ["--release", "--inspect=low-ir", "--debug-memory"]
+    crash program.answers(["texts: 20000 out of place: 0", "kept after the last start: 50", "kept after its own pass: 8000", "a pass that appends to its own list runs in bands: true", "a pass that replaces its own list runs in bands: false", "a pass whose item may be the object that holds the list runs in bands: false", "allocations: A frees: A"])
+}
+
+func test_a_loop_never_writes_what_its_memo_reads() {
+    var program = Started("optimizing", "a_loop_never_writes_what_its_memo_reads")
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["by number: 2000696244549", "by heat: 5748004664549", "a loop that asks for what it never writes runs in bands: true", "a loop that asks for what it writes runs in bands: false"])
+}
+
+func test_an_appended_list_read_in_another_way_keeps_its_loop_in_order() {
+    var program = Started("optimizing", "an_appended_list_read_in_another_way_keeps_its_loop_in_order")
+    program.flags = ["--release"]
+    crash program.answers(["plain: 235203620", "through a type: 235203620", "by the item: 235203620", "remembered: 210223615", "through a function value: 197712943", "neither: 197711120"])
+}
