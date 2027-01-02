@@ -520,6 +520,37 @@ func test_a_function_asked_often_keeps_its_last_answer() {
     crash program.answers(["asked in a loop: 120000", "601 602 102 103 9 102", "202 102", "702 804", "AFunctionAskedOftenKeepsItsLastAnswer: 0 asks, 41 marks", "fill: 0 asks, 2 marks", "above: 1 asks, 0 marks", "get_over_the_least: 1 asks, 0 marks", "taken: 0 asks, 2 marks", "once: 0 asks, 0 marks", "counted: 0 asks, 0 marks"])
 }
 
+# ../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-answers
+func test_a_function_keeps_an_answer_for_each_input() {
+    var program = Started("optimizing", "a_function_keeps_an_answer_for_each_input")
+    program.flags = ["--release", "--inspect=high-ir"]
+    crash program.answers([
+        "three inputs and six: 240945750 true",
+        "two constants twice: 712 712",
+        "cheap ones: 3200 24975000",
+        "above: 4 places",
+        "beyond: 4 places",
+        "twice: 2 places",
+        "summed_to: 0 places",
+        "chosen: 0 places",
+    ])
+}
+
+# ../../compiler/documentation/optimizations.md#a-function-asked-often-keeps-its-answers
+func test_a_function_of_a_singleton_keeps_its_answers() {
+    var program = Started("optimizing", "a_function_of_a_singleton_keeps_its_answers")
+    program.flags = ["--release", "--inspect=high-ir"]
+    crash program.answers([
+        "asked in a loop: 160100",
+        "701 702 703 904",
+        "a singleton the entry doesn't bind: 4250",
+        "places of Store.above: 4",
+        "marks in the entry: 0",
+        "marks in Store.add: 1",
+        "places of Counter.upper: 0",
+    ])
+}
+
 func test_a_function_beside_a_constant_list_keeps_nothing() {
     var program = Started("optimizing", "a_function_beside_a_constant_list_keeps_nothing")
     program.flags = ["--release", "--inspect=high-ir"]

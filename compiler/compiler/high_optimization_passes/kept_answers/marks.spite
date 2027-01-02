@@ -12,6 +12,7 @@ var no_body = HighIntermediaryRepresentation.Statements.Block(0)
 var walked = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
 var own_functions: List<String>
+var through: Model.AttributeModel? = null
 
 func Marks(starting_reaches: HighOptimizationPasses.RepeatedCalls.Reaches, starting_own_functions: List<String>) {
     reaches = starting_reaches
@@ -94,7 +95,7 @@ func marks_around_a_loop(
     var values = walk.values_in(loop.body)
     walk.add_deep(values, loop.condition)
     if not values.any(may_reach_the_asked) {
-        var before = Mark(block, index, "before")
+        var before = Mark(block, index, "before", through)
         found.append(before)
         return
     }
@@ -117,7 +118,7 @@ func marks_after(
         gives_up = true
         return
     }
-    var after = Mark(block, index, kind)
+    var after = Mark(block, index, kind, through)
     found.append(after)
 }
 

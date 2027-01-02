@@ -7910,29 +7910,37 @@ before either call, or between them, keeps both calls.
 `tests/optimizing/a_call_given_an_untouched_copy_is_made_once` (the calls and the copies, read from the high representation) and
 `tests/memory/a_copy_read_before_a_print_makes_no_object` (the allocations).
 
-## A function asked often keeps its last answer
+## A function asked often keeps its answers
 
-A function of the entry class that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same), holds a loop or
-calls one that does, and may be asked again with the same input keeps its last answer (D5647, D5644, D-next): it is asked inside a loop, or in
-two places that don't both pass constants, or twice with the same constants. Its parameters and its answer are
-whole numbers, `Boolean`s or an enum's values, so a kept answer holds no object and no memory. The entry class gets, for each such
-function, a flag `_keptN$fresh`, the answer and the arguments it was given. The function asks first: when the flag is set and each
-argument is the one kept, it answers the kept answer. Each of its answers is kept before it is given.
+A function of the entry class, or of a singleton the entry class binds with `uses`, that [only answers](proofs.md#two-equal-calls-with-nothing-between-them-answer-the-same),
+holds a loop or calls one that does, and may be asked again with the same input keeps one answer for each input it was asked, up to four
+(D5647, D5644, D-next): it is asked inside a loop, or in two places that don't both pass constants, or twice with the same constants. Its
+parameters and its answer are whole numbers, `Boolean`s or an enum's values, so a kept answer holds no object and no memory. The class that
+holds the function gets, for each such function, a count `_keptN$filled` of the inputs kept, a turn `_keptN$next`, and for each of its four
+places the answer and the arguments it was given. A function only asked with constants gets as many places as it has different inputs. The
+function asks first: each place up to the count whose arguments are the ones passed answers its kept answer. Each of its answers is kept
+before it is given, in the next free place, or once all are taken in the place whose turn it is, so the oldest goes first.
 
-Every write to what the function reads [marks the answer as old](proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read):
-one store of `false` in the flag, after the statement that writes. A loop that writes and never asks the function is marked once, before
-it, and not at each turn.
+Every write to what the function reads [marks the answers as old](proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read):
+one store of 0 in the count, after the statement that writes. A loop that writes and never asks the function is marked once, before
+it, and not at each turn. For a singleton, the entry class's own writes store through its `uses` name: the entry class's defaults made the
+singleton before any of its functions run.
+
+**Never for a function cheaper than looking:** a function whose loops are all written to run at most 16 times, with nothing it calls
+holding a loop, keeps nothing, since looking through four places costs about as much. A function that reads nothing but its parameters,
+with at most two, each a `Boolean` or an enum, keeps nothing either: its answers become [a table worked out while compiling](#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers) (D5847).
 
 **When it does not apply:** a build that swaps code or a development build; a program that starts calls, is called by C, or has a `drop()` of its
 own, since a second thread could see half an answer; a program that makes its entry class a second time; a function given a list, a text, an
 object or a decimal number, since keeping it would hold the object or compare `-0.0` with `0.0`; a function asked once, or only with constants that all differ, since
 [calls in a row](#independent-calls-in-a-row-run-at-once) run such calls at once and a kept answer would stop that; a function
-that reads a list of constants the compiler [makes once](#a-list-of-constants-nothing-changes-is-made-once), and any function of an entry
-class with an attribute the compiler made again, took out or folded, since the new attributes would not fit that class's shape; a statement that writes
+that reads a list of constants the compiler [makes once](#a-list-of-constants-nothing-changes-is-made-once), and any function of a class
+(or, for a singleton, of an entry class) with an attribute the compiler made again, took out or folded, since the new attributes would not fit that class's shape; a statement that writes
 what the function reads through a function of another class and also asks the function, since the write could come first; a function
-that is asked by one taken as a function value, or by one with the name of a function of a type, since that call shows nowhere. A
-program without such a function is compiled as before.
+that is asked by one taken as a function value, or by one with the name of a function of a type, since that call shows nowhere; a singleton
+that only other classes bind, since their writes could come before the singleton is made. A program without such a function is compiled as before.
 **What a program can observe:** the time. Checked by `tests/optimizing/a_function_asked_often_keeps_its_last_answer`,
+`tests/optimizing/a_function_keeps_an_answer_for_each_input`, `tests/optimizing/a_function_of_a_singleton_keeps_its_answers`,
 `tests/optimizing/a_function_beside_a_started_call_keeps_nothing`, `tests/optimizing/a_function_beside_a_constant_list_keeps_nothing`
 and `tests/optimizing/a_kept_answer_asked_out_of_sight_stays_right`.
 
