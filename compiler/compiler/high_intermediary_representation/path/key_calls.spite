@@ -87,8 +87,7 @@ func functions_run_by(value: Compiler.Value): List<Model.FunctionModel> {
         found.append(value.function)
     } else if value.class == Values.MakeObject and value.constructor {
         found.append(value.constructor)
-    }
-    if value.class == Values.ShapeCall {
+    } else if value.class == Values.ShapeCall {
         gather_the_fillers(value, found)
     }
     return found
@@ -147,17 +146,35 @@ func attributes_that_decide(
     var kept = List<Model.AttributeModel>()
     var is_the_librarys = is_in_the_library(function.owner)
     fallback not is_the_librarys or lists.holds_items(function.owner)
+    var reads_a_list = is_the_librarys or function.parameters.any(takes_a_list)
     var index = 0
     while index < every.count {
         var attribute = every[index]
-        var holds_items = attribute.name == lists.items
-        var is_the_programs = not is_the_librarys and not is_in_the_library(attribute.owner)
-        if holds_items or is_the_programs {
+        if not is_the_librarys and not is_in_the_library(attribute.owner) {
+            kept.append(attribute)
+            reads_a_list = reads_a_list or lists.holds_items(attribute.attribute_type.name)
+        }
+        index = index + 1
+    }
+    if reads_a_list {
+        keep_the_items(every, kept)
+    }
+    return kept
+}
+
+func takes_a_list(parameter: Model.ParameterModel): Boolean {
+    return lists.holds_items(parameter.parameter_type.name)
+}
+
+func keep_the_items(every: List<Model.AttributeModel>, kept: List<Model.AttributeModel>) {
+    var index = 0
+    while index < every.count {
+        var attribute = every[index]
+        if attribute.name == lists.items {
             kept.append(attribute)
         }
         index = index + 1
     }
-    return kept
 }
 
 func is_in_the_library(class_key: String): Boolean {
