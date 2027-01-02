@@ -1,0 +1,93 @@
+uses console = Console()
+
+var loops = Loops()
+var counts = [0, 1, 2, 3, 7, 8, 9, 10, 15, 16, 17, 18, 33, 64, 100, 1003]
+
+# ../../../../compiler/documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func ALoopThatLooksAheadRunsInLanes() {
+    var right = true
+    var index = 0
+    while index < counts.count {
+        var count = counts[index]
+        var agrees = is_right(count)
+        right = right and agrees
+        index = index + 1
+    }
+    console.print("every count is right:", right)
+    show("differences")
+    show("products_two_apart")
+    show("smoothed")
+    show("by_a_step")
+}
+
+func is_right(count: Integer): Boolean {
+    var numbers = List<Integer>()
+    var decimals = List<Float>()
+    var into = List<Integer>()
+    var smooth = List<Float>()
+    var place = 0
+    while place < count {
+        numbers.append(place * 7 % 23 - 11)
+        var decimal: Float = place % 5
+        decimals.append(decimal * 0.5)
+        into.append(-1)
+        smooth.append(-1.0)
+        place = place + 1
+    }
+    loops.differences(numbers, into)
+    var product = loops.products_two_apart(numbers)
+    loops.smoothed(decimals, smooth)
+    var stepped = into.copy()
+    loops.by_a_step(numbers, stepped, 4)
+    var sums = numbers.copy()
+    loops.running(sums)
+    var right = true
+    var expected_product: Long = 0
+    var sum = 0
+    place = count - 1
+    while place >= 0 {
+        var number = numbers[place]
+        crash number != null
+        var expected = -1
+        var expected_smooth = -1.0
+        if place + 1 < count {
+            var next = numbers[place + 1]
+            crash next != null
+            expected = next - number
+        }
+        if place + 2 < count {
+            var two_on = numbers[place + 2]
+            var first = decimals[place]
+            var second = decimals[place + 1]
+            var third = decimals[place + 2]
+            crash two_on != null and first != null and second != null and third != null
+            var held: Long = number * two_on
+            expected_product = expected_product + held
+            expected_smooth = (first + second + third) / 3.0
+        }
+        var expected_step = expected
+        if place + 4 < count {
+            expected_step = number * 3
+        }
+        right = right and into[place] == expected and smooth[place] == expected_smooth and stepped[place] == expected_step
+        place = place - 1
+    }
+    place = 0
+    while place < count {
+        var number = numbers[place]
+        crash number != null
+        sum = sum + number
+        right = right and sums[place] == sum
+        place = place + 1
+    }
+    right = right and product == expected_product
+    if not right {
+        console.print("wrong with a count of {count}")
+    }
+    return right
+}
+
+func show(name: String) {
+    var found = loops.loops_in_lanes("Loops.{name}")
+    console.print("{name} runs in lanes:", found > 0)
+}

@@ -1,5 +1,7 @@
 var state = VectorLoopState()
 
+var _largest_head_shift = 65536
+
 func LoopFinding(starting_state: VectorLoopState) {
     state = starting_state
 }
@@ -107,6 +109,12 @@ func predecessors_of(block_index: Integer): List<Integer> {
 func try_the_loop_at(block_index: Integer) {
     var block = state.function.blocks[block_index]
     crash block
+    state.head_sum = -1
+    state.head_shift = 0
+    if block.instructions.count == 3 {
+        try_the_shifted_loop_at(block_index, block)
+        return
+    }
     var last = block.instructions.last
     var first = block.instructions.first
     var paired = block.instructions.count == 2 and first and last
@@ -116,6 +124,27 @@ func try_the_loop_at(block_index: Integer) {
     state.header = block_index
     state.counter = first.left
     try_the_loop(first.right, last.when_true)
+}
+
+# ../../../documentation/optimizations.md#a-loop-that-looks-ahead-runs-in-lanes
+func try_the_shifted_loop_at(block_index: Integer, block: LowIntermediaryRepresentation.LowBlock) {
+    var adding = block.instructions[0]
+    var comparing = block.instructions[1]
+    var last = block.instructions[2]
+    crash adding and comparing and last
+    fallback adding.class == LowIntermediaryRepresentation.Instructions.Arithmetic and comparing.class == LowIntermediaryRepresentation.Instructions.Compare
+    fallback last.class == LowIntermediaryRepresentation.Instructions.Branch
+    var is_a_plain_sum = adding.operator == 'add' and adding.width == 'bits_32' and adding.is_signed and not adding.wraps
+    fallback is_a_plain_sum and adding.left >= 0 and adding.right >= 0 and is_constant(adding.right)
+    var shift = constant_value(adding.right)
+    fallback shift > 0 and shift <= _largest_head_shift and state.definitions[adding.target] == 1
+    var signed_below = comparing.comparison == 'less' and comparing.is_signed and comparing.left == adding.target and comparing.right >= 0
+    fallback signed_below and last.condition == comparing.target and state.definitions[comparing.target] == 1
+    state.header = block_index
+    state.counter = adding.left
+    state.head_sum = adding.target
+    state.head_shift = shift
+    try_the_loop(comparing.right, last.when_true)
 }
 
 func try_the_loop(bound: Integer, start: Integer) {
@@ -276,5 +305,10 @@ func start_the_loop(bound: Integer) {
     state.body_count = 0
     state.kinds[state.counter] = 6
     state.scales[state.counter] = 1
+    if state.head_sum >= 0 {
+        state.kinds[state.head_sum] = 2
+        state.scales[state.head_sum] = 1
+        state.shifts[state.head_sum] = state.head_shift
+    }
     body_study.study_the_body()
 }

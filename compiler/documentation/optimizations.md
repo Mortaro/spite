@@ -12396,6 +12396,30 @@ number. So both sides become `Double`s, are divided, and the quotient is cut. `%
 
 Checked by tests/optimizing/loops_of_every_kind_run_in_lanes.
 
+### A loop that looks ahead runs in lanes
+
+```gdscript piece
+func differences(numbers: List<Integer>, into: List<Integer>) {
+    var index = 0
+    while index + 1 < numbers.count {
+        crash numbers[index + 1] != null and numbers[index] != null
+        into[index] = numbers[index + 1] - numbers[index]
+        index = index + 1
+    }
+}
+```
+
+A loop may test its counter plus a number in its head, to read the items after the one it stands at. The vector loop runs while
+the counter is below the bound less that number, worked out once before the loop, and reads `index + 1` as the counter of each lane
+plus one.
+
+- **When it applies:** to a head that adds a whole number from 1 to 65536 to the counter, in 32 bits, where the compiler knows the sum fits.
+- **When it does not:** a head that adds a number the loop is given, or one that subtracts.
+- **What a program can observe:** only time. A loop that writes an item a later pass reads, as `numbers[index + 1] = numbers[index + 1] + numbers[index]`
+  does, runs as written, because its two places in the list overlap.
+
+Lives in `low_optimization_passes/vector_loops/loop_finding.spite`. Checked by tests/optimizing/a_loop_that_looks_ahead_runs_in_lanes.
+
 ### A read through the place an item holds stays in order
 
 A sum over objects, and a read of objects kept inside their list, were tried in lanes with the gather instruction of AVX2 (mortaro/spite#154):

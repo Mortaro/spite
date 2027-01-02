@@ -31,7 +31,10 @@ func vectorize_the_function(starting_function: LowIntermediaryRepresentation.Low
 
 # ../../../documentation/optimizations.md#a-decimal-sum-is-split-into-lanes-only-where-every-partial-sum-is-exact
 func is_a_counted_test(block: LowIntermediaryRepresentation.LowBlock): Boolean {
-    fallback block.instructions.count == 2 and block.instructions.first and block.instructions.last
-    var is_compared = block.instructions.first.class == LowIntermediaryRepresentation.Instructions.Compare
+    var count = block.instructions.count
+    fallback count == 2 or count == 3
+    var comparing = block.instructions[count - 2]
+    fallback comparing and block.instructions.last
+    var is_compared = comparing.class == LowIntermediaryRepresentation.Instructions.Compare
     return is_compared and block.instructions.last.class == LowIntermediaryRepresentation.Instructions.Branch
 }
