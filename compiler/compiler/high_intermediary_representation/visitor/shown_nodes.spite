@@ -1,0 +1,40 @@
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+
+uses console = Console()
+
+var _entry = ""
+var _visitor = Visitor()
+
+# ../../../documentation/high_representation.md#one-visitor-walks-a-body
+func tell(high: HighProgram) {
+    _entry = high.model.entry
+    high.built_functions.each(_tell_a_function)
+}
+
+func shown_a_statement(statement: Compiler.Statement) {
+    console.error("visited: statement {statement.class.name} line {statement.line}")
+}
+
+func shown_a_value(value: Compiler.Value) {
+    console.error("visited: value {value.class.name}{_detail_of(value)}")
+}
+
+func _tell_a_function(built: HighFunction) {
+    fallback built.function.owner == _entry and not built.function.is_synthetic
+    console.error("visited: function {built.function.name}")
+    _visitor.read(built.body, this)
+}
+
+func _detail_of(value: Compiler.Value): String {
+    if value.class == Values.WholeNumber {
+        return " {value.number}"
+    }
+    if value.class == Values.LocalRead {
+        return " {value.name}"
+    }
+    if value.class == Values.MachineOperation {
+        return " {value.operator}"
+    }
+    fallback value.class == Values.Call
+    return " {value.function.name}"
+}

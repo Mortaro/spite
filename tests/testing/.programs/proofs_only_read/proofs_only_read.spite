@@ -1,0 +1,43 @@
+uses console = Console()
+
+var _rewriting_words = [".rewrite(", ".rewritten(", "Rewriting(", "BodyCopy("]
+var _found = 0
+
+# ../../../../compiler/documentation/high_representation.md#one-visitor-walks-a-body
+func ProofsOnlyRead() {
+    var proofs = Directory("../../../../compiler/compiler/proofs")
+    _read_a_folder(proofs, "proofs/")
+    fallback _found == 0
+    console.print("every proof only reads")
+}
+
+func _read_a_folder(folder: Directory, relative: String) {
+    var entries = folder.entries()
+    crash entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        switch entry {
+            Directory: _read_a_folder(entry, "{relative}{entry.folder_name}/")
+            File: _read_a_file(entry, relative)
+        }
+        index = index + 1
+    }
+}
+
+func _read_a_file(file: File, relative: String) {
+    var name = file.file_name
+    fallback name.ends_with(".spite")
+    var text = file.read_as_string()
+    crash text != null
+    var lines = text.lines()
+    var index = 0
+    while index < lines.count {
+        var line = lines[index]
+        if _rewriting_words.any(line.contains) {
+            console.print("{relative}{name}:{index + 1}: a proof rewrites; read the body with HighIntermediaryRepresentation.Visitor.read")
+            _found = _found + 1
+        }
+        index = index + 1
+    }
+}

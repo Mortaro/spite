@@ -344,6 +344,7 @@ reaches it. `command_line/asked_checks.spite` holds the words there are:
 | `searches` | [counts how often a class's functions were listed, and the steps of the search for what a making reaches](architecture.md#counting-the-searches) |
 | `waits_readings` | [counts how often the study of the frames reads a body](architecture.md#counting-the-readings-of-the-waits-question) |
 | `first_callers` | [replays the first caller of every copy from the call lists and compares it](high_representation.md#checking-the-first-callers) |
+| `visited` | [prints what the visitor shows](high_representation.md#one-visitor-walks-a-body) of each body the entry class wrote, before the proofs, one line for each statement and value |
 
 A check changes no output, fix or executable, but for three: `counted_work` puts counters into the executable, because counting is what it's for, `another_turn` leaves its turns in it, so that a turn that breaks the program shows, and `own_heap` changes
 a Windows executable. A check writes only its own lines to the error stream. `drop_a_read` changes only what the check compares, and `small_executables` only refuses. A word that isn't a check is an error that names

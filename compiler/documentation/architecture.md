@@ -490,7 +490,8 @@ makes its dictionary. A high pass that replaces such a call with a cheaper one u
 `high_optimization_passes/`:
 
 - `Rewriting(rule)` walks every statement and value of a body and hands each value to the rule's
-  `rewritten(value)`, before its parts, putting back what the rule answers; a rule that only reads answers the value.
+  `rewritten(value)`, before its parts, putting back what the rule answers. It is the way into `rewrite` of
+  [the visitor](high_representation.md#one-visitor-walks-a-body); a walk that only reads calls the visitor's `read`.
 - `FunctionBuilding(high)` builds the functions a pass asks for (`need`): the builder goes on from where it
   stopped (`Builder.continue_from`, `build_the_needed`), building them and whatever they newly reach, after every
   function built before, and the proof `ranges` records its facts on each new body, so its arithmetic is unchecked

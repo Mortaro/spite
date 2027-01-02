@@ -486,6 +486,36 @@ The representation is data. What a proof or pass finds out is kept beside it, in
 [lowering](low_representation.md) to read: the layout of each class (`layout/`), what each call may assign
 (`assignments.spite`), which functions wait (`waits.spite`), which parameters a function keeps (`ownership/`).
 
+## One visitor walks a body
+
+A proof or a pass that asks about every statement and value of a body lets `visitor.spite` walk it, and writes only
+what it does at the nodes it cares about (D5813). The visitor has two ways in, with one walk behind them:
+
+- `read(statement, rule)` shows the rule each statement, then each value in it, and puts nothing back. The rule is
+  a `Visitor.Reading`: `shown_a_statement` and `shown_a_value` answer nothing, so a rule handed to `read` can't change
+  the tree. `read_the_value` does the same for one value.
+- `rewrite(statement, rule)` hands each value to the rule's `rewritten` and puts back what it answers. The rule is a
+  `Visitor.Rule`. `rewritten` does the same for one value and answers what to put there.
+
+Both ways take the one walk of `visitor/walk.spite`, `Walk<$side>`, which the compiler copies for each side. It never
+writes a node itself: it hands each part it walked to its side to put back. `Showing`, the side of `read`, puts
+nothing, so the copy that reads holds no write, and the compiler's own proofs see that a call which only reads
+changes nothing. `Putting`, the side of `rewrite`, writes the part back.
+
+A statement is shown when the walk reaches it, before what is in it: its values left to right, then its blocks. A
+value is shown before its parts, and a rewrite walks the parts of what the rule answered. The links of an
+`else if` chain are shown as statements, and the walk takes them and the operands of an operator chain in a loop
+([an else-if chain](architecture.md#an-else-if-chain-is-walked-in-a-loop),
+[an operator chain](architecture.md#an-operator-chain-is-walked-in-a-loop)). The `decided_condition` of an `if` is
+walked after its condition. `line` is the line of the last statement reached.
+
+The walk is the only `switch` over the kinds of statement and value it needs, so a kind added to the high
+representation doesn't compile until the visitor walks it, and no rule misses it without a word. A rule names only the
+kinds it asks about, with `value.class == ...`. A proof only reads: `tests/testing/proofs_only_read` refuses one that
+rewrites. Walks that follow the flow, such as what holds after an `if`, keep their own walk, since their order is
+their meaning. `HighOptimizationPasses.Rewriting` is the way the passes take into `rewrite`, until they call it
+themselves.
+
 ## Where to look
 
 | What | In `compiler/compiler/high_intermediary_representation/` |
@@ -496,6 +526,7 @@ The representation is data. What a proof or pass finds out is kept beside it, in
 | one concern each: calls, operators, conversions, templates, reflection | `building/` |
 | the copy of a function for the types it is called with | `building/typed_copies.spite` |
 | the representation | `statements/`, `values/`, `high_function.spite`, `high_program.spite` |
+| the walk through a body that proofs and passes share | `visitor/` |
 
 ---
 
