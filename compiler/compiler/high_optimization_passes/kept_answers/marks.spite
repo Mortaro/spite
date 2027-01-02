@@ -7,6 +7,9 @@ var found = List<Mark>()
 var gives_up = false
 var reaching = Dictionary<String, Boolean>()
 var nothing_named = List<String>()
+var no_function = Model.FunctionModel("", "", null, null, null, null, null, false, false, false, false)
+var no_body = HighIntermediaryRepresentation.Statements.Block(0)
+var walked = HighIntermediaryRepresentation.HighFunction(no_function, no_body)
 var reaches: HighOptimizationPasses.RepeatedCalls.Reaches
 var own_functions: List<String>
 
@@ -25,13 +28,22 @@ func plan_for(key: String, read: List<String>) {
 }
 
 # ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
+func marks_in_a_function(built: HighIntermediaryRepresentation.HighFunction) {
+    fallback not built.runs_only_its_defaults
+    walked = built
+    marks_in(built.body)
+}
+
+# ../../../documentation/proofs.md#a-kept-answer-is-marked-old-after-every-write-to-what-it-read
 func marks_in(block: HighIntermediaryRepresentation.Statements.Block?) {
     fallback block and not gives_up
     fallback not ends_the_program(block)
     var index = 0
     while index < block.statements.count {
         var statement = block.statements[index]
-        marks_at(block, index, statement)
+        if not walked.is_its_defaults(statement) {
+            marks_at(block, index, statement)
+        }
         index = index + 1
     }
 }
