@@ -4951,8 +4951,8 @@ func long_words(words: List<String>): List<String> {
 ```
 
 No loop says how many words are long, so [the loop](#a-loop-that-fills-sets-its-room-aside-once) sets no room aside. A
-test that hands it a hundred words, sixty of them long, notes for `Shelf.long_words 2` one list that grew to a room of 64,
-and the release build writes `kept._reserve(64)` right after the list is made.
+test that hands it a hundred words, sixty of them long, five times, notes for `Shelf.long_words 2` five lists that grew to a
+room of 64, and the release build writes `kept._reserve(64)` right after the list is made.
 
 **In a development test build** (`spite --test`) `high_optimization_passes/noted_rooms` adds a call before each `return` of such a local, and at the
 end of the block it is declared in, that notes its count under the function and the line it is made on. What it notes is
@@ -4972,7 +4972,8 @@ that ships.
 reads every file of `.spite/build/tested_rooms` of the program's folder and adds up the steps of each line. The room is
 the largest step that at least three quarters of the lists made there reached, and `_reserve` is called with it right
 after the list is made. So one test that fills a list once with 40,000 items doesn't give that room to the thirty calls
-that hold ten: they get 16, and the large one grows as before.
+that hold ten: they get 16, and the large one grows as before. Where most lists hold three items and one holds 60,000, the
+room is 4, and nothing is reserved. The counts are added up as `Long`, so no number of tests makes them overflow.
 
 **When it applies:** to a local of the program's own files, not of the library and not of a `test_` function, that is made as an empty list
 (`List<String>()`) in its declaration, declared once and never assigned again, and not kept in the frame; when
