@@ -37,25 +37,43 @@ func satisfaction(
         unfitting.run_what_a_fold_drops(tested)
         return values.boolean_constant(false)
     }
-    var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
-    is_one_class = is_one_class and not tested_type.is_nullable and context.has_a_class(tested_type)
-    if is_one_class and context.current_function.typed_copy {
+    if holds_one_class(tested_type) {
         var fitting = Fitting(context, values)
-        var operators = Operators(context, values)
-        operators.run_what_a_fold_drops(tested)
         var holds = fitting.satisfies(tested_type, wanted)
-        if holds {
-            fill_with_what_fits(tested_type, wanted)
-        }
-        return values.boolean_constant(holds)
+        return decided_satisfaction(tested, wanted, holds)
     }
     if every_member_fits(tested_type, wanted) {
-        fill_with_what_fits(tested_type, wanted)
-        var operators = Operators(context, values)
-        operators.run_what_a_fold_drops(tested)
-        return values.boolean_constant(true)
+        return decided_satisfaction(tested, wanted, true)
+    }
+    if no_member_fits(tested_type, wanted) {
+        return decided_satisfaction(tested, wanted, false)
     }
     return class_test(tested, wanted)
+}
+
+# ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func decided_satisfaction(tested: Compiler.Value, wanted: Model.Type, holds: Boolean): Compiler.Value {
+    var operators = Operators(context, values)
+    operators.run_what_a_fold_drops(tested)
+    if holds {
+        fill_with_what_fits(tested.value_type, wanted)
+    }
+    return values.boolean_constant(holds)
+}
+
+# ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func holds_one_class(tested_type: Model.Type): Boolean {
+    var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
+    fallback is_one_class and not tested_type.is_nullable and context.has_a_class(tested_type)
+    return not values.came_in_for_a_type(tested_type)
+}
+
+# ../../../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func no_member_fits(tested_type: Model.Type, wanted: Model.Type): Boolean {
+    fallback tested_type.kind == 'union' and not tested_type.is_nullable and wanted.kind == 'shape'
+    fallback context.builds_one_of_many_copies
+    var fitting_members = members_fitting(tested_type, wanted)
+    return fitting_members.is_empty
 }
 
 # ../../../../documentation/reflection.md#a-call-filled-in-each-copy-of-a-walk

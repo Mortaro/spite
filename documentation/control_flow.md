@@ -876,8 +876,9 @@ none other
 plain
 ```
 
-Inside the `if`, the value can be used as that type. The question is usually answered while compiling, and the branch that can't happen isn't in
-the program.
+Inside the `if`, the value can be used as that type. When the value's type already gives the answer, because it is always one class, or a union
+whose members all fit or none does, the question is answered while compiling, in a generic class as anywhere else, and the branch that can't
+happen is never built.
 
 On a value that may be `null`, asking whether it fits its own union asks whether it is there: `pet.class.satisfies_type(Animal)` on an `Animal?`.
 

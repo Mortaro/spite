@@ -1,0 +1,85 @@
+union Pet {
+    Lamp
+    Stone
+}
+
+type Named {
+    name: String
+}
+
+type Winged {
+    wings: Integer
+}
+
+uses console = Console()
+uses code = WrittenCode()
+
+func ATypeQuestionWithOneAnswerBuildsOneBranch() {
+    load "../../../.shared/written_code"
+    var lamp = Lamp()
+    var stone = Stone()
+    var told_value = told(lamp)
+    console.print(told_value)
+    var pet_value = told_a_pet(stone)
+    console.print(pet_value)
+    var lamps = Shelf<Lamp>()
+    var held_lamps = Shelf<List<Lamp>>()
+    var held_by_name = Shelf<Dictionary<String, Lamp>>()
+    var numbers = Shelf<Integer>()
+    var texts = Shelf<String>()
+    var pets = Shelf<Pet>()
+    var lamp_told = lamps.told(lamp)
+    var list_told = held_lamps.told([lamp])
+    var dictionary_told = held_by_name.told({"desk": lamp})
+    var number_told = numbers.told(3)
+    var text_told = texts.told("desk")
+    var pet_told = pets.told(stone)
+    console.print(lamp_told, list_told, dictionary_told, number_told, text_told, pet_told)
+    var name = "ATypeQuestionWithOneAnswerBuildsOneBranch"
+    console.print("built for an unnamed lamp: {code.has_function("{name}.never_named")}")
+    console.print("built for an unnamed pet: {code.has_function("{name}.never_a_pet")}")
+    var asking = code.low("{name}.told")
+    code.tell("lamps asked for a lamp", asking, "class_key={name}.Lamp")
+    var copies = [
+        "{name}_Lamp"
+        "List_of_{name}_Lamp"
+        "Dictionary_of_String_and_{name}_Lamp"
+        "Integer"
+        "String"
+        "{name}_Pet"
+    ]
+    copies.each(tell_a_copy)
+}
+
+func tell_a_copy(copy: String) {
+    var name = "ATypeQuestionWithOneAnswerBuildsOneBranch"
+    var shelf = "{name}.Shelf_of_{copy}"
+    var flies = code.has_function("{shelf}.flying")
+    var asking = code.low("{shelf}.told")
+    var lamps_asked = code.how_many(asking, "class_key={name}.Lamp")
+    console.print("{copy}: flying built {flies}, lamps asked {lamps_asked}")
+}
+
+func told(given: Lamp): String {
+    if given.class.satisfies_type(Named) {
+        return "named {given.name}"
+    }
+    return never_named()
+}
+
+func told_a_pet(given: Pet): String {
+    if given.class.satisfies_type(Named) {
+        return "a named pet {given.name}"
+    }
+    return never_a_pet()
+}
+
+func never_named(): String {
+    console.print("never")
+    return "never"
+}
+
+func never_a_pet(): String {
+    console.print("never")
+    return "never"
+}

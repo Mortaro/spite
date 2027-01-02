@@ -82,6 +82,7 @@ shows you an error.
 | Checks that aren't needed | `fallback player` when `player` is known to be there | nothing |
 | | an `if` whose condition is known | the code that runs |
 | | `ready and item.class == Item`, when `item` is always an `Item` | `ready` |
+| | `if lamp.class.satisfies_type(Named)`, when `lamp` is always a `Lamp` | the code that runs |
 | | `is_on and lamp`, when `lamp` is always there | `is_on` |
 | A check that's missing | `return player.level == 3` with a `Player?`, in a function that answers a `Boolean` | `fallback player` in front of it |
 | Long ways to say something | see [the short forms](style.md#the-short-form-is-the-only-form) | |

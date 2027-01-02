@@ -1461,10 +1461,11 @@ func noted_class_test(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpres
     if tested.value_type.is_the_declared_answer {
         return same_answer(binary, tested, member, tested.value_type)
     }
-    var copied = copied_class_test(binary, tested.value_type)
-    if copied {
+    var known = known_class_test(binary, tested.value_type)
+    if known {
         context.note_a_dropped_read(tested)
-        return copied
+        note_an_answered_class_test(binary, tested, member, known)
+        return known
     }
     judge_a_test_for_no_member(binary, tested, member)
     var type_tests = TypeTests(context, values)
@@ -1498,15 +1499,14 @@ func negated_test(test: Compiler.Value): Compiler.Value {
 }
 
 # ../../../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type
-func copied_class_test(
+func known_class_test(
     binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
     tested_type: Model.Type,
 ): Compiler.Value? {
-    fallback context.current_function.typed_copy or context.current_function.is_a_walk_copy
     var is_one_class = tested_type.kind == 'object' or tested_type.kind == 'scalar'
     var is_known = tested_type.kind == 'enumeration' or is_one_class and context.has_a_class(tested_type)
     fallback not tested_type.is_nullable and is_known
-    fallback not tested_type.name.starts_with("Spite.") or context.current_function.typed_copy
+    fallback not values.came_in_for_a_type(tested_type)
     return decided_class_test(binary, tested_type)
 }
 
