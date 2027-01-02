@@ -282,16 +282,15 @@ way.
 
 ### A class compared with a type
 
-`==` and `!=` ask which class a value is, so a class is never equal to a `type` or a union. The fix asks what the compared value *is*, not how the
-comparison is written: when the left side is a `Class` and the right names a type, it writes `kind.satisfies_type(Named)` (`not` in front for `!=`). It builds
-the left value to learn its type, so no form of the expression has a test of its own.
+`==` and `!=` ask which class a value is, so a class is never equal to a `type` or a union (D5793). The fix asks what the compared value *is*, not how
+the comparison is written (D5794): when one side is a `Class` and the other names a type, it writes `kind.satisfies_type(Named)`, with `not` in front for `!=`,
+in either order. A class reached as `held.class`, as a variable, a parameter, an attribute, an item of a list or the answer of a call is one case, because the
+fix builds the value and asks its type. Where the comparison is an argument of a call, it is written there, and the rule that computes a call in an argument
+on a line of its own then runs on it as on any other call.
 
-A fix must write what compiles, and `kind.satisfies_type(Named)` compiles today only for the class of a named value (`held.class`): a class known only
-while running is [refused](../../documentation/reflection.md#whether-a-class-satisfies-a-type). So a class held in a variable still gets the error that names the
-spelling, until that is answered while running (mortaro/spite#1695, D5795). Then the one check that keeps it back, `is_answered_while_compiling`, goes.
-
-It fixes the comparison where it stands as the value of a `var`, an assignment or a `return`, or in a condition, and only in a file that is rewritten.
-A file of a library or a package is never rewritten, so there the error names the spelling.
+What the fix writes compiles: `satisfies_type` of a class known only while running is [answered while running](../../documentation/reflection.md#a-class-handed-over-is-narrowed-first),
+and it narrows where `==` does (D5795). It fixes a comparison in a file that is rewritten. A file of a library or a package is never rewritten, so there the
+error names the spelling. A side that names a class in the code on both sides (`$element_type == List`) is no question about a held class and is left alone.
 
 ### A function that only hands on
 
