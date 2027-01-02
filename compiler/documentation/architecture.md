@@ -2464,6 +2464,15 @@ follows the other: `proven_check` after `known_if` at a `check`, and `unread_pla
 `functions` of a file. A place whose fix rests on a narrowing (`rests_on_a_narrowing`) is noted as such where the fixes are run,
 never by the fix. A fix that writes the place anew leaves it in the same object (`written`, `read`, `walk`), where the caller reads it.
 
+#### A read a fix took out counts for nothing
+
+`unread_plain_local` runs over the built program before the proofs, and notes each line it takes out
+(`Fixes.note_a_removed_line`). `every_attribute_is_read` then passes over a read on such a line, in the built function and
+in the file, when the attribute is declared in the same file: an attribute whose only read was such a local is removed in
+the same start instead of the next one (`tests/compiling/an_attribute_read_only_by_a_removed_local_goes_in_the_same_start`).
+The same file, since a reload leaves out the fixes of a file the running program holds, and then both stay. In a session
+(a hot reload, the compile server) the proof keeps what it read for the next reload, so there every read counts as before.
+
 ### What a fix on the tree gets
 
 [`Fixes.FileBeingFixed`](../compiler/fixes/file_being_fixed.spite) is what a fix on the tree gets: the tree, the class's name, the

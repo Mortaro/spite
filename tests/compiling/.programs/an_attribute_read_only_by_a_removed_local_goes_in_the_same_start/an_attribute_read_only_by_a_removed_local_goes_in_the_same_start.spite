@@ -1,0 +1,56 @@
+uses console = Console()
+uses build = Build()
+
+var _lines = [
+    "uses console = Console()"
+    ""
+    "var _left_alone = 4"
+    "var _kept = 5"
+    ""
+    "func Late() \{"
+    "    var count = 3"
+    "    var spare = _left_alone"
+    "    var other = _kept"
+    "    console.print(count, _kept)"
+    "}"
+]
+
+# ../../../../documentation/self_healing.md#what-it-heals
+func AnAttributeReadOnlyByARemovedLocalGoesInTheSameStart() {
+    load "../../../.shared/compile_work"
+    var spite_folder = build.program.joined(".spite")
+    make_the_folder(spite_folder)
+    var folder = spite_folder.joined("late")
+    make_the_folder(folder)
+    var text = _lines.join("\n")
+    var late_path = folder.joined("late.spite")
+    write_a_file(late_path, text)
+    var checking = CompileWork(folder)
+    checking.run()
+    var lines = checking.printed.split("\n")
+    var fixes = lines.filter(is_a_fix)
+    fixes.each(show)
+    console.print("code", checking.code, "compiles", checking.compiles)
+}
+
+func show(line: String) {
+    console.print(line)
+}
+
+func is_a_fix(line: String): Boolean {
+    return line.contains(": fixed: ")
+}
+
+func make_the_folder(folder: Path) {
+    var made = Directory(folder)
+    fallback not made.exists()
+    crash made.create()
+}
+
+func write_a_file(path: Path, text: String) {
+    var file = File(path)
+    if file.exists() {
+        crash file.remove()
+    }
+    crash file.write_string(text)
+}
