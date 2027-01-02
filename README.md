@@ -218,7 +218,7 @@ with a link to the next.
 9. [style.md](documentation/style.md): how Spite is written: names, comments, blank lines, nothing unused, the file content budget, one call
    per line, and the short forms.
 10. [self_healing.md](documentation/self_healing.md): what the compiler repairs in your files, what it leaves to you, and what it never does.
-11. [memory.md](documentation/memory.md): reference counting, `copy`, `drop`, cycles, borrowed items, placement, and
+11. [memory.md](documentation/memory.md): reference counting, `copy`, `dispose_foreign_resources`, cycles, borrowed items, placement, and
    why a program cannot observe memory.
 12. [metaprogramming.md](documentation/metaprogramming.md): walks over a program's classes and functions, templates whose name
     carries the member, member templates, generics, codegen values and compile-time type tests, tree shaking.
