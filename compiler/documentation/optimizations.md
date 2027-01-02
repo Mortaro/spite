@@ -5474,12 +5474,12 @@ func note(frame: String) {
     frames.append(frame)
 }
 
-func get_depth(): Integer {
-    return frames.count
+func get_is_deep(): Boolean {
+    return frames.count > 8
 }
 ```
 
-`get_depth()` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, calls
+`is_deep` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, calls
 `_own_frames$shared()`, one function of the class that gives the object a new list; the `append` goes into that one. That
 store lets go of nothing, since the shared list is never let go. Only the default is the shared list (written by the defaults or by a constructor on its own object): a list made
 anywhere else, also `frames = List<String>()` in another function, is the object's own, so a call inside the statement that
