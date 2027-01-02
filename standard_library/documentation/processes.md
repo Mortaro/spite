@@ -76,6 +76,12 @@ it ended with 0
 false null
 ```
 
+### A started program keeps its number
+
+On Linux a shell starts the program. When you started one program, a file or one plain word such as `sleep`, the shell hands its place to
+that program, so the number the system shows for it belongs to the program itself, and ending that number ends the program. A whole command,
+such as `git --version | sort`, stays in its shell.
+
 ## Say how
 
 Set these before you run it.

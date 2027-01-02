@@ -26,6 +26,7 @@ var _usage_size = 144
 var _largest_held_at = 32
 var _kilobytes_in_a_megabyte: Long = 1024
 var _pages_in_a_megabyte: Long = 256
+var _replaces_the_shell = false
 
 func run_attached(): Integer? {
     fallback _runs_on_the_disk()
@@ -43,7 +44,9 @@ func run_attached(): Integer? {
 # https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md
 func start(): Boolean {
     fallback _runs_on_the_disk()
+    _replaces_the_shell = true
     var child = _started("exec > /dev/null 2>&1 < /dev/null; ", -1, -1, true)
+    _replaces_the_shell = false
     return child > 0
 }
 
@@ -210,6 +213,9 @@ func _command_line(): String? {
     }
     var line = _quoted_arguments(program_name)
     fallback line
+    if _replaces_the_shell and _is_one_program() {
+        line = "exec {line}"
+    }
     if working_directory {
         var folder = working_directory.written
         fallback not _holds_a_zero(folder) and Directory(working_directory).exists()
@@ -220,6 +226,11 @@ func _command_line(): String? {
         line = "cd {changed} && {line}"
     }
     return line
+}
+
+# https://github.com/mortaro/spite/blob/master/standard_library/documentation/processes.md#a-started-program-keeps-its-number
+func _is_one_program(): Boolean {
+    return _command_names_a_file() or not command.is_empty and not _needs_quotes(command)
 }
 
 func _parent_environment(): List<String> {
