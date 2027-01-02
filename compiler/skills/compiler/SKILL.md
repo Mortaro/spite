@@ -225,6 +225,10 @@ If you changed the machine code, add `--second-round`: each compiler then builds
 - **slower:** by more than 3 %, there is no pull request yet: go back to step 6. By less, say so with both middles.
 - **faster:** it got faster, by the difference of the middles.
 
+**A compiler is timed as it was built by itself**, since only a build of its own runs its loops over all functions in bands. When its processor
+time stays the same and the wait grows, a loop has lost its threads: build it again with `SPITE_COMPILER_CHECKS=lone_loops`, and it names each loop
+that ran in order and the class it found held twice ([the check](../../documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice)).
+
 One run of each proves nothing: the same compiler, twice on the same source, has differed by 10 %. Nothing else may run meanwhile, no build
 and no test. If you can't have a quiet machine, write "not measured" and why. That's an honest answer, and a guess isn't.
 
