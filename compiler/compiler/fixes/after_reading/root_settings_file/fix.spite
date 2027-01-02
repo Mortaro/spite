@@ -3,29 +3,31 @@ uses writer = Fixes()
 var rule = Validators.Mapping.RootSettingsFile.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var fixable = List<Mapping.UnreadSettingsFile>()
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
 
 func must_run_after(): List<Class> {
     return [MisnamedPath.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
+    table = being_fixed.symbols
+    fixable = List<Mapping.UnreadSettingsFile>()
+    table.map.root_settings_files.each(keep_a_fixable)
+    return not fixable.is_empty
 }
 
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
+func rewrite(_being_fixed: Fixes.ProgramBeingFixed) {
+    fixable.each(move_it)
 }
 
-# ../../../../../documentation/programs.md#run-time-settings-environment
-func fixed(starting_table: Symbols.SymbolTable) {
-    table = starting_table
-    table.map.root_settings_files.each(fix_when_fixable)
-}
-
-func fix_when_fixable(found: Mapping.UnreadSettingsFile) {
+func keep_a_fixable(found: Mapping.UnreadSettingsFile) {
     var answer = rule.check(found, table)
     fallback answer.is_fixable
-    move_it(found)
+    fixable.append(found)
 }
 
 # ../../../../../documentation/programs.md#run-time-settings-environment

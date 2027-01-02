@@ -578,6 +578,10 @@ A wrong cache entry gives a wrong build with no message, so ([the cache](../../d
 
 That is a win (D5644). Don't drop it because it slows down other programs: make the compiler find its case.
 
+The same goes for one that looks useless (D5797). A number measured over the compiler or an ordinary program is only an average.
+Before you write "not worth it": name the program it would help most, write it, and measure it. Give the idea up only when
+no such program wins clearly, or the compiler can't recognise it. Write down both measurements.
+
 1. **Name the case in one sentence** by what the program does: "a list whose smallest item is taken again and again". If the
    sentence needs the name of a class, it isn't a case yet.
 2. **Find it while compiling.** A program without the case gets the same code as before, byte for byte. Nothing asks while the program runs.
@@ -588,7 +592,7 @@ That is a win (D5644). Don't drop it because it slows down other programs: make 
 5. **Run every test that reads optimised code**, not only yours. This lists them:
 
    ```bash
-   git grep -nE "low-ir|optimization-report" -- "tests/*_tests.spite"
+   git grep -n "low-ir" -- "tests/*_tests.spite"
    ```
 
    One of them fails: your change took a technique away from another program. Don't change what that test expects. Find out why the
@@ -638,7 +642,7 @@ How to write a test at all stands in the [Spite skill](../../../skills/spite/SKI
 |---|---|
 | what a program answers | the value, in a development and a release build |
 | an error or a fix | the whole message with file and line, and the rewritten source. Compile the rewritten source again: it has to be clean |
-| an optimisation | that it happened: a line of `--inspect=low-ir` or `--optimization-report`. The right answer alone doesn't show it. Then a program where it must **not** happen |
+| an optimisation | that it happened: a line of `--inspect=low-ir`. The right answer alone doesn't show it. Then a program where it must **not** happen |
 | memory | `--debug-memory`: as many frees as allocations |
 | a crash report | the report, in both builds |
 | hot reload | a running program, a save, and what it prints after it |

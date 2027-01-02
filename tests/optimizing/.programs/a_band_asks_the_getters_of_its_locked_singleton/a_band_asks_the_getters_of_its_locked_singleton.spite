@@ -1,10 +1,11 @@
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 uses keeper = Keeper()
 
 var _name_count = 20000
 
 func ABandAsksTheGettersOfItsLockedSingleton() {
+    load "../../../.shared/written_code"
     keeper.fill(_name_count)
     keeper.choose("w1")
     console.print("kept:", keeper.kept_count)
@@ -18,19 +19,12 @@ func ABandAsksTheGettersOfItsLockedSingleton() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
+    var counts = ["get_kept_count", "get_picked_count", "get_starred_count", "weighed_count"]
     var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_ours = line.starts_with("- [") and line.contains("keeper.spite")
-        if is_ours and line.contains(" runs in order: ") {
-            var parts = line.split("](")
-            crash parts.last != null
-            console.print(parts.last)
-        }
+    while index < counts.count {
+        var name = counts[index]
+        var bands = code.bands_of("ABandAsksTheGettersOfItsLockedSingleton.Keeper.{name}")
+        console.print("{name} runs in bands: {bands > 0}")
         index = index + 1
     }
 }

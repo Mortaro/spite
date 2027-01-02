@@ -852,8 +852,8 @@ func test_own_walks_run_in_bands() {
 
 func test_a_walk_given_a_function_runs_in_bands() {
     var program = Started("lists", "a_walk_given_a_function_runs_in_bands")
-    program.flags = ["--release", "--inspect=low-ir", "--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["height: 248370", "runs in bands: true", "given a local that holds one function: true", "noted in order: ... 500", "measured: 500", "- ...a_walk_given_a_function_runs_in_bands.spite:27...: `visit` given `note` runs in order: it writes into a `List<Integer>` it does not own ...", "- ...a_walk_given_a_function_runs_in_bands.spite:50...: `visit` given `step` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:51...: an `each` over a `List<...Seedling>` given `step` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:52...: an `each` over a `List<...Seedling>` given `given_later` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:57...: a `map` over a `List<...Seedling>` given `taller` runs in order: it calls a function value it cannot name"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["height: 248370", "runs in bands: true", "given a local that holds one function: true", "noted in order: ... 500", "measured: 500", "walks given a function value nobody names in bands: 0"])
 }
 
 func test_a_list_of_constants_is_made_once() {
@@ -931,4 +931,9 @@ func test_a_list_that_does_not_fit_is_named_at_its_brace() {
 func test_a_steps_first_lines_run_before_the_first_item() {
     var program = Started("lists", "a_steps_first_lines_run_before_the_first_item")
     crash program.answers(["a function that only reads = 2: lit:first brightness:first lit:second brightness:second", "a function that writes = 2: asked lit:first brightness:first lit:second brightness:second", "a function that waits = 2: awaited lit:first brightness:first lit:second brightness:second", "a passed function that only reads = 2: lit:first brightness:first lit:second brightness:second", "a passed function that writes = 2: asked lit:first brightness:first lit:second brightness:second", "the last step adds to the first list = 2: added lit:first brightness:first lit:second brightness:second", "the first step adds to its own list = 2: added brightness:first lit:first brightness:second lit:second"])
+}
+
+func test_a_counter_from_zero_does_not_read_the_place_before_it() {
+    var program = Compiled("lists", "a_counter_from_zero_does_not_read_the_place_before_it")
+    crash program.is_refused(["a_counter_from_zero_does_not_read_the_place_before_it.spite:7: error: 'names[place - 1]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), but a String is needed: narrow it first with 'crash names[place - 1] != null', 'fallback names[place - 1] != null' or 'if names[place - 1] != null \{ }', or read it where a bound proves it, inside 'while place - 1 < names.count'"])
 }

@@ -1,0 +1,128 @@
+var every_rule = Validators.HighIntermediaryRepresentation.EveryRule()
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func check(
+    context: HighIntermediaryRepresentation.Building.Context,
+    receiver_type: Model.Type,
+    name: String,
+): Validators.Answer {
+    var held = receiver_type.made_by_the_class
+    fallback not held.is_empty and is_handed_over(context.current_function, held)
+    var wanted = type_with(context, name)
+    var lines = "write 'fallback {held}.satisfies_type({wanted})' before '{held}()'"
+    if wanted.is_empty {
+        lines = "write 'fallback {held}.satisfies_type(...)' before '{held}()', naming a type that has '{name}'"
+    }
+    var one_class = class_of_the_copy(context, name)
+    if not one_class.is_empty {
+        lines = "{lines}, or 'fallback {held} == {one_class}' for that class alone"
+    }
+    return every_rule.mistake(
+        context,
+        "'{held}' is a class handed over, so what '{held}()' makes has no known '{name}' until the class is narrowed to a type: {lines}",
+    )
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func check_what_is_handed_on(
+    context: HighIntermediaryRepresentation.Building.Context,
+    given: Model.Type,
+    wanted: Model.Type,
+): Validators.Answer {
+    var held = given.made_by_the_class
+    fallback is_handed_over(context.current_function, held)
+    var present = wanted.present()
+    var full_name = context.shown(present)
+    var shown = name_written_here(context, full_name)
+    var article = every_rule.article_of(shown)
+    var question = "{held}.satisfies_type({shown})"
+    if wanted.kind == 'object' {
+        question = "{held} == {shown}"
+    }
+    return every_rule.mistake(
+        context,
+        "'{held}' is a class handed over, so what '{held}()' makes is not known to be {article} {shown} until the class is narrowed: write 'fallback {question}' before '{held}()'",
+    )
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func is_handed_over(function: Model.FunctionModel, name: String): Boolean {
+    var walk_copy = function.walk_copy_or_empty()
+    if walk_copy.binds_a_class and name == function.bound_parameter {
+        return true
+    }
+    if not known_class_of(function, name).is_empty {
+        return true
+    }
+    var index = 0
+    while index < function.parameters.count {
+        var parameter = function.parameters[index]
+        if parameter.name == name {
+            var held = parameter.parameter_type
+            return held.kind == 'object' and held.name == "Spite.Class" and not held.is_nullable
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func type_with(context: HighIntermediaryRepresentation.Building.Context, name: String): String {
+    var own = context.current_class.key
+    var pieces = own.split(".")
+    var root = pieces[0]
+    crash root
+    var keys = context.program.shapes.keys()
+    var index = 0
+    while index < keys.count {
+        var key = keys[index]
+        var shape = context.program.shapes[key]
+        crash shape
+        if key.starts_with("{root}.") and shape.member_named(name) {
+            if key == "{own}.{shape.name}" {
+                return shape.name
+            }
+            return key
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func class_of_the_copy(context: HighIntermediaryRepresentation.Building.Context, name: String): String {
+    var function = context.current_function
+    var key = known_class_of(function, name)
+    var walk_copy = function.walk_copy_or_empty()
+    var binding = function.binding_or_empty()
+    if key.is_empty and walk_copy.binds_a_class and binding.member_type {
+        var walked: Model.Type = binding.member_type
+        key = walked.name
+    }
+    fallback not key.is_empty
+    var model = context.program.class_named(key)
+    fallback model
+    fallback model.attribute_named(name) or model.function_named(name) or model.getter_of(name)
+    var shown = every_rule.plain_class_name(model.shown)
+    return name_written_here(context, shown)
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func name_written_here(context: HighIntermediaryRepresentation.Building.Context, shown: String): String {
+    var own = "{context.current_class.shown}."
+    if not shown.starts_with(own) {
+        return shown
+    }
+    var short = shown.slice(own.length, shown.length)
+    crash short != null
+    return short
+}
+
+# ../../../../../documentation/reflection.md#a-class-handed-over-is-narrowed-first
+func known_class_of(function: Model.FunctionModel, name: String): String {
+    var walk_copy = function.walk_copy_or_empty()
+    fallback walk_copy.known_arguments
+    var known = walk_copy.known_arguments[name]
+    fallback known and known.kind == 'class'
+    return known.text
+}

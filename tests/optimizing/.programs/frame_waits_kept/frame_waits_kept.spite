@@ -1,6 +1,6 @@
 uses console = Console()
+uses code = WrittenCode()
 uses program = Program()
-uses build = Build()
 
 var tally = Tally()
 var pulse = Pulse()
@@ -8,6 +8,7 @@ var queue = Queue()
 var frames = 0
 
 func FrameWaitsKept() {
+    load "../../../.shared/written_code"
     var one_millisecond = Duration(1, 'milliseconds')
     while frames < 3 {
         frames = frames + 1
@@ -24,22 +25,7 @@ func FrameWaitsKept() {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/frame_waits_kept.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    var printing = false
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            printing = line.starts_with("## Waits that hold the frame")
-            if printing {
-                console.print(line)
-            }
-        } else if printing and line.starts_with("- [") {
-            console.print(line)
-        }
-        index = index + 1
-    }
+    code.tell_frames("add_late", "FrameWaitsKept.Tally.add_late")
+    code.tell_frames("drop_last_later", "FrameWaitsKept.Queue.drop_last_later")
+    code.tell_frames("count_later", "FrameWaitsKept.Beat.count_later")
 }

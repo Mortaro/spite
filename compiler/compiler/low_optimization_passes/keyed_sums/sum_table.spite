@@ -86,8 +86,19 @@ func put_in_front() {
     _end_the_block(walking)
     var place = _place_of_a_sum(room, key)
     _write_load(_walked.held_place, place)
+    var spoiled_before = -1
+    if _loop.filter >= 0 {
+        spoiled_before = _walked.fresh()
+        _write_copy(spoiled_before, _walked.spoiled_place)
+    }
     _walked.adding.each(_made.append)
-    _write_store(place, _walked.total_place)
+    var added = _walked.total_place
+    if _loop.filter >= 0 {
+        added = _walked.fresh()
+        _pick(added, _walked.total_place, _walked.held_place)
+        _pick(_walked.spoiled_place, _walked.spoiled_place, spoiled_before)
+    }
+    _write_store(place, added)
     _jump_to(following)
     _end_the_block(adding)
     var one = _constant(1)
@@ -215,6 +226,17 @@ func _write_into(
 func _place_of_a_sum(room: Integer, key: Integer): Integer {
     var offset = _written_with('multiply', key, _bytes_of_a_sum)
     return _written('add', room, offset)
+}
+
+# ../../../documentation/optimizations.md#a-sum-per-key-walks-the-list-once
+func _pick(target: Integer, when_it_holds: Integer, otherwise: Integer) {
+    var picked = LowIntermediaryRepresentation.Instructions.Select(
+        target,
+        _walked.filter_place,
+        when_it_holds,
+        otherwise,
+    )
+    _made.append(picked)
 }
 
 func _write_load(target: Integer, address: Integer) {

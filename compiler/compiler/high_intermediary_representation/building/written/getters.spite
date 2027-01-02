@@ -92,11 +92,11 @@ func either_side_reads_a_getter(
 ): Boolean {
     var links = [binary]
     var lowest = binary
-    var next = getter_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = getter_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = reads_a_getter(context, lowest.left)
     var index = links.count - 1
@@ -107,14 +107,6 @@ func either_side_reads_a_getter(
         index = index - 1
     }
     return found
-}
-
-func getter_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func written_type_of(context: Context, written: Compiler.Expression?): Model.Type? {

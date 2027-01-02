@@ -1,0 +1,59 @@
+uses console = Console()
+
+var _large = 600
+var _small = 20
+var _note = "look for no more free pages: the program ends"
+
+# ../../../../compiler/documentation/optimizations.md#a-program-that-ends-looks-for-no-free-pages
+func ALargeProgramEndsWithoutLookingForFreePages() {
+    load "../../../.shared/compile_work"
+    var large = notes_of_the_end("large", "Large", _large)
+    var small = notes_of_the_end("small", "Small", _small)
+    console.print("the large program notes that it ends:", large)
+    console.print("the small one:", small)
+}
+
+func notes_of_the_end(name: Path, class_name: String, count: Integer): Boolean {
+    var beside: Path = ".spite"
+    var folder = beside.joined(name)
+    var made = Directory(folder)
+    if made.exists() {
+        crash made.remove_all()
+    }
+    crash made.create()
+    var lines = ["uses console = Console()", "", "func {class_name}() \{", "    var answer = step_0(1)"]
+    lines.append("    console.print(answer)")
+    lines.append("}")
+    var index = 0
+    while index < count {
+        var next = index + 1
+        lines.append("")
+        lines.append("func step_{index}(more: Integer): Integer \{")
+        lines.append("    return step_{next}(more) + 1")
+        lines.append("}")
+        index = next
+    }
+    lines.append("")
+    lines.append("func step_{count}(more: Integer): Integer \{")
+    lines.append("    return more + 1")
+    lines.append("}")
+    var source_name: Path? = "{name}.spite"
+    crash source_name
+    var source = folder.joined(source_name)
+    var file = File(source)
+    var written = lines.join("\n")
+    crash file.write_string(written)
+    var compiling = CompileWork(folder)
+    compiling.flags = ["--release", "--inspect=low-ir"]
+    compiling.run()
+    if compiling.code != 0 {
+        console.print(compiling.printed)
+    }
+    var low_name: Path? = ".spite/build/{name}.low_ir.txt"
+    crash low_name
+    var low = folder.joined(low_name)
+    var low_file = File(low)
+    var low_text = low_file.read_as_string()
+    crash low_text != null
+    return low_text.contains(_note)
+}

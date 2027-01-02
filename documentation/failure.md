@@ -347,6 +347,7 @@ What proves an index:
 |---|---|
 | `while index < names.count` | `names[index]` in the loop |
 | `while at + 2 < spans.count` | `spans[at]`, `spans[at + 1]` and `spans[at + 2]` |
+| `var place = 1`, only ever grown, then `while place < names.count` | `names[place - 1]` and `names[place]` in the loop |
 | `crash names.count == 3`, or `>= 3` | `names[0]` to `names[2]` |
 | `crash not names.is_empty` | `names[0]` |
 | `var sizes = [3, 5, 8]` | `sizes[0]` to `sizes[2]` |

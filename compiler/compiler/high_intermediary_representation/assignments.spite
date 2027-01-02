@@ -878,10 +878,7 @@ func resolve(node: Integer) {
 
 func read_a_block(block: Statements.Block?) {
     fallback block
-    if skipping_ends and block.only_ends_the_program {
-        ways_out.note_an_end(is_in_the_library)
-        return
-    }
+    fallback not skipping_ends or not block.only_ends_the_program
     block.statements.each(read_a_statement)
 }
 
@@ -1050,7 +1047,9 @@ func read_an_if(branch: Statements.If) {
     while link {
         var current = link
         read_a_value(current.condition)
-        if not current.only_reports_a_crash {
+        if current.only_reports_a_crash {
+            ways_out.note_an_end(is_in_the_library)
+        } else {
             read_a_block(current.then_branch)
         }
         link = current.else_if
@@ -1121,11 +1120,11 @@ func read_a_value(value: Compiler.Value?) {
 func read_a_value_in_a_chain(operation: Values.MachineOperation) {
     var links = [operation]
     var lowest = operation
-    var next = read_a_value_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = read_a_value_left_link_of(lowest)
+        next = lowest.left_link
     }
     read_a_value(lowest.left)
     var index = links.count - 1
@@ -1135,12 +1134,6 @@ func read_a_value_in_a_chain(operation: Values.MachineOperation) {
         read_a_value(link.right)
         index = index - 1
     }
-}
-
-func read_a_value_left_link_of(operation: Values.MachineOperation): Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == Values.MachineOperation
-    return left
 }
 
 func read_both(first: Compiler.Value?, second: Compiler.Value?) {

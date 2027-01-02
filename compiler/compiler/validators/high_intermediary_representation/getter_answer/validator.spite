@@ -113,6 +113,9 @@ func waits_for_another_fix(
     context: HighIntermediaryRepresentation.Building.Context,
     copies: HighIntermediaryRepresentation.Building.DeclaredCopies,
 ): Boolean {
+    if a_fix_waits_inside(copies.declaration) {
+        return true
+    }
     var place = copies.place
     var compared = HighIntermediaryRepresentation.Building.Compared.Reads(context, place)
     var index = 0
@@ -123,6 +126,19 @@ func waits_for_another_fix(
             if found and found.statement and writer.changes_a_statement(site.path, found.statement.line) {
                 return true
             }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+# ../../../../../compiler/documentation/fixes.md#a-getter-and-a-function-change-places
+func a_fix_waits_inside(declaration: AbstractSyntaxTree.Shapes.Declarations.FunctionDeclaration): Boolean {
+    var index = 0
+    while index < writer.later_problems.count {
+        var problem = writer.later_problems[index]
+        if problem.is_fix and problem.file_path == declaration.path and problem.function_name == declaration.name {
+            return true
         }
         index = index + 1
     }
@@ -173,12 +189,6 @@ func what_keeps_the_name(
         var first = taken.mistakes[0]
         crash first
         return "line {first.line} already names something '{name}': rename that one"
-    }
-    var reads = HighIntermediaryRepresentation.Building.ArgumentReads(context, copies.place)
-    var read = reads.first()
-    if read {
-        var line = read.expression.line
-        return "{read.path}:{line} reads it inside an argument, where no call may stand: read it into a 'var' first"
     }
     var compared_reads = HighIntermediaryRepresentation.Building.Compared.Reads(context, copies.place)
     var compared = compared_reads.first_unmovable()

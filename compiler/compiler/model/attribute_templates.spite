@@ -36,12 +36,6 @@ func note_a_pattern(declaration: AbstractSyntaxTree.Shapes.Declarations.Function
     var before = declaration.name_before_the_slot
     var after = declaration.name_after_the_slot
     var bare = "{before}*{after}"
-    if after == "s" or after.starts_with("s_") {
-        var length = after.length
-        var rest = after.slice(1, length)
-        crash rest != null
-        bare = "{before}+{rest}"
-    }
     if is_the_librarys {
         if not library_patterns.contains(bare) {
             library_patterns.append(bare)
@@ -77,9 +71,6 @@ func any_names(asked: List<String>, attribute_name: String, names: Dictionary<St
 }
 
 func is_named(pattern: String, attribute_name: String, names: Dictionary<String, List<Integer>>): Boolean {
-    if pattern.contains("+") {
-        return is_named_in_the_plural(pattern, attribute_name, names)
-    }
     var bound = pattern.replace("*", attribute_name)
     if names.contains(bound) {
         return true
@@ -93,27 +84,6 @@ func is_named(pattern: String, attribute_name: String, names: Dictionary<String,
             var short = bound.slice(start, end)
             crash short != null
             return short != attribute_name and names.contains(short)
-        }
-        index = index + 1
-    }
-    return false
-}
-
-# ../../documentation/proofs.md#a-listing-of-attributes-reads-only-the-class-it-lists
-func is_named_in_the_plural(
-    pattern: String,
-    attribute_name: String,
-    names: Dictionary<String, List<Integer>>,
-): Boolean {
-    var prefix = pattern.split("+").first
-    crash prefix != null
-    var place = prefix.length
-    var written = names.keys()
-    var index = 0
-    while index < written.count {
-        var name = written[index]
-        if name.length > place and name.starts_with(prefix) and name.byte_at(place) == attribute_name.byte_at(0) {
-            return true
         }
         index = index + 1
     }

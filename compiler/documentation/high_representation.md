@@ -42,8 +42,11 @@ Some things are simpler in the high representation than in the language:
 
 The names the builder makes up (a temporary, the class of a literal) are numbered per function, and each function keeps the
 list of its own crash sites. So building a function gives the same result whichever functions were built before it. Building
-it twice does as well: where the builder changes a condition before it builds it (`crash found.statement` tests `found`
-first), it marks the changed tree, and a second build starts from the written one.
+it twice does as well: each build of a function counts its literals from the start again, and takes the class the first build
+made for one, since the class's name says which attributes it has (`Values.kept_object_class`). Where
+the builder changes a condition before it builds it (`crash found.statement` tests `found` first), it marks the changed tree,
+and a second build starts from the written one. The [`body_reads` check](#checking-the-records) builds every body a second time,
+so it finds a count that goes on.
 
 ### A setter reads its slot before it is filled
 
@@ -115,17 +118,44 @@ would be checked against before it is used again. With the check off nothing is 
 ### Checking the records
 
 Once the build settles, the `body_reads` check builds every body from the source again from a `Checkpoint`. It compares
-the printed high representation and the record of each body with its first build, then puts the build back. Three
+the printed high representation and the record of each body with its first build, then puts the build back. A body
+counts as the same when the new build equals it as its build left it, through a digest kept at the end of each build, or
+as it stands now. A study over the whole program may change a body after it was built (the
+[frame starts](optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place) mark a loop and move a call, a proof
+marks a call worked out while compiling), and a kept body would be given to those studies again. An answer that grows
+while the program builds may be filled into a body later (the classes `class of value` can be), and a new build reads it
+full. A body of a file that a fix changed during the build is left out, since the check can only build it again from
+the changed tree. A build of the same text makes the same fix at the same point, so the first build is the one it
+would make again. Three
 outcomes:
 
 - **same**: the body did not change.
 - **changed with its record**: the body changed and so did its record, so a kept body would have been built again.
 - **missed**: the body changed while its record stayed the same. The check writes `a record missed what it read:
-  Owner.name`, since a kept body would have stayed stale (D4530).
+  Owner.name` and the first line where the body as it stands now differs from the new one, as `it says:` and
+  `it would say:`, since a kept body would have stayed stale (D4530).
 
 It ends with `body reads: N same, N changed with their record, N missed`. The spec
 `a_body_record_names_what_it_missed` runs it with `drop_a_read` and expects one missed body. A run over the compiler's
 own source is the measurement of D4891 made again with every record.
+
+## The first caller of a copy is replayed
+
+[A copy of a function](../../documentation/functions_and_operators.md#a-function-taking-a-union-or-a-type-is-copied-per-argument-type) belongs to every call that hands it the same types, but
+an error in it names one: "in its copy for (Integer) that the call at line 2 in Panel.get_shown makes". That is the first call the build met. After a save it may be the wrong one: its line
+has moved, or the function that made the call is gone.
+
+So in a build that swaps code the function that asked first isn't all that is kept. Every body keeps its **call list** (`Building.CallList`): which functions it needed and which copies it
+asked for, in order, each copy with its line. What is asked between two bodies, such as the defaults of a class, has a list of its own. A save throws away only the
+lists of the bodies it builds again ([what a replaced function recorded goes with it](hot_reload.md#what-a-replaced-function-recorded-goes-with-it)).
+
+When an error names a copy, the lists are followed from the start of the program, each function once, in the order a whole build reaches them (`Building.FirstCallers.replay`). The first list that
+asks for the copy names the caller, as a whole build would. Nothing is replayed for a save without such an error, and a release build keeps no lists.
+
+### Checking the first callers
+
+The `first_callers` check keeps the lists in any build. Once the build settles it replays the first caller of every copy, compares it with the one the build met, and ends with
+`first callers: N compared, N replayed as another`.
 
 ## The typed desugar
 
@@ -391,7 +421,7 @@ and no more:
   privacy rule (`validators/high_intermediary_representation/private_name/`) allows that to every source that begins with `compiler`.
 - **It isn't listed as the program's own.** It is made only when something converts, so whether it's there depends on which conversions a program happens to use,
   and what a program lists must not. Reflection's `.functions` (`building/declarations.spite`), the fingerprints (`building/fingerprints.spite`), `--inspect=classes`
-  (`printers/instantiated_class/`), the optimisation report (`printers/optimization_report/`) and the compile server's comparison of a saved file with the running one
+  (`printers/instantiated_class/`) and the compile server's comparison of a saved file with the running one
   (`command_line/compile_server/class_skeletons.spite`, `tree_pairs.spite`) leave it out.
 
 No optimisation or later pass asks for it. `tests/other_languages/.programs/compiler_reads_the_made_mark_for_two_things_only` lists the places that name the mark, and
