@@ -355,6 +355,9 @@ owner has a back word that leads to the function values that point at it. In a p
 word. When a save subscribes the first one, the back word takes a free place like a new attribute, and the class's free function is written again, since it empties
 what points at the object.
 
+A class of the library gets no free places, so it can't take one later. `Spite.Tree.Place` needs the word as soon as a save or a typed line can leave a
+[second place](markup.md#an-object-in-two-lists). So a build that swaps code gives it the word from the start (`Layout.hold_a_place_back`).
+
 ### A reload that changes the tags
 
 A constructor that [assembles tags](markup.md) is written as two functions in these builds: what comes before the first tag, and `_live_assemble()` with the
@@ -1153,6 +1156,12 @@ So `BeforeTheAnswer` holds, for every answer, a save's as much as a line's, what
 read again, what was built and recorded, the walks and the digests of the files. Every answer `full` puts them back. The manifest needs nothing of this, since
 only code that the program took writes it. `tests/reloading/hot_reload_a_refused_save_leaves_nothing_behind`,
 `tests/reloading/hot_reload_an_enum_value_of_a_refused_save_is_taken_later`.
+
+### A file that cannot be read is refused
+
+Some mistakes are found while a file is read, before its class is built: a function without a body, a text that has no end. The compile of a program stops
+there. A compile server that answers a question does not: it keeps the mistake, answers `full`, and the full compile tells it, so the server goes on with
+the program it keeps and the next save arrives. `tests/reloading/hot_reload_a_save_refused_while_read_keeps_the_server`.
 
 ### What a replaced function recorded goes with it
 

@@ -1,0 +1,91 @@
+var _table = Dictionary<String, Lamp>()
+var _lamps = List<Lamp>()
+var _origin = Origin()
+var _told = List<String>()
+var _shift = 0
+var _other = 0
+
+# ../../../documentation/failure.md#nothing-fails-silently
+func test_a_key_that_answers_the_same_keeps_what_was_proven() {
+    _told = List<String>()
+    var lamp = Lamp()
+    _table["a1"] = lamp
+    _lamps = List<Lamp>()
+    _lamps.append(lamp)
+    plain_call()
+    a_call_that_reads()
+    a_write_of_something_else()
+    a_list_made_in_the_key()
+    an_operator()
+    a_loop()
+    crash _told == ["n5", "5 5", "n5", "n5", "n5", "n5", "n5"]
+}
+
+func plain_call() {
+    if _table["a{first(1)}"] {
+        tell(_table["a{first(1)}"].light)
+    }
+    _other = _other + 1
+}
+
+func a_call_that_reads() {
+    _shift = 0
+    crash _table["a{shifted(1)}"]
+    var read = shifted(0)
+    var first_light = _table["a{shifted(1)}"].light
+    var second_light = _table["a{shifted(1)}"].light
+    _told.append("{first_light} {second_light}")
+    _other = read
+}
+
+func a_write_of_something_else() {
+    fallback _table["a{shifted(1)}"]
+    count_another()
+    tell(_table["a{shifted(1)}"].light)
+}
+
+func a_list_made_in_the_key() {
+    crash _table["a{joined(1)}"]
+    _other = _other + 1
+    tell(_table["a{joined(1)}"].light)
+}
+
+func an_operator() {
+    crash _lamps[_origin + 0]
+    tell(_lamps[_origin + 0].light)
+}
+
+func a_loop() {
+    var round = 0
+    crash _table["a{first(1)}"]
+    while round < 2 {
+        tell(_table["a{first(1)}"].light)
+        count_another()
+        round = round + 1
+    }
+}
+
+func first(number: Integer): Integer {
+    return number
+}
+
+func shifted(number: Integer): Integer {
+    return number + _shift
+}
+
+func joined(number: Integer): String {
+    var parts = List<String>()
+    if number > 0 {
+        parts.append("1")
+    }
+    return parts.join("")
+}
+
+func count_another() {
+    _other = _other + 1
+}
+
+func tell(light: Integer) {
+    _told.append("n{light}")
+}
+

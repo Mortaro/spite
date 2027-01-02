@@ -1,0 +1,64 @@
+uses console = Console()
+uses build = Build()
+uses program = Program()
+uses reloader = HotReload()
+
+var greeter = Greeter()
+
+var _most_waits = 2400
+
+# ../../../../compiler/documentation/hot_reload.md#a-file-that-cannot-be-read-is-refused
+func HotReloadASaveRefusedWhileReadKeepsTheServer() {
+    wait_until_the_server_listens()
+    console.print(greeter.greeting)
+    save_greeter_from("bodyless.txt", "has no body")
+    console.print(greeter.greeting)
+    save_greeter_from("unclosed.txt", "greeter.spite:2")
+    console.print(greeter.greeting)
+    save_greeter_from("good.txt", "rebuilt")
+    console.print(greeter.greeting)
+    var told = log_text()
+    var ended = told.contains("no compile server runs") or told.contains("ended while it answered")
+    console.print("the compile server ended: {ended}")
+    program.exit(0)
+}
+
+func wait_until_the_server_listens() {
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    var told = log_text()
+    while not told.contains("wrote the start") and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        told = log_text()
+        waited = waited + 1
+    }
+}
+
+func save_greeter_from(name: Path, answered: String) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_buffer()
+    crash text != null
+    var to_path = build.program.joined("greeter.spite")
+    var to_file = File(to_path)
+    crash to_file.write_buffer(text)
+    var fifty_milliseconds = Duration(50, 'milliseconds')
+    var waited = 0
+    while not reloader.last_answer.contains(answered) and waited < _most_waits {
+        program.sleep(fifty_milliseconds)
+        waited = waited + 1
+    }
+}
+
+func log_text(): String {
+    var executable = program.executable_path()
+    crash executable
+    var stem = executable.with_extension("")
+    var file_path: Path? = "{stem}.compile_server.log"
+    crash file_path
+    var file = File(file_path)
+    fallback file.exists()
+    var text = file.read_as_string()
+    fallback text != null
+    return text
+}
