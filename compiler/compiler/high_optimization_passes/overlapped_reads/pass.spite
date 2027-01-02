@@ -12,6 +12,8 @@ var values = HighIntermediaryRepresentation.Building.Values(context)
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
+var high_program: HighIntermediaryRepresentation.HighProgram? = null
+var is_building = false
 var library = Mapping.LibraryFile()
 
 func must_run_after(): List<Class> {
@@ -23,21 +25,30 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 }
 
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
-    crash high.context
-    context = high.context
-    values = HighIntermediaryRepresentation.Building.Values(context)
-    building = HighOptimizationPasses.FunctionBuilding(high)
+    high_program = high
+    is_building = false
     var built = high.built_functions.copy()
     var index = 0
     while index < built.count {
         var function = built[index]
-        var owner = context.program.class_named(function.function.owner)
+        var owner = high.model.class_named(function.function.owner)
         if owner and not library.holds(owner.file.path) {
             overlap_in_block(function.body)
         }
         index = index + 1
     }
+    fallback is_building
     building.build_the_needed()
+}
+
+# ../../../documentation/architecture.md#a-high-pass-that-rewrites-and-builds-functions
+func begin_building() {
+    fallback not is_building
+    crash high_program and high_program.context
+    context = high_program.context
+    values = HighIntermediaryRepresentation.Building.Values(context)
+    building = HighOptimizationPasses.FunctionBuilding(high_program)
+    is_building = true
 }
 
 func overlap_in_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -142,6 +153,7 @@ func is_plain(value: Compiler.Value?): Boolean {
 
 # ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop
 func started_together(block: HighIntermediaryRepresentation.Statements.Block, start: Integer, count: Integer) {
+    begin_building()
     var joins = List<HighIntermediaryRepresentation.Statements.Declare>()
     var index = start
     while index < start + count - 1 {
