@@ -875,7 +875,8 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         return resize_the_shared_room(call)
     }
     if call.function.name == "_is_the_shared_empty_list" {
-        return is_the_shared_empty_list(call)
+        var sharing = SharedEmptyLists(lowering.state)
+        return sharing.is_the_shared(call)
     }
     if call.function.name == library_members.number_intrinsic_square_root {
         return square_root(call)
@@ -1609,21 +1610,6 @@ func resize_the_shared_room(call: HighIntermediaryRepresentation.Values.Call): L
     lowering.jump_to(after)
     lowering.switch_to(after)
     return lowering.single(-1)
-}
-
-# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func is_the_shared_empty_list(call: HighIntermediaryRepresentation.Values.Call): Lowered {
-    var sharing = SharedEmptyLists(lowering.state)
-    var shared = sharing.address_of(call.function.owner)
-    if shared < 0 {
-        var never = lowering.constant(0)
-        return lowering.single(never)
-    }
-    var list = lowering.lower_value(call.receiver)
-    var same = lowering.new_register()
-    var compared = LowIntermediaryRepresentation.Instructions.Compare(same, 'equal', list.value, shared, true)
-    lowering.emit(compared)
-    return lowering.single(same)
 }
 
 # ../../../documentation/optimizations.md#a-buffer-carries-room-inside-only-when-it-is-made-for-a-few-bytes

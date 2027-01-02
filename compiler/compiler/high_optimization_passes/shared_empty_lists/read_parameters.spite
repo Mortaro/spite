@@ -175,23 +175,29 @@ func reads_an_attribute(read: HighIntermediaryRepresentation.Values.AttributeRea
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func reads_a_call(call: HighIntermediaryRepresentation.Values.Call): Boolean {
-    var receiver = call.receiver
-    if is_the_asked(receiver) {
-        fallback stays_in_the_library(call) and leaves_its_receiver(call)
-    } else if not reads(receiver) {
-        return false
-    }
+    fallback reads_the_receiver(call)
     var index = 0
     while index < call.arguments.count {
-        var argument = call.arguments[index]
-        if is_the_asked(argument) {
-            fallback leaves_the_argument(call, index)
-        } else if not reads(argument) {
-            return false
-        }
+        fallback reads_an_argument(call, index)
         index = index + 1
     }
     return true
+}
+
+func reads_the_receiver(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    var receiver = call.receiver
+    if is_the_asked(receiver) {
+        return stays_in_the_library(call) and leaves_its_receiver(call)
+    }
+    return reads(receiver)
+}
+
+func reads_an_argument(call: HighIntermediaryRepresentation.Values.Call, index: Integer): Boolean {
+    var argument = call.arguments[index]
+    if is_the_asked(argument) {
+        return leaves_the_argument(call, index)
+    }
+    return reads(argument)
 }
 
 func is_the_asked(value: Compiler.Value?): Boolean {
@@ -204,9 +210,7 @@ func reads_an_operation(operation: HighIntermediaryRepresentation.Values.Machine
     var lowest: Compiler.Value? = operation
     while lowest.class == HighIntermediaryRepresentation.Values.MachineOperation {
         var link = lowest
-        if not reads(link.right) {
-            return false
-        }
+        fallback reads(link.right)
         lowest = link.left
     }
     return reads(lowest)

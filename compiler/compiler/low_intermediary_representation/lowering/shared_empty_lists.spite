@@ -28,3 +28,18 @@ func address_of(class_key: String): Integer {
     lowering.emit(addressed)
     return held
 }
+
+# ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func is_the_shared(call: HighIntermediaryRepresentation.Values.Call): Lowered {
+    var lowering = FunctionLowering(state)
+    var shared = address_of(call.function.owner)
+    if shared < 0 {
+        var never = lowering.constant(0)
+        return lowering.single(never)
+    }
+    var list = lowering.lower_value(call.receiver)
+    var same = lowering.new_register()
+    var compared = LowIntermediaryRepresentation.Instructions.Compare(same, 'equal', list.value, shared, true)
+    lowering.emit(compared)
+    return lowering.single(same)
+}

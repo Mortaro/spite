@@ -27,3 +27,10 @@ func test_a_shared_object_costs_only_its_chunk() {
     program.flags = ["--release", "--inspect=low-ir"]
     crash program.answers(["the shared tally: 948412 as in order: 948412", "the tally held outside: 225222 as in order: 225222", "orders that differ: 0", "seen in order: true", "each band asks for its chunk: true", "marked chunks are kept: true"])
 }
+
+# ../../compiler/documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
+func test_an_empty_list_read_by_bands_gets_no_guard() {
+    var program = Started("optimizing", "an_empty_list_read_by_bands_gets_no_guard")
+    program.flags = ["--release", "--inspect=high-ir,low-ir"]
+    crash program.answers(["found 2016 marks 0", "guards in sum_above: 0", "its loop runs in bands: true"])
+}

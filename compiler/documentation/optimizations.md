@@ -5239,14 +5239,25 @@ func get_depth(): Integer {
 }
 ```
 
-`get_depth()` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, gives
-the object a new one; the `append` goes into that one.
+`get_depth()` reads the shared list. `note(frame)` first asks whether `frames` is the shared list and, only then, calls
+`_own_frames$shared()`, one function of the class that gives the object a new list; the `append` goes into that one. That
+store lets go of nothing, since the shared list is never let go. Only the default is the shared list: a list made
+anywhere else, also `frames = List<String>()` in a function, is the object's own, so a call inside the statement that
+makes one can't put the shared list back after the test (`tests/memory/a_call_in_the_statement_can_empty_the_list_again`).
 
 **When it applies**, in a release build, to an attribute of a class of the program (not the library's, not a singleton,
 not the entry class) whose default is a library `List` made with nothing (`List<T>()`, `[]` typed as one), when:
 
 - nobody subscribes to a change of a list of that class, so the list holds nothing but its counts and its room;
 - the attribute is not reached through a `type` or a shape, and its object is not laid inside its holder or lent;
+- no code that [can run on another thread](proofs.md#no-other-thread-counts-a-class) names the holder's class: two
+  threads that both find the shared list would both give the object a list, and one would let go of the list the other
+  reads (`tests/optimizing/an_empty_list_read_by_bands_gets_no_guard`);
+- no use that may change the list stands where every pass of a loop reaches it, in a function that calls itself, or in a
+  function called from such a place or taken as a value (directly or through the functions it calls). A use under an
+  `if` inside the loop counts as rare. So a program that fills the list of every object it makes pays no test
+  (`tests/optimizing/an_empty_list_filled_on_every_pass_is_not_shared`), and one that reads the lists of all and fills
+  a few saves each list it never fills;
 - its class is neither a parent [its children keep](proofs.md#a-held-child-keeps-its-parent) nor such a child, and
   the list's items have no attribute of the holder's class (for items of a `type` or a union, no class has one): the
   lists of a kept parent carry a flag in their count, and storing another list into it takes the marks of its children
@@ -5260,7 +5271,10 @@ not the entry class) whose default is a library `List` made with nothing (`List<
 A use that only reads gets no test: a call on the list that writes nothing of it and answers nothing it holds (`count`,
 `is_empty`, `contains`, `join`, a walk, `==`, `copy()`), a read of one of its items, and a local that holds the list
 when every use of the local is such a call and nothing between can reach the program's own code (only library calls of
-plain lists and texts, no function values). Anything else, the list handed to a function that may write it, kept in another object,
+plain lists and texts, no function values). A function of the program that the list is handed to only reads it when
+each use of that parameter is such a call, a read of a number it holds, or the same hand-over to a function that only
+reads it (`tests/memory/an_empty_list_handed_to_a_reader_makes_nothing`). Anything else, the list handed to a function
+that may write it, kept in another object,
 answered, compared by `===`, copied with its object by `copy()`, is a use that may change it. A development build, or
 one that swaps code, gives each object its own list.
 

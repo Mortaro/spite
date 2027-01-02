@@ -5,7 +5,6 @@ var program = HighIntermediaryRepresentation.HighProgram(no_program)
 var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var no_exclusions = List<String>()
 var facts = HighIntermediaryRepresentation.Building.Facts(no_program, no_functions, no_exclusions)
-var library_members = Symbols.LibraryMembers()
 var candidates = Dictionary<String, Model.AttributeModel>()
 var list_classes = Dictionary<String, Boolean>()
 var refused = Dictionary<String, Boolean>()
@@ -223,13 +222,7 @@ func mark_the_shared() {
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func refuse_the_looped() {
     var seeds = looped.keys()
-    var index = 0
-    while index < seeds.count {
-        var seed = seeds[index]
-        crash seed != null
-        reach_from(seed)
-        index = index + 1
-    }
+    seeds.each(reach_from)
     var reached = looped.keys()
     var each = 0
     while each < reached.count {
@@ -269,7 +262,7 @@ func refuse(key: String) {
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
 func note_a_callee(key: String) {
     fallback not is_guarding
-    if is_every_pass() or key == current_key {
+    if is_every_pass or key == current_key {
         looped[key] = true
     }
     var called = callees[current_key]
@@ -279,9 +272,8 @@ func note_a_callee(key: String) {
         made.append(key)
         return
     }
-    if not called.contains(key) {
-        called.append(key)
-    }
+    fallback not called.contains(key)
+    called.append(key)
 }
 
 func is_guarded_before(guards: List<HighIntermediaryRepresentation.Values.AttributeRead>, position: Integer): Boolean {
@@ -347,7 +339,13 @@ func guard_for(read: HighIntermediaryRepresentation.Values.AttributeRead, line: 
     var owned = own_list_function(attribute, line)
     var no_owning_arguments = List<Compiler.Value>()
     var object_again_starting_object_2 = object_again(read.object)
-    var called = HighIntermediaryRepresentation.Values.Call(owned, object_again_starting_object_2, no_owning_arguments, "", "")
+    var called = HighIntermediaryRepresentation.Values.Call(
+        owned,
+        object_again_starting_object_2,
+        no_owning_arguments,
+        "",
+        "",
+    )
     var given = HighIntermediaryRepresentation.Statements.Evaluate(called, line)
     var making = HighIntermediaryRepresentation.Statements.Block(line)
     making.statements.append(given)
@@ -362,9 +360,27 @@ func own_list_function(attribute: Model.AttributeModel, line: Integer): Model.Fu
     }
     var holder = program.model.class_named(attribute.owner)
     crash holder
-    var made = Model.FunctionModel("_own_{attribute.name}$shared", holder.key, null, null, null, null, null, true, false, false, false)
+    var made = Model.FunctionModel(
+        "_own_{attribute.name}$shared",
+        holder.key,
+        null,
+        null,
+        null,
+        null,
+        null,
+        true,
+        false,
+        false,
+        false,
+    )
     var no_making_arguments = List<Compiler.Value>()
-    var own = HighIntermediaryRepresentation.Values.MakeObject(attribute.attribute_type, null, no_making_arguments, "", false)
+    var own = HighIntermediaryRepresentation.Values.MakeObject(
+        attribute.attribute_type,
+        null,
+        no_making_arguments,
+        "",
+        false,
+    )
     var holder_type = holder.type_of_an_instance()
     var this_holder = HighIntermediaryRepresentation.Values.ThisRead(holder_type)
     var given = HighIntermediaryRepresentation.Statements.Assign.Attribute(this_holder, attribute, own, line)
@@ -427,9 +443,8 @@ func walk_an_attribute_write(written: HighIntermediaryRepresentation.Statements.
     look(written.object)
     look(written.value)
     fallback keeps(written.attribute.key)
-    if loop_depth > 0 {
-        is_a_touched_loop = true
-    }
+    fallback loop_depth > 0
+    is_a_touched_loop = true
 }
 
 func walk_a_shape_write(written: HighIntermediaryRepresentation.Statements.Assign.ThroughShape) {
@@ -468,9 +483,8 @@ func walk_a_while(loop: HighIntermediaryRepresentation.Statements.While) {
     walk_a_block(loop.body)
     loop_depth = loop_depth - 1
     is_conditional = outer_conditional
-    if is_outermost and is_a_touched_loop {
-        looped_keys.each(refuse)
-    }
+    fallback is_outermost and is_a_touched_loop
+    looped_keys.each(refuse)
 }
 
 func walk_a_stop(stopped: HighIntermediaryRepresentation.Statements.Stop) {
@@ -595,13 +609,13 @@ func note_kept_here(key: String, object: Compiler.Value?) {
     fallback loop_depth > 0
     if object.class == HighIntermediaryRepresentation.Values.ThisRead {
         looped_keys.append(key)
-    } else if is_every_pass() {
+    } else if is_every_pass {
         refused[key] = true
     }
 }
 
 # ../../../documentation/optimizations.md#an-empty-list-default-is-shared-until-it-is-changed
-func is_every_pass(): Boolean {
+func get_is_every_pass(): Boolean {
     return loop_depth > 0 and not is_conditional
 }
 
