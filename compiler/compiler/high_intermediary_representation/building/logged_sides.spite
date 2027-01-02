@@ -1,0 +1,125 @@
+uses work = CommandLine.WorkCounts()
+
+var context: Context
+var what_runs = WhatRuns()
+
+func LoggedSides(starting_context: Context) {
+    context = starting_context
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func log_a_side(side: Compiler.Expression?, value: Compiler.Value, work_start: Integer, log_start: Integer) {
+    work.sides_read = work.sides_read + 1
+    fallback not logged_its_own_sides(side, log_start)
+    var worked_out = what_runs.worked_out_in(context.pending, work_start)
+    fallback what_runs.lets_something_run(value) or worked_out.any(what_runs.lets_something_run)
+    var state = StatementsState(context)
+    var logged = LoggedWrites(state)
+    var index = work_start
+    while index < context.pending.count {
+        var statement = context.pending[index]
+        logged.log_the_calls_of(statement)
+        index = index + 1
+    }
+    index = 0
+    while index < worked_out.count {
+        var made = worked_out[index]
+        if what_runs.lets_something_run(made) {
+            logged.log_a_value(made, context.line)
+        }
+        index = index + 1
+    }
+    logged.log_a_value(value, context.line)
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func logged_its_own_sides(side: Compiler.Expression?, log_start: Integer): Boolean {
+    if side.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        return side.operator == 'not' and logged_its_own_sides(side.operand, log_start)
+    }
+    fallback side.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and joins_two_sides(side)
+    return side.right_starts_at >= log_start
+}
+
+func joins_two_sides(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
+    return binary.operator == 'and' or binary.operator == 'or'
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func start_of_the_asking(condition: Compiler.Expression?, log_start: Integer): Integer {
+    if logged_its_own_sides(condition, log_start) {
+        return log_start
+    }
+    return context.logged_calls.count
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func leave_the_second_log_behind(condition: Compiler.Expression?, log_start: Integer, log_end: Integer) {
+    fallback log_end > log_start and log_end < context.logged_calls.count
+    fallback logged_its_own_sides(condition, log_start)
+    context.leave_behind_from(log_end)
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func log_the_sides_again(log_start: Integer, log_end: Integer) {
+    var index = log_start
+    while index < log_end {
+        var at = context.logged_calls.count
+        var value = context.logged_calls[index]
+        var line = context.logged_lines[index]
+        crash value and line != null
+        context.logged_calls.append(value)
+        context.logged_lines.append(line)
+        if context.kept_values.contains(index) {
+            context.kept_values[at] = true
+        }
+        var written = context.logged_writes[index]
+        if written {
+            context.logged_writes[at] = written
+        }
+        var let_go = context.let_go_points[index]
+        if let_go {
+            context.let_go_points[at] = let_go
+        }
+        index = index + 1
+    }
+    context.scope.stamp = context.logged_calls.count
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func take_the_places(held: Compiler.Expression?, written: Compiler.Expression?, log_start: Integer) {
+    if written.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+        var held_operand: Compiler.Expression? = null
+        if held.class == AbstractSyntaxTree.Shapes.Expressions.UnaryExpression {
+            held_operand = held.operand
+        }
+        take_the_places(held_operand, written.operand, log_start)
+        return
+    }
+    fallback written.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    take_the_places_of_a_chain(held, written, log_start)
+}
+
+# ../../../documentation/architecture.md#an-operator-chain-is-walked-in-a-loop
+func take_the_places_of_a_chain(
+    held: Compiler.Expression?,
+    written: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
+    log_start: Integer,
+) {
+    var own: Compiler.Expression? = written
+    var other = held
+    while own.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and joins_two_sides(own) {
+        var other_left: Compiler.Expression? = null
+        var other_right: Compiler.Expression? = null
+        var place = log_start
+        if other.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression and other.operator == own.operator {
+            place = other.right_starts_at
+            other_left = other.left
+            other_right = other.right
+        }
+        own.right_starts_at = place
+        take_the_places(other_right, own.right, log_start)
+        other = other_left
+        own = own.left
+    }
+}

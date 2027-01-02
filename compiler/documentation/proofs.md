@@ -211,17 +211,40 @@ long chain still reads each left side once, as below. The building itself reads 
 ### A chain is asked about each side once
 
 - **Status**: built (mortaro/spite#1160), beside [A chain of `or` reads each left side once](#a-chain-of-or-reads-each-left-side-once).
-- **Rule**: each link of `a or b or c ...` (and of `and`) asks three things about everything to its left: does it run
-  a call, is it quiet (does reading it again change nothing), and is its answer known while compiling. A link's left
-  side is the link below plus one more side, so the builder keeps the answer it gave for the link below and asks only
-  about the side that was added. A chain of n links is asked in n steps, not n squared.
-- **Falls back**: the whole left side is asked when the last answer was about another expression: a chain inside a
-  right side leaves the outer chain's answer as it was, a side that folded forgets it, and what was found unknown is
-  kept only until the next expression that is not the next link down is built.
-- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`,
-  `is_known_to_call`, `part_to_ask`, `remember_the_side`), `quiet_conditions.spite` (`is_a_quiet_left`),
-  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`, `right_condition_of`).
+- **Rule**: each link of `a or b or c ...` (and of `and`) asks two things about everything to its left: is it quiet
+  (does reading it again change nothing), and is its answer known while compiling. A link's left side is the link below
+  plus one more side, so the builder keeps the answer it gave for the link below and asks only about the side that was
+  added. Whether a side runs a call is asked of that side alone, when it is built
+  ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)). A chain of n
+  links is asked in n steps, not n squared.
+- **Falls back**: the whole left side is asked when the last answer was about another expression: what was found unknown
+  is kept only until the next expression that is not the next link down is built.
+- **Lives in**: `building/chain_answers.spite` (`Context.chain_answers`), `quiet_conditions.spite` (`is_a_quiet_left`),
+  `folded/constants.spite` (`is_a_link_found_unknown`), `operators.spite` (`logic_value`), `logged_sides.spite` (`log_a_side`).
 - **Checked by**: tests/compiling/a_large_function_takes_the_work_its_size_asks, tests/functions/a_function_of_more_than_32768_blocks_is_built.
+
+### Each side of a condition is logged where it runs
+
+- **Status**: built (mortaro/spite#2162), for [A call keeps a proof it cannot change](#a-call-keeps-a-proof-it-cannot-change).
+- **Rule**: what a side of an `and` or an `or` proves stands from the end of that side on, and every later side that lets
+  something run may undo it, in the condition itself and after it. Whether a side does is asked of what was built
+  (`WhatRuns.lets_something_run`), not of what is written, so a call in the value of a text, an `equals` or another
+  operator the program wrote, the constructor of a cast, an item of a list and the wait for a started call count like a
+  plain call. Each side is logged once, in order, after it is built, and the tree of the `and` or `or` keeps where its
+  right side starts in that log (`BinaryExpression.right_starts_at`). What a side proved is stamped with that place, so
+  `"{turns()}" == "x" and kept.class == Cat and kept.name == "cat"` keeps the class: `turns` ran before it was asked. A
+  path proven twice stands from the last time.
+- **Buys**: no class or presence check holds on after a call that no name shows, and a call that can't change the value,
+  or ran before the check, still ends nothing.
+- **Falls back**: a side that lets nothing run is not logged. The log of the whole condition that an `if`, a `while`, a
+  `fallback` or a `crash` writes for its other readers would repeat the sides, so reads after it skip it
+  (`leave_the_second_log_behind`). After a `while` the sides are logged again, since the condition ran once more
+  (`log_the_sides_again`, `StatementsState.log_shift`), and a `crash` that holds values for its report takes the places
+  from the condition it built (`take_the_places`).
+- **Lives in**: `building/logged_sides.spite`, `operators.spite` (`logic_value`, `right_condition_of`), `statements.spite`
+  (`note_where_the_left_ends`, `stamp_the_facts`), `scope.spite` (`stamp_each_fact`), `what_runs.spite` (`lets_something_run`).
+- **Checked by**: tests/conditions/a_call_no_name_shows_ends_what_a_condition_proved,
+  tests/conditions/a_call_that_changes_nothing_ends_nothing.
 
 ### An `if` that leaves proves the rest
 
@@ -430,7 +453,7 @@ long chain still reads each left side once, as below. The building itself reads 
   The cast of a literal that was [worked out while compiling](#a-cast-literal-is-a-t) runs nothing, so it changes nothing: `Quad()` with
   `var color: Color = "#ffffff"` keeps every proof, though reading a color from a text fills a list
   (`Call.is_worked_out_while_compiling`, tests/constructors/a_literal_cast_keeps_what_was_proven).
-  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it (`statements.spite`: `note_the_facts_before_a_call`, `log_a_condition_that_calls`; `operators.spite`: `right_condition_of`, for what a later side reads).
+  A call in a condition counts: `fallback` and `crash` log theirs (a `fallback`'s own failing branch is a block that always leaves, and so is what a `crash` reports while the program ends: `reports.spite`, `report_of`), and a fact of an `and` (or of the `or` of a guard that leaves) is proven before any call on a later side, while a fact on a later side is proven after it ([Each side of a condition is logged where it runs](#each-side-of-a-condition-is-logged-where-it-runs)).
   A write of a value of the narrowed type leaves the proof true, whichever object it reached. What a call may assign is decided by the attribute's
   class and name: a constructor's writes to its own object and writes to an object made in the same function, before
   it is stored, copied, passed, called on, taken with a function or returned (for a local made before a loop, before
