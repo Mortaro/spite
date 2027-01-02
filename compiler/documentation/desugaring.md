@@ -122,7 +122,7 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 
 | Form | Its plain form | Where | After building |
 |---|---|---|---|
-| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 0 / 0 |
+| `switch` | `if` and `else if` over a local that holds the value | `switches.spite` | 1 / 1, a proof whose fix rewrites the file |
 | `[a, b]`, `{"k": a}` | `List<T>()` and an `append` for each item | `literals.spite`, `gathered_list` | 0 / 0 |
 | `sort_by_name()` and other names with a member in them | a function that takes the member, or one written out for it | `templates.spite`, `walked_lists.spite` | 5 / 5 |
 | a call with a wrapper around it | a function that calls the wrapper | `wrappers.spite`, `wrappings.spite` | 1 / 2, a proof that reads the wrapper's body too |
@@ -133,7 +133,10 @@ These are still built by hand in `high_intermediary_representation/building/`. E
 
 What a class for them must keep is the words of the errors: `switch` is judged for a missing case by the code that was written.
 Each `if` that a `switch` builds keeps the case and the line it came from, and only for one error: the builder names the case when a
-path of it ends without a `return`. After building, an `if` of a `switch` is an `if` like any other.
+path of it ends without a `return`. After building, an `if` of a `switch` is an `if` like any other, with one exception:
+`fitted_checks` leaves a local alone that a `switch` tests. Its fix takes the `?` off the declaration, and a `Null:` case can't
+stand on a plain number, so the file it writes would not compile. That is a question about what was written, asked to write the
+file, like an error.
 
 ## Forms that plain Spite can't say
 
@@ -178,7 +181,7 @@ can only go down, and whoever takes a question away lowers its number here.
 | `fallback` | `asserts_failed`, `is_a_decided_fallback`, `tests_one_part`, `leaves_unless` | 17 / 20 |
 | `crash` | `crashes_unless` | 10 / 17 |
 | list forms | `sum_by`, `map_by` | 4 / 5 |
-| `switch` | `case_written`, `switch_line` | 0 / 0 |
+| `switch` | `case_written`, `switch_line` | 1 / 1 |
 | index reads | `index_path`, `index_hint` | 0 / 0 |
 | operators | `WrittenOperation` | 3 / 3 |
 | wrappers | `\.wrapping\b` | 1 / 2 |
