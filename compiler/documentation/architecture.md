@@ -662,7 +662,7 @@ they are.
 
 `low_optimization_passes/low_optimization_passes.spite` finds them and answers for all: a build that doesn't optimise the program
 runs none. They [place themselves](#how-a-pass-gets-its-place), with the low proofs before the passes that
-read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, inlining, compile-time evaluation again and the
+read them: the joining of [copies per type that are the same](optimizations.md#copies-per-type-that-are-the-same-are-joined-first), the cold reports, the singletons made at the start, a first folding and threading, compile-time evaluation, [the tables of answers](optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers), inlining, compile-time evaluation again and the
 specialised calls; then [which functions get further rooms](proofs.md#a-function-that-may-call-itself-gets-no-further-rooms), the placement ([reads of constant tables](optimizations.md#a-constant-table-is-read-while-compiling), known headers, [parts read through their holder](optimizations.md#a-part-inside-its-holder-is-read-at-its-place-in-the-holder),
 object placement) and the cleaning (thirty-six function
 passes from settling the singletons to the last live values, the registers written more than once renamed into

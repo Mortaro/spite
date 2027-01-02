@@ -1,0 +1,374 @@
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+
+var program = LowIntermediaryRepresentation.LoweredProgram()
+var known_program = LowOptimizationPasses.KnownProgram(program)
+var machine = LowOptimizationPasses.Machine(known_program)
+var operands = LowOptimizationPasses.Operands()
+var inputs_of = Dictionary<String, List<Integer>>()
+var sites_of = Dictionary<String, Integer>()
+var tables = Dictionary<String, AnswerTable>()
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+var ranges = LowIntermediaryRepresentation.RegisterRanges(0, 0)
+var depths: LowOptimizationPasses.LoopDepths? = null
+var kept = List<Compiler.Instruction>()
+var current_block = 0
+
+var _most_inputs = 2
+var _most_entries: Long = 1024
+var _steps_per_table: Long = 1000000
+var _fewest_steps = 24
+var _many_sites = 8
+var _byte_limit: Long = 127
+var _short_limit: Long = 32767
+var _integer_limit: Long = 2147483647
+
+func Pass(starting_program: LowIntermediaryRepresentation.LoweredProgram) {
+    program = starting_program
+    known_program = LowOptimizationPasses.KnownProgram(starting_program)
+    machine = LowOptimizationPasses.Machine(known_program)
+}
+
+func transformed() {
+    program.lowered_functions.each(count_the_sites)
+    program.lowered_functions.each(tabulate_in)
+}
+
+func count_the_sites(lowered: LowIntermediaryRepresentation.LowFunction) {
+    lowered.blocks.each(count_the_sites_of_a_block)
+}
+
+func count_the_sites_of_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(count_a_site)
+}
+
+func count_a_site(instruction: Compiler.Instruction) {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    var known = sites_of[instruction.function]
+    if known == null {
+        known = 0
+    }
+    sites_of[instruction.function] = known + 1
+}
+
+func tabulate_in(lowered: LowIntermediaryRepresentation.LowFunction) {
+    fallback program.is_selected(lowered.key) and not lowered.is_resumable
+    function = lowered
+    fallback lowered.blocks.any(calls_a_candidate)
+    var study = Proofs.RegisterRanges.Study(lowered)
+    var proven = study.ranges_proven()
+    fallback proven
+    ranges = proven
+    depths = LowOptimizationPasses.LoopDepths(lowered)
+    var block_index = 0
+    while block_index < lowered.blocks.count {
+        current_block = block_index
+        var block = lowered.blocks[block_index]
+        kept = List<Compiler.Instruction>()
+        block.instructions.each(tabulate_or_keep)
+        block.instructions = kept
+        block_index = block_index + 1
+    }
+    lowered.register_ranges = null
+}
+
+func calls_a_candidate(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    return block.instructions.any(is_a_candidate_call)
+}
+
+func is_a_candidate_call(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    fallback instruction.target >= 0 and instruction.presence < 0 and instruction.function != function.key
+    fallback not instruction.hands_over and instruction.making == null and instruction.dropping == null
+    var inputs = inputs_of_the_callee(instruction.function)
+    return not inputs.is_empty
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func inputs_of_the_callee(key: String): List<Integer> {
+    var known = inputs_of[key]
+    if known != null {
+        return known
+    }
+    var found = inputs_read_by(key)
+    inputs_of[key] = found
+    return found
+}
+
+func inputs_read_by(key: String): List<Integer> {
+    var callee = known_program.by_key[key]
+    fallback callee and not callee.is_resumable
+    fallback callee.parameter_decimal_sizes.is_empty and callee.answer_decimal_size == 0
+    var read = List<Integer>()
+    var block_index = 0
+    while block_index < callee.blocks.count {
+        var block = callee.blocks[block_index]
+        var index = 0
+        while index < block.instructions.count {
+            var instruction = block.instructions[index]
+            operands.read(instruction)
+            note_the_parameters(operands.uses, callee, read)
+            note_the_parameters(operands.defines, callee, read)
+            index = index + 1
+        }
+        block_index = block_index + 1
+    }
+    fallback not read.is_empty and read.count <= _most_inputs
+    return read
+}
+
+func note_the_parameters(
+    registers: List<Integer>,
+    callee: LowIntermediaryRepresentation.LowFunction,
+    read: List<Integer>,
+) {
+    var index = 0
+    while index < registers.count {
+        var register = registers[index]
+        if register >= 0 and register < callee.parameter_count and not read.contains(register) {
+            read.append(register)
+        }
+        index = index + 1
+    }
+}
+
+func tabulate_or_keep(instruction: Compiler.Instruction) {
+    fallback instruction.class != LowIntermediaryRepresentation.Instructions.Call or not is_tabulated(instruction)
+    kept.append(instruction)
+}
+
+func is_tabulated(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
+    fallback is_a_candidate_call(call) and is_worth_a_table(call)
+    var table = table_of(call)
+    fallback table.is_made
+    read_the_table(call, table)
+    return true
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func is_worth_a_table(call: LowIntermediaryRepresentation.Instructions.Call): Boolean {
+    var in_a_loop = depths and depths.depth_of(current_block) > 0
+    var sites = sites_of[call.function]
+    return in_a_loop or sites != null and sites >= _many_sites
+}
+
+func table_of(call: LowIntermediaryRepresentation.Instructions.Call): AnswerTable {
+    var asked = AnswerTable()
+    var inputs = inputs_of_the_callee(call.function)
+    var callee = known_program.by_key[call.function]
+    crash callee
+    var total: Long = 1
+    var index = 0
+    while index < inputs.count {
+        var parameter = inputs[index]
+        var argument = call.arguments[parameter]
+        fallback argument != null
+        var allowed = callee.parameter_values[parameter]
+        var low = ranges.low_at(current_block, argument)
+        var high = ranges.high_at(current_block, argument)
+        var is_proven = ranges.is_known_at(current_block, argument)
+        if allowed and not allowed.is_empty {
+            var lowest = lowest_of(allowed)
+            var highest = highest_of(allowed)
+            if not is_proven or low < lowest {
+                low = lowest
+            }
+            if not is_proven or high > highest {
+                high = highest
+            }
+        } else {
+            fallback is_proven
+        }
+        fallback low <= high and high - low < _most_entries
+        var count = high - low + 1
+        total = total * count
+        fallback total <= _most_entries
+        asked.lows.append(low)
+        asked.counts.append(count)
+        index = index + 1
+    }
+    var shown_lows = asked.lows.join(",")
+    var shown_counts = asked.counts.join(",")
+    var key = "{call.function} {shown_lows} {shown_counts}"
+    var known = tables[key]
+    if known {
+        return known
+    }
+    var filling = AnswerFilling(callee, inputs, asked, machine)
+    filling.fill()
+    if filling.is_worth_it(_fewest_steps, _steps_per_table) {
+        make_the_data(filling, asked)
+    }
+    tables[key] = asked
+    return asked
+}
+
+func lowest_of(values: List<Long>): Long {
+    var lowest = values[0]
+    crash lowest != null
+    var index = 1
+    while index < values.count {
+        var value = values[index]
+        if value < lowest {
+            lowest = value
+        }
+        index = index + 1
+    }
+    return lowest
+}
+
+func highest_of(values: List<Long>): Long {
+    var highest = values[0]
+    crash highest != null
+    var index = 1
+    while index < values.count {
+        var value = values[index]
+        if value > highest {
+            highest = value
+        }
+        index = index + 1
+    }
+    return highest
+}
+
+func make_the_data(filling: AnswerFilling, table: AnswerTable) {
+    var widest: Long = 0
+    var index = 0
+    while index < filling.answers.count {
+        var answer = filling.answers[index]
+        var size = answer.absolute
+        if answer < 0 {
+            size = size - 1
+        }
+        if size > widest {
+            widest = size
+        }
+        index = index + 1
+    }
+    table.width = width_for(widest)
+    var bytes = Buffer()
+    index = 0
+    while index < filling.answers.count {
+        var answer = filling.answers[index]
+        append_an_answer(bytes, answer, table.width)
+        index = index + 1
+    }
+    program.data.append(bytes)
+    table.label = program.data.count - 1
+    program.constant_labels[table.label] = true
+}
+
+func width_for(widest: Long): LowIntermediaryRepresentation.Instructions.Load.Width {
+    if widest <= _byte_limit {
+        return 'bits_8'
+    }
+    if widest <= _short_limit {
+        return 'bits_16'
+    }
+    if widest <= _integer_limit {
+        return 'bits_32'
+    }
+    return 'bits_64'
+}
+
+func append_an_answer(bytes: Buffer, answer: Long, width: LowIntermediaryRepresentation.Instructions.Load.Width) {
+    var little = Buffer()
+    little.append_long_little_endian(answer)
+    var size = size_of(width)
+    var index = 0
+    while index < size {
+        var byte = little[index]
+        crash byte != null
+        bytes.append(byte)
+        index = index + 1
+    }
+}
+
+func size_of(width: LowIntermediaryRepresentation.Instructions.Load.Width): Integer {
+    switch width {
+        'bits_8': return 1
+        'bits_16': return 2
+        'bits_32': return 4
+        'bits_64': return 8
+    }
+}
+
+func shift_of(width: LowIntermediaryRepresentation.Instructions.Load.Width): Long {
+    switch width {
+        'bits_8': return 0
+        'bits_16': return 1
+        'bits_32': return 2
+        'bits_64': return 3
+    }
+}
+
+# ../../../documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func read_the_table(call: LowIntermediaryRepresentation.Instructions.Call, table: AnswerTable) {
+    var inputs = inputs_of_the_callee(call.function)
+    var place = -1
+    var index = 0
+    while index < inputs.count {
+        var parameter = inputs[index]
+        var argument = call.arguments[parameter]
+        var low = table.lows[index]
+        var count = table.counts[index]
+        crash argument != null and low != null and count != null
+        var step = taken_from(argument, low)
+        if place < 0 {
+            place = step
+        } else {
+            var rows = constant(count)
+            var row = arithmetic('multiply', place, rows, 'bits_32')
+            place = arithmetic('add', row, step, 'bits_32')
+        }
+        index = index + 1
+    }
+    var shift = shift_of(table.width)
+    var shift_register = constant(shift)
+    var offset = arithmetic('shift_left', place, shift_register, 'bits_64')
+    var base = new_register()
+    var address = LowIntermediaryRepresentation.Instructions.DataAddress(base, table.label)
+    kept.append(address)
+    var entry = arithmetic('add', base, offset, 'bits_64')
+    var read = LowIntermediaryRepresentation.Instructions.Load(call.target, entry, 0, table.width, true, "", false)
+    read.cannot_fault = true
+    read.is_invariant = true
+    kept.append(read)
+}
+
+func taken_from(argument: Integer, low: Long): Integer {
+    var lowest = constant(low)
+    return arithmetic('subtract', argument, lowest, 'bits_32')
+}
+
+func constant(number: Long): Integer {
+    var register = new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Constant(register, number)
+    kept.append(made)
+    return register
+}
+
+func arithmetic(
+    operator: LowIntermediaryRepresentation.Instructions.Arithmetic.Operator,
+    left: Integer,
+    right: Integer,
+    width: LowIntermediaryRepresentation.Instructions.Load.Width,
+): Integer {
+    var register = new_register()
+    var made = LowIntermediaryRepresentation.Instructions.Arithmetic(
+        register,
+        operator,
+        left,
+        right,
+        width,
+        width == 'bits_32',
+        false,
+    )
+    kept.append(made)
+    return register
+}
+
+func new_register(): Integer {
+    var register = function.register_count
+    function.register_count = register + 1
+    return register
+}

@@ -6365,6 +6365,49 @@ func summed(from: Integer, is_squared: Boolean): Integer {
 What a moron can observe: the time, and the copies, named `<function>$given<n>`, in the executable's function map.
 The proof is [proofs.md](proofs.md#a-copy-made-for-a-number-is-only-given-that-number).
 
+## A pure function of few inputs becomes a table of its answers
+
+mortaro/spite#2090. A call whose answer depends only on one or two whole numbers that can take few values is a read
+from a table the compiler worked out while compiling:
+
+```gdscript piece
+var _steps = 200
+var _modulus = 1009
+
+func mixed(seed: Integer): Integer {
+    var value = seed
+    var step = 0
+    while step < _steps {
+        value = (value * 31 + step) % _modulus
+        step = step + 1
+    }
+    return value
+}
+```
+
+Called in a loop as `mixed(round % 64)`, with `round` counting up from 0, the seed lies between 0 and 63. The compiler
+runs `mixed` for each of the 64 seeds, writes the 64 answers into the executable's data, and the call becomes the seed
+less the lowest one, shifted by the size of an answer, added to the table's address, and one load.
+
+- **Which calls**: the callee reads at most two of its parameters (a receiver it never reads does not count), none of
+  them a decimal number, and answers one whole number, a `Boolean` or an enum value that can't be `null`. Each
+  parameter it reads is a `Boolean`, an enum, or a number whose range the [register ranges](proofs.md#the-range-of-a-register)
+  prove at the call. The values between the lowest and the highest are at most 1 024, for two parameters their product.
+  An enum's values that it doesn't hold have an entry that is never read.
+- **Only where it wins** (D5644): the call stands in a loop, or the callee is called from at least 8 places, and every
+  answer took at least 24 steps of the [evaluation while compiling](#what-the-evaluation-while-compiling-stops-at). A
+  shorter function is inlined and costs less than the read.
+- **What keeps the call**: an input whose answer stops the program (a `crash`, a division by zero, a number that does not
+  fit), touches anything outside (memory the program changes, the console, a file, a thread), answers an object, or is not
+  worked out within 100 000 steps, and tables that together take more than 1 000 000 steps. The call then runs as written,
+  so a stop keeps its message and its line.
+- **An answer's size**: each entry takes the fewest bytes its answers need, 1, 2, 4 or 8, read with their sign.
+- **Where**: the low pass `low_optimization_passes/answer_tables`, right before the inlining, so the callee is still a
+  call. Calls with the same callee and the same inputs share one table. A development build runs no pass.
+
+What a moron can observe: the time and the size of the executable. Measured (2027-01-02, Linux, a release build): the
+program of the issue, 200 000 calls of a function of 200 steps, went from 175 ms to 2 ms.
+
 ## What the evaluation while compiling stops at
 
 The evaluation while compiling (`low_optimization_passes/compile_time_evaluation`) has budgets, not round limits: past

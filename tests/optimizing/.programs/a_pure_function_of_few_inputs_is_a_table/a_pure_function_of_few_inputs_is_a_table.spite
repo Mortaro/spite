@@ -1,0 +1,153 @@
+enum Heading {
+    'north'
+    'east'
+    'south'
+    'west'
+}
+
+uses console = Console()
+uses code = WrittenCode()
+
+var _rounds = 2000
+var _steps = 200
+var _modulus = 1009
+var _seeds = 64
+var _rows = 8
+var _columns = 4
+var _missing_seed = 7
+
+# ../../../../compiler/documentation/optimizations.md#a-pure-function-of-few-inputs-becomes-a-table-of-its-answers
+func APureFunctionOfFewInputsIsATable() {
+    load "../../../.shared/written_code"
+    var seeded = seeded_total
+    console.print("seeded", seeded)
+    var headed = headed_total
+    console.print("headed", headed)
+    var flipped = flipped_total
+    console.print("flipped", flipped)
+    var paired = paired_total
+    console.print("paired", paired)
+    var open = open_total
+    console.print("open", open)
+    tell("a seed from 0 to 63 is worked out", "seeded_total")
+    tell("a heading is worked out", "headed_total")
+    tell("a Boolean is worked out", "flipped_total")
+    tell("two small inputs are worked out", "paired_total")
+    tell("a seed of an open range is worked out", "open_total")
+    tell("a seed whose answer stops is worked out", "stopped_total")
+    var stopped = stopped_total
+    console.print("stopped", stopped)
+}
+
+func tell(words: String, caller: String) {
+    var lines = code.low("APureFunctionOfFewInputsIsATable.{caller}")
+    var works = code.how_many(lines, "= 1009 |") + code.how_many(lines, "APureFunctionOfFewInputsIsATable.mixed")
+    var more = code.how_many(lines, "APureFunctionOfFewInputsIsATable.weight") + code.how_many(lines, "APureFunctionOfFewInputsIsATable.checked")
+    console.print("{words}: {works + more > 0}")
+}
+
+func get_seeded_total(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = mixed(round % _seeds)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func get_headed_total(): Integer {
+    var headings: List<Heading> = ['north', 'east', 'south', 'west']
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var heading = headings[round % headings.count]
+        crash heading
+        var answer = weight(heading)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func get_flipped_total(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = flipped(round % _rows < _columns)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func get_paired_total(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = paired(round % _rows, round % _columns)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func get_open_total(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = mixed(round)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func get_stopped_total(): Integer {
+    var total = 0
+    var round = 0
+    while round < _rounds {
+        var answer = checked(round % _rows)
+        total = (total + answer) % _modulus
+        round = round + 1
+    }
+    return total
+}
+
+func mixed(seed: Integer): Integer {
+    var value = seed
+    var step = 0
+    while step < _steps {
+        value = (value * 31 + step) % _modulus
+        step = step + 1
+    }
+    return value
+}
+
+func weight(heading: Heading): Integer {
+    var value = 7
+    if heading == 'east' {
+        value = 11
+    } else if heading == 'south' {
+        value = 13
+    }
+    return mixed(value)
+}
+
+func flipped(is_up: Boolean): Integer {
+    var value = 3
+    if is_up {
+        value = 5
+    }
+    return mixed(value)
+}
+
+func paired(row: Integer, column: Integer): Integer {
+    return mixed(row * _rows + column)
+}
+
+func checked(seed: Integer): Integer {
+    crash seed != _missing_seed
+    return mixed(seed)
+}
