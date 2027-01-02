@@ -311,7 +311,7 @@ the cores and lets a frame go on while a call waits, with no `async`, no handle 
 [concurrency.md](concurrency.md)
 
 **What tooling is there?** The compiler is the formatter and linter; a REPL of Spite lines and live reload come
-with it; `--debug-memory` counts every allocation. There is a [VS Code extension](../editor/vscode/readme.md) for highlighting, and no language server.
+with it; `--debug-memory` counts every allocation. There is no language server and no editor highlighting.
 [repl.md](repl.md)
 
 **Is there a package manager?** No, by design: a dependency is a git URL pinned to a commit in a `load` line, and
