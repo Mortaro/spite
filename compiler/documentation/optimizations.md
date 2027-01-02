@@ -2842,12 +2842,19 @@ looking again never pays (`free_pages_left_alone`, `SmallBlocks.leave_the_free_p
 a sweep which would find little then holds back all of them. Objects are still let go of in the same order, and every
 `drop()` runs.
 
+The entry constructor lets go of its own names before it returns, and in the compiler those names hold all it built: the
+program, its functions and their machine code. So the entry writes the same note where its body ends and at each `return`
+in it, before its names go (`EntryEnds`). Where the program makes work, what it started may still run on this thread
+afterwards, so the entry notes it only when none of that is running (`_scheduler_any_running`). Without it, the compiler of
+landing 49 spent 0.5 of the 9.1 seconds it took for the workbench sweeping after it had written the executable
+(mortaro/spite#2109).
+
 The entry constructor's own end is treated alike: a drop point after which it only lets go of its last names doesn't
 [search for cycles at once](#a-cycle-let-go-where-its-function-runs-once-is-freed-there), since the program searches once more
 on its way out anyway (`OnceDropPoints.the_program_only_ends_after`).
 
 **When it does not apply:** the note is left out of a program of fewer than 500 functions, where such a sweep is rare and the code
-is better small. The search at the entry's end stays where a cycle may hold an object with a `drop()`, since its moment can be seen.
+is better small, and the entry writes none in a build that swaps code, whose prompt runs after it. The search at the entry's end stays where a cycle may hold an object with a `drop()`, since its moment can be seen.
 
 **What a moron can observe:** a large program ends sooner. Its memory goes back a moment later, with the program.
 
