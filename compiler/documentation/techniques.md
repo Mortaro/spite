@@ -67,6 +67,7 @@ it was measured with. How a technique works, and when it doesn't apply, stands o
 | more calls and loops want a copy than a budget allows | [The hottest code gets the budgets first](optimizations.md#the-hottest-code-gets-the-budgets-first) | 1 call left in the innermost loop, now 0 |
 | a sum that is checked, made again from the same numbers | [A sum that was checked is not checked again](optimizations.md#a-sum-that-was-checked-is-not-checked-again) | Base64 of 50 MB: 1171 to 970 million instructions |
 | a number checked to fit a `Byte` or an `UnsignedShort` | [A number between 0 and a bound is asked once](optimizations.md#a-number-between-0-and-a-bound-is-asked-once) | 3 million `to_half_precision`: 218 to 188 million instructions |
+| many objects whose whole numbers are only written clamped, masked, as a remainder or as written numbers | [A number whose whole range is proven small takes fewer bytes](optimizations.md#a-number-whose-whole-range-is-proven-small-takes-fewer-bytes) | a million cells of four such numbers: 24.0 to 16.0 MB, 20 passes 0.22 s to 0.18 s |
 
 ## Many threads
 
