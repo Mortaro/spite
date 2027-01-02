@@ -53,7 +53,7 @@ right.work()
 
 Such a call returns nothing or a number. It may change the object it is called on and what that object holds, as long as the calls beside it don't use the
 same things. Two workers that share one list they both change run in order, also when that only shows while the program runs. The call prints nothing, uses no file, no
-singleton and no foreign function, and only numbers are worked out between two of them. It also has to be worth a thread, about a hundred thousand simple steps
+singleton and no foreign function, and only numbers are worked out between two of them. It also has to be worth a thread, about a million simple steps
 ([optimizations.md](optimizations.md#calls-in-a-row-that-only-compute-a-number-run-at-once)). When that depends on a number only the program knows, it is asked while
 the program runs.
 
