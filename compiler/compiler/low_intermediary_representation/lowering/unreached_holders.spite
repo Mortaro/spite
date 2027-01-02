@@ -112,10 +112,29 @@ func look_at_a_declared_object(value: Compiler.Value?) {
     finds_something_to_mark = true
 }
 
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
+func look_at_a_receiver(receiver: Compiler.Value?) {
+    var plain = stripped(receiver)
+    fallback plain and plain.class != HighIntermediaryRepresentation.Values.ThisRead
+    look_at_a_holder(plain)
+}
+
+# ../../../documentation/hot_reload.md#the-studies-read-only-the-rebuilt-functions-again
 func look_at_a_holder(holder: Compiler.Value?) {
     var plain = stripped(holder)
-    fallback plain and capable.contains(plain.value_type.name)
+    fallback plain and capable.contains(plain.value_type.name) and may_be_marked(plain)
     finds_something_to_mark = true
+}
+
+func may_be_marked(holder: Compiler.Value): Boolean {
+    var is_its_own = holder.class == HighIntermediaryRepresentation.Values.ThisRead
+    if is_its_own or holder.class == HighIntermediaryRepresentation.Values.LocalRead {
+        return true
+    }
+    fallback holder.class == HighIntermediaryRepresentation.Values.AttributeRead
+    var owner = stripped(holder.object)
+    fallback owner
+    return owner.class == HighIntermediaryRepresentation.Values.LocalRead
 }
 
 func read_a_declaration(declared: HighIntermediaryRepresentation.Statements.Declare) {
@@ -306,7 +325,7 @@ func read_an_attribute_store(stored: HighIntermediaryRepresentation.Statements.A
     read_at(stored.object, false, "", 0)
     if mode == 'reading' {
         note_how_it_is_stored(stored)
-    } else if mode == 'looking' {
+    } else if mode == 'looking' and stores_a_reference(stored) {
         look_at_a_holder(stored.object)
     }
     fallback mode == 'flowing' and stores_a_reference(stored)
@@ -590,7 +609,7 @@ func read_a_call(call: HighIntermediaryRepresentation.Values.Call) {
     }
     read_at(call.receiver, false, key, 0)
     if mode == 'looking' {
-        look_at_a_holder(call.receiver)
+        look_at_a_receiver(call.receiver)
     }
     fallback mode == 'flowing'
     note_a_site(key, call, site)
