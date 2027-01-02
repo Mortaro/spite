@@ -608,3 +608,31 @@ func test_a_guard_on_classes_the_rest_never_tells_apart_is_built_once() {
     program.flags = ["--hot-reload=false", "--inspect=low-ir"]
     crash program.answers(["named circle", "named triangle", "sized 2", "sized 3", "prints for a name every class has: 1", "prints for a size one class lacks: 2"])
 }
+
+# ../../documentation/control_flow.md#a-value-narrowed-by-a-type-it-may-fit
+func test_a_type_question_with_one_answer_builds_one_branch() {
+    var program = Started("conditions", "a_type_question_with_one_answer_builds_one_branch")
+    program.flags = ["--hot-reload=false", "--inspect=low-ir"]
+    program.fixes = [
+        "a_type_question_with_one_answer_builds_one_branch.spite:66: fixed: 'if given.class.satisfies_type(Named)' was decided while compiling and was always true here, so it told a reader nothing; removed the 'if' and kept the code it runs (in ATypeQuestionWithOneAnswerBuildsOneBranch.told)"
+        "a_type_question_with_one_answer_builds_one_branch.spite:67: fixed: this statement came after a 'return', so it never ran; removed it and whatever followed it (in ATypeQuestionWithOneAnswerBuildsOneBranch.told)"
+        "a_type_question_with_one_answer_builds_one_branch.spite:73: fixed: 'if given.class.satisfies_type(Winged)' was decided while compiling and was always false here; removed it (in ATypeQuestionWithOneAnswerBuildsOneBranch.grounded)"
+        "a_type_question_with_one_answer_builds_one_branch.spite:80: fixed: 'if given.class.satisfies_type(Named)' was decided while compiling and was always true here, so it told a reader nothing; removed the 'if' and kept the code it runs (in ATypeQuestionWithOneAnswerBuildsOneBranch.told_a_pet)"
+        "a_type_question_with_one_answer_builds_one_branch.spite:81: fixed: this statement came after a 'return', so it never ran; removed it and whatever followed it (in ATypeQuestionWithOneAnswerBuildsOneBranch.told_a_pet)"
+    ]
+    crash program.answers([
+        "named desk"
+        "a named pet flint"
+        "grounded desk"
+        "a lamp no lamp no lamp no lamp no lamp no lamp"
+        "built for an unnamed lamp: false"
+        "built for an unnamed pet: false"
+        "lamps asked for a lamp: 0"
+        "ATypeQuestionWithOneAnswerBuildsOneBranch_Lamp: flying built false, lamps asked 0"
+        "List_of_ATypeQuestionWithOneAnswerBuildsOneBranch_Lamp: flying built false, lamps asked 0"
+        "Dictionary_of_String_and_ATypeQuestionWithOneAnswerBuildsOneBranch_Lamp: flying built false, lamps asked 0"
+        "Integer: flying built false, lamps asked 0"
+        "String: flying built false, lamps asked 0"
+        "ATypeQuestionWithOneAnswerBuildsOneBranch_Pet: flying built false, lamps asked 0"
+    ])
+}
