@@ -4534,9 +4534,11 @@ refuses nothing (D1781).
 - **Status**: built (mortaro/spite#93, mortaro/spite#178).
 - **Rule**: a row written for one call (`matcher.worth({left: lefts[at], right: rights[at]}, depth)`) doesn't count the items and
   attributes it is filled with, when the function it is handed to only reads the row and nothing up to the end of that call can
-  write the places they came from. Each item is held by its list for the whole call.
+  write the places they came from. Each item is held by its list for the whole call. A row kept in a name may be read after the call,
+  one attribute at a time (`total = total + row.left.size`), when nothing up to the end of its block can write those places.
 - **How**: the proof looks for an object literal that the function names once more after filling it, as an argument of a function that only
-  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands. The lowering stores such an item in the row
+  reads that parameter, all the way down. `Declare.steps_to_its_reader` says how many statements further the call stands, or, when the
+  statements after the call still read attributes of the row and nothing else of it, how far the end of the block is. The lowering stores such an item in the row
   without a count, and empties the slot right before the row is let go, so the row lets go of nothing there.
 - **Buys**: no count per item and call. The row itself [lives in the frame](#objects-that-never-leave-their-function-live-in-the-frame).
 - **Falls back**: the row counts what it holds. That is a row that is kept, answered, written to, waited with or handed on through a function
@@ -4544,6 +4546,8 @@ refuses nothing (D1781).
 - **Lives in**: the speed proof `proofs/rows_that_lend`, which asks the `Readers` of `proofs/lists_in_the_frame`, and the lowering,
   `lent_rows.spite`.
 - **Checked by**: tests/optimizing/a_row_made_for_a_call_borrows_its_items,
+  tests/optimizing/a_row_read_after_its_call_counts_neither (read after the call; counted when its list is written after it),
+  tests/memory/a_row_read_after_its_call_holds_what_its_list_let_go (the list is cleared, replaced, handed on or let go first),
   tests/optimizing/items_held_over_a_wait_outlive_their_list (an item held over a wait is counted),
   tests/optimizing/items_another_thread_may_take_are_counted.
 
@@ -6056,6 +6060,24 @@ everywhere, each for a reason:
 - **Checked by**: tests/optimizing/band_passes_call_through_a_shape, tests/optimizing/bands_show_numbers_that_may_be_missing,
   tests/optimizing/bands_hold_beside_another_class_that_fills_their_shape.
 
+### A pass calls each function a value may hold
+
+- **Status**: built for the band proof (mortaro/spite#1299 box 3).
+- **Rule**: a call of a function value that no binding of the pass names, such as `step(number)` where `step` is an
+  attribute the item holds, is studied as a call of every function that
+  [flows into it](#a-call-through-a-function-value-reaches-what-flows-into-it), and its answer joins theirs. The object
+  a function value was taken from is not known at the call, so each function is studied on an object other passes may
+  reach: it may read it, and a write to it keeps the loop in order. So nothing is written through a function value, and
+  the check before the bands never walks into one the item holds. The flow is worked out once for the banding of a
+  program, and only when a pass calls such a value (`owned/reached_values.spite`).
+- **Buys**: bands for passes whose items hold a function chosen when they are made.
+- **Missing**: a function value read from a local the pass did not bind.
+- **Falls back**: when something flows into the value that the compiler cannot follow (a parameter of a function handed
+  to C, say) or one of its functions has no body, the pass runs in order.
+- **Lives in**: `high_optimization_passes/banded_loops/owned/writes.spite` (`origin_of_a_reached_call`),
+  `owned/reached_values.spite`.
+- **Checked by**: tests/optimizing/a_pass_calls_each_function_a_value_may_hold.
+
 ### Calls a proof follows only because a class exists
 
 Asked in mortaro/spite#1314. A call by name is followed because the pass makes it. These are followed because some class of the program could stand there:
@@ -6108,7 +6130,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   [depend on their key alone](#a-remembered-answer-depends-on-its-key-alone). The function, through what it calls, is
   studied as a pass on a fresh object whose caches are fresh and whose other attributes are shared: it may write the singleton's
   attributes, its caches and what it makes, and read files; it may not write what a cache already held or anything
-  else. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
+  else. What it reads of shared objects on the way counts as read by the pass: a loop whose passes write such a place, or append to
+  such a list, runs in order, since the answer then depends on how far the loop is. So does a loop with a call that waits for the join
+  and changes a singleton it reads. Every other attribute it writes is written before it is read by whatever calls the singleton from outside, so
   no call sees what another left. The pass hands it nothing of its own that can change: each argument is a number,
   shared, or a text the pass made (a text never changes, and the singleton may keep it as a key, so its class is
   counted as one other threads hold). A singleton the function makes for itself (the system's, reached when it reads
@@ -6121,8 +6145,11 @@ in order there without `Loud` as well, since the shape could be another pass's i
   such a miss's effects where running in order puts them only when the miss lands in the same pass).
 - **Falls back**: the call is studied as any other, so a write into the singleton refuses the band.
 - **Lives in**: `high_optimization_passes/banded_loops/owned/memo_singletons.spite`, `owned/writes.spite`
-  (`is_a_memo_call`), `owned/own_copy_life.spite`.
-- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files,
+  (`is_a_memo_call`, `give_up_on_a_write_a_memo_reads`), `owned/memo_reads.spite`, `owned/own_copy_life.spite`.
+- **Checked by**: tests/optimizing/band_passes_ask_a_memo_and_read_files, tests/optimizing/a_loop_never_writes_what_its_memo_reads,
+  tests/singletons/a_singleton_that_remembers_reads_an_item_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_asks_one_that_reads_what_the_passes_write,
+  tests/singletons/a_singleton_that_remembers_reads_one_a_waiting_call_changes,
   tests/singletons/a_remembering_singleton_keeps_its_lock_beside_a_fallback (the copies of a function that write a failing
   `fallback` down for the join take the same lock the function takes).
 
@@ -6175,7 +6202,9 @@ in order there without `Loud` as well, since the shape could be another pass's i
   make, may be appended to the same way when the loop only appends to it and the function never assigns the local;
   then any list of its type the passes read could be it, so every such read must be of a list a pass made, or of a
   place outside the loop (a local, `this` or an attribute of one that no pass writes), and at run time the loop runs
-  as one band when one of those places holds the very list it appends to (D4912). Such a list may also have a listener, so the loop
+  as one band when one of those places holds the very list it appends to (D4912). A call through a `type` that the
+  list fills, or through a function value that may be one of the list's own functions, could read it too, so it keeps the
+  loop in order. Such a list may also have a listener, so the loop
   runs in order when the program calls `subscribe` of a list of its type: one who listens hears of each item before the next pass
   (mortaro/spite#2025). A list the function made has none. The check that each object is
   held once, which runs before the tables are made, is not handed the tables.
@@ -6186,8 +6215,27 @@ in order there without `Loud` as well, since the shape could be another pass's i
   `same_list_guards.spite`, `owned/writes.spite` (`is_a_parted_append`); the table in `low_intermediary_representation/lowering/chunk_parts.spite`.
 - **Checked by**: tests/optimizing/band_passes_append_to_a_list_their_function_made,
   tests/optimizing/band_passes_tell_a_listener_in_order,
+  tests/optimizing/an_appended_list_read_in_another_way_keeps_its_loop_in_order,
   tests/optimizing/band_helper_with_a_list_of_the_same_name_runs_in_order (a function the passes call has a parameter with
   the list's name, and it holds a list every pass shares).
+
+### A list an attribute holds is appended to as a local
+
+- **Status**: built for loops over a list's positions (mortaro/spite#1299 box 6).
+- **Rule**: a loop whose passes append to a list an attribute of its own object holds (`texts.append(...)` in a
+  function of `Meter`) appends to it as to a list it was handed: before the loop, the attribute is read once into a
+  local (`band$held0`), and the appends of the loop go to that local, so the bands keep their parts by chunk and join
+  them in the order of the items, as [above](#a-list-the-function-made-is-appended-to-by-chunks). It holds when the
+  loop reads the attribute only to append to it, assigns it nowhere in its body, the object is not a singleton, and no
+  pass writes the attribute, directly, through a function it calls or through its item, which may be that very object
+  (`node.texts = List<String>()` in a loop of `Node` over nodes): a pass that replaces the list would append to the new
+  one where the local still holds the old.
+- **Missing**: an attribute of another object, and a list a function the pass calls appends to.
+- **Falls back**: the appends stay as written, and the loop is refused as any loop that appends to a list it does
+  not own.
+- **Lives in**: `high_optimization_passes/banded_loops/held_lists.spite`, asked by `position_loops.spite`
+  (`band_a_loop`).
+- **Checked by**: tests/optimizing/a_list_an_attribute_holds_is_appended_to_in_bands.
 
 ### A dictionary the passes only write gets its entries from the chunks
 
