@@ -86,6 +86,12 @@ An instance's `.class` folds too when its type has one class: `troll.class == Mo
 instance is something a call answers, `next_monster().class == Monster` still calls `next_monster` once, and only the
 class is known.
 
+### A class lists its declarations
+
+A class, a type and a union's member class also answer `.function_declarations` and `.attribute_declarations`: dictionaries by
+name of `FunctionDeclaration`s and `AttributeDeclaration`s, private ones included. An instance answers `.functions` and `.attributes`,
+its own bound functions and attribute values, so the same name no longer means two things.
+
 ```gdscript title=class_and_instance/monster.spite
 var name = "troll"
 var health = 10
