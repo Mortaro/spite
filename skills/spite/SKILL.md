@@ -449,6 +449,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   walk. `Call` of a declaration known only while running fills no arguments (one a walk
   hands over is known in each copy: `call.arguments[parameter.name] = 3`), and `part()` of a class known only
   while running answers a `Console.Shown`.
+- A class handed over (`func told(given: Class)`) is narrowed before what it makes is used, in every copy and while
+  running: `fallback given.satisfies_type(Sounding)` (or `crash`, an `if`, `given == Cat`), then `var made = given()`, then
+  `made.sound`. Before that, `given()` is a `Console.Shown`: it can be shown, and is refused where a `Sounding` is wanted.
+  `given.has_function("rest")` narrows nothing: ask a `type`. `given.name`, `given.functions` and `given()` itself need no check.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with a `fallback` the compiler decides in each copy, such as `function.name == "open"` or `function.owner_class.functions["authorize_{function.name}"]`, never an `if`; an undecided one is refused).
@@ -485,6 +489,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
 - An `if`/`else` directly inside a branch of another `if`/`else` is an error, unless it places markup tags: name the
   inner choice in a function, or write one `switch` when both ask which member or value a thing is.
+- `while place < names.count` proves `names[place]`; when every start of the local `place` is 1 or more and it only grows
+  (`place = place + 1`), it proves `names[place - 1]` too. A parameter or a counter from 0 proves no place below it.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
   below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`

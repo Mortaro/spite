@@ -10,27 +10,33 @@ var rule = Validators.Mapping.RepeatedDeclaration.Validator()
 var moving = List<Symbols.Repetition>()
 var copy_texts = List<String>()
 
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
+
+func after_a_late_read(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['late']
+}
+
 func must_run_after(): List<Class> {
     return [Fixes.AfterReading.PrefixedClasses.Fix]
 }
 
-func runs_after_a_late_read(): Boolean {
-    return true
-}
-
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named' or being_fixed.moment == 'late'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
     table = being_fixed.symbols
     var repeats = being_fixed.repeats
-    if being_fixed.moment == 'named' {
+    if being_fixed.kind == 'named' {
         var finding = Symbols.RepeatedDeclarations(table)
         table.repeated_declarations = finding.run()
         repeats = table.repeated_declarations
     }
-    var problems = fixed(repeats)
+    moving = List<Symbols.Repetition>()
+    repeats.each(note_when_fixable)
+    return not moving.is_empty
+}
+
+func rewrite(_being_fixed: Fixes.ProgramBeingFixed) {
+    var problems = fixed()
     var index = 0
     while index < problems.count {
         var problem = problems[index]
@@ -42,9 +48,7 @@ func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
 }
 
 # ../../../../../documentation/classes_and_files.md#a-union-or-type-two-classes-declare
-func fixed(repeats: List<Symbols.Repetition>): List<Diagnostics.Problem> {
-    moving = List<Symbols.Repetition>()
-    repeats.each(note_when_fixable)
+func fixed(): List<Diagnostics.Problem> {
     moving.each(open_the_entry)
     moving.each(note_the_names)
     moving.each(move)

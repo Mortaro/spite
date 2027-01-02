@@ -1,0 +1,120 @@
+uses program = Program()
+uses console = Console()
+uses kernel = Windows.Kernel32()
+
+var _a_claim_that_leaves_no_room = "0 1000000000"
+var _milliseconds_watched = 300
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_a_run_of_its_own_has_tests_that_wait() {
+    if program.environment("SPITE_INNER") == null {
+        var own = own_folder()
+        var temporary = Directory(own)
+        crash temporary.exists() or temporary.create()
+        var claims_path = own.joined("spite_runs")
+        var claims = Directory(claims_path)
+        crash claims.exists() or claims.create()
+        var own_number = kernel.current_process_id()
+        var other_path: Path? = "{claims_path}/{own_number}"
+        crash other_path
+        var other = File(other_path)
+        crash other.write_string(_a_claim_that_leaves_no_room)
+        var run = itself()
+        run.environment_variables["SPITE_INNER"] = "yes"
+        run.environment_variables["TEMP"] = own
+        run.environment_variables["SPITE_TEST"] = ""
+        var ended = run.run()
+        var said = run.read_output_as_string()
+        if ended != 0 and said != null {
+            console.print(said)
+        }
+        crash ended == 0
+        crash temporary.remove_all()
+        return
+    }
+    crash program.environment("SPITE_INNER") != ""
+}
+
+func test_the_first_sees_no_write_while_it_runs() {
+    writes_nothing_while_it_runs()
+}
+
+func test_the_second_sees_no_write_while_it_runs() {
+    writes_nothing_while_it_runs()
+}
+
+func test_the_third_sees_no_write_while_it_runs() {
+    writes_nothing_while_it_runs()
+}
+
+func test_the_fourth_sees_no_write_while_it_runs() {
+    writes_nothing_while_it_runs()
+}
+
+func test_the_fifth_sees_no_write_while_it_runs() {
+    writes_nothing_while_it_runs()
+}
+
+func writes_nothing_while_it_runs() {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    keep_sleeps_real()
+    var claim = claim_of_the_run()
+    var text = claim.read_as_string()
+    crash text != null
+    crash text.starts_with("1 ")
+    crash claim.remove()
+    var a_while = Duration(_milliseconds_watched, 'milliseconds')
+    program.sleep(a_while)
+    crash not claim.exists()
+}
+
+func claim_of_the_run(): File {
+    var temporary = program.environment("TEMP")
+    crash temporary
+    var path: Path? = "{temporary}/spite_runs"
+    crash path
+    var folder = Directory(path)
+    var entries = folder.entries()
+    crash entries
+    var found: File? = null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            var text = entry.read_as_string()
+            if text != null and text != _a_claim_that_leaves_no_room {
+                found = entry
+            }
+        }
+        index = index + 1
+    }
+    crash found
+    return found
+}
+
+func keep_sleeps_real() {
+    var temporary = program.environment("TEMP")
+    crash temporary
+    var path: Path? = "{temporary}/looked.txt"
+    crash path
+    var looked = File(path)
+    crash looked.write_string("looked")
+}
+
+func own_folder(): Path {
+    var here = program.working_directory()
+    crash here
+    return here.joined("own_temporary")
+}
+
+func itself(): Process {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.with_errors = true
+    return process
+}

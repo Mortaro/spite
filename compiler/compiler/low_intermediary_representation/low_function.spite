@@ -4,6 +4,7 @@ var is_resumable = false
 var ends_a_thread = false
 var counts_alone = false
 var counts_alone_beside_callbacks = false
+var only_starts_work = false
 var calls_function_values = false
 var checks_points = false
 var place = ""
@@ -27,6 +28,7 @@ var register_ranges: RegisterRanges? = null
 var proven_drops = List<DropSite>()
 var framed_sites = List<MadeSite>()
 var limited_loops = List<LimitedLoop>()
+var joining_keys = List<String>()
 var packed_pairs = 0
 var saved_by_pairs = 0
 var ranges_asked: Long = 0
@@ -68,6 +70,30 @@ func get_allocates_anything(): Boolean {
             index = index + 1
         }
         block_index = block_index + 1
+    }
+    return false
+}
+
+# ../../documentation/architecture.md#a-pass-looks-cheaply-before-it-studies
+func get_may_loop(): Boolean {
+    var block_index = 0
+    while block_index < blocks.count {
+        var block = blocks[block_index]
+        if goes_back(block, block_index) {
+            return true
+        }
+        block_index = block_index + 1
+    }
+    return false
+}
+
+func goes_back(block: LowBlock, block_index: Integer): Boolean {
+    fallback block.instructions.last
+    if block.instructions.last.class == Instructions.Jump {
+        return block.instructions.last.block <= block_index
+    }
+    if block.instructions.last.class == Instructions.Branch {
+        return block.instructions.last.when_true <= block_index or block.instructions.last.when_false <= block_index
     }
     return false
 }

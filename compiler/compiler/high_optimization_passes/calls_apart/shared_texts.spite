@@ -1,0 +1,28 @@
+# ../../../documentation/proofs.md#two-calls-that-keep-one-constant-text-stay-in-order
+
+var _weight_of_a_text = 128
+var _weights: Proofs.WorkWeights
+var _high: HighIntermediaryRepresentation.HighProgram
+
+func SharedTexts(starting_high: HighIntermediaryRepresentation.HighProgram, starting_weights: Proofs.WorkWeights) {
+    _high = starting_high
+    _weights = starting_weights
+}
+
+func outweigh(first: Work, second: Work): Boolean {
+    count_the_texts(first)
+    count_the_texts(second)
+    fallback first.keeps_many_texts and second.keeps_many_texts
+    return first.kept_texts.any(second.kept_texts.contains)
+}
+
+func count_the_texts(work: Work) {
+    fallback not work.texts_are_counted
+    work.texts_are_counted = true
+    var kept = Proofs.KeptTexts(_weights.built_by_key)
+    var counting = Proofs.WorkWeights(_high)
+    counting.count_the_texts(kept)
+    var times: Long = counting.weight_of_call(work.call)
+    work.kept_texts = kept.texts
+    work.keeps_many_texts = times * _weight_of_a_text > _weights.weight_of_call(work.call)
+}

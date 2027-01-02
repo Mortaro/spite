@@ -1,0 +1,185 @@
+# ../../../../documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice
+
+uses checks = CommandLine.AskedChecks()
+
+var no_program = Model.ProgramModel()
+var program = HighIntermediaryRepresentation.HighProgram(no_program)
+var boolean = Model.Type('scalar', "Boolean")
+var integer = Model.Type('scalar', "Integer")
+
+var _telling = "_tells$made "
+var _held = "band$held_twice"
+var _item_held_once = "_item_held_once$made"
+
+func LoneLoopTells(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    program = starting_program
+    if starting_program.context {
+        boolean = starting_program.context.boolean()
+        integer = starting_program.context.scalar_type("Integer")
+    }
+}
+
+func get_is_asked(): Boolean {
+    return checks.tells_the_lone_loops
+}
+
+func false_unless_held_once(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    held_once: Compiler.Value,
+    held_class: String,
+    way: String,
+    teller: Model.ClassModel,
+) {
+    var answering_false = HighIntermediaryRepresentation.Statements.Block(0)
+    tell(answering_false, "lone loop: one {held_class} is held twice, in {way}", teller)
+    answer_false_unless(block, held_once, answering_false)
+}
+
+func false_unless_the_item_held_once(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    held_once: Compiler.Value,
+    item: Compiler.Value,
+    element: Model.Type,
+    list_key: String,
+    teller: Model.ClassModel,
+) {
+    var answering_false = HighIntermediaryRepresentation.Statements.Block(0)
+    var members = program.model.classes_inside(element)
+    if element.kind == 'object' or members.is_empty {
+        tell(answering_false, "lone loop: one {element.name} is held twice, an item of {list_key}", teller)
+        answer_false_unless(block, held_once, answering_false)
+        return
+    }
+    var declared = HighIntermediaryRepresentation.Statements.Declare(_held, element, item, 0, "")
+    answering_false.statements.append(declared)
+    var index = 0
+    while index < members.count {
+        var member = members[index]
+        var tested = HighIntermediaryRepresentation.Values.LocalRead(element, _held)
+        var is_one = HighIntermediaryRepresentation.Values.Class.Membership(tested, member)
+        var naming = HighIntermediaryRepresentation.Statements.Block(0)
+        tell(naming, "lone loop: one {member.name} is held twice, an item of {list_key}", teller)
+        var choosing = HighIntermediaryRepresentation.Statements.If(is_one, naming, null, 0, "")
+        answering_false.statements.append(choosing)
+        index = index + 1
+    }
+    answer_false_unless(block, held_once, answering_false)
+}
+
+func loop_named(
+    owner: Model.ClassModel,
+    enclosing: Model.FunctionModel,
+    walk_shown: String,
+    path: String,
+    line: Integer,
+): String {
+    var written = path
+    if written.is_empty {
+        written = owner.file.path
+    }
+    var forward = written.replace("\\", "/")
+    var parts = forward.split("/")
+    crash parts.last != null
+    if walk_shown.is_empty {
+        return "{parts.last}:{line}: a loop in {owner.key}.{enclosing.name}"
+    }
+    return "{parts.last}:{line}: {walk_shown}"
+}
+
+# ../../../../documentation/optimizations.md#a-loop-over-a-lists-positions-whose-passes-write-only-what-they-alone-reach-runs-in-bands
+func false_unless_the_item_at(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    asked_list: Compiler.Value,
+    told_list: Compiler.Value,
+    list_class: Model.ClassModel,
+    position_name: String,
+    teller: Model.ClassModel,
+) {
+    var asking = list_class.function_named(_item_held_once)
+    if asking == null {
+        var made = Model.FunctionModel(
+            _item_held_once,
+            list_class.key,
+            boolean,
+            null,
+            null,
+            null,
+            null,
+            false,
+            false,
+            false,
+            false,
+        )
+        list_class.declared_functions.append(made)
+        asking = made
+    }
+    crash asking
+    var asked = List<Compiler.Value>()
+    var asked_position = HighIntermediaryRepresentation.Values.LocalRead(integer, position_name)
+    asked.append(asked_position)
+    var held_once = HighIntermediaryRepresentation.Values.Call(asking, asked_list, asked, "", "")
+    var answering_false = HighIntermediaryRepresentation.Statements.Block(0)
+    if not checks.tells_the_lone_loops {
+        answer_false_unless(block, held_once, answering_false)
+        return
+    }
+    var library_members = Symbols.LibraryMembers()
+    var reading = list_class.function_named(library_members.list_read_value)
+    crash reading
+    var element = list_class.bound_types["$element_type"]
+    crash element
+    var read_at = List<Compiler.Value>()
+    var position = HighIntermediaryRepresentation.Values.LocalRead(integer, position_name)
+    read_at.append(position)
+    var item = HighIntermediaryRepresentation.Values.Call(reading, told_list, read_at, "", "")
+    false_unless_the_item_held_once(block, held_once, item, element, list_class.shown, teller)
+}
+
+# ../../../../documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice
+func one_band_when(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    bands_name: String,
+    shared: Compiler.Value,
+    loop_name: String,
+    teller: Model.ClassModel,
+) {
+    var alone = HighIntermediaryRepresentation.Statements.Block(0)
+    var single = HighIntermediaryRepresentation.Values.WholeNumber(integer, 1, false)
+    var one = HighIntermediaryRepresentation.Statements.Assign(bands_name, single, 0)
+    alone.statements.append(one)
+    if checks.tells_the_lone_loops {
+        tell(alone, "lone loop: {loop_name} runs in order", teller)
+    }
+    var choosing = HighIntermediaryRepresentation.Statements.If(shared, alone, null, 0, "")
+    block.statements.append(choosing)
+}
+
+func answer_false_unless(
+    block: HighIntermediaryRepresentation.Statements.Block,
+    condition: Compiler.Value,
+    answering_false: HighIntermediaryRepresentation.Statements.Block,
+) {
+    var failing = HighIntermediaryRepresentation.Values.Negation(condition)
+    var no = HighIntermediaryRepresentation.Values.WholeNumber(boolean, 0, false)
+    var answered = HighIntermediaryRepresentation.Statements.Return(no, 0)
+    answering_false.statements.append(answered)
+    var checking = HighIntermediaryRepresentation.Statements.If(failing, answering_false, null, 0, "")
+    block.statements.append(checking)
+}
+
+func tell(block: HighIntermediaryRepresentation.Statements.Block, text: String, teller: Model.ClassModel) {
+    var name = "{_telling}{text}"
+    var telling = teller.function_named(name)
+    if telling == null {
+        var made = Model.FunctionModel(name, teller.key, boolean, null, null, null, null, false, false, false, false)
+        teller.declared_functions.append(made)
+        telling = made
+    }
+    crash telling
+    var own_type = teller.type_of_an_instance()
+    var own = HighIntermediaryRepresentation.Values.ThisRead(own_type)
+    var no_values = List<Compiler.Value>()
+    var told = HighIntermediaryRepresentation.Values.Call(telling, own, no_values, "", "")
+    var evaluated = HighIntermediaryRepresentation.Statements.Evaluate(told, 0)
+    block.statements.append(evaluated)
+}

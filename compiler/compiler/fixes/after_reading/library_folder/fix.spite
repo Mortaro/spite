@@ -4,32 +4,36 @@ var code = Printers.Spite.WrittenCode()
 var rule = Validators.Mapping.LibraryFolder.Validator()
 var no_folders = Mapping.FolderMap()
 var table = Symbols.SymbolTable(no_folders)
+var fixable = List<Mapping.MisplacedLibraryFolder>()
+var adds_the_load = false
+
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['named']
+}
 
 func must_run_after(): List<Class> {
     return [RootSettingsFile.Fix]
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'named'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
-}
-
-# ../../../../../documentation/packages.md#the-spite-folder-beside-the-program
-func fixed(starting_table: Symbols.SymbolTable) {
-    table = starting_table
-    table.map.misplaced_library_folders.each(fix_when_fixable)
+    table = being_fixed.symbols
+    fixable = List<Mapping.MisplacedLibraryFolder>()
+    table.map.misplaced_library_folders.each(keep_a_fixable)
     var load_answer = rule.check_the_load(table)
-    fallback load_answer.is_fixable
+    adds_the_load = load_answer.is_fixable
+    return adds_the_load or not fixable.is_empty
+}
+
+func rewrite(_being_fixed: Fixes.ProgramBeingFixed) {
+    fixable.each(move_it)
+    fallback adds_the_load
     add_the_load()
 }
 
-func fix_when_fixable(found: Mapping.MisplacedLibraryFolder) {
+func keep_a_fixable(found: Mapping.MisplacedLibraryFolder) {
     var answer = rule.check(found, table)
     fallback answer.is_fixable
-    move_it(found)
+    fixable.append(found)
 }
 
 # ../../../../../documentation/packages.md#the-spite-folder-beside-the-program

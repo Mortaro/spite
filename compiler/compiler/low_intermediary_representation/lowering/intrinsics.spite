@@ -28,6 +28,7 @@ var _state_allocations = 1104
 var _state_frees = 1112
 var _state_bytes = 1120
 var _first_items_of_a_list = 4
+var _telling = "_tells$made "
 var _most_bands = 64
 
 func Intrinsics(starting_lowering: FunctionLowering) {
@@ -516,6 +517,18 @@ func processor_count(): Lowered {
     return lowering.single(count)
 }
 
+# ../../../documentation/settings_and_plan.md#a-loop-that-runs-in-order-because-an-object-is-held-twice
+func told(name: String): Lowered {
+    var text = name.slice(_telling.length, name.length)
+    crash text != null
+    var label = lowering.text_label("spite: {text}\n")
+    var telling = LowIntermediaryRepresentation.Instructions.Stop(label, true)
+    telling.labels.append(label)
+    lowering.emit(telling)
+    var nothing = lowering.constant(0)
+    return lowering.single(nothing)
+}
+
 # ../../../documentation/optimizations.md#a-pass-whose-weight-is-a-guess-is-measured-on-its-first-item
 func ticks_now(): Lowered {
     var no_arguments = List<Integer>()
@@ -623,6 +636,16 @@ func settled_reload(): Lowered {
         var no_arguments = List<Integer>()
         var settled = LowIntermediaryRepresentation.Instructions.Call(-1, "_reload_settle", no_arguments, -1, false)
         lowering.emit(settled)
+    }
+    return Lowered(-1, -1)
+}
+
+# ../../../documentation/hot_reload.md#a-function-gets-its-jump-when-it-changes
+func called_with_the_threads(key: String): Lowered {
+    if lowering.state.program.stop_label >= 0 {
+        var no_arguments = List<Integer>()
+        var called = LowIntermediaryRepresentation.Instructions.Call(-1, key, no_arguments, -1, false)
+        lowering.emit(called)
     }
     return Lowered(-1, -1)
 }
@@ -952,6 +975,9 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
         var taking = ChunkParts(lowering)
         return taking.take(call)
     }
+    if call.function.name.starts_with(_telling) {
+        return told(call.function.name)
+    }
     if call.function.name == "_same_object$made" {
         var comparing = ChunkParts(lowering)
         return comparing.same(call)
@@ -1001,6 +1027,12 @@ func typed_access(call: HighIntermediaryRepresentation.Values.Call, key: String)
     }
     if call.function.name == library_members.hot_reload_settle_the_reload {
         return settled_reload()
+    }
+    if call.function.name == library_members.hot_reload_stop_the_other_threads {
+        return called_with_the_threads("_reload_stop_the_threads")
+    }
+    if call.function.name == library_members.hot_reload_let_the_other_threads_go {
+        return called_with_the_threads("_reload_let_the_threads_go")
     }
     if call.function.name == library_members.read_evaluate_print_loop_crashed_calling {
         return crashed_calling(call)

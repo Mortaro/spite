@@ -1,0 +1,304 @@
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+
+var state = FunctionLoweringState()
+var language_names = Model.LanguageNames()
+var library_members = Symbols.LibraryMembers()
+var tables = Dictionary<String, String>()
+var table_keys = Dictionary<String, List<Compiler.Value>>()
+var table_values = Dictionary<String, List<String>>()
+var objects = Dictionary<String, HighIntermediaryRepresentation.Values.MakeObject>()
+var labels = Dictionary<String, Integer>()
+var bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>
+
+var _word = 8
+
+func DescribedInTheData(
+    starting_state: FunctionLoweringState,
+    starting_bodies: Dictionary<String, HighIntermediaryRepresentation.HighFunction>,
+) {
+    state = starting_state
+    bodies = starting_bodies
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func reads(statements: List<Compiler.Statement>): Boolean {
+    fallback statements.all(is_a_step)
+    var names = objects.keys()
+    fallback names.all(is_written_whole)
+    return table_values.values().all(holds_only_made_objects)
+}
+
+func is_a_step(statement: Compiler.Statement): Boolean {
+    if statement.class == HighIntermediaryRepresentation.Statements.Declare {
+        return is_a_making(statement)
+    }
+    fallback statement.class == HighIntermediaryRepresentation.Statements.Evaluate
+    fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.Call
+    return is_an_entry(statement.value)
+}
+
+func is_a_making(declared: HighIntermediaryRepresentation.Statements.Declare): Boolean {
+    fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.MakeObject
+    var name = declared.name
+    fallback not tables.contains(name) and not objects.contains(name)
+    var kind = declared.value.value_type.name
+    if declared.value.constructor == null {
+        fallback declared.value.arguments.is_empty and is_a_whole_table(kind)
+        tables[name] = kind
+        table_keys[name] = List<Compiler.Value>()
+        table_values[name] = List<String>()
+        return true
+    }
+    objects[name] = declared.value
+    return true
+}
+
+func is_a_whole_table(kind: String): Boolean {
+    var model = state.layout.program.class_named(kind)
+    fallback model and model.bound_types.contains("$key_type")
+    var key_type = model.bound_types["$key_type"]
+    crash key_type
+    fallback key_type.kind == 'object' and key_type.name == "String"
+    var writing = ConstantTables(state)
+    return writing.is_written_whole(kind)
+}
+
+func is_an_entry(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == language_names.set_at_name
+    fallback not call.hashes_constant_texts and not call.compares_constant_keys
+    fallback call.receiver and call.receiver.class == HighIntermediaryRepresentation.Values.LocalRead
+    var keys = table_keys[call.receiver.name]
+    var values = table_values[call.receiver.name]
+    fallback keys != null and values != null
+    fallback call.arguments.count == 2
+    var key = call.arguments[0]
+    var value = call.arguments[1]
+    fallback key.class == HighIntermediaryRepresentation.Values.TextConstant and key.lives_in_data
+    fallback not names_a_key(keys, key.text)
+    fallback value.class == HighIntermediaryRepresentation.Values.LocalRead and objects.contains(value.name)
+    keys.append(key)
+    values.append(value.name)
+    return true
+}
+
+func names_a_key(keys: List<Compiler.Value>, text: String): Boolean {
+    var index = 0
+    while index < keys.count {
+        var held = keys[index]
+        if held.class == HighIntermediaryRepresentation.Values.TextConstant and held.text == text {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_only_made_objects(names: List<String>): Boolean {
+    return names.all(objects.contains)
+}
+
+# ../../../documentation/optimizations.md#a-class-object-is-static-data
+func is_written_whole(name: String): Boolean {
+    var making = objects[name]
+    crash making
+    crash making.constructor
+    var body = bodies[making.constructor.key]
+    fallback body
+    var kind = making.value_type.name
+    fallback not state.layout.is_back_held(kind) and not state.layout.columnar.contains(kind)
+    fallback state.layout.inline_stride_of(kind) == 0
+    var writing = StaticClassObjects(state)
+    writing.given = Dictionary<String, Compiler.Value>()
+    fallback body.body.statements.all(writing.is_a_plain_write)
+    fallback gives_the_arguments(writing, making, making.constructor)
+    var model = state.layout.program.class_named(kind)
+    crash model
+    return model.declared_attributes.all(writing.is_given_whole)
+}
+
+func gives_the_arguments(
+    writing: StaticClassObjects,
+    making: HighIntermediaryRepresentation.Values.MakeObject,
+    constructor: Model.FunctionModel,
+): Boolean {
+    var parameters = constructor.parameters
+    fallback parameters.count == making.arguments.count
+    var names = writing.given.keys()
+    var index = 0
+    while index < names.count {
+        var name = names[index]
+        var read = writing.given[name]
+        crash read
+        fallback read.class == HighIntermediaryRepresentation.Values.LocalRead
+        var position = writing.parameter_position(parameters, read.name)
+        fallback position != null
+        var argument = making.arguments[position]
+        crash argument
+        writing.given[name] = argument
+        index = index + 1
+    }
+    return true
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func takes_an_empty_table(attribute_name: String, making: HighIntermediaryRepresentation.Values.MakeObject): Boolean {
+    fallback making.constructor == null and making.arguments.is_empty
+    var kind = making.value_type.name
+    fallback is_a_whole_table(kind)
+    var name = made_name(attribute_name)
+    tables[name] = kind
+    table_keys[name] = List<Compiler.Value>()
+    table_values[name] = List<String>()
+    return true
+}
+
+func made_name(attribute_name: String): String {
+    return "made {attribute_name}"
+}
+
+func is_a_table(name: String): Boolean {
+    return tables.contains(name)
+}
+
+# ../../../documentation/optimizations.md#what-a-class-says-about-itself-is-data-of-the-executable
+func label_of_the_table(name: String): Integer {
+    var known = labels[name]
+    if known != null {
+        return known
+    }
+    var kind = tables[name]
+    var keys = table_keys[name]
+    var values = table_values[name]
+    crash kind != null and keys != null and values != null
+    var bytes = Buffer()
+    var label = state.data_label(bytes)
+    labels[name] = label
+    var writing = ConstantTables(state)
+    var place = writing.room_for(label, kind)
+    write_a_dictionary(writing, label, place, kind, keys, values)
+    return label
+}
+
+func write_a_dictionary(
+    writing: ConstantTables,
+    label: Integer,
+    place: Integer,
+    kind: String,
+    keys: List<Compiler.Value>,
+    values: List<String>,
+) {
+    write_the_head(label, place, kind)
+    write_the_keys(writing, label, place, kind, keys)
+    write_the_values(writing, label, place, kind, values)
+    write_the_slots(writing, label, place, kind, keys)
+}
+
+func has_a_part(kind: String, name: String): Boolean {
+    return state.layout.has_slot_named("{kind}.{name}")
+}
+
+func write_the_keys(writing: ConstantTables, label: Integer, place: Integer, kind: String, keys: List<Compiler.Value>) {
+    fallback has_a_part(kind, library_members.dictionary_keys)
+    var keys_at = writing.part_of(label, place, kind, library_members.dictionary_keys)
+    var keys_kind = writing.type_of_the_part(kind, library_members.dictionary_keys)
+    var key_items = write_a_list(writing, label, keys_at, keys_kind, keys.count)
+    fallback key_items != null
+    var key_index = 0
+    while key_index < keys.count {
+        var key = keys[key_index]
+        if key.class == HighIntermediaryRepresentation.Values.TextConstant {
+            var objects_writing = StaticClassObjects(state)
+            objects_writing.point_at_a_text(label, key_items + key_index * _word, key.text)
+        }
+        key_index = key_index + 1
+    }
+}
+
+func write_the_values(writing: ConstantTables, label: Integer, place: Integer, kind: String, values: List<String>) {
+    fallback has_a_part(kind, library_members.dictionary_held_values)
+    var values_at = writing.part_of(label, place, kind, library_members.dictionary_held_values)
+    var values_kind = writing.type_of_the_part(kind, library_members.dictionary_held_values)
+    var value_items = write_a_list(writing, label, values_at, values_kind, values.count)
+    fallback value_items != null
+    var value_index = 0
+    while value_index < values.count {
+        var value = values[value_index]
+        var object_label = label_of_the_object(value)
+        state.note_a_pointer_to(label, value_items + value_index * _word, object_label, 0)
+        value_index = value_index + 1
+    }
+}
+
+func write_the_slots(
+    writing: ConstantTables,
+    label: Integer,
+    place: Integer,
+    kind: String,
+    keys: List<Compiler.Value>,
+) {
+    fallback has_a_part(kind, library_members.dictionary_slots)
+    var slots = StaticSlots(keys)
+    var slots_at = writing.part_of(label, place, kind, library_members.dictionary_slots)
+    var filled_at = writing.write_a_buffer(label, slots_at, slots.byte_count)
+    var bytes = state.bytes_at(label)
+    crash bytes != null
+    slots.write_into(bytes, filled_at)
+    writing.write_a_count(label, place, kind, library_members.dictionary_slot_count, slots.slot_count)
+    writing.write_a_count(label, place, kind, library_members.dictionary_shift, slots.shift)
+}
+
+func write_a_list(writing: ConstantTables, label: Integer, place: Integer, kind: String, count: Integer): Integer? {
+    write_the_head(label, place, kind)
+    writing.write_a_count(label, place, kind, library_members.length, count)
+    writing.write_a_count(label, place, kind, library_members.list_capacity, count)
+    fallback has_a_part(kind, library_members.buffer)
+    var buffer_at = writing.part_of(label, place, kind, library_members.buffer)
+    return writing.write_a_buffer(label, buffer_at, count * _word)
+}
+
+func label_of_the_object(name: String): Integer {
+    var known = labels[name]
+    if known != null {
+        return known
+    }
+    var making = objects[name]
+    crash making
+    var kind = making.value_type.name
+    var size = state.layout.made_size_of(kind)
+    var bytes = Buffer()
+    var index = 0
+    while index < size {
+        bytes.append(0)
+        index = index + 1
+    }
+    var label = state.data_label(bytes)
+    labels[name] = label
+    write_the_head(label, 0, kind)
+    crash making.constructor
+    var body = bodies[making.constructor.key]
+    crash body
+    var writing = StaticClassObjects(state)
+    writing.given = Dictionary<String, Compiler.Value>()
+    crash body.body.statements.all(writing.is_a_plain_write)
+    crash gives_the_arguments(writing, making, making.constructor)
+    var model = state.layout.program.class_named(kind)
+    crash model
+    var attribute_index = 0
+    while attribute_index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[attribute_index]
+        writing.write_an_attribute(label, attribute)
+        attribute_index = attribute_index + 1
+    }
+    return label
+}
+
+func write_the_head(label: Integer, place: Integer, kind: String) {
+    var bytes = state.bytes_at(label)
+    crash bytes != null
+    if state.layout.has_a_class_word(kind) {
+        var class_id: Long = state.class_number(kind)
+        bytes.write_long_little_endian_at(place, class_id)
+        state.note_a_class_word(label, place, kind)
+    }
+    bytes.write_long_little_endian_at(place + 8, state.layout.immortal_count)
+}

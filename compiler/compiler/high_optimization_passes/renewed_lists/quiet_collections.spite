@@ -53,12 +53,12 @@ func may_tell_a_subscriber(of_type: Model.Type): Boolean {
 
 func holds_what_may_drop(item_class: Model.ClassModel): Boolean {
     var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
-    var writes = HighOptimizationPasses.BandedLoops.Owned.Writes(program, bodies)
+    var exit_drops = HighOptimizationPasses.BandedLoops.Owned.ExitDrops(program, bodies)
     var seen = List<String>()
     var held_types = item_class.bound_types.values()
     var index = 0
     while index < held_types.count {
-        if writes.drops_at_exit(held_types[index], seen) {
+        if exit_drops.may_run(held_types[index], seen) {
             return true
         }
         index = index + 1

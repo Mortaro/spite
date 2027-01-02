@@ -539,6 +539,17 @@ func Kernel32() {
         ],
         DynamicLibrary.CInt,
     )
+    _library.declarations["query_job_information"] = DynamicLibrary.FunctionDeclaration(
+        "QueryInformationJobObject",
+        [
+            DynamicLibrary.Argument("job", DynamicLibrary.CPointer),
+            DynamicLibrary.Argument("kind", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("information", Buffer),
+            DynamicLibrary.Argument("size", DynamicLibrary.CInt),
+            DynamicLibrary.Argument("returned", DynamicLibrary.CPointer),
+        ],
+        DynamicLibrary.CInt,
+    )
     _library.declarations["process_times"] = DynamicLibrary.FunctionDeclaration(
         "GetProcessTimes",
         [
@@ -604,6 +615,13 @@ func Kernel32() {
         "ResumeThread",
         [
             DynamicLibrary.Argument("thread", DynamicLibrary.CPointer),
+        ],
+        Nothing,
+    )
+    _library.declarations["set_event"] = DynamicLibrary.FunctionDeclaration(
+        "SetEvent",
+        [
+            DynamicLibrary.Argument("event", DynamicLibrary.CPointer),
         ],
         Nothing,
     )
@@ -1353,6 +1371,17 @@ func procedure_address(module: Long, name: String): Long {
     return call.call()
 }
 
+# https://github.com/mortaro/spite/blob/master/documentation/testing.md#each-test-runs-on-its-own
+func _query_job_information(job: Long, kind: Integer, information: Buffer, size: Integer, returned: Long): Integer {
+    var call = DynamicLibrary.Call(_library.declarations["query_job_information"])
+    call.arguments["job"] = job
+    call.arguments["kind"] = kind
+    call.arguments["information"] = information
+    call.arguments["size"] = size
+    call.arguments["returned"] = returned
+    return call.call()
+}
+
 func process_exit_code(process: Long, exit_code: Buffer): Integer {
     var call = DynamicLibrary.Call(_library.declarations["process_exit_code"])
     call.arguments["process"] = process
@@ -1427,6 +1456,12 @@ func reset_event(event: Long) {
 func resume_thread(thread: Long) {
     var call = DynamicLibrary.Call(_library.declarations["resume_thread"])
     call.arguments["thread"] = thread
+    call.call()
+}
+
+func set_event(event: Long) {
+    var call = DynamicLibrary.Call(_library.declarations["set_event"])
+    call.arguments["event"] = event
     call.call()
 }
 

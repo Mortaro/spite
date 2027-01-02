@@ -17,6 +17,7 @@ var _waiting_since: Instant? = null
 var _passed_over = Dictionary<String, Boolean>()
 var _written_count = 0
 var _looks_every = 64
+var _gives_way_each_time = false
 var _made_count = 0
 var _made_when_asked = 0
 var _made_when_told = 0
@@ -73,6 +74,19 @@ func let_the_next_one_read() {
     fallback turn.is_waited_for()
     write_what_waits()
     turn.give_way()
+}
+
+# ../../documentation/cache.md#a-class-found-later-is-read-in-a-turn-of-its-own
+func let_others_in_between() {
+    fallback turn.is_held
+    fallback _gives_way_each_time or turn.is_waited_for()
+    write_what_waits()
+    turn.give_way()
+}
+
+# ../../documentation/cache.md#a-class-found-later-is-read-in-a-turn-of-its-own
+func give_way_each_time(gives: Boolean) {
+    _gives_way_each_time = gives
 }
 
 func kept_entry(entry_name: String): Buffer? {

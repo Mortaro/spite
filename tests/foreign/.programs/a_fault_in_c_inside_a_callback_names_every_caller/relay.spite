@@ -1,0 +1,49 @@
+singleton
+
+uses build = Build()
+
+var fixture = DynamicLibrary()
+var callback: Long = 0
+var deepest = 2
+
+func Relay() {
+    var opened = fixture.load_file(library_file)
+    crash opened
+    fixture.declarations["call_back"] = DynamicLibrary.FunctionDeclaration(
+        "call_back",
+        [DynamicLibrary.Argument("callback", Long), DynamicLibrary.Argument("value", Long)],
+        Long,
+    )
+    fixture.declarations["write_nowhere"] = DynamicLibrary.FunctionDeclaration(
+        "write_nowhere",
+        [DynamicLibrary.Argument("value", Long)],
+        Long,
+    )
+}
+
+func get_library_file(): String {
+    if build.target_operating_system == 'linux' {
+        return "fixture.so"
+    }
+    return "fixture.dll"
+}
+
+func through_c(depth: Long): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["call_back"])
+    call.arguments["callback"] = callback
+    call.arguments["value"] = depth
+    return call.call()
+}
+
+func called_back(depth: Long): Long {
+    if depth < deepest {
+        return through_c(depth + 1)
+    }
+    return written_nowhere(depth)
+}
+
+func written_nowhere(depth: Long): Long {
+    var call = DynamicLibrary.Call(fixture.declarations["write_nowhere"])
+    call.arguments["value"] = depth
+    return call.call()
+}

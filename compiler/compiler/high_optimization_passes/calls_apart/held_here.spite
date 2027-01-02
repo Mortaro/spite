@@ -1,0 +1,107 @@
+# ../../../documentation/proofs.md#an-object-the-function-still-uses-is-not-asked-about
+
+var name = ""
+var holder: Work? = null
+
+var _walk = Proofs.FixpointLoops.ValueWalk()
+var _uses = HighIntermediaryRepresentation.Ownership.Uses()
+var _statements: List<Compiler.Statement>
+var _after: List<Compiler.Statement>
+
+func HeldHere(body: HighIntermediaryRepresentation.Statements.Block, last: Compiler.Statement) {
+    _statements = _walk.statements_in(body)
+    _after = List<Compiler.Statement>()
+    var is_after = false
+    var index = 0
+    while index < _statements.count {
+        var statement = _statements[index]
+        if is_after {
+            _after.append(statement)
+        }
+        is_after = is_after or statement === last
+        index = index + 1
+    }
+}
+
+func finds_one(works: List<Work>, walks: BandedLoops.Owned.Walks): Boolean {
+    var index = 0
+    while index < works.count {
+        var work = works[index]
+        if holds_what_it_writes(work, walks) {
+            holder = work
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func holds_what_it_writes(work: Work, walks: BandedLoops.Owned.Walks): Boolean {
+    fallback not work.root_name.is_empty
+    var followed = [work.root_name]
+    var index = 0
+    while index < followed.count {
+        var made = making_of(followed[index])
+        if made {
+            name = used_after(made, walks, followed)
+            if not name.is_empty {
+                return true
+            }
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func used_after(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    walks: BandedLoops.Owned.Walks,
+    followed: List<String>,
+): String {
+    var index = 0
+    while index < made.arguments.count {
+        var argument = made.arguments[index]
+        if argument.class == HighIntermediaryRepresentation.Values.LocalRead and is_asked_about(made, argument, walks) {
+            if _uses.in_statements_from(_after, 0, argument.name) > 0 {
+                return argument.name
+            }
+            if not followed.contains(argument.name) {
+                followed.append(argument.name)
+            }
+        }
+        index = index + 1
+    }
+    return ""
+}
+
+func is_asked_about(
+    made: HighIntermediaryRepresentation.Values.MakeObject,
+    handed: HighIntermediaryRepresentation.Values.LocalRead,
+    walks: BandedLoops.Owned.Walks,
+): Boolean {
+    var model = walks.program.model.class_named(made.value_type.name)
+    fallback model
+    var index = 0
+    while index < model.declared_attributes.count {
+        var attribute = model.declared_attributes[index]
+        if attribute.attribute_type.is_the_same_as(handed.value_type) and walks.is_walked(attribute) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func making_of(local_name: String?): HighIntermediaryRepresentation.Values.MakeObject? {
+    fallback local_name != null
+    var index = 0
+    while index < _statements.count {
+        var statement = _statements[index]
+        if statement.class == HighIntermediaryRepresentation.Statements.Declare and statement.name == local_name {
+            fallback statement.value and statement.value.class == HighIntermediaryRepresentation.Values.MakeObject
+            return statement.value
+        }
+        index = index + 1
+    }
+    return null
+}

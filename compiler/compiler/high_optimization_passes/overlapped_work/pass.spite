@@ -10,6 +10,8 @@ var context = HighIntermediaryRepresentation.Building.Context(no_program, no_res
 var values = HighIntermediaryRepresentation.Building.Values(context)
 var no_high = HighIntermediaryRepresentation.HighProgram(no_program)
 var building = HighOptimizationPasses.FunctionBuilding(no_high)
+var high_program: HighIntermediaryRepresentation.HighProgram? = null
+var path = ""
 var weights = Proofs.WorkWeights(no_high)
 var uses = HighIntermediaryRepresentation.Ownership.Uses()
 var least_weight = 1000000
@@ -28,6 +30,7 @@ func should_run(high: HighIntermediaryRepresentation.HighProgram): Boolean {
 func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     crash high.context
     context = high.context
+    high_program = high
     values = HighIntermediaryRepresentation.Building.Values(context)
     building = HighOptimizationPasses.FunctionBuilding(high)
     weights = Proofs.WorkWeights(high)
@@ -35,6 +38,11 @@ func optimized(high: HighIntermediaryRepresentation.HighProgram) {
     var index = 0
     while index < built.count {
         var function = built[index]
+        var owner = context.program.class_named(function.function.owner)
+        path = ""
+        if owner {
+            path = owner.file.path
+        }
         overlap_in_block(function.body)
         index = index + 1
     }
@@ -156,6 +164,7 @@ func work_at(
 func overlapped(block: HighIntermediaryRepresentation.Statements.Block, places: List<Integer>) {
     var last = places.last
     crash last != null
+    note_at_once(block, places)
     var index = 0
     while index < places.count - 1 {
         var place = places[index]
@@ -166,6 +175,30 @@ func overlapped(block: HighIntermediaryRepresentation.Statements.Block, places: 
         }
         index = index + 1
     }
+}
+
+# ../../../documentation/optimizations.md#calls-in-a-row-that-write-apart-run-at-once
+func note_at_once(block: HighIntermediaryRepresentation.Statements.Block, places: List<Integer>) {
+    fallback high_program and not path.is_empty
+    var key_names = Model.KeyNames()
+    var names = List<String>()
+    var line = 0
+    var index = 0
+    while index < places.count {
+        var place = places[index]
+        var work = work_at(block, place)
+        var statement = block.statements[place]
+        if work and statement.class == HighIntermediaryRepresentation.Statements.Declare {
+            names.append("`{key_names.last_piece_of(work.function.owner, ".")}.{work.function.name}`")
+            if line == 0 {
+                line = statement.line
+            }
+        }
+        index = index + 1
+    }
+    high_program.calls_at_once_paths.append(path)
+    high_program.calls_at_once_lines.append(line)
+    high_program.calls_at_once_texts.append("{names.join(", ")} run at once: each only computes a number")
 }
 
 # ../../../documentation/proofs.md#a-value-no-other-thread-writes-leaves-its-loop

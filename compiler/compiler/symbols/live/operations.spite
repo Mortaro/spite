@@ -203,18 +203,33 @@ func filled_in(answer: String, tree: AbstractSyntaxTree.Shapes.SourceFile, writt
     return answered
 }
 
+# ../../../../documentation/markup.md#a-list-in-a-class-with-a-generic
 func given_types(written: String): List<String> {
-    var pair = watches.item_of(written, "Dictionary<")
-    if pair.is_empty {
-        var item = watches.item_of(written, "List<")
-        return [item]
+    var given = List<String>()
+    var opening = written.index_of("<")
+    fallback opening != null and written.ends_with(">")
+    var depth = 0
+    var start = opening + 1
+    var last = written.length - 1
+    var index = start
+    while index < last {
+        var character = written.slice(index, index + 1)
+        if character == "<" {
+            depth = depth + 1
+        } else if character == ">" {
+            depth = depth - 1
+        } else if character == "," and depth == 0 {
+            add_a_given(given, written, start, index)
+            start = index + 1
+        }
+        index = index + 1
     }
-    var comma = pair.index_of(", ")
-    fallback comma != null
-    var pair_length = pair.length
-    var key = pair.slice(0, comma)
-    var value = pair.slice(comma + 2, pair_length)
-    crash key != null
-    crash value != null
-    return [key, value]
+    add_a_given(given, written, start, last)
+    return given
+}
+
+func add_a_given(given: List<String>, written: String, start: Integer, end: Integer) {
+    var piece = written.slice(start, end)
+    crash piece != null
+    given.append(piece.trimmed)
 }
