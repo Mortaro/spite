@@ -196,8 +196,21 @@ func rewritten(value: Compiler.Value): Compiler.Value {
         }
     } else if value.class == HighIntermediaryRepresentation.Values.PresenceTest and item_of(value.tested) {
         return HighIntermediaryRepresentation.Values.WholeNumber(value.value_type, 1, false)
+    } else if value.class == HighIntermediaryRepresentation.Values.Call and is_a_missing_entry(value) {
+        return HighIntermediaryRepresentation.Values.NullConstant(value.value_type)
     }
     return value
+}
+
+func is_a_missing_entry(call: HighIntermediaryRepresentation.Values.Call): Boolean {
+    fallback call.function.name == language_names.get_at_name and call.arguments.count == 1
+    var held = call.receiver
+    fallback held.class == HighIntermediaryRepresentation.Values.AttributeRead and is_read_quietly(held.object)
+    var found = entries[held.attribute.key]
+    fallback found
+    var named_by = name_of_a_key(call.arguments[0])
+    fallback named_by
+    return not found.contains(named_by)
 }
 
 func folded_read(

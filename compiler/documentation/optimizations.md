@@ -3492,6 +3492,9 @@ func third_name(): String {
 - the list is the default of an attribute nothing writes, each item is an object made there from numbers and texts written out, and [every read of the
   list is a plain one](proofs.md#a-list-of-constants-nothing-changes), so nothing appends to it or takes from it;
 - the place is written out and inside the list. It is read directly, or through a local that is declared once and never assigned;
+- a dictionary goes the same way, when its keys are texts or whole numbers written out and every read of it is `[key]`, `contains` or
+  `count`: `pantry.by_name["pear"].name` is the name the jar was made with, and a key it doesn't hold is `null`, so
+  `pantry.by_name["cherry"] != null` is `false` with no lookup;
 - the attribute read holds a number, a `Boolean`, an enum's value or a text, and no line of the program writes it after its object is made, of any object of that class.
 
 **When it does not apply** the read stays as written: `door.layers` when some line says `door.layers = 2`, a place past the end, a list something is
@@ -3501,7 +3504,8 @@ appended to, and an attribute that holds another object, a decimal or `null`.
 
 - **Lives in**: `high_optimization_passes/constant_tables/object_entries.spite`.
 - **Checked by**: tests/lists/a_read_through_a_constant_list_of_objects, which counts the makings left in the optimised code: none of a
-  tint that is only read, and every one of a list something is appended to.
+  tint that is only read, and every one of a list something is appended to; tests/dictionaries/a_read_through_a_constant_dictionary_of_objects,
+  which finds no lookup left in a dictionary of jars, and finds one in a dictionary something writes into and in one whose scale gets heavier.
 
 ## A constant table is read while compiling
 
@@ -3571,11 +3575,13 @@ compiling, the way [a making is run](proofs.md#a-making-that-runs-to-its-end-on-
 comes to as if it were written out in the source. From there on it's [a list of
 constants](#a-list-of-constants-nothing-changes-is-made-once): it stands in the executable's data, no object has a slot for it, and
 the constructor is empty (mortaro/spite#78). A list that a function answers goes the same way: `var _remainders = made_table()`. So does a list of texts, also when the loop puts each
-of them together (`_names.append("{letter}{row}")`).
+of them together (`_names.append("{letter}{row}")`), and a dictionary whose keys are texts or whole numbers (`_squares[index] = index * index`): the
+compiler writes it out in the order the run put its keys in, so `keys()` and a walk over it answer as before.
 
 **When it applies**, in a release build:
 
-- the list holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them, or at most 256 texts;
+- the list, or the dictionary's values, holds whole numbers, `Boolean`s or an enum's values, at most 4,096 of them, or at most 256 texts; a
+  dictionary's keys are texts or whole numbers, with the same limits;
 - it could stand in the data [if it were written out](#a-list-of-constants-nothing-changes-is-made-once). If not, the loop stays as it is
   written, since a loop is shorter than its numbers;
 - its default is one call, or the constructor fills it. Such a constructor is the only one of its class, takes no
@@ -3586,6 +3592,8 @@ of them together (`_names.append("{letter}{row}")`).
 
 The run is `constant_tables/worked_out_tables.spite`, asked by the pass `constant_tables`; `filled_tables.spite` finds the constructors, and
 takes a change back if the list can't be shared after all.
+
+- **Checked by**: tests/memory/a_table_the_program_fills_is_worked_out, tests/memory/a_dictionary_the_program_fills_is_worked_out
 
 ## Dense, aligned slots
 
