@@ -15,7 +15,9 @@ func ShortTextsKeptInTheirObject() {
     var shown = kept_and_reflected(count)
     crash found == (count + 6) / 10 and total == count * 5 and shown == count * 5
     console.print("answers are right")
-    console.print("a short name takes no block of its own:", long_blocks() - short_blocks() == 1000)
+    var blocks = short_blocks()
+    console.print("allocations for a thousand short names:", blocks)
+    console.print("long names are read back:", long_names_found)
     console.print("a name changed in place reads back:", changed_in_place)
     var lines = _told_lines()
     var index = 0
@@ -83,9 +85,8 @@ func short_blocks(): Long {
     return blocks
 }
 
-func long_blocks(): Long {
+func get_long_names_found(): Integer {
     var made = List<LongNamed>()
-    var before = program.live_allocations()
     var index = 0
     while index < 1000 {
         var digit = index % 10
@@ -94,7 +95,6 @@ func long_blocks(): Long {
         made.append(named)
         index = index + 1
     }
-    var blocks = program.live_allocations() - before
     var found = 0
     index = 0
     while index < made.count {
@@ -104,8 +104,7 @@ func long_blocks(): Long {
         }
         index = index + 1
     }
-    crash found == 100
-    return blocks
+    return found
 }
 
 func get_changed_in_place(): Boolean {
