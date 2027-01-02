@@ -221,7 +221,7 @@ func value_text(value: Compiler.Value?): String {
 }
 
 func function_fact_text(fact: HighIntermediaryRepresentation.Values.Function.Fact): String {
-    var names = fact.asked_functions.map_keys()
+    var names = fact.asked_functions.map_key()
     var asked = names.join(", ")
     return "{fact.question} {fact.slot} of {asked}: {fact.answer}"
 }
@@ -246,11 +246,11 @@ func make_text(made: HighIntermediaryRepresentation.Values.MakeObject): String {
 func operation_text(operation: HighIntermediaryRepresentation.Values.MachineOperation): String {
     var links = [operation]
     var lowest = operation
-    var next = operation_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = operation_left_link_of(lowest)
+        next = lowest.left_link
     }
     var written = value_text(lowest.left)
     var index = links.count - 1
@@ -262,14 +262,6 @@ func operation_text(operation: HighIntermediaryRepresentation.Values.MachineOper
         index = index - 1
     }
     return written
-}
-
-func operation_left_link_of(
-    operation: HighIntermediaryRepresentation.Values.MachineOperation,
-): HighIntermediaryRepresentation.Values.MachineOperation? {
-    var left = operation.left
-    fallback left.class == HighIntermediaryRepresentation.Values.MachineOperation
-    return left
 }
 
 func link_text(operation: HighIntermediaryRepresentation.Values.MachineOperation, left: String, right: String): String {

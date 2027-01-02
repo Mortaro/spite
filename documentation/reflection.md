@@ -86,6 +86,12 @@ An instance's `.class` folds too when its type has one class: `troll.class == Mo
 instance is something a call answers, `next_monster().class == Monster` still calls `next_monster` once, and only the
 class is known.
 
+### A class lists its declarations
+
+A class, a type and a union's member class also answer `.function_declarations` and `.attribute_declarations`: dictionaries by
+name of `FunctionDeclaration`s and `AttributeDeclaration`s, private ones included. An instance answers `.functions` and `.attributes`,
+its own bound functions and attribute values, so the same name no longer means two things.
+
 ```gdscript title=class_and_instance/monster.spite
 var name = "troll"
 var health = 10
@@ -439,8 +445,9 @@ answers, typed from the declaration (`var worth = call.call()` is an `Integer` f
 
 Calling a class known only while running makes an object of it, of the classes the compiler can make there, wherever
 the class object is held: `part()` with `part: Class`, an attribute `kind()`, or `thing.class()`. What it answers
-is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through, and
-`if made.class == Gear` narrows it. Asking `made` for an attribute or a function that type doesn't
+is a `Console.Shown`, the library's `type` every class fits, so the program says what it uses it through:
+`fallback part.satisfies_type(Geared)` before `part()` makes a `Geared` ([a class handed over is narrowed
+first](#a-class-handed-over-is-narrowed-first)), and `if made.class == Gear` narrows what was made. Asking `made` for an attribute or a function that type doesn't
 have is refused, and the error says that the class is known only while running and what to write instead. A copy of a generic class `Class.instances` lists (`Custom<Glow>`) is made
 the same way. It halts, saying why, for the program's entry class and for a class whose constructor takes arguments. In a walk over classes each copy knows its class, so `part()` there is that class.
 
@@ -881,6 +888,25 @@ its objects have belongs to an object, which 'held()' makes`. A declaration's cl
 are compared the same way, and stay what they are: `attribute.class.name` inside `if attribute.class == Rock`, and
 `alive.returns.name` inside `if alive.returns == Boolean`.
 
+What a function declares as its answer may be a class, a `type` or a union, and the last two have members of their own. A `switch` over it reaches them:
+
+```gdscript piece
+func members_of(declared: FunctionDeclaration): String {
+    var answer = declared.returns
+    switch answer {
+        Type: return told(answer)
+        Union: return told_of_a_union(answer)
+        Class: return answer.name
+    }
+}
+```
+
+There `told(described: Type)` reads `described.attributes`, and `told_of_a_union(described: Union)` reads `described.members`.
+
+`==` asks which class a held class or a declared answer is. Whether it fits a `type` is another question, and `satisfies_type`
+asks it: `alive.returns.satisfies_type(Named)`. A class is never equal to a type, so `alive.returns == Named` is
+written as that for you ([self_healing.md](self_healing.md)), however the class is reached.
+
 A parameter whose type is a `type` or a union may be handed a class too, as `console.print(rock.class)` does. There
 `value.class == Rock` asks what was handed in, as it does of any other value: a `Rock()` answers yes, and the class
 `Rock` itself answers no.
@@ -1309,11 +1335,66 @@ Asked of a named value's class, `held.class.satisfies_type(Named)`, it is how a 
 ([control_flow.md](control_flow.md#a-value-narrowed-by-a-type-it-may-fit)): inside the `if`, `held` reads as a
 `Named`. Each copy of a function taking a `type` folds it, and where the value's class is known only at run time it
 compares that class with the classes that reach that place and fit, a list made while compiling, with nothing searched
-while running. A class is never compared with a type, so `held.class == Named` isn't a way to ask this. The class of
+while running. Asked of a class handed over that is known only while running, `given.satisfies_type(Named)` is
+answered while running ([below](#a-class-handed-over-is-narrowed-first)). A class is never compared with a type, so `held.class == Named` and `kind == Named` are not ways to ask this, and the compiler writes `satisfies_type` for them. The class of
 anything else known only at run time, such as a call's answer, is an error that names the
 form (`'first_shown().class.satisfies_type(...)' asks of a class known only at run time, which is answered
 for the class of a named value: hold the value in a local first and ask 'held.class.satisfies_type(Number)', which
 narrows 'held' to that type inside an 'if'`), and so is an argument that is not a type's name.
+
+### A class handed over is narrowed first
+
+A function that takes a `Class` can make an object of it with `given()`. What that object has is known only once the
+class is narrowed to a type, so the function asks first, with a `fallback`, a `crash` or an `if`:
+
+```gdscript title=handed_over/handed_over.spite entry
+type Sounding {
+    sound: String
+}
+
+uses console = Console()
+
+func HandedOver() {
+    told(Cat)
+    told(Fish)
+}
+
+func told(given: Class) {
+    fallback given.satisfies_type(Sounding)
+    var made = given()
+    console.print("got", made.sound)
+}
+```
+```gdscript title=handed_over/cat.spite
+var sound = "meow"
+```
+```gdscript title=handed_over/fish.spite
+var fins = 2
+```
+```output
+got meow
+```
+
+After the check `given()` makes a `Sounding`. `fallback given == Cat` narrows it to that one class. What every class has
+needs no check: `given.name`, `given.functions`, and making the object. Without the check, reading `made.sound`,
+calling a function of `made` or handing it where a type is wanted is an error that names the line to write:
+`'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type:
+write 'fallback given.satisfies_type(Sounding)' before 'given()', or 'fallback given == Cat' for that class alone`.
+Handed on, returned or kept where a `Sounding` is wanted, it is `'given' is a class handed over, so what 'given()'
+makes is not known to be a Sounding until the class is narrowed: write 'fallback given.satisfies_type(Sounding)' before
+'given()'`. What every value fits, such as `console.print(made)` or a `Console.Shown`, takes it as it is.
+
+The rule is the same in every copy the compiler makes for one class, in a generic class and in a template, so a
+function is right or wrong whatever class it is called with. An `if` narrows its own branch, and the code after it when
+its other branch leaves. A check behind `given()` comes too late for what was made before it: make the object after the
+check.
+
+The check works the same when the class is known only while running, as for the items of a `List<Class>` the program
+fills. There the class carries its fingerprint, a number worked out while compiling, and the check compares it with
+those of the classes that fit, so nothing is searched by name, and a type nobody asks about costs nothing. A function
+nobody calls is checked that way under `--validate-unreached`, so a misspelled `made.sond` behind the check is told.
+What the constructor needs can't be said by a type, so a class whose constructor takes arguments is still judged for
+each class handed over.
 
 ### Whether a union satisfies a type
 
@@ -1445,7 +1526,7 @@ func EnumDeclarations() {
     var tail = described.values["tail"]
     crash tail
     console.print(tail.name, tail.number, tail.index)
-    var names = described.values().keys().join(" ")
+    var names = described.values.keys().join(" ")
     console.print(names)
 }
 ```
@@ -1660,7 +1741,7 @@ writes: position, trail
 ```
 
 A call into another class adds what that function reads and writes, on whatever object it runs: `render` below reads
-`name` and `health` of `Character` through `character.describe()`, and `hit` writes `health` and `log` through
+`name` and `health` of `Character` through `character.describe`, and `hit` writes `health` and `log` through
 `character.hurt(1)` (and `character`, the attribute it called a changing function on). Through a `type`, a call
 reaches every class that fills it, and a function handed to a call (`items.each(describe)`) counts as called there.
 The standard library's own attributes are never listed.
@@ -1721,7 +1802,7 @@ var health = 10
 var armor = 2
 var log = List<String>()
 
-func describe(): String {
+func get_describe(): String {
     return "{name} ({health})"
 }
 
@@ -1735,7 +1816,7 @@ var character = Character()
 var color = "white"
 
 func render(): String {
-    var described = character.describe()
+    var described = character.describe
     return "{described} in {color}"
 }
 
@@ -2199,6 +2280,10 @@ answering a `Boolean`, `var` locals, `fallback`s (the rest answers only where th
 whose one statement returns `true` or `false`, ending in a `return`:
 
 ```gdscript piece
+type Sized {
+    size: Integer
+}
+
 func read_if_sized(part: Class) {
     if is_sized(part) {
         var reader = Reader<part>()

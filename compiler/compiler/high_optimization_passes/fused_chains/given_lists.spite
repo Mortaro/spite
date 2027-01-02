@@ -4,14 +4,13 @@ var body = HighIntermediaryRepresentation.Statements.Block(0)
 var is_waiting = false
 var chain: Chain
 var program_steps: ProgramSteps
-var in_order: InOrder
+var in_order = InOrder()
 
 var _uses = HighIntermediaryRepresentation.Ownership.Uses()
 
-func GivenLists(starting_chain: Chain, starting_program_steps: ProgramSteps, starting_in_order: InOrder) {
+func GivenLists(starting_chain: Chain, starting_program_steps: ProgramSteps) {
     chain = starting_chain
     program_steps = starting_program_steps
-    in_order = starting_in_order
 }
 
 # ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
@@ -63,11 +62,11 @@ func hands_on(statements: List<Compiler.Statement>, index: Integer): Boolean {
     fallback given.class == HighIntermediaryRepresentation.Values.Call
     fallback program_steps.list_class_of(given.value_type)
     var name = declared.name
-    fallback _uses.in_block(body, name) == _uses.many + 1
     var next = statements[index + 1]
     crash next
+    fallback takes_the_local(next, name)
+    fallback _uses.in_block(body, name) == _uses.many + 1
     var taking = value_of(next)
-    fallback taking.class == HighIntermediaryRepresentation.Values.Call
     var handed = with_given(taking, name, given)
     fallback handed.class == HighIntermediaryRepresentation.Values.Call
     var asked = program_steps.converted(handed)
@@ -76,13 +75,20 @@ func hands_on(statements: List<Compiler.Statement>, index: Integer): Boolean {
         is_waiting = true
         return false
     }
-    if not chain.is_a_chain {
-        in_order.note_the_refused(asked, program_steps.refusals, next.line)
-        return false
-    }
-    fallback in_order.may_merge(chain.steps, next.line)
+    fallback chain.is_a_chain and in_order.may_merge(chain.steps)
     set_the_value(next, handed)
     return true
+}
+
+# ../../../documentation/optimizations.md#a-function-a-program-writes-joins-a-chain
+func takes_the_local(statement: Compiler.Statement, name: String): Boolean {
+    var taking = value_of(statement)
+    fallback taking.class == HighIntermediaryRepresentation.Values.Call
+    var first = program_steps.first_list_of(taking)
+    while first.class == HighIntermediaryRepresentation.Values.Call {
+        first = program_steps.first_list_of(first)
+    }
+    return _uses.is_the_local(first, name)
 }
 
 func value_of(statement: Compiler.Statement): Compiler.Value? {

@@ -1,0 +1,74 @@
+# ../../../documentation/optimizations.md#a-heavy-filter-runs-in-bands
+
+var walks: PassedWalks
+
+func FilterWalks(starting_walks: PassedWalks) {
+    walks = starting_walks
+}
+
+func walk_of(
+    declared: HighIntermediaryRepresentation.Statements.Declare,
+): HighIntermediaryRepresentation.Statements.While? {
+    var library_members = Symbols.LibraryMembers()
+    fallback declared.value and declared.value.class == HighIntermediaryRepresentation.Values.Call
+    fallback walks.shapes.is_a_filter(declared.value.function)
+    var walked = walks.walked_class_of(declared.value.function.owner)
+    fallback walked
+    var element = walks.element_of(walked)
+    fallback element
+    var list_type = declared.value.function.answer
+    fallback list_type
+    var kept_list = walks.program.model.class_named(list_type.name)
+    fallback kept_list
+    var appending = kept_list.function_named(library_members.list_append)
+    fallback appending
+    var asks_the_item = declared.value.arguments.is_empty
+    var function = walks.member_of(element)
+    var named: HighIntermediaryRepresentation.Values.Function.Value? = null
+    if not asks_the_item {
+        named = walks.named_function_of(declared.value, element, false)
+        fallback named
+        function = named.function
+    }
+    fallback function and function.answer
+    fallback function.answer.is_the_same_as(walks.boolean)
+    var line = declared.line
+    walks.walked_count = walks.walked_count + 1
+    var list = walks.aliased(declared.value.receiver, "walk$list", line)
+    fallback list
+    var receiver: Compiler.Value? = null
+    if named {
+        receiver = walks.function_receiver_of(named, line)
+    }
+    var made = walks.made_answer_list(kept_list, list_type)
+    walks.kept_made = HighIntermediaryRepresentation.Statements.Declare(
+        declared.name,
+        declared.declared_type,
+        made,
+        line,
+        declared.hides,
+    )
+    walks.needed.append(appending)
+    var index_name = "walk$index{walks.walked_count}"
+    var start = walks.number(0)
+    walks.declare(walks.before, index_name, start, line)
+    var body = HighIntermediaryRepresentation.Statements.Block(line)
+    var item_name = "walk$item{walks.walked_count}"
+    var position = walks.read(index_name, walks.integer)
+    var item = walks.item_at(walked, list, position, element)
+    fallback item
+    walks.declare(body.statements, item_name, item, line)
+    var given = walks.passed_values(item_name, element, index_name, false)
+    var asking = FirstAnswer(function, receiver, element, false, asks_the_item)
+    var asked = asking.asked_with(given, receiver)
+    var kept_item = walks.read(item_name, element)
+    var kept: List<Compiler.Value> = [kept_item]
+    var into = walks.read(declared.name, declared.declared_type)
+    var appended = HighIntermediaryRepresentation.Values.Call(appending, into, kept, "", "")
+    var keeping = HighIntermediaryRepresentation.Statements.Evaluate(appended, line)
+    var keeping_block = HighIntermediaryRepresentation.Statements.Block(line)
+    keeping_block.statements.append(keeping)
+    var branch = HighIntermediaryRepresentation.Statements.If(asked, keeping_block, null, line, "")
+    body.statements.append(branch)
+    return walks.walk_loop(walked, list, index_name, body, line)
+}

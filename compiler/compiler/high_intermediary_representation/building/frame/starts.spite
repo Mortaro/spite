@@ -8,6 +8,8 @@ var context = Context(no_program, no_resolver)
 var no_exclusions = List<String>()
 var no_functions = List<HighIntermediaryRepresentation.HighFunction>()
 var facts = Facts(no_program, no_functions, no_exclusions)
+var earlier_readings = 0
+var studies = 0
 var library = Mapping.LibraryFile()
 var bodies = Dictionary<String, HighIntermediaryRepresentation.HighFunction>()
 var owners = List<String>()
@@ -42,12 +44,6 @@ var found = false
 var found_list = false
 var found_attribute = ""
 var site_count = 0
-var held = List<String>()
-var held_paths = List<String>()
-var held_lines = List<Integer>()
-var started_texts = List<String>()
-var started_paths = List<String>()
-var started_lines = List<Integer>()
 var language_names = Model.LanguageNames()
 var library_members = Symbols.LibraryMembers()
 var changes: List<String> = [
@@ -97,10 +93,7 @@ func start_what_the_frames_reach() {
     var may_start = first.may_start_any()
     var rests = Rests(context.program, bodies, built, first)
     rests.make_the_pieces()
-    if not may_start and rests.made.is_empty {
-        note_the_kept_waits(rests)
-        return
-    }
+    fallback may_start or not rests.made.is_empty
     if not rests.made.is_empty {
         value_targets.follow(built, context.program)
     }
@@ -108,7 +101,6 @@ func start_what_the_frames_reach() {
     var reach = find_the_starts(rests, holds, frame_keys)
     if not reach.may_start_any() {
         undo_every_piece(rests)
-        note_the_kept_waits(rests)
         return
     }
     study_the_program()
@@ -128,14 +120,11 @@ func start_what_the_frames_reach() {
     if reach.sites.any_is_started() {
         var after_loops = AfterLoops(context.program, bodies, turns, waits)
         after_loops.place_the_waits()
-        note_what_may_never_go_on(after_loops, rests)
     }
     undo_the_unstarted_pieces(rests, reach)
-    report_and_start(reach, rests, turns, waits)
-    if not turns.queue.is_empty {
-        begin_the_passes(reach, waits)
-    }
-    note_the_kept_waits(rests)
+    report_and_start(reach, turns, waits)
+    fallback not turns.queue.is_empty
+    begin_the_passes(reach, waits)
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-waits-for-the-ones-before-it-that-it-shares-something-with
@@ -158,54 +147,6 @@ func begin_the_passes(reach: Reach, waits: FlightWaits) {
         body.statements.insert(0, beginning)
         index = index + 1
     }
-}
-
-# ../../../../documentation/optimizations.md#a-moved-line-never-decides-whether-its-call-runs-again
-func note_the_kept_waits(rests: Rests) {
-    var index = 0
-    while index < rests.kept_statements.count {
-        var statement = rests.kept_statements[index]
-        var path = rests.kept_paths[index]
-        var reason = rests.kept_reasons[index]
-        crash path != null and reason != null
-        held_paths.append(path)
-        held_lines.append(statement.line)
-        held.append("a wait whose answer the frame reads waits in place: {reason}")
-        index = index + 1
-    }
-}
-
-# ../../../../documentation/optimizations.md#a-call-that-cant-end-is-never-waited-for
-func note_what_may_never_go_on(after_loops: AfterLoops, rests: Rests) {
-    var index = 0
-    while index < after_loops.placed.count {
-        var later = after_loops.placed[index]
-        var waited_for = after_loops.calls_without_a_sure_end(later)
-        var site_index = 0
-        while site_index < waited_for.count {
-            var site = waited_for[site_index]
-            note_a_line_that_may_stand_still(later, site, rests)
-            site_index = site_index + 1
-        }
-        index = index + 1
-    }
-}
-
-func note_a_line_that_may_stand_still(later: LaterLine, site: Site, rests: Rests) {
-    var high = bodies[later.holder]
-    crash high
-    var owner = context.program.class_named(high.function.owner)
-    crash owner
-    var written_call = shown_call(site.evaluate.value)
-    var shown = "`{written_call}`"
-    if is_a_made_piece(site, rests) {
-        shown = "a call the loop started"
-    }
-    held_paths.append(owner.file.path)
-    held_lines.append(later.line)
-    held.append(
-        "the line after a frame loop waits for {shown}, and nothing the compiler sees makes sure that this call ends",
-    )
 }
 
 func find_the_starts(rests: Rests, holds: Holds, frame_keys: Dictionary<String, Boolean>): Reach {
@@ -372,64 +313,23 @@ func owner_written(site: Site, owner_reasons: Dictionary<String, String>, any_re
     return any_reason
 }
 
-func report_and_start(reach: Reach, rests: Rests, turns: Turns, waits: FlightWaits) {
+func report_and_start(reach: Reach, turns: Turns, waits: FlightWaits) {
     var index = 0
     while index < reach.sites.count {
         var site = reach.sites[index]
         if site.is_started {
-            note_a_started_site(site, rests)
             var bits = turns.bits_of_the_site(index)
             var receiver = turns.receiver_handed_by(site.evaluate)
             var known_receiver = waits.receiver_or_none(receiver)
             start(site.evaluate, bits, known_receiver)
-        } else if holds_the_frame(site, reach) and not rests.runs_beside_the_frame(site.holder, reach) {
-            note_a_held_site(site, rests)
         }
         index = index + 1
     }
-}
-
-func note_a_started_site(site: Site, rests: Rests) {
-    var written_call = shown_call(site.evaluate.value)
-    var shown = "`{written_call}`"
-    if is_a_made_piece(site, rests) {
-        shown = "the rest of this block, from here on,"
-    }
-    started_paths.append(site.path)
-    started_lines.append(site.evaluate.line)
-    started_texts.append("{shown} ends in a later frame when it waits")
 }
 
 # ../../../../documentation/optimizations.md#a-started-call-outside-a-frame-loop-waits-in-place
 func mark_a_frame_loop(loop: HighIntermediaryRepresentation.Statements.While) {
     loop.is_a_frame_loop = true
-}
-
-func holds_the_frame(site: Site, reach: Reach): Boolean {
-    return not site.is_dropped and not site.held.is_empty and reach.waits_in_place(site)
-}
-
-func note_a_held_site(site: Site, rests: Rests) {
-    var written_call = shown_call(site.evaluate.value)
-    var shown = "`{written_call}` waits in place"
-    if is_a_made_piece(site, rests) {
-        shown = "a wait whose answer the frame reads waits in place"
-    }
-    held_paths.append(site.path)
-    held_lines.append(site.evaluate.line)
-    held.append("{shown}: {site.held}")
-}
-
-func is_a_made_piece(site: Site, rests: Rests): Boolean {
-    var index = 0
-    while index < rests.calls.count {
-        var calling = rests.calls[index]
-        if calling === site.evaluate {
-            return true
-        }
-        index = index + 1
-    }
-    return false
 }
 
 func note_a_body(high: HighIntermediaryRepresentation.HighFunction) {
@@ -470,6 +370,8 @@ func study_what_is_reached(
 }
 
 func study_every_function() {
+    earlier_readings = earlier_readings + facts.readings
+    studies = studies + 1
     facts = Facts(context.program, studied, unreached)
     facts.follows_values = true
     var keys = List<String>()
@@ -481,6 +383,11 @@ func study_every_function() {
         index = index + 1
     }
     facts.study(keys)
+}
+
+# ../../../../documentation/architecture.md#counting-the-readings-of-the-waits-question
+func get_readings(): Integer {
+    return earlier_readings + facts.readings
 }
 
 func mentions(): Mentions {
@@ -844,46 +751,6 @@ func is_an_item_read(call: HighIntermediaryRepresentation.Values.Call): Boolean 
     var is_a_literal = position.class == HighIntermediaryRepresentation.Values.WholeNumber
     var is_an_attribute = call.receiver.class == HighIntermediaryRepresentation.Values.AttributeRead
     return (is_a_name or is_a_literal) and is_an_attribute and is_a_frame_path(call.receiver)
-}
-
-func hold(candidate: HighIntermediaryRepresentation.Statements.Evaluate, path: String, reason: String) {
-    var shown = shown_call(candidate.value)
-    held_paths.append(path)
-    held_lines.append(candidate.line)
-    held.append("`{shown}` waits in place: {reason}")
-}
-
-func shown_call(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        var receiver_text = shown_path(value.receiver)
-        return "{receiver_text}.{value.function.name}()"
-    }
-    if value.class == HighIntermediaryRepresentation.Values.ShapeCall {
-        var shape_receiver_text = shown_path(value.receiver)
-        return "{shape_receiver_text}.{value.member.name}()"
-    }
-    return ""
-}
-
-func shown_path(value: Compiler.Value?): String {
-    if value.class == HighIntermediaryRepresentation.Values.AttributeRead {
-        return shown_attribute(value)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Conversion {
-        return shown_path(value.converted)
-    }
-    if value.class == HighIntermediaryRepresentation.Values.Call {
-        return value.index_path
-    }
-    return ""
-}
-
-func shown_attribute(read: HighIntermediaryRepresentation.Values.AttributeRead): String {
-    if read.object.class == HighIntermediaryRepresentation.Values.ThisRead {
-        return read.attribute.name
-    }
-    var object_text = shown_path(read.object)
-    return "{object_text}.{read.attribute.name}"
 }
 
 func start(candidate: HighIntermediaryRepresentation.Statements.Evaluate, site_bits: Long, receiver: Compiler.Value) {

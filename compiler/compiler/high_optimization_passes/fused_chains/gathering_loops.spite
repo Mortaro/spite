@@ -42,12 +42,15 @@ func take_out_at(statements: List<Compiler.Statement>, index: Integer) {
     var made = statements[index]
     var started = statements[index + 1]
     var loop = statements[index + 2]
+    var follower = statements[index + 3]
+    crash follower
     fallback made.class == HighIntermediaryRepresentation.Statements.Declare and made.hides.is_empty
+    fallback loop.class == HighIntermediaryRepresentation.Statements.While
+    fallback given_lists.takes_the_local(follower, made.name)
     fallback made.value.class == HighIntermediaryRepresentation.Values.MakeObject and made.value.arguments.is_empty
     var list_class = program_steps.list_class_of(made.declared_type)
     fallback list_class
     fallback started.class == HighIntermediaryRepresentation.Statements.Declare and started.hides.is_empty
-    fallback loop.class == HighIntermediaryRepresentation.Statements.While
     var walked = walked_list(loop, started.name)
     fallback walked
     var walked_class = program_steps.list_class_of(walked.value_type)

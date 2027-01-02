@@ -1,17 +1,21 @@
 uses program = Program()
 
 var kept = ""
+var frames_seen = 0
+
+var _frames_to_wait_for = 10
+var _most_looks = 5000
 
 func pause_once() {
-    var pause = Duration(5, 'milliseconds')
+    var pause = Duration(1, 'milliseconds')
     program.sleep(pause)
 }
 
 func keep_in_a_loop() {
     var pauses = 0
-    while pauses < 10 {
+    while frames_seen < _frames_to_wait_for and pauses < _most_looks {
         pauses = pauses + 1
-        var pause = Duration(5, 'milliseconds')
+        var pause = Duration(1, 'milliseconds')
         program.sleep(pause)
     }
     kept = "in a loop"
@@ -19,7 +23,7 @@ func keep_in_a_loop() {
 
 func keep_through_a_call() {
     var pauses = 0
-    while pauses < 10 {
+    while frames_seen < _frames_to_wait_for and pauses < _most_looks {
         pauses = pauses + 1
         pause_once()
     }
@@ -31,9 +35,9 @@ func keep_in_nested_loops() {
     while rounds < 2 {
         rounds = rounds + 1
         var pauses = 0
-        while pauses < 5 {
+        while frames_seen < _frames_to_wait_for * rounds / 2 and pauses < _most_looks {
             pauses = pauses + 1
-            var pause = Duration(5, 'milliseconds')
+            var pause = Duration(1, 'milliseconds')
             program.sleep(pause)
         }
     }

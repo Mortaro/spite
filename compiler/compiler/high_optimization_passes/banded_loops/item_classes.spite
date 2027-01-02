@@ -1,0 +1,43 @@
+# ../../../documentation/optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands
+
+var names = List<String>()
+var types = List<Model.Type>()
+var are_known = false
+
+var _program: HighIntermediaryRepresentation.HighProgram
+
+func ItemClasses(starting_program: HighIntermediaryRepresentation.HighProgram) {
+    _program = starting_program
+}
+
+func read_the_classes_of(element: Model.Type) {
+    fallback not element.is_nullable
+    if element.kind == 'scalar' {
+        names.append(element.name)
+        are_known = true
+        return
+    }
+    var held = [element]
+    if element.kind != 'object' {
+        held = _program.model.classes_inside(element)
+    }
+    fallback not held.is_empty and held.all(is_an_object_of_its_own)
+    held.each(note)
+    are_known = true
+}
+
+func get_are_objects(): Boolean {
+    return not types.is_empty
+}
+
+func note(held: Model.Type) {
+    names.append(held.name)
+    types.append(held)
+}
+
+func is_an_object_of_its_own(held: Model.Type): Boolean {
+    fallback held.kind == 'object' and not held.is_nullable
+    var model = _program.model.class_named(held.name)
+    fallback model
+    return not model.is_singleton
+}

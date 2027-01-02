@@ -17,8 +17,49 @@ func check_a_function(
     if not advice.is_empty {
         return mistake(context, advice)
     }
+    var lacking = lacking_in_a_guard(context, shown, name)
+    if lacking.count > 1 {
+        var listed = joined_with_and(lacking)
+        return mistake(context, "{listed} have no attribute or function '{name}'")
+    }
     var article = every_rule.article_of(shown)
     return mistake(context, "{article} {shown} has no attribute or function '{name}'")
+}
+
+# ../../../../../documentation/control_flow.md#a-fallback-on-several-classes
+func lacking_in_a_guard(
+    context: HighIntermediaryRepresentation.Building.Context,
+    shown: String,
+    name: String,
+): List<String> {
+    var lacking = List<String>()
+    var classes = context.classes_of_a_guard
+    if not classes.contains(shown) {
+        return lacking
+    }
+    var names = classes.keys()
+    var index = 0
+    while index < names.count {
+        var named = names[index]
+        var model = classes[named]
+        crash model
+        var getter = model.function_named("get_{name}")
+        var has_it = model.attribute_named(name) or model.function_named(name) or getter
+        if not has_it {
+            var article = every_rule.article_of(named)
+            lacking.append("{article} {named}")
+        }
+        index = index + 1
+    }
+    return lacking
+}
+
+func joined_with_and(named: List<String>): String {
+    var others = named.copy()
+    var last = others.remove_last()
+    crash last
+    var listed = others.join(", ")
+    return "{listed} and {last}"
 }
 
 # ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
@@ -40,10 +81,49 @@ func check_a_union_member(
     if holders.count > 1 {
         has = "have"
     }
+    if keeps_a_class_test(context.current_function) {
+        return mistake(
+            context,
+            "a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a later write or call, may undo it too): only {listed} {has} '{name}', and {article} {shown} may be another class",
+        )
+    }
     return mistake(
         context,
-        "a class test kept in a 'var' proves nothing, so write it in the 'if' itself, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a later write or call, may undo it too): only {listed} {has} '{name}', and {article} {shown} may be another class",
+        "only {listed} {has} '{name}', and {article} {shown} may be another class: prove which one it is first, like 'if value.class == {holders[0]} \{ }' (a call in the path, or a write or call after the test, undoes it)",
     )
+}
+
+# ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
+func keeps_a_class_test(function: Model.FunctionModel?): Boolean {
+    fallback function and function.declaration
+    var no_file = AbstractSyntaxTree.Shapes.SourceFile("", "")
+    var walk = AbstractSyntaxTree.Walk(no_file)
+    walk.read_function(function.declaration)
+    var index = 0
+    while index < walk.statements.count {
+        var found = walk.statements[index]
+        if keeps_a_test(found.statement) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func keeps_a_test(statement: Compiler.WrittenStatement?): Boolean {
+    if statement.class == AbstractSyntaxTree.Shapes.Statements.VariableStatement {
+        return is_a_class_test(statement.value)
+    }
+    fallback statement.class == AbstractSyntaxTree.Shapes.Statements.AssignmentStatement
+    return is_a_class_test(statement.value)
+}
+
+func is_a_class_test(value: Compiler.Expression?): Boolean {
+    fallback value.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
+    fallback value.operator == 'equal_equal' or value.operator == 'not_equal'
+    var left = value.left
+    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.MemberExpression
+    return left.name == "class"
 }
 
 # ../../../../../documentation/values_and_types.md#a-name-only-some-classes-of-a-union-have
@@ -111,6 +191,11 @@ func check_a_member_of_a_type(
     name: String,
 ): Validators.Answer {
     fallback member == null
+    var unnarrowed = Validators.HighIntermediaryRepresentation.UnnarrowedClass.Validator()
+    var unnarrowed_answer = unnarrowed.check(context, receiver_type, name)
+    if unnarrowed_answer.is_a_mistake {
+        return unnarrowed_answer
+    }
     if not receiver_type.made_by_the_class.is_empty {
         var unknown_advice = advice_for_an_unknown_class(context, receiver_type, name)
         return mistake(context, unknown_advice)
@@ -482,7 +567,31 @@ func list_advice(name: String): String {
     if name == "pop" {
         return "List has no method 'pop': write 'remove_last()', or 'remove_first()' to take from the start"
     }
-    return ""
+    return plural_advice(name)
+}
+
+# ../../../../../documentation/metaprogramming.md#member-templates
+func plural_advice(name: String): String {
+    var templates = ["each_", "map_", "filter_", "count_", "any_", "all_", "sum_", "remove_where_"]
+    var prefix = ""
+    var index = 0
+    while index < templates.count {
+        if name.starts_with(templates[index]) {
+            prefix = templates[index]
+        }
+        index = index + 1
+    }
+    fallback not prefix.is_empty and name.ends_with("s")
+    var written = name.slice(prefix.length, name.length)
+    crash written != null
+    var exact = written.slice(0, written.length - 1)
+    crash exact != null
+    if written.ends_with("ies") {
+        var stem = written.slice(0, written.length - 3)
+        crash stem != null
+        exact = "{stem}y"
+    }
+    return "List has no function '{name}': a template takes the exact name of the member, and no plural is guessed, so for a member '{exact}' write '{prefix}{exact}()'"
 }
 
 func mistake(context: HighIntermediaryRepresentation.Building.Context, text: String): Validators.Answer {

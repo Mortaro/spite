@@ -108,6 +108,7 @@ shows you an error.
 | | an `else` behind a body that returns | lines of their own |
 | Asking whether something is there | `if monster.class == Monster`, `if monster != null` | `if monster` |
 | | `if not monster` | `if monster == null` |
+| Asking a class against a type | `kind == Named`, `held.class != Named`, with `Named` a `type` or a union | `kind.satisfies_type(Named)`, `not held.class.satisfies_type(Named)` |
 | Texts that are a value | `Path("../notes")`, `Color("#ff8800")` | `"../notes"`, `"#ff8800"` |
 | Order | an attribute below a function | moved to its place, with its comment |
 | Missing marks | `'red' return 30` in a `switch` | `'red': return 30` |
@@ -118,6 +119,9 @@ shows you an error.
 | | `var level = "low"` in `spite/environment.spite`, when the program only compares it with `"high"` and the like | [an enum of these texts](programs.md#a-setting-with-a-few-values-is-an-enum) |
 
 Several repairs can meet in one place. They are made one after the other in the same compile.
+
+Repairs that need the whole built program, such as a comparison turned around and a local and an attribute nobody reads, are
+made together by one compile, which then starts once more on the healed files.
 
 The rest of the pages don't mention any of this. They show how Spite is written, and you can count on being brought there.
 

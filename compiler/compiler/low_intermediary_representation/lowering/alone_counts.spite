@@ -73,7 +73,7 @@ func settle_with(shared_keys: List<String>) {
     while index < program.lowered_functions.count {
         var function = program.lowered_functions[index]
         if not function.counts_alone and not function.counts_alone_beside_callbacks {
-            reach(function.key)
+            follow_what_runs_beside(function)
         }
         index = index + 1
     }
@@ -85,6 +85,17 @@ func settle_with(shared_keys: List<String>) {
             follow_the_calls(function)
         }
     }
+}
+
+# ../../../documentation/proofs.md#a-function-that-starts-work-runs-beside-it-only-until-the-join
+func follow_what_runs_beside(function: LowIntermediaryRepresentation.LowFunction) {
+    var regions = WorkRegions(function)
+    if function.only_starts_work and regions.every_start_is_joined() {
+        var named = regions.names_beside_the_work()
+        named.each(follow_a_name)
+        return
+    }
+    reach(function.key)
 }
 
 func reach(key: String) {

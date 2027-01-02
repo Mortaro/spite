@@ -1015,11 +1015,11 @@ func expression_runs_code(written: Compiler.Expression): Boolean {
 func a_binary_runs_code(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Boolean {
     var links = [binary]
     var lowest = binary
-    var next = running_left_link_of(lowest)
+    var next = lowest.left_link
     while next {
         links.append(next)
         lowest = next
-        next = running_left_link_of(lowest)
+        next = lowest.left_link
     }
     var found = runs_code(lowest.left)
     var index = links.count - 1
@@ -1030,14 +1030,6 @@ func a_binary_runs_code(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpr
         index = index - 1
     }
     return found
-}
-
-func running_left_link_of(
-    binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression,
-): AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? {
-    var left = binary.left
-    fallback left.class == AbstractSyntaxTree.Shapes.Expressions.BinaryExpression
-    return left
 }
 
 func either_runs_code(first: Compiler.Expression?, second: Compiler.Expression?): Boolean {

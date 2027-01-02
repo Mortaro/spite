@@ -1,0 +1,264 @@
+uses environment = Environment()
+
+var model = Model.ProgramModel()
+var high = HighIntermediaryRepresentation.HighProgram(model)
+var calls = Calls()
+var no_owners = List<String>()
+var drops = NoDrops(model, no_owners)
+var entries = List<String>()
+var rings = Ring()
+var links = List<String>()
+var callbacks = List<String>()
+
+func must_run_after(): List<Class> {
+    return [HighOptimizationPasses.Proving.ConstantTextHolders]
+}
+
+func should_run(_high: HighIntermediaryRepresentation.HighProgram): Boolean {
+    return environment.optimizes_the_program and not environment.swaps_code
+}
+
+# ../../../documentation/optimizations.md#what-a-call-only-works-with-goes-at-its-end
+func optimized(starting_high: HighIntermediaryRepresentation.HighProgram) {
+    high = starting_high
+    fallback starting_high.layout
+    calls = Calls()
+    calls.gather(starting_high)
+    var owners = calls.owners_taken_as_values()
+    drops = NoDrops(starting_high.model, owners)
+    drops.judge()
+    rings = Ring()
+    rings.find(calls, starting_high)
+    var own_classes = Model.ProgramClasses()
+    var holders = own_classes.of(starting_high.model)
+    holders.each(study_a_class)
+}
+
+func study_a_class(holder: Model.ClassModel) {
+    fallback may_hold_working_memory(holder)
+    var owned = calls.by_owner[holder.key]
+    fallback owned
+    fallback not any_waits(owned)
+    entries = List<String>()
+    callbacks = List<String>()
+    links = rings.links_of_class(holder.key)
+    owned.each(note_an_entry)
+    fallback not entries.is_empty
+    var index = 0
+    while index < holder.declared_attributes.count {
+        var attribute = holder.declared_attributes[index]
+        if may_be_working_memory(attribute) {
+            study_an_attribute(holder, attribute, owned)
+        }
+        index = index + 1
+    }
+}
+
+func may_hold_working_memory(holder: Model.ClassModel): Boolean {
+    var layout = high.layout
+    crash layout
+    var key = holder.key
+    fallback high.is_an_ordinary_class(key) and holder.bound_types.is_empty
+    var language_names = Model.LanguageNames()
+    fallback not high.another_thread_counts(key) and holder.function_named(language_names.drop_name) == null
+    fallback not calls.waiting_classes.contains(key) and not holder.is_copied
+    fallback holder.function_named("_deep_copy_of_this") == null
+    fallback not high.helper_classes.contains(key)
+    fallback not layout.kept_children.contains(key) and not layout.kept_owners.contains(key)
+    return not layout.kept_trees.contains(key) and not layout.columnar.contains(key)
+}
+
+func any_waits(owned: List<String>): Boolean {
+    crash high.waits
+    var index = 0
+    while index < owned.count {
+        var key = owned[index]
+        if high.waits.is_resumable(key) or high.waits.blocks(key) {
+            return true
+        }
+        index = index + 1
+    }
+    return false
+}
+
+func note_an_entry(key: String) {
+    var found = calls.built[key]
+    crash found
+    var first = found[0]
+    crash first
+    var function = first.function
+    if not function.is_a_constructor and is_called_back(key, function.owner, function.name) {
+        callbacks.append(key)
+        return
+    }
+    var inside = calls.called_on_this.contains(key) or calls.handed_inside.contains(key)
+    var through_shapes = calls.shape_callers_of(function.owner, function.name)
+    var from_outside = calls.used_from_outside.contains(key) or not through_shapes.is_empty
+    fallback function.is_a_constructor or from_outside or not inside
+    entries.append(key)
+}
+
+func is_called_back(key: String, owner_key: String, name: String): Boolean {
+    fallback not links.is_empty
+    var sites = calls.outside_sites[key]
+    var through_shapes = calls.shape_sites_of(owner_key, name)
+    fallback sites or through_shapes
+    fallback sites == null or sites.all(is_a_link)
+    return through_shapes == null or through_shapes.all(is_a_link)
+}
+
+func calling_back(ring_classes: List<String>): List<String> {
+    var found = List<String>()
+    fallback not callbacks.is_empty
+    var pending = List<String>()
+    append_each(callbacks, pending)
+    var index = 0
+    while index < pending.count {
+        var key = pending[index]
+        index = index + 1
+        var callers = calls.callers[key]
+        if callers {
+            add_the_ring_callers(callers, ring_classes, found, pending)
+        }
+    }
+    return found
+}
+
+func add_the_ring_callers(
+    callers: List<String>,
+    ring_classes: List<String>,
+    found: List<String>,
+    pending: List<String>,
+) {
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        index = index + 1
+        var known = calls.built[caller]
+        if known and not found.contains(caller) and is_of_a_ring_class(known, ring_classes) {
+            found.append(caller)
+            pending.append(caller)
+        }
+    }
+}
+
+func is_of_a_ring_class(known: List<HighIntermediaryRepresentation.HighFunction>, ring_classes: List<String>): Boolean {
+    fallback not known.is_empty
+    var first = known[0]
+    return ring_classes.contains(first.function.owner)
+}
+
+func is_a_link(site: String): Boolean {
+    return links.contains(site)
+}
+
+func may_be_working_memory(attribute: Model.AttributeModel): Boolean {
+    crash high.layout
+    var held = attribute.attribute_type
+    fallback held.kind == 'object' and drops.reaches_no_drop(held)
+    fallback not attribute.is_a_key_slot and not attribute.holds_its_watchers
+    fallback not attribute.is_made_by_the_compiler and not attribute.only_binds_a_singleton
+    var key = attribute.key
+    var through_shapes = calls.shape_callers_of(attribute.owner, attribute.name)
+    fallback not calls.touched_from_outside.contains(key) and through_shapes.is_empty
+    fallback not high.attributes_through_shapes.contains(key)
+    fallback not high.layout.is_back(attribute) and not high.layout.is_lent(attribute)
+    fallback not high.layout.is_embedded(attribute) and not high.layout.links_to_its_maker(attribute)
+    return not high.layout.folded.contains(key) and not high.layout.counts_inside.contains(key)
+}
+
+func study_an_attribute(holder: Model.ClassModel, attribute: Model.AttributeModel, owned: List<String>) {
+    var writing = writing_functions(attribute.key, owned)
+    var emptying = List<String>()
+    var index = 0
+    while index < entries.count {
+        var key = entries[index]
+        if writing.contains(key) and may_empty_at_its_end(key) {
+            emptying.append(key)
+        }
+        index = index + 1
+    }
+    fallback not emptying.is_empty
+    var study = Study(calls, holder.key, emptying)
+    study.ring_classes = rings.classes_of_class(holder.key)
+    study.callbacks = callbacks
+    study.calling_back = calling_back(study.ring_classes)
+    var place = 0
+    while place < entries.count {
+        var entry = entries[place]
+        var summary = study.summary_of(entry, attribute.key)
+        fallback not summary.reads_first
+        place = place + 1
+    }
+    var marked = 0
+    while marked < emptying.count {
+        var key = emptying[marked]
+        mark_the_end_of(key, attribute)
+        marked = marked + 1
+    }
+}
+
+func writing_functions(attribute: String, owned: List<String>): List<String> {
+    var found = List<String>()
+    var direct = calls.writers[attribute]
+    if direct == null {
+        return found
+    }
+    append_each(direct, found)
+    var index = 0
+    while index < found.count {
+        var key = found[index]
+        var callers = calls.callers[key]
+        if callers {
+            add_the_owned(callers, owned, found)
+        }
+        index = index + 1
+    }
+    return found
+}
+
+func add_the_owned(callers: List<String>, owned: List<String>, found: List<String>) {
+    var index = 0
+    while index < callers.count {
+        var caller = callers[index]
+        if owned.contains(caller) and not found.contains(caller) {
+            found.append(caller)
+        }
+        index = index + 1
+    }
+}
+
+func may_empty_at_its_end(key: String): Boolean {
+    var found = calls.built[key]
+    crash found
+    var index = 0
+    while index < found.count {
+        var high_function = found[index]
+        var function = high_function.function
+        fallback not function.is_a_constructor and not high_function.runs_only_its_defaults and not answers_a_singleton(function)
+        index = index + 1
+    }
+    return true
+}
+
+func answers_a_singleton(function: Model.FunctionModel): Boolean {
+    fallback function.answer and function.answer.kind == 'object'
+    var found = high.model.class_named(function.answer.name)
+    fallback found
+    return found.is_singleton
+}
+
+func mark_the_end_of(key: String, attribute: Model.AttributeModel) {
+    var found = calls.built[key]
+    crash found
+    var index = 0
+    while index < found.count {
+        var high_function = found[index]
+        high_function.empties_at_its_end.append(attribute.name)
+        index = index + 1
+    }
+}
+
+func append_each(from: List<String>, into: List<String>) {
+    from.each(into.append)
+}

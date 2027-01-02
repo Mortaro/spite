@@ -264,11 +264,11 @@ var visits: Integer
 
 func HotCounter() {
     visits = 1
-    var welcome = greeting()
+    var welcome = greeting
     console.print(welcome)
 }
 
-func greeting(): String {
+func get_greeting(): String {
     return "hello, visit {visits}"
 }
 
@@ -304,11 +304,11 @@ A development build refuses what a release build refuses, with the same words. T
 
 | You change | What happens |
 |---|---|
-| the body of a function | the next call runs the new one. A call that is running ends with the old one |
+| the body of a function | the next call runs the new one. A call that is running ends with the old one, also one that a frame started and that waits for a timer, a file or the network |
 | what a function takes or answers | code that starts after the save calls the new one. Code that still runs, such as your main loop, and a function value taken before keep calling the old one. If you also remove or retype an attribute that the old one reads or writes, the save is refused and names it |
 | a new function | it can be called |
 | a function that you delete | it is gone. Who still holds it as a value keeps the old code |
-| an attribute's default value | new objects get it. So do objects that still have the old default, if it is a number, a `Boolean`, an enum value or a text |
+| an attribute's default value | new objects get it. So do objects that still have the old default, compared with `==`: `Insets(4)` reaches an object whose insets still equal `Insets(4)`, and not one whose insets the program replaced or changed |
 | a class's attributes | [every object is changed](#changing-a-classs-attributes) |
 | the tags of a constructor | every such component is [put together again](markup.md#a-reload-that-changes-the-tags), and keeps the parts that are still there |
 | a new enum value after the others | taken |
@@ -422,7 +422,7 @@ In a release build nothing is ever reloaded, so the check costs nothing there.
 
 ### How it works
 
-- Every function is called through a slot that holds its address. A reload writes the new code into memory and changes the slots.
+- A reload writes the new code into memory, and a jump to it at the start of each function that changed. A function that never changes runs without one.
 - A second process, the compile server, keeps the compiled program in memory. After a save it compiles only what changed. That is why most saves are quick.
   A larger change, such as a new file or another signature, takes a full compile. The program goes on meanwhile, and says once that it does. If you save again before
   that is done, only the newest save counts.

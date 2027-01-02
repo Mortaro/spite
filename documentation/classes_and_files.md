@@ -87,7 +87,7 @@ var name = "component"
 ```gdscript title=folder_class/framework/button.spite
 var shade: Shade = 'light'
 
-func label(): String {
+func get_label(): String {
     var component = Component()
     return "{component.name} button"
 }
@@ -97,7 +97,7 @@ uses console = Console()
 
 func FolderClass() {
     var button = Framework.Button()
-    var label = button.label()
+    var label = button.label
     var shade: Framework.Shade = 'dark'
     button.shade = shade
     console.print(label, button.shade)
@@ -156,7 +156,7 @@ func add(item: $item_type) {
     items.append(item)
 }
 
-func total(): Integer {
+func get_total(): Integer {
     return items.sum_count()
 }
 ```
@@ -176,7 +176,7 @@ func OrderedFile() {
     inventory.add(small_crate)
     var large_crate = Crate(4)
     inventory.add(large_crate)
-    var total = inventory.total()
+    var total = inventory.total
     console.print(total, inventory.sorting)
 }
 ```
@@ -225,12 +225,12 @@ func take(pet: Pet) {
 }
 ```
 ```gdscript title=named_through_its_class/cat.spite
-func name(): String {
+func get_name(): String {
     return "cat"
 }
 ```
 ```gdscript title=named_through_its_class/dog.spite
-func name(): String {
+func get_name(): String {
     return "dog"
 }
 ```

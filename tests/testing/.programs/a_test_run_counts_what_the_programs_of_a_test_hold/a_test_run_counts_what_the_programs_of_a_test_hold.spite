@@ -1,0 +1,126 @@
+uses program = Program()
+uses console = Console()
+
+var _integers_in_a_megabyte = 131072
+var _megabytes_held = 200
+var _least_learned = 50
+var _learned_below = 1000
+var _holder = "ATestRunCountsWhatTheProgramsOfATestHold.test_a_test_starts_a_program_that_holds_memory"
+
+# ../../../../documentation/testing.md#each-test-runs-on-its-own
+func test_a_run_of_its_own_learns_what_a_started_program_held() {
+    if program.environment("SPITE_INNER") == null {
+        var own = own_folder()
+        var temporary = Directory(own)
+        crash temporary.exists() or temporary.create()
+        var run = itself()
+        run.environment_variables["SPITE_INNER"] = "yes"
+        run.environment_variables["TEMP"] = own
+        run.environment_variables["SPITE_TEST"] = ""
+        var ended = run.run()
+        var said = run.read_output_as_string()
+        if ended != 0 and said != null {
+            console.print(said)
+        }
+        crash ended == 0
+        crash temporary.remove_all()
+        return
+    }
+    crash program.environment("SPITE_INNER") != ""
+}
+
+func test_a_test_starts_a_program_that_holds_memory() {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    if program.environment("SPITE_HOLD") == null {
+        var holding = itself()
+        holding.environment_variables["SPITE_HOLD"] = "yes"
+        holding.environment_variables["SPITE_TEST"] = _holder
+        var ended = holding.run()
+        crash ended == 0
+        return
+    }
+    var held = List<Integer>()
+    var count = _megabytes_held * _integers_in_a_megabyte
+    var index = 0
+    while index < count {
+        held.append(index)
+        index = index + 1
+    }
+    crash held.count == count
+}
+
+func test_its_run_tells_what_it_learned() {
+    if program.environment("SPITE_INNER") == null {
+        crash program.environment("SPITE_HOLD") == null
+        return
+    }
+    keep_sleeps_real()
+    var a_moment = Duration(5, 'milliseconds')
+    var told = told_by_the_run()
+    while told.count != 2 or told[0] != 1 or told[1] >= _learned_below {
+        program.sleep(a_moment)
+        told = told_by_the_run()
+    }
+    crash told[1] >= _least_learned
+}
+
+func told_by_the_run(): List<Integer> {
+    var numbers = List<Integer>()
+    var temporary = program.environment("TEMP")
+    crash temporary
+    var path: Path? = "{temporary}/spite_runs"
+    crash path
+    var folder = Directory(path)
+    var entries = folder.entries()
+    fallback entries != null
+    var index = 0
+    while index < entries.count {
+        var entry = entries[index]
+        if entry.class == File {
+            add_the_numbers(entry, numbers)
+        }
+        index = index + 1
+    }
+    return numbers
+}
+
+func add_the_numbers(claim: File, numbers: List<Integer>) {
+    var text = claim.read_as_string()
+    fallback text != null
+    var pieces = text.split(" ")
+    var index = 0
+    while index < pieces.count {
+        var number: Integer? = pieces[index]
+        if number != null {
+            numbers.append(number)
+        }
+        index = index + 1
+    }
+}
+
+func keep_sleeps_real() {
+    var temporary = program.environment("TEMP")
+    crash temporary
+    var path: Path? = "{temporary}/looked.txt"
+    crash path
+    var looked = File(path)
+    crash looked.write_string("looked")
+}
+
+func own_folder(): Path {
+    var here = program.working_directory()
+    crash here
+    return here.joined("own_temporary")
+}
+
+func itself(): Process {
+    var executable = program.executable_path()
+    crash executable
+    var no_arguments = List<String>()
+    var process = Process(executable, no_arguments)
+    process.with_errors = true
+    return process
+}

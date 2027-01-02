@@ -93,7 +93,7 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    result, and deleting it only costs time. A cache inside the program is sealed with a key of this user and machine, so
    a copied `.spite` folder is made again; a folder named by `--cache-path` or the environment's `CACHE_PATH` outside the
    program can be copied to another machine (Windows or Linux, same compiler version) and used there.
-   A place the program's files name (`executable_path`, `optimization_report` in `spite/build.spite`,
+   A place the program's files name (`executable_path` in `spite/build.spite`,
    `CACHE_PATH` in `.env`) must end up inside the program's folder, `..` and links followed; the command line and the
    environment may name any place. A link in `.spite` that leads outside is refused too, and a source file that is such a link
    is read but never rewritten (its fixes are errors).
@@ -111,7 +111,8 @@ constructor returns, until a line ends it (`Program().exit(0)`). Then, for each 
    - A line is ordinary code run in the program: an expression answers its value, a statement runs. `program` is
      the entry instance and its attributes and functions are named bare (`player.health`, `World().entity_count()`).
    - `var strongest = monsters[1]` and `func healthy(): Integer { ... }` stay for later lines.
-   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions`,
+   - Reflection answers questions about the program: `Monster.attributes`, `Monster.functions` (also `Monster.attribute_declarations` and
+     `Monster.function_declarations`, the names D5060 chose for a class; an instance keeps `attributes` and `functions`),
      `Program().live_allocations()`.
    - A line that only calls a function of the entry with literals (`shot("intro", 2)`, `step(3)`) compiles nothing
      while no file changed: it answers in the time the call takes. Give the entry small functions taking
@@ -449,6 +450,10 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   walk. `Call` of a declaration known only while running fills no arguments (one a walk
   hands over is known in each copy: `call.arguments[parameter.name] = 3`), and `part()` of a class known only
   while running answers a `Console.Shown`.
+- A class handed over (`func told(given: Class)`) is narrowed before what it makes is used, in every copy and while
+  running: `fallback given.satisfies_type(Sounding)` (or `crash`, an `if`, `given == Cat`), then `var made = given()`, then
+  `made.sound`. Before that, `given()` is a `Console.Shown`: it can be shown, and is refused where a `Sounding` is wanted.
+  `given.has_function("rest")` narrows nothing: ask a `type`. `given.name`, `given.functions` and `given()` itself need no check.
 - A function declaration carries a list of wrappers that run around every call of it. A package adds one while
   compiling, from a function of its `singleton` class: `function.wrappers.append(logged)` on a function declaration known while
   compiling (a walk's parameter over `Class.functions`, `Door.functions["open"]`; a function value has no wrappers), usually inside a walk such as `Class.instances.each(wrap)`, at the top of its function (pick with a `fallback` the compiler decides in each copy, such as `function.name == "open"` or `function.owner_class.functions["authorize_{function.name}"]`, never an `if`; an undecided one is refused).
@@ -485,6 +490,8 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   `List<Boolean?>` halts on `false` too. To test that it is there alone, write `crash flag == true or flag == false`.
 - An `if`/`else` directly inside a branch of another `if`/`else` is an error, unless it places markup tags: name the
   inner choice in a function, or write one `switch` when both ask which member or value a thing is.
+- `while place < names.count` proves `names[place]`; when every start of the local `place` is 1 or more and it only grows
+  (`place = place + 1`), it proves `names[place - 1]` too. A parameter or a counter from 0 proves no place below it.
 - A narrowing, a `[]` proof included, lasts until a write or a call that may undo it or shrink the list (the compiler follows the call, whatever its answer is used for). Narrow again after
   one: the new check stays and tests at run time. A write or a call inside a branch that returns leaves it standing
   below the branch. A call in a condition counts too: `if rack.item and clear(rack)` proves nothing about `rack.item`
@@ -589,7 +596,7 @@ can be bound: C as it is, C++ through `extern "C"`, Rust through `extern "C" fn`
   child held from elsewhere keeps its parent and the whole family (`child.parent = null` cuts it) when only the
   parent's own attributes, `List`s and `Dictionary`s (of its class, or of one `type` or union) hold the child, and in a tree of one class (`Panel` in `Panel`)
   the whole way up to the root; otherwise `parent` reads
-  `null` once nothing else holds the parent, and `--optimization-report` names what prevents it. A
+  `null` once nothing else holds the parent. A
   plain `var parent: Parent` frees only when no child outlives its parent: made by it (`Child(name, this)`), kept only
   in its list, used only while the parent is held by `this`, a parameter or an outer-block local never assigned again;
   never returned, stored elsewhere, copied or handed to a function value, and neither class's `drop()` reads the list

@@ -97,6 +97,7 @@ false
 |---|---|
 | `Pet.attributes` | its attributes by name, as [`AttributeDeclaration`s](#attribute-attributedeclaration), in the order you wrote them. A line that [only binds a singleton](../../documentation/reflection.md#a-singleton-a-class-uses-is-not-an-attribute) is none |
 | `Pet.functions` | its functions by name, as [`FunctionDeclaration`s](#function-functiondeclaration-argument-call) |
+| `Pet.attribute_declarations`, `Pet.function_declarations` | the same two dictionaries under the names that do not clash with an instance's `attributes` and `functions` ([D5060](../../documentation/reflection.md#a-class-lists-its-declarations)) |
 | `Pet.enums`, `Pet.unions`, `Pet.types` | the enums, unions and types it declares, by name |
 | `Shop.nested_classes` | the classes in its folder |
 | `Pet.source_files`, `Shop.source_directories` | the files and the folders it is written in |

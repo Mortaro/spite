@@ -1,87 +1,15 @@
 # ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
 
-var path = ""
-var high: HighIntermediaryRepresentation.HighProgram
-
-var _noted = List<String>()
-var _facts: HighIntermediaryRepresentation.Building.Facts? = null
-
-func InOrder(starting_high: HighIntermediaryRepresentation.HighProgram) {
-    high = starting_high
-}
-
 # ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
-func may_merge(steps: List<Step>, line: Integer): Boolean {
+func may_merge(steps: List<Step>): Boolean {
     var index = 0
     while index < steps.count {
         var step = steps[index]
-        var looked = QuietStep(step, this)
+        var looked = QuietStep(step)
         if not looked.is_quiet() {
-            note(steps, step, looked.reason, line)
             return false
         }
         index = index + 1
     }
     return true
-}
-
-func note(steps: List<Step>, loud: Step, reason: String, line: Integer) {
-    fallback not path.is_empty
-    var names = steps.map(shown_name_of)
-    var text = "{names.join(" and ")} run one after the other: in {shown_name_of(loud)} {reason}"
-    note_a_text(text, line)
-}
-
-func note_a_text(text: String, line: Integer) {
-    fallback not path.is_empty
-    var key = "{path}:{line}:{text}"
-    fallback not _noted.contains(key)
-    _noted.append(key)
-    high.kept_order_paths.append(path)
-    high.kept_order_lines.append(line)
-    high.kept_order_texts.append(text)
-}
-
-func shown_name_of(step: Step): String {
-    return "'{step.shown_function.written_name}'"
-}
-
-# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
-func note_the_refused(
-    asked: HighIntermediaryRepresentation.Values.Call,
-    refusals: Dictionary<String, Model.FunctionModel>,
-    line: Integer,
-) {
-    var following = asked
-    var next = asked.receiver
-    while next.class == HighIntermediaryRepresentation.Values.Call {
-        var current = next
-        var called = refusals[current.function.key]
-        if called {
-            var reason = reason_of_a_call(called)
-            var text = "'{current.function.written_name}' and '{following.function.written_name}' run one after the other: in '{current.function.written_name}' {reason}"
-            note_a_text(text, line)
-            return
-        }
-        following = current
-        next = current.receiver
-    }
-}
-
-# ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
-func reason_of_a_call(called: Model.FunctionModel): String {
-    var name = called.written_name
-    if waits(called) {
-        return "it waits in '{name}'"
-    }
-    return "it calls '{name}', which may print or write"
-}
-
-func waits(called: Model.FunctionModel): Boolean {
-    if _facts == null {
-        var nothing_left_out = List<String>()
-        _facts = HighIntermediaryRepresentation.Building.Facts(high.model, high.built_functions, nothing_left_out)
-    }
-    crash _facts
-    return _facts.waits_when_run(called.key)
 }

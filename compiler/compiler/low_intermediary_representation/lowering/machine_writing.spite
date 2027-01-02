@@ -188,19 +188,22 @@ func kept(source: Integer): Integer {
 
 func called(key: String, arguments: List<Integer>): Integer {
     var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.Call(target, key, arguments, -1, false)
+    var own_arguments = arguments.copy()
+    var made = LowIntermediaryRepresentation.Instructions.Call(target, key, own_arguments, -1, false)
     writing.emit(made)
     return target
 }
 
 func called_for_nothing(key: String, arguments: List<Integer>) {
-    var made = LowIntermediaryRepresentation.Instructions.Call(-1, key, arguments, -1, false)
+    var own_arguments = arguments.copy()
+    var made = LowIntermediaryRepresentation.Instructions.Call(-1, key, own_arguments, -1, false)
     writing.emit(made)
 }
 
 func called_at(address: Integer, arguments: List<Integer>): Integer {
     var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.CallAt(target, address, arguments, false, -1, 0)
+    var own_arguments = arguments.copy()
+    var made = LowIntermediaryRepresentation.Instructions.CallAt(target, address, own_arguments, false, -1, 0)
     writing.emit(made)
     return target
 }
@@ -220,14 +223,16 @@ func joined_thread(thread: Integer) {
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func system_primitive(primitive: String, arguments: List<Integer>) {
-    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, primitive, arguments)
+    var own_arguments = arguments.copy()
+    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(-1, primitive, own_arguments)
     writing.emit(made)
 }
 
 # ../../../documentation/optimizations.md#the-system-primitives-are-instructions-of-their-own
 func answered_by_the_system(primitive: String, arguments: List<Integer>): Integer {
     var target = writing.new_register()
-    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(target, primitive, arguments)
+    var own_arguments = arguments.copy()
+    var made = LowIntermediaryRepresentation.Instructions.SystemPrimitive(target, primitive, own_arguments)
     writing.emit(made)
     return target
 }

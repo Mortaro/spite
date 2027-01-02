@@ -1,0 +1,51 @@
+uses console = Console()
+
+var _many = 2000
+var _modulus = 1000003
+
+func answer() {
+    var plants = made_plants(_many)
+    var tall = keep_the_tall(plants)
+    show("tall", tall)
+    var with_one_more = keep_and_add(plants)
+    show("with one more", with_one_more)
+    var times = plants.sum_asked()
+    console.print("asked {times} times")
+    var first = plants[0]
+    crash first
+    plants.append(first)
+    var twice = keep_the_tall(plants)
+    show("one of them twice", twice)
+    console.print("the first asked {first.asked} times")
+}
+
+func made_plants(count: Integer): List<Plant> {
+    var plants = List<Plant>()
+    while plants.count < count {
+        var plant = Plant(plants.count)
+        plants.append(plant)
+    }
+    return plants
+}
+
+func keep_the_tall(plants: List<Plant>): List<Plant> {
+    return plants.filter_is_tall()
+}
+
+func keep_and_add(plants: List<Plant>): List<Plant> {
+    var tall = plants.filter_is_tall()
+    var another = Plant(_many)
+    tall.append(another)
+    return tall
+}
+
+func show(what: String, plants: List<Plant>) {
+    var order = 0
+    var index = 0
+    while index < plants.count {
+        var plant = plants[index]
+        order = (order * 31 + plant.number) % _modulus
+        index = index + 1
+    }
+    console.print("{what}: {plants.count} in the order {order}")
+}

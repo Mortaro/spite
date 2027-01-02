@@ -17,6 +17,11 @@ func test_a_copy_is_judged_in_its_own_file() {
     crash program.is_healed(["other.spite:12: fixed: 'held' only copied '_held' so it could be narrowed; narrowed '_held' itself and used it directly (in ACopyIsJudgedInItsOwnFile.Other.show)"])
 }
 
+func test_a_class_compared_with_a_type_in_a_pinned_package_is_refused() {
+    var program = Compiled("packages", "a_class_compared_with_a_type_in_a_pinned_package_is_refused")
+    crash program.is_refused([".spite/git/_repository_38582183/b6fee81/package/kit/checker.spite:2: error: 'Named' is a type, not a class, so 'given' is never equal to it: ask whether the class fits it with 'given.satisfies_type(Named)'"])
+}
+
 func test_a_denied_is_empty_behind_a_link_proves_no_item() {
     var program = Compiled("packages", "a_denied_is_empty_behind_a_link_proves_no_item")
     crash program.is_refused(["a_denied_is_empty_behind_a_link_proves_no_item.spite:13: error: this value may be null (it is an ADeniedIsEmptyBehindALinkProvesNoItem.Skeleton?), so 'heights' cannot be read from it yet: narrow it first with 'if value \{ }', 'fallback value' or 'crash value' (in ADeniedIsEmptyBehindALinkProvesNoItem.by_else)", "a_denied_is_empty_behind_a_link_proves_no_item.spite:19: error: this value may be null (it is an ADeniedIsEmptyBehindALinkProvesNoItem.Skeleton?), so 'heights' cannot be read from it yet (as above)"])
@@ -1276,9 +1281,10 @@ func test_moved_files_keep_their_links() {
 func test_a_linux_server_listens_on_both_ip_versions() {
     fallback build.target_operating_system == 'linux'
     var program = Started("packages", "a_linux_server_listens_on_both_ip_versions")
-    crash program.answers(["the server sees ::1, from a port of its own: true", "the client sees ::1 port 47337", "the server sees 127.0.0.1, from a port of its own: true", "the client sees 127.0.0.1 port 47337"])
+    crash program.answers(["the server sees ::1, from a port of its own: true", "the client sees ::1 at the listening port: true", "the server sees 127.0.0.1, from a port of its own: true", "the client sees 127.0.0.1 at the listening port: true"])
 }
 
+# ../README.md#what-a-system-shows-through
 func test_a_program_in_a_long_folder_starts() {
     var program = Started("packages", "a_program_in_a_long_folder_starts")
     if build.target_operating_system == 'linux' {

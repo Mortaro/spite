@@ -3,22 +3,31 @@ uses writer = Fixes()
 var no_folders = Mapping.FolderMap()
 var rule = Validators.Mapping.ClassNames.Validator(no_folders)
 
+func at_a_moment(): List<Fixes.ProgramBeingFixed.Kind> {
+    return ['packaged']
+}
+
 func must_run_after(): List<Class> {
     return List<Class>()
 }
 
 func should_run(being_fixed: Fixes.ProgramBeingFixed): Boolean {
-    return being_fixed.moment == 'packaged'
-}
-
-func rewrite(being_fixed: Fixes.ProgramBeingFixed) {
-    fixed(being_fixed.symbols)
+    var table = being_fixed.symbols
+    rule = Validators.Mapping.ClassNames.Validator(table.map)
+    rule.find_the_reopenings(table)
+    var index = 0
+    while index < rule.reopening_answers.count {
+        var answer = rule.reopening_answers[index]
+        if answer.is_fixable {
+            return true
+        }
+        index = index + 1
+    }
+    return false
 }
 
 # ../../../../../documentation/packages.md#replacing-a-loaded-class
-func fixed(table: Symbols.SymbolTable) {
-    rule = Validators.Mapping.ClassNames.Validator(table.map)
-    rule.find_the_reopenings(table)
+func rewrite(_being_fixed: Fixes.ProgramBeingFixed) {
     var index = 0
     while index < rule.reopened_from.count {
         var from = rule.reopened_from[index]

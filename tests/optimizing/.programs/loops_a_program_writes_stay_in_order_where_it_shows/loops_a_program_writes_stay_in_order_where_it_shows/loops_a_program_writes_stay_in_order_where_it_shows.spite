@@ -1,11 +1,12 @@
 uses console = Console()
 uses program = Program()
-uses build = Build()
+uses code = WrittenCode()
 
 var teams = List<Team>()
 
 # ../../../../../compiler/documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
 func LoopsAProgramWritesStayInOrderWhereItShows() {
+    load "../../../../.shared/written_code"
     var index = 0
     while index < 8 {
         var team = Team(index)
@@ -26,8 +27,8 @@ func LoopsAProgramWritesStayInOrderWhereItShows() {
     console.print("found:", merged.size, printed.size, marked.size, waited.size, stopped.size)
     var seen = teams.filter_seen()
     console.print("marked before the first was found:", seen.count)
-    show_what_the_report_says()
-    show_the_merged_loops()
+    var producers = ["larger_than_one", "printed_larger_than_one", "marked_larger_than_one", "waited_larger_than_one", "stopped_larger_than_one"]
+    producers.each(show_whether_it_is_merged)
 }
 
 func larger_than_one(all: List<Team>): List<Team> {
@@ -99,44 +100,7 @@ func first_of_size(all: List<Team>, wanted: Integer): Team? {
     return all.find_by_size(wanted)
 }
 
-func show_what_the_report_says() {
-    var report_path = build.program.joined(".spite/reports/optimization_report.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var is_in_the_section = false
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        if line.starts_with("## ") {
-            is_in_the_section = line.starts_with("## Loops that stay one after the other")
-        }
-        if is_in_the_section and not line.is_empty {
-            console.print(line)
-        }
-        index = index + 1
-    }
-}
-
-func show_the_merged_loops() {
-    var path = program.executable_path()
-    crash path
-    var stem = path.with_extension("")
-    var text_path: Path? = "{stem}.low_ir.txt"
-    crash text_path
-    var text = File(text_path).read_as_string()
-    crash text != null
-    var functions = text.split("\nfunction ")
-    var merged = 0
-    var index = 1
-    while index < functions.count {
-        var function = functions[index]
-        var heading = function.split(": ").first
-        crash heading != null
-        if heading.contains("._fused_") and heading.contains("larger_than_one") {
-            merged = merged + 1
-        }
-        index = index + 1
-    }
-    console.print("merged loops of own functions:", merged)
+func show_whether_it_is_merged(producer: String) {
+    var merged = code.functions_naming("._fused__{producer}$of_")
+    console.print(producer, "is one loop with find_by_size:", merged == 1)
 }

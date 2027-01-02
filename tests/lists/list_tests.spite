@@ -176,31 +176,14 @@ func test_call_before_a_later_read_in_an_index() {
 
 func test_call_in_index() {
     var program = Compiled("lists", "call_in_index")
-    crash program.is_refused([
-        "call_in_index.spite:16: fixed: 'next_index()' was called inside the index of 'names'; computed it first on a line of its own, 'var next_index_2 = next_index()', and wrote 'next_index_2'"
-        "call_in_index.spite:17: fixed: 'next_index()' was called inside the index of 'names'; computed it first on a line of its own, 'var next_index_3 = next_index()', and wrote 'next_index_3'"
-        "call_in_index.spite:19: error: 'names[next_index_3]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[next_index_3] != null', 'fallback names[next_index_3] != null' or 'if names[next_index_3] != null \{ }', or read it where a bound proves it, inside 'while next_index_3 < names.count'"
-    ])
-    crash program.is_changed("call_in_index.spite", [
-        "-     crash names[next_index()] != null"
-        "-     var shouted = names[next_index()].upper_case"
-        "+     var next_index_2 = next_index()"
-        "+     crash names[next_index_2] != null"
-        "+     var next_index_3 = next_index()"
-        "+     var shouted = names[next_index_3].upper_case"
-    ])
+    crash program.is_refused(["call_in_index.spite:16: fixed: 'next_index()' was called inside the index of 'names'; computed it first on a line of its own, 'var next_index_2 = next_index()', and wrote 'next_index_2'", "call_in_index.spite:17: fixed: 'next_index()' was called inside the index of 'names'; computed it first on a line of its own, 'var next_index_3 = next_index()', and wrote 'next_index_3'", "call_in_index.spite:19: error: 'names[next_index_3]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), so 'upper_case' cannot be read from it yet: narrow it first with 'crash names[next_index_3] != null', 'fallback names[next_index_3] != null' or 'if names[next_index_3] != null \{ }', or read it where a bound proves it, inside 'while next_index_3 < names.count'"])
+    crash program.is_changed("call_in_index.spite", ["-     crash names[next_index()] != null", "-     var shouted = names[next_index()].upper_case", "+     var next_index_2 = next_index()", "+     crash names[next_index_2] != null", "+     var next_index_3 = next_index()", "+     var shouted = names[next_index_3].upper_case"])
 }
 
 func test_call_index_inside_argument() {
     var program = Compiled("lists", "call_index_inside_argument")
-    crash program.is_healed([
-        "call_index_inside_argument.spite:7: fixed: 'index_of(\"ann\")' was called inside the index of 'names'; computed it first on a line of its own, 'var index = index_of(\"ann\")', and wrote 'index'"
-    ])
-    crash program.is_changed("call_index_inside_argument.spite", [
-        "-     console.print(names[index_of(\"ann\")])"
-        "+     var index = index_of(\"ann\")"
-        "+     console.print(names[index])"
-    ])
+    crash program.is_healed(["call_index_inside_argument.spite:7: fixed: 'index_of(\"ann\")' was called inside the index of 'names'; computed it first on a line of its own, 'var index = index_of(\"ann\")', and wrote 'index'"])
+    crash program.is_changed("call_index_inside_argument.spite", ["-     console.print(names[index_of(\"ann\")])", "+     var index = index_of(\"ann\")", "+     console.print(names[index])"])
 }
 
 func test_children_in_two_places_at_once() {
@@ -252,17 +235,8 @@ func test_function_direct_list_get_at() {
 
 func test_function_direct_list_set_at() {
     var program = Compiled("lists", "fn_direct_list_set_at")
-    crash program.is_healed([
-        "fn_direct_list_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it"
-        "fn_direct_list_set_at.spite:6: fixed: 'size_of(shelf)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var size_value = size_of(shelf)', and passed 'size_value'"
-    ])
-    crash program.is_changed("fn_direct_list_set_at.spite", [
-        "-     shelf.set_at(0, 3)"
-        "-     console.print(size_of(shelf))"
-        "+     shelf[0] = 3"
-        "+     var size_value = size_of(shelf)"
-        "+     console.print(size_value)"
-    ])
+    crash program.is_healed(["fn_direct_list_set_at.spite:5: fixed: 'set_at' is what '[] =' calls, so 'shelf.set_at(0, 3)' is written 'shelf[0] = 3'; rewrote it", "fn_direct_list_set_at.spite:6: fixed: 'size_of(shelf)' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var size_value = size_of(shelf)', and passed 'size_value'"])
+    crash program.is_changed("fn_direct_list_set_at.spite", ["-     shelf.set_at(0, 3)", "-     console.print(size_of(shelf))", "+     shelf[0] = 3", "+     var size_value = size_of(shelf)", "+     console.print(size_value)"])
 }
 
 func test_function_function_value_list_unproven() {
@@ -282,18 +256,8 @@ func test_functions_operator_missing_set_at() {
 
 func test_get_at_by_name() {
     var program = Compiled("lists", "get_at_by_name")
-    crash program.is_healed([
-        "get_at_by_name.spite:10: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it"
-        "get_at_by_name.spite:11: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it"
-        "get_at_by_name.spite:11: fixed: 'shouted(names[0])' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var shouted_value = shouted(names[0])', and passed 'shouted_value'"
-    ])
-    crash program.is_changed("get_at_by_name.spite", [
-        "-     crash names.get_at(0)"
-        "-     console.print(shouted(names.get_at(0)))"
-        "+     crash names[0]"
-        "+     var shouted_value = shouted(names[0])"
-        "+     console.print(shouted_value)"
-    ])
+    crash program.is_healed(["get_at_by_name.spite:10: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it", "get_at_by_name.spite:11: fixed: 'get_at' is what an operator calls, so 'names.get_at(0)' is written 'names[0]'; rewrote it", "get_at_by_name.spite:11: fixed: 'shouted(names[0])' was called inside an argument of 'console.print'; computed it first on a line of its own, 'var shouted_value = shouted(names[0])', and passed 'shouted_value'"])
+    crash program.is_changed("get_at_by_name.spite", ["-     crash names.get_at(0)", "-     console.print(shouted(names.get_at(0)))", "+     crash names[0]", "+     var shouted_value = shouted(names[0])", "+     console.print(shouted_value)"])
 }
 
 func test_index_reads() {
@@ -816,14 +780,8 @@ func test_list_functions_after_a_frame_loop_of_their_own_wait() {
 
 func test_a_call_inside_a_range_is_named_first() {
     var program = Compiled("lists", "a_call_inside_a_range_is_named_first")
-    crash program.is_healed([
-        "a_call_inside_a_range_is_named_first.spite:6: fixed: '_names.join(\",\")' was called inside a range; computed it first on a line of its own, 'var join_value = _names.join(\",\")', and wrote '1..join_value.length'"
-    ])
-    crash program.is_changed("a_call_inside_a_range_is_named_first.spite", [
-        "-     (1.._names.join(\",\").length).each(show)"
-        "+     var join_value = _names.join(\",\")"
-        "+     (1..join_value.length).each(show)"
-    ])
+    crash program.is_healed(["a_call_inside_a_range_is_named_first.spite:6: fixed: '_names.join(\",\")' was called inside a range; computed it first on a line of its own, 'var join_value = _names.join(\",\")', and wrote '1..join_value.length'"])
+    crash program.is_changed("a_call_inside_a_range_is_named_first.spite", ["-     (1.._names.join(\",\").length).each(show)", "+     var join_value = _names.join(\",\")", "+     (1..join_value.length).each(show)"])
 }
 
 func test_an_empty_list_where_a_type_is_wanted() {
@@ -894,8 +852,8 @@ func test_own_walks_run_in_bands() {
 
 func test_a_walk_given_a_function_runs_in_bands() {
     var program = Started("lists", "a_walk_given_a_function_runs_in_bands")
-    program.flags = ["--release", "--inspect=low-ir", "--optimization-report=.spite/reports/optimization_report.md"]
-    crash program.answers(["height: 248370", "runs in bands: true", "given a local that holds one function: true", "noted in order: ... 500", "measured: 500", "- ...a_walk_given_a_function_runs_in_bands.spite:27...: `visit` given `note` runs in order: it writes into a `List<Integer>` it does not own ...", "- ...a_walk_given_a_function_runs_in_bands.spite:50...: `visit` given `step` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:51...: an `each` over a `List<...Seedling>` given `step` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:52...: an `each` over a `List<...Seedling>` given `given_later` runs in order: it calls a function value it cannot name", "- ...a_walk_given_a_function_runs_in_bands.spite:57...: a `map` over a `List<...Seedling>` given `taller` runs in order: it calls a function value it cannot name"])
+    program.flags = ["--release", "--inspect=low-ir"]
+    crash program.answers(["height: 248370", "runs in bands: true", "given a local that holds one function: true", "noted in order: ... 500", "measured: 500", "walks given a function value nobody names in bands: 0"])
 }
 
 func test_a_list_of_constants_is_made_once() {
@@ -911,7 +869,10 @@ func test_a_chain_walks_every_item_beside_an_own_copy() {
 
 func test_a_loop_that_calls_a_function_taking_a_type_becomes_a_map() {
     var program = Started("lists", "a_loop_that_calls_a_function_taking_a_type_becomes_a_map")
-    program.fixes = ["a_loop_that_calls_a_function_taking_a_type_becomes_a_map.spite:16: fixed: ...wrote 'var names = dogs.map(name_of)'...", "a_loop_that_calls_a_function_taking_a_type_becomes_a_map.spite:26: fixed: ...wrote 'var sounds = dogs.map(sound_of)'..."]
+    program.fixes = [
+        "a_loop_that_calls_a_function_taking_a_type_becomes_a_map.spite:16: fixed: ...wrote 'var names = dogs.map(name_of)'..."
+        "a_loop_that_calls_a_function_taking_a_type_becomes_a_map.spite:26: fixed: ...wrote 'var sounds = dogs.map(sound_of)'..."
+    ]
     crash program.answers(["Rex, Ada", "Rex barks, Ada barks"])
 }
 
@@ -929,45 +890,9 @@ func test_a_call_in_an_index_moves_to_a_line_of_its_own() {
         "a_call_in_an_index_moves_to_a_line_of_its_own.spite:43: fixed: 'second(\"b\")' was called inside the index of 'ages'; computed it first on a line of its own, 'var second_index_2 = second(\"b\")', and wrote 'second_index_2'"
         "a_call_in_an_index_moves_to_a_line_of_its_own.spite:47: fixed: 'place_of(\"a\")' was called inside the index of 'ages'; computed it first on a line of its own, 'var place_index = place_of(\"a\")', and wrote 'place_index'"
     ]
-    crash program.answers([
-        "5 years, asked 3 times"
-        "the second is eleven"
-        "chosen"
-        "9 11 3 8 2 3 7 1"
-    ])
+    crash program.answers(["5 years, asked 3 times", "the second is eleven", "chosen", "9 11 3 8 2 3 7 1"])
     var rewritten = Compiled("lists", "a_call_in_an_index_moves_to_a_line_of_its_own")
-    crash rewritten.is_changed("a_call_in_an_index_moves_to_a_line_of_its_own.spite", [
-        "-     ages[following()] = 4"
-        "-     ages[following() + 1] = 5"
-        "+     var following_index = following()"
-        "+     ages[following_index] = 4"
-        "+     var following_index_2 = following()"
-        "+     ages[following_index_2 + 1] = 5"
-        "-     var age = ages[following()]"
-        "+     var following_index = following()"
-        "+     var age = ages[following_index]"
-        "-     ages[following()] = following_index"
-        "-     ages[following()] = following_index + 1"
-        "+     var following_index_2 = following()"
-        "+     ages[following_index_2] = following_index"
-        "+     var following_index_3 = following()"
-        "+     ages[following_index_3] = following_index + 1"
-        "-     ages[place_of(owner)] = 8"
-        "-     ages[_hidden_place(\"d\")] = 9"
-        "+     var place_index = place_of(owner)"
-        "+     ages[place_index] = 8"
-        "+     var hidden_place_index = _hidden_place(\"d\")"
-        "+     ages[hidden_place_index] = 9"
-        "-     ages[third(\"c\")] = third_index"
-        "-     ages[second(\"b\")] = 11"
-        "+     var third_index_2 = third(\"c\")"
-        "+     ages[third_index_2] = third_index"
-        "+     var second_index_2 = second(\"b\")"
-        "+     ages[second_index_2] = 11"
-        "-     if ages[place_of(\"a\")] == 11 \{"
-        "+     var place_index = place_of(\"a\")"
-        "+     if ages[place_index] == 11 \{"
-    ])
+    crash rewritten.is_changed("a_call_in_an_index_moves_to_a_line_of_its_own.spite", ["-     ages[following()] = 4", "-     ages[following() + 1] = 5", "+     var following_index = following()", "+     ages[following_index] = 4", "+     var following_index_2 = following()", "+     ages[following_index_2 + 1] = 5", "-     var age = ages[following()]", "+     var following_index = following()", "+     var age = ages[following_index]", "-     ages[following()] = following_index", "-     ages[following()] = following_index + 1", "+     var following_index_2 = following()", "+     ages[following_index_2] = following_index", "+     var following_index_3 = following()", "+     ages[following_index_3] = following_index + 1", "-     ages[place_of(owner)] = 8", "-     ages[_hidden_place(\"d\")] = 9", "+     var place_index = place_of(owner)", "+     ages[place_index] = 8", "+     var hidden_place_index = _hidden_place(\"d\")", "+     ages[hidden_place_index] = 9", "-     ages[third(\"c\")] = third_index", "-     ages[second(\"b\")] = 11", "+     var third_index_2 = third(\"c\")", "+     ages[third_index_2] = third_index", "+     var second_index_2 = second(\"b\")", "+     ages[second_index_2] = 11", "-     if ages[place_of(\"a\")] == 11 \{", "+     var place_index = place_of(\"a\")", "+     if ages[place_index] == 11 \{"])
 }
 
 func test_a_call_in_an_index_reads_what_was_read_before_it() {
@@ -978,45 +903,19 @@ func test_a_call_in_an_index_reads_what_was_read_before_it() {
         "a_call_in_an_index_reads_what_was_read_before_it.spite:10: fixed: 'quiet(1)' was called inside the index of 'ages'; computed it first on a line of its own, 'var quiet_index_3 = quiet(1)', and wrote 'quiet_index_3'"
         "a_call_in_an_index_reads_what_was_read_before_it.spite:11: fixed: 'changing()' was called inside the index of 'ages'; computed it first on a line of its own, 'var changing_index = changing()', and wrote 'changing_index'"
     ]
-    crash program.answers([
-        "2"
-    ])
+    crash program.answers(["2"])
     var rewritten = Compiled("lists", "a_call_in_an_index_reads_what_was_read_before_it")
-    crash rewritten.is_changed("a_call_in_an_index_reads_what_was_read_before_it.spite", [
-        "-     ages[quiet(1)] = bonus"
-        "-     ages[quiet(1) + bonus] = shelf.total"
-        "-     ages[quiet(1) + shelf.total] = ages.count"
-        "-     ages[changing()] = 6"
-        "+     var quiet_index = quiet(1)"
-        "+     ages[quiet_index] = bonus"
-        "+     var quiet_index_2 = quiet(1)"
-        "+     ages[quiet_index_2 + bonus] = shelf.total"
-        "+     var quiet_index_3 = quiet(1)"
-        "+     ages[quiet_index_3 + shelf.total] = ages.count"
-        "+     var changing_index = changing()"
-        "+     ages[changing_index] = 6"
-    ])
+    crash rewritten.is_changed("a_call_in_an_index_reads_what_was_read_before_it.spite", ["-     ages[quiet(1)] = bonus", "-     ages[quiet(1) + bonus] = shelf.total", "-     ages[quiet(1) + shelf.total] = ages.count", "-     ages[changing()] = 6", "+     var quiet_index = quiet(1)", "+     ages[quiet_index] = bonus", "+     var quiet_index_2 = quiet(1)", "+     ages[quiet_index_2 + bonus] = shelf.total", "+     var quiet_index_3 = quiet(1)", "+     ages[quiet_index_3 + shelf.total] = ages.count", "+     var changing_index = changing()", "+     ages[changing_index] = 6"])
 }
 
 func test_a_call_in_an_index_that_may_not_move_is_refused() {
     var program = Compiled("lists", "a_call_in_an_index_that_may_not_move_is_refused")
-    crash program.is_refused([
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:15: error: 'following()' is called inside the index of 'ages', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var following_index = following()', and write 'following_index'"
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:21: error: 'following()' is called inside the index of 'ages', on the right of 'and', so it runs only after 'wanted == 3' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 3' in front of this line, then 'var following_index = following()' on a line of its own, and write 'following_index'"
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:23: error: 'following()' is called inside the index of 'ages', in an 'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var following_index_2 = following()', and write 'following_index_2'"
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:26: error: 'following()' is called inside the index of 'ages', on the right of 'or', so it runs only after 'wanted == 4' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 4' in front of this line, then 'var following_index_3 = following()' on a line of its own, and write 'following_index_3'"
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:33: error: 'replaced()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var replaced_index = replaced()', and write 'replaced_index', below what has to be read before it"
-        "a_call_in_an_index_that_may_not_move_is_refused.spite:37: error: 'following()' is called inside the index of 'ages', after another call on the same line: compute it first on a line of its own, 'var following_index = following()', and write 'following_index', below what has to run before it"
-    ])
+    crash program.is_refused(["a_call_in_an_index_that_may_not_move_is_refused.spite:15: error: 'following()' is called inside the index of 'ages', in the condition of a 'while', so it runs again before every round: compute it in front of the 'while' and again at the end of its body, 'var following_index = following()', and write 'following_index'", "a_call_in_an_index_that_may_not_move_is_refused.spite:21: error: 'following()' is called inside the index of 'ages', on the right of 'and', so it runs only after 'wanted == 3' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 3' in front of this line, then 'var following_index = following()' on a line of its own, and write 'following_index'", "a_call_in_an_index_that_may_not_move_is_refused.spite:23: error: 'following()' is called inside the index of 'ages', in an 'else if', so it runs only after the conditions above it are asked: compute it first on a line of its own, 'var following_index_2 = following()', and write 'following_index_2'", "a_call_in_an_index_that_may_not_move_is_refused.spite:26: error: 'following()' is called inside the index of 'ages', on the right of 'or', so it runs only after 'wanted == 4' is asked, and on a line of its own it would run before that: write a guard that asks 'wanted == 4' in front of this line, then 'var following_index_3 = following()' on a line of its own, and write 'following_index_3'", "a_call_in_an_index_that_may_not_move_is_refused.spite:33: error: 'replaced()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var replaced_index = replaced()', and write 'replaced_index', below what has to be read before it", "a_call_in_an_index_that_may_not_move_is_refused.spite:37: error: 'following()' is called inside the index of 'ages', after another call on the same line: compute it first on a line of its own, 'var following_index = following()', and write 'following_index', below what has to run before it"])
 }
 
 func test_a_call_that_may_change_what_the_line_read_is_refused() {
     var program = Compiled("lists", "a_call_that_may_change_what_the_line_read_is_refused")
-    crash program.is_refused([
-        "a_call_that_may_change_what_the_line_read_is_refused.spite:7: error: 'changing()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var changing_index = changing()', and write 'changing_index', below what has to be read before it"
-        "a_call_that_may_change_what_the_line_read_is_refused.spite:8: error: 'changing()' is called inside the index of 'ages', after another call on the same line: compute it first on a line of its own, 'var changing_index_2 = changing()', and write 'changing_index_2', below what has to run before it"
-        "a_call_that_may_change_what_the_line_read_is_refused.spite:9: error: 'changing()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var changing_index_3 = changing()', and write 'changing_index_3', below what has to be read before it"
-    ])
+    crash program.is_refused(["a_call_that_may_change_what_the_line_read_is_refused.spite:7: error: 'changing()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var changing_index = changing()', and write 'changing_index', below what has to be read before it", "a_call_that_may_change_what_the_line_read_is_refused.spite:8: error: 'changing()' is called inside the index of 'ages', after another call on the same line: compute it first on a line of its own, 'var changing_index_2 = changing()', and write 'changing_index_2', below what has to run before it", "a_call_that_may_change_what_the_line_read_is_refused.spite:9: error: 'changing()' is called inside the index of 'ages', after something on the same line that it may change: compute it first on a line of its own, 'var changing_index_3 = changing()', and write 'changing_index_3', below what has to be read before it"])
 }
 
 func test_what_a_list_answers_stands_in_a_tree() {
@@ -1032,4 +931,9 @@ func test_a_list_that_does_not_fit_is_named_at_its_brace() {
 func test_a_steps_first_lines_run_before_the_first_item() {
     var program = Started("lists", "a_steps_first_lines_run_before_the_first_item")
     crash program.answers(["a function that only reads = 2: lit:first brightness:first lit:second brightness:second", "a function that writes = 2: asked lit:first brightness:first lit:second brightness:second", "a function that waits = 2: awaited lit:first brightness:first lit:second brightness:second", "a passed function that only reads = 2: lit:first brightness:first lit:second brightness:second", "a passed function that writes = 2: asked lit:first brightness:first lit:second brightness:second", "the last step adds to the first list = 2: added lit:first brightness:first lit:second brightness:second", "the first step adds to its own list = 2: added brightness:first lit:first brightness:second lit:second"])
+}
+
+func test_a_counter_from_zero_does_not_read_the_place_before_it() {
+    var program = Compiled("lists", "a_counter_from_zero_does_not_read_the_place_before_it")
+    crash program.is_refused(["a_counter_from_zero_does_not_read_the_place_before_it.spite:7: error: 'names[place - 1]' may be missing, since every '[ ]' answers a 'T?' (this one is a String?), but a String is needed: narrow it first with 'crash names[place - 1] != null', 'fallback names[place - 1] != null' or 'if names[place - 1] != null \{ }', or read it where a bound proves it, inside 'while place - 1 < names.count'"])
 }

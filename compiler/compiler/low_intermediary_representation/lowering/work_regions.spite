@@ -1,0 +1,108 @@
+# ../../../documentation/proofs.md#a-function-that-starts-work-runs-beside-it-only-until-the-join
+
+var function = LowIntermediaryRepresentation.LowFunction("", 0)
+
+var _running = List<Integer>()
+var _waiting = List<Integer>()
+var _named = Dictionary<String, Boolean>()
+var _starts = 0
+var _joins = 0
+var _starts_a_thread = false
+
+func WorkRegions(starting_function: LowIntermediaryRepresentation.LowFunction) {
+    function = starting_function
+}
+
+# ../../../documentation/proofs.md#a-function-that-starts-work-runs-beside-it-only-until-the-join
+func every_start_is_joined(): Boolean {
+    function.blocks.each(count_in_a_block)
+    return not _starts_a_thread and _starts == _joins
+}
+
+func count_in_a_block(block: LowIntermediaryRepresentation.LowBlock) {
+    block.instructions.each(count_an_instruction)
+}
+
+func count_an_instruction(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.StartThread {
+        _starts_a_thread = true
+    } else if starts(instruction) {
+        _starts = _starts + 1
+    } else if joins(instruction) {
+        _joins = _joins + 1
+    }
+}
+
+func starts(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return instruction.function == "_pool_submit"
+}
+
+func joins(instruction: Compiler.Instruction): Boolean {
+    fallback instruction.class == LowIntermediaryRepresentation.Instructions.Call
+    return function.joining_keys.contains(instruction.function)
+}
+
+# ../../../documentation/proofs.md#a-function-that-starts-work-runs-beside-it-only-until-the-join
+func names_beside_the_work(): List<String> {
+    while _running.count < function.blocks.count {
+        _running.append(-1)
+    }
+    enter(0, 0)
+    while not _waiting.is_empty {
+        var next = _waiting.remove_last()
+        crash next != null
+        follow_a_block(next)
+    }
+    return _named.keys()
+}
+
+func enter(block_index: Integer, running: Integer) {
+    var known = _running[block_index]
+    fallback known != null and known < running
+    _running[block_index] = running
+    _waiting.append(block_index)
+}
+
+func follow_a_block(block_index: Integer) {
+    var block = function.blocks[block_index]
+    crash block
+    var running = _running[block_index]
+    crash running != null
+    var index = 0
+    while index < block.instructions.count {
+        var instruction = block.instructions[index]
+        if joins(instruction) and running > 0 {
+            running = running - 1
+        } else if starts(instruction) and running < _starts {
+            running = running + 1
+        }
+        if running > 0 {
+            note_what_it_names(instruction)
+        }
+        if instruction.class == LowIntermediaryRepresentation.Instructions.Jump {
+            enter(instruction.block, running)
+        } else if instruction.class == LowIntermediaryRepresentation.Instructions.Branch {
+            enter(instruction.when_true, running)
+            enter(instruction.when_false, running)
+        }
+        index = index + 1
+    }
+    fallback block_index + 1 < function.blocks.count and falls_through(block)
+    enter(block_index + 1, running)
+}
+
+func falls_through(block: LowIntermediaryRepresentation.LowBlock): Boolean {
+    var last = block.instructions.last
+    fallback last.class != LowIntermediaryRepresentation.Instructions.Jump
+    fallback last.class != LowIntermediaryRepresentation.Instructions.Branch
+    return last.class != LowIntermediaryRepresentation.Instructions.Return
+}
+
+func note_what_it_names(instruction: Compiler.Instruction) {
+    if instruction.class == LowIntermediaryRepresentation.Instructions.Call {
+        _named[instruction.function] = true
+    } else if instruction.class == LowIntermediaryRepresentation.Instructions.FunctionAddress {
+        _named[instruction.function] = true
+    }
+}

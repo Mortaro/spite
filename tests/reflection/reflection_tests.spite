@@ -173,7 +173,7 @@ func test_reflection_names_class_attribute() {
 
 func test_reflection_names_contains_crash() {
     var program = Compiled("reflection", "reflection_names_contains_crash")
-    crash program.is_refused(["reflection_names_contains_crash.spite:8: error: 'crash Part.nested_classes.map_names().contains(\"Gamma\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamesContainsCrash.ReflectionNamesContainsCrash)"])
+    crash program.is_refused(["reflection_names_contains_crash.spite:8: error: 'crash Part.nested_classes.map_name().contains(\"Gamma\")' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks (in ReflectionNamesContainsCrash.ReflectionNamesContainsCrash)"])
 }
 
 func test_reflection_names_function() {
@@ -323,6 +323,24 @@ func test_asking_one_class_describes_only_that_class() {
     crash program.answers(["Apple ripen get_color set_color equals copy deep_copy", "Stone throw_far get_weight set_weight equals copy deep_copy", "only two classes were described: true", "Integer true true"])
 }
 
+func test_asking_one_class_describes_only_that_class_without_hot_reload() {
+    var program = Started("reflection", "asking_one_class_describes_only_that_class")
+    program.flags = ["--hot-reload=false"]
+    program.copies_in = ".copies/without_hot_reload"
+    crash program.answers(["Apple ripen get_color set_color equals copy deep_copy", "Stone throw_far get_weight set_weight equals copy deep_copy", "only two classes were described: true", "Integer true true"])
+}
+
+func test_what_a_class_says_takes_no_memory_in_a_release() {
+    var program = Started("reflection", "what_a_class_says_takes_no_memory_in_a_release")
+    program.flags = ["--release"]
+    crash program.answers(["letters said: 101", "nothing was made for them before the first line: true", "the walk made nothing: true", "the same declaration each time: true ripen"])
+}
+
+func test_a_description_the_program_changes_is_made_at_the_start() {
+    var program = Started("reflection", "a_description_the_program_changes_is_made_at_the_start")
+    crash program.answers(["red 6", "5 5 false"])
+}
+
 func test_class_declarations() {
     var program = Started("reflection", "class_declarations")
     crash program.answers(["enums Diet", "ClassDeclarations.Diet meat plants", "Pet ClassDeclarations ClassDeclarations.Cat ClassDeclarations.Dog", "Cat false", "ClassDeclarations.Named 1", "hello Tom", "hello Rex", "Cat meat"])
@@ -339,8 +357,8 @@ func test_a_known_call_given_arguments_at_the_run() {
 }
 
 func test_a_class_in_a_local_asked_what_it_satisfies() {
-    var program = Compiled("reflection", "a_class_in_a_local_asked_what_it_satisfies")
-    crash program.is_refused(["a_class_in_a_local_asked_what_it_satisfies.spite:10: error: 'kind.satisfies_type(...)' is answered while compiling, and 'kind' is a class known only at run time: ask it of a class named in the code or walked from one (in AClassInALocalAskedWhatItSatisfies.AClassInALocalAskedWhatItSatisfies)"])
+    var program = Started("reflection", "a_class_in_a_local_asked_what_it_satisfies")
+    crash program.answers(["named"])
 }
 
 func test_a_function_that_fits_other_types_is_only_asked_about() {
@@ -355,20 +373,82 @@ func test_a_function_called_for_a_wrong_type_is_refused() {
 
 func test_a_listed_class_made_while_running_has_no_known_attribute() {
     var program = Compiled("reflection", "a_listed_class_made_while_running_has_no_known_attribute")
-    crash program.is_refused(["a_listed_class_made_while_running_has_no_known_attribute.spite:10: error: 'given' is a class known only while running, so what 'given()' makes has no known 'sound': hand 'told' a class written in the code, or walk classes the compiler knows, as in 'AListedClassMadeWhileRunningHasNoKnownAttribute.nested_classes.each(told)' (in AListedClassMadeWhileRunningHasNoKnownAttribute.told)"])
+    crash program.is_refused(["a_listed_class_made_while_running_has_no_known_attribute.spite:10: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(...)' before 'given()', naming a type that has 'sound' (in AListedClassMadeWhileRunningHasNoKnownAttribute.told)"])
 }
 
 func test_the_class_of_a_value_made_again_has_no_known_function() {
     var program = Compiled("reflection", "the_class_of_a_value_made_again_has_no_known_function")
-    crash program.is_refused(["the_class_of_a_value_made_again_has_no_known_function.spite:8: error: 'given' is a class known only while running, so what 'given()' makes has no known 'meow': hand 'told' a class written in the code, or walk classes the compiler knows, as in 'TheClassOfAValueMadeAgainHasNoKnownFunction.nested_classes.each(told)' (in TheClassOfAValueMadeAgainHasNoKnownFunction.told)"])
+    crash program.is_refused(["the_class_of_a_value_made_again_has_no_known_function.spite:8: error: 'given' is a class handed over, so what 'given()' makes has no known 'meow' until the class is narrowed to a type: write 'fallback given.satisfies_type(...)' before 'given()', naming a type that has 'meow' (in TheClassOfAValueMadeAgainHasNoKnownFunction.told)"])
 }
 
 func test_a_class_written_in_the_call_is_named_when_it_lacks_the_attribute() {
     var program = Compiled("reflection", "a_class_written_in_the_call_is_named_when_it_lacks_the_attribute")
-    crash program.is_refused(["a_class_written_in_the_call_is_named_when_it_lacks_the_attribute.spite:9: error: an AClassWrittenInTheCallIsNamedWhenItLacksTheAttribute.Fish has no attribute or function 'sound' (in AClassWrittenInTheCallIsNamedWhenItLacksTheAttribute.told)"])
+    crash program.is_refused(["a_class_written_in_the_call_is_named_when_it_lacks_the_attribute.spite:10: error: an AClassWrittenInTheCallIsNamedWhenItLacksTheAttribute.Fish has no attribute or function 'sound' (in AClassWrittenInTheCallIsNamedWhenItLacksTheAttribute.told)"])
+}
+
+func test_a_declared_answer_tested_in_the_if_is_not_kept_in_a_variable() {
+    var program = Compiled("reflection", "a_declared_answer_tested_in_the_if_is_not_kept_in_a_variable")
+    crash program.is_refused(["a_declared_answer_tested_in_the_if_is_not_kept_in_a_variable.spite:14: error: only Spite.Class, Spite.Type have 'attributes', and a Spite.FunctionDeclaration.Returned may be another class: prove which one it is first, like 'if value.class == Spite.Class \{ }' (a call in the path, or a write or call after the test, undoes it) (in ADeclaredAnswerTestedInTheIfIsNotKeptInAVariable.ADeclaredAnswerTestedInTheIfIsNotKeptInAVariable)"])
 }
 
 func test_whole_library() {
     var program = Started("reflection", "whole_library")
     crash program.answers([])
+}
+
+func test_a_handed_class_is_narrowed_first() {
+    var program = Compiled("reflection", "a_handed_class_is_narrowed_first")
+    crash program.is_refused(["a_handed_class_is_narrowed_first.spite:13: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(Sounding)' before 'given()', or 'fallback given == Cat' for that class alone (in AHandedClassIsNarrowedFirst.told_over_AHandedClassIsNarrowedFirst_Cat)"])
+}
+
+func test_a_handed_object_is_not_handed_on_unnarrowed() {
+    var program = Compiled("reflection", "a_handed_object_is_not_handed_on_unnarrowed")
+    crash program.is_refused(["a_handed_object_is_not_handed_on_unnarrowed.spite:13: error: 'given' is a class handed over, so what 'given()' makes is not known to be a Sounding until the class is narrowed: write 'fallback given.satisfies_type(Sounding)' before 'given()'"])
+}
+
+func test_a_misspelling_behind_a_narrowed_class_is_told() {
+    var program = Compiled("reflection", "a_misspelling_behind_a_narrowed_class_is_told")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["a_misspelling_behind_a_narrowed_class_is_told.spite:14: error: an AMisspellingBehindANarrowedClassIsTold.Sounding has no attribute or function 'sond' (in AMisspellingBehindANarrowedClassIsTold.told)"])
+}
+
+func test_a_class_known_while_running_is_narrowed() {
+    var program = Started("reflection", "a_class_known_while_running_is_narrowed")
+    crash program.answers(["Cat meow", "Dog woof", "one woof long"])
+}
+
+func test_satisfies_type_narrows_where_equal_does() {
+    var program = Started("reflection", "satisfies_type_narrows_where_equal_does")
+    crash program.answers(["if Cat meow", "if done Cat", "if done Fish", "if Dog woof", "if done Dog", "else Cat meow", "else Fish is silent", "else Dog woof", "crash Cat meow", "crash Dog woof", "and Cat", "and done Cat", "and done Fish", "and Dog", "and done Dog"])
+}
+
+func test_a_decided_satisfies_type_in_if_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_if_names_what_the_class_lacks")
+    crash program.is_healed(["a_decided_satisfies_type_in_if_names_what_the_class_lacks.spite:8: fixed: 'if Fish.satisfies_type(Sounding)' was decided while compiling and was always false here, since 'ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the code it guarded never ran; removed it (in ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks.ADecidedSatisfiesTypeInIfNamesWhatTheClassLacks)"])
+}
+
+func test_a_decided_satisfies_type_in_fallback_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_fallback_names_what_the_class_lacks")
+    crash program.is_refused(["a_decided_satisfies_type_in_fallback_names_what_the_class_lacks.spite:13: error: 'fallback Fish.satisfies_type(Sounding)' is decided while compiling and is always false here, since 'ADecidedSatisfiesTypeInFallbackNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the function always answers nothing from here: remove it with the code after it"])
+}
+
+func test_a_decided_satisfies_type_in_crash_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_crash_names_what_the_class_lacks")
+    crash program.is_refused(["a_decided_satisfies_type_in_crash_names_what_the_class_lacks.spite:8: error: 'crash Fish.satisfies_type(Sounding)' always halts: its condition is decided while compiling and is false, so the program would stop here every time this function runs: call it only where the condition holds, or change what the condition asks; 'ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound' (in ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks.ADecidedSatisfiesTypeInCrashNamesWhatTheClassLacks)"])
+}
+
+func test_a_decided_satisfies_type_in_while_names_what_the_class_lacks() {
+    var program = Compiled("reflection", "a_decided_satisfies_type_in_while_names_what_the_class_lacks")
+    crash program.is_healed(["a_decided_satisfies_type_in_while_names_what_the_class_lacks.spite:8: fixed: 'while Fish.satisfies_type(Sounding)' was decided while compiling and was always false here, since 'ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks.Fish' does not fit type 'Sounding': it has no attribute 'sound', so the loop never ran; removed it (in ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks.ADecidedSatisfiesTypeInWhileNamesWhatTheClassLacks)"])
+}
+
+func test_an_unnarrowed_class_is_told_wherever_it_is_used() {
+    var program = Compiled("reflection", "an_unnarrowed_class_is_told_wherever_it_is_used")
+    crash program.is_refused(["an_unnarrowed_class_is_told_wherever_it_is_used.spite:25: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(Sounding)' before 'given()', or 'fallback given == Cat' for that class alone", "an_unnarrowed_class_is_told_wherever_it_is_used.spite:33: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type", "an_unnarrowed_class_is_told_wherever_it_is_used.spite:37: error: 'given' is a class handed over, so what 'given()' makes is not known to be a Sounding until the class is narrowed: write 'fallback given.satisfies_type(Sounding)' before 'given()'", "an_unnarrowed_class_is_told_wherever_it_is_used.spite:41: error: 'given' is a class handed over, so what 'given()' makes is not known to be a Sounding until the class is narrowed", "crate.spite:9: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(AnUnnarrowedClassIsToldWhereverItIsUsed.Sounding)' before 'given()', or 'fallback given == AnUnnarrowedClassIsToldWhereverItIsUsed.Cat' for that class alone", "an_unnarrowed_class_is_told_wherever_it_is_used.spite:46: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(Sounding)' before 'given()'", "an_unnarrowed_class_is_told_wherever_it_is_used.spite:51: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type"])
+}
+
+func test_a_function_nobody_calls_narrows_its_class() {
+    var program = Compiled("reflection", "a_function_nobody_calls_narrows_its_class")
+    program.flags = ["--validate-unreached"]
+    crash program.is_refused(["a_function_nobody_calls_narrows_its_class.spite:31: error: 'given' is a class handed over, so what 'given()' makes has no known 'sound' until the class is narrowed to a type: write 'fallback given.satisfies_type(Sounding)' before 'given()'", "a_function_nobody_calls_narrows_its_class.spite:36: error: 'given' is a class handed over, so what 'given()' makes is not known to be a Sounding until the class is narrowed: write 'fallback given.satisfies_type(Sounding)' before 'given()'", "a_function_nobody_calls_narrows_its_class.spite:42: error: an AFunctionNobodyCallsNarrowsItsClass.Sounding has no attribute or function 'sond'"])
 }

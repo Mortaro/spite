@@ -1,0 +1,142 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+uses ports = FreePort()
+
+var compiler = ""
+var child: Path = "lines"
+
+var _port = ports.of_this_run()
+var _most_looks = 1200
+var _look_milliseconds = 100
+
+# ../../../../compiler/documentation/hot_reload.md#a-save-leaves-the-last-typed-line-alone
+func ReplASaveAfterATypedLineLeavesTheLineAlone() {
+    load "../../../.shared/free_port"
+    var named = program.environment("SPITE_COMPILER")
+    crash named != null
+    compiler = named
+    var here = program.working_directory()
+    crash here
+    child = build.program.joined("lines")
+    make_a_folder(child)
+    var lines_path = child.joined("lines.spite")
+    copy_a_text("lines.txt", lines_path)
+    var dragon_path = child.joined("dragon.spite")
+    copy_a_text("dragon.txt", dragon_path)
+    var port_path = child.joined(".spite/build/lines.repl_port")
+    remove_a_file(port_path)
+    var library = "{here}/../../../../standard_library"
+    var running = compiling(["--hot-reload", "--repl-port={_port}", "--standard-library-path={library}"])
+    crash running.start()
+    crash wait_for(port_path)
+    say("a typed line", "Dragon().burns()")
+    var answers = answers_told()
+    copy_a_text("hotter_dragon.txt", dragon_path)
+    var hotter = next_answer(answers)
+    console.print("a save after it is answered", hotter)
+    say("the line after it", "Dragon().burns()")
+    answers = answers_told()
+    copy_a_text("hotter_dragon.txt", dragon_path)
+    var same = next_answer(answers)
+    console.print("a save of the same bytes is answered", same)
+    var whole = whole_builds()
+    console.print("whole builds: {whole}")
+    var ending = compiling(["--repl-port={_port}", "--eval=Program().exit(0)"])
+    var ended = ending.run()
+    crash ended != null
+}
+
+func say(name: String, line: String) {
+    var asking = compiling(["--repl-port={_port}", "--eval={line}"])
+    var code = asking.run()
+    var printed = asking.read_output_as_string()
+    crash printed != null
+    var trimmed = printed.trimmed
+    console.print("{name}: {trimmed} {code}")
+}
+
+# ../../../../compiler/documentation/hot_reload.md#a-save-leaves-the-last-typed-line-alone
+func next_answer(before: List<String>): String {
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var told = answers_told()
+    var looks = 0
+    while looks < _most_looks and told.count == before.count {
+        program.sleep(pause)
+        told = answers_told()
+        looks = looks + 1
+    }
+    fallback told.count > before.count
+    var answer = told[before.count]
+    if answer.starts_with("answered unchanged") {
+        return "unchanged"
+    }
+    if answer.starts_with("answered full") {
+        return "in full"
+    }
+    if answer.contains("session value") {
+        return "with the typed line again"
+    }
+    return "alone"
+}
+
+func answers_told(): List<String> {
+    var log_path = child.joined(".spite/build/lines.compile_server.log")
+    var log_file = File(log_path)
+    var text = log_file.read_as_string()
+    fallback text != null
+    var lines = text.split("\n")
+    return lines.filter(is_an_answer)
+}
+
+func is_an_answer(line: String): Boolean {
+    return line.starts_with("answered ")
+}
+
+func whole_builds(): Integer {
+    var told = answers_told()
+    return told.count_where(is_a_whole_build)
+}
+
+func is_a_whole_build(line: String): Boolean {
+    return line.contains("compiled by the server's own compiler")
+}
+
+func compiling(given: List<String>): Process {
+    var made = Process(compiler, given)
+    made.working_directory = child
+    made.with_errors = true
+    return made
+}
+
+func wait_for(path: Path): Boolean {
+    var file = File(path)
+    var pause = Duration(_look_milliseconds, 'milliseconds')
+    var looks = 0
+    while looks < _most_looks and not file.exists() {
+        program.sleep(pause)
+        looks = looks + 1
+    }
+    return file.exists()
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}

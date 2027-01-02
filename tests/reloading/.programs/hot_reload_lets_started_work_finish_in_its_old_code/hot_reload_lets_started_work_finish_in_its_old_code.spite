@@ -1,0 +1,63 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+
+var _told_by_the_program = ["started work: ", "spite.fault"]
+
+# ../../../../compiler/documentation/hot_reload.md#started-work-finishes-in-the-code-it-began-in
+func HotReloadLetsStartedWorkFinishInItsOldCode() {
+    var outside = build.program.joined("hot_reload_lets_started_work_finish_in_its_old_code")
+    var child = outside.joined("waiting")
+    make_a_folder(outside)
+    make_a_folder(child)
+    var server_log = child.joined(".spite/build/waiting.compile_server.log")
+    remove_a_file(server_log)
+    var server_note = child.joined(".spite/build/waiting.compile_server")
+    remove_a_file(server_note)
+    var entry_file = child.joined("waiting.spite")
+    copy_a_text("waiting.txt", entry_file)
+    var worker_file = child.joined("worker.spite")
+    copy_a_text("worker.txt", worker_file)
+    var here = program.working_directory()
+    crash here
+    var compiler = program.environment("SPITE_COMPILER")
+    crash compiler != null
+    var arguments = ["--hot-reload", "--standard-library-path={here}/../../../../standard_library"]
+    var running = Process(compiler, arguments)
+    running.working_directory = child
+    running.with_errors = true
+    var code = running.run()
+    crash code != null
+    var printed = running.read_output_as_string()
+    crash printed != null
+    var lines = printed.split("\n")
+    lines.each(print_a_line)
+    console.print("exit {code}")
+}
+
+func print_a_line(line: String) {
+    var trimmed = line.trimmed
+    fallback _told_by_the_program.any(trimmed.starts_with)
+    console.print(trimmed)
+}
+
+func copy_a_text(name: Path, to: Path) {
+    var from_path = build.program.joined(name)
+    var from_file = File(from_path)
+    var text = from_file.read_as_string()
+    crash text != null
+    var to_file = File(to)
+    crash to_file.write_string(text)
+}
+
+func remove_a_file(path: Path) {
+    var file = File(path)
+    fallback file.exists()
+    crash file.remove()
+}
+
+func make_a_folder(path: Path) {
+    var folder = Directory(path)
+    fallback not folder.exists()
+    crash folder.create()
+}

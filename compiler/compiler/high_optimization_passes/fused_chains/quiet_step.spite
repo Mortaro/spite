@@ -1,26 +1,23 @@
 # ../../../documentation/optimizations.md#loops-a-program-writes-stay-in-their-order-where-it-shows
 
-var reason = ""
+var is_loud = false
 var step: Step
-var in_order: InOrder
 
 var _library_members = Symbols.LibraryMembers()
 var _language_names = Model.LanguageNames()
 
-func QuietStep(starting_step: Step, starting_in_order: InOrder) {
+func QuietStep(starting_step: Step) {
     step = starting_step
-    in_order = starting_in_order
 }
 
 func is_quiet(): Boolean {
-    reason = ""
+    is_loud = false
     look_at_the_block(step.body)
-    return reason.is_empty
+    return not is_loud
 }
 
-func note(found: String) {
-    fallback reason.is_empty
-    reason = found
+func turn_loud() {
+    is_loud = true
 }
 
 func look_at_the_block(block: HighIntermediaryRepresentation.Statements.Block?) {
@@ -37,9 +34,9 @@ func look_at_a_statement(statement: Compiler.Statement) {
         HighIntermediaryRepresentation.Statements.While: look_at_a_loop(statement)
         HighIntermediaryRepresentation.Statements.Return: look_at_a_value(statement.value)
         HighIntermediaryRepresentation.Statements.Block: look_at_the_block(statement)
-        HighIntermediaryRepresentation.Statements.Assign.Attribute: note("it writes '{statement.attribute.name}'")
-        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: note("it writes through a shape")
-        HighIntermediaryRepresentation.Statements.Stop: note("it may stop the program at an item the merged loop would leave out")
+        HighIntermediaryRepresentation.Statements.Assign.Attribute: turn_loud()
+        HighIntermediaryRepresentation.Statements.Assign.ThroughShape: turn_loud()
+        HighIntermediaryRepresentation.Statements.Stop: turn_loud()
     }
 }
 
@@ -50,7 +47,7 @@ func look_at_a_local_write(assigned: HighIntermediaryRepresentation.Statements.A
 
 func look_at_an_evaluation(evaluated: HighIntermediaryRepresentation.Statements.Evaluate) {
     if evaluated.waited {
-        note("it waits")
+        turn_loud()
         return
     }
     if step.gathers(evaluated) {
@@ -69,7 +66,7 @@ func look_at_a_branch(branch: HighIntermediaryRepresentation.Statements.If) {
         var current = link
         look_at_a_value(current.condition)
         if current.then_branch.only_ends_the_program {
-            note("it may stop the program at an item the merged loop would leave out")
+            turn_loud()
         }
         look_at_the_block(current.then_branch)
         link = current.else_if
@@ -85,7 +82,7 @@ func look_at_a_loop(loop: HighIntermediaryRepresentation.Statements.While) {
 }
 
 func look_at_a_value(value: Compiler.Value?) {
-    fallback value and reason.is_empty
+    fallback value and not is_loud
     switch value {
         HighIntermediaryRepresentation.Values.AttributeRead: look_at_a_value(value.object)
         HighIntermediaryRepresentation.Values.Call: look_at_a_call(value)
@@ -94,10 +91,10 @@ func look_at_a_value(value: Compiler.Value?) {
         HighIntermediaryRepresentation.Values.Negation: look_at_a_value(value.negated)
         HighIntermediaryRepresentation.Values.PresenceTest: look_at_a_value(value.tested)
         HighIntermediaryRepresentation.Values.MakeObject: look_at_a_making(value)
-        HighIntermediaryRepresentation.Values.ForeignCall: note("it calls a C function")
-        HighIntermediaryRepresentation.Values.ShapeCall: note("it calls through a shape")
-        HighIntermediaryRepresentation.Values.Function.ValueCall: note("it calls a function it was given")
-        HighIntermediaryRepresentation.Values.NumberRoom: note("it asks for room")
+        HighIntermediaryRepresentation.Values.ForeignCall: turn_loud()
+        HighIntermediaryRepresentation.Values.ShapeCall: turn_loud()
+        HighIntermediaryRepresentation.Values.Function.ValueCall: turn_loud()
+        HighIntermediaryRepresentation.Values.NumberRoom: turn_loud()
         HighIntermediaryRepresentation.Values.WholeNumber: return
         HighIntermediaryRepresentation.Values.DecimalNumber: return
         HighIntermediaryRepresentation.Values.TextConstant: return
@@ -122,13 +119,12 @@ func look_at_a_call(call: HighIntermediaryRepresentation.Values.Call) {
         call.arguments.each(look_at_a_value)
         return
     }
-    var reason_of_a_call_found = in_order.reason_of_a_call(call.function)
-    note(reason_of_a_call_found)
+    turn_loud()
 }
 
 func look_at_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) {
     if making.constructor {
-        note("it calls '{making.constructor.written_name}', which may print or write")
+        turn_loud()
         return
     }
     making.arguments.each(look_at_a_value)
@@ -137,7 +133,7 @@ func look_at_a_making(making: HighIntermediaryRepresentation.Values.MakeObject) 
 func look_at_a_conversion(conversion: HighIntermediaryRepresentation.Values.Conversion) {
     var is_the_item = conversion.kind == 'proven' and conversion.converted and step.reads_the_item(conversion.converted)
     if not is_the_item and not conversion.never_halts() {
-        note("it may stop the program at an item the merged loop would leave out")
+        turn_loud()
         return
     }
     look_at_a_value(conversion.converted)
@@ -161,7 +157,7 @@ func look_at_an_operation(operation: HighIntermediaryRepresentation.Values.Machi
         crash link
         look_at_a_value(link.right)
         if may_stop(link) {
-            note("it may stop the program at an item the merged loop would leave out")
+            turn_loud()
         }
         index = index - 1
     }

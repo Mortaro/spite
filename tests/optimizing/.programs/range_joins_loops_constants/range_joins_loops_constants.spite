@@ -4,13 +4,16 @@ enum Mode {
 }
 
 uses console = Console()
-uses build = Build()
+uses code = WrittenCode()
 
 func RangeJoinsLoopsConstants() {
-    var one = joined_in_if(true)
+    load "../../../.shared/written_code"
+    var given = code.unbounded(5)
+    var flag = given == 5
+    var one = joined_in_if(flag)
     var two = joined_in_switch('small')
-    var three = joined_wide(true, 5)
-    var four = loop_widens(3)
+    var three = joined_wide(flag, given)
+    var four = loop_widens(given)
     var five = constants
     var values = List<Integer>()
     values.append(4)
@@ -73,19 +76,5 @@ func long_total(values: List<Integer>): Long {
 }
 
 func print_report() {
-    var report_path = build.program.joined(".spite/reports/range_joins_loops_constants.md")
-    var report = File(report_path).read_as_string()
-    crash report != null
-    var lines = report.split("\n")
-    var index = 0
-    while index < lines.count {
-        var line = lines[index]
-        var is_kept = line.starts_with("- [") and line.contains("keeps its overflow check")
-        if is_kept and line.contains("range_joins_loops_constants.spite") {
-            var parts = line.split("): ")
-            crash parts.last != null
-            console.print(parts.last)
-        }
-        index = index + 1
-    }
+    code.tell_checks("range_joins_loops_constants.spite")
 }

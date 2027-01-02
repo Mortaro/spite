@@ -14,6 +14,7 @@ var item = ""
 var answered = ""
 var gathered = ""
 var member_called: Model.FunctionModel? = null
+var shape_called: Values.ShapeCall? = null
 
 func WalkShapes(program: HighProgram) {
     var index = 0
@@ -72,7 +73,25 @@ func is_a_map(function: Model.FunctionModel): Boolean {
 
 # ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
 func is_a_member_each(function: Model.FunctionModel): Boolean {
+    var called = asked_of_each_item(function)
+    fallback called.class == Values.Call and called.arguments.is_empty
+    fallback is_local(called.receiver, item)
+    member_called = called.function
+    return true
+}
+
+# ../../documentation/optimizations.md#a-loop-over-objects-of-different-classes-runs-in-bands
+func is_an_each_through_a_type(function: Model.FunctionModel): Boolean {
+    var called = asked_of_each_item(function)
+    fallback called.class == Values.ShapeCall and called.arguments.is_empty
+    fallback is_local(called.receiver, item)
+    shape_called = called
+    return true
+}
+
+func asked_of_each_item(function: Model.FunctionModel): Compiler.Value? {
     member_called = null
+    shape_called = null
     position = ""
     item = ""
     going = ""
@@ -89,12 +108,8 @@ func is_a_member_each(function: Model.FunctionModel): Boolean {
     fallback inside.count == 3 and reads_the_item(inside[0])
     var calling = inside[1]
     fallback calling.class == Statements.Evaluate and calling.waited == null
-    var called = calling.value
-    fallback called.class == Values.Call and called.arguments.is_empty
-    fallback is_local(called.receiver, item)
     fallback adds_one(inside[2], position)
-    member_called = called.function
-    return true
+    return calling.value
 }
 
 # ../../documentation/optimizations.md#a-walk-is-known-by-its-loop
@@ -127,6 +142,41 @@ func is_a_member_map(function: Model.FunctionModel): Boolean {
     var ending = statements[3]
     fallback ending.class == Statements.Return and is_local(ending.value, gathered)
     member_called = called.function
+    return true
+}
+
+# ../../documentation/optimizations.md#a-heavy-filter-runs-in-bands
+func is_a_filter(function: Model.FunctionModel): Boolean {
+    member_called = null
+    fallback not function.is_a_constructor
+    if not function.parameters.is_empty {
+        fallback walk_statements_of(function)
+        fallback not takes_the_index
+    }
+    walks_a_range = false
+    takes_the_index = false
+    var built = bodies[function.key]
+    fallback built
+    var statements = built.body.statements
+    fallback statements.count == 4 and makes_an_empty_list(statements[0])
+    fallback starts_a_walk(statements, 1) and not walks_a_range
+    var loop = statements[2]
+    fallback loop.class == Statements.While and walks_to_the_end(loop.condition)
+    var inside = loop.body.statements
+    fallback inside.count == 3 and reads_the_item(inside[0])
+    var keeping = inside[1]
+    fallback keeping.class == Statements.If and keeping.else_branch == null
+    fallback keeping.then_branch.statements.count == 1
+    answered = item
+    fallback appends_the_answer(keeping.then_branch.statements[0]) and adds_one(inside[2], position)
+    var ending = statements[3]
+    fallback ending.class == Statements.Return and is_local(ending.value, gathered)
+    if not function.parameters.is_empty {
+        return calls_the_passed(keeping.condition, item)
+    }
+    var asked = keeping.condition
+    fallback asked.class == Values.Call and asked.arguments.is_empty and is_local(asked.receiver, item)
+    member_called = asked.function
     return true
 }
 
