@@ -180,8 +180,10 @@ func widen_by(key: String, value: Compiler.Value) {
 func range_of(value: Compiler.Value): Proofs.Ranges.NumberRange {
     var whole = range_of_the_value_type(value)
     var found = found_range(value)
-    fallback found and fits_in(found, whole)
-    return found
+    if found and fits_in(found, whole) {
+        return found
+    }
+    return whole
 }
 
 func found_range(value: Compiler.Value): Proofs.Ranges.NumberRange? {
@@ -340,8 +342,9 @@ func range_of_the_value_type(value: Compiler.Value): Proofs.Ranges.NumberRange {
     if whole {
         return whole
     }
-    var smallest: Long = -9223372036854775807
-    return Proofs.Ranges.NumberRange(smallest - 1, 9223372036854775807)
+    var smallest = Long.Smallest()
+    var largest = Long.Largest()
+    return Proofs.Ranges.NumberRange(smallest, largest)
 }
 
 func range_of_a_type(of_type: Model.Type): Proofs.Ranges.NumberRange? {
@@ -372,13 +375,13 @@ func narrow(key: String) {
 func bytes_for(range: Proofs.Ranges.NumberRange): Integer {
     var lowest = range.lowest
     var highest = range.highest
-    if lowest >= 0 and highest <= 255 or lowest >= -128 and highest <= 127 {
+    if lowest >= 0 and highest <= Byte.Largest() or lowest >= Tiny.Smallest() and highest <= Tiny.Largest() {
         return 1
     }
-    if lowest >= 0 and highest <= 65535 or lowest >= -32768 and highest <= 32767 {
+    if lowest >= 0 and highest <= UnsignedShort.Largest() or lowest >= Short.Smallest() and highest <= Short.Largest() {
         return 2
     }
-    if lowest >= 0 and highest <= 4294967295 or lowest >= -2147483648 and highest <= 2147483647 {
+    if lowest >= 0 and highest <= UnsignedInteger.Largest() or lowest >= Integer.Smallest() and highest <= Integer.Largest() {
         return 4
     }
     return 8
