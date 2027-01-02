@@ -895,7 +895,8 @@ its read is the error everywhere.
   branch a read after the write is refused.
 - A call in a condition counts like one on the line before the next read: after `if rack.item and clear(rack)`,
   `fallback clear(rack)` or `crash rack.item and clear(rack)`, reading `rack.item` is refused when `clear` may write
-  it. A side after the call is proven after it: `if clear(rack) and rack.item { rack.item.number }` stands.
+  it. A side after the call is proven after it: `if clear(rack) and rack.item { rack.item.number }` stands. The call
+  counts wherever it stands, `"{clear(rack)}" == "x"`, `[clear(rack)].count == 1` and an `equals` you wrote included.
 - A call between a proof and a read undoes the proof when the called code (followed all the way down) may assign
   an attribute the proof reads or shrink a list it reads (`'items[0]' was proven before line 9, where 'trim(...)' may shrink what it reads, ...`; through other functions it names them, `'item_outer_height(...)', through 'Game.counted' and 'Game.trim', may shrink ...`, and so does a call that may assign, a function value by the attribute that holds it and where the program set it (`'pause(...)', through 'on_pause' (set to 'Program.close_stream' at program/program.spite:6) and 'Streams.close', may assign '_stream' again`; the function held in 'on_pause' when nothing in the program sets it), told once per call however many reads follow it, which is how a package's proof refused only beside some program points at that program's code); that holds however the call's answer is used, `fallback items.remove_first()` and `if trimmed { }` included. Prove it again after such a call, or read what you need
   before it. A call that cannot reach the object keeps the proof: an attribute a call may assign is counted only when

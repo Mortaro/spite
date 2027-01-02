@@ -3,12 +3,13 @@ var facts_paths = List<String>()
 var facts_null_paths = List<String>()
 var facts_types = List<Model.Type>()
 var facts_checks = List<String>()
-var facts_before_a_call = List<String>()
+var facts_starts = List<Integer>()
 var facts_counted_paths = List<String>()
 var facts_counted_starts = List<Integer>()
 var denied_classes = List<Compiler.Expression>()
 var denied_start = -1
-var condition_start = 0
+var denied_first: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression? = null
+var log_shift = 0
 var endings = Endings()
 var rest_is_folded_away = false
 var enclosing_blocks = List<EnclosingBlock>()
@@ -44,6 +45,15 @@ func StatementsState(starting_context: Context) {
 # ../../../documentation/proofs.md#a-condition-known-while-compiling-is-an-error
 func get_runs_something(): Boolean {
     return last_guard_ran_something or context.pending.any(is_an_evaluation)
+}
+
+# ../../../documentation/proofs.md#each-side-of-a-condition-is-logged-where-it-runs
+func start_of_the_right(binary: AbstractSyntaxTree.Shapes.Expressions.BinaryExpression): Integer {
+    var start = binary.right_starts_at + log_shift
+    if binary.right_starts_at < 0 or start > context.logged_calls.count {
+        return context.logged_calls.count
+    }
+    return start
 }
 
 func is_an_evaluation(statement: Compiler.Statement): Boolean {
