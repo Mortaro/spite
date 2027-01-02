@@ -6779,12 +6779,12 @@ The tests count calls in the optimised code: `hot_calls_get_the_copies_first`, `
 | the count known from `if items.count > n` (`read_a_counted_member`) | 64 items | each item known to be there is a fact of its own, looked through at every read |
 | `largest_function` of common subexpressions, loop invariants and signed tests | 400 blocks | what holds is kept for every pair of blocks or for every block and value |
 | `largest_function` of dominating tests and paired divisions | 2 000 blocks | the same, with less kept for a block |
-| `_most_instructions` of a sum per key (`keyed_sums/keyed_loop.spite`) | 24 instructions between the read of the key and the add | the pass looks at each loop once and only recognises the small body of a sum per key; a longer one is a loop that does other work too, and reading it would cost more than the walk it saves |
-| `_largest_function` of narrow sums (`narrow_sums/pass.spite`) | 400 blocks | each sum of a chain asks about the blocks before it, so the work grows with the square of the function |
-| `largest_function` of the limits before the loop (`limits_before_the_loop/study.spite`) | 400 blocks | a fact is kept for every register and block, which is memory that grows with both |
+| `_most_instructions` of a sum per key (`keyed_sums/keyed_loop.spite`) | 24 instructions on one way through the loop | the pass only recognises the small body of a sum per key and follows each way through it; a longer one does other work too |
+| `_largest_function` of narrow sums (`narrow_sums/pass.spite`) | 400 blocks | the blocks of each loop are looked through again for its chains, so an inner block is read once for every loop around it |
+| `largest_function` of the limits before the loop (`limits_before_the_loop/study.spite`) | 400 blocks | each loop is held to every block, and what lives where is kept for every register and block |
 | `largest_cells` of the available copies | 4 000 000 words of 64 copies | the same |
 
-The last three rows, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
+The rows of `largest_function`, `_largest_function` and `largest_cells`, `_most_blocks_walked`, `most_tried` and the evaluation's sizes leave out a whole function, an object or a value by its size. No order helps them: one function's
 budget isn't taken from another's.
 
 ### Two whole passes repeat until a round changes nothing
@@ -11828,7 +11828,8 @@ a call that is passed it uses it. Storing it, answering it, freeing it or touchi
 every count. **What a program can observe:** only the time. The count of a singleton never reaches zero while the
 program runs, with or without these, so its `drop()` runs at the same moment.
 
-Checked by tests/optimizing/an_object_that_outlives_the_function_is_not_counted_in_it: a loop that only reads such an object takes no count up and none down, and a function that stores it takes one.
+Checked by tests/optimizing/an_object_that_outlives_the_function_is_not_counted_in_it: a loop that only reads such an object takes no count up and none down beside a call that
+may write, the same loop over an attribute that is replaced takes one, and so does a function that stores the object.
 
 ## A local that sometimes holds such an object counts only the others
 

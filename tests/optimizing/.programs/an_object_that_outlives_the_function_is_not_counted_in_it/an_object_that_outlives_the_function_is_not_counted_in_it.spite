@@ -8,7 +8,7 @@ var kept: Mark? = null
 func AnObjectThatOutlivesTheFunctionIsNotCountedInIt() {
     load "../../../.shared/written_code"
     var wanted = code.unknown(30)
-    var walks: List<Function<Integer, Integer>> = [read_in_a_loop, stored]
+    var walks: List<Function<Integer, Integer>> = [read_in_a_loop, read_while_it_is_replaced, stored]
     var index = 0
     while index < walks.count {
         var walk = walks[index]
@@ -26,6 +26,8 @@ func say_what_is_written() {
     var read = code.low("{name}.read_in_a_loop")
     code.tell("counts up while it is only read", read, "retain ")
     code.tell("counts down while it is only read", read, "release ")
+    var replaced = code.low("{name}.read_while_it_is_replaced")
+    code.tell("counts up when it may be replaced", replaced, "retain ")
     var put = code.low("{name}.stored")
     code.tell("counts up when it is stored", put, "retain ")
 }
@@ -35,6 +37,19 @@ func read_in_a_loop(wanted: Integer): Integer {
     var index = 0
     while index < wanted {
         var chosen = desk.usual
+        desk.replace_the_latest(index)
+        total = total + chosen.number
+        index = index + 1
+    }
+    return total
+}
+
+func read_while_it_is_replaced(wanted: Integer): Integer {
+    var total = 0
+    var index = 0
+    while index < wanted {
+        var chosen = desk.latest
+        desk.replace_the_latest(index)
         total = total + chosen.number
         index = index + 1
     }

@@ -2146,7 +2146,7 @@ The names and places of all skipped tests are written into the text that `Spite.
   allowed, as the loop that never waits is. A loop over a local is refused everywhere, since the running loop keeps its local.
 - **Cost**: the functions of the program are read once more, only when a loop waits and has no way out.
 - **Lives in**: `proofs/loops_that_never_end` (`writes_anywhere`, and `library_functions` for the callbacks) and `ways_out`.
-- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing, loops_that_wait_for_what_changes and loops_that_wait_for_bytes_and_c.
+- **Checked by**: tests/loops/.programs/a_loop_that_waits_for_nothing, loops_that_wait_for_what_changes and a_loop_that_a_callback_from_c_ends.
 
 ### A name a preloaded folder doesn't have is refused
 
