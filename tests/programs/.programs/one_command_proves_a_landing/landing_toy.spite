@@ -1,0 +1,84 @@
+uses console = Console()
+uses program = Program()
+uses build = Build()
+uses disk = Workbench.Disk()
+
+var _root: Path = ".spite/toy"
+
+func make() {
+    load "../../../.shared/own_repository"
+    var repository = OwnRepository(_root)
+    disk.clear_folder(_root)
+    var library_folder: Path = "../../../../standard_library"
+    disk.copy_fresh(library_folder, _root.joined("standard_library"))
+    write("compiler/compiler/compiler.spite", "")
+    write("compiler/systems/linux/linux.txt", "a system")
+    write("compiler/systems/windows/windows.txt", "a system")
+    write("tests/tests.spite", "\n")
+    write(".gitignore", ".spite/\n")
+    repository.begin()
+    repository.commit("a toy checkout without tests")
+}
+
+func write(place: Path, text: String) {
+    var path = _root.joined(place)
+    disk.make_folder(path.parent())
+    disk.write(path, text)
+}
+
+# The workbench starts this very program as the compiler: it makes a copy of itself
+# where it is asked to, and fails at the step that the setting FAIL names.
+func be_a_compiler(given: String) {
+    var fail = program.environment("FAIL")
+    crash fail != null
+    var wanted = fail
+    var system = word_after(given, "--target-operating-system=")
+    if given.contains("--validate-unreached") {
+        if wanted == "library" and system != "{build.target_operating_system}" {
+            console.print("the library does not check")
+            program.exit(1)
+        }
+        return
+    }
+    var place = word_after(given, "--executable-path=")
+    if wanted == "second" and place.contains("/second/") {
+        console.print("the second build does not work")
+        program.exit(1)
+    }
+    var own = program.executable_path()
+    crash own
+    var target: Path? = place
+    crash target
+    disk.make_folder(target.parent())
+    disk.copy_file(own, target)
+}
+
+func word_after(given: String, mark: String): String {
+    var begin = given.index_of(mark)
+    crash begin != null
+    var rest = given.slice(begin + mark.length, given.length)
+    crash rest != null
+    var words = rest.split(" ")
+    return words[0].replace("\"", "")
+}
+
+# ../../../../compiler/documentation/workbench.md#started-again-after-a-stop
+func start_a_workbench(title: String, fail: String) {
+    var own = program.executable_path()
+    crash own
+    var starting = Process(own, ["--side=workbench", "--compiler={own}"])
+    starting.working_directory = _root
+    starting.environment_variables["FAIL"] = fail
+    starting.with_errors = true
+    crash starting.run() == 0
+    var said = starting.read_output_as_string()
+    crash said != null
+    console.print(title)
+    console.print(said.trimmed.replace("{build.target_operating_system}", "this system"))
+}
+
+func prove() {
+    var landing = Workbench.Landing()
+    var proven = landing.run()
+    console.print("the landing is proven:", proven)
+}
