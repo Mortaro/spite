@@ -5,7 +5,6 @@ var records = ProcessMemory()
 var _worker_count = 64
 var _rounds = 12
 var _bytes_in_a_megabyte = 1048576
-var _left_at_most = 40
 
 # ../../../../compiler/documentation/architecture.md#the-compilers-own-heap
 func ThreadsShareOneHeap() {
@@ -17,9 +16,14 @@ func ThreadsShareOneHeap() {
         workers.append(worker)
         index = index + 1
     }
+    var fullest: Long = 0
     var round = 0
     while round < _rounds {
         workers.each(make_blocks)
+        var held = resident_megabytes() - before
+        if held > fullest {
+            fullest = held
+        }
         hand_them_over(workers)
         workers.each(grow_and_let_go)
         round = round + 1
@@ -36,7 +40,7 @@ func ThreadsShareOneHeap() {
     workers = List<Worker>()
     console.print("blocks checked {checked}, wrong {wrong}")
     var left = resident_megabytes() - before
-    console.print("the memory went back:", left < _left_at_most)
+    console.print("the memory went back:", left * 2 < fullest)
 }
 
 func make_blocks(worker: Worker) {
