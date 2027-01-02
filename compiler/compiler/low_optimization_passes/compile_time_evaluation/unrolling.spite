@@ -621,152 +621,66 @@ func cloned_block(block_index: Integer, mapping: BlockMapping): LowIntermediaryR
 
 func cloned(instruction: Compiler.Instruction, mapping: BlockMapping): Compiler.Instruction {
     switch instruction {
-        LowIntermediaryRepresentation.Instructions.Constant: return cloned_constant(instruction)
-        LowIntermediaryRepresentation.Instructions.Copy: return cloned_copy(instruction)
-        LowIntermediaryRepresentation.Instructions.Arithmetic: return cloned_arithmetic(instruction)
-        LowIntermediaryRepresentation.Instructions.Check: return cloned_check(instruction)
-        LowIntermediaryRepresentation.Instructions.Compare: return cloned_compare(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return cloned_decimal_arithmetic(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return cloned_decimal_compare(instruction)
-        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return cloned_conversion(instruction)
-        LowIntermediaryRepresentation.Instructions.Load: return cloned_load(instruction)
-        LowIntermediaryRepresentation.Instructions.Store: return cloned_store(instruction)
-        LowIntermediaryRepresentation.Instructions.CopyBytes: return cloned_copy_bytes(instruction)
-        LowIntermediaryRepresentation.Instructions.Call: return cloned_call(instruction)
-        LowIntermediaryRepresentation.Instructions.CallAt: return cloned_call_at(instruction)
-        LowIntermediaryRepresentation.Instructions.ImportCall: return cloned_import_call(instruction)
-        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return cloned_system_primitive(instruction)
-        LowIntermediaryRepresentation.Instructions.DataAddress: return cloned_data_address(instruction)
-        LowIntermediaryRepresentation.Instructions.FunctionAddress: return cloned_function_address(instruction)
-        LowIntermediaryRepresentation.Instructions.Allocate: return cloned_allocate(instruction)
-        LowIntermediaryRepresentation.Instructions.Retain: return cloned_retain(instruction)
-        LowIntermediaryRepresentation.Instructions.Free: return cloned_free(instruction)
-        LowIntermediaryRepresentation.Instructions.Resize: return cloned_resize(instruction)
+        LowIntermediaryRepresentation.Instructions.Constant: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Copy: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Arithmetic: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Check: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Compare: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Compare: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Decimal.Conversion: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Load: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Store: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.CopyBytes: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Call: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.CallAt: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.ImportCall: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.SystemPrimitive: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.DataAddress: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.FunctionAddress: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Allocate: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Retain: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Free: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Resize: return cloned_plain(instruction)
         LowIntermediaryRepresentation.Instructions.Jump: return cloned_jump(instruction, mapping)
         LowIntermediaryRepresentation.Instructions.Branch: return cloned_branch(instruction, mapping)
-        LowIntermediaryRepresentation.Instructions.Return: return cloned_return(instruction)
-        LowIntermediaryRepresentation.Instructions.Stop: return cloned_stop(instruction)
-        LowIntermediaryRepresentation.Instructions.ForeignAddress: return cloned_foreign_address(instruction)
-        LowIntermediaryRepresentation.Instructions.OpenLibrary: return cloned_open_library(instruction)
-        LowIntermediaryRepresentation.Instructions.FrameAddress: return cloned_frame_address(instruction)
-        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return cloned_thread_identity(instruction)
-        LowIntermediaryRepresentation.Instructions.FrameRoom: return cloned_frame_room(instruction)
-        LowIntermediaryRepresentation.Instructions.StartThread: return cloned_start_thread(instruction)
-        LowIntermediaryRepresentation.Instructions.JoinThread: return cloned_join_thread(instruction)
-        LowIntermediaryRepresentation.Instructions.AtomicAdd: return cloned_atomic_add(instruction)
-        LowIntermediaryRepresentation.Instructions.CompareExchange: return cloned_compare_exchange(instruction)
-        LowIntermediaryRepresentation.Instructions.Exit: return cloned_exit(instruction)
-        LowIntermediaryRepresentation.Instructions.VectorLoop: return cloned_vector_loop(instruction)
-        LowIntermediaryRepresentation.Instructions.Select: return cloned_select(instruction)
+        LowIntermediaryRepresentation.Instructions.Return: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Stop: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.ForeignAddress: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.OpenLibrary: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.FrameAddress: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.ThreadIdentity: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.FrameRoom: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.StartThread: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.JoinThread: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.AtomicAdd: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.CompareExchange: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.Exit: return cloned_plain(instruction)
+        LowIntermediaryRepresentation.Instructions.VectorLoop: return instruction.deep_copy()
+        LowIntermediaryRepresentation.Instructions.Select: return cloned_plain(instruction)
     }
 }
 
-func cloned_check(check: LowIntermediaryRepresentation.Instructions.Check): Compiler.Instruction {
-    var copied = check.copy()
-    copied.frames = copied.frames.copy()
+# ../../../documentation/low_representation.md#a-register-is-a-class-of-its-own
+func cloned_plain(instruction: Compiler.Instruction): Compiler.Instruction {
+    var copied = instruction.copy()
+    copied.attributes.each(copy_a_list)
     return copied
 }
 
-func cloned_constant(made: LowIntermediaryRepresentation.Instructions.Constant): Compiler.Instruction {
-    return made.copy()
-}
-
-func cloned_copy(copy: LowIntermediaryRepresentation.Instructions.Copy): Compiler.Instruction {
-    return copy.copy()
-}
-
-func cloned_arithmetic(arithmetic: LowIntermediaryRepresentation.Instructions.Arithmetic): Compiler.Instruction {
-    return arithmetic.copy()
-}
-
-func cloned_compare(compare: LowIntermediaryRepresentation.Instructions.Compare): Compiler.Instruction {
-    return compare.copy()
-}
-
-func cloned_decimal_arithmetic(
-    arithmetic: LowIntermediaryRepresentation.Instructions.Decimal.Arithmetic,
-): Compiler.Instruction {
-    return arithmetic.copy()
-}
-
-func cloned_decimal_compare(compare: LowIntermediaryRepresentation.Instructions.Decimal.Compare): Compiler.Instruction {
-    return compare.copy()
-}
-
-func cloned_conversion(
-    conversion: LowIntermediaryRepresentation.Instructions.Decimal.Conversion,
-): Compiler.Instruction {
-    return conversion.copy()
-}
-
-func cloned_load(loaded: LowIntermediaryRepresentation.Instructions.Load): Compiler.Instruction {
-    return loaded.copy()
-}
-
-func cloned_store(stored: LowIntermediaryRepresentation.Instructions.Store): Compiler.Instruction {
-    return stored.copy()
-}
-
-func cloned_copy_bytes(copying: LowIntermediaryRepresentation.Instructions.CopyBytes): Compiler.Instruction {
-    return copying.copy()
-}
-
-func cloned_call(called: LowIntermediaryRepresentation.Instructions.Call): Compiler.Instruction {
-    var copied = called.copy()
-    copied.arguments = copied.arguments.copy()
-    copied.frames = copied.frames.copy()
-    return copied
-}
-
-func cloned_call_at(called: LowIntermediaryRepresentation.Instructions.CallAt): Compiler.Instruction {
-    var copied = called.copy()
-    copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.struct_words = copied.struct_words.copy()
-    copied.reaching_functions = copied.reaching_functions.copy()
-    copied.frames = copied.frames.copy()
-    copied.arguments = copied.arguments.copy()
-    return copied
-}
-
-func cloned_import_call(calling: LowIntermediaryRepresentation.Instructions.ImportCall): Compiler.Instruction {
-    var copied = calling.copy()
-    copied.decimal_sizes = copied.decimal_sizes.copy()
-    copied.arguments = copied.arguments.copy()
-    return copied
-}
-
-func cloned_system_primitive(
-    calling: LowIntermediaryRepresentation.Instructions.SystemPrimitive,
-): Compiler.Instruction {
-    var copied = calling.copy()
-    copied.arguments = copied.arguments.copy()
-    return copied
-}
-
-func cloned_data_address(address: LowIntermediaryRepresentation.Instructions.DataAddress): Compiler.Instruction {
-    return address.copy()
-}
-
-func cloned_function_address(
-    address: LowIntermediaryRepresentation.Instructions.FunctionAddress,
-): Compiler.Instruction {
-    return address.copy()
-}
-
-func cloned_allocate(made: LowIntermediaryRepresentation.Instructions.Allocate): Compiler.Instruction {
-    return made.copy()
-}
-
-func cloned_retain(held: LowIntermediaryRepresentation.Instructions.Retain): Compiler.Instruction {
-    return held.copy()
-}
-
-func cloned_free(freeing: LowIntermediaryRepresentation.Instructions.Free): Compiler.Instruction {
-    return freeing.copy()
-}
-
-func cloned_resize(resizing: LowIntermediaryRepresentation.Instructions.Resize): Compiler.Instruction {
-    return resizing.copy()
+# ../../../documentation/low_representation.md#a-register-is-a-class-of-its-own
+func copy_a_list(attribute: Attribute<Console.Shown?>) {
+    if attribute.class == List<LowIntermediaryRepresentation.Register> {
+        attribute.value = attribute.value.copy()
+        return
+    }
+    if attribute.class == List<Integer> {
+        attribute.value = attribute.value.copy()
+        return
+    }
+    if attribute.class == List<String> {
+        attribute.value = attribute.value.copy()
+    }
 }
 
 func cloned_jump(jumped: LowIntermediaryRepresentation.Instructions.Jump, mapping: BlockMapping): Compiler.Instruction {
@@ -781,70 +695,4 @@ func cloned_branch(
     var when_true = mapping.mapped(test.when_true)
     var when_false = mapping.mapped(test.when_false)
     return LowIntermediaryRepresentation.Instructions.Branch(test.condition.number, when_true, when_false)
-}
-
-func cloned_return(returned: LowIntermediaryRepresentation.Instructions.Return): Compiler.Instruction {
-    return returned.copy()
-}
-
-func cloned_stop(stop: LowIntermediaryRepresentation.Instructions.Stop): Compiler.Instruction {
-    var copied = stop.copy()
-    copied.labels = copied.labels.copy()
-    copied.numbers = copied.numbers.copy()
-    copied.signed_numbers = copied.signed_numbers.copy()
-    return copied
-}
-
-func cloned_foreign_address(found: LowIntermediaryRepresentation.Instructions.ForeignAddress): Compiler.Instruction {
-    var copied = found.copy()
-    copied.name_places = copied.name_places.copy()
-    return copied
-}
-
-func cloned_open_library(opened: LowIntermediaryRepresentation.Instructions.OpenLibrary): Compiler.Instruction {
-    return opened.copy()
-}
-
-func cloned_frame_address(found: LowIntermediaryRepresentation.Instructions.FrameAddress): Compiler.Instruction {
-    return found.copy()
-}
-
-func cloned_thread_identity(
-    identified: LowIntermediaryRepresentation.Instructions.ThreadIdentity,
-): Compiler.Instruction {
-    return identified.copy()
-}
-
-func cloned_frame_room(room: LowIntermediaryRepresentation.Instructions.FrameRoom): Compiler.Instruction {
-    return room.copy()
-}
-
-func cloned_start_thread(started: LowIntermediaryRepresentation.Instructions.StartThread): Compiler.Instruction {
-    return started.copy()
-}
-
-func cloned_join_thread(joined: LowIntermediaryRepresentation.Instructions.JoinThread): Compiler.Instruction {
-    return joined.copy()
-}
-
-func cloned_atomic_add(adding: LowIntermediaryRepresentation.Instructions.AtomicAdd): Compiler.Instruction {
-    return adding.copy()
-}
-
-func cloned_compare_exchange(
-    exchanging: LowIntermediaryRepresentation.Instructions.CompareExchange,
-): Compiler.Instruction {
-    return exchanging.copy()
-}
-
-func cloned_exit(exited: LowIntermediaryRepresentation.Instructions.Exit): Compiler.Instruction {
-    return exited.copy()
-}
-
-func cloned_vector_loop(looped: LowIntermediaryRepresentation.Instructions.VectorLoop): Compiler.Instruction {
-    return looped.deep_copy()
-}
-
-func cloned_select(selecting: LowIntermediaryRepresentation.Instructions.Select): Compiler.Instruction {
-    return selecting.copy()
 }
