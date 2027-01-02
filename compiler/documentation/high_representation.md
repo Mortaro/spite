@@ -264,8 +264,8 @@ These casts have no plain call the stage can write, so the builder's fitting add
   to write.
 - **An enum's text.** `String(shade)` names no conversion of `String`: the text comes from the enum's owner, so the call
   would be read as making a `String` from nothing it takes.
-- **A value that may be null.** A `T?` handed to a number or a class needs its presence proven or its zero taken first, and
-  neither is a conversion of the class it meets.
+- **A value that may be null.** A `T?` handed to a number or a class needs its presence proven first, and
+  that is no conversion of the class it meets.
 - **A parameter a copy is made for.** For a parameter of a union or a type parameter, the type it casts to is the copy's,
   known only once the call has chosen the copy.
 - **A conversion through a `type` parameter.** `Color(from: Printable)` is chosen among the conversions that take an open
